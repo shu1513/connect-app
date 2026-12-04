@@ -117,6 +117,8 @@ async function main() {
   async function applyFrom(who: Person, country: string): Promise<void> {
     await createHostProfile(who.id, { handle: `ab${RUN}${made}`, displayName: `Host ${made}`, about: "", pricePer15Cents: 2000, country, languages: ["en"], ...consent });
     await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, who.id));
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: who.id, stripeSessionId: `vs_host_${who.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
   }
   const refusal = async (work: Promise<unknown>): Promise<string | null> => {
     try {
@@ -350,6 +352,7 @@ async function main() {
       await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
       await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
       await tx.delete(schema.emailOutbox).where(ownEmailRows);
+      await tx.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
       await tx.delete(schema.user).where(inArray(schema.user.id, ids));
     });
     return true;

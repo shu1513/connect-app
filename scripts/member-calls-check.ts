@@ -92,6 +92,8 @@ async function main() {
     const p = await person("host");
     const stamp = new Date();
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle: `mk${RUN}${made}`, handleKey: `mk${RUN}${made}`, displayName: `Host ${made}`, pricePer15Cents: 1000, status: "approved", usConfirmedAt: stamp });
+    // A host needs a passed ID check to accept a call, offer a membership or start a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_mk_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true, freeCancelMinutes: opts.freeCancelMinutes ?? 0 }).onConflictDoNothing();
     await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: opts.lengths ?? "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
@@ -383,6 +385,7 @@ async function main() {
       () => db.delete(schema.reports).where(or(like(schema.reports.reporterId, "mk-%"), like(schema.reports.reportedId, "mk-%"))),
       () => db.delete(schema.blocks).where(or(like(schema.blocks.blockerId, "mk-%"), like(schema.blocks.blockedId, "mk-%"))),
       () => db.delete(schema.session).where(like(schema.session.userId, "mk-%")),
+      () => db.delete(schema.identityChecks).where(like(schema.identityChecks.userId, "mk-%")),
       () => db.delete(schema.user).where(like(schema.user.id, "mk-%")),
     ];
     for (const step of steps) await quiet(step);

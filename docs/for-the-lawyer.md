@@ -2808,6 +2808,36 @@ The questions:
     a complaint or a request from an authority." Are these words enough, and is the last one
     acceptable to say to a person who asked to be deleted?
 
+## 46. A host's page is shown before the identity check; the check comes before her first call (new, plan 82, 4 December 2026)
+
+What changed, by the founder's decision: a host's page used to stay hidden until she had
+passed the identity check at Stripe (a real person, 18 or older) and proven one social
+account. Now the page is shown as soon as one social account is proven. She must pass the
+identity check before she can accept a request for a call, switch on "available now", offer a
+membership, or keep or propose a time for someone. So no call is ever held, and no money is
+ever taken, for a host who has not passed. The reason for the change: fewer people give up on
+becoming a host.
+
+- **A person under 18 who lies about her age can now have a public page.** She ticks "I am 18
+  or older" at sign-up and proves a social account. Her page, with her photo, her name and her
+  social account, is then public, and adults can send her requests for a call (a day, a time
+  and a short note), until she tries to accept one and the identity check pauses her account.
+  Before this change her page was never shown. She can never be on a call or be paid. Is the
+  tick enough for that stretch, in the United States, the United Kingdom and the European
+  Union (child-safety and online-safety law, and the app stores' rules)? Should a page whose
+  host has not passed the check show less (no photo, say), or carry a mark?
+- **The home page's sentence.** It said "Every host's ID is checked." It now says "Every host
+  confirms their ID before a call." Is that a safe thing to say?
+- **The new drafts.** The Terms of Service (draft of 7 December 2026, section 4.4), the Host
+  Agreement (draft of 7 December 2026, section 2.1) and the Identity Check Notice (draft of 4
+  December 2026, section 1) no longer say that every host has passed the check before her page
+  is shown. They say that a page may be shown before the check, that every host has passed it
+  before she takes a call, and what she cannot do until then. Are the new sentences right, and
+  does the Terms' sentence "its being shown does not mean that the host has passed the
+  identity check" protect Connect enough when a customer asks a host who never passes?
+- **A customer is not told** whether the host she asks has passed the check yet. Her request
+  is free to send and runs out unanswered if the host never passes. Must she be told?
+
 ## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; decided by the founder, not built yet)
 
 (Number 46 is taken by plan 82, which is on its way in.)

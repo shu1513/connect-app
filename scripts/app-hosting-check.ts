@@ -179,8 +179,8 @@ async function main() {
     console.log("\n1. The Hosting screen, for someone who is not a host yet");
     const empty = await read(hana);
     check("someone who is not signed in is refused", (await asApp("/api/app/hosting")).status !== 200);
-    check("no profile, and \"Getting started\" with five steps, none done", empty.profile === null && empty.start?.steps.map((one) => one.key).join(",") === "profile,identity,account,approval,calendar" && empty.start.steps.every((one) => !one.done));
-    check("the profile, the ID check, the account and the calendar are done in the app; approval is Connect's own", empty.start?.steps.map((one) => one.where).join(",") === "profile,identity,accounts,,calendar" && empty.start.onWebsite === HOSTING_WORDS.onWebsite);
+    check("no profile, and \"Getting started\" with five steps, none done, the ID check after the page going live (plans/82)", empty.profile === null && empty.start?.steps.map((one) => one.key).join(",") === "profile,account,approval,identity,calendar" && empty.start.steps.every((one) => !one.done));
+    check("the profile, the ID check, the account and the calendar are done in the app; approval is Connect's own", empty.start?.steps.map((one) => one.where).join(",") === "profile,accounts,,identity,calendar" && empty.start.onWebsite === HOSTING_WORDS.onWebsite);
     check("the Host Agreement to accept: its name, today's version and the link to exactly that version", empty.agreements.length === 1 && empty.agreements[0].name === "host-agreement" && empty.agreements[0].version === today && empty.agreements[0].href === versionHref("host-agreement", today) && empty.box === null);
     check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === HOSTING_WORDS.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
@@ -213,9 +213,12 @@ async function main() {
     check("the Host Agreement is recorded as accepted, in the version the app was shown", accepted?.version === today && accepted.occasion === "host_application");
     const after = await read(hana);
     check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOSTING_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.profile.shareUrl === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
-    // plans/62-stand-in-hosts.md, decision 27: no person approves a page, and the list says which of the two steps is missing.
-    const fourth = after.start?.steps.find((one) => one.key === "approval");
-    check("the fourth step is \"Your page goes live\", and says that both steps are still missing, never that someone will look", fourth?.words === "Your page goes live." && fourth.note === "It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3)." && !/approv|look at/i.test(`${HOSTING_WORDS.pending} ${HOSTING_WORDS.applied} ${fourth.note}`), fourth?.note ?? "");
+    // plans/62-stand-in-hosts.md, decision 27: no person approves a page, and the list says what is missing. Since
+    // plans/82-id-check-before-the-first-call.md that is the proven account alone: the ID check comes after it.
+    const third = after.start?.steps.find((one) => one.key === "approval");
+    check("the third step is \"Your page goes live\", and says that a proven account is what is missing, never that someone will look", after.start?.steps[2]?.key === "approval" && third?.words === "Your page goes live." && third.note === "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2)." && !/approv|look at/i.test(`${HOSTING_WORDS.pending} ${HOSTING_WORDS.applied} ${third.note}`), third?.note ?? "");
+    const idStep = after.start?.steps.find((one) => one.key === "identity");
+    check("the fourth step is the ID check, and says what it is needed for", after.start?.steps[3]?.key === "identity" && idStep?.words === "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call." && idStep.note === "You can do it now, so you can accept your first request right away.", `${idStep?.words} | ${idStep?.note}`);
     check("applying a second time, and another person asking for the same handle: refused", said(await step(hana, "apply", form)) === "refused: You already have a host profile." && said(await step(other, "apply", { ...form, displayName: `Other ${RUN}` })) === "refused: That handle is not available.");
 
     // ----------------------------------------------------------------------
@@ -340,24 +343,24 @@ async function main() {
       await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: mia.id });
       const withExtra = await read(mia);
       check(
-        "an X account that a person confirmed is shown as confirmed and said not to count: step 3 is still open, and the list still asks for an Instagram, TikTok or YouTube account",
-        withExtra.accounts?.list.find((one) => one.id === claim.id)?.lines[0]?.[0] === ACCOUNT_WORDS.confirmedByHand && withExtra.start?.steps.find((one) => one.key === "account")?.done === false && withExtra.start.steps.find((one) => one.key === "account")?.words === "Prove one Instagram, TikTok or YouTube account." && (await noteOf(mia)) === "It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3).",
+        "an X account that a person confirmed is shown as confirmed and said not to count: step 2 is still open, and the list still asks for an Instagram, TikTok or YouTube account",
+        withExtra.accounts?.list.find((one) => one.id === claim.id)?.lines[0]?.[0] === ACCOUNT_WORDS.confirmedByHand && withExtra.start?.steps.find((one) => one.key === "account")?.done === false && withExtra.start.steps.find((one) => one.key === "account")?.words === "Prove one Instagram, TikTok or YouTube account." && (await noteOf(mia)) === "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).",
         String(await noteOf(mia)),
       );
-      // Then her YouTube channel, typed in the app; Connect reads the code itself (YouTube's answer is pretended).
+      // Then her YouTube channel, typed in the app. Her account is paused before Connect reads the code itself (YouTube's answer is pretended).
       const ytName = `mia${RUN}`;
       await account(mia, "", { network: "youtube", name: ytName });
       const tube = (await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id))).find((one) => one.network === "youtube")!;
-      await profiles.socialNameReady(mia.id, tube.id, { read: async () => ({ kind: "bio", text: tube.code }), settings: { instagram: null, youtube: { key: "pretend" } } });
-      check("with an account confirmed automatically, the list says that only the identity check is missing", (await profileOf(mia)).status === "pending" && (await read(mia)).start?.steps.find((one) => one.key === "account")?.done === true && (await noteOf(mia)) === "It goes live by itself once you have confirmed who you are (step 2).", String(await noteOf(mia)));
-      // Her identity result arrives while her account is paused.
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, mia.id));
-      const [started] = await db.insert(schema.identityChecks).values({ userId: mia.id, stripeSessionId: `vs_apphosting_${RUN}`, status: "started" }).returning();
-      await saveAdultResult(mia.id, started.id, { status: "verified", adult: true, verifiedName: mia.name, checkedAt: new Date() });
-      check("both steps done on a paused account: not live, and the list says that the pause is what it waits for", (await profileOf(mia)).status === "pending" && (await noteOf(mia)) === "Steps 2 and 3 are done. Your page goes live when your account is no longer paused.", String(await noteOf(mia)));
+      await profiles.socialNameReady(mia.id, tube.id, { read: async () => ({ kind: "bio", text: tube.code }), settings: { instagram: null, youtube: { key: "pretend" } } });
+      check("an account confirmed automatically on a paused account: not live, and the list says that the pause is what it waits for", (await profileOf(mia)).status === "pending" && (await read(mia)).start?.steps.find((one) => one.key === "account")?.done === true && (await noteOf(mia)) === "Step 2 is done. Your page goes live when your account is no longer paused.", String(await noteOf(mia)));
       await liftPause({ adminId: mia.id, userId: mia.id });
       const live = await read(mia);
-      check("the pause lifted: her page is live with nobody approving it, and the app names it", (await profileOf(mia)).status === "approved" && (await profileOf(mia)).decidedBy === null && live.profile?.page === `/h/${miaHandle}` && live.profile.words === HOSTING_WORDS.approvedPublic && (live.start?.steps.find((one) => one.key === "approval")?.done ?? true) === true);
+      check("the pause lifted: her page is live with nobody approving it and before her ID check, and the app names it", (await profileOf(mia)).status === "approved" && (await profileOf(mia)).decidedBy === null && live.profile?.page === `/h/${miaHandle}` && live.profile.words === HOSTING_WORDS.approvedPublic && live.start?.steps.find((one) => one.key === "approval")?.done === true && live.start.steps.find((one) => one.key === "identity")?.done === false);
+      // Her identity result arrives afterwards: it is needed before her first call, not for the page (plans/82).
+      const [started] = await db.insert(schema.identityChecks).values({ userId: mia.id, stripeSessionId: `vs_apphosting_${RUN}`, status: "started" }).returning();
+      await saveAdultResult(mia.id, started.id, { status: "verified", adult: true, verifiedName: mia.name, checkedAt: new Date() });
+      check("with the result \"a real adult\" that step is done too", ((await read(mia)).start?.steps.find((one) => one.key === "identity")?.done ?? true) === true);
       const opened = await asApp(`/api/app/hosts/${miaHandle}`, {});
       // (The X account was confirmed first, by a person: an extra never is the heading. The heading is the account her page stands on.)
       check("and anyone can open it in the app, under the account her page stands on as the heading, with the X account listed as well", opened.status === 200 && (opened.json as AppHostPage).heading.main === `YouTube @${ytName}` && (opened.json as AppHostPage).heading.below === `Mia ${RUN}` && (opened.json as AppHostPage).socials.length === 2, `${opened.status} ${JSON.stringify((opened.json as AppHostPage | null)?.heading)}`);

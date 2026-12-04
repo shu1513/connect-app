@@ -27,3 +27,30 @@ export const IDENTITY_WORDS = {
   small: "Hosts you ask for a call can see that your ID is confirmed. They never see your ID, your photos or the name on it.",
   notStarted: "The check could not be started. Please try again.",
 } as const;
+
+/**
+ * For a host who has not passed the check yet (plans/82-id-check-before-the-first-call.md). Her page may be live
+ * and people may ask her, but she cannot accept a request, switch on "available now", offer a membership, or keep
+ * or propose a time for someone until she has passed. The website and the phone app say the same.
+ */
+export const HOST_ID_WORDS = {
+  /** In the place of the Accept button. */
+  toAccept: "Confirm who you are to accept this request.",
+  /** Under a switch or a form that is greyed out. */
+  toUse: "Confirm who you are to use this.",
+  /** A check was started and has no result yet: Stripe is still looking, or she left Stripe's pages before the end. */
+  pending: "Your ID check is not finished yet.",
+  noTries: `You have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
+  button: "Confirm who you are",
+  /** The check's own page says where it stands, and lets her start again if she left it unfinished. */
+  buttonPending: "See where your check stands",
+  // What the server answers a press with.
+  refusedAccept: "Confirm who you are before you accept a request.",
+  refusedNow: "Confirm who you are before you switch on Available now.",
+  refusedMembership: "Confirm who you are before you offer a membership.",
+  refusedKeep: "Confirm who you are before you keep or propose a time for someone.",
+  /** In the email about a new request, for a host who has not passed. The address of the check follows it. */
+  inEmail: "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
+  inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
+  inEmailNoTries: `Before you can accept it, you need to confirm who you are, and you have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
+} as const;

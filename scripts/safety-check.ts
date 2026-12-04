@@ -325,7 +325,7 @@ async function main() {
       // The host has a confirmed social media account already, so what stops the approval here is the identity check.
       await db.insert(schema.socialAccounts).values({ userId: newHost.id, network: "youtube", nameTyped: `sf-${RUN}`, nameKey: `sf-${RUN}`, url: `https://example.test/sf-${RUN}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: now, claimedAt: now, confirmedAt: now });
       const before = await approve().catch((e) => e);
-      check("a profile cannot be approved before the identity check passes", before instanceof ProfileError && before.message.includes("identity check"));
+      check("staff cannot approve a profile before the identity check passes", before instanceof ProfileError && before.message.includes("identity check"));
 
       // As the app does it: the Identity Check Notice is agreed to first, and its version goes on the check's own line (plans/46).
       const legal = await import("../src/legal/accept");
@@ -404,6 +404,19 @@ async function main() {
       await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, shut.id));
       await underage(shut.id, shutCheck.id);
       check("a closed account is paused as well, and gets no email that says it can still log in", (await reloadUser(shut.id)).pausedAt !== null && (await emails(shut.email, "is paused")) === 0 && (await emails(adminUser.email, "age under 18")) === toldBefore + 3);
+
+      // plans/82-id-check-before-the-first-call.md: a page can be live before the identity check, and the page of a
+      // paused account is still shown. So a result under 18 takes a live page down in the same step as the pause,
+      // and lifting the pause does not bring it back, although her account is proven.
+      const youngHost = await person("younghost82");
+      await makeHost(youngHost, 0);
+      await db.insert(schema.socialAccounts).values({ userId: youngHost.id, network: "youtube", nameTyped: `sf82-${RUN}`, nameKey: `sf82-${RUN}`, url: `https://example.test/sf82-${RUN}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: now, claimedAt: now, confirmedAt: now });
+      const pageOf = async (userId: string) => (await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)))[0]?.status;
+      const youngHostCheck = await openCheck(youngHost.id);
+      await underage(youngHost.id, youngHostCheck.id);
+      check("for a host whose page was live before her check, the same step takes the page down", (await reloadUser(youngHost.id)).pausedAt !== null && (await pageOf(youngHost.id)) === "pending", String(await pageOf(youngHost.id)));
+      await R.liftPause({ adminId: adminUser.id, userId: youngHost.id });
+      check("and lifting the pause does not bring her page back", (await reloadUser(youngHost.id)).pausedAt === null && (await pageOf(youngHost.id)) === "pending", String(await pageOf(youngHost.id)));
 
       // A pause that was interrupted: the account is marked, but the server stopped before the call ahead was
       // cancelled. The helper finds it and finishes the pause.
