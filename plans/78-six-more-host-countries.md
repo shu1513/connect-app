@@ -451,7 +451,7 @@ Each is a try in Stripe's test mode, or in the browser with Stripe's test values
 2. What Maria's card statement shows, with the account as the app opens it, and whether
    Connect's name and support details can be set there.
 3. How long new money stays "pending" in each of the six countries before it can be paid to a
-   bank, and a payment to a bank "when asked" in the countries where it was not tried.
+   bank.
 4. An account below zero: what Stripe does in each country, and when.
 5. A bank dispute from start to finish: the answer sent, one lost with a take-back, one won.
 6. Giving the fee back as an exact number of cents.
@@ -531,8 +531,9 @@ in the United States.
   saved card would have to be copied to each host. The second way keeps both with Connect, as
   today.
 - **Prices in the host's own money.** If Tom could set a price in Australian dollars, Stripe's
-  2% for the exchange would fall away whenever Maria's card is Australian too. The founder
-  chose dollars only (plan 27); it would touch every price and every money rule.
+  2% for the exchange would fall away (a customer with a card in another currency would pay
+  their own bank for the exchange instead). The founder chose dollars only (plan 27); it would
+  touch every price and every money rule.
 - **A switch for the founder to turn single countries on and off.** As in plan 27, the list is
   in the code.
 - **Moving a host from one way to the other,** or to another country.
