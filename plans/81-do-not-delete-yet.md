@@ -1,9 +1,9 @@
 # Plan 81: a record is not deleted while a case about it is open
 
-**Status:** Being built, in four parts, as the founder asked on 3 December 2026 ("build it in
-digestible parts"). Built: part 1, rule 1 for the three timers; part 2, the button of rule 2;
-and part 3, the wipe of a deleted account. Still to build: part 4, the words in the documents
-and on the screens. Written 3 December 2026 by the planner (Fable), from the code as it is on `main`
+**Status:** Built, in four parts, as the founder asked on 3 December 2026 ("build it in
+digestible parts"): part 1, rule 1 for the three timers; part 2, the button of rule 2; part 3,
+the wipe of a deleted account; part 4, the words in the documents and on the screens. What each
+part did, and which points are only the builder's choices, is in `docs/module-record.md`. Written 3 December 2026 by the planner (Fable), from the code as it is on `main`
 after pull request 223 and from what the founder asked that day. It follows plan 80 (the picture
 sent with a report is kept 6 months). Astra checked it the same day; what was taken is at the
 end.

@@ -1,0 +1,461 @@
+// The text of this document as it stood in this version. A version that has been shown to people is never
+// edited: a change is a new file beside this one, named in ../../registry.ts (plans/46-agreements-live.md).
+const text = `# Connect Privacy Policy
+
+This policy tells you what information Connect has about you, where it comes from, what we do
+with it, who else sees it, how long we keep it, and what you can ask of us. It is a notice. You
+are not asked to agree to it.
+
+## The short version
+
+- **We do not record calls.** We keep no sound and no picture from a call, except one still
+  picture that a person on the call sends us with a report. Only our staff see it, and we delete
+  it 6 months after the report is closed, unless it is still needed for an open case (section 7).
+- **We do not sell your information, and we show you no advertising.** We use no advertising
+  tools and no other company's tracking tools. We count visits to host pages ourselves, without
+  cookies (section 2.2).
+- **We never see your full card number.** Stripe handles it.
+- **We do not keep your ID document or your selfie.** Stripe checks them and tells us the
+  result. Our staff may look at a host's ID picture at Stripe in one case only: when a
+  customer reports that someone else took that host's call.
+- **Messages between a host and a customer are stored by us for 12 months** and are not
+  end-to-end encrypted. Our staff read a part of a conversation only when one of the two
+  reports it.
+- **Some steps are taken by the Service itself, without a person,** such as pausing an account
+  after several reports. Section 3 lists them, and you can always ask a person to look.
+- **A host you ask for a call sees** your name, your photo if you have one, what you wrote
+  about the call, and whether your ID is confirmed.
+- You can ask to see, correct or delete what we hold about you: [PRIVACY EMAIL].
+
+## 1. Who is responsible
+
+[COMPANY NAME], [ADDRESS] ("Connect", "we") decides how and why the information described here
+is used. In the language of European and United Kingdom law, we are the "controller".
+
+- Privacy questions and requests: [PRIVACY EMAIL]
+- Our representative in the European Union: [EU REPRESENTATIVE, NAME AND ADDRESS]
+- Our representative in the United Kingdom: [UK REPRESENTATIVE, NAME AND ADDRESS]
+
+A host is separately responsible for what the host does with what they learn about you on a
+call and in their own notes (section 6).
+
+## 2. What we hold, and where it comes from
+
+### 2.1 What you give us
+
+- **Your account:** your name, your email address, your password (kept only in a scrambled
+  form that cannot be read back), your time zone (read from your browser or phone when you
+  sign up; you can see and change it on your account page), and the moment you confirmed that
+  you are 18 or older and accepted the terms, with the version you accepted.
+- **If you sign in with Google:** your name, your email address and your Google account's
+  number, from Google.
+- **Your photo,** if you add one. We make our own copy, remove the place, camera and other
+  details hidden in the file, keep only a square cut from the middle, and do not keep the file
+  as you sent it.
+- **Requests and bookings:** which host, which time and length, and the note you wrote about
+  what you want to talk about.
+- **If you host:** your display name, your handle, your description, your languages, your
+  country, your prices, your hours, your settings, and the social accounts you confirmed.
+- **A host's diary:** the text, links and pictures a host posts. Diaries are public.
+- **Ratings** you give after a call (one to five stars).
+- **Reports, blocks and refund requests** you make, with what you wrote.
+- **A picture with a report,** if you add one: one still picture, for example a screenshot of a
+  call. We make our own copy, remove the place, camera and other details hidden in the file, and
+  do not keep the file as you sent it. It can show the other person on the call.
+- **Messages you write to a host or a customer on Connect,** with the time each was sent, and
+  your choice to stop a host from writing to you.
+- **Messages you send us** by email.
+
+### 2.2 What is made when you use Connect
+
+- **Facts about calls:** who a call was between, when it was booked, started and ended, when
+  each person was connected, and who ended it with "End call now". From these the charge is
+  worked out.
+- **Connection grades:** during a call we receive, every few seconds, a grade of how good your
+  connection and the other person's is ("excellent", "good", "poor", "lost"), with a score
+  beside it. The grades reach us in two ways: your browser or app tells us, and the video
+  service tells our server directly. For the second, our server is connected to the call's
+  room for as long as the call lasts. This connection is not a person. It is not shown on the
+  call screen, it cannot be seen or heard, and it sends nothing into the call. It is set up so
+  that the video service sends it no sound and no picture of your call, and it has no means of
+  playing or keeping either. A grade says nothing about what was said or shown.
+- **Payments:** amounts, times, the last digits and the country of the card as Stripe reports
+  them, holds, charges, refunds, bank disputes, and for hosts what was earned, collected and
+  when.
+- **What you agreed to:** which version of the Terms of Service, the Payment Terms and the
+  Community Rules you accepted, and when; for a host, the same for the Host Agreement; for an
+  identity check, the same for the Identity Check Notice; and for each membership, contribution,
+  tip and saved card, the wording version you saw, the amount, and the moment.
+- **Follows:** which hosts you follow. A call with a host makes you follow that host; you can
+  unfollow at any time, and a host you unfollowed is not followed again for you.
+- **Suggestions:** which hosts were suggested to you, which of them you were shown, whether
+  you opened a host's page from a suggestion, and which suggestions you hid.
+- **Visits to a host's page.** When you open a host's page, we count the visit, so that the
+  host can see how many visits their page had. To count one browser only once a day, our server
+  mixes your internet address, your browser's name (in a Connect app: the kind of phone and
+  the app's version) and the page you opened with a secret and
+  the date into a scrambled mark, and keeps the mark, never the address, until the next day.
+  Nothing is stored on your device for this. After that we keep only a number for each host and
+  each day. This count keeps no record of who opened which page.
+- **Sign-in records:** when you signed in, and the internet address and browser type used.
+- **If you host, the date you last used your account:** the last day you signed in, used
+  Connect while signed in, joined a call or pressed "Collect". We use this date to time the
+  reminders about earnings that wait for you, and to send them to you after 90 days without a
+  sign of life (the Host Agreement, section 7.7). We keep no such date for a person who only
+  books calls.
+- **If you use a Connect app on a phone:** the address that lets us send notifications to that
+  phone, if you allowed notifications, and which notifications were sent to it.
+- **Steps the Service took about your account:** which rule, when, and what a member of staff
+  did afterwards.
+- **Emails we sent you,** and whether an email address bounced or complained.
+- **Connection tests** you run before a call: that a test ran and its result.
+
+### 2.3 What we get from others
+
+- **From Stripe, about the identity check:** that the check passed or failed, your date of
+  birth, and the name on your document. We use your date of birth only to check whether you are
+  18 or older. We do not keep it. We keep the result, "18 or older" (yes or no), and the name on
+  the document, which only our own staff can see. We never store the pictures of your
+  document or your face: they stay with Stripe. In one case our staff may look at a host's
+  pictures there, and in one case our server fetches the picture of a host's face from Stripe
+  for a moment, for a face check (both in section 4.2).
+- **From Stripe, about payments and payouts:** whether a card payment worked, and for hosts
+  whether the payout account can receive money. Stripe collects a host's bank and tax details
+  itself; we do not see them.
+- **From Instagram (Meta), TikTok, YouTube (Google) and X, when a host confirms an account:**
+  the account's number and name. To confirm an account by a code, we read its public profile text
+  once and look for the code; we do not keep the text. When a host chooses to use the account's
+  profile picture as their photo, we fetch that public picture. We keep no key to any social
+  account. When a host connects Instagram by signing in at Meta, Meta lists Connect among the
+  apps connected to the host's business portfolio until the host removes it there (in Meta's
+  Business Settings, under Integrations, Connected apps). The two are separate: removing it at
+  Meta does not take the account off the host's Connect page, and removing the account from the
+  Connect page does not remove the connection at Meta. To read a YouTube channel's public
+  description we use YouTube API Services; the
+  [Google Privacy Policy](https://policies.google.com/privacy) says what Google does with
+  information.
+- **From other users:** what a host or a customer writes about you in a report or a refund
+  request; the stars they give you; the messages they write to you; a still picture of a call
+  that they send us with a report; and a host's private notes (section 6).
+
+### 2.4 What we do not collect
+
+We do not record or listen to calls. We do not ask for your date of birth, your address, your
+phone number or your precise location. We do not use advertising trackers, and we use no other
+company's analytics tool. We count visits to host pages ourselves (section 2.2). We do not buy
+information about you.
+
+## 3. What we use it for, and on what legal ground
+
+European and United Kingdom law asks us to name a legal ground for each use. They are named in
+brackets.
+
+| What we do | Legal ground |
+|---|---|
+| Create and run your account, show hosts, arrange requests and calls, connect the video, send the emails about them | To perform our contract with you |
+| Take payments, place holds, give refunds, pay hosts, keep the books | To perform our contract; to meet tax and accounting law |
+| Check that hosts are real adults (identity check); confirm a host's social account | To perform our contract with the host; our legitimate interest in a safe service that hosts cannot fake |
+| Compare a selfie with an ID document (done by Stripe) | Your explicit consent, given on Connect's own page (the Identity Check Notice, and its button "I agree, continue to Stripe") before you are sent to Stripe; Stripe then shows its own notice too |
+| The face check before a call, for a host about whom a report that someone else took a call is open (done by Amazon Web Services) | The host's explicit consent, given on Connect's own page (the Face Check Notice, and its box) before the first such check |
+| Check pictures by machine before they are shown; act on reports; warn, pause and close accounts; keep a record of what staff did | Our legitimate interest in keeping people safe; to meet the law on illegal content |
+| Report apparent child sexual abuse material to the authorities and keep the evidence | Legal obligation |
+| Receive connection grades and attendance, keep them for refund requests and disputes, and decide a refund request by them (see "Steps taken without a person" below) | To perform our contract with you (working out what a call costs); our legitimate interest in settling disputes fairly |
+| Carry messages between a host and a customer; check each message by software, before it is sent, for words we do not allow; read a part of a conversation that one of the two reported | To perform our contract with you; our legitimate interest in keeping people safe; to meet the law on illegal content |
+| Pause an account by itself after several reports, a very low star average or an identity check that gives an age under 18 (see below) | Our legitimate interest in keeping people safe without delay; for the age check, to meet the law |
+| Send notifications to your phone, if you use a Connect app | Your consent, given in your phone's own settings; you can withdraw it there |
+| Answer a bank that disputes a payment, with the records of the booking and the call | Our legitimate interest, and the host's, in keeping a payment that was owed |
+| Keep the date a host last used their account, remind the host of earnings that wait, and send them after 90 days without a sign of life | To perform our contract with you (the Host Agreement, section 7.7) |
+| Suggest hosts to you, using who follows whom, availability and ratings | Our legitimate interest in helping you find hosts. You can hide any suggestion, and you can object (section 9) |
+| Count visits to host pages (section 2.2) | Our legitimate interest in showing hosts how their page is doing |
+| Email you about hosts you follow | Your consent, given for each host; you can withdraw it at any time |
+| Send reminders before calls | Our legitimate interest; you can switch them off |
+| Keep the service secure: login records, limits on repeated attempts, fraud checks | Our legitimate interest in security; legal obligation |
+| Answer you, the police, courts and regulators; defend and bring legal claims | Legal obligation; our legitimate interest |
+
+### Steps taken without a person
+
+The Service takes these steps by itself. No person at Connect takes part before the step is
+taken:
+
+- **A picture** that a checking service flags is refused. You can upload another.
+- **A message** with a word we do not allow is not sent, and nothing of it is stored. You are
+  told, and you can take the word out.
+- **Suggestions** are put in order.
+- **Under 18:** an account is paused when an identity check gives an age under 18.
+- **Reports:** an account is paused when several different people, each of whom had a paid
+  call with it, report it within a set time, and they are more than a small share of the people
+  it had paid calls with.
+- **Low ratings:** an account is paused when its star average from enough different people
+  stays very low, and only after a warning email and a time to improve.
+- **Someone else took a host's call:** a host's account is paused when more than one customer
+  has reported this. A host who is asked for a face check before a call (section 4.2) and does
+  not pass it in three tries cannot enter that one call.
+- **A refund for a bad connection:** when a customer asks for a refund and gives the connection
+  as the reason, the Service looks at the video service's grades of that call. If they show
+  that the host's connection was "poor" or "lost" for at least a quarter of the time the two
+  were in the call together, and for at least 2 minutes, while the customer's own connection
+  was "good" or "excellent", the Service decides at once that the call is not charged. It never
+  refuses a refund by itself: every other request is answered by the host.
+- **A bank dispute:** the Service answers the bank with the records of the booking and the
+  call, and stops new bookings and payments by the customer while the dispute is open.
+- **Earnings a host has not collected:** when a host has given no sign of life for 30 days,
+  and again after 60 days, the Service reminds the host by email, if the host has not switched
+  reminders off. After 90 days it sends the earnings that are ready to the host's payout
+  account.
+
+We take these steps because they are needed to run the calls and payments you asked for and to
+keep people safe without delay. You are told by email or on the Service when one of them is
+taken about you, with the rule it rests on. **You can always ask for a person at Connect to
+look at it, tell us why you think it is wrong, and get that person's answer:** write to
+[SUPPORT EMAIL]. For a refund decided by the connection grades, write within 14 days of the
+notice; we answer within 30 days.
+
+## 4. Who sees what
+
+### 4.1 Other users
+
+- **Anyone, signed in or not, can see a host's page:** display name, handle, photo,
+  description, languages, confirmed social accounts, prices, open times, star average and
+  diary.
+- **Your photo, if you are not a host,** is shown only to hosts you have asked for a call,
+  beside your name. It stops being shown to a host when either of you blocks the other. A
+  host's photo is shown to everyone while the host's page is open to everyone, and a host who
+  asks another host for a call is shown there with the same photo. If someone reports a person,
+  we note which photo that person had at the time.
+- **A host you ask for a call sees:** your name; your photo, if you have one; the note you
+  wrote; whether your ID is confirmed (never your ID or the name on it); whether you are their
+  member; and how often you two have talked.
+- **The other person on a call sees and hears you** during the call, and sees your name. They
+  may take one still picture of the call and send it to us with a report (section 4.2).
+- **Your messages** are seen by you and the one person you wrote to.
+- **When a link to a host's page is shared,** the app it is shared in fetches the host's name,
+  photo and description from us to show a small card, and may keep its own copy. We cannot
+  take back a copy another service has kept.
+- **A host whose project you contribute to sees** your name, the amount, whether it is once or
+  monthly, and when you began.
+- **Nobody is shown** the rating one particular person gave them, only averages. A host is not
+  told who follows them or how many people do. Only you see whom you follow.
+- **A host sees the number of visits to their own page,** as totals, never who visited.
+- **With a refund request whose reason is the connection,** you and the host both see the
+  summary of the connection grades of that call.
+
+### 4.2 Our own staff
+
+Staff can see what they need to run the service and keep it safe: accounts, bookings, payments,
+reports, refund requests with their texts, every photo and diary picture, and the name from an
+identity check. When one person reports another, the report includes the profile and the
+request as they were at that moment, including the booking note, and the picture the reporter
+added, if any. Only staff see that picture; the person it shows is not shown it, and no machine
+compares it with a face. When staff decide about a report, they also see earlier reports made
+by or about the same two people. Staff see a part of a conversation only when one of the two
+people has reported a message in it; each look is recorded with who looked and when. Staff
+cannot see or hear calls, and cannot read a host's private notes in the ordinary course.
+
+**A host's ID picture.** When a customer reports that someone else took a host's call, a member
+of staff may look at the pictures of that host's identity check in Stripe's own dashboard, and
+compare them by eye with the picture the customer sent and with the host's public accounts. The
+pictures stay with Stripe: we do not copy or keep them.
+
+**A face check before a call.** While such a report about a host is open, that host is asked
+for a face check before entering each call. Amazon Web Services checks, for us, that a live
+person is in front of the camera, and compares a picture from that moment with the picture of
+the host's face from the identity check, which our server fetches from Stripe at that moment.
+The host is asked to agree first; the [Face Check Notice](face-check-notice.md) and the
+[Identity Check Notice](identity-check-notice.md) say how it works and what a "no" means. We
+keep no picture and no measurement of a face from it. We keep one line for each check: who,
+which call, whether it passed, and when.
+
+### 4.3 Companies that work for us
+
+They may use your information only to do their work for us.
+
+| Company | What it does | What it receives |
+|---|---|---|
+| Stripe | Card payments, payouts to hosts, the identity check | Payment details you type into its form; a host's payout and tax details; for the identity check, your document and selfie. Stripe is also responsible in its own right for much of this; see Stripe's privacy policy |
+| Amazon Web Services (Amazon Rekognition) | The face check before a call, only for a host about whom a report that someone else took a call is open | A short video of that host's face from the browser, and the picture of the host's face from the identity check. Not stored for us |
+| [VIDEO PROVIDER: LiveKit] | Carries the live sound and picture of a call between the two people | The sound and picture while the call lasts (not stored), your account number and the name shown on the call, connection details |
+| [EMAIL PROVIDER: Resend] | Sends our emails | Your email address and the email's text |
+| OpenAI, Microsoft (Azure AI Content Safety), Sightengine | Check pictures before they are shown | Our copy of the picture only, without your name or anything else about you |
+| Google | "Sign in with Google"; reading a YouTube channel's public description | What section 2.3 says |
+| Meta, TikTok | Confirming a host's Instagram or TikTok account | That the host signed in for Connect |
+| [NOTIFICATION PROVIDER: Expo], Apple, Google | Deliver notifications to the Connect apps on phones | The phone's notification address and the short text of the notification |
+| Apple, Google | Offer the Connect apps in their stores | What their own stores collect when you download an app; see their privacy policies |
+| [HOSTING PROVIDER], [DATABASE PROVIDER] | Run the website and store its data | Everything stored, in protected form |
+
+### 4.4 Others
+
+- **The authorities,** when the law requires it, and when we believe in good faith that it is
+  needed to protect someone's life or safety. We must report apparent child sexual abuse
+  material to the National Center for Missing & Exploited Children in the United States.
+- **A bank or card company,** when a payment is disputed: what you were shown and agreed to,
+  the booking, when each person was in the call, the connection grades, and what you wrote to
+  us about it.
+- **The host or the customer of a call,** where a refund request or a decision about it has to
+  be explained: the record the decision rests on.
+- **Advisers** (lawyers, accountants, insurers), under a duty of confidence.
+- **A buyer of our business,** if Connect is sold or merged; we will tell you before your
+  information is used under a different policy.
+
+We do not sell your information, and we do not share it with anyone for advertising.
+
+## 5. Where it is kept, and transfers abroad
+
+Connect is run from the United States, and the companies in section 4.3 are mainly there. If
+you live elsewhere, your information is sent to and kept in the United States. For people in
+the European Economic Area, the United Kingdom and Switzerland, we rely on the European
+Commission's standard contractual clauses (with the United Kingdom's addendum) in our
+agreements with those companies, and on the EU-US Data Privacy Framework and its extensions
+where a company is certified under it. You can ask us for a copy of the clauses.
+
+## 6. A host's private notes
+
+A host you have asked for a call can keep private notes about you, to remember what you talked
+about. Only that host can read them: no other host can, and they are not shown on any page of
+yours. If you block the host, the host blocks you, or your account is closed, the host can no
+longer read or change those notes. We ask hosts to keep notes short and not to write down
+sensitive things. You can ask us what notes exist about you (section 9).
+
+## 7. How long we keep it
+
+| What | How long |
+|---|---|
+| Your account details | While you have an account, then as the rows below say |
+| Connection grades of a call | 60 days after the call |
+| The short record a refund decision was made from (how long together, how long bad, which grades, how the call ended) | 1 year, with the refund request |
+| A message between a host and a customer | Deleted 12 months after it was sent, unless the law requires us to keep it longer (for example for a report to the authorities). Your choice to stop a host from writing to you: while you have an account |
+| A copy of messages kept with a report | For as long as the report is kept |
+| The notification address of your phone | Until you sign out of the app, or the phone no longer accepts notifications from us |
+| The texts of a refund request and its connection summary | 1 year; then the texts are removed, also from the emails that quoted them. Longer while a case is open (below this table) |
+| Which hosts were suggested to you | 90 days. Suggestions you hid: while you have an account |
+| The scrambled mark made when you open a host's page (section 2.2) | Deleted the next day. The number of visits for each host and each day is kept |
+| Emails with a login or password link | The text is removed as soon as the email is sent |
+| Other emails we sent you | 2 years after the email was sent (or written, if it never went). Then its text, its subject, the address and everything else that says who it was about are removed; that an email of that kind was sent, and when, is kept. An email about a refund request, a report or a bank dispute is kept longer while a case is open (below this table) |
+| Sign-in records | Deleted 12 months after the sign-in ran out. A sign-in that is still used keeps moving its end forward |
+| If you host, the date you last used your account | For as long as you have your account |
+| Counters of repeated sign-in attempts, kept by network address | 7 days after the last attempt |
+| A photo or diary picture you removed | Deleted when you remove it. A picture a check refused is deleted at once; we keep only a fingerprint of it, so the same picture is not accepted later |
+| A picture we had to remove and report | For as long as the law requires (at present at least one year after the report) |
+| A picture you added to a report | Deleted 6 months after the report is closed. Longer while a case is open (below this table) |
+| Records of calls, payments, refunds and payouts | [PERIOD: we propose 7 years, for tax and accounting law] |
+| What you agreed to (terms, memberships, contributions) | For as long as a claim could be brought about it: [PERIOD: we propose 7 years] |
+| Reports, warnings, pauses and blocks | [PERIOD: we propose 3 years after the account is closed], so that a person removed for breaking the rules cannot simply return |
+| The result of an identity check | While you have an account, and [PERIOD] after |
+| The line for each face check before a call (who, which call, whether it passed, when). No picture and no measurement of a face | [PERIOD: we propose 3 years after the account is closed], like reports |
+
+**Kept longer while a case is open.** We keep the texts of a refund request, a picture added to
+a report and the emails that belong to them longer than their time in two cases. First, while
+something about the same call is still open with us: a refund request that has not been
+answered, a report we have not closed, or a bank dispute that has not been decided. Second,
+while we know of a legal claim, a complaint, or a request from the police, a court or another
+authority that they are needed for. We also keep an email about a bank dispute while the bank
+has not decided. When that is over, the usual time applies again. This holds after you delete
+your account too: while a report about a call of yours is not closed we also keep your name and
+your email address, and an email we keep for a legal claim or an authority still shows the
+address it was sent to.
+
+When a period ends we delete the information or remove from it everything that says who it is
+about. Copies in backups are overwritten within [PERIOD: we propose 35 days].
+
+## 8. Security
+
+We protect your information with measures suited to the risk: connections to Connect are
+encrypted; passwords are stored only in scrambled form; staff accounts need a second sign-in
+step; card details and identity documents never reach our systems; and access is limited to
+those who need it. No system is perfectly secure, and we do not promise that ours is. If a
+breach is likely to put you at risk, we will tell you and the authorities as the law requires.
+
+## 9. Your choices and rights
+
+### 9.1 What you can do yourself
+
+On your account page you can change your name, photo and time zone; remove your photo;
+unfollow hosts; switch off reminders and emails about hosts you follow; and hide suggestions.
+In a conversation you can stop a host from writing to you. Notifications from a Connect app are
+switched on and off in your phone's settings. A host can remove a confirmed social account, a
+diary post or a picture.
+
+### 9.2 What you can ask of us
+
+Write to [PRIVACY EMAIL] from the email address of your account. Depending on where you live,
+you can ask us to:
+
+- tell you what we hold about you and give you a copy;
+- correct what is wrong;
+- delete what we hold, where we have no reason in law to keep it (for example, we must keep
+  records of payments);
+- stop or limit a use of it, including the use for suggestions;
+- give you what you gave us in a form you can take elsewhere;
+- withdraw a consent you gave;
+- have a person look at a step the Service took about you by itself (section 3), hear your
+  side, and tell you the result.
+
+We may ask you to show that you are the account's owner. We answer within one month (45 days
+under some United States laws); if a request is complicated we tell you if we need longer. We
+do not charge for a request, and we never treat you worse for making one. If we say no, we tell
+you why and how to appeal: reply to our answer and a different person will look again.
+
+**To close your account and have your information deleted,** write to [PRIVACY EMAIL] or
+[SUPPORT EMAIL], or use "Delete my account" where the Service offers it. Section 7 says what
+we must keep.
+
+### 9.3 Complaints
+
+If you are not satisfied, you can complain to the data-protection authority where you live: in
+the United Kingdom, the Information Commissioner's Office (ico.org.uk); in the European Union,
+the authority of your country.
+
+## 10. For people in the United States
+
+We do not sell personal information, and we do not share it for advertising across websites.
+We use sensitive information (the identity-check result, account sign-ins, and the contents of
+messages) only to provide the service and keep it secure. In the past 12 months we have collected the kinds of
+information in section 2 (identifiers; account and payment records; what you did on the
+service; pictures you uploaded; messages you wrote; what we worked out about which hosts may
+interest you), from
+the sources named there, for the purposes in section 3, and disclosed them to the companies in
+section 4.3. The laws of some states (among them California, Colorado, Connecticut, Virginia,
+Texas and others) give their residents the rights in section 9.2, and the right to appeal a
+refusal. An authorised agent may make a request for you with your written permission.
+
+**Face data.** In the identity check, Stripe compares a picture of your face with your
+identity document. Stripe asks for your consent on its own screen and explains how long it
+keeps the pictures and the measurements made from them. Connect never stores the pictures or
+any measurement of your face. Our staff may look at a host's pictures at Stripe in the one
+case section 4.2 describes: a person compares by eye, and no measurement is made. In the face
+check before a call (section 4.2), Amazon Web Services makes measurements of a host's face for
+us, with the host's written consent, and neither the pictures nor the measurements are kept.
+The [Identity Check Notice](identity-check-notice.md) is our written policy on face data.
+
+**Washington and Nevada.** The laws of these states on "consumer health data" may count
+measurements of a face among such data. The Identity Check Notice has a section for people in
+those states: what is collected, why, who receives it, and your rights.
+
+**California: "Shine the Light" and Do Not Track.** We do not give your information to others
+for their own direct marketing. Our site does not respond to a browser's "Do Not Track" signal,
+because we do not track you across other sites.
+
+## 11. Children
+
+Connect is for adults. We do not knowingly collect information from anyone under 18. If we
+learn that a person under 18 has an account, we stop its use and delete the information we do
+not have to keep. If you believe a child is using Connect, write to [SUPPORT EMAIL].
+
+## 12. Cookies
+
+We set only the cookies the site needs to work: one that keeps you signed in, and short-lived
+ones while you confirm a social account. The Connect apps keep your sign-in on your phone in
+the same way. On payment pages Stripe sets its own cookies to carry
+out the payment and prevent fraud. We use no advertising or tracking cookies, so we do not ask
+you to choose. Counting visits to host pages uses no cookie and stores nothing on your device.
+
+## 13. Changes to this policy
+
+When we change this policy we put the new version here with its date. If a change matters to
+you, we email you before it takes effect.
+
+## 14. How to reach us
+
+[COMPANY NAME], [ADDRESS] · [PRIVACY EMAIL]
+`;
+
+export default text;
