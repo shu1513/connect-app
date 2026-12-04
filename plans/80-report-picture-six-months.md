@@ -28,8 +28,9 @@ have one picture, and the report itself stays after the picture is gone.
 ## The builder's choices (the founder can change any of them)
 
 - A. **"6 months" means six calendar months, not 180 days.** A report closed on 1 March loses
-  its picture on 1 September. The screens and the documents say "6 months", and the clean-up
-  counts the same way, with the helper that already counts the 12 months of messages.
+  its picture on 1 September, at the same time of day. The screens and the documents say
+  "6 months", and the clean-up counts the same way. A report closed on 31 August loses its
+  picture on the last day of February, since February has no 31st.
 - B. **The pictures that are there today follow the new time too.** A picture whose report was
   closed three weeks ago now stays until six months after that closing. Nothing that was
   already deleted comes back.
@@ -50,10 +51,9 @@ have one picture, and the report itself stays after the picture is gone.
 ## What changes
 
 1. **The clean-up.** `deleteOldReportPictures` deletes a picture when its report was closed
-   more than six calendar months ago. The number is `REPORT_PICTURE_MONTHS = 6` in
-   `src/lib/safety/report-words.ts`. The month counting (`monthsBefore`) moves out of
-   `src/lib/retention.ts` into a small file of its own, so that the picture's code can use it
-   without the two files needing each other.
+   six calendar months ago or longer. The number is `REPORT_PICTURE_MONTHS = 6` in
+   `src/lib/safety/report-words.ts`. The database counts the months forward from the day
+   and time the report was closed, in UTC.
 2. **The words on the screens**, which are built from that number:
    - the reporter's page of the report: "It is deleted 6 months after we close the report."
      (before a picture is added, and after);
@@ -81,6 +81,19 @@ have one picture, and the report itself stays after the picture is gone.
 ## How it is checked
 
 - The unit tests (`npm test`), the type check, lint and a build.
-- `scripts/report-picture-check.ts` against the running app: one day short of six months the
-  picture is still there and staff can load it; just past six months it is gone and the
-  report stays.
+- `scripts/report-picture-check.ts` against the running app, with fixed days: 31 days after
+  the closing the picture is still there; a minute short of six months it is still there and
+  staff can load it; at six months to the minute it is gone and the report stays; and a report
+  closed on 31 August loses its picture on 28 February, not a day later.
+
+## What Astra found (3 December 2026)
+
+Astra (gpt-6.2-astra, high effort) read the first build. Three points, all taken:
+
+1. The first build counted six months back from "now". At the end of a month that ran a day or
+   more late: a report closed on 31 August would have lost its picture on 1 March. Now the
+   months are counted forward from the closing.
+2. The check script used the same counting as the code it checked, so it could not have seen
+   that. It now uses fixed days, the end of a month among them.
+3. A sentence in the lawyer file said the picture "stays six times as long". It now says what
+   is true: after the closing it stays six months, not 30 days.

@@ -2375,7 +2375,8 @@ the wording named here; each point is a question for a licensed lawyer.
     - **The 6 months run from the day the report is closed, not from the day of the call.** A
       report that stays open for long keeps its picture longer than the bank's time needs.
       Should the time run from the payment instead?
-    - **A picture that should not be kept now stays six times as long.** Staff still have no
+    - **After staff close the report, the picture now stays for six months, not 30 days,
+      also when it is one that should not be kept.** Staff still have no
       way to delete one picture early, and no "remove and report" step for it (section 34 of
       this file, part 2, point 2). A reporter can choose a harmless reason and upload a
       picture that shows something illegal. Does the longer time make that step, and a "keep
