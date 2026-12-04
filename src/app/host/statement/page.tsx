@@ -136,7 +136,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
           paid back to Connect yourself. It is counted in the month Connect wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).
         </li>
         <li>
-          <strong>Collection charges:</strong> the charge taken each time you collected. It is already off &quot;Sent to you&quot;.
+          <strong>Collection charges:</strong> the charge taken for each collection, yours or one Connect started for you. It is already off &quot;Sent to you&quot;.
         </li>
         <li>
           <strong>Not included:</strong> the payment itself that a customer&apos;s bank took back in a dispute (it is not in &quot;Given back&quot;). If you had one, ask us for the

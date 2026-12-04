@@ -73,7 +73,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
               <HostIdNeeded stand={page.idNeeded} line={HOST_ID_WORDS.toUse} next="/host#membership" />
             </div>
           )}
-          <form method="get" action="/host/membership" className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} aria-disabled={page.idNeeded ? true : undefined} data-membership-locked={page.idNeeded ?? undefined}>
+          <form method="get" action="/host/membership" className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} data-membership-locked={page.idNeeded ?? undefined}>
             <fieldset disabled={Boolean(page.idNeeded)} className="contents">
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" name="on" value="1" defaultChecked={form.on} />

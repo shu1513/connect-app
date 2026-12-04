@@ -48,7 +48,7 @@ describe("what the reminder says", () => {
   it("the amount, a link to sign in, and nothing about an address", () => {
     const told = earningsReminderWords({ name: "Tom", amount: "$40.00", link: "https://connect.test/host" });
     expect(told.subject).toBe("You have $40.00 waiting at Connect");
-    expect(told.text).toBe("Hi Tom,\n\nYou have $40.00 waiting at Connect. Sign in to collect it:\nhttps://connect.test/host\n\nIf you do not use your account for 90 days, we send what is ready to your payout account ourselves.");
+    expect(told.text).toBe("Hi Tom,\n\nYou have $40.00 waiting at Connect. Sign in to collect it:\nhttps://connect.test/host\n\nIf you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual collection charge of 25 cents.");
     expect(told.text).not.toMatch(/address/i);
   });
 });

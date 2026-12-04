@@ -8,12 +8,13 @@ This box is a summary to help you. It is not the agreement; the numbered section
 
 - **You work for yourself.** You are not our employee. You choose your price, your hours and
   whom you talk to.
-- **You take every call yourself,** and you do the identity check yourself, before your first call.
+- **You take every call yourself,** and you did the identity check yourself.
 - **The call is your service to your customer.** We run the website and take the customer's
   payment for you.
 - **You are paid your price less our fee.** Today the fee is 4.9% plus 30 cents for each paid
   call, plus 1.5% when the customer's card is from outside the United States, and 25 cents each
-  time you collect your earnings. You keep every tip in full.
+  time you collect your earnings, or we collect them for you after 90 days without a sign of
+  life from you. You keep every tip in full.
 - **You decide refund requests,** except in the cases section 8.3 names. If a customer's bank
   takes money back after you were paid, you owe it back.
 - **Some steps are taken by the Service itself,** without a person: a pause after several
@@ -40,15 +41,12 @@ ask you to accept a new version.
 
 ## 2. Becoming and staying a host
 
-2.1 **Applying.** To host you must: be 18 or over; show that you control at least one social
-account of a kind the Service accepts (today Instagram, TikTok, YouTube or X); live in one of
-the countries where we can pay hosts; give true information on your page; and pass the
-identity check. Once you have shown that you control an Instagram, TikTok or YouTube account,
-the Service shows your page by itself. People can ask you for a call once your calendar is set
-up and, for paid calls, your payouts. **You must pass the identity check before you can accept
-a request for a call, switch on "available now", offer a membership, start a project, or keep
-or propose a time for someone.** **Nobody at Connect looks at a page before it is shown, and
-showing it is not our approval of you or of anything on it.** We may refuse or take down a page, or take an account off it, at any time
+2.1 **Applying.** To host you must: be 18 or over; pass the identity check; show that you
+control at least one social account of a kind the Service accepts (today Instagram, TikTok,
+YouTube or X); live in one of the countries where we can pay hosts; and give true information
+on your page. Once those steps are passed, the Service shows your page by itself. **Nobody at
+Connect looks at a page before it is shown, and showing it is not our approval of you or of
+anything on it.** We may refuse or take down a page, or take an account off it, at any time
 under section 17, and we may ask you for more.
 
 2.2 **Your country.** You tell us the country you live in when you apply. It cannot be changed
@@ -67,7 +65,7 @@ account on your page, take it off your page at once.
 2.5 **One person.** A host page belongs to one real person: you. You take every call yourself
 and write your own messages. You may not let anyone else, or any program, take a call or write
 in your place, you may not use a program that changes your face or voice into another
-person's, and you may not host for someone else's name or account. **You do the identity
+person's, and you may not host for someone else's name or account. **You did the identity
 check yourself, with your own ID and your own face.** A page whose identity check was done by
 a manager or anyone else is not a page you may host on, and what was earned through it is not
 earned under this agreement. If a manager or an agency helps you, you remain the host, you remain
@@ -228,6 +226,8 @@ borne, and we tell you first.
 
 6.4 **The collection charge.** Each time you collect your earnings we keep 25 cents, which
 covers what sending the money costs. It is taken once for each collection, not for each call.
+We keep the same 25 cents, once, when we send your earnings for you after 90 days without a
+sign of life (section 7.7). We keep nothing when we send what is due to a closed account.
 
 6.5 **Refunds.** When a payment is refunded in full, our fee is returned too. When part is
 refunded, your share and our fee shrink in the same proportion.
@@ -288,9 +288,10 @@ charge nothing for leaving them. While your account is open and you use it, we d
 them to you ourselves: they wait until you collect them.
 **If you give no sign of life for 90 days** (you have not signed in, used Connect while
 signed in, joined a call or pressed "Collect"), we send what is ready to your payout account
-ourselves, without the collection charge, and tell you by email what we sent. Money sent this
-way counts as collected. Before that we remind you by email, after 30 days and after 60 days,
-if more than 25 cents is ready and you have not switched reminders off. If the money cannot be
+ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we
+sent and what was kept. We do this only when more than 25 cents is ready. Money sent this way
+counts as collected. Before that we remind you by email, after 30 days and after 60 days, if
+more than 25 cents is ready and you have not switched reminders off. If the money cannot be
 sent, we tell you by email at the address on your account and try again from time to time. You
 agree that notices about money that waits for you may be sent by email. We may also send your
 earnings sooner where the law, Stripe or a bank requires it.

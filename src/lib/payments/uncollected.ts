@@ -19,11 +19,16 @@
  * the host's lock. Then it runs the whole of what a host's own button runs (collectEarnings: ask
  * Stripe whether the payout account is ready, accept under her lock, send), under the try's own id.
  * So everything that holds a share back holds it back here too, two helpers at once make one try,
- * and a try that is run again is the same collection. No collection charge is taken, so every
- * ready cent is sent (the Host Agreement, section 7.7).
+ * and a try that is run again is the same collection. A silent host and a host who deleted her
+ * account pay the usual collection charge, as for a host's own press (the founder's decisions of
+ * 4 December 2026: the charge covers what Stripe takes for the payout, and Connect does not carry
+ * it). For a silent host 25 cents or less is not sent, and no try is written for it. For a deleted
+ * account 25 cents or less is sent whole: nothing would ever join it, and the account's wipe waits
+ * for every cent. Only money that waited 75 days in a host's own Stripe account is sent without
+ * the charge (plans/78, piece 2e).
  *
  * What decides is asked last, inside the step that accepts the collection, with her row, her
- * account and every share locked: the try is still open, she is still one of the two kinds (a host
+ * account and every share locked: the try is still open, she is still the same one of the three kinds (a host
  * who signed in that morning is no longer silent), and no collection of hers is without its
  * answer. The try gets its outcome "collected" in that same step, so a collection and its try can
  * never say different things.
@@ -60,6 +65,7 @@ import {
   unansweredCollectionsOf,
   unsentEarnings,
   viewOfCollection,
+  wouldCollect,
 } from "./collect";
 import { SEND_AFTER_DAYS, silentLongEnough } from "./earnings-reminder-rules";
 import { COLLECT_REFUSALS } from "./earnings-words";
@@ -152,10 +158,12 @@ export async function uncollectedSince(reader: Reader, hostId: string, now: Date
  * move under it), and no collection of hers is without its answer. Then the try is marked "collected" in that same
  * step. Gives back words of refusal, or null.
  */
-async function mayCollect(tx: Tx, tryId: string, hostId: string, now: Date): Promise<string | null> {
+async function mayCollect(tx: Tx, tryId: string, hostId: string, why: Why, now: Date): Promise<string | null> {
   const [tried] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
   if (!tried || tried.hostId !== hostId || tried.outcome !== null) return TRY_OVER;
-  if (!(await whySend(tx, hostId, now))) return NOT_SILENT;
+  // Still the same kind as when the try was run: the kind decides whether the collection charge is taken, and the
+  // next try sends by her new kind's rules.
+  if ((await whySend(tx, hostId, now)) !== why) return NOT_SILENT;
   // A press of hers from before she deleted may have gone through at Stripe with its answer lost: no second
   // collection on top of one that is not answered.
   if (await unansweredStops(tx, hostId)) return NOT_ANSWERED;
@@ -171,9 +179,12 @@ async function mayCollect(tx: Tx, tryId: string, hostId: string, now: Date): Pro
 export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTry | null> {
   // Her settings row is the lock every collection of hers takes. It is made on first use.
   await getHostSettings(hostId);
+  const now = at ?? new Date();
+  // A first look at what is ready, before her lock is taken. (Only a first look: the collection judges every
+  // share again when it is accepted.)
+  const worthATry = wouldCollect((await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null)) !== null;
   return db.transaction(async (tx) => {
     await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)).for("update");
-    const now = at ?? new Date();
     // Only for an account its owner deleted, and for a host who has been silent for 90 days. Any other open
     // account's earnings wait for her own press, and an account the founder closed is the founder's to collect for.
     const why = await whySend(tx, hostId, now);
@@ -181,6 +192,9 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
     // While a bank's message about a dispute waits to be handled, every collection is refused. For a silent host
     // that refusal would cost her 30 days, so no try is written and the next round looks again.
     if (why === "silent" && (await disputeMessageWaiting(tx))) return null;
+    // The same when what is ready now is not more than the collection charge: a try would end with nothing and
+    // cost her 30 days, although a share whose date comes tomorrow could go with it then.
+    if (why === "silent" && !worthATry) return null;
     const since = await uncollectedSince(tx, hostId, now);
     if (!since) return null;
     // A collection without its answer: no try is written, and the next round looks again (by then the money
@@ -214,8 +228,8 @@ async function endWithNothing(tryId: string, reason: string): Promise<void> {
 }
 
 /**
- * Runs a try: the same collection a host's own button makes, under the try's id, without the collection charge,
- * and only if `mayCollect` says so at the last moment.
+ * Runs a try: the same collection a host's own button makes, under the try's id, and only if `mayCollect` says so
+ * at the last moment. With the usual collection charge, except for money that waited in a host's own Stripe account.
  */
 export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt">, at?: Date): Promise<void> {
   // She is no longer a host the helper sends to (a silent host signed in between the try and its run, say):
@@ -228,8 +242,8 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
       hostId: tried.hostId,
       startedBy: null,
       now: at,
-      noCharge: true,
-      onlyIf: (tx, now) => mayCollect(tx, tried.id, tried.hostId, now),
+      noCharge: why === "waited",
+      onlyIf: (tx, now) => mayCollect(tx, tried.id, tried.hostId, why, now),
     });
   } catch (error) {
     // A refusal before anything was accepted: nothing was sent. (If this try's collection is there all the same,
@@ -257,12 +271,13 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
  * A silent host's payout account was not ready: she is told once for each silence, with the amount and what the
  * app knows of the reason. The key carries the date her silence is counted from, so the tries that follow every
  * 30 days write nothing more, and a new silence after she came back is told again. Nothing is written when the try
- * has ended or made a collection after all (another runner's), when nothing is ready, or when she has given a sign
- * of life meanwhile.
+ * has ended or made a collection after all (another runner's), when what is ready is not more than the collection
+ * charge (a working payout account would not have helped), or when she has given a sign of life meanwhile.
  */
 async function tellCouldNotSend(tryId: string, hostId: string, now: Date): Promise<void> {
-  const readyCents = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null).reduce((sum, earning) => sum + earning.shareCents, 0);
-  if (readyCents <= 0) return;
+  const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null);
+  if (!wouldCollect(ready)) return;
+  const readyCents = ready.reduce((sum, earning) => sum + earning.shareCents, 0);
   await db.transaction(async (tx) => {
     const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
     if (!tried || tried.outcome !== null) return;

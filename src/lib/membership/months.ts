@@ -14,10 +14,11 @@
  */
 import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@/db";
-import type { MembershipMonth, MembershipRefund } from "@/db/schema";
-import { addLedgerEntry, MoneyError, type Tx } from "@/lib/payments/operations";
+import type { MembershipMonth, MembershipRefund, Payment } from "@/db/schema";
+import { addLedgerEntry, lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { hostWayFeeCents } from "@/lib/payments/pay-way";
-import { splitCharge } from "@/lib/payments/pricing";
+import { readyToCollectAt } from "@/lib/payments/rules";
+import { splitAfterRefunds, splitCharge } from "@/lib/payments/pricing";
 import { COLLECT_EXPIRED_AFTER_MS, feeTermsFor, isFrozen, splitAtEnd } from "./rules";
 
 const months = schema.membershipMonths;
@@ -77,6 +78,44 @@ async function writeOwnPayment(tx: Tx, month: MembershipMonth, at: Date): Promis
   // No "charged to the customer" line here: the month has the only one.
   await addLedgerEntry(tx, { paymentId: payment.id, kind: "platform_fee", amountCents: feeCents, stripeRef: month.stripeChargeId, note: "membership month" });
   await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_share", amountCents: hostShareCents, stripeRef: month.stripeChargeId, note: "membership month" });
+}
+
+/** The one payment of a month that was charged in the host's own name, if the month has one. */
+export async function ownPaymentOf(tx: Tx, monthId: string): Promise<Payment | undefined> {
+  const [own] = await tx.select().from(schema.payments).where(and(eq(schema.payments.monthId, monthId), eq(schema.payments.kind, "member_month")));
+  return own;
+}
+
+/**
+ * Stripe took a pay-back's money out of the host's own Stripe account (a try that asked for it was accepted;
+ * plans/78, piece 5b). Written down once for a line, with the month locked, whatever becomes of the pay-back
+ * itself: the line is marked, so that no later try asks for it again, and the month's own payment says that this
+ * much of it is refunded. Its fee and the host's share shrink in proportion, as for a call's refund; the helper
+ * then gives the fee back to the cent and reads what is the host's anew (payments/host-side.ts,
+ * settleHostSideAfterRefund).
+ */
+export async function noteTakenFromHost(tx: Tx, line: Pick<MembershipRefund, "id" | "monthId" | "amountCents">, now: Date): Promise<void> {
+  const marked = await tx
+    .update(schema.membershipRefunds)
+    .set({ hostSideTaken: true })
+    .where(and(eq(schema.membershipRefunds.id, line.id), eq(schema.membershipRefunds.hostSideTaken, false)))
+    .returning({ id: schema.membershipRefunds.id });
+  if (marked.length === 0) return;
+  const seen = await ownPaymentOf(tx, line.monthId);
+  if (!seen) return;
+  const own = await lockPayment(tx, seen.id);
+  if (own.chargedCents === null || own.originalHostShareCents === null) return;
+  const split = (refundedCents: number) => splitAfterRefunds({ chargeCents: own.chargedCents!, refundedCents, originalHostShareCents: own.originalHostShareCents! });
+  const before = split(own.refundedCents);
+  const refundedCents = Math.min(own.chargedCents, own.refundedCents + line.amountCents);
+  const after = split(refundedCents);
+  // (A share that was sent stays "sent": nothing asks for the host's account after that, see payback.ts.)
+  await tx
+    .update(schema.payments)
+    .set({ refundedCents, transferStatus: after.hostShareCents === 0 && own.transferStatus !== "sent" ? "not_owed" : own.transferStatus, updatedAt: now })
+    .where(eq(schema.payments.id, own.id));
+  await addLedgerEntry(tx, { paymentId: own.id, kind: "platform_fee", amountCents: after.feeCents - before.feeCents, stripeRef: null, note: "paid back to the member" });
+  await addLedgerEntry(tx, { paymentId: own.id, kind: "host_share", amountCents: after.hostShareCents - before.hostShareCents, stripeRef: null, note: "paid back to the member" });
 }
 
 /**
@@ -235,7 +274,31 @@ export async function closeAtEnd(tx: Tx, month: MembershipMonth, now: Date): Pro
 export async function finishIfSettled(tx: Tx, month: MembershipMonth, now: Date): Promise<MembershipMonth> {
   if (month.status !== "closed" || isFrozen(month) || month.setAsideCents !== 0 || month.toPayBackCents !== 0 || month.freeCents !== 0) return month;
   const [finished] = await tx.update(months).set({ status: "finished", updatedAt: now }).where(and(eq(months.id, month.id), eq(months.status, "closed"))).returning();
+  if (finished) await setOwnPaymentReady(tx, finished, now);
   return finished ?? reread(tx, month.id);
+}
+
+/**
+ * A month charged in the host's own name is finished: its own payment (writeOwnPayment) gets the day from which
+ * the host can collect it (plans/78-six-more-host-countries/05-memberships.md, piece 5c). That is a day after the
+ * month's end, as for expired time, and not before any of its calls could be collected if it were paid by card
+ * (a day after the call, two after a refund request). Written anew each time the month is finished: a month can
+ * be opened again by time given back, and is then not collectable until it is finished once more (collect.ts).
+ */
+async function setOwnPaymentReady(tx: Tx, month: MembershipMonth, now: Date): Promise<void> {
+  if (!month.sellerCountry) return;
+  const seen = await ownPaymentOf(tx, month.id);
+  if (!seen) return;
+  const own = await lockPayment(tx, seen.id);
+  if (own.transferStatus !== "not_due" && own.transferStatus !== "due") return;
+  const calls = await tx
+    .select({ endsAt: schema.calls.endsAt, asked: sql<boolean>`exists (select 1 from ${schema.refundRequests} where ${schema.refundRequests.callId} = ${schema.calls.id})` })
+    .from(schema.payments)
+    .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .where(and(eq(schema.payments.monthId, month.id), eq(schema.payments.kind, "member_call"), eq(schema.payments.status, "charged")));
+  const chargedAt = own.chargedAt ?? now;
+  const days = [(month.endsAt ?? now).getTime() + COLLECT_EXPIRED_AFTER_MS, ...calls.map((call) => readyToCollectAt({ callEndsAt: call.endsAt, chargedAt, refundAsked: call.asked }).getTime())];
+  await tx.update(schema.payments).set({ transferDueAt: new Date(Math.max(...days)), updatedAt: now }).where(eq(schema.payments.id, own.id));
 }
 
 /**

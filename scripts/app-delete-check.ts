@@ -49,7 +49,7 @@
  *       pretended; the helper's rounds are called for this run's own hosts only.
  *   10. with --payouts, on the test payout account of host@test.local (as app-earnings-check
  *       does): four real test charges for calls and one real tip; what she left is really sent
- *       to her, whole, in two rounds; 20 cents (of a real charge; that her share of it is only
+ *       to her, less the usual charge, in two rounds; 20 cents, sent whole (of a real charge; that her share of it is only
  *       20 cents is pretended in our record); the founder's final collection; and an objection while Stripe's
  *       answer to a real take-back is out (real reversals of $1.00 on her real transfer).
  *       Without --payouts this section is skipped, and said to be.
@@ -948,7 +948,7 @@ async function main() {
       check("a host whose payout account is not ready reads that nothing can be sent, and where to finish it", notReady.earnings === W.earnings("$29.36", "$31.16", false) && notReady.earnings.endsWith('Finish it first, under "Getting paid".'), notReady.earnings);
       await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}lena`, payoutsReady: true }).where(eq(schema.hostSettings.userId, lena.id));
       const ready = await read(lena);
-      check("with a payout account that is ready: what she leaves is sent by itself, without the collection charge", ready.earnings === W.earnings("$29.36", "$31.16", true) && ready.earnings.endsWith("What you leave is sent to your payout account at Stripe by itself once it is ready, without the collection charge."), ready.earnings);
+      check("with a payout account that is ready: what she leaves is sent by itself, less the usual collection charge", ready.earnings === W.earnings("$29.36", "$31.16", true) && ready.earnings.endsWith("What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole."), ready.earnings);
       check("every host reads how to object to a take-back afterwards; a customer does not", ready.general.join("|") === [...W.general, W.objectLater(SUPPORT_EMAIL)].join("|") && (await read(payer)).general.join("|") === W.general.join("|"), ready.general);
       check("the cards and the payout account are kept apart in the words", ready.wiped.includes("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you."));
       const lenaWeb = words((await sitePage(lena.web)).text);
@@ -958,7 +958,7 @@ async function main() {
       // She deletes (the real press), with no payout account: nothing can be sent, the try says why, and it is tried again a day later.
       const pressed = await right(lena);
       const [goodbye] = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, lena.email), eq(schema.emailOutbox.subject, "You deleted your Connect account")));
-      check("the email at the lock tells a host that what she left is sent by itself, how to object later, and that the payout account stays open", isDeleteDone(pressed.json) && (await isDeleted(lena)) && Boolean(goodbye?.body.includes("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, without the collection charge.")) && goodbye.body.includes(W.objectLater(SUPPORT_EMAIL).replace("After deleting you", "You")) && goodbye.body.includes("A payout account at Stripe stays open, so that money can still reach you."), goodbye?.body.slice(0, 900));
+      check("the email at the lock tells a host that what she left is sent by itself, how to object later, and that the payout account stays open", isDeleteDone(pressed.json) && (await isDeleted(lena)) && Boolean(goodbye?.body.includes("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.")) && goodbye.body.includes(W.objectLater(SUPPORT_EMAIL).replace("After deleting you", "You")) && goodbye.body.includes("A payout account at Stripe stays open, so that money can still reach you."), goodbye?.body.slice(0, 900));
       const t0 = new Date();
       await round(lena, t0);
       const first = await triesOf(lena);
@@ -976,7 +976,7 @@ async function main() {
       await round(fern, new Date());
       check("an account the founder closed is not the helper's: no try (the founder's final collection is for it)", (await triesOf(fern)).length === 0 && (await collectionsOf(fern)).length === 0);
       const fernOwn = await Collect.acceptCollection({ collectionId: randomUUID(), hostId: fern.id, startedBy: fern.id }).then(() => "accepted", (error: Error) => error.message);
-      check("her own press that arrives after the founder closed her account is refused: a closed account's money goes without the charge, by the founder's final collection", fernOwn === Collect.CLOSED_ACCOUNT && (await collectionsOf(fern)).length === 0, fernOwn);
+      check("her own press that arrives after the founder closed her account is refused: a closed account's money goes by the founder's final collection", fernOwn === Collect.CLOSED_ACCOUNT && (await collectionsOf(fern)).length === 0, fernOwn);
       const opal = await newPerson("opal");
       await asHost(opal, "Opal");
       await callShare(opal, payer, { share: 1238, readyAt: earlier });
@@ -988,24 +988,27 @@ async function main() {
       await Collect.acceptCollection({ collectionId: own, hostId: opal.id, startedBy: opal.id });
       const ownItems = await itemsOf(own);
       check("an open host's own collection still carries the 25-cent charge", ownItems.length === 1 && ownItems[0].payoutFeeCents === 25 && ownItems[0].amountCents === 1238 - 25, ownItems);
-      // The same acceptance asked without the charge: only for a closed account, and then 20 cents count and the books show no charge.
+      // The same acceptance asked without the charge is refused for every account here. And 20 cents: not collected while her
+      // account is open, sent whole once it is closed (nothing would ever join them, and the wipe waits for every cent).
       const tiny = await newPerson("tiny");
       await asHost(tiny, "Tiny");
       await callShare(tiny, payer, { share: 20, readyAt: earlier });
       await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}tiny`, payoutsReady: true }).where(eq(schema.hostSettings.userId, tiny.id));
       const said = (accepting: Promise<unknown>) => accepting.then(() => "accepted", (error: Error) => error.message);
       const freeWhileOpen = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: null, noCharge: true }));
-      check("\"no charge\" is refused for an account that is open", freeWhileOpen === Collect.OPEN_ACCOUNT && (await collectionsOf(tiny)).length === 0, freeWhileOpen);
+      check("\"no charge\" is refused for an account that is open", freeWhileOpen === Collect.CHARGE_APPLIES && (await collectionsOf(tiny)).length === 0, freeWhileOpen);
       const refusedWithCharge = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
       await deleteAsOwner(tiny);
       // After she deleted, only the helper collects for her: her own press that arrives late and the founder's button are both refused.
       const ownPressLate = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
       const foundersButton = await said(Collect.collectForClosedHost({ collectionId: randomUUID(), hostId: tiny.id, adminId: payer.id }));
       check("after she deleted: her own press that arrives late is refused, and so is the founder's final collection; nothing was accepted", ownPressLate === Collect.DELETED_ACCOUNT && foundersButton === Collect.DELETED_ACCOUNT && (await collectionsOf(tiny)).length === 0, `${ownPressLate} / ${foundersButton}`);
+      const freeOnceDeleted = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: null, noCharge: true }));
+      check("\"no charge\" is refused for an account its owner deleted too", freeOnceDeleted === Collect.CHARGE_APPLIES && (await collectionsOf(tiny)).length === 0, freeOnceDeleted);
       const whole = randomUUID();
-      await Collect.acceptCollection({ collectionId: whole, hostId: tiny.id, startedBy: null, noCharge: true });
+      await Collect.acceptCollection({ collectionId: whole, hostId: tiny.id, startedBy: null });
       const wholeItems = await itemsOf(whole);
-      check("20 cents: refused with the charge while her account was open (\"not more than the charge\"), accepted whole without it for the helper once she deleted", refusedWithCharge === COLLECT_REFUSALS.tooLittle && wholeItems.length === 1 && wholeItems[0].amountCents === 20 && wholeItems[0].payoutFeeCents === 0, `${refusedWithCharge} ${JSON.stringify(wholeItems)}`);
+      check("20 cents: refused with the charge while her account was open (\"not more than the charge\"), accepted whole, with a charge of zero, for the helper once she deleted", refusedWithCharge === COLLECT_REFUSALS.tooLittle && wholeItems.length === 1 && wholeItems[0].amountCents === 20 && wholeItems[0].payoutFeeCents === 0, `${refusedWithCharge} ${JSON.stringify(wholeItems)}`);
 
       // A collection of hers from 13 months ago without its answer stops a new one, however old it is.
       const una = await newPerson("una");
@@ -1152,7 +1155,7 @@ async function main() {
     } else if (!withStripe || !seeded || !testAccount || !(await refreshPayoutsReady(seeded.id).catch(() => false))) {
       check("the test host's payout account is ready (and the Stripe test key is set)", false, "Set up payouts for host@test.local on the Hosting page first.");
     } else {
-      console.log("\n10. Part 19b with real test money: sent whole, and an objection while Stripe's answer is out");
+      console.log("\n10. Part 19b with real test money: sent less the usual charge, and an objection while Stripe's answer is out");
       const { stripe } = await import("../src/lib/payments/stripe");
       const { startHold, syncHold } = await import("../src/lib/payments/hold");
       const { capturePayment, currentSplit } = await import("../src/lib/payments/actions");
@@ -1233,22 +1236,22 @@ async function main() {
       const firstItems = firstCollection ? await itemsOf(firstCollection.id) : [];
       const [callNowSent, tipNowSent] = [await paymentById(one.paymentId), await paymentById(tip.paymentId)];
       check("the helper's round sends the call's share and the tip in one collection, written down as started by the helper", firstTry?.outcome === "collected" && firstCollection?.id === firstTry.id && firstCollection.startedBy === null && firstCollection.startedAs === "helper" && firstItems.length === 2 && firstItems.every((item) => item.status === "succeeded"), { firstTry, firstItems });
-      check("every cent is sent and the books show no charge: $12.38 arrives as $12.38", firstItems.every((item) => item.payoutFeeCents === 0) && callNowSent.transferStatus === "sent" && callNowSent.transferCents === 1238 && callNowSent.payoutFeeCents === 0 && tipNowSent.transferStatus === "sent" && tipNowSent.transferCents === TIP && (await db.select({ id: schema.ledgerEntries.id }).from(schema.ledgerEntries).where(and(inArray(schema.ledgerEntries.paymentId, [one.paymentId, tip.paymentId]), eq(schema.ledgerEntries.kind, "payout_fee")))).length === 0, `${callNowSent.transferCents} ${callNowSent.payoutFeeCents} ${tipNowSent.transferCents}`);
+      check("the usual charge is taken once, from the larger share: $12.38 arrives as $12.13, and the other share whole", firstItems.reduce((sum, item) => sum + item.payoutFeeCents, 0) === 25 && callNowSent.transferStatus === "sent" && callNowSent.transferCents === 1238 - 25 && callNowSent.payoutFeeCents === 25 && tipNowSent.transferStatus === "sent" && tipNowSent.transferCents === TIP && tipNowSent.payoutFeeCents === 0 && (await db.select({ id: schema.ledgerEntries.id }).from(schema.ledgerEntries).where(and(inArray(schema.ledgerEntries.paymentId, [one.paymentId, tip.paymentId]), eq(schema.ledgerEntries.kind, "payout_fee")))).length === 1, `${callNowSent.transferCents} ${callNowSent.payoutFeeCents} ${tipNowSent.transferCents}`);
       const atStripe = await stripe().transfers.retrieve(callNowSent.stripeTransferId!);
-      check("at Stripe: a transfer of $12.38 to her own payout account", atStripe.amount === 1238 && atStripe.destination === testAccount, `${atStripe.amount} ${atStripe.destination}`);
+      check("at Stripe: a transfer of $12.13 to her own payout account", atStripe.amount === 1238 - 25 && atStripe.destination === testAccount, `${atStripe.amount} ${atStripe.destination}`);
       await U.followUpUncollected(t0, { hostIds: [sol.id] });
       const solTold = await toldOfTry(sol, firstTry.id);
-      check("she is emailed what was sent, as one total, with the deletion's opening, and nothing is written under \"Messages\"", solTold.email?.subject === `We sent you your earnings: ${formatMoney(readyCents)}` && Boolean(solTold.email?.body.startsWith("You deleted your Connect account. This is about earnings you had not collected.")) && solTold.email!.body.includes(`Sent to your Stripe payout account: ${formatMoney(readyCents)}, in US dollars.`) && solTold.message === false, solTold.email?.body);
-      check("the email has none of the words project, contribution, diary or tip, and names no charge", !NOT_FOR_THE_APPS.test(`${solTold.email?.subject} ${solTold.email?.body}`) && !/collection charge|Hosting page/.test(solTold.email?.body ?? "x Hosting page"), solTold.email?.body);
+      check("she is emailed what was sent, as one total, with the deletion's opening, and nothing is written under \"Messages\"", solTold.email?.subject === `We sent you your earnings: ${formatMoney(readyCents - 25)}` && Boolean(solTold.email?.body.startsWith("You deleted your Connect account. This is about earnings you had not collected.")) && solTold.email!.body.includes(`Sent to your Stripe payout account: ${formatMoney(readyCents - 25)}, in US dollars.\nThe collection charge that was taken: $0.25. The amount above is what was sent after it.`) && solTold.message === false, solTold.email?.body);
+      check("the email has none of the words project, contribution, diary or tip, and sends her to no page", !NOT_FOR_THE_APPS.test(`${solTold.email?.subject} ${solTold.email?.body}`) && !/Hosting page/.test(solTold.email?.body ?? "x Hosting page"), solTold.email?.body);
       await round(sol, new Date(t0.getTime() + 2 * HOUR));
       check("a second round within 24 hours does nothing", (await triesOf(sol)).length === 1 && (await collectionsOf(sol)).length === 1);
       await U.runTry(firstTry, t0);
       check("the same try run twice is one collection", (await collectionsOf(sol)).length === 1 && (await itemsOf(firstTry.id)).length === 2);
-      // Two days later the second share is ready: a later round sends it, whole.
+      // Two days later the second share is ready: a later round sends it, less the charge of that send.
       const t2 = new Date(later.getTime() + HOUR);
       await round(sol, t2);
       const laterShare = await paymentById(two.paymentId);
-      check("the share that was not ready is sent by a later round, whole, with nobody signing in", (await collectionsOf(sol)).length === 2 && laterShare.transferStatus === "sent" && laterShare.transferCents === 1238 && laterShare.payoutFeeCents === 0, `${laterShare.transferStatus} ${laterShare.transferCents}`);
+      check("the share that was not ready is sent by a later round, less its own 25 cents, with nobody signing in", (await collectionsOf(sol)).length === 2 && laterShare.transferStatus === "sent" && laterShare.transferCents === 1238 - 25 && laterShare.payoutFeeCents === 25, `${laterShare.transferStatus} ${laterShare.transferCents}`);
 
       // 20 cents, for a host who deleted her account.
       const nora = await newPerson("nora");
@@ -1259,9 +1262,9 @@ async function main() {
       await deleteAsOwner(nora);
       await round(nora, new Date());
       const smallNow = await paymentById(small.id);
-      check("20 cents are sent (her own press would have been refused as not more than the charge)", smallNow.transferStatus === "sent" && smallNow.transferCents === 20 && smallNow.payoutFeeCents === 0, `${smallNow.transferStatus} ${smallNow.transferCents}`);
+      check("20 cents are sent whole, with a charge of zero (her own press would have been refused as not more than the charge)", smallNow.transferStatus === "sent" && smallNow.transferCents === 20 && smallNow.payoutFeeCents === 0, `${smallNow.transferStatus} ${smallNow.transferCents}`);
 
-      // The founder's own final collection for an account the founder closed: whole too, 20 cents included.
+      // The founder's own final collection for an account the founder closed: its 20 cents are sent whole too.
       const fran = await newPerson("fran");
       await asHost(fran, "Fran");
       await lend(fran.id);

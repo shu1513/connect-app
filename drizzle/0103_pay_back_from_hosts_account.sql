@@ -1,0 +1,1 @@
+ALTER TABLE "membership_refunds" ADD COLUMN "host_side_taken" boolean DEFAULT false NOT NULL;

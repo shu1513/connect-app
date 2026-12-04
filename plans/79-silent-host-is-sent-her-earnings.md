@@ -53,8 +53,9 @@ earnings".
 - **The reminders come first.** On 9 February 2027 Tom gets the first email, and on 11 March
   2027 the second. If he signs in and collects after either, the story ends there.
 - **Tom has a working payout account.** On 10 April 2027 the app sends his $40 to his Stripe
-  payout account, and Stripe pays his bank. No 25-cent charge is taken. Tom gets an email
-  saying what was sent.
+  payout account, and Stripe pays his bank. The usual 25-cent collection charge is taken, as
+  for his own press, so $39.75 arrives (changed on 4 December 2026, see decision 8). Tom gets
+  an email saying what was sent and what was kept.
 - **Tom never set up a payout account** (or Stripe wants him to confirm his details). There is
   nowhere to send the money. On 10 April 2027 Tom gets an email: "We tried to send you your $40
   and could not, because you have no payout account. Sign in and set one up. The money stays
@@ -174,14 +175,30 @@ Each point says whose it is.
    became hers after her last sign of life (expired member time, say), it is sent on the same
    day as the rest. That is sooner than any law asks, and it is her own money going to her own
    bank.
-8. **No 25-cent charge on this send, and small amounts go too. (builder)** Her own press costs
-   25 cents and needs more than 25 cents to be ready. This send takes nothing and sends every
-   ready cent, as the send for a closed account already does. Reasons: 20 cents would otherwise
-   stay at Connect for ever, and laws on unclaimed property are strict about taking a charge
-   from money that has gone quiet. **This is worth your look now.** With 90 days the send is
-   no longer a rare rescue: it happens for every host who stays away three months, and Connect
-   then carries Stripe's cost of the payout itself. You may decide that this send takes the
-   usual 25 cents, as the old 12-month send did.
+8. **This send takes the usual 25 cents. (founder, 4 December 2026)** The 25 cents is what
+   Stripe takes from Connect for each payout to a host's bank. The founder: "it is a cost
+   outside of us, so we shouldn't lose that money", and the agreements must say the charge
+   clearly. So the send is the very same collection as her own press: 25 cents is kept, once,
+   and it happens only when more than 25 cents is ready. Tom with $40 gets $39.75. Tom with 20
+   cents ready gets nothing sent: his 20 cents stay his, wait at Connect, and stand on the
+   founder's list. The Host Agreement says so in its short version and in sections 6.4 and 7.7
+   (draft of 5 December 2026). (The builder had first built this send without the charge, because laws
+   on unclaimed property can limit charges on money that has gone quiet. That question is now
+   one for the lawyer, `docs/for-the-lawyer.md`, section 32a, point 7.)
+   **A closed or deleted account pays the charge too. (founder, 4 December 2026, later the same
+   day)** Asked whether the send for a deleted account and for an account the founder closed
+   should also take the 25 cents, the founder said: "Yes, charge them too". Maya deletes her
+   account with $29.36 ready: $29.11 is sent. A share of hers that becomes ready two days later
+   is a send of its own and pays its own 25 cents. The same for your "final collection" on an
+   account you closed. *One exception (builder):* when 25 cents or less is all that is ready in
+   a closed or deleted account, it is sent whole. Nobody can sign in to such an account and no
+   new call adds to it, so the money could wait for ever, and the wipe of a deleted account's
+   details waits for every cent. This costs Connect Stripe's 25 cents in that rare
+   case. The Host Agreement's draft of 6 December 2026 says all of this (short version, 6.4,
+   7.7), and so do the page before deleting and the email after it. Still without the charge:
+   plan 78's send for hosts in the six countries, after 75 days in their own Stripe account.
+   *And no try for 25 cents or less (builder):* for a silent host with 25 cents or less ready
+   no try is written down, so she does not lose 30 days when more becomes ready the next day.
 9. **It is the same collection her own button makes. (builder)** The daily helper writes down a
    try and runs `collectEarnings` for her. So everything that keeps a share back today keeps it
    back here too, and nothing new decides about money. The helper asks one more thing at the
@@ -228,10 +245,12 @@ Each point says whose it is.
   Connect keep the waiting money against the debt? That is for the lawyer.
 - **An open bank dispute, an unanswered refund request, a hold.** That one share stays back, as
   today. Every other share is sent. When the share is free again, the next monthly try sends it.
-- **An account you closed.** Not touched by this rule: your "final collection" button is for it.
+- **An account you closed.** Not touched by this rule: your "final collection" button is for it,
+  and it takes the usual 25 cents too (decision 8).
   If money is still there, it shows on the yearly list.
-- **A host who deleted her account.** Unchanged: the app sends what she left at once (plan 45,
-  part 19b). What could not be sent shows on the yearly list.
+- **A host who deleted her account.** The app sends what she left at once (plan 45, part 19b),
+  now less the usual 25 cents for each send (decision 8). What could not be sent shows on the
+  yearly list.
 - **A host abroad.** The same rule and the same number. Stripe converts the money.
 - **Hosts in the six new countries (plan 78).** Their money would wait in their own Stripe
   account, not at Connect. Not part of this plan.
@@ -251,7 +270,8 @@ Each point says whose it is.
   - 7.7, in place of the two sentences quoted above: "While your account is open and you use
     it, we do not send them to you ourselves: they wait until you collect them. If you have
     given no sign of life for 90 days (you have not signed in, taken a call or collected), we
-    send what is ready to your payout account ourselves, without the collection charge. Before
+    send what is ready to your payout account ourselves, without the collection charge [since
+    decision 8 changed: "less the collection charge of 25 cents (section 6.4)"]. Before
     that we remind you by email, unless you switched reminders off. If it cannot be sent, we
     tell you by email at the address on your account, and it stays owed to you. You agree that
     notices about money that waits for you may be sent by email. We may also send your earnings
@@ -295,15 +315,17 @@ Each point says whose it is.
 - `src/lib/payments/uncollected.ts`: the daily round also takes a host with an open account
   whose last active date is 90 days old or older. The check "still silent" is
   asked at the last moment. A failed try for such a host waits 30 days, not one.
-- `src/lib/payments/collect.ts`: a collection without the charge is allowed for this one case.
+- `src/lib/payments/collect.ts`: first built so that a collection without the charge was
+  allowed for this one case. Since decision 8 changed, this send takes the charge and that
+  exception is gone again.
 - No new column was needed in the end (built 4 December 2026): which kind of try it is, is
   worked out from the person each time, and the "could not send" email is written once per
   silence because its key carries the date the silence is counted from.
 - `src/lib/payments/uncollected-words.ts`: the words for decisions 10 and 11. The sentence
   "Connect no longer does this: your earnings now wait until you collect them" is corrected.
 - `scripts/payments-check.ts`, journey 29 (today it proves that nothing is sent after three
-  years): rewritten. Tom with a ready payout account is sent everything after 90 days,
-  without the charge, and is told. Tom is sent nothing one day earlier. Tom who signed
+  years): rewritten. Tom with a ready payout account is sent what is ready after 90 days,
+  less the 25 cents, and is told. Tom is sent nothing one day earlier. Tom who signed
   in last week is sent nothing. Tom without a payout account gets one email and no money moves.
   Tom with an open debt is not sent anything. A share under a bank dispute stays back and the
   rest goes. A paused Tom is sent his money.

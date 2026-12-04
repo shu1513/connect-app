@@ -694,7 +694,7 @@ async function main() {
     const deletingBefore = first.get(DELETING)?.body as Deleting | undefined;
     const deletingAfter = second.get(DELETING)?.body as Deleting | undefined;
     // (Its second half says what happens to what she leaves, by her payout account as last recorded. The sweep gave
-    // Maya an account marked ready, so it is the sentence "sent by itself, without the collection charge".)
+    // Maya an account marked ready, so it is the sentence "sent by itself, less the usual collection charge".)
     const uncollected = (ready: number, waiting: number) => (ready + waiting > 0 ? DELETE_WORDS.earnings(money(ready), money(waiting), true) : null);
     const movedThere = changed.filter((place) => place.startsWith(`${DELETING} > `)).map((place) => place.split(" > ")[1]);
     check("on the screen before deleting, only the sentence about her uncollected earnings changed", movedThere.length > 0 && movedThere.every((path) => path === "earnings" || path === "toEarnings"), movedThere);

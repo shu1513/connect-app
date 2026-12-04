@@ -41,11 +41,27 @@ describe("the list of legal documents", () => {
       const text = textOf("host-agreement", v.version)!.replace(/\s+/g, " ");
       const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
       expect(section).toContain("While your account is open and you use it, we do not send them to you ourselves: they wait until you collect them.");
-      expect(section).toContain('**If you give no sign of life for 90 days** (you have not signed in, used Connect while signed in, joined a call or pressed "Collect"), we send what is ready to your payout account ourselves, without the collection charge, and tell you by email what we sent.');
+      expect(section).toContain('**If you give no sign of life for 90 days** (you have not signed in, used Connect while signed in, joined a call or pressed "Collect"), we send what is ready to your payout account ourselves, ');
       expect(section).toContain("Before that we remind you by email, after 30 days and after 60 days, if more than 25 cents is ready and you have not switched reminders off.");
       expect(section).not.toMatch(/months|\[\d+\]/);
       expect(text).toContain("7.1 **You collect.** Your share is not sent by itself, except as section 7.7 says.");
     }
+  });
+
+  // The founder's decisions of 4 December 2026: the send after 90 days takes the usual 25 cents, and so does the
+  // send for a closed account. The Host Agreement says so wherever it speaks of the charge. (The draft of
+  // 4 December said "without the collection charge" for both, the one of 5 December still for a closed account.
+  // The draft of 6 December said it first; the one of 7 December, plans/82, changed only the identity check's sentences.)
+  it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
+    const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
+    expect(newest.version).toBe("2026-12-07");
+    const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
+    const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
+    expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
+    expect(section).toContain("If your account is closed, by you or by us, we send what is due to your payout account as it becomes ready, less the collection charge of 25 cents for each send (section 6.4). 25 cents or less is sent whole.");
+    expect(text).toContain("We keep the same 25 cents each time we send your earnings for you: after 90 days without a sign of life, or once your account is closed, by you or by us (section 7.7). If 25 cents or less is all that is ready in a closed account, we send it whole and keep nothing.");
+    expect(text).toContain("and 25 cents each time you collect your earnings, or we send them for you: after 90 days without a sign of life from you, or once your account is closed, by you or by us.");
+    expect(text).not.toContain("without the collection charge");
   });
 
   // plans/62-stand-in-hosts.md, part 2, decision 23: the tick's sentence is part of the notice, whose version is written on

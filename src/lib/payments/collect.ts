@@ -6,8 +6,10 @@
  * host with an open account who has given no sign of life for 90 days
  * (plans/79-silent-host-is-sent-her-earnings.md). While a host uses her
  * account, her earnings wait (plans/59-earnings-wait-for-the-host.md). The
- * helper's collections and the founder's for a closed account take no
- * collection charge.
+ * collections for a closed account, the helper's and the founder's, take
+ * the usual collection charge, and so does the helper's for a silent host
+ * (the founder's decisions of 4 December 2026). Only the last 25 cents or
+ * less of a closed account are sent whole.
  *
  * A press is accepted in one locked step, which writes down the collection and
  * every transfer it will make before Stripe is asked anything. Sending comes
@@ -29,7 +31,6 @@ import { requestHolds } from "@/lib/refunds/requests";
 import { COLLECT_REFUSALS } from "./earnings-words";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { refreshPayoutsReady } from "./hosts";
-import { silentLongEnough } from "./earnings-reminder-rules";
 import { lookAtOwnAccount, sendFromOwnAccount } from "./own-account-collect";
 import { waitedLongEnough } from "./pay-way";
 import {
@@ -51,8 +52,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Said for a collection's number that is not one, or that is another host's. */
 export const NOT_VALID = "This request is not valid. Reload the page and try again.";
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
-export const OPEN_ACCOUNT = "This account is open and in use, so a collection for it takes the usual charge.";
-export const DELETED_ACCOUNT = "This account was deleted by its owner. What is left is sent by Connect by itself, without the collection charge.";
+export const CHARGE_APPLIES = "This collection takes the usual charge.";
+export const HOST_COLLECTS = "This host's account is open, so they collect their earnings themselves.";
+export const DELETED_ACCOUNT = "This account was deleted by its owner. What is left is sent by Connect by itself.";
 export const DISPUTE_MESSAGE_WAITING =
   "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.";
 
@@ -82,8 +84,25 @@ async function heldBackNow(reader: Reader, payments: Payment[], now: Date, waiti
   const requests = await requestHolds(reader, [...new Set(payments.flatMap((p) => (p.callId ? [p.callId] : [])))]);
   // Money of a membership's month whose bank dispute is open or lost is held back like a disputed charge.
   const monthIds = [...new Set(payments.flatMap((p) => (p.monthId ? [p.monthId] : [])))];
-  const months = monthIds.length > 0 ? await reader.select({ id: schema.membershipMonths.id, dispute: schema.membershipMonths.dispute }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)) : [];
+  const months = monthIds.length > 0 ? await reader.select({ id: schema.membershipMonths.id, dispute: schema.membershipMonths.dispute, status: schema.membershipMonths.status }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)) : [];
   const frozen = new Set(months.filter(isFrozen).map((m) => m.id));
+  // A month charged in the host's own name is ONE earning, the month's own payment (plans/78, piece 5c). It can be
+  // collected only while its month is finished: over, nothing set aside, nothing owed back. It waits while a try to
+  // pay back from the month has no answer from Stripe, and while a refund request on one of the month's calls is
+  // not answered (the answer may send money back to the member's card, out of the host's account).
+  const ownMonthIds = payments.filter((p) => p.kind === "member_month" && p.monthId).map((p) => p.monthId!);
+  const unfinishedMonths = new Set(months.filter((m) => m.status !== "finished").map((m) => m.id));
+  const monthBusy = new Set(
+    ownMonthIds.length > 0 ? (await reader.select({ id: schema.moneyOperations.monthId }).from(schema.moneyOperations).where(and(inArray(schema.moneyOperations.monthId, ownMonthIds), eq(schema.moneyOperations.status, "started")))).map((row) => row.id) : [],
+  );
+  const monthCalls = ownMonthIds.length > 0 ? await reader.select({ monthId: schema.payments.monthId, callId: schema.payments.callId }).from(schema.payments).where(and(inArray(schema.payments.monthId, ownMonthIds), eq(schema.payments.kind, "member_call"), isNotNull(schema.payments.callId))) : [];
+  const monthCallHolds = await requestHolds(reader, [...new Set(monthCalls.map((row) => row.callId!))]);
+  const monthRequest = new Map<string, "request" | "answer_applying">();
+  for (const row of monthCalls) {
+    const hold = monthCallHolds.get(row.callId!);
+    if (hold && row.monthId && monthRequest.get(row.monthId) !== "request") monthRequest.set(row.monthId, hold);
+  }
+  const ownMonth = (p: Payment) => (p.kind === "member_month" ? p.monthId : null);
   // A contribution's share: its own payment (which owns everything at Stripe) is looked at. It is held back while
   // that payment's dispute is open or lost, the founder holds it, an action of that payment is under way, or a
   // refund of it is owed and not done. So a refund and a collection of the same share never meet.
@@ -109,13 +128,14 @@ async function heldBackNow(reader: Reader, payments: Payment[], now: Date, waiti
       p.id,
       heldBack({
         now,
-        readyAt: p.transferDueAt,
+        // (A month's own payment has no day while its month is open, also one that was finished before and opened again.)
+        readyAt: unfinishedMonths.has(ownMonth(p) ?? "") ? null : p.transferDueAt,
         disputeOpen: p.disputeOpen || (p.monthId !== null && frozen.has(p.monthId)) || of(p, cpDisputed) || takenAtOnce.has(p.id),
         // (A payment made in the host's name: also while the host's own Stripe account is not yet set right after a refund.)
-        refundOnItsWay: refunding.has(p.id) || of(p, cpRefunding) || (p.sellerCountry !== null && p.refundedCents > (p.hostSideRefundedCents ?? 0)),
+        refundOnItsWay: refunding.has(p.id) || of(p, cpRefunding) || (p.sellerCountry !== null && p.refundedCents > (p.hostSideRefundedCents ?? 0)) || monthBusy.has(ownMonth(p)),
         founderHolds: of(p, cpHeld),
         actionUnfinished: busy.has(p.id) || of(p, cpUnderWay) || (waitingPairs?.has(p.id) ?? false),
-        request: p.callId ? (requests.get(p.callId) ?? null) : null,
+        request: p.callId ? (requests.get(p.callId) ?? null) : (monthRequest.get(ownMonth(p) ?? "") ?? null),
         ...(p.sellerCountry !== null ? { availableAtStripe: p.hostAvailableAt } : {}),
       }),
     ]),
@@ -156,10 +176,10 @@ export type CollectionInput = {
   onlyIf?: (tx: Tx, now: Date) => Promise<string | null>;
   /**
    * Every ready cent is sent, 25 cents or less too, and no collection charge is taken; the books show a charge
-   * of zero on each transfer (the Host Agreement, section 7.7). Only for a closed account (the helper's
-   * collection for a host who deleted her account, and the founder's final collection), and for the helper's
-   * collection for a host with an open account who has given no sign of life for 90 days
-   * (plans/79-silent-host-is-sent-her-earnings.md).
+   * of zero on each transfer. Only for the helper's send to a host who is paid in her own name once a share has
+   * waited 75 days (plans/78, piece 2e). Every other collection takes the usual charge: the helper's for a host who
+   * has given no sign of life for 90 days or who deleted her account, and the founder's final collection for a
+   * closed account (plans/79-silent-host-is-sent-her-earnings.md, decision 8).
    */
   noCharge?: boolean;
   /** Only the check scripts pass this, to pretend it is another day. */
@@ -269,26 +289,27 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // (shared) until this step ends: closing, deleting or opening the account changes that row, so it either is
     // seen here or waits until the collection is accepted. Taken before the host's collection row: person rows
     // come first in the one order of locks (membership/locks.ts).
-    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
-    // Without the charge only for a closed account, and for the helper's send to a host who has given no sign of
-    // life for 90 days (the Host Agreement, section 7.7). Her date is read here with her row held: a sign of life
-    // writes that row, so it either is seen here or waits until this collection is accepted. Only with the helper's
-    // own last question (`onlyIf`), which asks what this line does not: her debt, her country and her try.
+    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
+    // Without the charge only for the helper's send to a host with an open account who is paid in her own name,
+    // silent or not, once a share has waited 75 days in her own Stripe account (plans/78, piece 2e). Only with the
+    // helper's own last question (`onlyIf`). The date a customer paid never changes, and that question asks it again
+    // below, with everything locked. (Whether such a share is really among those this collection sends is asked
+    // further down, once they are known.) Every other collection takes the usual charge, like a host's own press:
+    // the helper's for a silent host and for one who deleted her account, and the founder's for a closed account
+    // (plans/79, decision 8).
     const byHelper = input.startedBy === null && input.onlyIf !== undefined;
-    const silent = byHelper && silentLongEnough(person?.lastActiveAt ?? null, input.now ?? new Date());
-    // The same for the helper's send to a host who is paid in her own name, silent or not, once a share has waited
-    // 75 days in her own Stripe account (plans/78, piece 2e). The date a customer paid never changes, and the
-    // helper's own last question asks it again below, with everything locked. (Whether such a share is really among
-    // those this collection sends is asked further down, once they are known.)
-    const waited = byHelper && Boolean(input.noCharge) && !person?.closedAt && !silent && waitedLongEnough(await oldestOwnAccountShare(tx, input.hostId), input.now ?? new Date());
-    if (input.noCharge && !person?.closedAt && !silent && !waited) throw new MoneyError(OPEN_ACCOUNT);
-    // An account its owner deleted is the helper's alone (uncollected.ts): it sends without the charge, waits for
-    // every transfer without its answer, and tells her by email. So her own press that arrives after she deleted
+    const waited = byHelper && Boolean(input.noCharge) && !person?.closedAt && waitedLongEnough(await oldestOwnAccountShare(tx, input.hostId), input.now ?? new Date());
+    if (input.noCharge && !waited) throw new MoneyError(CHARGE_APPLIES);
+    // An account its owner deleted is the helper's alone (uncollected.ts): it waits for every transfer without its
+    // answer, and tells her by email. So her own press that arrives after she deleted
     // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.
     if (person?.deletedAt && input.startedBy !== null) throw new MoneyError(DELETED_ACCOUNT);
-    // And her own press on an account the founder closed meanwhile is refused too: a closed account's money is sent
-    // without the charge (section 7.7), which is what the founder's final collection does.
+    // And her own press on an account the founder closed meanwhile is refused too: a closed account's money is
+    // sent by the founder's final collection.
     if (person?.closedAt && input.startedBy === input.hostId) throw new MoneyError(CLOSED_ACCOUNT);
+    // And the founder's final collection on an account that was opened again meanwhile: an open account's host
+    // collects for herself.
+    if (!person?.closedAt && input.startedBy !== null && input.startedBy !== input.hostId) throw new MoneyError(HOST_COLLECTS);
     const [host] = await tx.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, input.hostId)).for("update");
     // The moment of acceptance is read here, with the host's row locked, not when the press arrived:
     // the 24 hours until the next collection are counted from it.
@@ -368,8 +389,10 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       .map((payment) => ({ payment, shareCents: currentSplit(payment).hostShareCents }))
       .filter((share) => share.shareCents > 0);
 
-    // (Without the charge, any amount above nothing is collected, so "too little" is never the answer then.)
-    const amounts = collectionAmounts(ready.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { noCharge: input.noCharge });
+    // (Without the charge, any amount above nothing is collected, so "too little" is never the answer then. The
+    // same for a closed account: 25 cents or less is sent whole, with a charge of zero. Nobody can sign in to it
+    // and no new call adds to it, and a deleted account's wipe waits for every cent.)
+    const amounts = collectionAmounts(ready.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { noCharge: input.noCharge, wholeIfSmall: Boolean(person?.closedAt) });
     if (!amounts) {
       throw new MoneyError(ready.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
     }
@@ -377,7 +400,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // Without the charge only because money has waited 75 days in her own Stripe account: then such a share must be
     // among those that are sent now. One that is stuck (held back for a refund request, say) does not make her other
     // earnings free of the charge, day after day.
-    if (waited && !ready.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(OPEN_ACCOUNT);
+    if (waited && !ready.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(CHARGE_APPLIES);
     // From the host's own Stripe account, one collection at a time: while an earlier one has a share without an
     // answer, its payment to the bank may already have left the account without the books saying so, and this one
     // would read that money as missing (own-account-collect.ts) and keep it back.
@@ -525,15 +548,15 @@ export async function collectEarnings(input: CollectionInput): Promise<void> {
  * in to collect. Refused for an open account: that host collects for themselves. Refused for an account
  * its owner deleted: the helper sends what she left, by its own rules. Otherwise it is an
  * ordinary collection, to the host's own payout account, and the record says who pressed. It takes
- * no collection charge and sends every ready cent (the Host Agreement, section 7.7).
+ * the usual collection charge; 25 cents or less is sent whole (the Host Agreement, section 7.7).
  */
 export async function collectForClosedHost(input: { collectionId: string; hostId: string; adminId: string; now?: Date }): Promise<void> {
   const [host] = await db.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
   if (!host) throw new MoneyError("Host not found.");
-  if (!host.closedAt) throw new MoneyError("This host's account is open, so they collect their earnings themselves.");
+  if (!host.closedAt) throw new MoneyError(HOST_COLLECTS);
   // (Asked again, with her row held, when the collection is accepted.)
   if (host.deletedAt) throw new MoneyError(DELETED_ACCOUNT);
-  await collectEarnings({ collectionId: input.collectionId, hostId: input.hostId, startedBy: input.adminId, noCharge: true, now: input.now });
+  await collectEarnings({ collectionId: input.collectionId, hostId: input.hostId, startedBy: input.adminId, now: input.now });
 }
 
 // ---------------------------------------------------------------------------

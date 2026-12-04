@@ -12637,6 +12637,147 @@ only in the intended sentences; both drafts carry the same day and are named in 
 the tests that read "the version in effect today" hold on 4, 5 and 6 December; and every
 sentence on a screen or in an email matches the one the tests pin.
 
+## The send after 90 days takes the usual 25 cents (plan 79, decision 8, 4 December 2026)
+
+**What the founder asked for.** Part 3 was built so that the send after 90 days took no
+collection charge, and the builder asked whether it should. The founder: "the 25 collection
+charge is from stripe yes? if so it is a cost outside of us, so we shouldn't lose that money",
+and: "we should make these 25 cent charges clear in the agreements". The 25 cents is what
+Stripe takes from Connect for each payout to a host's bank.
+
+**What changed.** Tom has $12.38 ready and gives no sign of life for 90 days. The app sends
+him $12.13 and keeps 25 cents, exactly as when he presses "Collect earnings" himself. His
+message says what was sent and "The collection charge that was taken: $0.25".
+
+- Pia has 20 cents ready. Nothing is sent, because the charge would eat it. Her 20 cents stay
+  hers, wait at Connect, and stand on the founder's list "Earnings that still wait". She gets
+  no email, also when she has no payout account: an account would not have helped.
+- Nothing changes for a deleted account or one the founder closed: their money is still sent
+  without the charge. The same for hosts in plan 78's six countries, whose own send (after 75
+  days in their own Stripe account) belongs to plan 78.
+
+**Where the charge is said.**
+
+- The Host Agreement, a new draft of 5 December 2026 (the draft of 4 December said "without
+  the collection charge"): in the short version ("25 cents each time you collect your
+  earnings, or we collect them for you after 90 days without a sign of life from you"), in
+  section 6.4 and in section 7.7.
+- The two reminder emails: "If you do not use your account for 90 days, we send what is ready
+  to your payout account ourselves, less the usual collection charge of 25 cents."
+- The message after the send, and the "We could not send you your earnings" email ("less the
+  usual collection charge of 25 cents ... nothing was taken").
+- The host's yearly statement: "the charge taken for each collection, yours or one Connect
+  started for you".
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 32a, point 7: laws on unclaimed property
+can limit charges on money that has gone quiet. Whether this charge is allowed under them, and
+whether 25 cents or less may simply wait, are questions for a lawyer.
+
+**Stored.** Nothing new, and no change to the database. The code got simpler: the exception
+that let a collection without the charge through for a silent host is gone again.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with the
+automatic checks on GitHub. `scripts/payments-check.ts --payouts` on a private test database
+(`influencer_app_p79_check`; the shared one was not touched) against Stripe's test mode, with
+journey 29 changed: $12.13 sent and 25 cents kept on day 90; a send without the charge refused
+on day 89 and on day 90; the same charge on the next monthly try, for a paused host and after
+a payout account became ready; Pia's 20 cents not sent, with and without a payout account, and
+no email to her. Run again after the changes from Astra's read.
+
+**What Astra found** (gpt-6.2-astra, high effort; seven points, five taken).
+
+1. Taken: if a silent host deleted her account in the seconds between the start of a try and
+   the moment it is accepted, she would have been charged the 25 cents, although a deleted
+   account pays none. The try now ends without sending, and the next one sends without the
+   charge.
+2. Not taken: "25 cents" should read "up to 25 cents", because in one rare case (several tiny
+   shares) the charge comes to less. The same holds for a host's own press, where the
+   agreement has always said "25 cents"; less than promised is in the host's favour, and the
+   message names the amount really taken.
+3. Taken: the short version said "25 cents each time your earnings are sent to you", which
+   could be read to cover a closed account, where nothing is taken. Reworded.
+4. Taken: the "We could not send" email now says the send would have been less the charge,
+   and that nothing was taken.
+5. Taken in part: the yearly statement's line about collection charges now covers a
+   collection Connect started. Not taken: the same in the fee explanation on the host's page
+   (it would be untrue for hosts in plan 78's six countries) and a new Privacy Policy draft
+   (that document does not speak of fees).
+6. Taken: the lawyer file pointed to the draft of 4 December; it now points to the new one.
+7. Taken: a test line that counted a phrase was dropped.
+
+**CodeRabbit** read the whole change (pull request 253) and had no comments.
+
+## A closed or deleted account pays the usual 25 cents too (plan 79, decision 8, 4 December 2026)
+
+**What the founder asked for.** After the change above, the builder asked: "Should the send for
+a deleted or closed account also take the 25 cents?" The founder: "Yes, charge them too".
+
+**What changed.** Maya deletes her account with $29.36 ready. Until now $29.36 was sent. Now
+$29.11 is sent and 25 cents is kept, as for any collection. A share of hers that becomes ready
+two days later is a send of its own and pays its own 25 cents. The same for the founder's
+"final collection" on an account the founder closed: $12.38 arrives as $12.13.
+
+- *25 cents or less is sent whole (builder).* Nora deletes her account with 20 cents ready.
+  The 20 cents are sent, with no charge. Nobody can sign in to such an account and no new call
+  adds to it, so the money could wait for ever, and the wipe of her details waits for every
+  cent. In this rare case Connect pays Stripe's 25 cents itself.
+- *No try for 25 cents or less of a silent host (builder).* Pia is silent and has 20 cents
+  ready. Since the change above a try was written for her that ended with nothing, and the
+  next try came 30 days later, even if $50 became ready the next day. Now no try is written
+  until more than 25 cents is ready.
+- Still without the charge, and not touched: plan 78's send for hosts in the six countries,
+  after 75 days in their own Stripe account.
+
+**Where the charge is said.** The Host Agreement, a new draft of 6 December 2026: the short
+version ("or once your account is closed, by you or by us"), section 6.4 and section 7.7 ("less
+the collection charge of 25 cents for each send ... 25 cents or less is sent whole"). The page
+before deleting and the email after it: "less the usual collection charge of 25 cents for each
+send. 25 cents or less is sent whole." The email about each send names the charge that was
+taken. The founder's page beside "final collection".
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 32a, point 7, and a note in section 30:
+may a charge be taken from what is paid out to a closed account, and is "25 cents for each
+send" clear enough?
+
+**Stored.** Nothing new, and no change to the database. A collection "without the charge" can
+now be asked for only by plan 78's send.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with the
+automatic checks on GitHub. On a private test database (`influencer_app_p79_check`; the shared
+one was not touched), against Stripe's test mode: `scripts/payments-check.ts --payouts` (the
+founder's final collection sends $12.13 and keeps 25 cents; it is refused for an open account
+also at the acceptance; no try for 20 cents, and a try once more is ready) and
+`scripts/app-delete-check.ts --payouts` with the app running on that database (a real $12.38
+and a real tip: $12.13 and the tip arrive, one charge; the later share pays its own; 20 cents
+are sent whole, for a deleted account and for one the founder closed; the page and the emails
+say the new sentences). Both run again after the changes from Astra's read.
+
+**What Astra found** (gpt-6.2-astra, high effort; seven points, four taken).
+
+1. Taken: the founder's final collection was only looked at before Stripe is asked. If the
+   account was opened again in those seconds, the collection would have gone through, with the
+   charge. (Until now the "no charge" rule stopped that by accident.) The acceptance itself now
+   refuses the founder for an open account.
+2. Not taken: a host in one of plan 78's six countries who deletes her account with barely
+   more than her bank's smallest payment (S$1.00 in Singapore) in her own Stripe account. Less
+   the charge it falls under that smallest payment and cannot be paid. Astra asked for a way
+   to settle it by hand. The same already happens today to any such host with less than the
+   smallest payment; the charge makes that band 25 cents wider. It belongs to plan 78.
+3. Not taken: "25 cents" should read "up to 25 cents" (in rare cases the charge comes to
+   less). As in the change above: less than promised is in the host's favour, and each email
+   names the amount really taken.
+4. Taken in part: the first look at what a silent host has ready is now taken before her lock,
+   not while holding it. Not taken: a try that still ends with "too little" (a refund in the
+   same seconds) should not count for the 30 days.
+5. Taken: the agreement now says "closed, by you or by us", so a host who deletes her account
+   knows it means her; and the page before deleting and the email after it say that 25 cents
+   or less is sent whole.
+6. Taken: three notes in the code that still said such a send is free.
+7. Not taken: the founder's page opens with "nothing is sent until a host presses the button",
+   which the helper has made untrue. It is older than this change and was left.
+
+**In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 255 and was at its limit, so the builder read the whole change once more as the reviewer. Looked for: any other caller that starts a collection as somebody other than the host or the helper (none, so the new refusal for an open account stops only the founder's button), a closed account still sent more than 25 cents without the charge (none), and words that still call such a send free (none in the app or in the newest drafts). Nothing was changed after it.
+
 ## A host's page goes live before the ID check; the check comes before her first call (plan 82, part 1, 4 December 2026)
 
 **What the founder asked for.** `plans/82-id-check-before-the-first-call.md`. Until now a new
@@ -12673,7 +12814,7 @@ then said "ok you can grey it".
 - *The home page for visitors:* "Every host confirms their ID before a call."
 - *Three legal texts have a new draft*, because each said that every host had passed the check
   before her page was shown: the Terms of Service (7 December 2026: 4.4 and one clause of
-  4.5), the Host Agreement (5 December 2026: the summary, 2.1 and 2.5) and the Identity Check
+  4.5), the Host Agreement (7 December 2026: the summary, 2.1 and 2.5) and the Identity Check
   Notice (4 December 2026: sections 1 and 6). Nothing was in force.
 - *The test accounts.* `npm run seed` now gives the test host a passed check if she has none,
   because the check scripts accept calls as her. **After this is merged, `npm run seed` must
@@ -12734,8 +12875,7 @@ Not taken, and why:
   in the same press, so nothing is sold.
 - *"Available now" for a host with no hours yet shows the calendar step, not the greyed
   switch.* One thing at a time: the greyed switch appears once she has hours.
-- *The new Terms take effect on 7 December and the Host Agreement on 5 December, the rule at
-  once.* Every document is a draft and there are no hosts yet.
+- *The new Terms and the new Host Agreement take effect on 7 December, the rule at once.* Every document is a draft and there are no hosts yet.
 - *A stricter membership line in the new script*, which depends on Stripe's test setup.
 
 ### How it was checked
