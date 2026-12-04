@@ -13200,6 +13200,15 @@ sentence under the list stayed after she chose another country, and then said "w
 country" about a country she had chosen herself. The sentence now reads "We guessed your
 country ... Please check that the country shown is the one you live in.", which stays true.
 
+**In CodeRabbit's place.** CodeRabbit was at its review limit when the pull request was opened
+(#261), so the builder read the whole change again, line by line, after Astra's fixes. Looked
+for: a country saved without her choosing (none: the guess only fills the list in, and the
+server saves what the form sends); a guess outside the list (none: only a country hosts can be
+paid in is given back); an app that refuses the answer of an older server, or an older app
+that refuses this one (neither: every new part is optional on both sides); the new step
+skipping what the other steps of that address ask (it does not: sign-in, a paused account and
+the body are asked before any step). Nothing further was found.
+
 **How it was checked.** The unit tests (a new one for the guess: every host country has at
 least one time zone that leads to it), the type check and lint, for the website and the app.
 `scripts/app-hosting-check.ts` against the app running on a private database, asking the way
