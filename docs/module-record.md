@@ -12074,3 +12074,58 @@ the person came for, or beside it, and none can fail that step; a collection the
 helper starts carries another name than the host's, so it does not count; the date is written
 inside the same step that makes a host profile, so a new host never lacks it; and the starting
 dates in the migration touch only people who have a host profile.
+
+## The Host Agreement and the Privacy Policy say the 90-day rule (plan 79, part 1b, 4 December 2026)
+
+**What the founder asked for.** The second half of part 1 of
+`plans/79-silent-host-is-sent-her-earnings.md`: the words. The plan puts them in before the
+reminders and the send are built, because the Host Agreement says a change does not apply to
+calls already booked (section 19.2). So every host should have accepted these words from the
+start. Text only: nothing in the app acts on them yet.
+
+**What changed.** Two new drafts. Like every legal document here they are drafts that no lawyer
+has read.
+
+- **Host Agreement, version 2026-12-04.** Section 7.1 now says "Your share is not sent by
+  itself, except as section 7.7 says." Section 7.7 says: earnings wait while Tom uses his
+  account. If he gives no sign of life for 90 days (he has not signed in, used Connect while
+  signed in, joined a call or pressed "Collect"), Connect sends what is ready to his payout
+  account, without the collection charge, and tells him by email what was sent. Money sent this
+  way counts as collected. Before that he is reminded by email after 30 and after 60 days, if
+  more than 25 cents is ready and he has not switched reminders off. If the money cannot be
+  sent, he is told by email and Connect tries again from time to time.
+- **Privacy Policy, version 2026-12-05** (4 December was taken by the last draft, and a
+  document cannot have two versions for one day). It names the one date kept for a person who
+  hosts, why, and for how long (as long as the account exists); says that no such date is kept
+  for a person who only books calls; and adds the reminders and the send to the list of steps
+  the Service takes without a person.
+
+**Only the builder's choices (the founder can change them).**
+
+- "Without the collection charge": the plan's choice, which the founder was asked to look at
+  (now that the send comes after 90 days it is routine, and Connect carries Stripe's cost).
+  If the founder wants the usual 25 cents taken, section 7.7 gets a new draft.
+- The Terms of Service have their own list of steps the Service takes by itself (9.3a). It was
+  left as it is: a new version of the Terms makes every person accept again, and this step only
+  sends a host her own money. The question is in `docs/for-the-lawyer.md`, section 32a.
+
+**How it was checked.** The unit tests for the legal documents (48) pass; one of them now pins
+the new sentences of 7.1 and 7.7 word for word. The type check and lint run with the automatic
+checks on GitHub.
+
+**What Astra found** (gpt-6.2-astra, high effort; six points, five taken).
+
+1. Taken: "you have not signed in" left out a host who stays signed in and simply uses Connect.
+   Both documents now say "signed in, used Connect while signed in, joined a call or pressed
+   Collect".
+2. Taken: one sentence in the Privacy Policy read as if the reminders came after 90 days.
+3. Taken: the reminders were promised without their two conditions (reminders switched on, and
+   more than 25 cents ready).
+4. Taken in part: section 7.7 now says Tom is told by email what was sent. Not taken: naming
+   "every 30 days" for the later tries. "From time to time" promises less and is still true.
+5. Taken: "Money sent this way counts as collected", because a host can give a refund from her
+   earnings page only until she has collected.
+6. Not taken: the test reads "the version in effect today", so it would have failed on
+   3 December. That day is over, and the other tests of this file read the same way.
+
+No CodeRabbit for this change: it is text only.
