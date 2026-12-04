@@ -12,7 +12,7 @@
  *
  * The sums are in the first half of this file, without the database, so they can be tested alone.
  */
-import { and, eq, gte, lt } from "drizzle-orm";
+import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export type Source = "call" | "membership" | "contribution" | "tip";
@@ -172,7 +172,7 @@ export async function statementLines(hostId: string, year: number): Promise<Stat
       .innerJoin(p, eq(p.id, le.paymentId))
       .innerJoin(schema.membershipMonths, eq(schema.membershipMonths.id, p.monthId))
       .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
-      .where(and(eq(p.kind, "member_expired"), eq(schema.memberships.hostId, hostId), inYear)),
+      .where(and(inArray(p.kind, ["member_expired", "member_month"]), eq(schema.memberships.hostId, hostId), inYear)),
     // The host's share of a contribution or a tip.
       await tx
       .select({ ...columns, contributionKind: schema.contributions.kind })

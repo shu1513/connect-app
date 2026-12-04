@@ -16,13 +16,13 @@ import { withOwnMoney } from "@/lib/payments/own-money";
 import type { AppDisputeLink, AppEarningsLine, AppPart } from "./types";
 
 /** The kinds of payment the app names, and what each is shown as. The database ties a payment's kind to what it belongs to. */
-const NAMED = { card: "call", member_call: "call", member_expired: "expired" } as const;
+const NAMED = { card: "call", member_call: "call", member_expired: "expired", member_month: "month" } as const;
 
 /** The kinds of payment the app may say something about: a call's and a member's. */
 export const NAMED_KINDS: readonly string[] = Object.keys(NAMED);
 
 /** What a share is shown as. Everything that is not named above, a kind this code does not know included, is "other". */
-export function kindOfShare(paymentKind: string): "call" | "expired" | "other" {
+export function kindOfShare(paymentKind: string): "call" | "expired" | "month" | "other" {
   return Object.hasOwn(NAMED, paymentKind) ? NAMED[paymentKind as keyof typeof NAMED] : "other";
 }
 
@@ -99,6 +99,7 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   // Calls, not payments: a call that was made longer has two payments and is one call.
   const readyCalls = new Set<string>();
   let readyExpired = false;
+  let readyMonth = false;
   let readyOther = false;
   let waitingOther = 0;
   let anyWaitingOther = false;
@@ -109,6 +110,7 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
     if (one.heldBack === null) {
       if (kind === "call" && one.call) readyCalls.add(one.call.id);
       else if (kind === "expired") readyExpired = true;
+      else if (kind === "month") readyMonth = true;
       else readyOther = true;
       continue;
     }
@@ -118,9 +120,9 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
         callId: one.call.id,
         dispute,
       });
-    } else if (kind === "expired") {
+    } else if (kind === "expired" || kind === "month") {
       shown.lines.push({
-        words: [W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, when(one.month.endsAt)] : []), `, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
+        words: [kind === "month" ? W.monthTime : W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, when(one.month.endsAt)] : []), `, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
         callId: null,
         dispute,
       });
@@ -132,6 +134,7 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   }
   if (readyCalls.size > 0) shown.from.push(callsPiece(readyCalls.size));
   if (readyExpired) shown.from.push(W.expiredPiece);
+  if (readyMonth) shown.from.push(W.monthPiece);
   if (readyOther) shown.from.push(W.otherPiece);
   // One line, always these words, last in the list: no day, since a day would be one payment's day.
   if (anyWaitingOther) shown.lines.push({ words: [`${W.otherLine}, ${money(waitingOther)}: ${W.notYet}`], callId: null, dispute: null });

@@ -26,12 +26,14 @@ export async function Earnings({ hostId, payoutsReady, abroad, ownAccount = fals
   const calls = new Set(ready.flatMap((e) => (e.call ? [e.call.id] : []))).size;
   const tips = ready.filter((e) => e.tip).length;
   const contributions = ready.filter((e) => !e.call && !e.tip && e.payment.kind === "contribution").length;
-  const expired = ready.filter((e) => !e.call && e.payment.kind !== "contribution").length;
+  const expired = ready.filter((e) => !e.call && e.payment.kind !== "contribution" && e.payment.kind !== "member_month").length;
+  const memberMonths = ready.filter((e) => e.payment.kind === "member_month").length;
   const from = [
     ...(calls > 0 ? [callsPiece(calls)] : []),
     ...(tips > 0 ? [`${tips} ${tips === 1 ? "tip" : "tips"}`] : []),
     ...(contributions > 0 ? [`${contributions} ${contributions === 1 ? "contribution" : "contributions"}`] : []),
     ...(expired > 0 ? [EARNINGS_WORDS.expiredPiece] : []),
+    ...(memberMonths > 0 ? [EARNINGS_WORDS.monthPiece] : []),
   ];
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
@@ -98,7 +100,7 @@ export async function Earnings({ hostId, payoutsReady, abroad, ownAccount = fals
                 ) : (
                   // A membership month's unused time that expired: it has no call to link to.
                   <span data-expired-time>
-                    {EARNINGS_WORDS.expiredTime}
+                    {payment.kind === "member_month" ? EARNINGS_WORDS.monthTime : EARNINGS_WORDS.expiredTime}
                     {month?.endsAt ? (
                       <>
                         {EARNINGS_WORDS.monthTo} <LocalTime iso={month.endsAt.toISOString()} />

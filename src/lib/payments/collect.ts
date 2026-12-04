@@ -81,8 +81,25 @@ async function heldBackNow(reader: Reader, payments: Payment[], now: Date, waiti
   const requests = await requestHolds(reader, [...new Set(payments.flatMap((p) => (p.callId ? [p.callId] : [])))]);
   // Money of a membership's month whose bank dispute is open or lost is held back like a disputed charge.
   const monthIds = [...new Set(payments.flatMap((p) => (p.monthId ? [p.monthId] : [])))];
-  const months = monthIds.length > 0 ? await reader.select({ id: schema.membershipMonths.id, dispute: schema.membershipMonths.dispute }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)) : [];
+  const months = monthIds.length > 0 ? await reader.select({ id: schema.membershipMonths.id, dispute: schema.membershipMonths.dispute, status: schema.membershipMonths.status }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)) : [];
   const frozen = new Set(months.filter(isFrozen).map((m) => m.id));
+  // A month charged in the host's own name is ONE earning, the month's own payment (plans/78, piece 5c). It can be
+  // collected only while its month is finished: over, nothing set aside, nothing owed back. It waits while a try to
+  // pay back from the month has no answer from Stripe, and while a refund request on one of the month's calls is
+  // not answered (the answer may send money back to the member's card, out of the host's account).
+  const ownMonthIds = payments.filter((p) => p.kind === "member_month" && p.monthId).map((p) => p.monthId!);
+  const unfinishedMonths = new Set(months.filter((m) => m.status !== "finished").map((m) => m.id));
+  const monthBusy = new Set(
+    ownMonthIds.length > 0 ? (await reader.select({ id: schema.moneyOperations.monthId }).from(schema.moneyOperations).where(and(inArray(schema.moneyOperations.monthId, ownMonthIds), eq(schema.moneyOperations.status, "started")))).map((row) => row.id) : [],
+  );
+  const monthCalls = ownMonthIds.length > 0 ? await reader.select({ monthId: schema.payments.monthId, callId: schema.payments.callId }).from(schema.payments).where(and(inArray(schema.payments.monthId, ownMonthIds), eq(schema.payments.kind, "member_call"), isNotNull(schema.payments.callId))) : [];
+  const monthCallHolds = await requestHolds(reader, [...new Set(monthCalls.map((row) => row.callId!))]);
+  const monthRequest = new Map<string, "request" | "answer_applying">();
+  for (const row of monthCalls) {
+    const hold = monthCallHolds.get(row.callId!);
+    if (hold && row.monthId && monthRequest.get(row.monthId) !== "request") monthRequest.set(row.monthId, hold);
+  }
+  const ownMonth = (p: Payment) => (p.kind === "member_month" ? p.monthId : null);
   // A contribution's share: its own payment (which owns everything at Stripe) is looked at. It is held back while
   // that payment's dispute is open or lost, the founder holds it, an action of that payment is under way, or a
   // refund of it is owed and not done. So a refund and a collection of the same share never meet.
@@ -108,13 +125,14 @@ async function heldBackNow(reader: Reader, payments: Payment[], now: Date, waiti
       p.id,
       heldBack({
         now,
-        readyAt: p.transferDueAt,
+        // (A month's own payment has no day while its month is open, also one that was finished before and opened again.)
+        readyAt: unfinishedMonths.has(ownMonth(p) ?? "") ? null : p.transferDueAt,
         disputeOpen: p.disputeOpen || (p.monthId !== null && frozen.has(p.monthId)) || of(p, cpDisputed) || takenAtOnce.has(p.id),
         // (A payment made in the host's name: also while the host's own Stripe account is not yet set right after a refund.)
-        refundOnItsWay: refunding.has(p.id) || of(p, cpRefunding) || (p.sellerCountry !== null && p.refundedCents > (p.hostSideRefundedCents ?? 0)),
+        refundOnItsWay: refunding.has(p.id) || of(p, cpRefunding) || (p.sellerCountry !== null && p.refundedCents > (p.hostSideRefundedCents ?? 0)) || monthBusy.has(ownMonth(p)),
         founderHolds: of(p, cpHeld),
         actionUnfinished: busy.has(p.id) || of(p, cpUnderWay) || (waitingPairs?.has(p.id) ?? false),
-        request: p.callId ? (requests.get(p.callId) ?? null) : null,
+        request: p.callId ? (requests.get(p.callId) ?? null) : (monthRequest.get(ownMonth(p) ?? "") ?? null),
         ...(p.sellerCountry !== null ? { availableAtStripe: p.hostAvailableAt } : {}),
       }),
     ]),
