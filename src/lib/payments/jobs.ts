@@ -35,6 +35,7 @@ import {
 } from "./actions";
 import { settleCancelledCall } from "./cancel";
 import { settleEmptyShare } from "./collect";
+import { noteHostSides } from "./host-side";
 import { failOperation, failOwnedOperation, finishOperation, lockPayment, MoneyError, OutcomeUnknownError, RECONCILE_AFTER_MS, refusedRecently, SEARCH_WITHIN_MS, SETTLED_AFTER_MS } from "./operations";
 import { owedFor } from "./owed";
 import { countedSeconds } from "./pricing";
@@ -168,7 +169,7 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
         if (canRepeat() && Number.isInteger(params.amountCents)) {
           // The original request may still be on its way, so "not charged yet" proves nothing.
           // Sending it again under the same label is the only safe way to find out.
-          const outcome = await captureAtStripe(payment.stripePaymentIntentId!, params.amountCents, operation.label);
+          const outcome = await captureAtStripe(payment.stripePaymentIntentId!, params.amountCents, operation.label, params.applicationFeeCents);
           await finishOperation(operation.id, payment.id, outcome.stripeId, (p, tx) =>
             applyCaptured(p, params, outcome.result.amountReceived, outcome.result.chargeId, tx),
           );
@@ -665,4 +666,6 @@ export async function runPaymentJobs(now: Date): Promise<void> {
   await settleCancelledCalls(now);
   await settleFinishedCalls(now);
   await flagChangedRecords(now);
+  // What arrived in a host's own Stripe account for a payment taken in the host's name (plans/78, piece 2c).
+  await noteHostSides(now, log);
 }

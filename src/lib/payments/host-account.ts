@@ -16,6 +16,26 @@ export type HostUser = { id: string; name: string; email: string };
 export const HOST_WAY_STATEMENT_NAME = { descriptor: "CONNECT CALL", prefix: "CONNECT" } as const;
 
 /**
+ * The host's short name on the customer's card statement, after Connect's own ("CONNECT* TOM T"):
+ * the first word of the name on the host's page and the first letter of the second, in capital
+ * letters. Stripe takes Latin letters and digits only, and 22 characters for the whole text, so a
+ * name whose short form has no letter (one written in Japanese, say) becomes "CALL".
+ */
+export function statementSuffix(displayName: string): string {
+  // Word by word, so that the second word stays the second: "Tom 田中 Smith" is "TOM", not "TOM S".
+  const words = displayName
+    .normalize("NFKD")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.replace(/[^A-Za-z0-9]/g, "").toUpperCase());
+  const first = (words[0] ?? "").slice(0, 11);
+  if (!first) return "CALL";
+  const short = words[1] ? `${first} ${words[1][0]}` : first;
+  // Stripe wants at least one letter in it ("24 7 Fitness" would give "24 7").
+  return /[A-Z]/.test(short) ? short : "CALL";
+}
+
+/**
  * What Stripe is asked for when a host's payout account is opened, and the label that makes a
  * second press open no second account. Only builds the request; asks nothing.
  *

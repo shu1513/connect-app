@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payoutAccountRequest } from "./host-account";
+import { payoutAccountRequest, statementSuffix } from "./host-account";
 import { HOST_WAY_COUNTRIES } from "./pay-way";
 import { HOST_COUNTRIES } from "@/lib/profiles/countries";
 
@@ -68,5 +68,30 @@ describe("what Stripe is asked for when a host's payout account is opened", () =
   });
   it("gives a host abroad another label than the US one, so a US account opened earlier and never saved does not block theirs", () => {
     expect(payoutAccountRequest(jo, "FR", null).idempotencyKey).not.toBe(payoutAccountRequest(jo, "US", null).idempotencyKey);
+  });
+});
+
+describe("the host's short name on the customer's card statement", () => {
+  it("is the first word of the name and the first letter of the second, in capitals", () => {
+    expect(statementSuffix("Tom Tester")).toBe("TOM T");
+    expect(statementSuffix("  maria   de la cruz ")).toBe("MARIA D");
+    expect(statementSuffix("Cher")).toBe("CHER");
+  });
+  it("drops what Stripe does not take: accents, signs and anything that is not a Latin letter or a digit", () => {
+    expect(statementSuffix("José Ñandú")).toBe("JOSE N");
+    expect(statementSuffix("\"Tom*\" <Tester>")).toBe("TOM T");
+    expect(statementSuffix("DJ 99")).toBe("DJ 9");
+    // The second word stays the second: one without a Latin letter or digit is left out, not skipped over.
+    expect(statementSuffix("Tom 田中 Smith")).toBe("TOM");
+  });
+  it("fits behind \"CONNECT* \" in Stripe's 22 characters", () => {
+    expect(statementSuffix("Bartholomewington Smith")).toBe("BARTHOLOMEW S");
+    for (const name of ["Bartholomewington Smith", "Maximilianus", "A B"]) expect(`CONNECT* ${statementSuffix(name)}`.length).toBeLessThanOrEqual(22);
+  });
+  it("is \"CALL\" for a name without a Latin letter", () => {
+    expect(statementSuffix("山田 太郎")).toBe("CALL");
+    expect(statementSuffix("123 456")).toBe("CALL");
+    expect(statementSuffix("24 7 Fitness")).toBe("CALL");
+    expect(statementSuffix("")).toBe("CALL");
   });
 });

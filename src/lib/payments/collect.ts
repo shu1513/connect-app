@@ -26,6 +26,7 @@ import { applyTransferSent, currentSplit, transferSteps, type TransferParams } f
 import { requestHolds } from "@/lib/refunds/requests";
 import { COLLECT_REFUSALS } from "./earnings-words";
 import { refreshPayoutsReady } from "./hosts";
+import { payWayOf } from "./pay-way";
 import {
   completeMoneyOperation,
   failOperation,
@@ -244,6 +245,11 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
   // dates it finds are kept also when this press ends up with nothing to collect. (The step below counts
   // again under its own locks before it judges anything.)
   const notAsked = await countPairsOf(input.hostId, input.now ?? new Date());
+  // A host whose customers' cards are charged in the host's own name has the money in her own Stripe account
+  // already: sending it from Connect's would pay her twice. Her "Collect earnings" is piece 2d (plans/78); until it
+  // is built nothing is collected for her.
+  const [based] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.hostId));
+  if (based && payWayOf(based.country) === "host") throw new MoneyError("Collecting earnings is not ready yet for hosts in your country.");
 
   return db.transaction(async (tx) => {
     // Whether the account is closed, and by whom, is read here for every collection, with the person's row held
