@@ -23,6 +23,8 @@ export function KeptForCase({ kind, id, kept }: { kind: KeptKind; id: string; ke
         <form action={caseOverAction} className="mt-2">
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="id" value={id} />
+          {/* The mark as it is shown here: a newer one is not ended by this page. */}
+          <input type="hidden" name="since" value={kept.since.toISOString()} />
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
             The case is over
           </button>

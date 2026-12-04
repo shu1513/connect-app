@@ -30,7 +30,7 @@
 import { and, inArray, isNotNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { deleteOldReportPictures } from "@/lib/safety/report-picture";
-import { ofANeededRecord, stillNeeded } from "@/lib/still-needed";
+import { ofAMarkedRecord, ofANeededRecord, stillNeeded } from "@/lib/still-needed";
 import { dayOf } from "@/lib/visits/rules";
 
 export const EMAIL_KEPT_YEARS = 2;
@@ -92,6 +92,8 @@ export async function emptyOldEmails(now: Date, only?: OnlyThese): Promise<numbe
         sql`coalesce(${mail.sentAt}, ${mail.createdAt}) < ${cutoff}::timestamptz`,
         notEmptiedYet(),
         sql`not ${ofANeededRecord(mail.dedupeKey, needed)}`,
+        // Asked again in the emptying itself: a mark "kept for a case" that staff switched on a moment ago holds.
+        sql`not ${ofAMarkedRecord(mail.dedupeKey)}`,
         only ? (only.emailIds ? inArray(mail.id, only.emailIds) : like(mail.dedupeKey, only.emailKeyLike)) : undefined,
       ),
     )

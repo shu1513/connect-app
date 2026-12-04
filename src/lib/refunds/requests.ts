@@ -421,6 +421,8 @@ export async function forgetOldRequests(now: Date, needed: Pick<StillNeeded, "re
           lt(schema.refundRequests.askedAt, new Date(now.getTime() - 365 * 24 * 3_600_000)),
           or(sql`${schema.refundRequests.summary} is not null`, ne(schema.refundRequests.note, ""), sql`${schema.refundRequests.message} is not null`, sql`${schema.refundRequests.autoRecord} is not null`),
           needed.requestIds.length > 0 ? notInArray(schema.refundRequests.id, needed.requestIds) : undefined,
+          // Asked again in the writing itself: a mark "kept for a case" that staff switched on a moment ago holds.
+          sql`${schema.refundRequests.keptSince} is null`,
           only ? inArray(schema.refundRequests.id, only.requestIds) : undefined,
         ),
       )

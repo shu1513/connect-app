@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: { emailOutbox: {} } }));
 vi.mock("@/lib/safety/report-picture", () => ({ deleteOldReportPictures: vi.fn(async () => 0) }));
 // What is still needed for an open case is asked of the database too: scripts/keep-while-open-check.ts.
-vi.mock("@/lib/still-needed", () => ({ stillNeeded: vi.fn(async () => ({ requestIds: [], reportIds: [], disputeIds: [] })), ofANeededRecord: vi.fn() }));
+vi.mock("@/lib/still-needed", () => ({ stillNeeded: vi.fn(async () => ({ requestIds: [], reportIds: [], disputeIds: [] })), ofANeededRecord: vi.fn(), ofAMarkedRecord: vi.fn() }));
 
 import { deleteOldReportPictures } from "@/lib/safety/report-picture";
 import { emailCutoff, loginCutoff, monthsBefore, runRetention } from "./retention";

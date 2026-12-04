@@ -18,18 +18,17 @@ function recordFrom(formData: FormData): { kind: KeptKind; id: string } {
   return { kind: formData.get("kind") === "request" ? "request" : "report", id: String(formData.get("id") ?? "") };
 }
 
-/** The page the button was pressed on: the report found by its number, or the call's page at its refund request. */
+/**
+ * Where staff read the answer: for a report, the report found by its number; for a refund request, the list
+ * "Kept for a case" on the Reports page. Never the call's own page: the customer and the host can open that
+ * address too, and the answer travels in the address.
+ */
 async function pageOf(kind: KeptKind, id: string): Promise<{ path: string; mark: string }> {
-  if (NUMBER.test(id)) {
-    if (kind === "report") {
-      const [report] = await db.select({ reference: schema.reports.reference }).from(schema.reports).where(eq(schema.reports.id, id));
-      if (report) return { path: `/admin/reports?find=${report.reference}`, mark: "#find-a-report" };
-    } else {
-      const [request] = await db.select({ callId: schema.refundRequests.callId }).from(schema.refundRequests).where(eq(schema.refundRequests.id, id));
-      if (request) return { path: `/calls/${request.callId}/results`, mark: "#refund" };
-    }
+  if (kind === "report" && NUMBER.test(id)) {
+    const [report] = await db.select({ reference: schema.reports.reference }).from(schema.reports).where(eq(schema.reports.id, id));
+    if (report) return { path: `/admin/reports?find=${report.reference}`, mark: "#find-a-report" };
   }
-  return { path: "/admin/reports", mark: "" };
+  return { path: "/admin/reports", mark: kind === "request" ? "#kept-for-a-case" : "" };
 }
 
 function problem(error: unknown): string {
@@ -41,7 +40,7 @@ function problem(error: unknown): string {
 export async function keepForCaseAction(formData: FormData) {
   const admin = await requireAdmin();
   const { kind, id } = recordFrom(formData);
-  let notice = kind === "report" ? "This report's picture and the emails about it are now kept for a case, until you press \"The case is over\"." : "This refund request's texts and the emails about it are now kept for a case, until you press \"The case is over\".";
+  let notice = kind === "report" ? "This report's picture and the emails about it are now kept for a case, until you press \"The case is over\"." : "That refund request's texts and the emails about it are now kept for a case, until you press \"The case is over\" on its call's page.";
   try {
     await keepForCase({ kind, id, adminId: admin.id, reason: String(formData.get("reason") ?? "") });
   } catch (error) {
@@ -56,7 +55,7 @@ export async function caseOverAction(formData: FormData) {
   const { kind, id } = recordFrom(formData);
   let notice = "The case is over: the usual time applies again. What is already past its time is removed within about an hour.";
   try {
-    await caseIsOver({ kind, id, adminId: admin.id });
+    await caseIsOver({ kind, id, adminId: admin.id, since: new Date(String(formData.get("since") ?? "")) });
   } catch (error) {
     notice = problem(error);
   }

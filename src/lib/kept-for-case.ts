@@ -61,17 +61,22 @@ export async function keepForCase(input: { kind: KeptKind; id: string; adminId: 
   });
 }
 
-/** Staff switch the mark off: the usual time applies again, and what is past it goes at the timer's next round. */
-export async function caseIsOver(input: { kind: KeptKind; id: string; adminId: string }): Promise<void> {
+/**
+ * Staff switch the mark off: the usual time applies again, and what is past it goes at the timer's next round.
+ * `since`: the mark as staff saw it on their page. A mark that was switched off and on again meanwhile, for
+ * another case, is a different one and is not ended by a page that still shows the old one.
+ */
+export async function caseIsOver(input: { kind: KeptKind; id: string; adminId: string; since: Date }): Promise<void> {
   const record = await recordOf(input.kind, input.id);
   if (!record) throw new KeepError(NOT_FOUND);
+  if (Number.isNaN(input.since.getTime())) throw new KeepError(NOT_FOUND);
   const none = { keptSince: null, keptBy: null };
   await db.transaction(async (tx) => {
     const cleared =
       input.kind === "report"
-        ? await tx.update(schema.reports).set(none).where(and(eq(schema.reports.id, record.id), isNotNull(schema.reports.keptSince))).returning({ id: schema.reports.id })
-        : await tx.update(schema.refundRequests).set(none).where(and(eq(schema.refundRequests.id, record.id), isNotNull(schema.refundRequests.keptSince))).returning({ id: schema.refundRequests.id });
-    if (cleared.length === 0) throw new KeepError("This is not kept for a case.");
+        ? await tx.update(schema.reports).set(none).where(and(eq(schema.reports.id, record.id), eq(schema.reports.keptSince, input.since))).returning({ id: schema.reports.id })
+        : await tx.update(schema.refundRequests).set(none).where(and(eq(schema.refundRequests.id, record.id), eq(schema.refundRequests.keptSince, input.since))).returning({ id: schema.refundRequests.id });
+    if (cleared.length === 0) throw new KeepError(record.keptSince ? "This was kept again since you opened the page. Reload it and look at the reason before you end the case." : "This is not kept for a case.");
     await recordAdminAction({ adminId: input.adminId, action: KEEP_ACTIONS[input.kind].off, targetUserId: record.personId, targetId: record.id }, tx);
   });
 }

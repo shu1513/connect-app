@@ -59,19 +59,22 @@ async function send(path: string, options: { body?: unknown; form?: FormData; ja
 const words = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 /** The sentence a redirect carries to its page. */
 const noticeOf = (to: string) => new URL(to, BASE).searchParams.get("notice") ?? "";
-/** The form of a page that holds `mark`, as its hidden fields: what a browser without scripts would send back. */
-async function formOn(path: string, mark: string, jar: Jar): Promise<FormData | null> {
+/**
+ * The form of a page that holds `mark` and is about the record `id`, as its hidden fields: what a browser without
+ * scripts would send back. Never another record's form: a page can hold the same button for somebody else's report.
+ */
+async function formOn(path: string, mark: string, id: string, jar: Jar): Promise<FormData | null> {
   const page = await send(path, { jar });
-  const form = (page.text.match(/<form[\s\S]*?<\/form>/g) ?? []).find((one) => one.includes(mark));
+  const form = (page.text.match(/<form[\s\S]*?<\/form>/g) ?? []).find((one) => one.includes(mark) && one.includes(`name="id" value="${id}"`));
   if (!form) return null;
   const data = new FormData();
   for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) data.append(name, (value ?? "").replace(/&amp;/g, "&"));
   return data;
 }
 /** Presses that form with these fields. `as`: sent with another person's login than the one the form was shown to. */
-async function press(path: string, mark: string, fields: Record<string, string>, jar: Jar, as: Jar = jar): Promise<Reply> {
-  const data = await formOn(path, mark, jar);
-  if (!data) throw new Error(`No form with ${mark} on ${path}.`);
+async function press(path: string, mark: string, id: string, fields: Record<string, string>, jar: Jar, as: Jar = jar): Promise<Reply> {
+  const data = await formOn(path, mark, id, jar);
+  if (!data) throw new Error(`No form with ${mark} for ${id} on ${path}.`);
   for (const [name, value] of Object.entries(fields)) data.append(name, value);
   return send(path.split("#")[0], { form: data, jar: as });
 }
@@ -155,8 +158,16 @@ async function main() {
     const requestNow = async (id: string) => (await db.select().from(s.refundRequests).where(eq(s.refundRequests.id, id)))[0];
     const emailNow = async (id: string) => (await db.select().from(s.emailOutbox).where(eq(s.emailOutbox.id, id)))[0];
     const hasPicture = async (reportId: string) => (await db.select({ id: s.reportPictures.reportId }).from(s.reportPictures).where(eq(s.reportPictures.reportId, reportId))).length === 1;
-    const whole = async (id: string) => (await emailNow(id)).to === maria.email;
-    const emptied = async (id: string) => (await emailNow(id)).to === "";
+    /** The email as it was written: its address, its subject and its text. */
+    const whole = async (id: string) => {
+      const row = await emailNow(id);
+      return row.to === maria.email && row.subject === "Subject of the check" && row.body.length > 0;
+    };
+    /** Nothing of it is left but that it was sent. */
+    const emptied = async (id: string) => {
+      const row = await emailNow(id);
+      return row.to === "" && row.subject === "" && row.body === "";
+    };
     const actionsOn = (id: string) => db.select().from(s.adminActions).where(eq(s.adminActions.targetId, id)).orderBy(s.adminActions.createdAt);
     /** The three timers as the helper runs them, held to this run's rows. */
     const timers = async () => {
@@ -178,16 +189,20 @@ async function main() {
       check("staff find a closed report by its number, with who reported whom and that it is closed", page.status === 200 && page.text.includes(`data-found-report="${marked.reference}"`) && text.includes(`R-${marked.reference}:`) && text.includes("Case maria reported Case tom") && text.includes("Closed on") && text.includes("Staff's note: Looked at."));
       check("it has the button, switched off, and the link to its picture", page.text.includes('data-kept-for-case="off"') && text.includes("There is a case, keep this") && page.text.includes(`/api/report/${marked.reference}/picture`));
       const none = await send("/admin/reports?find=R-999999999", { jar: staff });
-      check("a number no report has is answered plainly", words(none.text).includes("No report has that number.") && !none.text.includes('data-kept-for-case="off"'));
+      check("a number no report has is answered plainly", words(none.text).includes("No report has that number.") && none.text.includes('data-found-report="none"'));
       check("a signed-in customer is not shown the page at all", !(await send(found, { jar: maria.jar })).text.includes("data-found-report"));
 
-      const noReason = await press(found, "There is a case, keep this", { reason: "   " }, staff);
+      const noReason = await press(found, "There is a case, keep this", marked.id, { reason: "   " }, staff);
       check("a reason is asked for: without one nothing is kept", noticeOf(noReason.to).startsWith("Write in one sentence") && (await reportNow(marked.id)).keptSince === null && (await actionsOn(marked.id)).length === 0, noticeOf(noReason.to));
-      const byMaria = await press(found, "There is a case, keep this", { reason: REASON }, staff, maria.jar);
-      const byNobody = await press(found, "There is a case, keep this", { reason: REASON }, staff, new Map());
-      check("staff's form sent with a customer's login, or with none, keeps nothing", (await reportNow(marked.id)).keptSince === null && (await actionsOn(marked.id)).length === 0, `${byMaria.status} ${byNobody.status}`);
+      const byMaria = await press(found, "There is a case, keep this", marked.id, { reason: REASON }, staff, maria.jar);
+      const byNobody = await press(found, "There is a case, keep this", marked.id, { reason: REASON }, staff, new Map());
+      // A staff login that stopped before its second step.
+      const halfWay: Jar = new Map();
+      await send("/api/auth/sign-in/email", { body: { email: "admin@test.local", password: passwordOf("admin@test.local") }, jar: halfWay });
+      const byHalf = await press(found, "There is a case, keep this", marked.id, { reason: REASON }, staff, halfWay);
+      check("staff's form sent with a customer's login, with none, or with a staff login without its second step keeps nothing", (await reportNow(marked.id)).keptSince === null && (await actionsOn(marked.id)).length === 0, `${byMaria.status} ${byNobody.status} ${byHalf.status}`);
 
-      const on = await press(found, "There is a case, keep this", { reason: REASON }, staff);
+      const on = await press(found, "There is a case, keep this", marked.id, { reason: REASON }, staff);
       const kept = await reportNow(marked.id);
       check("pressed with a reason: the report says since when and by whom, and staff are told", kept.keptSince !== null && kept.keptBy === admin.id && noticeOf(on.to).includes("now kept for a case") && on.to.includes(`find=${marked.reference}`), `${on.status} ${noticeOf(on.to)}`);
       const written = await actionsOn(marked.id);
@@ -209,10 +224,22 @@ async function main() {
       const list = words((await send("/admin/reports", { jar: staff })).text);
       check("and the Reports page lists it, with its reason", list.includes(`Kept for a case (${count})`) && list.includes(`Report R-${marked.reference} : since`) && list.includes(`Reason: ${REASON}`), list.slice(list.indexOf("Kept for a case ("), list.indexOf("Kept for a case (") + 200));
 
-      const off = await press(found, "The case is over", {}, staff);
+      await press(found, "The case is over", marked.id, {}, staff, maria.jar);
+      await press(found, "The case is over", marked.id, {}, staff, new Map());
+      await press(found, "The case is over", marked.id, {}, staff, halfWay);
+      check("\"The case is over\" sent with a customer's login, with none, or without the second step ends nothing", (await reportNow(marked.id)).keptSince !== null && (await actionsOn(marked.id)).length === 1);
+      // A page that still shows an earlier mark: the case was ended and the report kept again, for another case.
+      const stale = await formOn(found, "The case is over", marked.id, staff);
+      const before = (await reportNow(marked.id)).keptSince!;
+      await K.caseIsOver({ kind: "report", id: marked.id, adminId: admin.id, since: before });
+      await K.keepForCase({ kind: "report", id: marked.id, adminId: admin.id, reason: `${REASON} A second case.` });
+      const old = await send("/admin/reports", { form: stale!, jar: staff });
+      check("a page that still shows an earlier mark cannot end the newer one: staff are asked to reload", (await reportNow(marked.id)).keptSince !== null && noticeOf(old.to).startsWith("This was kept again since you opened the page"), noticeOf(old.to));
+      check("after off and on again the card shows the newer reason", words((await send(found, { jar: staff })).text).includes(`Reason: ${REASON} A second case.`));
+      const off = await press(found, "The case is over", marked.id, {}, staff);
       const over = await reportNow(marked.id);
       const all = await actionsOn(marked.id);
-      check("\"The case is over\": the mark is gone, and that press is written down too", over.keptSince === null && over.keptBy === null && noticeOf(off.to).startsWith("The case is over") && all.length === 2 && all[1].action === K.KEEP_ACTIONS.report.off && all[1].adminId === admin.id, noticeOf(off.to));
+      check("\"The case is over\": the mark is gone, and that press is written down too", over.keptSince === null && over.keptBy === null && noticeOf(off.to).startsWith("The case is over") && all.length === 4 && all[3].action === K.KEEP_ACTIONS.report.off && all[3].adminId === admin.id, noticeOf(off.to));
       await timers();
       check("at the next round the picture and the email go; the report itself stays", !(await hasPicture(marked.id)) && (await emptied(marked.closing)) && (await reportNow(marked.id)).status === "closed");
     }
@@ -227,14 +254,15 @@ async function main() {
       const forMaria = await send(page, { jar: maria.jar });
       const forTom = await send(page, { jar: tom.jar });
       check("the customer and the host see their call's page, and nothing of the button", forMaria.status === 200 && forTom.status === 200 && !forMaria.text.includes("data-kept-for-case") && !forTom.text.includes("data-kept-for-case") && !words(forMaria.text).includes("keep this"), `${forMaria.status} ${forTom.status}`);
-      await press(page, "There is a case, keep this", { reason: REASON }, staff, maria.jar);
-      await press(page, "There is a case, keep this", { reason: REASON }, staff, tom.jar);
+      await press(page, "There is a case, keep this", two.requestId, { reason: REASON }, staff, maria.jar);
+      await press(page, "There is a case, keep this", two.requestId, { reason: REASON }, staff, tom.jar);
       check("staff's form sent with the customer's or the host's login keeps nothing", (await requestNow(two.requestId)).keptSince === null && (await actionsOn(two.requestId)).length === 0);
 
-      const on = await press(page, "There is a case, keep this", { reason: REASON }, staff);
+      const on = await press(page, "There is a case, keep this", two.requestId, { reason: REASON }, staff);
       const kept = await requestNow(two.requestId);
       const written = await actionsOn(two.requestId);
-      check("pressed by staff: the request says since when and by whom, and the press is written down with the reason", kept.keptSince !== null && kept.keptBy === admin.id && written.length === 1 && written[0].action === K.KEEP_ACTIONS.request.on && written[0].detail === REASON && written[0].targetUserId === maria.id && on.to.includes(page), noticeOf(on.to));
+      check("pressed by staff: the request says since when and by whom, and the press is written down with the reason", kept.keptSince !== null && kept.keptBy === admin.id && written.length === 1 && written[0].action === K.KEEP_ACTIONS.request.on && written[0].detail === REASON && written[0].targetUserId === maria.id, noticeOf(on.to));
+      check("the answer is shown on staff's own page: nothing about it travels in the address of the call's page", on.to.startsWith("/admin/reports?notice=") && !on.to.includes("/calls/") && noticeOf(on.to).includes("now kept for a case"), on.to.slice(0, 60));
       const after = await send(page, { jar: staff });
       check("staff's page now says it is kept, and why; the customer's page still says nothing", words(after.text).includes(`by ${admin.name}. Reason: ${REASON}`) && !(await send(page, { jar: maria.jar })).text.includes("data-kept-for-case"));
       await timers();
@@ -242,9 +270,12 @@ async function main() {
       const list = words((await send("/admin/reports", { jar: staff })).text);
       check("the Reports page lists the request among what is kept, with the way to its call", list.includes("The refund request of a call : since") && (await send("/admin/reports", { jar: staff })).text.includes(`/calls/${two.callId}/results#refund`));
 
-      const off = await press(page, "The case is over", {}, staff);
+      await press(page, "The case is over", two.requestId, {}, staff, maria.jar);
+      await press(page, "The case is over", two.requestId, {}, staff, tom.jar);
+      check("\"The case is over\" sent with the customer's or the host's login ends nothing", (await requestNow(two.requestId)).keptSince !== null && (await actionsOn(two.requestId)).length === 1);
+      const off = await press(page, "The case is over", two.requestId, {}, staff);
       const over = await requestNow(two.requestId);
-      check("\"The case is over\": the mark is gone and the press is written down", over.keptSince === null && over.keptBy === null && (await actionsOn(two.requestId)).length === 2 && noticeOf(off.to).startsWith("The case is over"), noticeOf(off.to));
+      check("\"The case is over\": the mark is gone and the press is written down", over.keptSince === null && over.keptBy === null && (await actionsOn(two.requestId)).length === 2 && noticeOf(off.to).startsWith("The case is over") && !off.to.includes("/calls/"), noticeOf(off.to));
       await timers();
       check("at the next round the texts, their copy in the email and the old email go; the request itself stays", (await requestNow(two.requestId)).note === "" && !(await emailNow(two.quoting)).body.includes(NOTE) && (await emptied(two.old)) && (await requestNow(two.requestId)).status === "declined");
     }
