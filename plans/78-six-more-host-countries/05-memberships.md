@@ -297,6 +297,9 @@ the fee with it); the five pieces.
   money that Connect had to pay to the bank. Now a give-back only counts once its money has
   really reached Maria's card. This was also so for hosts of today, and is closed for them as
   well. The check tries exactly this case. After the fix every check above was run again.
+- **CodeRabbit's review (pull request 262)** had one point, and it is taken: a pay-back to
+  Maria that Stripe has accepted but not finished also makes the take-back wait, as it already
+  does for a tip. After it the real check for Australia was run again, and passed.
 - **Not tried:** a dispute over only a part of a month. Stripe's test card always disputes the
   whole payment. The sum used is the one already tried for calls.
 - **The lawyer's file** has a new point (section on the six countries, point 17): a month can

@@ -375,10 +375,13 @@ async function refundUnderWay(reader: Reader, paymentId: string): Promise<boolea
   // its next try does not count: it cannot be tried while a dispute is lost, and would hold everything up for ever.)
   const owner = await ownerOfShare(reader, paymentId);
   // The one payment of a month charged in the host's name: its refunds are the month's pay-backs to the member's
-  // card. Money is moving while a try of one is written down and unanswered (it may be taking from her account).
+  // card. Money is moving while a try of one is written down and unanswered (it may be taking from her account),
+  // or Stripe has accepted one and has not finished it (as for a contribution's refund below).
   if (owner.kind === "month") {
     const [trying] = await reader.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.monthId, owner.id), eq(schema.moneyOperations.kind, "refund"), eq(schema.moneyOperations.status, "started"))).limit(1);
-    return Boolean(trying);
+    if (trying) return true;
+    const [onItsWay] = await reader.select({ id: schema.membershipRefunds.id }).from(schema.membershipRefunds).where(and(eq(schema.membershipRefunds.monthId, owner.id), eq(schema.membershipRefunds.status, "at_stripe"))).limit(1);
+    return Boolean(onItsWay);
   }
   if (owner.kind !== "contribution") return false;
   const [withStripe] = await reader.select({ id: schema.contributionRefunds.id }).from(schema.contributionRefunds).where(and(eq(schema.contributionRefunds.contributionPaymentId, owner.id), eq(schema.contributionRefunds.status, "at_stripe"))).limit(1);
