@@ -42,7 +42,8 @@ Stripe account today either. Only an account that was never used (the wrong pick
   to a country she does not live in.
 - A host cannot start a move while she owes money back or has an open bank dispute.
 - You get no email about a move. Your People page shows where a host was based before.
-- All of it is on the website. The phone apps say "this is done on the website".
+- (Withdrawn on 4 December 2026: "all of it is on the website". The founder: "everything we
+  make we should have them in mobile too". Each part is built for the phone apps as well.)
 - The yearly statement gets one line that says where the host was based, and from when.
 
 ## What Stripe says (read on Stripe's own pages, 4 December 2026)
@@ -134,9 +135,37 @@ through. Among the 33 countries this harms nobody: the money waits at Connect ei
 goes to Mei's new account. It must be closed before a host can change between the two ways of
 being paid.
 
-**Not built here:** the phone apps only say that a wrong country is changed on the website.
-The founder's People page does not show the earlier country yet; that comes with part 2,
-where it matters.
+**In the phone apps too** (the pull request after this one; the founder, 4 December 2026:
+"everything we make we should have them in mobile too"). On the app's "Your host profile"
+screen Mei sees a card "Based in: United States" with "Change my country", the list, and one
+more question before it is sent. After her first request the card says how it is changed.
+
+**Not built here:** the founder's People page does not show the earlier country yet; that
+comes with part 2, where it matters.
+
+### An addition: the form shows her own country first (the founder, 4 December 2026)
+
+The founder asked: "can we make the default country they see first in the drop down menu ...
+their own country we get from either their browser, their phone, or the network". Built for
+the website and the phone apps.
+
+Mei in Toronto opens the form to become a host. "Canada" is already chosen, with the sentence
+"We chose this country from your device's time zone or your network. Please check that it is
+the country you live in." She can choose another. Nothing is saved until she sends the form.
+
+**Where the guess comes from, in this order (my choice):**
+
+1. Her time zone, which her browser or her phone reported when she signed up
+   ("America/Toronto" is Canada). It is her own device's setting, and a VPN does not change it.
+2. The country the network says she is connecting from. Only when the time zone names no
+   country of the list, and only where the hosting service tells the server (it is not known
+   yet where Connect will run; on a developer's computer there is no such answer).
+
+A country hosts cannot be paid in is never shown first: the list then starts on "Choose your
+country", as before. A wrong guess that Mei does not notice is what part 1 is for.
+
+**Not used:** the language setting of her browser or phone ("English (United States)" is what
+many people everywhere have), and her exact place.
 
 ## Part 2: a host who moves (between the 33 countries of today)
 
@@ -249,7 +278,6 @@ on proof, the new sentence in the Host Agreement, and leaving the old Stripe acc
 - Taking money a host owes out of her later earnings inside the app. That would close the weak
   spot of point 3 for good. It is a larger piece of work (plan 46, part 3 said the same).
 - Prices in another currency. Prices stay in US dollars (plan 27).
-- The phone apps. They say the change is done on the website.
 
 ## For the builder (a short code-level plan comes before each part)
 

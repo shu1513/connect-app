@@ -2900,3 +2900,9 @@ The questions:
    new payments go to the new one. For a few weeks customers of the same host have two
    different sellers of record (Connect's way for an old booking, the host herself for a new
    one). Does anything have to be said to them? (See section 44.)
+8. **The form shows her own country first** (added 4 December 2026, on the founder's wish). When
+   someone applies to host, the list of countries starts on a guess: from the time zone her
+   browser or phone reported at sign-up, and if that names no country of the list, from the
+   country the network says she connects from. Nothing is saved from the guess; she sees a
+   sentence that asks her to check it. Does the Privacy Policy have to name this use of the
+   time zone and of the network's country?

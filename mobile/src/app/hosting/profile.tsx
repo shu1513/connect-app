@@ -190,7 +190,7 @@ export default function HostProfileScreen() {
                   kind="plain"
                   disabled={sending || newCountry === ""}
                   onPress={() =>
-                    Alert.alert(countryChange.sure, `${labelOf(countryChange.countries, newCountry)}. ${countryChange.hint}`, [
+                    Alert.alert(countryChange.sure, `Your new country: ${labelOf(countryChange.countries, newCountry)}. ${countryChange.hint}`, [
                       { text: "Not yet", style: "cancel" },
                       { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
                     ])

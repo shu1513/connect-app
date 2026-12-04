@@ -13148,3 +13148,61 @@ the profile afterwards: the country stayed, and the change of country is a form 
 The check script and the unit tests ran again after these changes.
 
 **In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 259 and was at its limit, so the builder read the whole change once more as the reviewer, after merging main (plan 82 had taken the Host Agreement of 7 December, so this draft is the one of 8 December, with plan 82's sentences in it). Looked for: any place that still links or trusts a payout account after it was cleared (none besides the two Astra found), a way to reach the change without the server's own check (none: the page only hides the box), and words that still say the country cannot be changed (the phone app's one sentence, corrected). Nothing more was changed. The check script ran again after the merge.
+
+
+## Her own country shown first, and a wrong country changed in the phone apps (plan 83, 4 December 2026)
+
+**What the founder asked for.** Two things, both on 4 December 2026, while part 1 of plan 83
+was being built for the website only. First: "don't forget that everything we make we should
+have them in mobile too". Second: "can we make the default country they see first in the drop
+down menu of countries ... their own country we get from either their browser, their phone, or
+the network".
+
+**What changed.**
+
+- *Her own country first.* Mei in Toronto opens the form to become a host, on the website or
+  in the app. "Canada" is already chosen, with the sentence "We chose this country from your
+  device's time zone or your network. Please check that it is the country you live in." She
+  can choose another. Nothing is saved until she sends the form.
+- *A wrong country, changed in the app.* On the app's "Your host profile" screen a host sees a
+  card "Based in: United States". Until her first request or booking it holds "Change my
+  country": she picks from the list, presses the button, and is asked once more. It is the
+  same step as on the website, with the same rule. After her first request the card says
+  "(to change it, write to support)".
+
+**Choices of the builder.**
+
+- *The time zone first, the network second.* The time zone is what her own browser or phone
+  reported when she signed up; a VPN does not change it. The network's country is used only
+  when the time zone names no country of the list, and only where the hosting service tells
+  the server (three known services are read; on a developer's computer there is none).
+- *Not the language setting.* "English (United States)" is what many people everywhere have.
+- *Only a country hosts can be paid in is shown first.* Otherwise the list starts on "Choose
+  your country", as before.
+- *The sentence stays while the guessed country is the chosen one* (in the app; on the website
+  it is under the list of someone who was given a guess).
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 47, point 8: must the Privacy Policy name
+this use of the time zone and of the network's country?
+
+**Stored.** Nothing new, and no change to the database.
+
+**Not built.** Nothing was left out. An app older than this change would show the form
+without a country chosen and the profile without the card; the server's answer keeps both new
+parts optional for that reason.
+
+**How it was checked.** The unit tests (a new one for the guess: every host country has at
+least one time zone that leads to it), the type check and lint, for the website and the app.
+`scripts/app-hosting-check.ts` against the app running on a private database, asking the way
+the phone does: the form starts on the United States, on Canada and on no country, by time
+zone; the change is offered with every country but her own; a country not on the list, her own
+country and no country are refused; changed to Canada and back; after a declined request it is
+no longer offered and the step is refused; a paused account neither sees nor can do it.
+`scripts/country-change-check.ts` again. In the browser: a person whose time zone is in Canada
+sees "Canada" chosen with the sentence; with a time zone in India, "Choose your country".
+On the iPhone simulator, with the test build and a private database: a person whose time zone
+is in Canada opens "Your host profile" and the card "Where are you based?" shows "Canada" with
+the sentence; as a host, the card "Based in: Canada" offers the list without Canada, she
+chooses Belgium, is asked "Change your country?", and the screen then says "Your country is
+now Belgium." and "Based in: Belgium". The Android phone was not looked at; the screen is the
+same code.
