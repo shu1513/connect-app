@@ -21,6 +21,7 @@ function share(over: { kind?: string; cents?: number; heldBack?: Earning["heldBa
     hostId: "maya",
     shareCents: over.cents ?? 1238,
     heldBack: over.heldBack ?? null,
+    own: null,
   } as unknown as Earning;
 }
 const none = new Map<string, DisputeOfShare>();
@@ -107,6 +108,14 @@ describe("what of a host's earnings the app is shown", () => {
     expect(tail(share({ heldBack: "request" }))).toEqual(["waiting for your answer to a refund request"]);
     expect(tail(share({ heldBack: "answer_applying" }))).toEqual(["your answer to a refund request is being applied"]);
     expect(tail(share({ heldBack: "being_sent" }))).toEqual(["being checked with Stripe"]);
+    // A payment made in the host's name (plans/78, piece 2d): Stripe's day where it is known, and the share in her own money.
+    const atStripe = share({ heldBack: "at_stripe", cents: 1872 });
+    (atStripe.payment as { hostAvailableAt: Date | null }).hostAvailableAt = at("2026-12-09T00:00:00.000Z");
+    atStripe.own = { amount: 2831, currency: "aud" };
+    expect(line(atStripe)).toEqual(["Call on ", "<2026-11-29T18:00:00.000Z>", ", $18.72 (A$28.31): ", "Stripe makes this money available on ", "<2026-12-09T00:00:00.000Z>"]);
+    const notKnown = share({ heldBack: "at_stripe" });
+    (notKnown.payment as { hostAvailableAt: Date | null }).hostAvailableAt = null;
+    expect(tail(notKnown)).toEqual(["waiting for Stripe to make this money available"]);
     // (Connect holds back only what the app does not name; should it ever be on a call, no day is promised.)
     expect(tail(share({ heldBack: "founder" }))).toEqual(["not ready yet"]);
     expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "not_yet", monthEndsAt: "2026-11-30T00:00:00.000Z", dueAt: "2026-12-01T00:00:00.000Z" }))).toEqual(["Expired member time", ", month to ", "<2026-11-30T00:00:00.000Z>", ", $56.76: ", "ready on ", "<2026-12-01T00:00:00.000Z>"]);

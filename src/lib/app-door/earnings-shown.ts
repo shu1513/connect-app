@@ -12,6 +12,7 @@
 import type { Earning } from "@/lib/payments/collect";
 import type { Payment } from "@/db/schema";
 import { callsPiece, COLLECT_REFUSALS, EARNINGS_WORDS as W } from "@/lib/payments/earnings-words";
+import { withOwnMoney } from "@/lib/payments/own-money";
 import type { AppDisputeLink, AppEarningsLine, AppPart } from "./types";
 
 /** The kinds of payment the app names, and what each is shown as. The database ties a payment's kind to what it belongs to. */
@@ -53,6 +54,8 @@ function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>, w
       return [W.beingSent];
     case "not_yet":
       return one.payment.transferDueAt ? [`${W.readyOn} `, when(one.payment.transferDueAt)] : [W.notYet];
+    case "at_stripe":
+      return one.payment.hostAvailableAt ? [`${W.atStripeFrom} `, when(one.payment.hostAvailableAt)] : [W.atStripe];
     default:
       // (A hold by Connect is only ever on a share that is not named here.)
       return [W.notYet];
@@ -111,13 +114,13 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
     }
     if (kind === "call" && one.call) {
       shown.lines.push({
-        words: [`${W.callOn} `, when(one.call.startsAt), `${one.payment.extensionId ? W.addedTime : ""}, ${money(one.shareCents)}: `, ...reasonOf(one, disputes, when)],
+        words: [`${W.callOn} `, when(one.call.startsAt), `${one.payment.extensionId ? W.addedTime : ""}, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
         callId: one.call.id,
         dispute,
       });
     } else if (kind === "expired") {
       shown.lines.push({
-        words: [W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, when(one.month.endsAt)] : []), `, ${money(one.shareCents)}: `, ...reasonOf(one, disputes, when)],
+        words: [W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, when(one.month.endsAt)] : []), `, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
         callId: null,
         dispute,
       });

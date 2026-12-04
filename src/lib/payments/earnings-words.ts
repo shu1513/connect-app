@@ -14,12 +14,22 @@ import { feeRuleWords, type FeeWordsView } from "./fee-parts";
 const RULES_HEAD =
   "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. ";
 
+/**
+ * The same for a host who is paid in the host's own name (plans/78, piece 2d): the money is in that host's own
+ * Stripe account from the moment the call is paid, and Stripe makes it available there some days later.
+ */
+const RULES_HEAD_OWN_ACCOUNT =
+  "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through and Stripe has made the money available in your Stripe account. That takes Stripe some days after the payment; the day is shown beside each payment that waits for it. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. ";
+
 export const EARNINGS_WORDS = {
   title: "Your earnings",
   // Above the box on the website's Hosting page, for a host whose payout account is ready.
   rules: RULES_HEAD + feeRuleWords(),
   rulesAbroad:
     "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.",
+  // In place of the paragraph for abroad, for a host who is paid in the host's own name (plans/78, piece 2d).
+  rulesOwnAccount:
+    "The customer pays in US dollars. When a call is paid, Stripe turns your share into your own money at its exchange rate of that moment and keeps it in your own Stripe account until you collect. So each amount here is in US dollars and, in brackets, in your own money as it stands in your Stripe account.",
   // What "Ready to collect" is made of, beside the count of calls.
   expiredPiece: "expired member time",
   // Why she cannot collect right now. One of these at most is said.
@@ -45,6 +55,10 @@ export const EARNINGS_WORDS = {
   disputeOpen: "the customer's bank is disputing this charge",
   disputeLost: "the customer's bank decided for the customer on this charge",
   notYet: "not ready yet",
+  // A payment made in the host's name whose money Stripe has not made available yet (plans/78, piece 2d).
+  /** Followed by the moment. */
+  atStripeFrom: "Stripe makes this money available on",
+  atStripe: "waiting for Stripe to make this money available",
   /** Followed by the moment and a colon. */
   lastHead: "Your last collection, on",
   // Under the box.
@@ -140,7 +154,17 @@ export function lastCollectionWords(last: CollectionFacts, money: (cents: number
 /**
  * The paragraph of rules for one host: the fee in it is that of her country (plans/78, piece 2a).
  * Without a view of her own (the 33 countries of plan 27) it is `EARNINGS_WORDS.rules`, to the letter.
+ * A host with a view of her own is paid in her own name, and reads when her money is ready that way.
  */
 export function earningsRules(view?: FeeWordsView): string {
-  return view ? RULES_HEAD + feeRuleWords(view) : EARNINGS_WORDS.rules;
+  return view ? RULES_HEAD_OWN_ACCOUNT + feeRuleWords(view) : EARNINGS_WORDS.rules;
+}
+
+/**
+ * The second paragraph of rules, about the host's own money: none for a host in the United States,
+ * one for the 33 countries of plan 27 abroad, and another for a host who is paid in the host's own
+ * name (the one with a view of her own).
+ */
+export function earningsRulesAbroad(abroad: boolean, view?: FeeWordsView): string | null {
+  return view ? EARNINGS_WORDS.rulesOwnAccount : abroad ? EARNINGS_WORDS.rulesAbroad : null;
 }

@@ -248,8 +248,13 @@ async function main() {
   async function sentAtStripe(share: { stripeTransferId: string | null }, accountId: string) {
     const transfer = await stripe().transfers.retrieve(share.stripeTransferId!);
     const arrived = await stripe().charges.retrieve(typeof transfer.destination_payment === "string" ? transfer.destination_payment : transfer.destination_payment!.id, { expand: ["balance_transaction"] }, { stripeAccount: accountId });
-    const line = arrived.balance_transaction as { amount: number; currency: string } | null;
-    return { transfer, arrivedAmount: line?.amount ?? 0, arrivedCurrency: line?.currency ?? null };
+    const line = arrived.balance_transaction as { amount: number; currency: string; exchange_rate: number | null } | null;
+    // The exchange is Stripe's own sum. For a host abroad: the dollars sent, times the rate Stripe wrote on the line,
+    // is what arrived, to a unit of rounding. (For a host in the United States there is no rate, and the same amount arrives.)
+    const rate = line?.exchange_rate ?? null;
+    const byRate = transfer.amount * (rate ?? 1);
+    const sumHolds = line !== null && Math.abs(line.amount - byRate) <= 1 && (rate === null ? line.currency === "usd" : rate > 0);
+    return { transfer, arrivedAmount: line?.amount ?? 0, arrivedCurrency: line?.currency ?? null, rate, sumHolds };
   }
 
   // --------------------------------------------------------------------------
@@ -389,6 +394,7 @@ async function main() {
       const currency = (await stripe().accounts.retrieve(accountId)).default_currency;
       check("at Stripe it is a transfer in dollars, of the amount in our books, to that account, from the call's own charge", arrived?.transfer.currency === "usd" && arrived.transfer.amount === sent.transferCents && arrived.transfer.destination === accountId && arrived.transfer.source_transaction === sent.stripeChargeId, { amount: arrived?.transfer.amount });
       check(`and on the host's side it is a line in the account's own money (${currency})`, arrived?.arrivedCurrency === currency && (arrived?.arrivedAmount ?? 0) > 0, { currency: arrived?.arrivedCurrency, amount: arrived?.arrivedAmount });
+      check("and what arrived is the dollars sent times Stripe's own exchange rate", arrived?.sumHolds === true, { sent: arrived?.transfer.amount, rate: arrived?.rate, arrived: arrived?.arrivedAmount });
     } else {
     // ------------------------------------------------------------------------
     console.log("\n1. A payout account can be opened for a host in every country of the list");
@@ -543,6 +549,8 @@ async function main() {
       }
       check(`${country}: at Stripe the call's share is a transfer in dollars, of the amount in our books, to the host's account, from the call's own charge`, call?.transfer.currency === "usd" && call.transfer.amount === sentCall.transferCents && call.transfer.destination === accountId && call.transfer.source_transaction === sentCall.stripeChargeId, { amount: call?.transfer.amount, destination: call?.transfer.destination });
       check(`${country}: on the host's side that transfer is a line in ${accountCurrency}`, call?.arrivedCurrency === accountCurrency && (call?.arrivedAmount ?? 0) > 0, { currency: call?.arrivedCurrency, amount: call?.arrivedAmount });
+      check(`${country}: what arrived is the dollars sent times Stripe's own exchange rate`, call?.sumHolds === true, { sent: call?.transfer.amount, rate: call?.rate, arrived: call?.arrivedAmount });
+      if (call?.rate) console.log(`      (${country}: 1 US dollar became ${call.rate} of ${accountCurrency})`);
     }
     }
   } finally {

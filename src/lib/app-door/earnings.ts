@@ -14,7 +14,8 @@ import { whenFor } from "@/lib/booking/emails";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings, wouldCollect } from "@/lib/payments/collect";
-import { collectWords, earningsRules, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { collectWords, earningsRules, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { ownMoneySum, withOwnMoney } from "@/lib/payments/own-money";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
@@ -54,6 +55,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   }
 
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
+  const secondRule = profile ? earningsRulesAbroad(abroad, feeWordsViewFor(profile.country)) : null;
   const earnings = await unsentEarnings(now, userId);
   const ready = earnings.filter((one) => one.heldBack === null);
   const collection = await lastCollectionOf(userId);
@@ -83,8 +85,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     none: null,
     toPayouts: would && !payoutsReady ? W.toPayouts : null,
     box: {
-      rules: profile && payoutsReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(abroad ? [W.rulesAbroad] : [])] : [],
-      ready: [{ bold: readyWords(formatMoney(shown.readyCents)) }, ...(shown.from.length > 0 ? [fromWords(shown.from)] : [])],
+      rules: profile && payoutsReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [])] : [],
+      ready: [{ bold: readyWords(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready))) }, ...(shown.from.length > 0 ? [fromWords(shown.from)] : [])],
       why,
       collect:
         would && payoutsReady && !tooSoon && !waitForStripe
@@ -97,7 +99,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
               notKnown: W.notConfirmedApp,
             }
           : null,
-      waiting: shown.lines.length > 0 ? { words: [{ bold: waitingWords(formatMoney(shown.waitingCents)) }], lines: shown.lines } : null,
+      waiting: shown.lines.length > 0 ? { words: [{ bold: waitingWords(withOwnMoney(formatMoney(shown.waitingCents), ownMoneySum(earnings.filter((one) => one.heldBack !== null)))) }], lines: shown.lines } : null,
       // The collection as totals, whatever was in it. Said once: "collect again" stands beside the money that is ready when there is some, otherwise here.
       last: collection
         ? [

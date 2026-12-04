@@ -268,7 +268,7 @@ export function canCollectAgainAt(lastCollectedAt: Date | null): Date | null {
   return lastCollectedAt ? new Date(lastCollectedAt.getTime() + COLLECT_EVERY_MS) : null;
 }
 
-export type HeldBack = "dispute" | "refund" | "founder" | "request" | "answer_applying" | "being_sent" | "not_yet";
+export type HeldBack = "dispute" | "refund" | "founder" | "request" | "answer_applying" | "being_sent" | "not_yet" | "at_stripe";
 
 /**
  * Why a share that was charged and not yet sent cannot be collected right now,
@@ -289,13 +289,25 @@ export function heldBack(input: {
   request?: "request" | "answer_applying" | null;
   /** A contribution's share the founder is holding back. */
   founderHolds?: boolean;
+  /**
+   * Only for a payment made in the host's name (plans/78, piece 2d), whose money waits in the host's own Stripe
+   * account: from when Stripe counts it as available there, or null while that is not known yet. Left out for
+   * Connect's own way.
+   */
+  availableAtStripe?: Date | null;
 }): HeldBack | null {
   if (input.disputeOpen) return "dispute";
   if (input.refundOnItsWay) return "refund";
   if (input.founderHolds) return "founder";
   if (input.request) return input.request;
   if (input.actionUnfinished) return "being_sent";
-  if (!input.readyAt || input.readyAt > input.now) return "not_yet";
+  // Two waits can run side by side: Connect's own rule ("ready on") and, for a payment made in the host's name,
+  // Stripe making the money available. The share is held back by whichever ends later, so the host reads one date
+  // and it is the right one. While Stripe's date is not known yet, Connect's own date is said if it is still ahead.
+  const notYet = !input.readyAt || input.readyAt > input.now;
+  const atStripe = input.availableAtStripe !== undefined && (input.availableAtStripe === null || input.availableAtStripe > input.now);
+  if (atStripe && (!notYet || (input.availableAtStripe != null && input.readyAt != null && input.availableAtStripe > input.readyAt))) return "at_stripe";
+  if (notYet) return "not_yet";
   return null;
 }
 

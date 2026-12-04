@@ -337,3 +337,87 @@ Astra's reading above is the independent one). Looked at in particular: that the
 helper send Stripe the same refund request, from what was written down with the action; that
 the fee is given back from totals, under a label that names the total, so a repeat gives nothing
 twice; and that a payment of today's hosts takes none of the new steps. Nothing further was found.
+
+## Piece 2d, first half, as built (3 December 2026): ready, and available at Stripe
+
+Piece 2d is built in two halves, each its own pull request. This half moves no money: it is
+what Tom, a host in Australia, reads on his earnings page. The second half is the button
+"Collect earnings" as a payout from Tom's own Stripe account.
+
+- **Two waits, one date.** Tom's share of a call is ready by Connect's rule 24 hours after the
+  call. But the money is in Tom's own Stripe account, and Stripe makes it available there only
+  some days after the payment. The app now writes Stripe's day down beside the payment, when
+  it writes down what arrived. A share waits for whichever of the two ends later, and the line
+  says which: "ready on Tuesday…" (Connect's rule) or "Stripe makes this money available on
+  Friday…" (Stripe's day). While Stripe's day is not known yet, which lasts minutes, the line
+  says Connect's own date, or "waiting for Stripe to make this money available".
+- **After a refund**, until the fee has come back into Tom's Stripe account, the line says "a
+  refund is on its way", as it does for every host while a refund is under way.
+- **Each amount twice.** Maria pays in US dollars; Tom's share stands in his Stripe account in
+  Australian dollars. So each line, and the two totals, show the dollars and in brackets Tom's
+  own money: "$18.72 (A$28.31)". A total has the brackets only when every share in it has such
+  an amount.
+- **The rules above the box** say for Tom that Stripe also has to make the money available, and
+  a second paragraph says where his money is and why each amount is shown twice. (A host
+  abroad of today reads there that Stripe turns dollars into her money when she collects; that
+  is not true for Tom, so he no longer reads it.)
+- The phone apps get the same lines and paragraphs from the server; nothing in the apps changed.
+
+**Left for the second half:** the sentence beside the button and the sentences under the box
+still speak of "sent to your Stripe payout account". Tom cannot press the button yet (it is
+refused), and no such host exists before part 6.
+
+The code: one new field on a payment (`host_available_at`), `rules.ts` (the new reason
+"at_stripe"), `collect.ts` (what it is given), `own-money.ts` (new: an amount in the host's own
+money, written out), `earnings-words.ts`, and the two places that draw the lines
+(`src/app/host/earnings.tsx`, `src/lib/app-door/earnings-shown.ts`).
+
+**Only my choices:** the words of the new sentences; that the later of the two dates is the
+one shown; the brackets.
+
+**What was run:** the type check, the lint, all unit tests (1,828). In Stripe's test mode, on a
+private test database, `scripts/host-way-call-check.ts` for Australia, Japan, New Zealand, Hong
+Kong and Gibraltar: all passed. In test mode Stripe made the money available 6 days after the
+payment in four of them and 7 days after in Gibraltar (these were brand-new accounts; Stripe
+says a first payout takes longer than later ones). Singapore could not be read: a script cannot
+make a Singapore test account ready (see piece 2b). The page was not looked at by eye: such a
+host cannot exist before part 6, and the lines are pinned by unit tests.
+
+**Astra's check of the code (first half of 2d):** "ready with changes", one point, taken: after
+a refund of part of a call, the dollars on Tom's line were right at once but the amount in his
+own money was still the one from before the refund, until the fee had come back. The line now
+shows no amount in his own money for that short while.
+
+**The exchange, checked (the founder asked on 4 December 2026 that the conversions be made sure
+of).** The app never works out an exchange itself: every amount in Tom's own money is Stripe's
+own number, read from Stripe. Two things were added to the check scripts and run in test mode:
+
+- For the new countries (Australia, Japan, New Zealand, Hong Kong, Gibraltar): the $13.33 Maria
+  paid, times the rate Stripe wrote down, is what arrived, to a unit of rounding. **This found a
+  mistake:** for Japan the rate the app wrote down was 100 times too small ("1.6" in place of
+  "160.9" yen for a dollar), because Stripe gives the rate between a cent and a whole yen. No
+  page shows the rate yet and no amount depended on it. It is now written per whole dollar, for
+  every country, with a unit test.
+- Stripe's bill for these payments names the exchange as a line of its own ("Stripe currency
+  conversion fee", 2% of the payment), charged to Connect, and the rate itself is the plain one
+  (a US dollar became 7.83 Hong Kong dollars, which is the fixed rate between the two). So Tom
+  does not pay for the exchange twice: once in Stripe's part of the fee, and not again in the rate.
+- For today's hosts abroad (Europe and the others of plan 27), who get dollars sent and turned
+  into their own money when they collect: `scripts/abroad-check.ts` now also shows that what
+  arrived is the dollars sent times Stripe's rate on that line. The app shows these hosts
+  dollars only, so there is no amount of ours that could be wrong.
+
+All of it passed: the five new countries, and for today's way a host in the United Kingdom,
+Germany, Switzerland and Canada (and the United States, where the same dollars arrive). Test
+mode uses Stripe's rates of the day, but only real money shows what a real bank receives. One
+thing to ask Stripe with the other questions: in test mode a host in the United Kingdom got the
+same plain rate as one in Gibraltar, while the earnings page tells today's hosts abroad that
+the cost of the exchange is inside Stripe's rate. Which is true with real money is Stripe's to say.
+
+**The review in CodeRabbit's place (pull request 238):** CodeRabbit was asked for a full review
+and answered "Review rate limited". Nobody waited: the working code was read again line by line
+(by Claude, the builder; Astra's reading above is the independent one). Looked at in
+particular: that a host of today is given none of the new reasons, sentences or brackets; and
+that a share never reads as ready before both waits are over. Nothing further was found. While
+the pull request was open, main gained two database changes from other work, so this one's was
+numbered anew (0097) and all checks were run again on the merged code.
