@@ -1,8 +1,8 @@
 /**
  * The two reminders to a host who has earnings ready and gives no sign of life
  * (plans/79-silent-host-is-sent-her-earnings.md, decision 5; the numbers are the founder's): one
- * after 30 days, one after 60, and no more. After 90 days the app sends the money itself (a later
- * part of that plan). Plain rules, so every line is tested.
+ * after 30 days, one after 60, and no more. After 90 days the app sends the money itself
+ * (uncollected.ts). Plain rules, so every line is tested.
  *
  * The count runs from the date of her last sign of life (src/lib/profiles/last-active.ts). A
  * reminder is not a sign of life. When she gives one, the count starts again: a reminder's key
@@ -42,3 +42,9 @@ export function readEarningsReminderKey(key: string): { hostId: string; lastActi
   const found = key.match(/^earnings-reminder:([^:]+):(\d+):(?:first|second)$/);
   return found ? { hostId: found[1], lastActiveMs: Number(found[2]) } : null;
 }
+
+/**
+ * Whether her silence is long enough for the app to send her earnings itself: 90 days from her last sign of
+ * life (decision 1; the number is the founder's). A person without a date is never "silent".
+ */
+export const silentLongEnough = (lastActiveAt: Date | null, now: Date): boolean => lastActiveAt !== null && now.getTime() - lastActiveAt.getTime() >= SEND_AFTER_DAYS * DAY_MS;

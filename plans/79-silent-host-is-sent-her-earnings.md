@@ -296,8 +296,9 @@ Each point says whose it is.
   whose last active date is 90 days old or older. The check "still silent" is
   asked at the last moment. A failed try for such a host waits 30 days, not one.
 - `src/lib/payments/collect.ts`: a collection without the charge is allowed for this one case.
-- `src/db/schema.ts`: `uncollected_tries` gets a mark saying which kind of try it is, and when
-  the "could not send" email was written.
+- No new column was needed in the end (built 4 December 2026): which kind of try it is, is
+  worked out from the person each time, and the "could not send" email is written once per
+  silence because its key carries the date the silence is counted from.
 - `src/lib/payments/uncollected-words.ts`: the words for decisions 10 and 11. The sentence
   "Connect no longer does this: your earnings now wait until you collect them" is corrected.
 - `scripts/payments-check.ts`, journey 29 (today it proves that nothing is sent after three
@@ -314,6 +315,13 @@ Each point says whose it is.
   not ask for it today, so a try without that step would wrongly show "no". If yes:
   `stripe-events.ts` handles it, and the host gets the email. If no: this part is dropped, and
   the lawyer's answer about whose money it then is decides whether anything else is needed.
+- What a first look showed (4 December 2026, reading only, in Stripe's test mode): Connect can
+  list a host's payouts and can see Stripe's messages "payout created" and "payout paid" on a
+  host's account, so the answer is very likely yes. It is not proven: the one address Stripe
+  has for messages in test mode is switched off and is not one for hosts' accounts. A real try
+  needs two things from the founder: a public address where Stripe can reach the app (the
+  tunnel, or the live site), and a second test payout account set up with Stripe's test bank
+  number that fails, so that the shared test account stays whole.
 
 **Part 5: the yearly list.**
 - A page for the founder with the lines of decision 12 and a "Download" button.

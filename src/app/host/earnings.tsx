@@ -150,7 +150,7 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
           </span>{" "}
           {/* What was sent, what is being checked and what was not sent: every case is in the shared words. */}
           {lastCollectionWords(collection.last, formatMoney)}
-          {/* A collection the helper started before 30 November 2026, after 12 months without one. None is started any more (plans/59). */}
+          {/* A collection the helper started for her because she had given no sign of life for 90 days (plans/79). */}
           {collection.last.startedAs === "helper" && <span data-started-by-connect> {STARTED_BY_CONNECT}</span>}
           {/* Said once: beside the money that is ready when there is some, otherwise here. */}
           {tooSoon && !would && (

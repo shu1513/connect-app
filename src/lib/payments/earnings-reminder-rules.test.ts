@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { earningsReminderExpiresAt, earningsReminderKey, readEarningsReminderKey, reminderDue } from "./earnings-reminder-rules";
+import { earningsReminderExpiresAt, earningsReminderKey, readEarningsReminderKey, reminderDue, silentLongEnough } from "./earnings-reminder-rules";
 import { earningsReminderWords } from "./uncollected-words";
 
 const DAY = 24 * 3_600_000;
@@ -35,11 +35,20 @@ describe("which reminder a host's silence calls for", () => {
   });
 });
 
+describe("when the app sends the money itself", () => {
+  it("from day 90 of her silence, not a moment before, and never for a person without a date", () => {
+    expect(silentLongEnough(last, after(90, -1))).toBe(false);
+    expect(silentLongEnough(last, after(90))).toBe(true);
+    expect(silentLongEnough(last, after(400))).toBe(true);
+    expect(silentLongEnough(null, after(400))).toBe(false);
+  });
+});
+
 describe("what the reminder says", () => {
   it("the amount, a link to sign in, and nothing about an address", () => {
     const told = earningsReminderWords({ name: "Tom", amount: "$40.00", link: "https://connect.test/host" });
     expect(told.subject).toBe("You have $40.00 waiting at Connect");
-    expect(told.text).toBe("Hi Tom,\n\nYou have $40.00 waiting at Connect. Sign in to collect it:\nhttps://connect.test/host");
+    expect(told.text).toBe("Hi Tom,\n\nYou have $40.00 waiting at Connect. Sign in to collect it:\nhttps://connect.test/host\n\nIf you do not use your account for 90 days, we send what is ready to your payout account ourselves.");
     expect(told.text).not.toMatch(/address/i);
   });
 });

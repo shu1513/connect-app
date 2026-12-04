@@ -2,12 +2,13 @@
  * What a host is told when Connect sent her earnings without being asked. Plain functions, so
  * every sentence is tested.
  *
- * Today that happens only for a host who deleted her account
- * (plans/45-phone-apps/19b-settling-money.md). Until 30 November 2026 it also happened for a host
- * with an open account who had not collected for 12 months (plans/46-part-3-money-owed.md,
- * decision 12); the founder switched that off, and an open account's earnings now wait until she
- * collects them (plans/59-earnings-wait-for-the-host.md). The words for it stay for a collection
- * that was started before: they say what happened, and that it does not happen any more.
+ * That happens for a host who deleted her account (plans/45-phone-apps/19b-settling-money.md), and
+ * for a host with an open account who has given no sign of life for 90 days
+ * (plans/79-silent-host-is-sent-her-earnings.md; the number is the founder's). While she uses her
+ * account, an open account's earnings wait until she collects them
+ * (plans/59-earnings-wait-for-the-host.md). The collection that was once started after 12 months
+ * without one (plans/46-part-3-money-owed.md, decision 12) was switched off on 30 November 2026,
+ * and its words are gone.
  *
  * The rule for these: only what is known, about this collection. What was sent is what Stripe
  * confirmed. A share that did not go is named as not sent in this collection, without a reason the
@@ -38,13 +39,17 @@ export type UncollectedFacts = {
   deleted?: boolean;
 };
 
+/** Why Connect sent the earnings of an open account: its owner has given no sign of life for 90 days. */
+const SILENT_OPENING =
+  "You have not used your Connect account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, without the collection charge (the Host Agreement, section 7.7).";
+
 export function uncollectedWords(facts: UncollectedFacts): { subject: string; text: string } {
   const open = Boolean(facts.checking || facts.checkingCharge);
   const lines: string[] = [];
   lines.push(
     facts.deleted
       ? "You deleted your Connect account. This is about earnings you had not collected."
-      : "You had not collected your earnings on Connect for more than 12 months, so Connect started a collection for you. It was the same collection your own button makes, under the same rules. Connect no longer does this: your earnings now wait until you collect them.",
+      : SILENT_OPENING,
     "",
   );
   if (facts.sent) {
@@ -62,7 +67,10 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   }
   if (facts.deleted) {
     if (facts.notSent) lines.push("We try again by ourselves. You do not need to do anything.");
-  } else if (facts.notSent || open) lines.push('"Your earnings" on your Hosting page shows what is yours to collect now.');
+  } else {
+    if (facts.notSent) lines.push("If you have not used your account by then, we try again in about 30 days.");
+    if (facts.notSent || open) lines.push('"Your earnings" on your Hosting page shows what is yours to collect now.');
+  }
   if (facts.sent || facts.checking) {
     lines.push(
       "",
@@ -78,17 +86,35 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   };
 }
 
-/** On her Hosting page, beside a collection the helper started (only one from before 30 November 2026 can be shown there). */
-export const STARTED_BY_CONNECT = "Connect started this one for you, because you had not collected for more than 12 months. Connect no longer does this: your earnings now wait until you collect them.";
+/** On her Hosting page, beside a collection the helper started for her open account. */
+export const STARTED_BY_CONNECT = "Connect started this one by itself, because you had not used your account for 90 days.";
+
+/**
+ * What a host is told, once, when her earnings could not be sent after 90 days without a sign of life, because
+ * her payout account is not ready (plans/79, decision 11). Only what the app knows: `reason` says whether she has no
+ * payout account at all or has one that is not ready. It asks for no address.
+ */
+export function couldNotSendWords(facts: { amount: string; reason: "no_account" | "not_ready" }): { subject: string; text: string } {
+  return {
+    subject: "We could not send you your earnings",
+    text: [
+      `You have ${facts.amount} waiting at Connect. You have not used your account for 90 days, so we tried to send it to your payout account ourselves. It could not be sent.`,
+      "",
+      facts.reason === "no_account" ? "You have not set up a payout account yet." : "Your payout account at Stripe, the company that pays your bank, is not ready.",
+      "",
+      "The money stays yours. Sign in and look at your payout details on your Hosting page. While you do not use your account, we try again about once a month. We do not write to you about this again while nothing changes.",
+    ].join("\n"),
+  };
+}
 
 /**
  * The reminder to a host who has earnings ready and has given no sign of life for 30 days, and once more after 60
  * (plans/79-silent-host-is-sent-her-earnings.md, decision 5). It asks for nothing but a sign-in, and never for an
- * address. The same words both times.
+ * address. The same words both times. It says what happens after 90 days, as the Host Agreement does (section 7.7).
  */
 export function earningsReminderWords(facts: { name: string; amount: string; link: string }): { subject: string; text: string } {
   return {
     subject: `You have ${facts.amount} waiting at Connect`,
-    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at Connect. Sign in to collect it:`, facts.link].join("\n"),
+    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at Connect. Sign in to collect it:`, facts.link, "", "If you do not use your account for 90 days, we send what is ready to your payout account ourselves."].join("\n"),
   };
 }
