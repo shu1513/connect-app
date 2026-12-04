@@ -32,7 +32,7 @@ describe("a call's page", () => {
     expect(isCallPage({ ...page, state: "cancelled", room: null, cancel: null, refreshSeconds: null, words: ["This call was cancelled."], notice: "The call was cancelled. Nothing is charged." })).toBe(true);
     expect(isCallPage({ ...page, role: "host", about: { title: "About Cory", text: "Likes mornings." } })).toBe(true);
     // The quiet line about the connection being measured: there, or left out; never empty or something else.
-    expect(isCallPage({ ...page, room: { ...page.room, note: "During the call Connect measures how good each person's connection is." } })).toBe(true);
+    expect(isCallPage({ ...page, room: { ...page.room, note: "During the call Connect may measure how good each person's connection is." } })).toBe(true);
     expect(isCallPage({ ...page, room: { ...page.room, note: "" } })).toBe(false);
     expect(isCallPage({ ...page, room: { ...page.room, note: 7 } })).toBe(false);
     expect(isCallPage({ ...page, room: { ...page.room, note: null } })).toBe(false);

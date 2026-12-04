@@ -227,7 +227,7 @@ export type AppCallPage = {
   pay: { title: string; points: AppPart[][]; button: string; givenUp: string; notHeld: string; notConfirmed: string; checkAgain: string } | null;
   /** Nothing stands in the way: when the room opens, whether it is open now, and the button that leads to the call's screen once it is. Entering goes by the server's word. */
   /**
-   * `note`, when it is there, is one quiet line under it: "During the call Connect measures how good each person's
+   * `note`, when it is there, is one quiet line under it: "During the call Connect may measure how good each person's
    * connection is. …" (plans/77-bad-connection-refund.md, decision 15). It is left out altogether while the hidden
    * member's switch is "off", so the answer is then exactly what it was before.
    */

@@ -11808,3 +11808,30 @@ alone was not bad for as long as this paragraph asks". And `scripts/end-now-chec
 checks the very moment of the press: no asking one millisecond before it, asking from it.
 (A sixth remark, marked by CodeRabbit as not confirmed, was not taken: the founder's page
 already says that in every other case the host decides.)
+
+## The line before a call says "may measure" (plan 77, 3 December 2026)
+
+The line a person reads before entering a call now says: "During the call Connect may measure
+how good each person's connection is. No sound or picture of your call is sent to Connect."
+It said "measures".
+
+**Why.** The line is shown whenever the hidden member's switch is not "off", and the switch
+starts on "On". But a call is only measured while the hidden member's program runs. With
+"measures", the line would have been untrue for every call during which the program is down,
+which today is every call, since no server runs it yet. Astra proposed "may measure" in its
+check of the change before this one. The words had been agreed with the founder, so they were
+left and the founder was told; the founder answered: "if you think change the line to 'may
+measure' is the best, you can do that, or there is a better way. depends on your judgement."
+
+**Why not the other way** (showing the line only while the program really runs). The app
+would have to know, at the moment a person opens the page, whether the program will be there
+during the call. It cannot: the program can start a minute later, and then a person would
+have been measured without having read the line. A line that is true in both cases is the
+safer notice, and it needs nothing new in the code.
+
+**What was changed.** One word in one place (`CONNECTION_LINE` in
+`src/lib/quality-member/switch.ts`); the website and both phone apps show what the server
+sends, so no new build of the apps is needed. The real run's pinned copy of the line, three
+comments, one sample in a test of the phone app, the proposed wording
+(`docs/legal/bad-connection-refund-proposed-wording.md`, point 5), the plan and the lawyer
+file (section 42, point 18) say the same now.
