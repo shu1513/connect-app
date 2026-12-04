@@ -1,7 +1,8 @@
 # Plan 78, part 2: a call paid by card, the second way
 
 Status: a short plan for part 2 of `plans/78-six-more-host-countries.md` ("The order of work"),
-cut into five small pieces. Written 3 December 2026. Nothing of it is built.
+cut into five small pieces. Written 3 December 2026. Pieces 2a and 2b are built (see "as built"
+below); 2c, 2d and 2e are not.
 
 ## For the founder
 
@@ -92,6 +93,10 @@ Checked by a script in test mode (a whole call for a host in Australia and one i
 by one look each, in the browser and on a phone's payment sheet, at a payment that Maria's
 bank asks her to approve.
 
+Piece 2c is built in two halves, each its own pull request: first the hold, the taking, more
+time and letting go (a refund of such a payment is refused meanwhile); then the refund before
+collecting.
+
 ### 2d. "Collect earnings", the 25 cents, and what the earnings page says
 
 - "Collect earnings" asks Stripe to pay Tom's bank the shares that are ready, out of Tom's
@@ -171,3 +176,52 @@ independent reading; Astra's is). Nothing further was found.
 exactly as the app opens it for a host abroad, for Australia and Japan: the name for card
 statements can be given in the opening request itself, and "pay the bank only when asked" can
 be set right after. Both were accepted before the host had filled in anything.
+
+## Piece 2b as built (3 December 2026)
+
+Tom is a host in Sydney. He presses "Set up payouts".
+
+- **The name on Maria's card statement.** Tom's account is opened as for a host abroad today,
+  with one thing more: its name for card statements is Connect's ("CONNECT", and "CONNECT CALL"
+  where nothing is added). Left alone, Stripe would have made up a name from a web address.
+- **When Tom is "ready".** As today, Stripe must say that his account can receive money and pay
+  his bank. For Tom two things more: Stripe must say the account can take card payments, and the
+  account must pay his bank **only when asked**. Left alone, Stripe would send whatever is in
+  Tom's account to his bank every day, before he presses "Collect earnings" and before a refund
+  could take anything back.
+- **Who makes that setting.** The app does, by itself, the first time it checks Tom's account
+  after Stripe has switched it on (when he comes back from Stripe's form, and before a booked
+  call). A page that only reads (the phone app's earnings screen) never changes anything at
+  Stripe; it says "not ready" until the setting is made.
+- Nothing changes for a host in the 33 countries of today: the same request to Stripe, field for
+  field, and Stripe's payout schedule is left as it is.
+
+The code: `src/lib/payments/host-account.ts` (the request) and `src/lib/payments/hosts.ts`
+("ready"). A new check script, `scripts/host-way-account-check.ts`.
+
+**What was run:** the type check, the lint, all unit tests. In Stripe's test mode, on a private
+test database: the new script for all six countries and, for comparison, the United Kingdom
+(all passed), and `scripts/abroad-check.ts`, the check for hosts abroad of today (all passed).
+
+**Found on the way: Singapore.** Before it pays a bank, Stripe asks a host in Singapore for a
+"proof of liveness": a check that a living person is there, which only Stripe's own form can
+make. Tom in Singapore meets it on Stripe's form like every other question; the app has nothing
+to build for it. But a script cannot stand in for it, so for Singapore the script shows only the
+first half (the account, its name, and that an account which cannot pay a bank yet is not ready).
+
+**Still open, for a person:** a test host in Australia and one in Japan filling in Stripe's own
+form in the browser, with Stripe's test values. A script is not allowed to type there, and
+Claude does not type a person's details into Stripe's form on its own. It takes about five
+minutes each and can be done at any time before part 6; until then no real person can reach
+that form from these countries.
+
+**Astra's check of the code (piece 2b):** "ready with changes", three points, all taken: the
+check script now removes exactly the people it made (not everything that starts like them), it
+also finds a test account at Stripe whose number never came back, and the first lines of this
+file no longer said "nothing of it is built".
+
+**Tried for piece 2c meanwhile (Stripe's test mode, Australia):** two seconds after a taking the
+app can read what arrived in Tom's own money (22.79 Australian dollars for $15, 21.07 after the
+fee) and the exchange rate. Each step of a refund says in its own answer how much left Tom's
+account or came back to it, so the app can keep "what is Tom's of this payment, in his own
+money" right without asking again later.

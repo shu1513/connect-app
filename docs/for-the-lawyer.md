@@ -2410,6 +2410,11 @@ is settled.
    address and phone number. A host is a private person, often a public one. May Connect's own
    name and support details stand there in the host's place (Stripe has to say whether it
    allows that), and if not, what must a host be told before applying?
+   **Built since (piece 2b, 3 December 2026):** the account of a host in these six countries is
+   now opened with Connect's name for card statements ("CONNECT"; a payment will add the host's
+   short name, "CONNECT* TOM T"). Stripe's test mode accepted it. Whether the host's address or
+   phone still shows on a real statement, and whether Stripe allows Connect's name there, is
+   still unanswered; nobody can apply from these countries yet.
 3. **The money waits in the host's own Stripe account, not in Connect's.** The review of
    3 December called keeping money for years at the owner's wish the point it would change
    (section 32). Does this second way remove that worry for these hosts? Stripe lets money wait
