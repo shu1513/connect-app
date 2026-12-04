@@ -32,6 +32,11 @@ const EVENTS = [
   // A host's transfer was reversed: one made by hand at Stripe may have paid a take-back, or paid one twice.
   "transfer.reversed",
 ] as const;
+/** About hosts' payout accounts, not Connect's own: Stripe wants a second address entry for these ("Connect"). */
+const HOST_ACCOUNT_EVENTS = [
+  // A host's bank sent a payment back (plans/79, part 4): she is told, and the founder's list shows it.
+  "payout.failed",
+] as const;
 const MARK = "connect-app-dev";
 
 function setEnv(name: string, value: string) {
@@ -64,11 +69,21 @@ async function main() {
     metadata: { createdBy: MARK },
   });
   if (!endpoint.secret) throw new Error("Stripe did not return a signing secret.");
-
+  // Saved at once: the old endpoint is gone, so the app must not be left with its secret if the next step fails.
   setEnv("STRIPE_WEBHOOK_SECRET", endpoint.secret);
+
+  const forHosts = await stripe().webhookEndpoints.create({
+    url,
+    enabled_events: [...HOST_ACCOUNT_EVENTS],
+    connect: true,
+    metadata: { createdBy: MARK },
+  });
+  if (!forHosts.secret) throw new Error("Stripe did not return a signing secret for the messages about hosts' accounts.");
+
+  setEnv("STRIPE_CONNECT_WEBHOOK_SECRET", forHosts.secret);
   setEnv("PUBLIC_APP_URL", base);
   console.log(`Stripe will send its messages to ${url}`);
-  console.log("The signing secret and the public address were saved to .env.local.");
+  console.log("The two signing secrets and the public address were saved to .env.local.");
   process.exit(0);
 }
 
