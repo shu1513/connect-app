@@ -8,6 +8,14 @@ the full background can be read there. Whenever a plan raises a new point for a 
 added here in the same change. Nothing here is legal advice: these are the questions, written by
 the builder, not the answers.
 
+**A first answer to every point (3 December 2026).** At the founder's request the builder went
+through all 42 sections "as the lawyer" and wrote an answer to each, with the cases and laws it
+rests on: `docs/legal/lawyer-review-2026-12-03.md`. A second, independent set of answers (Astra's)
+is in `docs/legal/astra-review-2026-12-03.md`. New versions of the documents (2026-12-03, still
+drafts) carry the changes. **Neither set of answers comes from a licensed lawyer.** The questions
+below stay as they are: they are what a licensed lawyer is asked, and the two reviews are what
+that lawyer can start from. The points the review itself raised are in section 43.
+
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and
 most of the European Union among them); customers can be anywhere. There is no registered
@@ -2263,3 +2271,78 @@ Seven things differ from, or add to, what is written above:
     to Connect." (Astra's proposal; the founder left the choice to the builder, 3 December
     2026.) Is "may measure" enough as a notice, or does the law want the firmer "measures"
     together with a line that only shows while the program really runs?
+
+## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
+
+From `docs/legal/lawyer-review-2026-12-03.md`. The documents' versions 2026-12-03 already carry
+the wording named here; each point is a question for a licensed lawyer.
+
+1. **The sentence beside the sign-up button now names the button, and its links are blue and
+   underlined.** It reads "By pressing "Finish sign-up" you agree to the ..." (and "Accept the
+   updated terms" for a new version). The review's reading of Berman v. Freedom Financial (9th
+   Cir. 2022), Chabolla v. ClassPass (9th Cir. 2025) and Godun v. JustAnswer (9th Cir. 2025) is
+   that a sentence must tie the act to the agreement and the links must look like links. Is the
+   screen as it stands now enough, on the website and in both phone apps, without a tick box?
+   (The founder chose no tick box.)
+2. **A customer in California keeps California law and a California court or arbitration
+   seat** (Terms of Service 21.4), because of California Civil Code section 1799.208 (consumer
+   contracts from 2025). Is that reading right, and should other states get the same sentence?
+3. **A "consumer health data" section for Washington and Nevada** was added to the Identity
+   Check Notice (6a), because both states' laws count face measurements. Washington asks for a
+   policy of its own behind its own link on the front page. The link is not built. Is the
+   section enough as that policy, and is the link needed before any Washington host signs up?
+4. **Apple's minimum terms for an app** are now in the Terms of Service (13a): Apple is not a
+   party, has no duty of support, and may enforce the terms. Google Play's child-safety
+   standard for apps where people meet asks for a published standard and a named contact. Are
+   both met by the documents as they stand?
+5. **Reading a YouTube channel through Google's interface** binds Connect to tell users that
+   they agree to the YouTube Terms of Service and to link Google's Privacy Policy. Both are in
+   now (Terms of Service 4.5, Privacy Policy 2.3). Does the same hold for the way the app
+   reads a channel today, and what does the rule on deleting stored YouTube data after 30 days
+   mean for a host's saved channel name and follower number?
+6. **The UK Online Safety Act, section 72,** asks that the terms tell users of their right to
+   bring a claim for breach of contract when content is taken down or an account is closed
+   against the terms. The sentence is in (Terms of Service 22.11). Does it weaken section 9.4
+   ("we may remove anything") for UK users, and how should the two be read together?
+7. **"What a booking buys"** (Payment Terms 1.5): the customer buys the host's reserved time,
+   not minutes actually talked. It is the review's answer to the rule against penalties
+   (California Civil Code 1671(d); Cavendish v. Makdessi and ParkingEye v. Beavis in the UK)
+   for late cancelling, not showing up and "End call now". Does it hold?
+8. **Which legal paper the authorities need for which data** is now spelled out in the
+   Copyright and Content Complaints Policy, section 7 (messages need a warrant under the
+   Stored Communications Act; account records a subpoena; 90 days' keeping on request). Is the
+   table right, and who at Connect answers such a paper?
+9. **New Jersey's law on consumer contracts** (the Truth-in-Consumer Contract, Warranty and
+   Notice Act) does not allow a sentence like "void where prohibited" without saying whether
+   it applies in New Jersey. A sentence for New Jersey is in (Terms of Service 25.12). Enough?
+10. **The fee on a tip is the same for a credit and a debit card.** The card companies' rules
+    allow an added fee on credit cards only, some states forbid it, and the UK forbids it for
+    consumers. The documents now allow three designs (Payment Terms 11.5). Which one is right,
+    and must tips stay off until it is decided? (Tips already raise this in section 33.)
+11. **Sign-up is not refused from places under US sanctions.** The Terms say such a person may
+    not use Connect; the app does not check. Is the sentence enough before launch?
+12. **The promise-free wording.** Every document now says what Connect does and that it is
+    not a promise ("we may", "we aim to", "no duty to act on a report"), after Barnes v. Yahoo,
+    Calise v. Meta and Estate of Bride v. Yolo. European and UK law, on the other hand, asks
+    for clear statements of what a service does with reports. Is the wording right for both,
+    or do UK and EU users need firmer sentences in section 22?
+13. **The arbitration section** now has: a notice of dispute signed by the person, a personal
+    talk before filing, staged hearing of groups of claims with a way out to court, "a decision
+    in one case binds no other person", and a court (not the arbitrator) deciding whether
+    those group rules are valid. Does it stand after Heckman v. Live Nation (9th Cir. 2024),
+    and which provider's rules fit it?
+14. **The code repository is public.** It shows how the checks and the automatic pauses work.
+    The review advises making it private. Is there any duty the other way?
+15. **The EU's Platform Work Directive (2024/2831)** (raised by Astra's review). Does it apply
+    to hosts in the EU? If it does, a person and not a program must decide before a host's
+    account is restricted or a call's pay is refused. The automatic pauses and the refund the
+    app decides by itself would then have to go to a person first for those hosts.
+16. **The hidden member and the laws on listening in** in states other than California
+    (Washington, Pennsylvania, Massachusetts; raised by Astra's review). The line before a call
+    says Connect "may measure" the connection. Must it name the hidden member, and must both
+    people agree at the moment of joining, for the measuring to be lawful in every state?
+17. **A new version of the Face Check Notice (2026-12-03).** The written agreement now also
+    names that Connect fetches the host's picture from Stripe and gives it to Amazon. Is that
+    wording the "written release" the Illinois law asks for a disclosure, and do Stripe's terms
+    for its identity service allow the picture to be used this way at all?
+

@@ -95,12 +95,12 @@ describe("which version is in effect", () => {
 
   it("is the first one from the start", () => {
     expect(currentVersion("terms-of-service", at("2026-11-20T00:00:00Z")).version).toBe("2026-11-20");
-    expect(comingVersion("terms-of-service", at("2026-12-01T00:00:00Z"))).toBeNull();
+    expect(comingVersion("terms-of-service", at("2026-12-03T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-11-30");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-03");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -112,14 +112,17 @@ describe("which version is in effect", () => {
     // (The Terms and the Community Rules have a second draft since 30 November 2026: plans/62-stand-in-hosts.md, part 2.)
     expect(generalStamp(at("2026-11-29T23:59:59Z"))).toBe("terms-of-service@2026-11-20|payment-terms@2026-11-20|community-rules@2026-11-20");
     expect(before).toBe("terms-of-service@2026-11-30|payment-terms@2026-11-20|community-rules@2026-11-30");
+    // (All three have a draft of 3 December 2026: the legal review, docs/legal/lawyer-review-2026-12-03.md.)
+    const reviewed = generalStamp(at("2026-12-03T00:00:00Z"));
+    expect(reviewed).toBe("terms-of-service@2026-12-03|payment-terms@2026-12-03|community-rules@2026-12-03");
     withExtra(extra({}), () => {
-      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(before);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-11-20|community-rules@2026-11-30");
+      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(reviewed);
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-03|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
     try {
-      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(before);
+      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(reviewed);
     } finally {
       DOCUMENTS["host-agreement"].versions.pop();
     }
@@ -143,6 +146,10 @@ describe("what the list refuses", () => {
   const check = (version: DocumentVersion, text: string = PLAIN, firstPublished = false): string[] => {
     const versions = DOCUMENTS["payment-terms"].versions;
     const texts = TEXTS["payment-terms"];
+    // These checks start from the first version alone: the later drafts are set aside and put back afterwards.
+    const later = versions.splice(1);
+    const laterTexts = later.map((v) => [v.version, texts[v.version]] as const);
+    for (const v of later) delete texts[v.version];
     const original = { ...versions[0] };
     const originalText = texts[versions[0].version];
     if (firstPublished) {
@@ -160,6 +167,8 @@ describe("what the list refuses", () => {
       else texts[version.version] = had;
       Object.assign(versions[0], original);
       texts[versions[0].version] = originalText;
+      versions.push(...later);
+      for (const [name, text] of laterTexts) texts[name] = text;
     }
   };
   const next: DocumentVersion = { version: "2027-03-01", effectiveFrom: "2027-04-15", addedOn: "2027-03-01", draft: false, summary: "A change." };

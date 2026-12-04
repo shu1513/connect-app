@@ -1,0 +1,691 @@
+// The text of this document as it stood in this version. A version that has been shown to people is never
+// edited: a change is a new file beside this one, named in ../../registry.ts (plans/46-agreements-live.md).
+const text = `# Connect Host Agreement
+
+## The short version
+
+This box is a summary to help you. It is not the agreement; the numbered sections are.
+
+- **You work for yourself.** You are not our employee. You choose your price, your hours and
+  whom you talk to.
+- **You take every call yourself,** and you did the identity check yourself.
+- **The call is your service to your customer.** We run the website and take the customer's
+  payment for you.
+- **You are paid your price less our fee.** Today the fee is 4.9% plus 30 cents for each paid
+  call, plus 1.5% when the customer's card is from outside the United States, and 25 cents each
+  time you collect your earnings. You keep every tip in full.
+- **You decide refund requests,** except in the cases section 8.3 names. If a customer's bank
+  takes money back after you were paid, you owe it back.
+- **Some steps are taken by the Service itself,** without a person: a pause after several
+  reports or a very low star average, and a refund when your connection was clearly bad. You
+  can always ask a person to look.
+- **You handle your own taxes.**
+- **Pay for Connect calls on Connect only.**
+- We can pause or close a host page that breaks the rules. If you are in the United Kingdom or
+  Europe, we tell you why and, before closing for good, give you 30 days' notice in most cases.
+
+## 1. What this agreement is
+
+1.1 This Host Agreement is between you and [COMPANY NAME] ("Connect", "we", "us"). It applies
+from the moment you apply to host, and for as long as you have a host page.
+
+1.2 It adds to the [Terms of Service](terms-of-service.md), which you accepted when you finished
+signing up and which still apply to you, including when you book calls yourself as a
+customer. The [Payment Terms](payment-terms.md), the [Community Rules](community-rules.md) and
+the [Copyright Policy](copyright-policy.md) apply to you too. On anything about hosting, this
+agreement comes first.
+
+1.3 You accept this agreement by ticking its box when you apply to host, and again whenever we
+ask you to accept a new version.
+
+## 2. Becoming and staying a host
+
+2.1 **Applying.** To host you must: be 18 or over; pass the identity check; show that you
+control at least one social account of a kind the Service accepts (today Instagram, TikTok,
+YouTube or X); live in one of the countries where we can pay hosts; and give true information
+on your page. Once those steps are passed, the Service shows your page by itself. **Nobody at
+Connect looks at a page before it is shown, and showing it is not our approval of you or of
+anything on it.** We may refuse or take down a page, or take an account off it, at any time
+under section 17, and we may ask you for more.
+
+2.2 **Your country.** You tell us the country you live in when you apply. It cannot be changed
+later by you. Your payout account must be in that country.
+
+2.3 **Your payout account.** To be paid you open a payout account with Stripe and accept
+Stripe's own agreement for connected accounts. Stripe, not Connect, checks the details it asks
+of you and pays your bank. If Stripe will not open or keep an account for you, we cannot pay you
+and you cannot take paid calls.
+
+2.4 **Keep it true.** Your name, your description, your languages, your photo and your social
+accounts must be true and yours, and must stay so. A change you make is shown without anyone at
+Connect looking at it first; you answer for it being true. If you lose control of a social
+account on your page, take it off your page at once.
+
+2.5 **One person.** A host page belongs to one real person: you. You take every call yourself
+and write your own messages. You may not let anyone else, or any program, take a call or write
+in your place, you may not use a program that changes your face or voice into another
+person's, and you may not host for someone else's name or account. **You did the identity
+check yourself, with your own ID and your own face.** A page whose identity check was done by
+a manager or anyone else is not a page you may host on, and what was earned through it is not
+earned under this agreement. If a manager or an agency helps you, you remain the host, you remain
+responsible, and you promise that you have every right to offer calls under the name and the
+social accounts on your page.
+
+2.6 **Equipment.** You provide your own device, camera, microphone, internet connection and a
+suitable place to take calls. A good connection during a call is your part. You can test yours
+on the site before a call.
+
+2.7 **Face check.** After a customer has told us that someone else took one of your calls, you
+are asked for a face check before you enter a call, as the
+[Face Check Notice](face-check-notice.md) says. A call you cannot enter because the check was
+not passed or not taken is treated as a call you did not come to: the customer is not charged
+and you are not paid.
+
+## 3. You are independent
+
+3.1 **Not an employee.** You are an independent provider of your own service. Nothing in this
+agreement makes you our employee, worker, agent, partner or franchisee. You have no right to
+wages, holidays, sick pay, benefits, insurance or a pension from us.
+
+3.2 **Your choices are yours.** You alone decide:
+
+- whether to host at all, and when to stop;
+- your price, within the lowest price the Service allows;
+- which hours you offer, how long your calls are, how much notice you need, and how long a
+  break you keep between calls;
+- which requests you accept and which you decline, and for the same time, whom you choose;
+- how late a customer may cancel for free, from the choices the Service offers;
+- whether to offer a membership, run a project, or accept tips;
+- whether to give a refund when a customer asks; and
+- what you talk about and how, within the Community Rules and the law.
+
+3.3 **No exclusivity.** You may offer your time anywhere else, including on services that
+compete with Connect, and under any other arrangement, at any time. The only limit is section
+14 (a Connect call is paid for on Connect).
+
+3.4 **No instructions from us.** We do not tell you how to do your calls, we do not train you,
+and we do not judge your work. The Community Rules are safety rules for everyone on the
+Service; they are not directions about how to do your work.
+
+3.5 **You cannot bind us.** You may not make any promise or statement on our behalf, and you may
+not say or suggest that Connect employs you, checks you or stands behind what you say.
+
+3.6 **Your costs.** You pay your own costs of hosting.
+
+3.7 **A business of your own.** You host on your own account. The name, the audience and the
+reputation that bring customers to you are yours; you built them outside Connect and you keep
+them. Whether hosting earns you much, little or nothing depends on your own choices. We set no
+least number of hours or calls, and declining a request has no consequence for you.
+
+## 4. Your service to customers
+
+4.1 **You are the one providing the call.** When you accept a request, or a member books time
+that needs no acceptance, a contract is made between you and the customer: you will be in the
+call at the agreed time, for the agreed length, and the customer will pay your price. We are
+not a party to that contract.
+
+4.2 **Be there.** Join on time and stay for the booked time. A customer is charged only for the
+time you were connected during the booked time (for an instant call, the time you were both
+connected), so time you miss is time you are not paid for.
+
+4.3 **Cancel early if you must.** If you cancel a call the customer pays nothing. Cancel as
+early as you can. Repeated late cancellations or missed calls are a reason to pause a host
+page.
+
+4.4 **Be honest about yourself.** Do not claim a qualification, a licence, an experience or a
+result you do not have.
+
+4.5 **Regulated advice.** Do not give medical, mental-health, legal, tax, financial or
+investment advice, or any other advice that the law reserves to licensed people, unless you hold
+the licence that the law requires in your place and in the customer's place, and the law allows
+you to give it this way. If you do hold such a licence, you alone are responsible for meeting
+every rule of your profession, including its rules on records, confidentiality, insurance and
+advertising. We do not check licences.
+
+4.6 **No promises of results, and no pressure.** Do not promise a customer an outcome (money,
+health, a job, a relationship) from a call. Do not stretch a call out or let a customer wait in
+order to be paid for it, and do not press a customer to add time, to contribute or to tip, or
+use a customer's distress or loneliness to get them to pay more.
+
+4.7 **Safety.** If something on a call breaks the Community Rules, end it with "End call now"
+and report the person on the next screen. If you believe a person on a call is under 18, end
+the call and report it at once.
+
+4.8 **No recording.** You may not record a call, take pictures of it, or let anyone else do
+so, except one still picture that you send only to Connect with a report (the Terms of Service,
+section 7.2). A customer may send us such a picture of a call with you, and you agree to
+that.
+
+4.9 **Paid promotion.** If someone pays you or gives you something to mention a product or a
+service on a call, on your page or in your diary, say so clearly, as advertising law requires.
+
+4.10 **A time you keep or propose.** When you keep a time for one person, or propose another
+time to a person who asked, you accept in advance: if that person books or takes it, the call
+is fixed at once, at your price of that moment, and you are not asked again.
+
+4.11 **Messages.** Section 7a of the Terms of Service applies to your messages with customers.
+You may write to a person you have had a call with; they can switch your messages off. Do not
+use messages to advertise, to press for bookings, tips or contributions, or to move a person
+off Connect.
+
+## 5. We take payment for you
+
+5.1 **You appoint us as your payment agent.** You appoint Connect as your agent for one limited
+purpose: to accept, hold and pass on the money customers pay for your calls, memberships,
+contributions and tips, and to give refunds of it as this agreement and the Payment Terms
+allow. By having a page on the Service you tell customers that Connect accepts payment for
+you.
+
+5.2 **Payment to us is payment to you.** You agree that when a customer pays Connect for your
+service, the customer has paid you. The customer's debt to you is settled at that moment, even
+if you have not yet collected the money, and even if we fail to pass it on. If we fail to pass
+on money that is due to you, your claim is against us and never against the customer.
+
+5.3 **Only through Connect.** You may not take payment for a Connect call, membership,
+contribution or tip in any other way, and you may not ask the customer to pay you directly.
+
+5.4 **What we do with the money.** Money we take for you is recorded for you from the moment it
+is taken. We keep our fees (section 6), and you collect the rest (section 7). We do not pay
+interest. Our duty to pass on money that is due to you is not limited by section 17 of the
+Terms of Service.
+
+5.5 **Not a bank.** Connect is not a bank, an escrow service or a way to send money. You may
+not use the Service to hold money for you, to move money to another person, or to pay or be
+paid for anything other than your calls, memberships, project and tips.
+
+5.6 **This is the whole of the agency.** We are not your agent for anything else. We do not
+negotiate for you, we do not find customers for you beyond showing your page, and we take no
+duty to act in your interest beyond what this agreement says.
+
+## 6. Prices and our fees
+
+6.1 **Your price.** You set a price for each 15 minutes. The lowest and the highest price the
+Service allows are shown when you set it (today from US $5.00 to US $1,000.00 for each 15
+minutes). A member price may not be higher than your regular price. Prices are in US dollars.
+We may allow one host a higher top price, up to US $2,500.00 for each 15 minutes. That is our
+choice alone, and we may take it back at any time: a price above the limit is then set down to
+the limit at once, we email you, and calls already booked keep their price.
+
+6.2 **Our fee on calls, memberships and contributions.** From each payment a customer makes for
+your call, membership month or project, we keep:
+
+- 4.9% of the amount charged; and
+- a fixed 30 cents for each separate card charge (a call is one charge, and each stretch of
+  time added during a call is another; for a membership, once for each month and not for each
+  call; for a contribution, for each payment); and
+- 1.5% more of the amount charged when the customer's card was issued outside the United
+  States.
+
+The rest is your share. Your page for earnings shows the split for every payment.
+
+6.3 **Tips.** You receive the whole of every tip. We keep nothing of it. The customer pays the
+cost of the payment on top of the tip. If the law of a place, or a rule of the card companies,
+does not allow that fee to be added, we may switch tips off there or change how the fee is
+borne, and we tell you first.
+
+6.4 **The collection charge.** Each time you collect your earnings we keep 25 cents, which
+covers what sending the money costs. It is taken once for each collection, not for each call.
+
+6.5 **Refunds.** When a payment is refunded in full, our fee is returned too. When part is
+refunded, your share and our fee shrink in the same proportion.
+
+6.6 **No other fees.** We charge you no joining fee and no monthly fee.
+
+6.7 **Changing our fees.** We may change our fees. We tell you by email at least 30 days before
+a change takes effect. A change never applies to a call that was booked, or a membership month
+that began, before it took effect. If you do not accept a change you may stop hosting before it
+takes effect.
+
+## 7. When and how you are paid
+
+7.1 **You collect.** Your share is not sent by itself. When money is ready, you press "Collect"
+on your earnings page, and it is sent to your Stripe payout account; Stripe then pays your
+bank. You can collect once in any 24 hours, when more than 25 cents is ready.
+
+7.2 **When money is ready.** Your earnings page shows, for each payment, when it will be ready
+and why it is not ready yet. Today:
+
+- **A call:** 24 hours after the call ends. If the customer asked for a refund, 2 days after
+  the call ends and not before you have answered the request.
+- **A membership:** your share for time a member used is ready as for a call. Your share of
+  time that expired unused is ready after the month has ended.
+- **A contribution or a tip:** 7 days after the money was taken from the customer's card. If
+  one person has given you more than US $1,000 in 30 days, that person's money is ready 30 days
+  after it was taken.
+
+7.3 **Nothing is ready before the money exists.** A customer's card is first only held. Until
+the money has been taken from the card, there is nothing to collect.
+
+7.4 **When we may hold money back.** We may hold a payment, or all of your earnings, for as
+long as is reasonably needed, where:
+
+- a customer's bank has opened a dispute or asked a question about a payment to you;
+- a refund request for that call is open;
+- a customer has reported that someone else took that call, until we have decided;
+- we have good reason to suspect fraud, a breach of this agreement or of the law, or that a
+  payment will be reversed;
+- your account is paused or closed and we are settling what is owed in each direction;
+- Stripe or a court or an authority requires it; or
+- you owe us money (section 9).
+
+We tell you when we hold money and why, unless the law forbids it. A hold for a suspected
+breach lasts no longer than 180 days unless a dispute, an investigation or the law requires
+longer.
+
+7.5 **Other currencies.** If your bank account is not in US dollars, Stripe converts the money
+at its own rate when it pays you. We do not control that rate.
+
+7.6 **Check your earnings.** Tell us within 60 days if you think a payment to you is wrong or
+missing. After that we may treat the record as correct, unless the law gives you longer.
+
+7.7 **Money you do not collect.** Earnings stay recorded for you until you collect them. They
+remain yours: not collecting them, or having your page closed, does not make them ours, and we
+charge nothing for leaving them. While your account is open, we do not send them to you
+ourselves: they wait until you collect them. We may still send them to your payout account
+sooner where the law, Stripe or a bank requires it.
+If your account is closed, we send what is due to your payout account without the collection
+charge. If money cannot be sent to you (no working payout account), or stays uncollected for a
+long time, it stays owed to you, and we will deal with it as the law on unclaimed property in
+[STATE] requires, which can mean paying it to the state after the period that law sets.
+Keep your payout account and your email address working. Each time you sign in, take a call or
+collect, you show that you know of the money that waits for you.
+
+## 8. Cancellations, missed calls and refunds
+
+8.1 **The customer's rules.** The Payment Terms say what a customer is charged, what cancelling
+costs them, and how they ask for a refund. You agree to be bound by them. In particular:
+
+- a customer who cancels within your free-cancelling time pays nothing;
+- a customer who cancels later pays the full booked price, and you are paid your share of it;
+- a customer who is late or does not join pays for the time you were there waiting during the
+  booked time (for an instant call, only for time you were both there).
+
+8.2 **Refund requests are yours to decide.** A customer can ask for a refund of a call once,
+within 24 hours of its start. You have 24 hours to answer: charge in full, charge less, or
+charge nothing. **If you do not answer in time, the customer is charged as usual.** After the
+money has been taken, you can still give a refund from your earnings page until you have
+collected that money. After you have collected it, only Connect can refund the customer, and
+you then owe us what your share of that payment lost, never more than was sent to you
+(section 9).
+
+8.3 **When we decide instead of you.** We may decide a refund in your place, and may refund a
+customer whatever you answered, where:
+
+- you did not join, or the law or the rules of the card companies require a refund;
+- we find that the charge was made by mistake, by fraud, or for a call that broke the Community
+  Rules;
+- a customer reported that someone else took your call. The money for that call waits, a person
+  at Connect decides, and if we cannot tell, the customer is not charged and you are not paid;
+- your account is paused or closed, or you cannot be reached;
+- a customer in the United Kingdom or Europe uses a legal right to cancel or to a remedy; or
+- a customer asks for a refund because of the connection, and the video service's record shows
+  that your connection was "poor" or "lost" for at least a quarter of the time you two were in
+  the call together, and for at least 2 minutes, while the customer's connection was "good" or
+  "excellent".
+
+In that last case the Service decides by itself, at once, and no person at Connect takes part.
+The whole call is then not charged: you earn nothing from it, including time added during it
+and booked time the customer did not use. You are told at once, with the record. The grades are
+the video service's own measurement of each person's connection. For this decision the video
+service's record, as we received it, is what counts.
+
+Within 14 days of the notice you can ask for a person at Connect to look at the decision, and
+tell us why you think it is wrong. We answer within 30 days. If that person finds that the
+record was wrong, we pay you what you would have earned from that call, and that is all we owe
+you for it. The customer is not charged again. The Service takes no other step against you by
+itself because of these grades.
+
+8.4 **Tips and contributions.** Once the money of a tip or a contribution has been taken, giving
+it back is your decision, with the same exceptions as in 8.3.
+
+8.5 **A refund comes out of your share and our fee together,** as section 6.5 says. If you had
+already collected your share, you owe it back to us (section 9).
+
+8.6 **A call that one of you ends.** If you end a booked call with "End call now", you are paid
+for your time in the call up to that moment. If the customer ends it, they are charged their
+whole booked time (your time in the call, and the rest of the booking), unless you were not in
+the call at that moment. A report about you does not change what you are paid for a call,
+except as 8.3 says for a report that someone else took your call. The customer can ask you for
+a refund, as for any call (Payment Terms, section 9).
+
+## 9. Bank disputes, and money you owe us
+
+9.1 **Bank disputes.** A customer can ask their bank to reverse a payment (a "chargeback"). The
+bank decides, not us. While a dispute is open, the money for that payment cannot be collected.
+We tell you, and you choose within 24 hours: give the money back, or have the bank answered.
+If you choose to give it back, your share of that payment is gone. If you choose an answer, or
+do not choose in time, the Service answers the bank by itself with the records we have. We do
+not promise that an answer is sent in every case or that it succeeds, and we need not answer
+where answering costs more than the payment is worth to us. A bank's question about a payment
+may be answered at once without asking you. You agree to send us, within 5 days of
+our asking, anything true that you have and that helps. Do not contact the customer to press
+them to withdraw a dispute, and do not try to collect the money from them yourself.
+
+9.2 **If the bank takes the money back,** the payment is undone: your share of it is no longer
+yours. If you had already collected it, you owe it back to us. We bear the bank's own dispute
+fee unless the dispute was caused by your breach of this agreement, in which case you owe us
+that fee too.
+
+9.3 **Other money you owe us.** You also owe us: any refund under section 8 of money you had
+already collected; any amount we paid you by mistake; and any amount due under section 16 (tax we had to pay for you) or section 18.2.
+
+9.4 **How we recover it.** We tell you in writing which payment it is about, why, and how the
+amount is worked out. You have 14 days from the day our email reached you to tell us if you
+think it is wrong, with the button in that notice or, if you no longer have an account, by
+email. While your objection waits for our answer nothing is taken, and after our answer nothing
+is taken for 3 more days. The usual way is that we ask Stripe to take the amount back out of
+what was sent to your payout account; you agree to that, and to Stripe's agreement with you
+allowing it. We may also take what you owe us from your later earnings before you collect
+them. If neither covers it within 30 days, we may send you a request to pay, and you agree to
+pay within 30 days. A payment you make to us outside the Service is recorded against what you
+owe. For one bank dispute you never owe more than the bank took back.
+
+9.5 **A membership and a dispute.** A bank dispute, or a bank's question, about a membership
+payment ends that membership.
+
+## 10. Memberships
+
+10.1 **Your offer.** You may offer one membership: a member price for each 15 minutes and an
+amount of time each month. You may invite only people you have already had a call with.
+
+10.2 **What you owe a member.** A member pays you each month for time with you. You must offer
+enough bookable hours for your members to use the time they paid for. The Service will not let
+the time of all your members together be more than the hours you offer in four weeks.
+
+10.3 **Time you take away.** If you cancel a member's call, the time goes back to the member.
+If they cannot use it before the month ends, its price is paid back to them, out of your share
+and our fee.
+
+10.4 **Unused time.** Time a member does not use by the end of a month expires. Your share of
+it becomes ready after the month ends.
+
+10.5 **Changing your offer.** A change applies to new invitations. People who are already
+members keep their time, and their price can only go down, never up. You cannot change a
+member's price or time during a month they have paid for.
+
+10.6 **Cutting your hours.** If you cut your hours so that not every member still fits, you
+choose who keeps their place, who is offered less time, and who is paused after their current
+month. Months that have started are never touched.
+
+10.7 **Ending and pausing a membership.** If you end a membership, the member's unused time for
+the current month is paid back to them. If your account is closed or your host page is
+suspended, your memberships end and unused time is paid back in the same way. If your account or a member's is paused, the
+membership is paused with it and not ended: unused time of the paid month is paid back, and
+when the pause is lifted the member can resume with the time they had, at the price they had
+or your price of that day if that is lower. A member can also cancel a first membership with
+you within 14 days of joining (Payment Terms, section 10.2); what they paid, less the time they
+used, is then given back out of your share and our fee.
+
+## 11. Projects, the diary and contributions
+
+Projects, the diary, contributions and tips are offered only where we have switched them on,
+and not in the Connect apps for phones. We may switch any of them off at any time.
+
+11.1 **What a contribution is.** A contribution supports your project. The contributor buys
+nothing: no call, no reward, no share and no right to a result.
+
+11.2 **Be truthful.** Describe your project honestly. Use the money for what you said. If your
+plans change in a way that matters, say so in your diary.
+
+11.3 **What you must never say.** You may not:
+
+- say or suggest that your project is a charity or that a contribution is a donation to one,
+  or that it can be deducted from tax;
+- offer or suggest any return on a contribution: no profit, interest, repayment, share in a
+  business, token or anything else of financial value;
+- promise a reward, a product or a service in exchange for a contribution;
+- collect for another person or cause as if it were your own project.
+
+11.4 **Your diary.** What you post in your diary (text, pictures, links) must follow the
+Community Rules and section 13. Pictures are checked automatically before anyone sees them, and
+a picture that the check does not accept is refused without appeal. We may hide a post or
+remove a picture that we believe breaks the rules.
+
+11.5 **Tax on contributions and tips.** What you receive is, as far as we know, income of yours
+like the price of a call. That is for you and your tax adviser to settle.
+
+## 12. Ratings and how you are shown
+
+12.1 **Ratings.** After a call each person can rate the other from 1 to 5 stars. Only averages
+are shown, and only once enough ratings exist: first when five different people have rated
+you, and then again each time three more have; the average counts recent ratings only. You may
+not ask for a rating in exchange for anything, rate through another account, or press a
+customer about a rating. We do not remove a rating because you disagree with it. A very low
+average can pause your account (section 17.2).
+
+12.2 **How hosts are ordered.** We want you to know what decides where you appear:
+
+- **Search** orders hosts by how closely their name or their handle matches what the person
+  typed.
+- **Suggested hosts** are chosen mainly by: whether people who follow the same hosts as the
+  viewer also follow you; whether you are available now or have an open time soon; your star
+  average (a new host starts from an assumed average until real ratings take over); and a few
+  places kept for hosts that few people have been shown yet. A viewer is not shown a host they
+  blocked or hid.
+- **Hosts shown to a visitor who is not signed in** are hosts who are available now first, then
+  others in an order drawn afresh each day.
+- **Nobody can pay to be shown higher,** and we do not rank our own services above yours: we
+  offer none.
+
+12.3 **What we do not promise.** We do not promise that you will be shown to any number of
+people, or receive any number of requests. Where the Service shows you how many people visited
+your page, that number is an estimate, and nothing may be claimed from it.
+
+12.4 **Other places, other prices.** You may offer your time elsewhere at any price. We do not
+ask you to charge the same on Connect as anywhere else.
+
+12.5 **What information you can get.** On your own pages you can see your profile, your
+requests and bookings, what customers gave you for a call, your own notes, your members and
+contributors, your ratings as averages, and your earnings. You do not get card numbers,
+identity documents, who follows you, other hosts' information, or the data behind
+suggestions. We use the information of the Service as the Privacy Policy says and do not sell
+it. After your page is closed you can ask us at [SUPPORT EMAIL] for your statements and
+records.
+
+## 13. Your name, your photo and your content
+
+13.1 **Permission to show you.** You give us permission to show your display name, your
+handle, your photo, your description, the names of your confirmed social accounts, your
+languages, your star average and your diary on the Service, and to people looking for a host.
+The permission is worldwide, free of charge and not exclusive, and it ends when your page is
+closed, as section 10.3 of the Terms of Service says. When you or anyone shares the link to
+your page, other apps make a small card of it with your name, photo and description and may
+keep their own copy; we cannot take back a copy another service has kept.
+
+13.2 **Promotion.** We may mention your display name, handle and photo when we tell people
+about Connect (for example on our front page or in a list of hosts) while your page is open.
+Tell us at [SUPPORT EMAIL] if you do not want that, and we will stop.
+
+13.3 **Your promises.** You promise that:
+
+- you own, or have permission for, every picture and text you post, including the profile
+  picture of a social account you choose to use as your photo;
+- every person who can be recognised in a picture agreed to it;
+- the social accounts on your page are yours, and using them here does not break the rules of
+  those networks or any agreement you have with a manager, an agency, a label or a sponsor;
+- your name and page do not suggest that you are someone you are not.
+
+13.4 **We do not own your audience or your work.** We claim no right in your social accounts,
+your followers or anything you make outside the Service.
+
+## 14. Connect calls are paid for on Connect
+
+14.1 You may not ask or accept payment outside Connect for a call that was requested, arranged
+or held through Connect, or for a membership, contribution or tip offered on Connect.
+
+14.2 You may not use a call to move a customer's paid calls with you off Connect.
+
+14.3 This section does not limit what you do elsewhere with people who did not come to you
+through Connect, or other business with anyone.
+
+## 15. Information about customers
+
+15.1 **What you see.** For a person who asks you for a call you see their name, their photo if
+they have one, what they wrote about the call, whether their ID is confirmed, and how often you
+have talked. Use it only to decide about, prepare and hold your calls with that person.
+
+15.2 **Keep it private.** Do not share, sell or publish anything about a customer, or anything
+a customer told you, and do not use it to contact them outside Connect, unless the customer has
+clearly asked you to.
+
+15.3 **Your notes.** You can keep private notes about a customer. Keep them short and about
+your conversations. Do not write a call down word for word. Do not write down a customer's health details, beliefs, sexual life,
+finances, passwords, identity numbers or anything else that could hurt them if it were seen. A
+customer may have a legal right to see what is held about them, including your notes; if we
+receive such a request we may give them the notes, and you agree to that.
+
+15.4 **Your own duties.** Where the law treats you as responsible for the information you hold
+about customers (for example, if you are in the United Kingdom or Europe and host as a
+business), you must meet that law yourself. You and we are each responsible for our own use of
+that information.
+
+15.5 **When it ends.** When either of you blocks the other, or an account is closed, you can no
+longer see that customer's details or your notes about them.
+
+## 16. Taxes
+
+16.1 **Yours to handle.** You are responsible for every tax on what you earn: income tax,
+self-employment or social-security payments, and any sales tax, VAT or GST that the law of your
+place puts on your service. Your prices include any such tax that you owe.
+
+16.2 **What we may ask and do.** You agree to give us, when we ask, the tax details the law
+requires us to hold: for example a taxpayer number and a signed tax form (in the United States,
+Form W-9; outside it, a form of the W-8 series), your date and place of birth, and your
+address. We may report what you earned to tax authorities where the law requires it (for
+example, on Form 1099-K in the United States, and under the platform reporting rules of the
+European Union and the United Kingdom), and we may hold back tax from your earnings where the
+law requires it. If you do not give us what the law requires, we may hold your earnings until
+you do.
+
+16.3 **Tax on our fee.** Our fees do not include VAT or similar taxes. Where the law requires
+us to charge such a tax on our fee, we add it, or, where the law puts that duty on you as a
+business, you account for it yourself.
+
+16.4 We do not give tax advice.
+
+## 17. Pausing, suspending and ending
+
+17.1 **You may stop at any time.** Switch off your availability, or ask us to close your host
+page. Calls already accepted should be held or cancelled by you first.
+
+17.2 **When we may restrict you.** We may hide, suspend or close your host page, or pause or
+close your account, where we believe, acting reasonably, that:
+
+- you broke this agreement, the Terms of Service, the Community Rules or the law;
+- you put a customer, another person, us or the Service at risk;
+- your identity, your social accounts or your page are not what you said;
+- Stripe has closed or restricted your payout account;
+- you have repeatedly missed or cancelled calls, or attracted reports or bank disputes; or
+- the law, or an order of an authority, requires it.
+
+**The Service also pauses an account by itself,** without a person deciding: when several
+different people who had paid calls with you report you within a short time; when your star
+average stays very low after a warning email and a time to improve; and when more than one
+customer reports that someone else took your calls. Section 9.3a of the Terms of Service says
+more. You are told by email which rule it was. Write to [HOST COMPLAINTS EMAIL] and a person
+looks at it.
+
+We may also stop offering hosting in your country, or altogether.
+
+17.3 **What happens then.** Requests waiting for your answer end. Calls that have not started
+are cancelled at no charge to the customers. Your memberships and monthly contributions are
+paused with a paused account and end with a closed account or a suspended host page, and
+unused membership time is paid back. Money that is due to you is paid as section 7 says, after
+anything you owe us and subject to any hold under section 7.4.
+
+17.4 **Telling you why.** When we restrict or close your page we tell you by email, at the
+latest when it takes effect, what we did and the reasons, including the rule and the facts we
+relied on, unless the law forbids us or doing so would put a person at risk.
+
+17.5 **If you are in the United Kingdom, the European Economic Area or Switzerland.** Before we
+close your host page for good we give you at least 30 days' written notice with our reasons,
+unless: the law requires us to act sooner; you have broken this agreement repeatedly; or the
+reason is illegal or harmful content, fraud, or a risk to the safety of a person or of the
+Service. For a restriction short of closing, we give our reasons before or when it takes
+effect.
+
+17.6 **Complaints.** If you think a decision about your page, your ranking or your money is
+wrong, write to [HOST COMPLAINTS EMAIL] and say what you want looked at again. A person reads
+it, and we answer in writing within 14 days. This costs you nothing. If the decision was
+wrong, we put it right without delay: we lift the pause or pay what was due to you. **That is
+all we owe you for a wrong decision.** We do not pay for calls, customers, members or income
+you did not have while a page was paused, hidden or closed, as far as the law allows.
+
+17.7 **Mediation (United Kingdom and Europe).** If a complaint is not settled, we are willing
+to try to settle it with these mediators: [MEDIATOR 1], [MEDIATOR 2]. Mediation is voluntary
+and does not stop you or us going to court.
+
+17.8 **What stays.** Sections 2.5, 5.2, 7.4, 7.7, 8, 9, 13 (as far as it says), 15, 16, 18 and
+19 stay in force after this agreement ends.
+
+## 18. Risk and responsibility
+
+18.1 **Your service is your responsibility.** You are responsible for what you say and do on
+your calls, on your page and in your diary, and for what you promise your customers, members
+and contributors.
+
+18.2 **If your actions cause us a loss.** If someone makes a claim against us, or an authority
+acts against us, because of your calls, your content, your project, your taxes, what you told a
+customer, or your breach of this agreement or the law, you agree to pay our reasonable costs
+and losses from it, including reasonable legal fees. This does not apply to the extent that our
+own breach, negligence or wrongdoing caused the loss.
+
+18.3 **Insurance.** We do not insure you. Decide for yourself whether you need insurance for
+what you do on calls.
+
+18.4 **Limits.** Sections 16 and 17 of the Terms of Service (no promises about the Service, and
+the limit of our liability) apply to this agreement. You host as part of your own activity, and
+you agree that those limits are fair between you and us.
+
+**18.5 YOUR OWN DECISION. YOU CONFIRM AND AGREE THAT:**
+
+- **YOU ARE AN ADULT ACTING FOR YOURSELF, AND YOU HAVE DECIDED TO HOST ON YOUR OWN JUDGMENT.
+  YOU HAVE READ THIS AGREEMENT, YOU UNDERSTAND IT, AND YOU HAVE HAD THE CHANCE TO TAKE LEGAL,
+  TAX AND OTHER ADVICE OF YOUR OWN BEFORE ACCEPTING IT;**
+- **YOU ARE NOT RELYING ON ANY STATEMENT OR PROMISE OF CONNECT, OR OF ANYONE SPEAKING FOR
+  CONNECT, THAT IS NOT WRITTEN IN THIS AGREEMENT. IN PARTICULAR, NOBODY HAS PROMISED YOU ANY
+  NUMBER OF CUSTOMERS, REQUESTS OR CALLS, ANY INCOME, ANY PLACE IN SEARCH OR SUGGESTIONS, OR
+  THAT THE SERVICE OR ANY FEATURE OF IT WILL CONTINUE;**
+- **WE OWE YOU NO DUTY TO ADVISE YOU OR TO LOOK AFTER YOUR INTERESTS, BEYOND WHAT THIS
+  AGREEMENT SAYS. WE MAY KNOW THINGS ABOUT A CUSTOMER THAT YOU DO NOT, AND WE HAVE NO DUTY TO
+  TELL YOU;**
+- **YOU ACCEPT THE RISKS OF HOSTING: THAT A CUSTOMER BEHAVES BADLY, DOES NOT SHOW UP, ASKS FOR
+  A REFUND, DISPUTES A PAYMENT, RATES YOU LOW OR REPORTS YOU, RIGHTLY OR WRONGLY; THAT YOU EARN
+  LESS THAN YOU HOPED OR NOTHING; THAT THE SERVICE, WITHOUT A PERSON, PAUSES YOUR ACCOUNT,
+  REFUSES A PICTURE OR A MESSAGE, FAILS YOUR FACE CHECK OR REFUNDS A CALL BECAUSE OF A
+  MEASUREMENT THAT MAY BE WRONG; AND THAT YOUR PAGE IS PAUSED OR CLOSED UNDER SECTION 17.**
+
+18.6 **Claims are against the company only.** Section 17.5 of the Terms of Service applies to
+this agreement: you agree not to bring a claim connected with hosting against any owner,
+founder, shareholder, director, officer, employee or contractor of Connect personally.
+
+18.7 **What we may recover from you** under sections 9 and 18.2 is not limited by section 17.2
+of the Terms of Service.
+
+## 19. Disputes, law and changes
+
+19.1 **Disputes and law.** Sections 20, 21 and 22.4 of the Terms of Service apply to disputes
+between you and us about this agreement: **binding arbitration, one person at a time, with no
+class actions and no jury**, and your right to opt out within 30 days as section 20 says. You
+host in the course of your own activity, and you bring any claim as an individual. If you host as a business and live in the United
+Kingdom, the European Economic Area or Switzerland, section 20 (arbitration) does not apply to
+you, and disputes are for the courts in section 21.2 unless the law of your country gives you
+the right to sue at home.
+
+19.2 **Changes to this agreement.** We may change this agreement. We tell you by email at least
+30 days before a change takes effect, unless the law or an urgent risk requires a shorter time.
+You may end this agreement before the change takes effect by closing your host page. If you
+keep hosting after it takes effect, having been asked to accept it, the new version applies. A
+change does not apply to calls already booked or membership months already begun.
+
+19.3 **The rest.** Section 25 of the Terms of Service (general terms) applies to this agreement
+too.
+
+## 20. How to reach us
+
+- Help: [SUPPORT EMAIL]
+- Complaints about a decision: [HOST COMPLAINTS EMAIL]
+- Legal notices: [LEGAL EMAIL] and [COMPANY NAME], [ADDRESS]
+`;
+
+export default text;

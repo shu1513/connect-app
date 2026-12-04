@@ -1,5 +1,10 @@
 # A bad connection that refunds itself: proposed wording
 
+**Taken into the documents on 3 December 2026.** The versions 2026-12-03 of the documents in
+`src/legal/documents/` now carry this wording, reworked in places (see
+`docs/legal/lawyer-review-2026-12-03.md`). This file is kept as the record of what was proposed;
+where the two differ, the document is right.
+
 Written on 3 December 2026 by the planner, for plan 77 (`plans/77-bad-connection-refund.md`,
 "The agreements and the law"). **Nothing here is in force, and none of it was written or checked
 by a lawyer.** It is proposed wording for four of the documents in `src/legal/documents/`, for a

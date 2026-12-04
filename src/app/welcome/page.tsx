@@ -52,7 +52,7 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
   const documentLinks = agreements.map((agreement, index) => (
     <span key={agreement.name}>
       {index > 0 && (index === agreements.length - 1 ? " and the " : ", the ")}
-      <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
+      <Link href={agreement.href} target="_blank" className="font-medium text-blue-700 underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
         {agreement.title}
       </Link>
     </span>
@@ -95,7 +95,9 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
           </p>
         ))}
         <p className="text-sm" data-agreement-sentence>
-          {returning ? "By pressing the button you agree to the updated " : "By finishing sign-up you agree to the "}
+          {/* The sentence names the button's own words, and the links look like links (colour, not an underline alone):
+              what United States courts ask of an agreement accepted by pressing a button (docs/legal/lawyer-review-2026-12-03.md, point 1). */}
+          {returning ? 'By pressing "Accept the updated terms" you agree to the updated ' : 'By pressing "Finish sign-up" you agree to the '}
           {documentLinks}.
         </p>
         <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">

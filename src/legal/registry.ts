@@ -6,20 +6,28 @@
 import type { LinkFor } from "./parse";
 import communityRules20261120 from "./documents/community-rules/2026-11-20";
 import communityRules20261130 from "./documents/community-rules/2026-11-30";
+import communityRules20261203 from "./documents/community-rules/2026-12-03";
 import copyrightPolicy20261120 from "./documents/copyright-policy/2026-11-20";
+import copyrightPolicy20261203 from "./documents/copyright-policy/2026-12-03";
 import faceCheckNotice20261130 from "./documents/face-check-notice/2026-11-30";
+import faceCheckNotice20261203 from "./documents/face-check-notice/2026-12-03";
 import hostAgreement20261120 from "./documents/host-agreement/2026-11-20";
 import hostAgreement20261130 from "./documents/host-agreement/2026-11-30";
+import hostAgreement20261203 from "./documents/host-agreement/2026-12-03";
 import identityCheckNotice20261120 from "./documents/identity-check-notice/2026-11-20";
 import identityCheckNotice20261130 from "./documents/identity-check-notice/2026-11-30";
 import identityCheckNotice20261201 from "./documents/identity-check-notice/2026-12-01";
+import identityCheckNotice20261203 from "./documents/identity-check-notice/2026-12-03";
 import paymentTerms20261120 from "./documents/payment-terms/2026-11-20";
+import paymentTerms20261203 from "./documents/payment-terms/2026-12-03";
 import privacyPolicy20261120 from "./documents/privacy-policy/2026-11-20";
 import privacyPolicy20261130 from "./documents/privacy-policy/2026-11-30";
 import privacyPolicy20261201 from "./documents/privacy-policy/2026-12-01";
 import privacyPolicy20261202 from "./documents/privacy-policy/2026-12-02";
+import privacyPolicy20261203 from "./documents/privacy-policy/2026-12-03";
 import termsOfService20261120 from "./documents/terms-of-service/2026-11-20";
 import termsOfService20261130 from "./documents/terms-of-service/2026-11-30";
+import termsOfService20261203 from "./documents/terms-of-service/2026-12-03";
 
 import { dayOf, DOCUMENT_NAMES, DOCUMENTS, isDocumentName, NOTICE_DAYS, versionsOf, type DocumentName } from "./versions";
 
@@ -27,14 +35,14 @@ export * from "./versions";
 
 /** Every version's text. A version named in versions.ts without a text here fails a test. */
 export const TEXTS: Record<DocumentName, Record<string, string>> = {
-  "terms-of-service": { "2026-11-20": termsOfService20261120, "2026-11-30": termsOfService20261130 },
-  "payment-terms": { "2026-11-20": paymentTerms20261120 },
-  "community-rules": { "2026-11-20": communityRules20261120, "2026-11-30": communityRules20261130 },
-  "host-agreement": { "2026-11-20": hostAgreement20261120, "2026-11-30": hostAgreement20261130 },
-  "privacy-policy": { "2026-11-20": privacyPolicy20261120, "2026-11-30": privacyPolicy20261130, "2026-12-01": privacyPolicy20261201, "2026-12-02": privacyPolicy20261202 },
-  "copyright-policy": { "2026-11-20": copyrightPolicy20261120 },
-  "identity-check-notice": { "2026-11-20": identityCheckNotice20261120, "2026-11-30": identityCheckNotice20261130, "2026-12-01": identityCheckNotice20261201 },
-  "face-check-notice": { "2026-11-30": faceCheckNotice20261130 },
+  "terms-of-service": { "2026-11-20": termsOfService20261120, "2026-11-30": termsOfService20261130, "2026-12-03": termsOfService20261203 },
+  "payment-terms": { "2026-11-20": paymentTerms20261120, "2026-12-03": paymentTerms20261203 },
+  "community-rules": { "2026-11-20": communityRules20261120, "2026-11-30": communityRules20261130, "2026-12-03": communityRules20261203 },
+  "host-agreement": { "2026-11-20": hostAgreement20261120, "2026-11-30": hostAgreement20261130, "2026-12-03": hostAgreement20261203 },
+  "privacy-policy": { "2026-11-20": privacyPolicy20261120, "2026-11-30": privacyPolicy20261130, "2026-12-01": privacyPolicy20261201, "2026-12-02": privacyPolicy20261202, "2026-12-03": privacyPolicy20261203 },
+  "copyright-policy": { "2026-11-20": copyrightPolicy20261120, "2026-12-03": copyrightPolicy20261203 },
+  "identity-check-notice": { "2026-11-20": identityCheckNotice20261120, "2026-11-30": identityCheckNotice20261130, "2026-12-01": identityCheckNotice20261201, "2026-12-03": identityCheckNotice20261203 },
+  "face-check-notice": { "2026-11-30": faceCheckNotice20261130, "2026-12-03": faceCheckNotice20261203 },
 };
 
 /** The text of one version, or null when there is no such version. */
