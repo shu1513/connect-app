@@ -8,16 +8,21 @@ vi.mock("@/lib/messages/messages", () => ({}));
 vi.mock("@/lib/email", () => ({}));
 
 import { nextTryAt, TELL_ANYWAY_AFTER_MS } from "./uncollected";
-import { STARTED_BY_CONNECT, uncollectedWords } from "./uncollected-words";
+import { couldNotSendWords, STARTED_BY_CONNECT, uncollectedWords } from "./uncollected-words";
 
 const at = (iso: string) => new Date(iso);
 
-// Since plans/59-earnings-wait-for-the-host.md the helper collects only for a host who deleted her account. There
-// is no "12 months" left to test: a host with an open account is never looked at (scripts/payments-check.ts, 29).
-describe("the helper's tries for a host who deleted her account", () => {
-  it("the next try is a day after the last one, and at once when there was none", () => {
+// The helper collects for a host who deleted her account, and for a host with an open account who has given no
+// sign of life for 90 days (plans/79-silent-host-is-sent-her-earnings.md; scripts/payments-check.ts, 29).
+describe("the helper's tries", () => {
+  it("for a host who deleted her account the next try is a day after the last one, and at once when there was none", () => {
     expect(nextTryAt(null)).toBeNull();
     expect(nextTryAt(at("2027-11-21T10:00:00Z"))).toEqual(at("2027-11-22T10:00:00Z"));
+  });
+
+  it("for a silent host the next try is 30 days after the last one", () => {
+    expect(nextTryAt(null, "silent")).toBeNull();
+    expect(nextTryAt(at("2027-11-21T10:00:00Z"), "silent")).toEqual(at("2027-12-21T10:00:00Z"));
   });
 
   it("she is told, with what is known, only after a transfer Stripe will not make has been given up (24 hours)", () => {
@@ -28,16 +33,16 @@ describe("the helper's tries for a host who deleted her account", () => {
 describe("what the host is told", () => {
   const nothing = { sent: null, charge: null, notSent: null, checking: null, checkingCharge: null, abroad: false };
 
-  // A host with an open account can only be told of a collection Connect started before 30 November 2026.
-  it("says why, what was sent in US dollars, the charge, and that she can collect herself", () => {
-    const told = uncollectedWords({ ...nothing, sent: "$79.75", charge: "$0.25" });
-    expect(told.subject).toBe("We sent you your earnings: $79.75");
-    expect(told.text).toContain("You had not collected your earnings on Connect for more than 12 months, so Connect started a collection for you.");
-    // Nothing promises that Connect will do it again.
-    expect(told.text).toContain("Connect no longer does this: your earnings now wait until you collect them.");
-    expect(told.text).not.toMatch(/When that happens|does not stay with us/);
-    expect(told.text).toContain("Sent to your Stripe payout account: $79.75, in US dollars.");
-    expect(told.text).toContain("The collection charge that was taken: $0.25. The amount above is what was sent after it.");
+  // A host with an open account is told of a collection Connect started because she was silent for 90 days.
+  it("says why, what was sent in US dollars, and that she can collect herself", () => {
+    const told = uncollectedWords({ ...nothing, sent: "$80.00" });
+    expect(told.subject).toBe("We sent you your earnings: $80.00");
+    expect(told.text).toContain("You have not used your Connect account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, without the collection charge (the Host Agreement, section 7.7).");
+    expect(told.text).not.toMatch(/12 months|no longer does this/);
+    expect(told.text).toContain("Sent to your Stripe payout account: $80.00, in US dollars.");
+    expect(told.text).not.toContain("The collection charge that was taken");
+    // No address is asked for, anywhere.
+    expect(told.text).not.toMatch(/address/i);
     expect(told.text).toContain("Stripe pays what it received to your bank account.");
     expect(told.text).toContain('once in 24 hours, with "Collect earnings" on your Hosting page');
     expect(told.text).not.toContain("exchange rate");
@@ -108,6 +113,20 @@ describe("what the host is told", () => {
   });
 
   it("has a sentence for her Hosting page", () => {
-    expect(STARTED_BY_CONNECT).toBe("Connect started this one for you, because you had not collected for more than 12 months. Connect no longer does this: your earnings now wait until you collect them.");
+    expect(STARTED_BY_CONNECT).toBe("Connect sent this one to you by itself, because you had not used your account for 90 days.");
+  });
+
+  // plans/79, decision 11: one email when a silent host's payout account is not ready.
+  it("says once that the money could not be sent, why if the app knows, that it stays hers, and what to do", () => {
+    const none = couldNotSendWords({ amount: "$40.00", reason: "no_account" });
+    expect(none.subject).toBe("We could not send you your earnings");
+    expect(none.text).toContain("You have $40.00 waiting at Connect. You have not used your account for 90 days, so we tried to send it to your payout account ourselves. It could not be sent.");
+    expect(none.text).toContain("You have not set up a payout account yet.");
+    expect(none.text).toContain("The money stays yours. Sign in and look at your payout details on your Hosting page.");
+    expect(none.text).toContain("we also try again about once a month");
+    const details = couldNotSendWords({ amount: "$40.00", reason: "not_ready" });
+    expect(details.text).toContain("Stripe, the company that pays your bank, needs you to confirm your payout details first.");
+    expect(details.text).not.toContain("You have not set up a payout account yet.");
+    for (const told of [none, details]) expect(told.text).not.toMatch(/address/i);
   });
 });

@@ -1544,8 +1544,8 @@ export const collections = pgTable(
     startedBy: text("started_by").references(() => user.id),
     /**
      * Who started it: the host with her button, the founder for a closed account, or the helper for a host who
-     * deleted her account (and, before 30 November 2026, for one who had not collected for 12 months;
-     * plans/59-earnings-wait-for-the-host.md). Worked out by the database itself
+     * deleted her account or has given no sign of life for 90 days (plans/79-silent-host-is-sent-her-earnings.md;
+     * before 30 November 2026, for one who had not collected for 12 months). Worked out by the database itself
      * from who pressed, so it is right for every row there is, and for one written by a server that still runs
      * the code from before this column.
      */
@@ -1559,16 +1559,17 @@ export const collections = pgTable(
 );
 
 /**
- * The helper's tries to send a host who deleted her account what she left (plans/45-phone-apps/19b-settling-money.md).
- * Older lines can be tries for a host who had not collected for 12 months: that was switched off on 30 November
- * 2026 (plans/59-earnings-wait-for-the-host.md). A try is written down, under the host's lock, before Stripe is
+ * The helper's tries to send a host her earnings without being asked: a host who deleted her account
+ * (plans/45-phone-apps/19b-settling-money.md), or one with an open account who has given no sign of life for 90
+ * days (plans/79-silent-host-is-sent-her-earnings.md). Older lines can be tries for a host who had not collected
+ * for 12 months: that was switched off on 30 November 2026. A try is written down, under the host's lock, before Stripe is
  * asked anything: so two helpers at once make one try, and a try that is run again is the same try. A try that
  * makes a collection makes it under this line's own id.
  *
  * What came of it (outcome):
  *   (empty)    not known yet: the helper runs it again
  *   collected  a collection was accepted (what was really sent is on the collection's own lines)
- *   nothing    no collection was accepted; `reason` says why. The next try is a day later.
+ *   nothing    no collection was accepted; `reason` says why. The next try is a day later (30 days for a silent host).
  */
 export const uncollectedTries = pgTable(
   "uncollected_tries",

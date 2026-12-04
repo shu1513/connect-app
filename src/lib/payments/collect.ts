@@ -27,6 +27,7 @@ import { requestHolds } from "@/lib/refunds/requests";
 import { COLLECT_REFUSALS } from "./earnings-words";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { refreshPayoutsReady } from "./hosts";
+import { silentLongEnough } from "./earnings-reminder-rules";
 import { payWayOf } from "./pay-way";
 import {
   completeMoneyOperation,
@@ -47,7 +48,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Said for a collection's number that is not one, or that is another host's. */
 export const NOT_VALID = "This request is not valid. Reload the page and try again.";
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
-export const OPEN_ACCOUNT = "This account is open, so a collection for it takes the usual charge.";
+export const OPEN_ACCOUNT = "This account is open and in use, so a collection for it takes the usual charge.";
 export const DELETED_ACCOUNT = "This account was deleted by its owner. What is left is sent by Connect by itself, without the collection charge.";
 export const DISPUTE_MESSAGE_WAITING =
   "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.";
@@ -143,9 +144,11 @@ export type CollectionInput = {
    */
   onlyIf?: (tx: Tx, now: Date, ready: Payment[]) => Promise<string | null>;
   /**
-   * For a closed account only (the Host Agreement, section 7.7): every ready cent is sent, 25 cents or less
-   * too, and no collection charge is taken; the books show a charge of zero on each transfer. Asked for by the
-   * helper's collection for a host who deleted her account, and by the founder's final collection.
+   * Every ready cent is sent, 25 cents or less too, and no collection charge is taken; the books show a charge
+   * of zero on each transfer (the Host Agreement, section 7.7). Only for a closed account (the helper's
+   * collection for a host who deleted her account, and the founder's final collection), and for the helper's
+   * collection for a host with an open account who has given no sign of life for 90 days
+   * (plans/79-silent-host-is-sent-her-earnings.md).
    */
   noCharge?: boolean;
   /** Only the check scripts pass this, to pretend it is another day. */
@@ -260,9 +263,12 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // (shared) until this step ends: closing, deleting or opening the account changes that row, so it either is
     // seen here or waits until the collection is accepted. Taken before the host's collection row: person rows
     // come first in the one order of locks (membership/locks.ts).
-    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
-    // Without the charge only for a closed account (the Host Agreement, section 7.7).
-    if (input.noCharge && !person?.closedAt) throw new MoneyError(OPEN_ACCOUNT);
+    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
+    // Without the charge only for a closed account, and for the helper's send to a host who has given no sign of
+    // life for 90 days (the Host Agreement, section 7.7). Her date is read here with her row held: a sign of life
+    // writes that row, so it either is seen here or waits until this collection is accepted.
+    const silent = input.startedBy === null && silentLongEnough(person?.lastActiveAt ?? null, input.now ?? new Date());
+    if (input.noCharge && !person?.closedAt && !silent) throw new MoneyError(OPEN_ACCOUNT);
     // An account its owner deleted is the helper's alone (uncollected.ts): it sends without the charge, waits for
     // every transfer without its answer, and tells her by email. So her own press that arrives after she deleted
     // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.
@@ -548,7 +554,7 @@ export type CollectionView = {
   unanswered: number;
   /** Stripe refused these; they stay ready for a later collection. */
   refusedCents: number;
-  /** Who started it: the host, the founder for a closed account, or the helper (for a host who deleted her account; before 30 November 2026 also after 12 months without a collection). */
+  /** Who started it: the host, the founder for a closed account, or the helper (for a host who deleted her account, or one silent for 90 days; before 30 November 2026 also after 12 months without a collection). */
   startedAs: Collection["startedAs"];
 };
 
