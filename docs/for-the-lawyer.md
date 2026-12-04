@@ -2590,7 +2590,7 @@ is settled.
     carries it and the host gives back only what arrived. Does the Host Agreement need a
     sentence for that?
 
-## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; a plan only, nothing is built)
+## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in parts: the timers, the button for staff and the wipe of a deleted account are built, the words in the documents are not yet changed)
 
 From `plans/81-do-not-delete-yet.md`. The app deletes some records by itself when their time
 is over: the texts of a refund request after one year, the picture sent with a report 6 months
@@ -2661,3 +2661,23 @@ The questions:
    call from outside. The documents say that only Connect's staff see a report's picture. What
    may staff hand to a lawyer, a court, the police or a bank, and what must the documents say
    first? (For the picture and a bank, the same question is in section 43, point 18.)
+10. **A deleted account, while a report about one of its calls is open (built, part 3).** Una
+    deleted her account. Before that she reported Tom after a call, and staff have not closed
+    the report. From day 29 the app removes her sign-ins, her page and the rest as usual, but
+    it keeps that call's records (its note, the texts of its refund request, the emails filed
+    under it) and also her name and her email address, until staff close the report. That is
+    how the wipe already treated an open bank dispute or a refund request without an answer.
+    Is it right that an open report keeps the name and the address too, on either side of the
+    report? A report that staff forget to close would keep them without end; staff's list of
+    closed accounts shows the reason, and nothing else reminds them.
+11. **A deleted account and staff's mark (built, part 3).** Wim deleted his account. Staff
+    keep his refund request for a case. His name and address are replaced as usual; the
+    request keeps its texts, and the email that told him the decision is kept whole, so it
+    still shows the address it was sent to. Is that acceptable, or must the address in a kept
+    email be removed while its text is kept?
+12. **After the case, a deleted person's kept texts go at their usual time, not at once
+    (built, part 3).** When staff press "The case is over" for Wim's request, his account is
+    already finished and the daily wipe no longer visits it. The texts then go by the yearly
+    timer (one year after the request) and the email by the two-year timer. If the case ended
+    early, they stay until then, although he asked for deletion. Should the app remove them at
+    once in that case?

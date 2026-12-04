@@ -10,7 +10,11 @@
  *      page, his follows, his notes, the messages he wrote, and the rest. A call's or a payment's own
  *      records (the booking note, the refund texts, the proof sent to a bank, the emails filed under
  *      it) stay only while a case about THAT payment is open; they go at the first round after it has
- *      closed, whatever else is open.
+ *      closed, whatever else is open. "Open" is also what the timers call open about a call
+ *      (plans/81-do-not-delete-yet.md): a report about it that staff have not closed, and a bank
+ *      dispute about the membership month it was paid from. And a refund request or a report that
+ *      staff keep for a case keeps its texts and its emails; a mark holds that one record, never
+ *      his name or his address.
  *   3. It asks Stripe to remove the pictures of his ID checks (always) and his customer record with
  *      its saved cards (unless a payment of his as a customer is not finished). Each is ticked off by
  *      deleting our own row with Stripe's reference, and only once Stripe has confirmed.
@@ -41,8 +45,10 @@ import { errorSummary, queueEmail } from "@/lib/email";
 import { openFourteenDayRequests } from "@/lib/membership/fourteen-days";
 import { currentSplit } from "@/lib/payments/actions";
 import { stripe } from "@/lib/payments/stripe";
+import { oneOf } from "@/lib/one-of";
 import { needsAnAnswer, requestViewOf } from "@/lib/refunds/requests";
 import { emptiedEmail, notEmptiedYet } from "@/lib/retention";
+import { ofAMarkedRecord, ofANeededRecord, openAbout, stillNeeded, type StillNeeded } from "@/lib/still-needed";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { removedEmail, WIPE_FROM_DAYS } from "./delete-words";
 import { DELETED_NAME, DELETED_PROJECT } from "./wiped-names";
@@ -261,6 +267,12 @@ async function casesOf(file: PersonFile, now: Date): Promise<OpenCase[]> {
     if (call && needsAnAnswer(await requestViewOf(call))) add("a refund request has no answer yet", `call:${request.callId}`);
   }
 
+  // ---- Whatever else is still open about a call (plans/81-do-not-delete-yet.md, rule 1): a report about the call
+  // that staff have not closed, or a bank dispute about the membership month the call was paid from. The timers'
+  // own question (still-needed.ts), so the two cannot drift apart. A reason that is already on the list, in the
+  // same words, is not written twice.
+  for (const [callId, reasons] of await openAbout(file.callIds)) for (const why of reasons) add(why, `call:${callId}`);
+
   // ---- Memberships: a month that is not finished, a pay-back that has not arrived, a 14-day request on record.
   // A month that nothing but a lost bank dispute holds open is over for this: the bank took the payment back, nothing
   // more is paid, and the month stays frozen for good. One marked for the founder to settle stays open until then.
@@ -351,7 +363,7 @@ const WAITING = ["queued", "sending"];
  * Removes what no open case needs. Gives back how many emails to the person or about them are still waiting to be
  * sent: none is ever sent with its text removed, so those are emptied by a later round.
  */
-async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], now: Date): Promise<{ done: boolean; waitingEmails: number }> {
+async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed: StillNeeded, now: Date): Promise<{ done: boolean; waitingEmails: number }> {
   const s = schema;
   const me = file.userId;
   const [person] = await tx.select().from(s.user).where(eq(s.user.id, me)).for("update");
@@ -375,7 +387,14 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], now: Da
   const ofAnOpenCase = file.filed.filter((one) => one.about !== null && held.has(one.about)).map((one) => one.number);
   const handle = ownHandle(profile);
   const theirs = emailsOf(numbers, address, handle);
-  await tx.update(mail).set(emptiedEmail()).where(and(inArray(mail.status, ["sent", "failed"]), notEmptiedYet(), theirs, sql`not ${filedUnder(mail.dedupeKey, ofAnOpenCase)}`));
+  // Nor an email of a refund request, a report or a bank dispute that the timers must leave alone right now
+  // (plans/81-do-not-delete-yet.md): an email follows its record. One that staff keep for a case is asked for in
+  // the statement itself, since a mark can be switched on at any moment. Such an email keeps the address it was
+  // sent to; once its record is no longer needed, the clean-up by age empties it.
+  await tx
+    .update(mail)
+    .set(emptiedEmail())
+    .where(and(inArray(mail.status, ["sent", "failed"]), notEmptiedYet(), theirs, sql`not ${filedUnder(mail.dedupeKey, ofAnOpenCase)}`, sql`not ${ofANeededRecord(mail.dedupeKey, needed)}`, sql`not ${ofAMarkedRecord(mail.dedupeKey)}`));
   const [{ waitingEmails }] = await tx.select({ waitingEmails: count() }).from(mail).where(and(inArray(mail.status, WAITING), theirs));
   // An email that holds the link to her page and still waits to be sent can only be found by her handle. So the
   // handle is replaced in the first round in which no such email waits (normally the very first), and not before.
@@ -464,7 +483,19 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], now: Da
 
   // ---- Fields that are emptied; the row stays. A record of a call or a payment only once no case about it is open.
   await tx.update(s.bookings).set({ note: "" }).where(and(inArray(s.bookings.callId, freeCallIds), ne(s.bookings.note, "")));
-  await tx.update(s.refundRequests).set({ note: "", summary: null, message: null }).where(and(inArray(s.refundRequests.callId, freeCallIds), or(ne(s.refundRequests.note, ""), isNotNull(s.refundRequests.summary), isNotNull(s.refundRequests.message))));
+  // A refund request that staff keep for a case ("There is a case, keep this") keeps its texts, whatever else goes:
+  // the mark holds that one record. Its texts go by the yearly clean-up once staff say the case is over.
+  await tx
+    .update(s.refundRequests)
+    .set({ note: "", summary: null, message: null })
+    .where(
+      and(
+        inArray(s.refundRequests.callId, freeCallIds),
+        sql`not ${oneOf(s.refundRequests.id, needed.requestIds)}`,
+        sql`${s.refundRequests.keptSince} is null`,
+        or(ne(s.refundRequests.note, ""), isNotNull(s.refundRequests.summary), isNotNull(s.refundRequests.message)),
+      ),
+    );
   await tx.update(s.refunds).set({ reason: null }).where(and(inArray(s.refunds.paymentId, freePaymentIds), isNotNull(s.refunds.reason)));
   // What a host typed when she gave a contribution or a tip back. (The founder's own words are the founder's record.)
   // The books carry the same words as the note of that refund's line (contributions/refund.ts): the note goes, the
@@ -621,10 +652,18 @@ export type OnlyThese = { userIds: string[]; outside?: Outside };
 export async function wipe(userId: string, now: Date, outside: Outside = atStripe): Promise<"not_due" | "kept" | "finished"> {
   const [person] = await db.select({ deletedAt: schema.user.deletedByOwnerAt, finishedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, userId));
   if (!person?.deletedAt || person.finishedAt || now < wipeFrom(person.deletedAt)) return "not_due";
-  const file = await fileOf(db, userId);
-  const cases = await casesOf(file, now);
-  const step = await db.transaction((tx) => removeInStep(tx, file, cases, now));
+  // What is open is read with the person's row held, as the last step below reads it: a report by or about the
+  // person, or a bank dispute, names them, and waits for this row before it can be written. So it is either seen
+  // here, and its call is left whole, or it is written after this step. (Read before the row was held, a report made
+  // in that moment would have found its call's note and refund texts already removed.)
+  const step = await db.transaction(async (tx) => {
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
+    const file = await fileOf(tx, userId);
+    const open = await casesOf(file, now);
+    return { ...(await removeInStep(tx, file, open, await stillNeeded(), now)), cases: open };
+  });
   if (!step.done) return "not_due";
+  const { cases } = step;
   // Stripe is asked before anything says "done".
   const notConfirmed = await askStripe(userId, cases.some((one) => one.customerMoney), outside);
   if (cases.length > 0 || step.waitingEmails > 0 || notConfirmed.length > 0) return "kept";

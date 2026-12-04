@@ -25,12 +25,16 @@
  * thing is closed the usual time applies again: what is already past its time goes at the next
  * round, within about an hour. Nothing is stored for this.
  *
+ * The wipe of a deleted account asks too, once a day (src/lib/profiles/wiping.ts): `openAbout` for
+ * the calls it must leave whole, and `stillNeeded` for the refund texts and the emails it clears.
+ *
  * Rule 2 is answered here too: a refund request or a report that staff keep for a case ("There is
  * a case, keep this", src/lib/kept-for-case.ts) is needed while its mark is on. A mark holds that
  * one record and its emails, and nothing else about the call.
  */
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { oneOf } from "@/lib/one-of";
 import { unansweredRequests } from "@/lib/refunds/requests";
 
 /** The records a timer must leave alone right now, each by its own number. */
@@ -56,26 +60,34 @@ export const EMAILS_OF = {
 const NUMBER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const named = (report: { contextId: string }) => report.contextId.toLowerCase();
 
-/** Everything rule 1 holds back at this moment. */
-export async function stillNeeded(): Promise<StillNeeded> {
+/** What is open right now, in the words staff read on the list of deleted accounts. */
+export const OPEN_BECAUSE = {
+  request: "a refund request has no answer yet",
+  report: "a report about the call is not closed",
+  dispute: "a bank dispute is not closed",
+};
+
+/** The calls something is still open about, each with why; and every open report and undecided dispute by itself. */
+async function openNow(): Promise<{ calls: Map<string, Set<string>>; reports: Set<string>; disputes: Set<string> }> {
   const s = schema;
-  const calls = new Set<string>();
+  const calls = new Map<string, Set<string>>();
+  const hold = (callId: string, why: string) => calls.set(callId, (calls.get(callId) ?? new Set()).add(why));
   const reports = new Set<string>();
   const disputes = new Set<string>();
 
   // 1. A refund request that still needs an answer.
-  for (const { call } of await unansweredRequests()) calls.add(call.id);
+  for (const { call } of await unansweredRequests()) hold(call.id, OPEN_BECAUSE.request);
 
   // 2. A report staff have not closed.
   const openReports = await db.select({ id: s.reports.id, context: s.reports.context, contextId: s.reports.contextId }).from(s.reports).where(eq(s.reports.status, "open"));
   for (const report of openReports) {
     reports.add(report.id);
-    if (report.context === "call" && NUMBER.test(report.contextId)) calls.add(named(report));
+    if (report.context === "call" && NUMBER.test(report.contextId)) hold(named(report), OPEN_BECAUSE.report);
   }
   const fromRequests = openReports.filter((report) => report.context === "booking" && NUMBER.test(report.contextId)).map(named);
   if (fromRequests.length > 0) {
-    const booked = await db.select({ callId: s.bookings.callId }).from(s.bookings).where(and(inArray(s.bookings.id, fromRequests), isNotNull(s.bookings.callId)));
-    for (const { callId } of booked) if (callId) calls.add(callId);
+    const booked = await db.select({ callId: s.bookings.callId }).from(s.bookings).where(and(oneOf(s.bookings.id, fromRequests), isNotNull(s.bookings.callId)));
+    for (const { callId } of booked) if (callId) hold(callId, OPEN_BECAUSE.report);
   }
 
   // 3. A bank dispute the bank has not decided: about a call's own payment, or about a membership month calls were paid from.
@@ -87,25 +99,41 @@ export async function stillNeeded(): Promise<StillNeeded> {
     const paid = await db
       .select({ callId: s.payments.callId })
       .from(s.payments)
-      .where(and(isNotNull(s.payments.callId), or(paymentIds.length > 0 ? inArray(s.payments.id, paymentIds) : undefined, monthIds.length > 0 ? inArray(s.payments.monthId, monthIds) : undefined)));
-    for (const { callId } of paid) if (callId) calls.add(callId);
+      .where(and(isNotNull(s.payments.callId), or(oneOf(s.payments.id, paymentIds), oneOf(s.payments.monthId, monthIds))));
+    for (const { callId } of paid) if (callId) hold(callId, OPEN_BECAUSE.dispute);
   }
+  return { calls, reports, disputes };
+}
+
+/**
+ * Of these calls, the ones something is still open about, each with why. For the wipe of a deleted
+ * account (src/lib/profiles/wiping.ts), which keeps such a call's records and looks again a day later.
+ */
+export async function openAbout(callIds: string[]): Promise<Map<string, string[]>> {
+  const { calls } = await openNow();
+  return new Map(callIds.flatMap((id) => (calls.has(id) ? [[id, [...calls.get(id)!]] as [string, string[]]] : [])));
+}
+
+/** Everything rule 1 holds back at this moment. */
+export async function stillNeeded(): Promise<StillNeeded> {
+  const s = schema;
+  const { calls, reports, disputes } = await openNow();
 
   // Everything about those calls stays together.
-  const callIds = [...calls];
+  const callIds = [...calls.keys()];
   const requests = new Set<string>();
   if (callIds.length > 0) {
-    for (const { id } of await db.select({ id: s.refundRequests.id }).from(s.refundRequests).where(inArray(s.refundRequests.callId, callIds))) requests.add(id);
+    for (const { id } of await db.select({ id: s.refundRequests.id }).from(s.refundRequests).where(oneOf(s.refundRequests.callId, callIds))) requests.add(id);
 
-    const theirRequests = db.select({ id: sql<string>`${s.bookings.id}::text` }).from(s.bookings).where(inArray(s.bookings.callId, callIds));
+    const theirRequests = db.select({ id: sql<string>`${s.bookings.id}::text` }).from(s.bookings).where(oneOf(s.bookings.callId, callIds));
     const about = await db
       .select({ id: s.reports.id })
       .from(s.reports)
-      .where(or(and(eq(s.reports.context, "call"), inArray(sql`lower(${s.reports.contextId})`, callIds)), and(eq(s.reports.context, "booking"), inArray(sql`lower(${s.reports.contextId})`, theirRequests))));
+      .where(or(and(eq(s.reports.context, "call"), oneOf(sql`lower(${s.reports.contextId})`, callIds, "text")), and(eq(s.reports.context, "booking"), inArray(sql`lower(${s.reports.contextId})`, theirRequests))));
     for (const { id } of about) reports.add(id);
 
-    const theirPayments = db.select({ id: s.payments.id }).from(s.payments).where(inArray(s.payments.callId, callIds));
-    const theirMonths = db.select({ id: s.payments.monthId }).from(s.payments).where(and(inArray(s.payments.callId, callIds), isNotNull(s.payments.monthId)));
+    const theirPayments = db.select({ id: s.payments.id }).from(s.payments).where(oneOf(s.payments.callId, callIds));
+    const theirMonths = db.select({ id: s.payments.monthId }).from(s.payments).where(and(oneOf(s.payments.callId, callIds), isNotNull(s.payments.monthId)));
     const over = await db.select({ id: s.disputes.id }).from(s.disputes).where(or(inArray(s.disputes.paymentId, theirPayments), inArray(s.disputes.monthId, theirMonths)));
     for (const { id } of over) disputes.add(id);
   }
@@ -129,7 +157,7 @@ export function ofANeededRecord(key: SQLWrapper, needed: StillNeeded): SQL {
     return or(
       ...starts.map((start) => {
         const words = start.split(":");
-        return and(...words.map((word, at) => sql`${part(at + 1)} = ${word}`), inArray(part(words.length + 1), numbers));
+        return and(...words.map((word, at) => sql`${part(at + 1)} = ${word}`), oneOf(part(words.length + 1), numbers, "text"));
       }),
     );
   };
