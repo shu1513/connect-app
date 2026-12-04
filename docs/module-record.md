@@ -12368,6 +12368,11 @@ Stripe event of this tool, also another run's. That was there before this change
 
 After the fixes all checks were run again; all pass. Astra was not asked a second time.
 
+**The review of the pull request (239).** CodeRabbit was asked at once and answered that its
+review limit was reached, but that the next review was a minute away. It was asked once more
+and read the whole change: no comment on any line, and its summary says that it found no
+concrete defect. The automatic checks were green, and the pull request was merged.
+
 ## A host silent for 90 days is sent her earnings (plan 79, part 3, 4 December 2026)
 
 **What the founder asked for.** "so we can just do an automatic attempt of transfer money to
@@ -12465,11 +12470,6 @@ automatic checks on GitHub. Three real checks on a private test database
    nothing could be sent. It now says "Connect started this one by itself".
 7. Taken: two comments still described the old rules.
 8. Taken: a value passed to the helper's last question that nothing used any more.
-
-**The review of the pull request (239).** CodeRabbit was asked at once and answered that its
-review limit was reached, but that the next review was a minute away. It was asked once more
-and read the whole change: no comment on any line, and its summary says that it found no
-concrete defect. The automatic checks were green, and the pull request was merged.
 
 ## The documents and the screens say "kept longer while a case is open" (plan 81, part 4, 4 December 2026)
 
