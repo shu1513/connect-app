@@ -11907,3 +11907,10 @@ minute short of six months it is still there and staff can load it; at six month
 minute it is gone and the report stays; a report closed on 31 August loses its picture at the
 same hour on 28 February, not a day later. The pages `/privacy` and `/terms` show 6
 months, and the versions of 3 December still show 30 days at their own addresses.
+
+**The review of the pull request (223).** CodeRabbit was asked and answered that its review
+limit was reached. As agreed for that case, the builder did not wait and read the whole
+change line by line in its place. Nothing more was found: the new documents differ from the
+versions of 3 December in the three sentences that name the time and in nothing else, no
+place still uses 30 days for this picture, and a closed report without a closing date keeps
+its picture, as before.
