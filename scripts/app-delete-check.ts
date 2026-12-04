@@ -35,6 +35,10 @@
  *
  * Without the Stripe test key the membership part is skipped, and said to be.
  *
+ * "Do not delete yet" (plans/81-do-not-delete-yet.md, part 3) is tried among the things that hold a wipe: a report
+ * about a call that staff have not closed, a bank dispute about the membership month a call was paid from, and a
+ * refund request staff keep for a case (which keeps its own texts and email, and holds nothing else).
+ *
  * Part 19b (plans/45-phone-apps/19b-settling-money.md), settling the money afterwards, is tried here
  * too, in two sections:
  *   9.  what needs no payout account: the screen's new sentences and the email at the lock; the

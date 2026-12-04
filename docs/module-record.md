@@ -12292,3 +12292,78 @@ change line by line in its place. One thing was found and fixed: a host in one o
 countries would have been told "You have $40.00 waiting at Connect. Sign in to collect it",
 although her money is in her own Stripe account and she cannot collect here yet. Such a host
 now gets no reminder, and the check proves it with a host from Japan.
+
+## The wipe of a deleted account waits for an open case too (plan 81, part 3, 4 December 2026)
+
+**What the founder asked for.** `plans/81-do-not-delete-yet.md`, built "in digestible parts".
+Parts 1 and 2 made the three timers wait while a case is open. Part 3 is the fourth place where
+the app removes records by itself: the daily wipe of an account its owner deleted, from day 29.
+
+**What was built.**
+
+- *Rule 1 in the wipe.* Una deleted her account. Before that she reported Tom after a call, and
+  staff have not closed the report. The wipe already left a call whole while a bank dispute
+  about that call's payment was undecided or its refund request had no answer. It now asks the
+  timers' own question (`openAbout` in `src/lib/still-needed.ts`), so it also waits for a report
+  about the call that staff have not closed, and for a bank dispute about the membership month
+  the call was paid from. While it waits, that call's note, the texts of its refund request and
+  the emails that belong to them stay, and so do Una's name and email address, as with every
+  open case in the wipe. Staff's list of closed accounts shows the reason. The day after staff
+  close the report, the wipe removes them.
+- *Rule 2 in the wipe.* A refund request that staff keep for a case keeps its texts, and the
+  emails of a marked record are not emptied. A mark holds that one record only: the account is
+  finished as usual, and the name and the address go.
+- *The same question in one place.* `still-needed.ts` now has one reading of "what is open"
+  (`openNow`), used by the timers (`stillNeeded`) and by the wipe (`openAbout`), so the two
+  cannot drift apart. What the timers get is unchanged.
+
+**The builder's choices (the founder has not confirmed them).**
+
+1. An open report about a call keeps the deleted person's name and address too, not only the
+   call's records. The plan asked for the call's refund texts and emails; the wipe is built so
+   that any open case keeps the account from being finished, and an open report is treated the
+   same way. It is in the file for the lawyer (section 45, point 10).
+2. An email kept for staff's mark keeps the address it was sent to, although the account's own
+   name and address are replaced (point 11).
+3. When staff press "The case is over" for a record of an account that is already finished,
+   nothing is removed at once. The texts go by the yearly timer and the email by the two-year
+   timer (point 12). Removing them at once would need a second pass over finished accounts,
+   which nobody asked for.
+
+**How it was checked.** `scripts/app-delete-check.ts` got three walks, on a private database
+with the app running. Yara: an open report about her call (its number written in capital
+letters) holds her account; the call's note, the texts of an old refund request, its email, and
+the email of an earlier, closed report about the same call all stay; the round after staff close
+the report removes them and finishes the account. Yves: the same for an undecided bank dispute
+about the membership month his call was paid from. Yoko: a refund request staff keep for a case
+does not hold his account, keeps its texts and its email, and holds nothing else; three years
+on the timers still leave both; after "The case is over" they go. The report in Rex's older
+walk is now a closed one, since an open report about a call holds the wipe. The older checks
+(`keep-while-open-check`, `kept-for-case-check`, `retention-check`, `report-picture-check`,
+`refunds-check`), the unit tests, the type check and lint were run again; all pass.
+
+**What Astra found** (gpt-6.2-astra, high effort; seven points, five taken).
+
+1. The wipe read what was open, and removed a moment later. A report made in that moment would
+   have found its call's note and refund texts already gone. The wipe now reads what is open
+   with the person's row held, as its last step already did: a report by or about the person,
+   or a bank dispute, waits for that row.
+2. Every number of a needed record was handed to the database as a value of its own, and one
+   statement can carry about 65,000. With some twenty thousand open reports the wipe, and the
+   timers of part 1 with it, would have been refused round after round. Each list now goes as
+   one value (`src/lib/one-of.ts`).
+3. The new walks would have passed without the new condition on emails, because their emails
+   were already filed under the held call. Yara now has an email of an earlier, closed report
+   about the same call, which only the new condition keeps.
+4. The check filed a declined request's email under a key the app does not use for it. It now
+   uses the app's own key.
+5. The check called an email "emptied" when its address had changed and the quoted words were
+   gone. It now asks for what the app really leaves: no address, no subject, no text.
+
+Not taken: (a) staff's mark set in the very instant in which the wipe's one statement empties
+that record's email could be missed. Closing it would need the wipe to hold the request's row
+while staff's button holds it the other way round, and the two could then block each other. The
+timers of part 2 have the same instant. (b) The check's old clean-up removes every pretended
+Stripe event of this tool, also another run's. That was there before this change.
+
+After the fixes all checks were run again; all pass. Astra was not asked a second time.
