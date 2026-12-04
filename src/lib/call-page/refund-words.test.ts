@@ -132,6 +132,8 @@ describe("giving money back", () => {
   it("after she has collected: the sentence the step itself refuses with, and no form", () => {
     expect(back({ transferStatus: "sent" })).toEqual({ form: null, collected: COLLECTED_WORDS.card });
     expect(back({ transferStatus: "sent", kind: "member_call" })).toEqual({ form: null, collected: COLLECTED_WORDS.member });
+    // A call of a month charged in the host's name carries no money of its own: the month's payment says whether she collected.
+    expect(giveBackWords({ payment: { ...charged, kind: "member_call", transferStatus: "not_owed" } as Payment, role: "host", monthFrozen: false, monthCollected: true })).toEqual({ form: null, collected: COLLECTED_WORDS.member });
   });
 
   it("nothing for anyone else, nor while the money is not taken, a bank disputes it, or nothing is left", () => {

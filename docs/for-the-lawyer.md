@@ -2694,6 +2694,17 @@ is settled.
     before any time is used: is that a prepayment the host holds for the member, and does
     the law of any of the six countries ask something for it (a trust account, a refund
     right, a limit)?
+17. **A member's month, after the fact** (plan 78, piece 5d, built 4 December 2026 behind the
+    same switch-off as point 16: no host can reach it yet). For a host in the six countries a
+    member's month is one earning, collected once the month is over. After the fact it
+    follows the rules of a call (points 13 and 14). Time of a call that Connect gives back
+    after the host collected the month: Connect pays the member, and the host's part is taken
+    back out of the host's Stripe account with the notice and the 14 days. A bank dispute
+    over a month that is lost before the host collected it: the host's part is taken back out
+    of the host's Stripe account at once, without notice; lost after the host collected it:
+    with the notice and the 14 days. The questions of points 13 and 14 are the same here. One
+    more: a month can be much more money than one call. Does that change anything about
+    taking it at once, without notice?
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

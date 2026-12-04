@@ -45,7 +45,7 @@ export type RefundReading = {
 export async function gatherRefund(results: CallResults, now: Date, options: { founder: boolean; asking: string | null; app?: boolean }): Promise<RefundReading> {
   const { call, role, payment, request: view } = results;
   const names = { host: results.nameOf.get(call.hostId) ?? "the host", customer: results.nameOf.get(call.customerId) ?? "the customer" };
-  const giveBack = new Map(results.receipts.map((receipt) => [receipt.payment.id, giveBackWords({ payment: receipt.payment, role, monthFrozen: receipt.monthFrozen })]));
+  const giveBack = new Map(results.receipts.map((receipt) => [receipt.payment.id, giveBackWords({ payment: receipt.payment, role, monthFrozen: receipt.monthFrozen, monthCollected: receipt.monthCollected })]));
   // A free call has no money to ask about.
   if (results.payments.length === 0) return { names, ask: null, request: null, giveBack };
 

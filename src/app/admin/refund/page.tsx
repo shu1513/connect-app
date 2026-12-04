@@ -66,7 +66,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
 
       <ul className="mt-6 space-y-6">
         {found.map((one) => {
-          const estimate = refundEstimate(one.payment, undefined, one.reductionsCents);
+          const estimate = refundEstimate(one.payment, undefined, one.reductionsCents, one.monthShare);
           return (
             <li key={one.payment.id} className="rounded border border-neutral-400 p-4 text-sm" data-refund-payment={one.payment.id} data-collected={one.collected ? "yes" : "no"}>
               <p className="font-medium">

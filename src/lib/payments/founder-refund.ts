@@ -38,19 +38,25 @@ export function refundReason(ground: RefundGround, sentence: string): string {
  * amount is given) would make the host owe at most: what her share loses, and never more than was really sent to her
  * for it (nothing, when the share was collected with nothing sent). An estimate: the real numbers are written when
  * Stripe confirms the refund, and what is still left on the transfer can make it less.
+ *
+ * `share`: for a member's call in a month charged in the host's name, the month's own payment (plans/78, piece 5d).
+ * What is left to give back is still the call's; the share that shrinks, and what was sent, are the month's.
  */
+type Shrinks = Pick<Payment, "chargedCents" | "refundedCents" | "originalHostShareCents" | "transferStatus" | "transferCents">;
 export function refundEstimate(
-  payment: Pick<Payment, "chargedCents" | "refundedCents" | "originalHostShareCents" | "transferStatus" | "transferCents">,
+  payment: Shrinks,
   amountCents?: number,
   /** What her share has already lost to earlier refunds given after the sending. */
   reductionsSoFarCents = 0,
+  share: Shrinks | null = null,
 ): { leftCents: number; hostOwesCents: number; sentCents: number } {
-  const sentCents = payment.transferStatus === "sent" ? (payment.transferCents ?? 0) : 0;
-  if (payment.chargedCents === null || payment.originalHostShareCents === null) return { leftCents: 0, hostOwesCents: 0, sentCents };
+  const of = share ?? payment;
+  const sentCents = of.transferStatus === "sent" ? (of.transferCents ?? 0) : 0;
+  if (payment.chargedCents === null || payment.originalHostShareCents === null || of.chargedCents === null || of.originalHostShareCents === null) return { leftCents: 0, hostOwesCents: 0, sentCents };
   const leftCents = Math.max(0, payment.chargedCents - payment.refundedCents);
   const amount = Math.max(0, Math.min(leftCents, amountCents ?? leftCents));
-  const before = currentSplit(payment as Payment).hostShareCents;
-  const after = splitAfterRefunds({ chargeCents: payment.chargedCents, refundedCents: payment.refundedCents + amount, originalHostShareCents: payment.originalHostShareCents }).hostShareCents;
+  const before = currentSplit(of as Payment).hostShareCents;
+  const after = splitAfterRefunds({ chargeCents: of.chargedCents, refundedCents: Math.min(of.chargedCents, of.refundedCents + amount), originalHostShareCents: of.originalHostShareCents }).hostShareCents;
   // The same rule the real sum uses: once refunds have used up all that was sent, a further refund adds nothing.
   return { leftCents, sentCents, hostOwesCents: refundOwes({ sentCents, reductionsBeforeCents: reductionsSoFarCents, reductionCents: Math.max(0, before - after), roomCents: Number.MAX_SAFE_INTEGER }) };
 }
@@ -71,6 +77,8 @@ export type FoundPayment = {
   memberCall: boolean;
   /** A bank has a question or a dispute on the payment (for a member's call: on its month's charge), so nothing can be given back from it now. */
   frozen: boolean;
+  /** For a member's call in a month charged in the host's name: the month's own payment, the one earning the call is part of. Null for every other. */
+  monthShare: Payment | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -132,8 +140,23 @@ export async function paymentsForRefund(search: RefundSearch, before?: RefundSea
   // A member's call is frozen with its month: the bank's question is on the month's charge.
   const monthIds = [...new Set(rows.map((row) => row.payment.monthId).filter((id): id is string => id !== null))];
   const frozenMonths = monthIds.length > 0 ? (await db.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(and(inArray(schema.membershipMonths.id, monthIds), inArray(schema.membershipMonths.dispute, ["open", "lost"])))).map((month) => month.id) : [];
+  // A member's call in a month charged in the host's name: the month's own payment is the one earning. Whether the
+  // host has collected, and what her share has lost after that, are the month's (all its calls together).
+  const ownOfMonth = monthIds.length > 0 ? await db.select().from(schema.payments).where(and(inArray(schema.payments.monthId, monthIds), eq(schema.payments.kind, "member_month"))) : [];
+  const ownMonthIds = ownOfMonth.map((own) => own.monthId!);
+  const monthReduced =
+    ownMonthIds.length > 0
+      ? await db
+          .select({ monthId: schema.payments.monthId, cents: sql<number>`coalesce(sum(${schema.refunds.hostOwesCents}), 0)::int` })
+          .from(schema.refunds)
+          .innerJoin(schema.payments, eq(schema.payments.id, schema.refunds.paymentId))
+          .where(and(inArray(schema.payments.monthId, ownMonthIds), eq(schema.refunds.status, "done"), eq(schema.refunds.afterCollection, true)))
+          .groupBy(schema.payments.monthId)
+      : [];
+  const monthShareOf = (payment: Payment) => (payment.kind === "member_call" && payment.monthId ? (ownOfMonth.find((own) => own.monthId === payment.monthId) ?? null) : null);
   const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? "someone";
   return rows.map((row) => ({
+    monthShare: monthShareOf(row.payment),
     memberCall: row.payment.kind === "member_call",
     frozen: row.payment.disputeOpen || (row.payment.monthId !== null && frozenMonths.includes(row.payment.monthId)),
     payment: row.payment,
@@ -142,9 +165,9 @@ export async function paymentsForRefund(search: RefundSearch, before?: RefundSea
     hostName: nameOf(row.hostId),
     customerName: nameOf(row.customerId),
     customerEmail: people.find((person) => person.id === row.customerId)?.email ?? "",
-    collected: row.payment.transferStatus === "sent",
+    collected: (monthShareOf(row.payment) ?? row.payment).transferStatus === "sent",
     refundUnderWay: ((one) => (!one ? "no" : one.unanswered > 0 ? "unanswered" : "accepted"))(moving.find((one) => one.paymentId === row.payment.id)),
-    reductionsCents: reduced.find((one) => one.paymentId === row.payment.id)?.cents ?? 0,
+    reductionsCents: monthShareOf(row.payment) ? (monthReduced.find((one) => one.monthId === row.payment.monthId)?.cents ?? 0) : (reduced.find((one) => one.paymentId === row.payment.id)?.cents ?? 0),
   }));
 }
 
@@ -175,7 +198,13 @@ export type RefundOutcome = {
 export async function refundOutcome(refundId: string): Promise<RefundOutcome | null> {
   const [refund] = await db.select().from(schema.refunds).where(eq(schema.refunds.id, refundId));
   if (!refund) return null;
-  const [payment] = await db.select({ kind: schema.payments.kind, transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents }).from(schema.payments).where(eq(schema.payments.id, refund.paymentId));
+  const [seen] = await db.select({ kind: schema.payments.kind, monthId: schema.payments.monthId, transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents }).from(schema.payments).where(eq(schema.payments.id, refund.paymentId));
+  // (A member's call in a month charged in the host's name: what was sent is the month's own payment's.)
+  const [monthShare] =
+    seen?.kind === "member_call" && seen.monthId
+      ? await db.select({ transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents }).from(schema.payments).where(and(eq(schema.payments.monthId, seen.monthId), eq(schema.payments.kind, "member_month")))
+      : [];
+  const payment = seen ? { kind: seen.kind, transferStatus: (monthShare ?? seen).transferStatus, transferCents: (monthShare ?? seen).transferCents } : undefined;
   // A member's time that went to the card has its own line of what the month owes back, under this give-back's name.
   const [toCard] = payment?.kind === "member_call" ? await db.select({ id: schema.membershipRefunds.id, status: schema.membershipRefunds.status }).from(schema.membershipRefunds).where(eq(schema.membershipRefunds.sourceKey, `giveback:${refund.id}`)) : [];
   const [debt] = await db.select({ status: schema.hostDebts.status, amountCents: schema.hostDebts.amountCents }).from(schema.hostDebts).where(eq(schema.hostDebts.refundId, refund.id));
