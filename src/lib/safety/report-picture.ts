@@ -9,10 +9,11 @@
  * (`makeCopy`), never the file as it arrived. Only staff ever get it, and no machine compares it
  * with a face.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { makeCopy } from "@/lib/projects/copy";
 import { ProjectError } from "@/lib/projects/rules";
+import { stillNeeded } from "@/lib/still-needed";
 import { REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
 export { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
@@ -101,15 +102,20 @@ export async function reportsWithPicture(reportIds: string[]): Promise<Set<strin
  * The six months are counted forward from the closing, by the database, in UTC: a report closed on 1 March at
  * 10:00 loses its picture on 1 September at 10:00, and one closed on 31 August on the last day of February
  * (a month without a 31st ends the time on its last day, never on a day of the month after).
+ *
+ * A picture stays past its time while something about the same call is still open: a refund request that
+ * still needs an answer, another report about that call, or a bank dispute the bank has not decided
+ * (plans/81-do-not-delete-yet.md, rule 1; src/lib/still-needed.ts). When that is over it goes at the next round.
  * Run by the hourly clean-up (`runRetention`). `only`: for a check script, which touches nobody else's rows.
  */
 export async function deleteOldReportPictures(now: Date, only?: { reportIds: string[] }): Promise<number> {
   if (only && only.reportIds.length === 0) return 0;
+  const needed = (await stillNeeded()).reportIds;
   const dueAt = sql`((${schema.reports.closedAt} at time zone 'UTC') + make_interval(months => ${REPORT_PICTURE_MONTHS})) at time zone 'UTC'`;
   const due = db
     .select({ id: schema.reports.id })
     .from(schema.reports)
-    .where(and(eq(schema.reports.status, "closed"), sql`${dueAt} <= ${now.toISOString()}::timestamptz`, only ? inArray(schema.reports.id, only.reportIds) : undefined));
+    .where(and(eq(schema.reports.status, "closed"), sql`${dueAt} <= ${now.toISOString()}::timestamptz`, needed.length > 0 ? notInArray(schema.reports.id, needed) : undefined, only ? inArray(schema.reports.id, only.reportIds) : undefined));
   const gone = await db.delete(schema.reportPictures).where(inArray(schema.reportPictures.reportId, due)).returning({ reportId: schema.reportPictures.reportId });
   return gone.length;
 }
