@@ -58,6 +58,9 @@ pages look the same. What changes is underneath.
   percentages, for these countries. so hosts in each country knows with this transparency the
   break down, that we only charge 2% and stripe charges however much they charge there. and
   they will see the total percentage."
+- After Astra's check, on four open points that each came with the planner's proposal: "I take
+  in the 4 points of whatever you think is the best." They are listed under "Whose choice each
+  point is".
 
 Earlier decisions that still stand (plan 27): prices are in US dollars only, and a host abroad
 receives what Stripe turns the dollars into, at Stripe's rate, and carries the cost of that.
@@ -202,10 +205,9 @@ rule **and** Stripe has made that money available in his account, which takes so
 a payment. So "ready 24 hours after the call" may not be true for him, and his earnings page
 has to say which of the two a share is waiting for.
 
-- **The 25 cents (my choice).** Kept, so that every host pays the same for a collection. It is
-  taken from Tom's Stripe balance just before the money goes to his bank, in his own money
-  (about 38 Australian cents today). The other choice is to drop it for these hosts and let
-  Connect carry what Stripe charges for a payment to a bank.
+- **The 25 cents: kept (decided).** Every host pays the same for a collection. It is taken
+  from Tom's Stripe balance just before the money goes to his bank, in his own money (about 38
+  Australian cents today).
 - **The 90 days.** Stripe does not let money wait in Tom's Stripe account for more than 90
   days. So for these hosts the app sends a share to Tom's bank by itself once it has waited 75
   days, without the 25 cents, and tells Tom. (The 75 is my number, to leave room before
@@ -235,8 +237,9 @@ Tried in all six countries: $7 of a $20 payment was refunded a few minutes after
 Tom's part came back out of his account at the rate at which it had arrived, and the fee came
 back in proportion. **Not tried:** a refund days or weeks later, after the exchange rate has
 moved. Stripe's page says such a refund is counted at the rate of the day of the refund, so
-the amount can be a little more or less than what arrived. Whether that difference falls on
-Tom or on Connect is a question to Stripe, and then a decision for you. **Also not tried:**
+the amount can be a little more or less than what arrived. **Decided: Connect carries that
+difference.** Tom gives back what arrived for that part of the payment and no more. On whose
+account Stripe first puts the difference is still a question to Stripe. **Also not tried:**
 giving the fee back as an exact number of cents instead of "in proportion", which
 the app needs so that its books and Stripe's agree to the cent.
 
@@ -450,8 +453,8 @@ countries, as today ("plus 1.5% when the card is from outside the United States"
 Gibraltar, one in Japan. A single rate for each country would be simpler to read and would
 mean that Connect gains on some payments and loses on others.
 
-**For you to decide:** who carries the difference when the stated rate and Stripe's real bill
-for a payment are not the same. My proposal is Connect, both ways, and the page says so.
+**Decided:** when the stated rate and Stripe's real bill for a payment are not the same,
+Connect carries the difference, both ways, and the page says so.
 
 **What Tom would read**, where he sets his price of $20 for 15 minutes:
 
@@ -484,10 +487,9 @@ only Connect's 2% was set as the fee, so that Stripe's bill could be read apart 
 4. **In the Host Agreement** (6.2): the rates by country. This needs a new version and the
    lawyer's look (section 44 of the lawyer file).
 
-**For the 33 countries of today too? For you to decide.** You asked for this for the six
-countries. Showing the two parts to hosts in the 33 countries of today changes no amount; it
-is words only ("Stripe's part 2.9% and 30 cents, Connect's part 2%"). I would do it, so that
-no host sees a less open page than another. It is not part of this plan unless you say so.
+**For the 33 countries of today too (decided: yes).** Showing the two parts to hosts in the 33
+countries of today changes no amount; it is words only ("Stripe's part 2.9% and 30 cents,
+Connect's part 2%"). So no host sees a less open page than another.
 
 ## What must be tried before building
 
@@ -539,8 +541,8 @@ These go into the letter to Stripe that the legal review of 3 December already a
 Small parts, each with its own short plan, a check by Astra, and a pull request.
 
 1. **The fee in two parts:** the rates by country in one place in the code, and the lines on
-   the sign-up form, the Hosting page and the earnings page. For hosts in the six countries;
-   for the 33 of today only if you say so. No amount changes for anyone.
+   the sign-up form, the Hosting page and the earnings page. For every host: in the 33
+   countries of today and in the six. No amount changes for anyone.
 2. **A call paid by card, the second way** (places 1 to 4 and 10): the account, the hold and
    the taking, more time, a refund before collecting, what arrived in the host's money,
    "Collect" as a payment to the bank, the 25 cents, and the send before 90 days.
@@ -566,18 +568,20 @@ percentage. From earlier: prices in dollars only, and a host abroad carries the 
 - A stated rate for each country instead of a fee measured on each payment.
 - One rate for each kind of card that Stripe prices differently.
 - The fixed piece written in US cents, and changed only with notice.
-- "Collect earnings" kept as the host's own press, and the 25 cents kept.
+- "Collect earnings" kept as the host's own press.
 - The app sends by itself after 75 days.
 - Memberships last, tips before them, projects not at all.
 - The order of work.
 
-**Waiting for your decision:**
+**Decided on 3 December 2026, after Astra's check.** The planner put four open points to the
+founder, with a proposal for each. The founder's words: "I take in the 4 points of whatever
+you think is the best." So:
 
-- Who carries the difference between the stated rate and Stripe's real bill (my proposal:
-  Connect).
-- Whether hosts in the 33 countries of today see the two parts too (my proposal: yes).
-- Who carries a moved exchange rate on a late refund, once Stripe has said how it works.
-- The 25 cents for these hosts: kept, or dropped.
+- Connect carries the difference between the stated rate and Stripe's real bill, both ways.
+- Hosts in the 33 countries of today see the two parts too.
+- Connect carries a moved exchange rate on a late refund. The host gives back what arrived
+  and no more.
+- The 25 cents for a collection stay for these hosts.
 
 **Forced by Stripe, not chosen by anybody:** the money waits in the host's own Stripe account;
 it cannot wait longer than 90 days; the host is the named seller; Stripe's part differs by
@@ -634,4 +638,5 @@ kept as short as the point allows:
     Lawyer point 8 no longer says the agreements name 33 countries; the list is in the code.
 
 Nothing was added beyond that: no new mechanism, no rule for a rare case, and no separate try
-for each journey in the app.
+for each journey in the app. The decisions that points 2, 3 and 10 left to the founder were
+made the same day ("Whose choice each point is").

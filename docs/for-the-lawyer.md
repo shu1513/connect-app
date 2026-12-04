@@ -2425,7 +2425,8 @@ is settled.
    such a loss from the host later?
 10. **A refund after the exchange rate has moved.** Stripe's page says a refund of a payment
     that was turned into another currency is counted at the rate of the day of the refund, so
-    it can cost a little more or less than what arrived. Stripe still has to say whether that
-    difference falls on the host's account or on Connect's. If it is to fall on the host, must
-    the Host Agreement say so in words?
+    it can cost a little more or less than what arrived. Stripe still has to say on whose
+    account that difference first falls. The founder decided (3 December 2026) that Connect
+    carries it and the host gives back only what arrived. Does the Host Agreement need a
+    sentence for that?
 
