@@ -161,7 +161,8 @@ these are new versions.
   call is still open with us: a refund request that has not been answered, a report we have
   not closed, or a bank dispute that has not been decided. Second, while we know of a legal
   claim, a complaint, or a request from the police, a court or another authority that they
-  are needed for. When that is over, the usual time applies again."
+  are needed for. We also keep an email about a bank dispute while the bank has not decided.
+  When that is over, the usual time applies again."
   (The line for messages in that table already says "unless the law requires us to keep it
   longer"; it stays as it is.) The short version at the top, which says the picture is deleted
   6 months after the report is closed, gets "unless it is still needed for an open case
@@ -171,6 +172,15 @@ these are new versions.
 - **Three sentences on the screens** about the picture get the same few words: the two on the
   reporter's page of the report ("It is deleted 6 months after we close the report.") and the
   one on staff's card of the report.
+- **The page for deleting an account, its email and the same words in the phone apps** say
+  today that Connect keeps the records of a payment only while that payment still has
+  something open (money on its way, a bank dispute, or money owed back after a refund), and
+  removes the rest within 30 days. With this plan, what a person wrote in a refund request can
+  also stay longer when a report about that call is open or staff have switched the button
+  on. Those sentences get that added, proposed: "What you wrote in a refund request can also
+  stay longer while a report about that call is open, or while we know of a legal claim or a
+  request from an authority that it is needed for." The name and the address are still
+  removed as promised.
 - **The Copyright Policy, section 7,** promises that on a signed request from an authority
   Connect keeps the records it names for 90 days, and 90 more if asked again. It does not
   change. Rule 2 is how staff keep that promise for refund texts and report pictures. Staff
@@ -230,8 +240,8 @@ One part, in one pull request, with the usual flow:
    never became a call has none.
 3. The button in its two places, the box "Find a report by its number" on the Reports page,
    and the line on staff's first page.
-4. The new versions of the Privacy Policy and the Terms of Service, and the three sentences
-   on the screens.
+4. The new versions of the Privacy Policy and the Terms of Service, the three sentences on
+   the screens, and the sentence on the page for deleting an account and in its email.
 5. Check scripts, with the clock moved: Maria's example from start to end (the texts stay
    through an open dispute and go after the bank's decision); a picture that stays past 6
    months while a refund request for its call is unanswered; a record that stays while the
@@ -260,3 +270,17 @@ because each was a place where the plan said something about the app that was no
 6. The list of timers missed four small clean-ups. They are point 10, with neither rule.
 7. The Privacy Policy already has an exception for messages; the Copyright Policy's promise
    is for a signed request; and staff's card of a report states the 6 months too.
+
+## What CodeRabbit found (3 December 2026)
+
+The plan was merged before CodeRabbit had read it, so it was shown to CodeRabbit again as one
+change (pull request 225, for review only). Three points, all taken:
+
+1. The page for deleting an account and its email promise to remove what a person wrote
+   within 30 days, unless a payment still has something open. A mark by staff, or an open
+   report, can now keep a refund request's texts longer. Those sentences are now among the
+   words that must change.
+2. The lawyer file quoted an earlier wording of the sentence for the Privacy Policy. It now
+   quotes the plan's wording.
+3. The plan keeps an email about a bank dispute over a contribution or a tip while the bank
+   has not decided, but the sentence for the Privacy Policy did not say so. It does now.

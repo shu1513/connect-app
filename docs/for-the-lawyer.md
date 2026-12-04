@@ -2513,13 +2513,19 @@ The questions:
    it sets no review date.
 5. **A person asks Connect to delete what it holds about them, or deletes their account, while
    a mark is on.** The plan keeps the marked record. Is that covered by the exception for
-   legal claims, and what must the answer to that person say?
+   legal claims, and what must the answer to that person say? The page for deleting an
+   account and its email promise today that only the records of a payment with something
+   open are kept past 30 days; the plan adds a sentence there for a refund request's texts
+   kept because of an open report or a mark by staff. Is that sentence enough?
 6. **What the documents must say.** The plan proposes this sentence for the Privacy Policy,
-   section 7: "We keep a record longer than its time in two cases. First, while something about
-   it is still open with us: a refund request that has not been answered, a report we have not
-   closed, or a bank dispute that has not been decided. Second, while we know of a legal claim,
-   a complaint, or a request from the police, a court or another authority that it is needed
-   for. When that is over, the usual time applies again." Is it enough, and is it honest
+   section 7: "We keep the texts of a refund request, a picture added to a report and the
+   emails that belong to them longer than their time in two cases. First, while something
+   about the same call is still open with us: a refund request that has not been answered, a
+   report we have not closed, or a bank dispute that has not been decided. Second, while we
+   know of a legal claim, a complaint, or a request from the police, a court or another
+   authority that they are needed for. We also keep an email about a bank dispute while the
+   bank has not decided. When that is over, the usual time applies again." Is it enough, and
+   is it honest
    enough about a hold that could last years? The Terms of Service (7.2) and two sentences on
    the screens give the picture's 6 months flatly and would get "unless it is still needed for
    an open case".
