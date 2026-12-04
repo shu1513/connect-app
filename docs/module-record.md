@@ -12065,3 +12065,12 @@ needs the video service, and the change there is one line after the entry pass i
    automatic send to his own payout account comes later.
 7. Not taken: a phone app whose renewal request failed once can be used that day without the
    date moving. It moves at the next renewal; a day does not matter.
+
+**The review of the pull request (235).** CodeRabbit was asked at once and answered that its
+review limit was reached, with the next review 30 minutes away. As agreed for that case, the
+builder did not wait and read the whole change line by line in its place. Nothing more was
+found. What was looked at in particular: every place that writes the date sits after the step
+the person came for, or beside it, and none can fail that step; a collection the founder or the
+helper starts carries another name than the host's, so it does not count; the date is written
+inside the same step that makes a host profile, so a new host never lacks it; and the starting
+dates in the migration touch only people who have a host profile.
