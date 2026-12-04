@@ -4,7 +4,8 @@ import { shownFrom } from "@/lib/app-door/shown";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
-import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { changeOwnCountry } from "@/lib/profiles/country-change";
+import { countryChanged, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 
 const NO_PROFILE = "You do not have a host profile yet.";
@@ -19,6 +20,7 @@ const NO_PROFILE = "You do not have a host profile yet.";
  *   POST /api/app/hosting/hidden         { hidden: true | false }
  *   POST /api/app/hosting/cancel-rule    { minutes }
  *   POST /api/app/hosting/verified-only  { on: true | false }
+ *   POST /api/app/hosting/country        { country }: a wrong country, while nothing has happened with money (plans/83, part 1)
  *
  * For an account that is not paused, as on the website; the box alone is also for a paused one (a host paused
  * after a report must still be able to accept the new Identity Check Notice). What only the website's form itself
@@ -65,6 +67,11 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       if (typeof sent.on !== "boolean") return refuse("not_valid", HOSTING_WORDS.needsYesOrNo);
       await setVerifiedOnly(me.id, sent.on);
       return done(sent.on ? HOSTING_WORDS.verifiedOn : HOSTING_WORDS.verifiedOff);
+    }
+    if (step === "country") {
+      // The shared step checks everything itself: the list, her profile, and that nothing has happened with money.
+      const changed = await changeOwnCountry(me.id, typeof sent.country === "string" ? sent.country : "");
+      return done(countryChanged(changed.country, changed.hadAccount, "app"));
     }
   } catch (error) {
     if (error instanceof ProfileError) return refuse("not_valid", error.message);

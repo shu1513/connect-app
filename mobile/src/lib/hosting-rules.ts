@@ -42,6 +42,12 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
   return isTextOrNull(value.instagram) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
 }
 
+/** What a host who may still change her country is shown; null or absent when she may not. */
+function isCountryChange(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries);
+}
+
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
@@ -58,9 +64,10 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(seller) || !isText(seller.question) || !isChoices(seller.choices) || !isText(seller.hint) || !isTextOrNull(seller.chosen)) return false;
   if (profile !== null) {
     if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page) || !isTextOrAbsent(profile.shareUrl)) return false;
+    if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed))) return false;
     if (!isText(profile.handle) || !isText(profile.country) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
   }
-  if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isText(form.countryHint) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
+  if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
   if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
   if (!isThing(rules) || !isThing(rules.cancel) || !isThing(rules.verified)) return false;
@@ -72,10 +79,19 @@ export function isHosting(value: unknown): value is AppHosting {
 /** What the form holds while it is being filled in. Everything as typed: the server tidies and judges it. */
 export type ProfileForm = { displayName: string; handle: string; about: string; price: string; country: string; languages: string[]; sellerKind: string | null; agreed: boolean };
 
+/**
+ * The country the form shows first for someone who applies: the server's guess of her own country, if it is one of
+ * the list. Nothing for a host (her country is on her profile and is not sent with "Save profile").
+ */
+export function countryStartOf(hosting: AppHosting): string {
+  const start = hosting.profile ? null : hosting.form.countryStart;
+  return start && hosting.form.countries.some((one) => one.value === start) ? start : "";
+}
+
 /** The form as it starts: empty for someone who applies, the profile as it stands for a host. */
 export function startOf(hosting: AppHosting): ProfileForm {
   const { profile, form, seller } = hosting;
-  return { displayName: form.name.start, handle: "", about: profile?.about ?? "", price: form.price.start, country: "", languages: profile?.languages ?? [], sellerKind: seller.chosen, agreed: false };
+  return { displayName: form.name.start, handle: "", about: profile?.about ?? "", price: form.price.start, country: countryStartOf(hosting), languages: profile?.languages ?? [], sellerKind: seller.chosen, agreed: false };
 }
 
 /** A language ticked or unticked. Past the most the server allows, a further tick does nothing: the server would refuse it. */

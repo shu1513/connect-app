@@ -1,5 +1,6 @@
 import { answer, appRequest } from "@/lib/app-door/gate";
 import { hostingFor } from "@/lib/app-door/hosting";
+import { networkCountry } from "@/lib/profiles/country-guess";
 
 /**
  * The Hosting screen of the phone app (plans/45-phone-apps/14-becoming-a-host.md): what a
@@ -14,5 +15,5 @@ import { hostingFor } from "@/lib/app-door/hosting";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await hostingFor(asked.person!));
+  return answer(await hostingFor(asked.person!, new Date(), networkCountry(request.headers)));
 }

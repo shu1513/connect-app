@@ -1619,6 +1619,13 @@ export type AppHostingProfile = {
   hidden: boolean;
   /** The label of the button that hides or shows the page. */
   hide: string;
+  /**
+   * A host who may still change her country herself (plans/83-a-host-changes-her-country.md, part 1): what the
+   * screen says and the countries she can choose. Null once it is fixed; `countryFixed` is said then. Both are
+   * absent from a server older than this.
+   */
+  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[] } | null;
+  countryFixed?: string;
 };
 export type AppHosting = {
   /** Said to a paused account, which can read all of this and change none of it. */
@@ -1646,6 +1653,13 @@ export type AppHosting = {
     about: { max: number };
     countries: AppChoice[];
     countryHint: string;
+    /**
+     * The country the form shows first for someone who applies: a guess from their time zone or their network
+     * (profiles/country-guess.ts), or null. And the sentence shown while that guess is still the chosen one.
+     * Absent from a server older than this.
+     */
+    countryStart?: string | null;
+    countryStartNote?: string;
     languages: AppChoice[];
     languagesMost: number;
     languagesNone: string;

@@ -118,6 +118,7 @@ async function main() {
   const up = await asBrowser("/login").catch(() => null);
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
+  const { COUNTRY_WORDS } = await import("../src/lib/profiles/hosting-words");
   const { HOSTING_WORDS, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting } = await import("../src/lib/profiles/hosting-words");
   const { tiktokSignInOn } = await import("../src/lib/profiles/tiktok");
   const { LAST_CONFIRMED_ACCOUNT } = await import("../src/lib/profiles/profiles");
@@ -142,6 +143,7 @@ async function main() {
 
   const now = new Date();
   const made: string[] = [];
+  const NO_PROFILE_WORDS = ACCOUNT_WORDS.needsProfile;
   /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
   async function newPerson(name: string) {
     await db.delete(schema.rateLimit);
@@ -185,6 +187,13 @@ async function main() {
     check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === HOSTING_WORDS.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
     check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
+    // Her own country is shown first on the form (the founder, 4 December 2026): from her time zone, as her phone reported it.
+    check("the form starts on the United States for a time zone there, with the sentence that asks her to check it", empty.form.countryStart === "US" && empty.form.countryStartNote === HOSTING_WORDS.countryGuessed, String(empty.form.countryStart));
+    await db.update(schema.user).set({ timeZone: "America/Toronto" }).where(eq(schema.user.id, hana.id));
+    check("on Canada for a time zone in Canada", (await read(hana)).form.countryStart === "CA");
+    await db.update(schema.user).set({ timeZone: "Asia/Kolkata" }).where(eq(schema.user.id, hana.id));
+    check("and on no country for a time zone where hosts cannot be paid", (await read(hana)).form.countryStart === null);
+    await db.update(schema.user).set({ timeZone: "America/New_York" }).where(eq(schema.user.id, hana.id));
     check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "accounts,agreements,box,coming,form,paused,photo,profile,rules,seller,start" && empty.accounts === null && empty.photo === null);
 
     // ----------------------------------------------------------------------
@@ -220,6 +229,35 @@ async function main() {
     const idStep = after.start?.steps.find((one) => one.key === "identity");
     check("the fourth step is the ID check, and says what it is needed for", after.start?.steps[3]?.key === "identity" && idStep?.words === "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call." && idStep.note === "You can do it now, so you can accept your first request right away.", `${idStep?.words} | ${idStep?.note}`);
     check("applying a second time, and another person asking for the same handle: refused", said(await step(hana, "apply", form)) === "refused: You already have a host profile." && said(await step(other, "apply", { ...form, displayName: `Other ${RUN}` })) === "refused: That handle is not available.");
+
+    // ----------------------------------------------------------------------
+    // plans/83-a-host-changes-her-country.md, part 1: a wrong country, changed by the host herself in the app.
+    console.log("\n2b. A wrong country, while nobody has asked her for a call");
+    check("the screen offers the change, with every country but her own, and her form has no country to start on", Boolean(after.profile?.countryChange) && after.profile!.countryChange!.countries.some((one) => one.value === "CA") && !after.profile!.countryChange!.countries.some((one) => one.value === "US") && after.form.countryStart === null, JSON.stringify(after.profile?.countryChange).slice(0, 200));
+    check("a country that is not on the list, her own country, and no country at all: each refused with its sentence", said(await step(hana, "country", { country: "BR" })) === `refused: ${COUNTRY_WORDS.notInList}` && said(await step(hana, "country", { country: "US" })) === `refused: ${COUNTRY_WORDS.same}` && said(await step(hana, "country", {})) === `refused: ${COUNTRY_WORDS.notInList}`);
+    check("someone with no host profile is refused", said(await step(other, "country", { country: "CA" })) === `refused: ${NO_PROFILE_WORDS}`);
+    const toCanada = said(await step(hana, "country", { country: "CA" }));
+    check("changed to Canada: the sentence, her profile, and the screen", toCanada === "Your country is now Canada." && (await profileOf(hana)).country === "CA" && (await read(hana)).profile?.country === "Canada", toCanada);
+    check("and back, so that the rest of this script finds her where it expects her", said(await step(hana, "country", { country: "US" })) === "Your country is now United States." && (await profileOf(hana)).country === "US");
+    {
+      // Someone asked her for a call and she declined: from then on her country is fixed.
+      const start = new Date(Date.now() + 48 * 3_600_000);
+      const [asked] = await db
+        .insert(schema.bookings)
+        .values({ hostId: hana.id, customerId: other.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `ah-${RUN}-country` })
+        .returning({ id: schema.bookings.id });
+      const fixed = (await read(hana)).profile;
+      check("after her first request the screen no longer offers it, and says how it is changed", fixed?.countryChange === null && fixed.countryFixed === COUNTRY_WORDS.fixed);
+      check("and the step itself is refused, with nothing changed", said(await step(hana, "country", { country: "CA" })) === `refused: ${COUNTRY_WORDS.tooLate}` && (await profileOf(hana)).country === "US");
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, asked.id));
+    }
+    check("a paused account is not offered it and cannot do it", await (async () => {
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
+      const view = await read(hana);
+      const reply = await step(hana, "country", { country: "CA" });
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
+      return view.profile?.countryChange === null && refusal(reply) === "paused" && (await profileOf(hana)).country === "US";
+    })());
 
     // ----------------------------------------------------------------------
     console.log("\n3. Changing the profile");
@@ -497,6 +535,7 @@ async function main() {
     await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+    await db.delete(schema.hostCountryChanges).where(inArray(schema.hostCountryChanges.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `apphosting-${RUN}-%`));

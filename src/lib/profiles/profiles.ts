@@ -164,7 +164,8 @@ export async function sellerLine(hostId: string, displayName: string): Promise<s
  * (plans/46, part 1). They also say whether they host as a business or as a private person.
  *
  * `country` is where they say they are based: it must be given, and be one of the countries a
- * host can be paid in (countries.ts). It is never guessed. Their payout account at Stripe is opened for it
+ * host can be paid in (countries.ts). The form may show a guess first (country-guess.ts); what is saved is
+ * only what the host sent. Their payout account at Stripe is opened for it
  * (plans/27-hosts-abroad.md), so it is changed only by the step in country-change.ts
  * (plans/83-a-host-changes-her-country.md).
  *

@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
@@ -20,6 +21,7 @@ import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { nothingWithMoney } from "@/lib/profiles/country-change";
+import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -146,6 +148,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const paid = profile ? profile.pricePer15Cents > 0 : false;
   // A host changes a wrong country herself while nobody has asked her for a call or paid her (plans/83-a-host-changes-her-country.md, part 1).
   const mayChangeCountry = profile && !user.paused ? await nothingWithMoney(user.id) : false;
+  // For someone who applies: the country the form shows first, from her time zone or her network.
+  const guessedCountry = profile ? null : guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()) });
   // A host outside the United States is paid in their own money, which Stripe turns their dollars into.
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
@@ -325,7 +329,8 @@ export default async function HostPage(props: PageProps<"/host">) {
               </label>
               <label className="block text-sm">
                 Where are you based?
-                <select name="country" required defaultValue="" className={field}>
+                {/* Her own country is shown first, as far as it can be guessed (profiles/country-guess.ts). She can choose another. */}
+                <select name="country" required defaultValue={guessedCountry ?? ""} className={field}>
                   <option value="" disabled>
                     Choose your country
                   </option>
@@ -335,6 +340,11 @@ export default async function HostPage(props: PageProps<"/host">) {
                     </option>
                   ))}
                 </select>
+                {guessedCountry && (
+                  <span className="mt-1 block" data-country-guessed>
+                    {HOSTING_WORDS.countryGuessed}
+                  </span>
+                )}
                 <span className="mt-1 block opacity-70">{HOSTING_WORDS.countryHint}</span>
               </label>
               {sellerChoice(null)}
