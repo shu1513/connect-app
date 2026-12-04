@@ -79,7 +79,7 @@ const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memb
  * Null when it cannot be judged at this moment, because the books are behind Stripe for one of these shares: its
  * arrival is not written down yet, or a refund of it is with Stripe, or a refund's part in the host's account is
  * not written down yet, or its bank dispute is lost and the host's part of it is still to be taken out of the
- * account and written down (part 3b, disputes/takeback.ts), or a tip's refund is owed or with Stripe (part 4). Money that such a step took out of the account would
+ * account and written down (part 3b, disputes/takeback.ts), or a tip's refund is with Stripe or its request is unanswered (part 4). Money that such a step took out of the account would
  * otherwise be read as a take-back, and kept back from other earnings for good. The collection then waits; these
  * are written down within minutes.
  */
@@ -102,9 +102,10 @@ async function ownSharesInBooks(hostId: string): Promise<{ total: number; count:
   // host's account yet (also one that is refunded in full or already collected: its money may be on the move).
   const uncollected = sql`${schema.payments.transferStatus} in ('not_due', 'due')`;
   const unsettled = sql`${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0)`;
-  // (A tip's refund that is owed counts only while it can be sent: while the tip is disputed at the bank it is not
-  // tried, and a collection must not wait for it for ever.)
-  const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress') or (${schema.payments.hostNetAmount} > 0 and exists (select 1 from ${schema.disputes} where ${schema.disputes.paymentId} = ${schema.payments.id} and ${schema.disputes.outcome} = 'lost' and not exists (select 1 from ${schema.hostDebts} where ${schema.hostDebts.disputeId} = ${schema.disputes.id} and ${schema.hostDebts.paymentId} = ${schema.payments.id}))) or exists (select 1 from ${schema.contributionRefunds} where ${schema.contributionRefunds.contributionPaymentId} = ${schema.payments.contributionPaymentId} and (${schema.contributionRefunds.status} = 'at_stripe' or (${schema.contributionRefunds.status} = 'owed' and ${schema.contributionPayments.dispute} in ('none', 'won'))))`;
+  // (A tip's refund counts while its request to Stripe is written down and unanswered, or Stripe has it and has
+  // not finished it: only then can money be on the move. A refund that is merely owed has moved nothing, and one
+  // that cannot be sent because the tip is disputed must not make a collection wait for ever.)
+  const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress') or (${schema.payments.hostNetAmount} > 0 and exists (select 1 from ${schema.disputes} where (${schema.disputes.paymentId} = ${schema.payments.id} or ${schema.disputes.contributionPaymentId} = ${schema.payments.contributionPaymentId}) and ${schema.disputes.outcome} = 'lost' and not exists (select 1 from ${schema.hostDebts} where ${schema.hostDebts.disputeId} = ${schema.disputes.id} and ${schema.hostDebts.paymentId} = ${schema.payments.id}))) or exists (select 1 from ${schema.contributionRefunds} where ${schema.contributionRefunds.contributionPaymentId} = ${schema.payments.contributionPaymentId} and ${schema.contributionRefunds.status} = 'at_stripe') or exists (select 1 from ${schema.moneyOperations} where ${schema.moneyOperations.contributionPaymentId} = ${schema.payments.contributionPaymentId} and ${schema.moneyOperations.kind} = 'refund' and ${schema.moneyOperations.status} = 'started')`;
   const [row] = await db
     .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}) filter (where ${uncollected}), 0)::int`, count: sql<number>`count(*)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
     .from(schema.payments)

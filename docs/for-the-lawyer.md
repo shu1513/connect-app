@@ -2645,6 +2645,10 @@ is settled.
     a 5-dollar tip costs. That is right for every host of today. Before a host from the six
     countries can apply (part 6), the example needs the words "for a host in the United
     States" or the like, and a sentence that the payment fee depends on the host's country.
+    After the fact a tip follows the rules of a call (points 13 and 14): a tip that Connect
+    gives back after the host collected it is taken back with the notice and the 14 days; a
+    tip whose bank dispute is lost before the host collected it is taken back out of the
+    host's Stripe account at once, without notice.
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

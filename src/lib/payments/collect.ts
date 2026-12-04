@@ -576,7 +576,10 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
     if (unknownFor.get(pair)) waitingPairs.add(row.payment.id);
   }
   const judged = await heldBackNow(db, rows.map((row) => row.payment), now, waitingPairs);
-  return rows.map(({ payment, call, month, project, hostId: owner, kind, tipCallId, tipCallStartsAt }) => ({
+  // A payment made in the host's name whose whole part was taken back out of the host's own Stripe account after a
+  // lost dispute (plans/78, parts 3b and 4c): nothing of it is left to wait for, so it is not listed as waiting.
+  const stillThere = rows.filter(({ payment }) => !(payment.sellerCountry !== null && payment.hostNetAmount === 0));
+  return stillThere.map(({ payment, call, month, project, hostId: owner, kind, tipCallId, tipCallStartsAt }) => ({
     payment,
     call,
     month,
