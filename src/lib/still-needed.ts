@@ -24,6 +24,10 @@
  * (`deleteOldReportPictures`), and emails after two years (`emptyOldEmails`). When the last open
  * thing is closed the usual time applies again: what is already past its time goes at the next
  * round, within about an hour. Nothing is stored for this.
+ *
+ * Rule 2 is answered here too: a refund request or a report that staff keep for a case ("There is
+ * a case, keep this", src/lib/kept-for-case.ts) is needed while its mark is on. A mark holds that
+ * one record and its emails, and nothing else about the call.
  */
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -105,6 +109,10 @@ export async function stillNeeded(): Promise<StillNeeded> {
     const over = await db.select({ id: s.disputes.id }).from(s.disputes).where(or(inArray(s.disputes.paymentId, theirPayments), inArray(s.disputes.monthId, theirMonths)));
     for (const { id } of over) disputes.add(id);
   }
+
+  // Rule 2: what staff keep for a case, each record by itself.
+  for (const { id } of await db.select({ id: s.refundRequests.id }).from(s.refundRequests).where(isNotNull(s.refundRequests.keptSince))) requests.add(id);
+  for (const { id } of await db.select({ id: s.reports.id }).from(s.reports).where(isNotNull(s.reports.keptSince))) reports.add(id);
 
   return { requestIds: [...requests], reportIds: [...reports], disputeIds: [...disputes] };
 }

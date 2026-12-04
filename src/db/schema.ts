@@ -489,9 +489,20 @@ export const reports = pgTable(
     adminNote: text("admin_note"),
     closedBy: text("closed_by").references(() => user.id),
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    /**
+     * "There is a case, keep this" (plans/81-do-not-delete-yet.md, rule 2): since when staff keep this report's
+     * picture for a case, and who switched it on. Both empty: there is no case. While set, the picture and the
+     * emails about the report are not removed (src/lib/still-needed.ts). The reason is in the record of staff actions.
+     */
+    keptSince: timestamp("kept_since", { withTimezone: true }),
+    keptBy: text("kept_by").references(() => user.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("reports_status_idx").on(t.status, t.urgent), index("reports_reported_idx").on(t.reportedId)],
+  (t) => [
+    index("reports_status_idx").on(t.status, t.urgent),
+    index("reports_reported_idx").on(t.reportedId),
+    check("reports_kept_shape", sql`(${t.keptSince} is null) = (${t.keptBy} is null)`),
+  ],
 );
 
 /**
@@ -1596,40 +1607,51 @@ export const collectionItems = pgTable(
  * the refund records. A request also counts as answered once a refund of that
  * call, started after the request, has gone through.
  */
-export const refundRequests = pgTable("refund_requests", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  callId: uuid("call_id")
-    .notNull()
-    .unique()
-    .references(() => calls.id),
-  customerId: text("customer_id")
-    .notNull()
-    .references(() => user.id),
-  /** "connection" (the connection was bad) or "other". */
-  reason: text("reason").notNull(),
-  /** The customer's sentence about what went wrong. Shown to the host and the founder. */
-  note: text("note").notNull().default(""),
-  /**
-   * The short summary of the call's quality record as it stood when the request was made (JSON).
-   * For "connection" it is exactly what the customer confirmed. Kept for one year.
-   */
-  summary: text("summary"),
-  askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
-  status: text("status").notNull().default("asked"),
-  decidedBy: text("decided_by").references(() => user.id),
-  /** "host" or "admin". */
-  decidedAs: text("decided_as"),
-  decidedAt: timestamp("decided_at", { withTimezone: true }),
-  /** The message to the customer that came with the answer. */
-  message: text("message"),
-  /**
-   * Only on a request the app answered by itself (plans/77-bad-connection-refund.md): the record it decided
-   * by and how the call ended, as JSON (src/lib/quality-member/words.ts). Such a request is "answered",
-   * decided as "admin" (shown as "Connect") with no person named. What both people are told is written
-   * from this, so it does not change when the grades themselves are removed after 60 days.
-   */
-  autoRecord: text("auto_record"),
-});
+export const refundRequests = pgTable(
+  "refund_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    callId: uuid("call_id")
+      .notNull()
+      .unique()
+      .references(() => calls.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    /** "connection" (the connection was bad) or "other". */
+    reason: text("reason").notNull(),
+    /** The customer's sentence about what went wrong. Shown to the host and the founder. */
+    note: text("note").notNull().default(""),
+    /**
+     * The short summary of the call's quality record as it stood when the request was made (JSON).
+     * For "connection" it is exactly what the customer confirmed. Kept for one year.
+     */
+    summary: text("summary"),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
+    status: text("status").notNull().default("asked"),
+    decidedBy: text("decided_by").references(() => user.id),
+    /** "host" or "admin". */
+    decidedAs: text("decided_as"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    /** The message to the customer that came with the answer. */
+    message: text("message"),
+    /**
+     * Only on a request the app answered by itself (plans/77-bad-connection-refund.md): the record it decided
+     * by and how the call ended, as JSON (src/lib/quality-member/words.ts). Such a request is "answered",
+     * decided as "admin" (shown as "Connect") with no person named. What both people are told is written
+     * from this, so it does not change when the grades themselves are removed after 60 days.
+     */
+    autoRecord: text("auto_record"),
+    /**
+     * "There is a case, keep this" (plans/81-do-not-delete-yet.md, rule 2): since when staff keep this request's
+     * texts for a case, and who switched it on. Both empty: there is no case. While set, the texts and the emails
+     * about the request are not removed (src/lib/still-needed.ts). The reason is in the record of staff actions.
+     */
+    keptSince: timestamp("kept_since", { withTimezone: true }),
+    keptBy: text("kept_by").references(() => user.id),
+  },
+  (t) => [check("refund_requests_kept_shape", sql`(${t.keptSince} is null) = (${t.keptBy} is null)`)],
+);
 
 /** The answer for one charge of a call, given before its money was taken. The amount itself is worked out from the call's record when the money is taken. */
 export const refundRequestAnswers = pgTable(

@@ -16,6 +16,7 @@ import { NOTE_MAX } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { DATED_NOTE } from "@/lib/people/note-rules";
 import { getSignedIn, isAdminSession } from "@/lib/session";
+import { keptFor } from "@/lib/kept-for-case";
 import { requireUser } from "@/lib/session";
 import { askAfterCall } from "@/lib/projects/ask";
 import { tipAfterCall } from "@/lib/contributions/tips";
@@ -230,7 +231,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} />
+      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} kept={founder && request ? await keptFor("request", request.request.id) : null} />
 
       {receipts.length > 0 ? (
         receipts.map((receipt) => <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.giveBack.get(receipt.payment.id)?.form ?? null} />)

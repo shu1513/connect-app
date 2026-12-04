@@ -243,6 +243,22 @@ async function pauseForStandIns(hostId: string): Promise<void> {
   });
 }
 
+/**
+ * One report by its short number, open or closed, with the two names. For staff, who are quoted "R-1042" by the
+ * reporter, a lawyer or the police long after the report left the list of open ones (plans/81, rule 2).
+ */
+export async function reportByNumber(reference: number) {
+  if (!Number.isSafeInteger(reference) || reference < 1) return null;
+  const [row] = await db
+    .select({ report: schema.reports, reporterName: schema.user.name })
+    .from(schema.reports)
+    .innerJoin(schema.user, eq(schema.user.id, schema.reports.reporterId))
+    .where(eq(schema.reports.reference, reference));
+  if (!row) return null;
+  const [reported] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, row.report.reportedId));
+  return { report: row.report, reporterName: row.reporterName, reportedName: reported?.name ?? "the person reported" };
+}
+
 /** Everything the founder needs to judge a report. */
 export async function openReports() {
   const rows = await db

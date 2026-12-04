@@ -17,6 +17,7 @@ import { decisionDeadline } from "@/lib/payments/rules";
 import { isDecided, moneyPlan } from "@/lib/payments/take";
 import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { requireAdmin } from "@/lib/session";
+import { keptRecords } from "@/lib/kept-for-case";
 import { refundAction } from "../calls/[id]/actions";
 import { chargeReviewed, finalCollection, releaseReviewed } from "./actions";
 import { SitePage } from "@/components/site-page";
@@ -96,6 +97,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   const membersCount = members.withProblem.length + members.disputed.length + members.payBacks.length;
   // Bank disputes (plans/47): those that have not ended, and the latest that have.
   const bank = await disputesForFounder();
+  const keptForCase = await keptRecords();
 
   return (
     <SitePage className="mx-auto w-full max-w-5xl px-4 py-10">
@@ -130,6 +132,16 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {notice}
+        </p>
+      )}
+
+      {/* So that no mark "kept for a case" is forgotten (plans/81, rule 2): it never switches itself off. */}
+      {keptForCase.length > 0 && (
+        <p className="mt-4 text-sm" data-kept-for-case-count={keptForCase.length}>
+          <Link href="/admin/reports#kept-for-a-case" className="underline underline-offset-2">
+            {keptForCase.length === 1 ? "1 record is kept for a case." : `${keptForCase.length} records are kept for a case.`}
+          </Link>{" "}
+          The oldest since <LocalTime iso={keptForCase[0].since.toISOString()} dateOnly />.
         </p>
       )}
 
