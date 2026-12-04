@@ -12963,3 +12963,16 @@ check: one button is clearer on a small screen. The apps' shape checks refuse an
   it is "off" today, so it was switched on for the look, in the builder's own test database,
   and back afterwards.
 - Not done: a walk on a real phone, and the Android phone.
+
+**What Astra found in part 2, and what was done.** Two points, both taken.
+
+1. *"Available now" for a host who has finished neither the check nor her payouts.* The phone
+   showed only the sentence about payouts, with no way to the check; the website shows the
+   greyed choices and the way to the check. The phone now follows the website's order: no page
+   yet, then the check, then payouts. `app-now-check` has a line for it.
+2. *The greyed membership form could still be worked with a screen reader* (the last button
+   could not). It is now closed to a screen reader as well as to touch; the line above it says
+   why.
+
+After these two changes the four scripts they touch were run again (`app-now-check`,
+`app-requests-check`, `app-host-membership-check`, `app-sweep-check`): all pass.
