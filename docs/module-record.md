@@ -12465,3 +12465,84 @@ automatic checks on GitHub. Three real checks on a private test database
    nothing could be sent. It now says "Connect started this one by itself".
 7. Taken: two comments still described the old rules.
 8. Taken: a value passed to the helper's last question that nothing used any more.
+
+**The review of the pull request (240).** CodeRabbit was asked at once and answered that its
+review limit was reached. As agreed for that case, the builder did not wait and read the whole
+change line by line in its place. Nothing more was found. Before the merge the money check was
+run once more on the code as it stood on top of that day's main, which had gained another
+session's change to the payments table; it passed.
+
+## The founder's list of earnings that still wait (plan 79, part 5, 4 December 2026)
+
+**What the founder asked for.** A host who is silent for 90 days is sent her earnings. "What
+cannot be sent goes on a yearly list for the accountant"
+(`plans/79-silent-host-is-sent-her-earnings.md`, decision 12). No host is asked for an address.
+
+**What changed.** A new page for the founder, "Earnings that still wait" (linked from the Admin
+page), with a "Download" link that gives the same lines as a file for a spreadsheet. It only
+reads: it moves no money and pays nothing to any state.
+
+Who is on it: Tom, whose 90 days without a sign of life are over and who still has earnings at
+Connect, whether or not a send was tried; an account the founder closed; an account its owner
+deleted. The oldest money comes first. For each: name, email, country, the kind of account, the
+last sign of life, what waits and what of it is ready today, since when the oldest share has
+been his, why it is still here, whether the "We could not send it" email was sent and what the
+sending service reported about it (delivered, bounced, no report yet), and whether a Stripe
+payout account exists (then Stripe holds an address for him, which the founder can read in
+Stripe's dashboard if the accountant ever needs it).
+
+"Why it is still here" only says what the app has on record: no try yet; the reason the last
+try wrote down ("Set up your payout account first."); the host owes Connect money; the rest is
+held back; the account was closed by the founder.
+
+Who is not on it: a host who used her account in the last 90 days, a host with nothing waiting,
+a host in one of plan 78's six countries (her money is in her own Stripe account), and a person
+who only books calls.
+
+**Stored.** Nothing new, and no change to the database. The list is worked out from what is
+there each time it is opened (`src/lib/payments/waiting-earnings.ts`; the words and the file in
+`waiting-earnings-rules.ts`).
+
+**Only the builder's choices (the founder can change them).**
+
+- The list shows every such host from day 90 on, not only after a failed try, so nothing can be
+  missing from it.
+- Closed and deleted accounts are on it too: their money is also still at Connect.
+- No date filter and no "per state" split: the accountant says what is needed first.
+- The file is plain CSV, days in UTC, amounts in US dollars.
+
+**How it was checked.** The unit tests (the words and the file), the type check and lint here;
+the build runs with the automatic checks on GitHub. A new check,
+`scripts/waiting-earnings-check.ts`, on a private test database (`influencer_app_p79_check`;
+the shared one was not touched) with made-up hosts: Tom is not on the list one minute before
+his 90 days are over and is on it after; the reason of his last try; the email as written,
+delivered and bounced; who else is on it (a closed account, a deleted account, a host who owes
+money, a host whose charge is under an open bank dispute) and who is not (a host who signed in
+last week, a host from Japan, a host with nothing waiting, a customer, a host whose only charge
+a bank took back for good); the order; the file's lines; and that reading the list changes
+nothing. Then through a private copy of the running app: a visitor who is not signed in is sent
+to the sign-in page for the page and for the file; the test founder, with the second sign-in
+step, sees the page with Tom's line and downloads the file.
+
+**What Astra found** (gpt-6.2-astra, high effort; nine points, eight taken).
+
+1. Taken: a name starting with a wide "＝" could still be read as a formula by some
+   spreadsheets. The file now makes those harmless too.
+2. Taken: money a bank took back for good (a lost dispute) was still counted as waiting, for
+   ever. Such a share is no longer on the list. A dispute that is still open stays on it.
+3. Taken: "The last try sent what was ready" was more than the app knows: a try that made a
+   collection may have had a transfer refused. It now says "The last try made a collection.
+   What is still here was not part of it, or Stripe did not take it."
+4. Not taken: "ready" should also ask that the charge has Stripe's number. Every real charge
+   has one; only made-up test charges do not. The host's own page and the reminder count the
+   same way.
+5. Taken: "No try yet. The next daily round makes one" and "A try is running now" promised
+   more than is on record. Now: "No try is on record." and "A try was started and has no
+   outcome on record yet."
+6. Taken: the age of the money was counted from the day a share became collectable, which can
+   move. It is now the day of the oldest charge.
+7. Taken: "Stripe holds an address" is not sure for a host who only started the payout setup.
+   Now: "Stripe may hold an address".
+8. Taken: an empty list had no Download link. It has one now, as a record of the day.
+9. Taken: "written, not sent yet" could be said of an email that failed for good. Now: "no
+   send date on record".
