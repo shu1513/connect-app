@@ -2346,3 +2346,75 @@ the wording named here; each point is a question for a licensed lawyer.
     wording the "written release" the Illinois law asks for a disclosure, and do Stripe's terms
     for its identity service allow the picture to be used this way at all?
 
+## 44. Hosts in six more countries, paid a second way, and a fee shown in two parts (new, plan 78, 3 December 2026; a plan only, nothing is built)
+
+From `plans/78-six-more-host-countries.md`. The founder wants hosts in Australia, Singapore, New
+Zealand, Japan, Hong Kong and Gibraltar. Stripe refuses the way Connect pays a host today for
+these countries. What Stripe's test mode accepted is a second way: the card payment is made **in
+the host's name**, and the money goes to the host's own Stripe account at once, less one fee.
+An example: Maria in Chicago books Tom in Sydney for $20. Her card is charged $20. Stripe turns
+it into Australian dollars and puts it in Tom's Stripe account at once. Connect's fee comes out
+of it there. Tom's money waits in his own Stripe account until he presses "Collect", and Stripe
+then pays his bank.
+
+Each point is a question for a licensed lawyer (and for an accountant where it says so). None
+is settled.
+
+1. **Who is the seller.** Stripe calls the host the "business of record" for such a payment,
+   and its own page says the checkout, the receipt, the card statement, the terms and the
+   handling of bank disputes must all present the same seller. The Host Agreement already says
+   "The call is your service to your customer. We run the website and take the customer's
+   payment for you." Do the Terms of Service, the booking page and the receipt say clearly
+   enough that Maria buys the call from Tom, and may Connect be the seller of record for hosts
+   in 33 countries and the host for six, side by side?
+2. **What Maria's card statement shows.** Stripe's page says the statement then carries the
+   host's account name and, when the host is in another country than Connect, the host's
+   address and phone number. A host is a private person, often a public one. May Connect's own
+   name and support details stand there in the host's place (Stripe has to say whether it
+   allows that), and if not, what must a host be told before applying?
+3. **The money waits in the host's own Stripe account, not in Connect's.** The review of
+   3 December called keeping money for years at the owner's wish the point it would change
+   (section 32). Does this second way remove that worry for these hosts? Stripe lets money wait
+   in such an account for 90 days at most outside the United States, so the plan has the app
+   send it to the host's bank by itself before then. Host Agreement 7.7 already allows sending
+   sooner "where the law, Stripe or a bank requires it". Is that sentence enough?
+4. **Taking money back out of the host's own Stripe account.** A refund the host decides, a
+   refund the app decides (section 42), a take-back after a lost bank dispute (sections 16 and
+   20) and the 25-cent collection charge would all be taken from money that is already in the
+   host's account. In a test, a refund after the money had left for the host's bank put the
+   account below zero; Stripe's page says it can then draw on the host's bank account in
+   Australia and New Zealand, and names no such right for Singapore, Japan, Hong Kong or
+   Gibraltar. Does the Host Agreement (6.5, 8.5, 9) give Connect the right to do each of
+   these, is a separate written permission needed where a bank account is drawn on, and what
+   is the 14-day notice of section 20 worth when the money is taken from the host's own
+   account?
+5. **A fee that differs by country and is shown in two parts.** The plan shows a host
+   "Connect's part: 2%" and "Stripe's part" for the host's country (for Australia about 5.5%
+   plus 20 cents when Maria's card is not Australian), and the total. Stripe's part is a rate
+   Connect states from Stripe's price list, not what Stripe took on that very payment; the two
+   can differ by a little. Is "Stripe's part" a fair name for it, must the page say that
+   Connect carries the difference either way, and how must Host Agreement 6.2 be written (a
+   list by country; 30 days' notice when Stripe changes a price or an exchange rate moves the
+   fixed part)? Australia has its own law on unfair terms in contracts with small businesses;
+   does 6.7 pass it?
+6. **Tax, for the accountant too.** As seller of record the host sells from Australia,
+   Singapore, New Zealand, Japan, Hong Kong or Gibraltar. Does the host owe goods and services
+   tax or consumption tax on calls, does Connect owe it on its fee to that host or on the
+   whole sale as the operator of the platform (Australia, New Zealand and Singapore have rules
+   that treat a platform as the seller of digital services), and must Connect register or
+   report anything in any of the six?
+7. **Laws of the six places.** Japan's law on distance selling asks a seller to publish who
+   they are (Stripe asks its Japanese sellers for such a page); who publishes it for a host,
+   and with which address? Beyond that: Japan's and Singapore's payment-services laws,
+   Australia's Online Safety Act and its consumer law, and the privacy laws of all six
+   (Australia's Privacy Act, Japan's APPI, Singapore's PDPA, Hong Kong's PDPO, New Zealand's
+   Privacy Act, Gibraltar's GDPR) for the host's identity papers and the customers' details.
+8. **The agreements name 33 countries and one way of paying.** Host Agreement sections 6 and 7
+   (fees; "you collect"; when money is ready), the Terms of Service and the Privacy Policy
+   would each need a new version before a host in the six countries can apply. Which sentences
+   must change, and may one Host Agreement cover both ways?
+9. **Losses Connect carries.** With this way Connect, not Stripe, makes good an account that
+   stays below zero, and the bank's money in a dispute is taken from Connect first, in the
+   host's currency. Is there anything in the laws above that stops Connect from recovering
+   such a loss from the host later?
+
