@@ -23,6 +23,7 @@ import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
+import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
 import { mayInApp } from "./rules";
 import type { AppHostMember, AppHostMembership, AppHostOfferChange, AppHostPauseFor, AppMemberships, AppPart, AppSure } from "./types";
 
@@ -122,7 +123,7 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
   const may = { stop: mayInApp(input.position, "host_stop") && !input.hostPaused, sell: sells && !input.hostPaused };
   if (page.closed) {
     // Never opened for her, and nothing of hers to look after. Where the apps offer nothing, said without a word about what is to come.
-    return sells ? { ...base, closed: HOST_WORDS.notOpenYet, lines: [], change: null, members: null } : { ...base, closed: null, lines: [{ words: [HOST_APP_WORDS.noOffer] }], change: null, members: null };
+    return sells ? { ...base, closed: HOST_WORDS.notOpenYet, lines: [], idNeeded: null, change: null, members: null } : { ...base, closed: null, lines: [{ words: [HOST_APP_WORDS.noOffer] }], idNeeded: null, change: null, members: null };
   }
 
   const { open, offer, room, form, members } = page;
@@ -146,6 +147,9 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
     ...base,
     closed: null,
     lines,
+    // As the website's box: the form is greyed out for a host who has not passed the identity check, unless her
+    // membership is on already (she can then still change it and switch it off). Plans/82, part 2.
+    idNeeded: may.sell && form && page.idNeeded ? hostIdNeededWords(page.idNeeded, HOST_ID_WORDS.toUse) : null,
     change:
       may.sell && form
         ? {

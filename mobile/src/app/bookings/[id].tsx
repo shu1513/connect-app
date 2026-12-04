@@ -13,6 +13,7 @@ import { useOpening } from "@/lib/opening";
 import { blockSent } from "@/lib/requests-fresh";
 import { WriteTo } from "@/messages/write-to";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
+import { IdNeeded } from "@/requests/id-needed";
 import { NoteBox } from "@/requests/note-box";
 import { Propose } from "@/requests/propose";
 import { BookingHeading } from "@/hosts/heading";
@@ -395,6 +396,8 @@ function OneRequest({ id }: { id: string }) {
           {answer?.kind === "booked" ? (
             <>
               {/* Without "Accept", only declining is offered (a host whose own account is paused can still decline). */}
+              {/* A host who has not passed the identity check gets the way to it in Accept's place (plans/82, part 2). */}
+              {answer.idNeeded ? <IdNeeded needed={answer.idNeeded} main /> : null}
               {answer.accept !== null ? <Button label={answer.accept} busy={busy === "accept"} disabled={busy !== null} onPress={() => askBeforeAccepting(answer, watch(), () => void act("accept"))} /> : null}
               <Button label={answer.decline} kind="plain" busy={busy === "decline"} disabled={busy !== null} onPress={() => void act("decline")} />
               {/* Another time for this person: their request ends at once, and the new time is kept for them (plans/69-home-page-in-order.md, decision 4). */}

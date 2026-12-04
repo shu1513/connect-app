@@ -529,12 +529,21 @@ export type AppHostPage = {
 export type AppPart = string | { bold: string } | { time: string };
 
 /**
+ * For a host who has not passed the identity check yet (plans/82-id-check-before-the-first-call.md, part 2): the
+ * line that stands where a button would be, or beside something drawn greyed out, and the words of the button to
+ * the app's own "Confirm who you are" screen. `button` is null once she has used every try: the line then says
+ * to write to us. The server refuses the press anyway; this says so before it.
+ */
+export type AppIdNeeded = { line: string; button: string | null };
+
+/**
  * How a host answers a request that waits for her: the two buttons, and the question the app asks
  * before it accepts (a touch by mistake would make a commitment). "now": a call asked for right
  * away, which is answered where such calls arrive, not with these buttons; `elsewhere` says where.
  * `accept` is null when accepting is not offered and declining still is: for a host whose own
- * account is paused, on a booked request's own page. (For a call asked for "now" such a host
- * gets no answer at all.)
+ * account is paused, on a booked request's own page (for a call asked for "now" such a host
+ * gets no answer at all); and for a host who has not passed the identity check, who gets
+ * `idNeeded` in its place, and no `propose` either.
  */
 export type AppAnswer = {
   kind: "booked" | "now";
@@ -552,6 +561,8 @@ export type AppAnswer = {
    * requests sends it to her as it sends Accept, and as the website's list does: a press is refused in the server's sentence.)
    */
   propose: { label: string; start: string; zone: string; send: string; hint: string } | null;
+  /** In the place of Accept, for a host who has not passed the identity check; null otherwise. */
+  idNeeded: AppIdNeeded | null;
 };
 
 /**
@@ -831,6 +842,8 @@ export type AppNow = {
   intro: string;
   /** Why she cannot switch on at all (her profile, her payout account); null when she can. The switch is then not shown. */
   cannot: string | null;
+  /** For a host who has not passed the identity check: the choices of `off` are drawn greyed out, with this under them. Null otherwise. */
+  idNeeded: AppIdNeeded | null;
   /**
    * While a period runs: until when, its name, and whether this phone started it (`mine`). Only the place that
    * started a period keeps it alive and ends it by leaving; any other place shows it and can switch it off on
@@ -1515,6 +1528,11 @@ export type AppHostMembership = {
    * no step. Null where the website shows no form, outside "on", and for a paused host.
    */
   change: { on: { label: string; value: boolean }; price: { label: string; value: string }; time: { label: string; value: number; choices: Array<{ minutes: number; words: string }> }; button: string; small: string } | null;
+  /**
+   * For a host who has not passed the identity check and whose membership is not on: the form of `change` is
+   * drawn greyed out, with this above it. Null otherwise, and wherever `change` is null.
+   */
+  idNeeded: AppIdNeeded | null;
   /** Her members. `none`: "No members yet." `small`: what the two buttons do. Null where the website shows no list. */
   members: { title: string; none: string | null; rows: AppHostMember[]; small: string | null } | null;
   /** Said when it cannot be told what became of a step: never as a refusal, never as done. `lookAgain` reads everything again. */

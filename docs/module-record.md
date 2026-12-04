@@ -12917,6 +12917,77 @@ read the whole change before, and what was changed after Astra's read (the under
 words, the request email, the two legal sentences, the Host Agreement's new date) was read
 again by hand. Nothing more was found.
 
+### Part 2: the phone apps (4 December 2026)
+
+**What was asked.** The same decision of the founder; part 1 made the rule hold on the server
+for the apps too (a press that is not allowed is answered with the server's sentence). Part 2
+makes the apps say so before the press.
+
+**What changed.**
+
+- *One rule for the words.* `hostIdNeededWords` in `src/lib/safety/identity-words.ts` gives the
+  line and the button's words for a host who has not passed (not started, not finished, all
+  tries used). The website's piece (`HostIdNeeded`) and the apps' door both use it.
+- *The door* (`src/lib/app-door`): a new small part, `idNeeded` (a line, and the button's words
+  or none), in three answers. A host's answer to a request (`AppAnswer`, on her list and on a
+  request's own screen): `accept` and `propose` are then empty. "Available now" (`AppNow`):
+  the three choices are still sent. Her membership (`AppHostMembership`): the form is still
+  sent, and `idNeeded` only when her membership is not on.
+- *The screens* (`mobile/src`): a small piece, `IdNeeded`, draws the line and a button to the
+  app's own "Confirm who you are" screen. Requests and a request's screen show it in Accept's
+  place; "Available now" greys its three buttons and shows it under them; the membership
+  screen greys its form and shows it above. Each screen reads the server again when she comes
+  back from the check, so the line goes away by itself.
+- "Keep a time for one person" has no change, as on the website.
+
+**The builder's choices.** On the phone no greyed "Accept" is drawn beside the button to the
+check: one button is clearer on a small screen. The apps' shape checks refuse an answer whose
+`idNeeded` is missing or has an empty line.
+
+**How it was checked.**
+
+- The website's small tests (1,864) and the phone's (365), both type checks and both style
+  checks.
+- `app-requests-check`, `app-now-check` and `app-host-membership-check` each got lines for a
+  host who has not passed (what she is sent, that a press is refused, and that it all goes
+  away once she has passed); they and `app-booking-check`, `app-hosting-check`,
+  `app-sweep-check`, `home-check` and `id-before-call-check` were run on the builder's own
+  test database.
+- The iPhone app bundles (`npx expo export --platform ios`).
+- *A look on the iPhone simulator* as a host who has not passed, with a waiting request: the
+  Requests screen (the line, "Confirm who you are" as the main button, "Decline" under it, no
+  "Accept" and no "Propose another time"), "Available now" (the three buttons faded, the line
+  and the button under them), and the membership screen (the line and the button above a
+  faded form). The button opens the app's "Confirm who you are" screen. The membership form
+  is only shown in the apps while the founder's switch for memberships in the apps is "on";
+  it is "off" today, so it was switched on for the look, in the builder's own test database,
+  and back afterwards.
+- Not done: a walk on a real phone, and the Android phone.
+
+**What Astra found in part 2, and what was done.** Two points, both taken.
+
+1. *"Available now" for a host who has finished neither the check nor her payouts.* The phone
+   showed only the sentence about payouts, with no way to the check; the website shows the
+   greyed choices and the way to the check. The phone now follows the website's order: no page
+   yet, then the check, then payouts. `app-now-check` has a line for it.
+2. *The greyed membership form could still be worked with a screen reader* (the last button
+   could not). It is now closed to a screen reader as well as to touch; the line above it says
+   why.
+
+After these two changes the four scripts they touch were run again (`app-now-check`,
+`app-requests-check`, `app-host-membership-check`, `app-sweep-check`): all pass.
+
+**In CodeRabbit's place: taken 0, not taken 0.** CodeRabbit was asked for a full review of pull
+request 260 and was at its limit ("Next included review available in 31 minutes"), so the
+builder read the whole change once more as the reviewer. Looked for: a place where the phone
+still draws "Accept", "Propose another time" or a live choice for a host who has not passed
+(none: all three screens take it from the server's one field); a paused host getting the way
+to the check where she should get nothing (she gets `null`); a call asked for "right now"
+(the line is only drawn for booked requests, and such a host cannot be "Available now"
+anyway); and an app from before this change (it does not know the new field, shows no
+"Accept" because the server sends none, and a press on "Available now" is refused in the
+server's own sentence). Nothing to change.
+
 ## A payment the host's bank sends back (plan 79, part 4, 4 December 2026)
 
 **What the founder asked for.** The builder had reported: "Part 4 (a bank sends a payout back)

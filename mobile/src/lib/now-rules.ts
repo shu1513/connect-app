@@ -8,7 +8,7 @@
  * "still here", and whether a period still runs are the server's to say, each time.
  */
 import type { AppBooking, AppNow, AppNowAnswered, AppNowRequest } from "../../../src/lib/app-door/types";
-import { isId } from "./book-rules";
+import { isId, isIdNeeded } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -25,7 +25,7 @@ function isNowRequest(value: unknown): value is AppNowRequest {
 
 /** Whether an answer really is a host's "available now", with every part the screen reads. */
 export function isNow(data: unknown): data is AppNow {
-  if (!isThing(data) || !isMoment(data.serverNow) || !isText(data.title) || !isText(data.intro) || !isTextOrNull(data.cannot) || !isText(data.lapsed)) return false;
+  if (!isThing(data) || !isMoment(data.serverNow) || !isText(data.title) || !isText(data.intro) || !isTextOrNull(data.cannot) || !isIdNeeded(data.idNeeded) || !isText(data.lapsed)) return false;
   if (!isSeconds(data.hereSeconds) || !isSeconds(data.refreshSeconds)) return false;
   const on = data.on;
   if (on !== null && !(isThing(on) && isMoment(on.until) && (on.period === null || isId(on.period)) && typeof on.mine === "boolean" && allText(on, ["heading", "line", "off"]))) return false;

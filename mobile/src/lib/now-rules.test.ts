@@ -10,6 +10,7 @@ const off: AppNow = {
   title: "Available now",
   intro: "For calls right away.",
   cannot: null,
+  idNeeded: null,
   on: null,
   off: { heading: "You are not available right now", words: "Say for how long.", choices: [{ minutes: 30, label: "Available for 30 minutes" }] },
   lapsed: "Available now has switched off.",
@@ -26,6 +27,10 @@ const withRequest: AppNow = { ...mine, requests: { ...mine.requests, list: [requ
 describe("what the host's screen is sent", () => {
   it("is taken when whole: off, on, and with someone waiting", () => {
     expect(isNow(off)).toBe(true);
+    // For a host who has not passed the identity check: a line, and the button's words or none (plans/82, part 2).
+    expect(isNow({ ...off, idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who you are" } })).toBe(true);
+    expect(isNow({ ...off, idNeeded: { line: "", button: null } })).toBe(false);
+    expect(isNow({ ...off, idNeeded: undefined })).toBe(false);
     expect(isNow(mine)).toBe(true);
     expect(isNow(withRequest)).toBe(true);
     // A period from before periods had names has none.
