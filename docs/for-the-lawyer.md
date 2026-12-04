@@ -2792,3 +2792,67 @@ The questions:
     still appear inside a record we keep, such as a report or an email kept for a legal claim,
     a complaint or a request from an authority." Are these words enough, and is the last one
     acceptable to say to a person who asked to be deleted?
+
+## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; decided by the founder, not built yet)
+
+(Number 46 is taken by plan 82, which is on its way in.)
+
+From `plans/83-a-host-changes-her-country.md`. The planner's own research, with its sources, is
+in `docs/research/a-host-moves-country.md`; the founder asked for it ("you do the law
+research"). The planner is not a lawyer, so each finding below ends in a question.
+
+A host picks her country once, at sign-up, and her payout account at Stripe is opened for that
+country. Stripe never changes the country of an account: its own page says a new account must
+be opened. The founder decided that hosts do both of the following themselves, with nobody at
+Connect involved.
+
+The wrong pick. Mei lives in Toronto and picked "United States" by mistake. Nobody has booked
+or paid her yet. She changes the country herself; her unused Stripe account is closed and
+payout setup starts again for Canada.
+
+A real move. Tom is a host in London with earnings, booked calls and members. He moves to
+Berlin and presses "I have moved to another country". He sets up a second, German payout
+account at Stripe. From the moment Stripe says it is ready, his profile says Germany and his
+earnings go there. His UK account stays open and unused, so that his share of a late refund
+or a lost bank dispute can still be taken back from it. Maria, a customer, pays Connect as
+before and notices nothing.
+
+The questions:
+
+1. **Tax forms in the year of a move.** Found: the United Kingdom's tax office says in its
+   manual that a platform goes by the seller's most recent main address, the one at the end of
+   the year. The European rule (DAC7) counts a seller as living in the country of her main
+   address and also in the country that gave her tax number. The app keeps the old country,
+   the new country and the day of each move; the tax details are collected by Stripe's forms.
+   Is that enough, and is anything different for a host who moves into or out of the United
+   States (the 1099-K)? (See also sections 6 and 11, and
+   `docs/research/tax-forms-for-hosts.md`.)
+2. **Is Stripe's check enough as proof?** Connect asks for no document of its own. Tom is not
+   moved until Stripe has checked his address, ID, tax number and bank in the new country.
+   Found: the European rule lets a platform rely on a check for 36 months unless it has reason
+   to know the details became wrong; a host saying "I moved" is such a reason, and Stripe's
+   new form is the new check. Is that a fair reading?
+3. **Must a customer be told?** Maria booked a call, or pays for a membership, when Tom was a
+   seller in the United Kingdom. The call happens when he is a seller in Germany. The app
+   shows a host's country to nobody but the host, so nothing Maria was told becomes wrong. The
+   planner's understanding is that her rights follow, in the main, from where she lives. Is
+   that right, and does she have to be told anything?
+4. **The words.** The Host Agreement says today (section 2.2): "It cannot be changed later by
+   you. Your payout account must be in that country." A new draft version will say that a host
+   can change her country herself until her first request or booking, that after that she
+   changes it with "I have moved to another country" and a new payout account, that she must do
+   so when she moves, and that she can no longer be paid if the new country is not on the
+   list. Are those the right promises?
+5. **The old Stripe account stays open.** Tom's details stay at Stripe in an account he no
+   longer uses, with no end date, so that money can be taken back. The app closes no host's
+   Stripe account today either, not even after she deletes her Connect account. Is that
+   covered by the Privacy Policy, and should there be an end date after all?
+6. **A host who moves to a country that is not on the list.** She cannot be paid there, and
+   the app changes nothing for her. May she go on being paid through her old account and her
+   old bank, or must Connect stop paying her once it knows?
+7. **Two accounts at once (the six new countries, part 3 of the plan).** A host who moves
+   between a country where Connect takes the payment and one where the card is charged in her
+   own name has two accounts that both work for a while: old payments finish in the old one,
+   new payments go to the new one. For a few weeks customers of the same host have two
+   different sellers of record (Connect's way for an old booking, the host herself for a new
+   one). Does anything have to be said to them? (See section 44.)
