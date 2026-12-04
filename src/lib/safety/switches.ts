@@ -157,7 +157,9 @@ export async function membershipsOnFor(hostId: string, reader: Pick<typeof db, "
   // membership month is not built for that way of paying yet, so for such a host memberships count as off,
   // whatever the switch says. (A host's country never changes.)
   const [page] = await reader.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
-  return !(page && payWayOf(page.country) === "host");
+  // (Being built in pieces, plans/78-six-more-host-countries/05-memberships.md. Until the last piece, only a check
+  // script on a test database says "on" here.)
+  return !(page && payWayOf(page.country) === "host") || process.env.HOST_WAY_MEMBERSHIPS === "on";
 }
 
 /** The projects switch as it was read, asked about one host. For a page that asks about several hosts and reads the switch once. */

@@ -81,7 +81,10 @@ export async function closeMemberPayment(tx: Tx, call: Pick<Call, "id" | "endsAt
   if (usedCents > 0) {
     // The fee by the rulebook's "The fee": the month's percentages, and its fixed part on the first amount of the month that is used or expires.
     const terms = feeTermsFor(month);
-    const split = splitCharge(usedCents, terms, payment.cardCountry !== null && payment.cardCountry !== "US");
+    // A month paid in the host's name has one payment of its own that carries the month's whole money (months.ts,
+    // writeOwnPayment). Its calls are a record of the time used: no fee and no share of their own.
+    const ownMonth = month.sellerCountry !== null;
+    const split = ownMonth ? { feeCents: 0, hostShareCents: 0 } : splitCharge(usedCents, terms, payment.cardCountry !== null && payment.cardCountry !== "US");
     const [asked] = split.hostShareCents > 0 ? await tx.select({ id: schema.refundRequests.id }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id)).limit(1) : [];
     await tx
       .update(schema.payments)
@@ -108,8 +111,10 @@ export async function closeMemberPayment(tx: Tx, call: Pick<Call, "id" | "endsAt
       })
       .where(eq(schema.payments.id, payment.id));
     // No "charged to the customer" line: the month has the only one.
-    await addLedgerEntry(tx, { paymentId: payment.id, kind: "platform_fee", amountCents: split.feeCents, stripeRef: month.stripeChargeId, note: how.reason ?? "attendance" });
-    await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_share", amountCents: split.hostShareCents, stripeRef: month.stripeChargeId, note: how.reason ?? "attendance" });
+    if (!ownMonth) {
+      await addLedgerEntry(tx, { paymentId: payment.id, kind: "platform_fee", amountCents: split.feeCents, stripeRef: month.stripeChargeId, note: how.reason ?? "attendance" });
+      await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_share", amountCents: split.hostShareCents, stripeRef: month.stripeChargeId, note: how.reason ?? "attendance" });
+    }
     await spendSetAside(tx, month.id, usedCents, !month.fixedFeePlaced);
   } else {
     await tx

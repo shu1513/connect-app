@@ -14,13 +14,15 @@
  *   abandonMonth  the month is given up for a reason; letHoldGo then cancels its payment
  */
 import type Stripe from "stripe";
-import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, like, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
 import { captureAtStripe } from "@/lib/payments/actions";
 import { cardToApprove, stripeCustomerFor } from "@/lib/payments/hold";
+import { hostWayHold } from "@/lib/payments/host-side";
+import { refreshPayoutsReady } from "@/lib/payments/hosts";
 import { MoneyError, OutcomeUnknownError, runOwnedOperation, type Tx } from "@/lib/payments/operations";
-import { DEFAULT_FEE_TERMS } from "@/lib/payments/pricing";
+import { hostWayFeeCents, paymentTermsFor } from "@/lib/payments/pay-way";
 import { APPROVE_NOTE, holdExpiry, onlyApprovalMissing, saysApprovalMissing } from "@/lib/payments/rules";
 import { stripe } from "@/lib/payments/stripe";
 import { membershipsOnFor } from "@/lib/safety/switches";
@@ -70,6 +72,9 @@ export async function writeDownMonth(
   const [existing] = await tx.select().from(months).where(eq(months.originKey, input.originKey));
   if (existing) return existing;
   const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membership.id));
+  // The way the month is paid and its fee terms follow from the host's country, and are fixed here (pay-way.ts).
+  const [page] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  const terms = paymentTermsFor(page?.country ?? "US");
   const [month] = await tx
     .insert(months)
     .values({
@@ -81,9 +86,11 @@ export async function writeDownMonth(
       pricePer15Cents: input.pricePer15Cents,
       includedMinutes: input.includedMinutes,
       totalCents: monthTotalCents(input.pricePer15Cents, input.includedMinutes),
-      feePercentBps: DEFAULT_FEE_TERMS.percentBps,
-      feeFixedCents: DEFAULT_FEE_TERMS.fixedCents,
-      feeForeignCardBps: DEFAULT_FEE_TERMS.foreignCardBps,
+      feePercentBps: terms.feePercentBps,
+      feeFixedCents: terms.feeFixedCents,
+      feeForeignCardBps: terms.feeForeignCardBps,
+      feeNearCardBps: terms.feeNearCardBps,
+      sellerCountry: terms.sellerCountry,
       cardStepExpiresAt: input.cardStepExpiresAt ?? null,
       firstFailedAt: input.firstFailedAt ?? null,
       giveUpAt: input.firstFailedAt ? giveUpAt(input.firstFailedAt) : null,
@@ -134,10 +141,20 @@ export async function intentFor(monthId: string, now: Date = new Date()): Promis
   if (!seen.intentRequestedAt) {
     if (seen.status !== "to_pay" || seen.endedHow || seen.problem) return null;
     const [who] = await db
-      .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email })
+      .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, hostId: schema.memberships.hostId })
       .from(schema.memberships)
       .innerJoin(schema.user, eq(schema.user.id, schema.memberships.customerId))
       .where(eq(schema.memberships.id, seen.membershipId));
+    // A month paid in the host's name (plans/78, part 5) goes straight into the host's own Stripe account: Stripe is
+    // asked afresh whether the host can be paid, as before a paid call. If not, no payment is made now; the month
+    // stays as it is and is tried again.
+    if (seen.sellerCountry && !(await refreshPayoutsReady(who.hostId).catch(() => false))) {
+      // A try in the background (a renewal) is looked at again in an hour, not on every round of the helper:
+      // months that cannot be tried must never fill the round and keep other members' months waiting.
+      await db.update(months).set({ nextTryAt: new Date(now.getTime() + 3_600_000), updatedAt: now }).where(and(eq(months.id, monthId), eq(months.status, "to_pay"), isNotNull(months.nextTryAt)));
+      return null;
+    }
+    const inHostsName = await hostWayHold(seen, who.hostId);
     const customer = await stripeCustomerFor(who);
     const wanted: IntentRequest = {
       amount: seen.totalCents,
@@ -151,6 +168,8 @@ export async function intentFor(monthId: string, now: Date = new Date()): Promis
       transfer_group: seen.id,
       description: `Membership month ${seen.id}`,
       metadata: { monthId: seen.id, membershipId: seen.membershipId },
+      // The host's own Stripe account as the seller and as where the money goes, for a month paid in the host's name.
+      ...(inHostsName ?? {}),
     };
     const claimed = await db.transaction(async (tx) => {
       const { month } = await lockForMonth(tx, monthId);
@@ -648,15 +667,16 @@ export async function takeMonth(monthId: string, now: Date = new Date()): Promis
   if (!seen) throw new MoneyError("Month not found.");
   if (seen.status !== "held" || seen.endedHow || seen.problem) return seen;
   try {
-    await runOwnedOperation<LockedMonth, { intentId: string; amountCents: number }, { chargeId: string | null; amountReceived: number }>({
+    await runOwnedOperation<LockedMonth, { intentId: string; amountCents: number; applicationFeeCents?: number }, { chargeId: string | null; amountReceived: number }>({
       owner: monthOwner(monthId),
       kind: "capture",
       labelBase: `monthcapture:${monthId}`,
       prepare: async ({ month }) => {
         if (month.status !== "held" || month.endedHow || month.problem || !month.stripePaymentIntentId) throw new MoneyError("This month's money is not on hold.");
-        return { intentId: month.stripePaymentIntentId, amountCents: month.totalCents };
+        // In the host's name: Stripe gives Connect the fee out of this taking, and the rest stays in the host's account.
+        return { intentId: month.stripePaymentIntentId, amountCents: month.totalCents, ...(month.sellerCountry ? { applicationFeeCents: hostWayFeeCents(month, month.totalCents) } : {}) };
       },
-      execute: (params, label) => captureAtStripe(params.intentId, params.amountCents, label),
+      execute: (params, label) => captureAtStripe(params.intentId, params.amountCents, label, params.applicationFeeCents),
       apply: ({ month }, _params, outcome, tx) => applyTaken(tx, month, { cents: outcome.result.amountReceived, chargeId: outcome.result.chargeId }, now),
     });
   } catch (error) {

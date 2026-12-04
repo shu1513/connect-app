@@ -65,7 +65,7 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
     } else if (operation.kind === "capture") {
       if (canRepeat() && Number.isInteger(params.amountCents)) {
         asked = true;
-        const outcome = await captureAtStripe(params.intentId, params.amountCents, operation.label);
+        const outcome = await captureAtStripe(params.intentId, params.amountCents, operation.label, params.applicationFeeCents);
         await finishOwnedOperation(operation.id, owner, outcome.stripeId, ({ month }, tx) => applyTaken(tx, month, { cents: outcome.result.amountReceived, chargeId: outcome.result.chargeId }, now));
       } else {
         const intent = await stripe().paymentIntents.retrieve(params.intentId);

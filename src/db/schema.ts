@@ -1273,9 +1273,13 @@ export const payments = pgTable(
   "payments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** The call this payment is for. A "member_expired" payment and a "contribution" share have none. */
+    /** The call this payment is for. A "member_expired" payment, a "member_month" payment and a "contribution" share have none. */
     callId: uuid("call_id").references(() => calls.id),
-    /** card, member_call, member_expired or contribution. */
+    /**
+     * card, member_call, member_expired, member_month or contribution. "member_month" is the one payment of a month
+     * that was charged in the host's own name (plans/78-six-more-host-countries/05-memberships.md): the month's whole
+     * money is the host's one earning, and the month's member calls carry no money of their own.
+     */
     kind: text("kind").notNull().default("card"),
     /** For a "contribution" share: the contribution's payment the money came from, which owns everything at Stripe. */
     contributionPaymentId: uuid("contribution_payment_id").references((): AnyPgColumn => contributionPayments.id),
@@ -1396,6 +1400,8 @@ export const payments = pgTable(
     uniqueIndex("payments_own_call_uq").on(t.callId).where(sql`${t.extensionId} is null`),
     // One "expired time" payment per month.
     uniqueIndex("payments_expired_month_uq").on(t.monthId).where(sql`${t.kind} = 'member_expired'`),
+    // One payment of its own per month that was charged in the host's name.
+    uniqueIndex("payments_own_month_uq").on(t.monthId).where(sql`${t.kind} = 'member_month'`),
     // One share line at most for each contribution's payment.
     uniqueIndex("payments_contribution_payment_uq").on(t.contributionPaymentId).where(sql`${t.contributionPaymentId} is not null`),
     check(
@@ -1403,6 +1409,9 @@ export const payments = pgTable(
       sql`(${t.kind} = 'card' and ${t.callId} is not null and ${t.monthId} is null and ${t.contributionPaymentId} is null)
         or (${t.kind} = 'member_call' and ${t.callId} is not null and ${t.monthId} is not null and ${t.contributionPaymentId} is null)
         or (${t.kind} = 'member_expired' and ${t.callId} is null and ${t.monthId} is not null and ${t.contributionPaymentId} is null)
+        or (${t.kind} = 'member_month' and ${t.callId} is null and ${t.monthId} is not null and ${t.contributionPaymentId} is null and ${t.extensionId} is null
+          and ${t.sellerCountry} is not null and ${t.status} = 'charged' and ${t.chargedCents} is not null and ${t.chargedCents} = ${t.bookedCents}
+          and ${t.originalFeeCents} is not null and ${t.originalHostShareCents} is not null and ${t.originalFeeCents} + ${t.originalHostShareCents} = ${t.chargedCents})
         or (${t.kind} = 'contribution' and ${t.callId} is null and ${t.monthId} is null and ${t.extensionId} is null and ${t.contributionPaymentId} is not null
           and ${t.stripePaymentIntentId} is null and ${t.pricePer15Cents} = 0 and ${t.coversFrom} = ${t.coversUntil}
           and ${t.status} = 'charged' and ${t.chargedCents} is not null and ${t.chargedCents} = ${t.bookedCents} and ${t.chargedAt} is not null
@@ -2251,6 +2260,14 @@ export const membershipMonths = pgTable(
     feePercentBps: integer("fee_percent_bps").notNull(),
     feeFixedCents: integer("fee_fixed_cents").notNull(),
     feeForeignCardBps: integer("fee_foreign_card_bps").notNull(),
+    /**
+     * The way this month is paid, fixed when it is written down like its terms (plans/78, part 5;
+     * src/lib/payments/pay-way.ts): the host's country when the member's card is charged in the host's name, and
+     * nothing for Connect's own way. Such a month has one payment of its own in `payments` ("member_month").
+     */
+    sellerCountry: text("seller_country"),
+    /** In place of `feeForeignCardBps` for a card from the European Economic Area (a host in Gibraltar); nothing where there is no such rate. */
+    feeNearCardBps: integer("fee_near_card_bps"),
     status: text("status").notNull().default("to_pay"),
     /** Written before a PaymentIntent is cancelled: cancel_now, given_up, ending, card_step, no_room, hold_lost, cancelled_at_stripe or app_switch. */
     endedHow: text("ended_how"),

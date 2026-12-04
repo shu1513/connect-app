@@ -1,8 +1,9 @@
 # Plan 78, part 5: memberships for a host in the six countries
 
 This is the short plan for part 5 of `plans/78-six-more-host-countries.md` (place 7 of the first
-half). Written 4 December 2026. **Only a guard is built. The rest waits for one decision of the
-founder's, at the end of the first section.**
+half). Written 4 December 2026. **The founder chose Way 1 on 4 December 2026 ("Way 1 for now").
+It is being built in five small pieces, listed under "Way 1: how it is built". Until the last
+piece the guard stays: no host in the six countries can offer a membership.**
 
 ## For the founder
 
@@ -50,6 +51,54 @@ and has many more places where a cent can go wrong.
 **Way 3: no memberships for hosts in these six countries for now.** The guard stays. Those
 hosts take paid calls and tips. Memberships can be added later, in either way.
 
+**Decided, 4 December 2026: Way 1.** Before choosing, the founder asked two things. Whether Tom
+could not simply collect the money, since it is already in his Stripe account: no, that account
+pays his bank only when the app asks it to. And which way is nicer for Tom: Way 2, but by less
+than it sounds, because only the time Maria has used would come early. Way 2 can follow later if
+hosts ask for it.
+
+## Way 1: how it is built
+
+**The idea in one sentence:** for Tom, Maria's month is one earning of its own from the day her
+card is charged, and that one earning can be collected once the month is over.
+
+For a host of today, each member call makes a small earning, and expired time makes one more.
+For Tom the app writes down ONE earning for the whole month on the day the money is taken. It
+is Stripe's own payment, so everything already built for a paid call in Tom's name works on it
+unchanged: reading what arrived in his own money, taking a refund back out of his account and
+giving the fee back to the cent, "Collect earnings", the send at 75 days, a bank dispute. Maria's
+calls during the month are still written down, but as a record of the time she used: they carry
+no money of their own, so nothing is cut into pieces.
+
+The pieces, each checked by Astra and merged on its own:
+
+- **5a. The month's payment in Tom's name.** The hold, the taking with the fee, and the one
+  earning in the books. Nothing can be collected yet.
+- **5b. Money that goes back to Maria before Tom collects.** Unused time at the end of the month
+  that the host caused, time given back, a cancellation in the first 14 days. It comes out of
+  Tom's Stripe account, and the fee on it goes back into it.
+- **5c. The month is over: Tom collects.** When the month has ended and everything about it is
+  settled, the earning becomes ready. The words on the earnings pages and the call's page.
+- **5d. After Tom collected, and bank disputes.** A dispute over a month (also over a part of
+  it), and time given back after collecting.
+- **5e. Switching it on.** The guard goes, the words on the membership pages, the lawyer's file.
+
+### Tried at Stripe before building (test mode, 4 December 2026)
+
+A test host in Australia, a month of 100 dollars, Stripe's test card whose refunds fail:
+
+1. **A monthly payment in Tom's name works with the card kept.** The hold with "keep this card
+   for later", the taking with the fee, and next month's hold in the background with the kept
+   card were all accepted.
+2. **A pay-back that fails at Maria's bank leaves the money taken out of Tom's account.** Stripe
+   took Tom's part back when the pay-back was made and did not put it back when the pay-back
+   failed. A second try that says "take it from the host's account" took it a second time. So
+   the app marks a pay-back as "taken from the host's account" the first time Stripe accepts
+   it, and never says so again for the same pay-back (Astra's point 3).
+3. **After one failed pay-back Stripe refuses every further refund of that payment to that
+   card.** The money is then with Connect and Maria has to be paid another way. That is the same
+   for hosts of today, and it is already on the list of small things seen and not built.
+
 ## What Astra found in the first plan
 
 Astra read the first plan against the membership code. In plain words:
@@ -86,8 +135,12 @@ finished. Points 3, 4, 5 and 7 have to be built in every way.
 Connect carries a difference between the stated fee and Stripe's bill, and a moved exchange
 rate on a late refund.
 
-**Only mine, not confirmed:** the guard; that this part is not built on a guess; the three
-ways and the recommendation.
+**The founder's, 4 December 2026:** Way 1.
+
+**Only mine, not confirmed:** the guard; that this part was not built on a guess; how Way 1 is
+built (one earning for the month from the day it is taken; the calls carry no money of their own;
+the month's fee is worked out like a paid call's, so a part that is paid back takes its part of
+the fee with it); the five pieces.
 
 ## The guard as built (4 December 2026)
 
@@ -109,3 +162,30 @@ ways and the recommendation.
 - **Not done:** the membership page of such a host shows the same words as when you switch
   memberships off. Words of their own ("not available in your country yet") can come with
   part 6, when such a host can first see that page.
+
+## Piece 5a as built (4 December 2026)
+
+- **What it does.** When Maria joins Tom's membership, her card is held and then charged in Tom's
+  name, with the card kept for next month. Stripe gives Connect the fee out of the taking, to the
+  cent of the books, and the rest is in Tom's own Stripe account. The books have ONE earning for
+  the month. A member call writes down the time Maria used and nothing else. Expired time makes
+  no earning of its own. Next month's hold is made in the background with the kept card, again
+  in Tom's name. Nothing can be collected yet.
+- **Nobody can reach it.** The guard still says "no" for every host in the six countries. Only a
+  check script on a test database can set it aside.
+- **Tried for real** in Stripe's test mode (`scripts/host-way-member-check.ts`): 16 checks for a
+  host in Australia, and 46 more for Japan, New Zealand and Hong Kong, all passed. The membership
+  check for hosts of today (`scripts/membership-check.ts`, 568 checks) passes unchanged, and so
+  do the 1,862 small tests.
+- **Astra's check: three points, two taken.**
+  1. Taken: if Tom's Stripe account cannot be paid when a renewal is due, that renewal is now
+     looked at again an hour later, not on every round. Otherwise many such renewals could have
+     kept other members' renewals waiting.
+  2. Taken: the founder's page showed the whole value of such a member call as "Our fee". A
+     payment that carries no money of its own now shows no fee and no share.
+  3. Not taken: a month's money taken by hand on Stripe's own website, outside the app, would
+     carry no fee at Stripe while the books write one. Only a person with the founder's Stripe
+     login can do that, and the app never does.
+- **Not done in this piece:** a member whose renewal waits because Tom's Stripe account cannot be
+  paid is not told. The renewal goes through by itself once the account is in order again.
+

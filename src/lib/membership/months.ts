@@ -16,6 +16,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@/db";
 import type { MembershipMonth, MembershipRefund } from "@/db/schema";
 import { addLedgerEntry, MoneyError, type Tx } from "@/lib/payments/operations";
+import { hostWayFeeCents } from "@/lib/payments/pay-way";
 import { splitCharge } from "@/lib/payments/pricing";
 import { COLLECT_EXPIRED_AFTER_MS, feeTermsFor, isFrozen, splitAtEnd } from "./rules";
 
@@ -31,6 +32,54 @@ async function reread(tx: Tx, monthId: string): Promise<MembershipMonth> {
 }
 
 /**
+ * The one payment of a month that was charged in the host's own name
+ * (plans/78-six-more-host-countries/05-memberships.md). The month's whole money went into the host's own Stripe
+ * account at the taking, less the fee. So it is written down as ONE earning of the host's, with the fee Stripe was
+ * told at the taking: what arrived in the host's money is read from Stripe for it, a pay-back to the member takes
+ * its part back out of the host's account, and the host collects it once the month is over. The member calls of
+ * such a month are a record of the time used and carry no money of their own. Written once for a month.
+ */
+async function writeOwnPayment(tx: Tx, month: MembershipMonth, at: Date): Promise<void> {
+  if (!month.sellerCountry) return;
+  const feeCents = hostWayFeeCents(month, month.totalCents);
+  const hostShareCents = month.totalCents - feeCents;
+  const [payment] = await tx
+    .insert(schema.payments)
+    .values({
+      kind: "member_month",
+      monthId: month.id,
+      // No call. The stretch it stands for is the month itself.
+      coversFrom: month.startsAt ?? at,
+      coversUntil: month.endsAt ?? at,
+      pricePer15Cents: month.pricePer15Cents,
+      bookedCents: month.totalCents,
+      feePercentBps: month.feePercentBps,
+      feeFixedCents: month.feeFixedCents,
+      feeForeignCardBps: month.feeForeignCardBps,
+      feeNearCardBps: month.feeNearCardBps,
+      sellerCountry: month.sellerCountry,
+      status: "charged",
+      chargedCents: month.totalCents,
+      chargeReason: "month",
+      chargedAt: at,
+      // The month's charge is this payment's charge at Stripe. The month keeps its PaymentIntent to itself.
+      stripeChargeId: month.stripeChargeId,
+      cardCountry: month.cardCountry,
+      originalFeeCents: feeCents,
+      originalHostShareCents: hostShareCents,
+      // Not collectable while the month runs: it has no day yet from which it can be collected.
+      transferStatus: hostShareCents > 0 ? "not_due" : "not_owed",
+      transferDueAt: null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: schema.payments.id });
+  if (!payment) return;
+  // No "charged to the customer" line here: the month has the only one.
+  await addLedgerEntry(tx, { paymentId: payment.id, kind: "platform_fee", amountCents: feeCents, stripeRef: month.stripeChargeId, note: "membership month" });
+  await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_share", amountCents: hostShareCents, stripeRef: month.stripeChargeId, note: "membership month" });
+}
+
+/**
  * The whole monthly amount is confirmed taken: the month runs, and all of it is free. Writes the
  * month's one "charged to the customer" line. Does nothing unless the month is still only held.
  */
@@ -42,6 +91,7 @@ export async function openMonth(tx: Tx, month: MembershipMonth, taken: { chargeI
     .returning();
   if (opened.length === 0) return reread(tx, month.id);
   await addLedgerEntry(tx, { monthId: month.id, kind: "customer_charge", amountCents: month.totalCents, stripeRef: opened[0].stripeChargeId, note: "membership month" });
+  await writeOwnPayment(tx, opened[0], taken.at);
   return opened[0];
 }
 
@@ -146,7 +196,8 @@ export async function closeAtEnd(tx: Tx, month: MembershipMonth, now: Date): Pro
     .where(and(eq(months.id, month.id), eq(months.status, "running")))
     .returning();
   if (!closed) return reread(tx, month.id);
-  if (expiredCents > 0) {
+  // (A month paid in the host's name has its one payment already, written at the taking: expired money is part of it.)
+  if (expiredCents > 0 && !month.sellerCountry) {
     const [payment] = await tx
       .insert(schema.payments)
       .values({
@@ -201,6 +252,8 @@ export async function recordChargeOwedBack(tx: Tx, month: MembershipMonth, taken
     .returning();
   if (!recorded) return reread(tx, month.id);
   await addLedgerEntry(tx, { monthId: month.id, kind: "customer_charge", amountCents: month.totalCents, stripeRef: recorded.stripeChargeId, note: "membership month, taken after it was given up" });
+  // In the host's name the money is in the host's own Stripe account all the same: written down, so the books know of it.
+  await writeOwnPayment(tx, recorded, taken.at);
   await tx
     .insert(schema.membershipRefunds)
     .values({ monthId: month.id, sourceKey: `late:${month.id}`, amountCents: month.totalCents, reason: "This payment went through after the month had been given up, so all of it is paid back." })
