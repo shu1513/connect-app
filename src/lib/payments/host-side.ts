@@ -78,6 +78,8 @@ export async function noteHostSide(paymentId: string): Promise<boolean> {
 
 /** For how long after a taking the helper keeps asking Stripe what arrived. After that a person has to look. */
 const ASK_FOR_MS = 7 * 24 * 3_600_000;
+/** From when a missing answer is said aloud on every round, so that the person who has to look hears of it in time. */
+const SAY_AFTER_MS = 24 * 3_600_000;
 
 /**
  * The helper's step: every payment taken in a host's name whose arrival is not written down yet is
@@ -85,12 +87,18 @@ const ASK_FOR_MS = 7 * 24 * 3_600_000;
  */
 export async function noteHostSides(now: Date, log: (message: string, error?: unknown) => void = console.error): Promise<void> {
   const waiting = await db
-    .select({ id: schema.payments.id })
+    .select({ id: schema.payments.id, chargedAt: schema.payments.chargedAt })
     .from(schema.payments)
     .where(and(isNotNull(schema.payments.sellerCountry), eq(schema.payments.status, "charged"), isNull(schema.payments.hostNetAmount), gt(schema.payments.chargedAt, new Date(now.getTime() - ASK_FOR_MS))))
     .orderBy(asc(schema.payments.chargedAt))
     .limit(50);
-  for (const { id } of waiting) {
-    await noteHostSide(id).catch((error) => log(`could not read what arrived in the host's account for payment ${id}; will retry`, error));
+  for (const { id, chargedAt } of waiting) {
+    const noted = await noteHostSide(id).catch((error) => {
+      log(`could not read what arrived in the host's account for payment ${id}; will retry`, error);
+      return null;
+    });
+    if (noted === false && chargedAt && now.getTime() - chargedAt.getTime() > SAY_AFTER_MS) {
+      log(`Stripe still does not say what arrived in the host's account for payment ${id}, taken on ${chargedAt.toISOString()}. It is asked for 7 days in all; look at it in Stripe.`);
+    }
   }
 }

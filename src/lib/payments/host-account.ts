@@ -22,15 +22,15 @@ export const HOST_WAY_STATEMENT_NAME = { descriptor: "CONNECT CALL", prefix: "CO
  * name whose short form has no letter (one written in Japanese, say) becomes "CALL".
  */
 export function statementSuffix(displayName: string): string {
+  // Word by word, so that the second word stays the second: "Tom 田中 Smith" is "TOM", not "TOM S".
   const words = displayName
     .normalize("NFKD")
-    .replace(/[^A-Za-z0-9 ]/g, "")
-    .toUpperCase()
     .split(/\s+/)
-    .filter(Boolean);
-  if (words.length === 0) return "CALL";
-  const first = words[0].slice(0, 11);
-  const short = words.length > 1 ? `${first} ${words[1][0]}` : first;
+    .filter(Boolean)
+    .map((word) => word.replace(/[^A-Za-z0-9]/g, "").toUpperCase());
+  const first = (words[0] ?? "").slice(0, 11);
+  if (!first) return "CALL";
+  const short = words[1] ? `${first} ${words[1][0]}` : first;
   // Stripe wants at least one letter in it ("24 7 Fitness" would give "24 7").
   return /[A-Z]/.test(short) ? short : "CALL";
 }

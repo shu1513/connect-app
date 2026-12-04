@@ -156,7 +156,11 @@ async function holdIntentFor(input: {
       metadata: { paymentId: payment.id, callId: call.id, ...(payment.extensionId ? { extensionId: payment.extensionId } : {}) },
     },
     // One hold per payment. A new one is only made after the previous one was cancelled.
-    { idempotencyKey: `hold:${payment.id}:${previousIntentId ?? "first"}`, ...(input.inCall ? IN_CALL_REQUEST : {}) },
+    // (For a payment in the host's name the label also carries the host's short name. Stripe refuses a repeat under
+    // the same label that says anything else, so a host who changed the name on her page between a lost answer and
+    // the repeat would leave the customer unable to pay. With the name in the label that repeat makes a hold of its
+    // own; the first one was never confirmed with a card, so it holds no money.)
+    { idempotencyKey: `hold:${payment.id}:${previousIntentId ?? "first"}${inHostsName ? `:${inHostsName.statement_descriptor_suffix}` : ""}`, ...(input.inCall ? IN_CALL_REQUEST : {}) },
   );
   // Save it under the payment's lock. If the call was cancelled or closed while Stripe was
   // answering, cancel what we just made, so no hold is ever left behind unnoticed.

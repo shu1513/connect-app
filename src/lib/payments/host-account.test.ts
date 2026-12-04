@@ -81,6 +81,8 @@ describe("the host's short name on the customer's card statement", () => {
     expect(statementSuffix("José Ñandú")).toBe("JOSE N");
     expect(statementSuffix("\"Tom*\" <Tester>")).toBe("TOM T");
     expect(statementSuffix("DJ 99")).toBe("DJ 9");
+    // The second word stays the second: one without a Latin letter or digit is left out, not skipped over.
+    expect(statementSuffix("Tom 田中 Smith")).toBe("TOM");
   });
   it("fits behind \"CONNECT* \" in Stripe's 22 characters", () => {
     expect(statementSuffix("Bartholomewington Smith")).toBe("BARTHOLOMEW S");

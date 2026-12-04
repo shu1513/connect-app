@@ -270,11 +270,16 @@ passed).
 what arrived is written down only once Stripe also has the exchange rate; a name like "24 7
 Fitness" no longer gives a short name without a letter (Stripe refuses those); the check script
 finds a test account whose number never came back; it no longer expects a card "from Gibraltar"
-(Stripe has no such test card); and two sentences of this record were set right. **Not taken:**
-if the answer to a first hold is lost and the host changes the name on her page before the
-repeat, Stripe refuses the repeat for a day, because the short name differs. That needs two
-rare things at once, and the customer can pay again the next day; writing the short name down
-at booking would cost a new field for it.
+(Stripe has no such test card); and two sentences of this record were set right. One point was left at first and then taken after CodeRabbit raised it too (below): a lost
+answer to a first hold, followed by the host changing the name on her page.
+
+**CodeRabbit's review (pull request 230):** three small points, all taken. The short name keeps
+the second word in its place ("Tom 田中 Smith" is "TOM", not "TOM S"). The repeat of a hold
+after the host changed her name no longer gets a "no" from Stripe: an instant booking has two
+minutes to pay, so "pay again tomorrow" was not good enough, and the fix is one line (the
+short name is part of the label Stripe knows the hold by). And when Stripe still does not say
+after a day what arrived for a payment, the helper now says so on every round, for the rest of
+the seven days it keeps asking.
 
 **Not looked at by eye yet:** a payment that Maria's bank asks her to approve, in the browser
 and on a phone's payment sheet. The pages and the apps are not changed by this piece (they
