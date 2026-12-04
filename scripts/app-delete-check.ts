@@ -1891,58 +1891,58 @@ async function main() {
 
       // Rule 1. A report about a call that staff have not closed (its call's number written in capital letters, as an
       // app may send it): the call's records stay whole, also the texts of a request answered long ago and its email.
-      const una = await newPerson("una");
-      const unaCall = await heldCall(zoe, una, { share: 1238, note: "una's note" });
-      const unaRequest = await answeredRequest(unaCall, una, "una's words");
-      const [unaReport] = await db.insert(schema.reports).values({ reporterId: una.id, reportedId: zoe.id, context: "call", contextId: unaCall.callId.toUpperCase(), reason: "other", text: "una's report" }).returning();
-      await deleteAsOwner(una);
-      await holds("a report about a call that staff have not closed", una, /report about the call is not closed/, () => db.update(schema.reports).set({ status: "closed", closedBy: payer.id, closedAt: new Date() }).where(eq(schema.reports.id, unaReport.id)), {
+      const yara = await newPerson("yara");
+      const yaraCall = await heldCall(zoe, yara, { share: 1238, note: "yara's note" });
+      const yaraRequest = await answeredRequest(yaraCall, yara, "yara's words");
+      const [yaraReport] = await db.insert(schema.reports).values({ reporterId: yara.id, reportedId: zoe.id, context: "call", contextId: yaraCall.callId.toUpperCase(), reason: "other", text: "yara's report" }).returning();
+      await deleteAsOwner(yara);
+      await holds("a report about a call that staff have not closed", yara, /report about the call is not closed/, () => db.update(schema.reports).set({ status: "closed", closedBy: payer.id, closedAt: new Date() }).where(eq(schema.reports.id, yaraReport.id)), {
         keptWords: "the call's note, the texts of its refund request and the email that belongs to it are kept",
-        kept: async () => (await noteOf(unaCall.bookingId)) === "una's note" && (await wholeTexts(unaRequest.id, "una's words")) && (await wholeEmail(unaRequest.emailId, una.email, "una's words")),
+        kept: async () => (await noteOf(yaraCall.bookingId)) === "yara's note" && (await wholeTexts(yaraRequest.id, "yara's words")) && (await wholeEmail(yaraRequest.emailId, yara.email, "yara's words")),
       });
-      check("when staff close the report, the note, the texts and the email go at the next round", (await noteOf(unaCall.bookingId)) === "" && (await noTexts(unaRequest.id)) && (await emptiedEmail(unaRequest.emailId, una.email, "una's words")));
+      check("when staff close the report, the note, the texts and the email go at the next round", (await noteOf(yaraCall.bookingId)) === "" && (await noTexts(yaraRequest.id)) && (await emptiedEmail(yaraRequest.emailId, yara.email, "yara's words")));
 
       // Rule 1. A bank dispute about a membership month that the bank has not decided: a call paid from that month keeps its records.
-      const vera = await newPerson("vera");
-      const veras = await oldMembership(vera, { status: "finished" });
-      const veraCall = await heldCall(zoe, vera, { share: 1238, note: "vera's note" });
-      await db.update(schema.payments).set({ kind: "member_call", monthId: veras.monthId }).where(eq(schema.payments.id, veraCall.payment.id));
-      const veraRequest = await answeredRequest(veraCall, vera, "vera's words");
-      const veraDispute = `du_appdel${randomUUID().replace(/-/g, "")}`;
-      await db.insert(schema.disputes).values({ id: veraDispute, monthId: veras.monthId, hostId: zoe.id, customerId: vera.id, amountCents: 6000, reason: "fraudulent", stage: "chargeback", status: "needs_response", openedAt: new Date() });
-      await deleteAsOwner(vera);
-      await holds("a bank dispute about a membership month, for a call paid from that month", vera, /bank dispute is not closed/, () => db.update(schema.disputes).set({ outcome: "won", status: "won", endedAt: new Date() }).where(eq(schema.disputes.id, veraDispute)), {
+      const yves = await newPerson("yves");
+      const yvess = await oldMembership(yves, { status: "finished" });
+      const yvesCall = await heldCall(zoe, yves, { share: 1238, note: "yves's note" });
+      await db.update(schema.payments).set({ kind: "member_call", monthId: yvess.monthId }).where(eq(schema.payments.id, yvesCall.payment.id));
+      const yvesRequest = await answeredRequest(yvesCall, yves, "yves's words");
+      const yvesDispute = `du_appdel${randomUUID().replace(/-/g, "")}`;
+      await db.insert(schema.disputes).values({ id: yvesDispute, monthId: yvess.monthId, hostId: zoe.id, customerId: yves.id, amountCents: 6000, reason: "fraudulent", stage: "chargeback", status: "needs_response", openedAt: new Date() });
+      await deleteAsOwner(yves);
+      await holds("a bank dispute about a membership month, for a call paid from that month", yves, /bank dispute is not closed/, () => db.update(schema.disputes).set({ outcome: "won", status: "won", endedAt: new Date() }).where(eq(schema.disputes.id, yvesDispute)), {
         keptWords: "the note of the call paid from that month, the texts of its refund request and their email are kept",
-        kept: async () => (await noteOf(veraCall.bookingId)) === "vera's note" && (await wholeTexts(veraRequest.id, "vera's words")) && (await wholeEmail(veraRequest.emailId, vera.email, "vera's words")),
+        kept: async () => (await noteOf(yvesCall.bookingId)) === "yves's note" && (await wholeTexts(yvesRequest.id, "yves's words")) && (await wholeEmail(yvesRequest.emailId, yves.email, "yves's words")),
       });
-      check("when the bank has decided, they go at the next round", (await noteOf(veraCall.bookingId)) === "" && (await noTexts(veraRequest.id)) && (await emptiedEmail(veraRequest.emailId, vera.email, "vera's words")));
+      check("when the bank has decided, they go at the next round", (await noteOf(yvesCall.bookingId)) === "" && (await noTexts(yvesRequest.id)) && (await emptiedEmail(yvesRequest.emailId, yves.email, "yves's words")));
 
       // Rule 2. Staff keep one refund request for a case: its texts and its email stay; nothing else is held, and his
       // name and address go as usual. The email keeps the address it was sent to.
-      const wim = await newPerson("wim");
-      const wimCall = await heldCall(zoe, wim, { share: 1238, note: "wim's note" });
-      const wimRequest = await answeredRequest(wimCall, wim, "wim's words");
-      const [wimOther] = await db.insert(mail).values({ to: wim.email, kind: "booking", subject: "Another email", body: "another email to wim", dedupeKey: `appdel-other:${randomUUID()}`, status: "sent", sentAt: earlier, createdAt: earlier }).returning();
+      const yoko = await newPerson("yoko");
+      const yokoCall = await heldCall(zoe, yoko, { share: 1238, note: "yoko's note" });
+      const yokoRequest = await answeredRequest(yokoCall, yoko, "yoko's words");
+      const [yokoOther] = await db.insert(mail).values({ to: yoko.email, kind: "booking", subject: "Another email", body: "another email to yoko", dedupeKey: `appdel-other:${randomUUID()}`, status: "sent", sentAt: earlier, createdAt: earlier }).returning();
       const keptAt = new Date();
-      await Kept.keepForCase({ kind: "request", id: wimRequest.id, adminId: payer.id, reason: "Pretended: a lawyer's letter about this call.", now: keptAt });
-      await deleteAsOwner(wim);
+      await Kept.keepForCase({ kind: "request", id: yokoRequest.id, adminId: payer.id, reason: "Pretended: a lawyer's letter about this call.", now: keptAt });
+      await deleteAsOwner(yoko);
       await sendAll();
-      await wipeRound(wim, WIPE_FROM_DAYS);
-      const wimNow = await userOf(wim);
-      check("a refund request staff keep for a case does not hold the account: his name and address go on the first round", wimNow.wipeFinishedAt !== null && wimNow.name === DELETED_NAME && wimNow.email.endsWith("@deleted.invalid"), (await whyOpen(wim)).join("; "));
-      check("the kept request has its texts, and its email is whole, with the address it was sent to", (await wholeTexts(wimRequest.id, "wim's words")) && (await wholeEmail(wimRequest.emailId, wim.email, "wim's words")));
-      check("the mark holds nothing else: the call's note and another email to him are emptied", (await noteOf(wimCall.bookingId)) === "" && (await emailOf(wimOther.id)).to !== wim.email && !(await emailOf(wimOther.id)).body.includes("wim"));
+      await wipeRound(yoko, WIPE_FROM_DAYS);
+      const yokoNow = await userOf(yoko);
+      check("a refund request staff keep for a case does not hold the account: his name and address go on the first round", yokoNow.wipeFinishedAt !== null && yokoNow.name === DELETED_NAME && yokoNow.email.endsWith("@deleted.invalid"), (await whyOpen(yoko)).join("; "));
+      check("the kept request has its texts, and its email is whole, with the address it was sent to", (await wholeTexts(yokoRequest.id, "yoko's words")) && (await wholeEmail(yokoRequest.emailId, yoko.email, "yoko's words")));
+      check("the mark holds nothing else: the call's note and another email to him are emptied", (await noteOf(yokoCall.bookingId)) === "" && (await emailOf(yokoOther.id)).to !== yoko.email && !(await emailOf(yokoOther.id)).body.includes("yoko"));
       const muchLater = new Date(Date.now() + 3 * 365 * DAY);
-      const onlyWims = { emailKeyLike: "", emailIds: [wimRequest.emailId], userIds: [wim.id], codeLike: `%appdel-${RUN}%`, counterKeyLike: triesKey(wim.id) };
-      await Requests.forgetOldRequests(muchLater, await stillNeeded(), { requestIds: [wimRequest.id] });
+      const onlyWims = { emailKeyLike: "", emailIds: [yokoRequest.emailId], userIds: [yoko.id], codeLike: `%appdel-${RUN}%`, counterKeyLike: triesKey(yoko.id) };
+      await Requests.forgetOldRequests(muchLater, await stillNeeded(), { requestIds: [yokoRequest.id] });
       await Retention.emptyOldEmails(muchLater, onlyWims);
-      check("three years on, with the mark still on, the clean-ups by age leave both", (await wholeTexts(wimRequest.id, "wim's words")) && (await wholeEmail(wimRequest.emailId, wim.email, "wim's words")));
-      await Kept.caseIsOver({ kind: "request", id: wimRequest.id, adminId: payer.id, since: keptAt });
-      await Requests.forgetOldRequests(muchLater, await stillNeeded(), { requestIds: [wimRequest.id] });
+      check("three years on, with the mark still on, the clean-ups by age leave both", (await wholeTexts(yokoRequest.id, "yoko's words")) && (await wholeEmail(yokoRequest.emailId, yoko.email, "yoko's words")));
+      await Kept.caseIsOver({ kind: "request", id: yokoRequest.id, adminId: payer.id, since: keptAt });
+      await Requests.forgetOldRequests(muchLater, await stillNeeded(), { requestIds: [yokoRequest.id] });
       await Retention.emptyOldEmails(muchLater, onlyWims);
-      check('after "The case is over" the clean-ups by age remove the texts and empty the email', (await noTexts(wimRequest.id)) && (await emptiedEmail(wimRequest.emailId, wim.email, "wim's words")));
-      wipedMailIds.add(wimRequest.emailId);
-      madeUp.push(wimNow.email);
+      check('after "The case is over" the clean-ups by age remove the texts and empty the email', (await noTexts(yokoRequest.id)) && (await emptiedEmail(yokoRequest.emailId, yoko.email, "yoko's words")));
+      wipedMailIds.add(yokoRequest.emailId);
+      madeUp.push(yokoNow.email);
 
       check(`every removal got a made-up address of its own (${madeUp.length} of them)`, new Set(madeUp).size === madeUp.length && madeUp.every((address) => address.endsWith("@deleted.invalid")), madeUp);
     }
