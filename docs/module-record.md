@@ -11914,3 +11914,81 @@ change line by line in its place. Nothing more was found: the new documents diff
 versions of 3 December in the three sentences that name the time and in nothing else, no
 place still uses 30 days for this picture, and a closed report without a closing date keeps
 its picture, as before.
+
+## A record stays while something about its call is still open (plan 81, part 1, 3 December 2026)
+
+**What the founder asked for.** Two rules, so that the app does not delete proof in the middle
+of a case (`plans/81-do-not-delete-yet.md`). On 3 December the founder said to build them in
+small parts. This is part 1: rule 1, the automatic one, for the three timers. Rule 2 (the staff
+button), the wipe of a deleted account, and the words in the documents and on the screens are
+parts 2 to 4 and are not built yet.
+
+**What changed.** Three timers delete by themselves: the texts of a refund request after one
+year, the picture sent with a report 6 months after the report is closed, and emails after two
+years. Until now each looked only at the date. Now each first asks one shared question
+(`stillNeeded` in `src/lib/still-needed.ts`): is anything about the same call still open? Open
+means a refund request that still needs an answer (the same test staff's list of waiting
+requests uses), a report staff have not closed, or a bank dispute the bank has not decided.
+
+Maria's example. She asked Tom for a refund in January, and Tom answered. In December her bank
+opens a dispute about that call's payment. In January the texts are a year old. The timer sees
+the open dispute and leaves the texts, and the emails that quote them. In March the bank
+decides. At the next round, within about an hour, the texts are wiped as usual.
+
+While anything about a call is open, everything that is proof about that call stays together:
+the texts of its refund request, the picture of every report about it (also of a report that is
+itself closed), and the emails that belong to any of them. A report made from a request for a
+call is followed to the call. A dispute about a membership month counts for every call paid
+from that month. A report or a dispute that names no call has only itself.
+
+**Nothing is stored for this,** and nothing on any screen changed. No change to the database.
+
+**Only the builder's choices (the founder can change them).**
+
+- An email is tied to its record by the first two parts of its key ("refund-request:" and the
+  request's number, and the same for "refund-decided", "report", "report-closed" and
+  "dispute"). An email about one of these that is one day written under another word is not
+  held back until that word is added to the list in `src/lib/still-needed.ts`.
+- The emails about a bank dispute that is already decided also stay while something else about
+  the same call is open. The plan says "everything about one call stays together"; it did not
+  name this case.
+- The question is asked afresh at each of the three timers, about once an hour. Between asking
+  and deleting there are a few milliseconds in which something new could open. That was left.
+- Until part 4, the draft Privacy Policy and Terms still give each time flatly ("deleted 6
+  months after the report is closed"). They are drafts and nothing is live. The plan says the
+  documents must say it before the rules are switched on for real people; part 4 does that.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with the
+automatic checks on GitHub. A new check, `scripts/keep-while-open-check.ts`, on a private test
+database (`influencer_app_p81_check`; the shared one is behind `main` and was not touched). It
+makes records that are all past their time and proves: Maria's example from start to end; a
+picture that stays while the refund request for its call still needs an answer, also when the
+report was made from the request and not from the call; the picture of a closed report that
+stays while another report about the same call is open; a dispute about a membership month;
+emails that stay with their record, and emails that belong to no open case and are emptied (one
+with no key at all among them); and in every part, a record with nothing open that still goes
+on time. The older checks were run again on the same database: `scripts/retention-check.ts`,
+`scripts/report-picture-check.ts` against the running app, and `scripts/refunds-check.ts`
+against Stripe's test mode (its last part now says: an unanswered request keeps its texts past
+the year, an answered one loses them).
+
+**What Astra found** (gpt-6.2-astra, high effort; four points, all taken).
+
+1. A report keeps the number of its call or request as it was sent. A report that spelled the
+   number in capital letters was not recognised as being about the same call, so its picture
+   could have gone while the call still had something open. The numbers are now compared in
+   small letters, both ways.
+2. When a report "Someone else took my call" opens, the host gets one email, written under
+   "face-check:told:" and the report's number. The first build did not know that start, so the
+   email would have been emptied while the report was still open. It is on the list now.
+3. The check's part "a dispute that belongs to no call" used a dispute that did belong to a
+   call. It now makes a real dispute about a contribution.
+4. The check said "the texts are gone" when only one of them was. It now looks at each of the
+   four texts, word for word when they must stay and one by one when they must go.
+
+After the fixes the new check and the three older ones were run again; all pass. Astra was not
+asked a second time: the fixes are the ones it proposed, and the runs prove them.
+
+Not taken up, on purpose: the email staff get about a face check before a call is written under
+the call's number, not a report's. It is not an email "about a report", and the plan does not
+name it.

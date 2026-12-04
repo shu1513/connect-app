@@ -33,20 +33,24 @@ import { unansweredRequests } from "@/lib/refunds/requests";
 export type StillNeeded = { requestIds: string[]; reportIds: string[]; disputeIds: string[] };
 
 /**
- * How an email says which record it belongs to: the first part of its key is one of these words,
- * and the second part is the record's number ("refund-request:<request>:host",
- * "report-closed:<report>", "dispute:<dispute>:opened:customer:<person>"). An email about a refund
- * request, a report or a bank dispute that is written under another first word is not held back
- * by rule 1 until that word is added here.
+ * How an email says which record it belongs to: its key starts with one of these, and the part
+ * right after it is the record's number ("refund-request:<request>:host", "report-closed:<report>",
+ * "face-check:told:<report>", "dispute:<dispute>:opened:customer:<person>"). The parts of a key are
+ * set apart by colons. An email about a refund request, a report or a bank dispute that is written
+ * under another start is not held back by rule 1 until that start is added here.
  */
 export const EMAILS_OF = {
   request: ["refund-request", "refund-decided"],
-  report: ["report", "report-closed"],
+  report: ["report", "report-closed", "face-check:told"],
   dispute: ["dispute"],
 };
 
-/** A number as the database writes it. A report keeps the number of its call or request as plain text. */
+/**
+ * A number as the database writes it. A report keeps the number of its call or request as plain
+ * text, spelled as it was sent: capital letters are the same number, so it is read in small ones.
+ */
 const NUMBER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const named = (report: { contextId: string }) => report.contextId.toLowerCase();
 
 /** Everything rule 1 holds back at this moment. */
 export async function stillNeeded(): Promise<StillNeeded> {
@@ -62,9 +66,9 @@ export async function stillNeeded(): Promise<StillNeeded> {
   const openReports = await db.select({ id: s.reports.id, context: s.reports.context, contextId: s.reports.contextId }).from(s.reports).where(eq(s.reports.status, "open"));
   for (const report of openReports) {
     reports.add(report.id);
-    if (report.context === "call" && NUMBER.test(report.contextId)) calls.add(report.contextId);
+    if (report.context === "call" && NUMBER.test(report.contextId)) calls.add(named(report));
   }
-  const fromRequests = openReports.filter((report) => report.context === "booking" && NUMBER.test(report.contextId)).map((report) => report.contextId);
+  const fromRequests = openReports.filter((report) => report.context === "booking" && NUMBER.test(report.contextId)).map(named);
   if (fromRequests.length > 0) {
     const booked = await db.select({ callId: s.bookings.callId }).from(s.bookings).where(and(inArray(s.bookings.id, fromRequests), isNotNull(s.bookings.callId)));
     for (const { callId } of booked) if (callId) calls.add(callId);
@@ -93,7 +97,7 @@ export async function stillNeeded(): Promise<StillNeeded> {
     const about = await db
       .select({ id: s.reports.id })
       .from(s.reports)
-      .where(or(and(eq(s.reports.context, "call"), inArray(s.reports.contextId, callIds)), and(eq(s.reports.context, "booking"), inArray(s.reports.contextId, theirRequests))));
+      .where(or(and(eq(s.reports.context, "call"), inArray(sql`lower(${s.reports.contextId})`, callIds)), and(eq(s.reports.context, "booking"), inArray(sql`lower(${s.reports.contextId})`, theirRequests))));
     for (const { id } of about) reports.add(id);
 
     const theirPayments = db.select({ id: s.payments.id }).from(s.payments).where(inArray(s.payments.callId, callIds));
@@ -110,9 +114,17 @@ export async function stillNeeded(): Promise<StillNeeded> {
  * "unknown": an email with no key at all (a login link) belongs to none, and must still be emptied.
  */
 export function ofANeededRecord(key: SQLWrapper, needed: StillNeeded): SQL {
-  const word = sql`split_part(${key}, ':', 1)`;
-  const number = sql`split_part(${key}, ':', 2)`;
-  const filed = (words: string[], numbers: string[]) => (numbers.length > 0 ? and(inArray(word, words), inArray(number, numbers)) : undefined);
+  const part = (place: number) => sql`split_part(${key}, ':', ${sql.raw(String(place))})`;
+  /** The key's first parts are the words of one of these starts, and the part after them is one of the numbers. */
+  const filed = (starts: string[], numbers: string[]) => {
+    if (numbers.length === 0) return undefined;
+    return or(
+      ...starts.map((start) => {
+        const words = start.split(":");
+        return and(...words.map((word, at) => sql`${part(at + 1)} = ${word}`), inArray(part(words.length + 1), numbers));
+      }),
+    );
+  };
   const any = or(filed(EMAILS_OF.request, needed.requestIds), filed(EMAILS_OF.report, needed.reportIds), filed(EMAILS_OF.dispute, needed.disputeIds));
   return any ? sql`coalesce(${any}, false)` : sql`false`;
 }
