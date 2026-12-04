@@ -158,6 +158,8 @@ export type CollectionFacts = {
   keptOwn?: string | null;
   /** For such a collection: nothing went to her bank, because all of it filled what was missing. */
   nothingToBank?: boolean;
+  /** For such a collection: her bank sent the payment back, and it is still to be paid again (plans/78, piece 3c). */
+  cameBack?: boolean;
 };
 
 /**
@@ -165,6 +167,25 @@ export type CollectionFacts = {
  * is known: what Stripe confirmed is "sent", what has no clear answer is "being checked", and what
  * did not go "was not sent in this collection", without a reason the record may not hold.
  */
+/** The first sentences about a collection whose payment the host's bank sent back (plans/78, piece 3c). */
+const CAME_BACK_ON_PAGE = (amount: string): string =>
+  `Your bank sent the ${amount} back: the payment could not be delivered, and the money is in your Stripe account again. Please check your bank details at Stripe. We try the payment again by ourselves, about once a day.`;
+
+/** The message and email to a host whose bank sent a payment back (plans/78, piece 3c). `amount` is in the host's own money. */
+export function cameBackWords(facts: { amount: string; deleted?: boolean; supportEmail?: string }): { subject: string; text: string } {
+  return {
+    subject: "A payment to your bank came back",
+    text:
+      `We had Stripe pay ${facts.amount} of your earnings to your bank. Your bank sent the payment back, so the money is in your Stripe account again. Nothing is lost.\n\n` +
+      // (A host who deleted the account has no host page any more.)
+      (facts.deleted
+        ? `This mostly happens when the bank details at Stripe are wrong or the bank account is closed. Please write to us at ${facts.supportEmail}, and we will help you put your bank details right.\n\n` +
+          `We try the payment again by ourselves, about once a day, until it goes through.`
+        : `This mostly happens when the bank details at Stripe are wrong or the bank account is closed. Please check them: on your host page, under "Getting paid", open Stripe's form and look at your bank account.\n\n` +
+          `You do not need to press "Collect earnings" again. We try the payment again by ourselves, about once a day, until it goes through.`),
+  };
+}
+
 export function lastCollectionWords(last: CollectionFacts, money: (cents: number) => string): string {
   const charge = last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : "";
   const settled = last.checkingCents === 0 && last.checkingFeeCents === 0 && last.unanswered === 0;
@@ -173,7 +194,9 @@ export function lastCollectionWords(last: CollectionFacts, money: (cents: number
       ? // Paid from her own Stripe account: what her bank gets, in her own money, and the same in dollars.
         // With a part kept back for a take-back, the dollars are those of both parts together. They are said only
         // once every share of the collection has its answer: before that the dollars are not all counted yet.
-        last.keptOwn && last.nothingToBank
+        last.cameBack && !last.nothingToBank
+        ? `${CAME_BACK_ON_PAGE(last.paidOwn)}${last.keptOwn ? ` A further ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account.` : ""}`
+        : last.keptOwn && last.nothingToBank
         ? `Nothing went to your bank this time: ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account${charge}.${settled ? ` That is ${money(last.sentCents)}.` : ""}`
         : last.keptOwn
           ? `${last.paidOwn} paid to your bank from your own Stripe account${charge}. A further ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account.${settled ? ` Together that is ${money(last.sentCents)}.` : ""}`

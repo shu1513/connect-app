@@ -629,10 +629,12 @@ export type CollectionView = {
   keptOwn: string | null;
   /** For such a collection: nothing went to the bank (all of it filled what was missing in the account). */
   nothingToBank: boolean;
+  /** For such a collection: the payment came back from the host's bank and is still to be paid again (piece 3c). */
+  cameBack: boolean;
 };
 
 /** One collection as it stands now: what was sent, what is being checked, what Stripe refused. */
-export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency" | "ownKeptAmount">>, reader: Reader = db): Promise<CollectionView> {
+export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency" | "ownKeptAmount" | "ownCameBackAt">>, reader: Reader = db): Promise<CollectionView> {
   const items = await reader
     .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status })
     .from(schema.collectionItems)
@@ -640,7 +642,7 @@ export async function viewOfCollection(collection: Pick<Collection, "id" | "acce
     .where(eq(schema.collectionItems.collectionId, collection.id));
   const paidOwn = collection.ownAmount != null && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownAmount, currency: collection.ownCurrency }) : null;
   const keptOwn = collection.ownKeptAmount && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownKeptAmount, currency: collection.ownCurrency }) : null;
-  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn, nothingToBank: collection.ownAmount === 0 };
+  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn, nothingToBank: collection.ownAmount === 0, cameBack: Boolean(collection.ownCameBackAt) };
   for (const item of items) {
     if (item.status === "succeeded") {
       view.sentCents += item.amountCents;

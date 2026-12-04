@@ -600,6 +600,89 @@ async function main() {
       lateEarly?.status === "told" && lateTaken?.status === "taken" && lateReversals.length === 1 && lateReversals[0].amount === lateShare.hostNetAmount && beforeLate.available + beforeLate.pending - (afterLate.available + afterLate.pending) === lateShare.hostNetAmount && (await reload(late3b.paymentId)).hostNetAmount === 0,
       { early: lateEarly?.status, status: lateTaken?.status, refusal: lateTaken?.refusal, reversals: lateReversals.map((one) => one.amount), own: lateShare.hostNetAmount, beforeLate, afterLate },
     );
+    // Part 3c: the host's bank sends a payment back. Tried in Australia only, with Stripe's own test bank number
+    // for "this account does not exist" (docs.stripe.com/connect/testing, "Bank numbers").
+    if (country === "AU") {
+      const { lookAtOwnPayouts } = await import("../src/lib/payments/own-account-came-back");
+      const bank = (account_number: string) =>
+        stripe().accounts.createExternalAccount(accountId, { external_account: { object: "bank_account", country, currency: test.currency, routing_number: test.bank.routing_number, account_number } as never, default_for_currency: true });
+      await bank("111111116");
+      const seventh = await quickCall();
+      const eighth = await quickCall();
+      const backId = randomUUID();
+      const backAt = new Date(fillAt.getTime() + 3 * DAY);
+      await collectEarnings({ collectionId: backId, hostId: host.id, startedBy: host.id, now: backAt });
+      const sentBack = await collectionRow(backId);
+      const firstPayout = sentBack?.stripePayoutId ?? "";
+      // Stripe turns the test payment to "failed" by itself, a little later.
+      let status = "";
+      for (let i = 0; i < 90 && status !== "failed"; i++) {
+        status = (await stripe().payouts.retrieve(firstPayout, {}, { stripeAccount: accountId })).status;
+        if (status !== "failed") await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+      const onlyThis = { collectionIds: [backId] };
+      await lookAtOwnPayouts(backAt, onlyThis);
+      const seen = await collectionRow(backId);
+      const [toldBack] = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like ${`collection:${backId}:came-back:%`}`));
+      check(
+        `${country}: the bank sends the payment back: the helper's look writes it down and the host is told, in the host's own money; the shares stay as sent`,
+        firstPayout.startsWith("po_") && status === "failed" && seen?.ownCameBackAt !== null && seen?.ownCameBackAt !== undefined && seen.stripePayoutId === firstPayout && seen.ownTries === 0 && Boolean(toldBack?.body.includes(ownMoneyText({ amount: seen.ownAmount!, currency: test.currency }))) && (await reload(seventh)).transferStatus === "sent" && (await reload(eighth)).transferStatus === "sent",
+        { firstPayout, status, cameBack: seen?.ownCameBackAt, why: seen?.ownCameBackWhy, told: toldBack?.body?.slice(0, 160) },
+      );
+      const { last: shownBack } = (await (await import("../src/lib/payments/collect")).lastCollectionOf(host.id)) ?? { last: null };
+      check(`${country}: the earnings page says that the bank sent it back`, shownBack?.cameBack === true, shownBack);
+      await lookAtOwnPayouts(new Date(backAt.getTime() + 60 * MIN), onlyThis);
+      check(`${country}: an hour later nothing is tried: the host gets a day to put the bank details right`, (await collectionRow(backId))?.stripePayoutId === firstPayout && (await payoutsOf(backId)).length === 1);
+      // The bank details are still wrong: the next day's payment is made, for the same amount, and comes back too.
+      const HOUR = 60 * MIN;
+      const waitFailed = async (payoutId: string) => {
+        let now = "";
+        for (let i = 0; i < 90 && now !== "failed"; i++) {
+          now = (await stripe().payouts.retrieve(payoutId, {}, { stripeAccount: accountId })).status;
+          if (now !== "failed") await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+        return now;
+      };
+      await lookAtOwnPayouts(new Date(backAt.getTime() + 25 * HOUR), onlyThis);
+      const again = await collectionRow(backId);
+      const secondPayout = again?.stripePayoutId ?? "";
+      const twoPayouts = await payoutsOf(backId);
+      check(
+        `${country}: a day later the same amount is paid again, once`,
+        secondPayout !== firstPayout && secondPayout.startsWith("po_") && again?.ownTries === 1 && again.ownCameBackAt === null && again.ownAmount === seen?.ownAmount && twoPayouts.length === 2 && twoPayouts.every((one) => one.amount === seen?.ownAmount),
+        { payout: secondPayout, tries: again?.ownTries, cameBack: again?.ownCameBackAt, payouts: twoPayouts.map((one) => `${one.id} ${one.status} ${one.amount}`) },
+      );
+      const secondStatus = await waitFailed(secondPayout);
+      await lookAtOwnPayouts(new Date(backAt.getTime() + 50 * HOUR), onlyThis);
+      const seenTwice = await collectionRow(backId);
+      const toldTwice = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like ${`collection:${backId}:came-back:%`}`));
+      check(
+        `${country}: that payment comes back too: written down again, and the host is told again`,
+        secondStatus === "failed" && seenTwice?.ownCameBackAt !== null && seenTwice?.stripePayoutId === secondPayout && toldTwice.length === 2 && (await payoutsOf(backId)).length === 2,
+        { secondStatus, cameBack: seenTwice?.ownCameBackAt, told: toldTwice.length },
+      );
+      // Meanwhile A$5.00 of the returned money is taken back out of the account. (A stand-in for a take-back after a
+      // refund or a lost dispute: a reversal made by hand on the seventh call's own transfer.)
+      const seventhRow = await reload(seventh);
+      const seventhIntent = await stripe().paymentIntents.retrieve(seventhRow.stripePaymentIntentId!, { expand: ["latest_charge"] });
+      const seventhCharge = typeof seventhIntent.latest_charge === "object" ? seventhIntent.latest_charge : null;
+      const seventhTransfer = typeof seventhCharge?.transfer === "string" ? seventhCharge.transfer : (seventhCharge?.transfer?.id ?? "");
+      await stripe().transfers.createReversal(seventhTransfer, { amount: 500, metadata: { what: "check: stand-in for a take-back" } });
+      // The host puts the bank details right. The next day what is still there of the returned money is paid.
+      await bank(test.bank.account_number);
+      await lookAtOwnPayouts(new Date(backAt.getTime() + 75 * HOUR), onlyThis);
+      const third = await collectionRow(backId);
+      const threePayouts = await payoutsOf(backId);
+      const { last: shownLess } = (await (await import("../src/lib/payments/collect")).lastCollectionOf(host.id)) ?? { last: null };
+      check(
+        `${country}: with the bank details put right, and A$5.00 of the returned money taken back meanwhile: the rest is paid, and the A$5.00 is written down as covering what was taken back`,
+        Boolean(third?.stripePayoutId?.startsWith("po_")) && third?.stripePayoutId !== secondPayout && third?.ownTries === 2 && third.ownCameBackAt === null && third.ownAmount === seen!.ownAmount! - 500 && (third.ownKeptAmount ?? 0) === (seen!.ownKeptAmount ?? 0) + 500 && threePayouts.length === 3 && threePayouts.filter((one) => one.amount === seen!.ownAmount! - 500).length === 1 && shownLess?.cameBack === false && shownLess.paidOwn === ownMoneyText({ amount: seen!.ownAmount! - 500, currency: test.currency }) && shownLess.keptOwn !== null,
+        { payout: third?.stripePayoutId, tries: third?.ownTries, amount: third?.ownAmount, kept: third?.ownKeptAmount, payouts: threePayouts.map((one) => `${one.id} ${one.status} ${one.amount}`), shown: shownLess },
+      );
+      await lookAtOwnPayouts(new Date(backAt.getTime() + 100 * HOUR), onlyThis);
+      const settled = await collectionRow(backId);
+      check(`${country}: looked at again a day later: it has not come back, and nothing more is paid`, settled?.stripePayoutId === third?.stripePayoutId && settled?.ownCameBackAt === null && settled?.ownTries === 2 && (await payoutsOf(backId)).length === 3);
+    }
     const atEnd = await inAccount();
     let unsentOwn = 0;
     for (const share of await unsentEarnings(later, host.id)) unsentOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
