@@ -2,7 +2,7 @@
  * The sentences of "Confirm who you are", kept in one place so that the website's page and the
  * phone app say the same (plans/45-phone-apps/06-asking-for-a-call.md).
  */
-import { IDENTITY_TRIES } from "./identity-rules";
+import { IDENTITY_TRIES, type HostIdStand } from "./identity-rules";
 
 export const IDENTITY_WORDS = {
   title: "Confirm who you are",
@@ -54,3 +54,14 @@ export const HOST_ID_WORDS = {
   inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
   inEmailNoTries: `Before you can accept it, you need to confirm who you are, and you have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
 } as const;
+
+/**
+ * What a host who has not passed is shown where a button would be, or beside something greyed out: the line, and
+ * the words of the way to the check (none once she has used every try). `line` is the sentence for a check not
+ * started yet (`toAccept` or `toUse`). Null for a host who has passed. One rule for the website and the phone apps.
+ */
+export function hostIdNeededWords(stand: HostIdStand, line: string): { line: string; button: string | null } | null {
+  if (stand === "passed") return null;
+  if (stand === "no_tries") return { line: HOST_ID_WORDS.noTries, button: null };
+  return stand === "pending" ? { line: HOST_ID_WORDS.pending, button: HOST_ID_WORDS.buttonPending } : { line, button: HOST_ID_WORDS.button };
+}
