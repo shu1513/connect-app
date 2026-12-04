@@ -702,14 +702,14 @@ async function main() {
     // (A customer of their own: the customer of the calls above has lost bank disputes, and may start no new payment.)
     const giver = await person("customer", "Gina Test");
     /** A call that took place two days ago, with both there for twenty minutes: one a tip can be given for. */
-    const hadCall = async (): Promise<string> => {
+    const hadCall = async (tipper: { id: string } = giver): Promise<string> => {
       const startsAt = new Date(Date.now() - 2 * DAY);
       const endsAt = new Date(startsAt.getTime() + 30 * MIN);
-      const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: giver.id, startsAt, endsAt, roomName: `hostwaytip-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(endsAt.getTime() + MIN) }).returning();
+      const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: tipper.id, startsAt, endsAt, roomName: `hostwaytip-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(endsAt.getTime() + MIN) }).returning();
       callIds.push(call.id);
-      const [booking] = await db.insert(schema.bookings).values({ hostId: host.id, customerId: giver.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id }).returning({ id: schema.bookings.id });
+      const [booking] = await db.insert(schema.bookings).values({ hostId: host.id, customerId: tipper.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id }).returning({ id: schema.bookings.id });
       bookingIds.push(booking.id);
-      for (const who of [host.id, giver.id]) {
+      for (const who of [host.id, tipper.id]) {
         const event = (type: string, minutes: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_hostwaytip", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${call.id.slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + minutes * MIN), payload: "{}" });
         await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 20)]);
       }
@@ -807,6 +807,128 @@ async function main() {
       `${country}: the rest given back too: nothing of that tip is left in the host's account (to the cent Stripe's rounding allows), and nothing is owed to the host for it`,
       restBack.line.status === "done" && Boolean(restBack.atStripe?.transfer_reversal) && afterRest.refundedCents === secondPaid && Math.abs(afterRest.hostNetAmount ?? 99) <= 1 && afterRest.transferStatus === "not_owed" && accountAfterRest.available + accountAfterRest.pending === backBefore.available + backBefore.pending + (afterRest.hostNetAmount ?? 0),
       { refund: restBack.line.status, refunded: afterRest.refundedCents, net: afterRest.hostNetAmount, status: afterRest.transferStatus, before: backBefore, after: accountAfterRest },
+    );
+
+    // Part 4c (1): Connect gives a part of a tip back after the host collected it (the first tip above). Connect pays
+    // the refund alone; the host gets the notice; 14 days after it arrived the host's part is taken back out of the
+    // host's own Stripe account, in the host's own money. The same steps as for a call (part 3a).
+    const lateTipBefore = await inAccount();
+    const lateTipShare = await reload(tipShare.id);
+    const lateTipLine = await tipRefunds.refundContribution({ paymentId: tip.paymentId, amountCents: 220, by: "founder", deciderId: admin.id, reason: "check: Connect gives it back after the host collected", requestKey: randomUUID() });
+    await tipRefunds.sendRefund(lateTipLine.id);
+    await settleHostSideAfterRefund(tipShare.id);
+    const [lateTipDone] = await db.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.id, lateTipLine.id));
+    const lateTipAtStripe = lateTipDone.stripeRefundId ? await stripe().refunds.retrieve(lateTipDone.stripeRefundId) : null;
+    const [lateTipRow] = await db.select().from(schema.refunds).where(eq(schema.refunds.contributionRefundId, lateTipLine.id));
+    const lateTipAfter = await inAccount();
+    check(
+      `${country}: Connect gives $2.20 of a collected tip back, alone: nothing moves in the host's Stripe account that day, and the host owes the host's part of it`,
+      lateTipDone.status === "done" && lateTipAtStripe !== null && !lateTipAtStripe.transfer_reversal && lateTipRow?.afterCollection === true && lateTipRow.hostOwesCents > 0 && lateTipRow.hostOwesCents <= 220 && (country !== "AU" || lateTipRow.hostOwesCents === 200) &&
+        lateTipAfter.available === lateTipBefore.available && lateTipAfter.pending === lateTipBefore.pending && (await reload(tipShare.id)).hostNetAmount === lateTipShare.hostNetAmount,
+      { refund: lateTipDone.status, reversal: lateTipAtStripe?.transfer_reversal, owes: lateTipRow?.hostOwesCents, before: lateTipBefore, after: lateTipAfter },
+    );
+    const tipOnly = { disputeIds: [], refundIds: lateTipRow ? [lateTipRow.id] : [] };
+    const tipDebt = async () => (lateTipRow ? (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.refundId, lateTipRow.id)))[0] : undefined);
+    await takeBackPass(new Date(), tipOnly);
+    const tipTold = await tipDebt();
+    check(`${country}: the host gets the notice for that part of the tip`, tipTold?.status === "told" && tipTold.amountCents === lateTipRow?.hostOwesCents && tipTold.noticeEmailId !== null, { status: tipTold?.status, amount: tipTold?.amountCents });
+    if (tipTold?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: tipTold.toldAt, deliveredAt: tipTold.toldAt }).where(eq(schema.emailOutbox.id, tipTold.noticeEmailId));
+    await takeBackPass(new Date(0), tipOnly);
+    const tipDated = await tipDebt();
+    await takeBackPass(new Date((tipDated?.dueAt?.getTime() ?? Date.now()) - DAY), tipOnly);
+    const tipEarly = await tipDebt();
+    await takeBackPass(new Date((tipDated?.dueAt?.getTime() ?? Date.now()) + MIN), tipOnly);
+    const tipDebtTaken = await tipDebt();
+    const lateTipTaken = await inAccount();
+    const tipReversals = (await stripe().transfers.listReversals(await transferOf(tipShare.id), { limit: 100 })).data.filter((one) => one.metadata?.debtId === tipDebtTaken?.id);
+    const tipShareAfterTake = await reload(tipShare.id);
+    check(
+      `${country}: nothing is taken before the 14 days are over; after them the host's part of the refunded tip is taken back out of the host's Stripe account, in the host's own money`,
+      tipEarly?.status === "told" && tipDebtTaken?.status === "taken" && tipReversals.length === 1 && tipReversals[0].amount > 0 && tipReversals[0].amount < (lateTipShare.hostNetAmount ?? 0) &&
+        lateTipAfter.available + lateTipAfter.pending - (lateTipTaken.available + lateTipTaken.pending) === tipReversals[0].amount && tipShareAfterTake.hostNetAmount === (lateTipShare.hostNetAmount ?? 0) - tipReversals[0].amount,
+      { early: tipEarly?.status, status: tipDebtTaken?.status, refusal: tipDebtTaken?.refusal, reversals: tipReversals.map((one) => one.amount), own: lateTipShare.hostNetAmount, ownAfter: tipShareAfterTake.hostNetAmount, before: lateTipAfter, after: lateTipTaken },
+    );
+
+    // Part 4c (2): the customer's bank disputes a tip, and the dispute is lost. Real disputes, with Stripe's own test
+    // card. Each by a customer of their own: someone who has lost a bank dispute may start no new payment.
+    const disputedTip = async (name: string): Promise<{ shareId: string; disputeId: string }> => {
+      const tipper = await person("customer", name);
+      const started = await startTip({ customerId: tipper.id, callId: await hadCall(tipper), amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() });
+      tipIds.push(started.contributionId);
+      await payNow({ paymentId: started.paymentId, contributorId: tipper.id });
+      const intentId = (await tipPayment(started.paymentId)).stripePaymentIntentId!;
+      await stripe().paymentIntents.confirm(intentId, { payment_method: "pm_card_createDispute", return_url: RETURN });
+      const held = await tipCharge.syncPayment(started.paymentId, new Date());
+      await tipCharge.takePayment(started.paymentId, held.takeAt!);
+      const [share] = await db.select().from(schema.payments).where(eq(schema.payments.contributionPaymentId, started.paymentId));
+      for (let i = 0; i < 10 && !(await noteHostSide(share.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+      let found: string[] = [];
+      for (let i = 0; i < 30 && found.length === 0; i++) {
+        found = (await stripe().disputes.list({ payment_intent: intentId, limit: 10 })).data.map((dispute) => dispute.id);
+        if (found.length === 0) await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+      if (found.length === 0) throw new Error(`${country}: Stripe opened no dispute on the test tip.`);
+      return { shareId: share.id, disputeId: found[0] };
+    };
+    // Lost while the host has not collected the tip: taken back out of the host's Stripe account at once.
+    const earlyTip = await disputedTip("Dora Test");
+    const earlyTipShare = await reload(earlyTip.shareId);
+    const earlyTipLost = await lose(earlyTip.disputeId);
+    // (A stand-in, and only this: a collection that has already paid the host's bank and has only not marked the
+    // share as collected yet. Nothing is taken at once then: the money has gone to the bank.)
+    const standIn = { collection: randomUUID(), operation: randomUUID() };
+    await db.insert(schema.collections).values({ id: standIn.collection, hostId: host.id, startedBy: host.id, acceptedAt: new Date(), stripePayoutId: "po_standin" });
+    await db.insert(schema.moneyOperations).values({ id: standIn.operation, paymentId: earlyTip.shareId, kind: "transfer", label: `standin:${standIn.operation}`, params: "{}" });
+    await db.insert(schema.collectionItems).values({ collectionId: standIn.collection, paymentId: earlyTip.shareId, operationId: standIn.operation, amountCents: 500, payoutFeeCents: 0 });
+    await takeBackPass(new Date(), { disputeIds: [earlyTip.disputeId] });
+    const heldOff = await debtOfDispute(earlyTip.disputeId);
+    await db.delete(schema.collectionItems).where(eq(schema.collectionItems.collectionId, standIn.collection));
+    await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, standIn.operation));
+    await db.delete(schema.collections).where(eq(schema.collections.id, standIn.collection));
+    check(`${country}: while a collection has paid the bank and has only not marked the tip as collected yet, nothing is taken at once`, heldOff === undefined && (await reversalsFor(earlyTip.shareId, earlyTip.disputeId)).length === 0, heldOff?.status);
+    const earlyTipBefore = await inAccount();
+    await takeBackPass(new Date(), { disputeIds: [earlyTip.disputeId] });
+    const earlyTipDebt = await debtOfDispute(earlyTip.disputeId);
+    const earlyTipReversals = await reversalsFor(earlyTip.shareId, earlyTip.disputeId);
+    const earlyTipAfter = await inAccount();
+    check(
+      `${country}: a dispute over a tip, lost before the host collected it: the whole tip is taken back out of the host's Stripe account at once, in the host's own money, and the host is told`,
+      earlyTipLost?.outcome === "lost" && earlyTipLost.contributionPaymentId !== null && (earlyTipShare.hostNetAmount ?? 0) > 0 && earlyTipDebt?.status === "taken" && earlyTipDebt.amountCents === 500 && earlyTipReversals.length === 1 && earlyTipReversals[0].amount === earlyTipShare.hostNetAmount &&
+        earlyTipBefore.available + earlyTipBefore.pending - (earlyTipAfter.available + earlyTipAfter.pending) === earlyTipShare.hostNetAmount && (await reload(earlyTip.shareId)).hostNetAmount === 0 &&
+        (await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like ${`takeback:${earlyTipDebt.id}:%`}`))).length === 1,
+      { outcome: earlyTipLost?.outcome, status: earlyTipDebt?.status, amount: earlyTipDebt?.amountCents, reversals: earlyTipReversals.map((one) => one.amount), own: earlyTipShare.hostNetAmount, before: earlyTipBefore, after: earlyTipAfter },
+    );
+    await takeBackPass(new Date(Date.now() + DAY), { disputeIds: [earlyTip.disputeId] });
+    check(`${country}: asked again, nothing more is taken for that tip`, (await reversalsFor(earlyTip.shareId, earlyTip.disputeId)).length === 1);
+    const listedNow = (await unsentEarnings(new Date(), host.id)).map((one) => one.payment.id);
+    check(`${country}: a payment whose whole part was taken back at once (that tip, and the call of part 3b) is no longer listed among the host's waiting earnings`, !listedNow.includes(earlyTip.shareId) && !listedNow.includes(early3b.paymentId), { tip: listedNow.includes(earlyTip.shareId), call: listedNow.includes(early3b.paymentId) });
+    // Lost after the host collected the tip: the notice and the 14 days, then taken back. (A stand-in, as in part 3b:
+    // the share is written down as collected by this script.)
+    const lateTip = await disputedTip("Lena Test");
+    const lateTipWas = await reload(lateTip.shareId);
+    await db.transaction((tx) => applyTransferSent(lateTipWas, { amountCents: currentSplit(lateTipWas).hostShareCents, payoutFeeCents: 0, destination: accountId, group: lateTipWas.contributionPaymentId! }, null, tx, "stand-in"));
+    const lateTipSent = await reload(lateTip.shareId);
+    const lateTipLost = await lose(lateTip.disputeId);
+    const lateTipOnly = { disputeIds: [lateTip.disputeId] };
+    await takeBackPass(new Date(), lateTipOnly);
+    const lateTipTold = await debtOfDispute(lateTip.disputeId);
+    const beforeLateTip = await inAccount();
+    check(
+      `${country}: a dispute over a tip, lost after the host collected it: the host gets the notice for the whole tip, and nothing is taken yet`,
+      lateTipLost?.outcome === "lost" && lateTipSent.transferStatus === "sent" && lateTipTold?.status === "told" && lateTipTold.amountCents === 500 && (await reversalsFor(lateTip.shareId, lateTip.disputeId)).length === 0,
+      { outcome: lateTipLost?.outcome, sent: lateTipSent.transferStatus, status: lateTipTold?.status, amount: lateTipTold?.amountCents },
+    );
+    if (lateTipTold?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: lateTipTold.toldAt, deliveredAt: lateTipTold.toldAt }).where(eq(schema.emailOutbox.id, lateTipTold.noticeEmailId));
+    await takeBackPass(new Date(0), lateTipOnly);
+    const lateTipDated = await debtOfDispute(lateTip.disputeId);
+    await takeBackPass(new Date((lateTipDated?.dueAt?.getTime() ?? Date.now()) + MIN), lateTipOnly);
+    const lateTipDebtTaken = await debtOfDispute(lateTip.disputeId);
+    const afterLateTip = await inAccount();
+    const lateTipReversals = await reversalsFor(lateTip.shareId, lateTip.disputeId);
+    check(
+      `${country}: after the 14 days the whole tip is taken back out of the host's Stripe account, in the host's own money`,
+      lateTipDebtTaken?.status === "taken" && lateTipReversals.length === 1 && lateTipReversals[0].amount === lateTipSent.hostNetAmount && beforeLateTip.available + beforeLateTip.pending - (afterLateTip.available + afterLateTip.pending) === lateTipSent.hostNetAmount && (await reload(lateTip.shareId)).hostNetAmount === 0,
+      { status: lateTipDebtTaken?.status, refusal: lateTipDebtTaken?.refusal, reversals: lateTipReversals.map((one) => one.amount), own: lateTipSent.hostNetAmount, before: beforeLateTip, after: afterLateTip },
     );
 
     // A host whose payout account is not ready has nowhere for a tip to go: none can be started.

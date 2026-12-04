@@ -358,8 +358,9 @@ async function refundUnderWay(reader: Reader, paymentId: string): Promise<boolea
  * through later, is found on a later pass.
  */
 async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; paymentId: string }>> {
-  // (`ownName`: a call's payment made in the host's name counts too. It has no transfer of Connect's; its money went
-  // to the host's bank from the host's own Stripe account, and is taken back out of the payment's own transfer.)
+  // (`ownName`: a payment made in the host's name counts too: a call's own, or a tip's (plans/78, piece 4c). It has
+  // no transfer of Connect's; its money went to the host's bank from the host's own Stripe account, and is taken
+  // back out of the payment's own transfer. A membership's month is not made in a host's name yet.)
   const missing = (under: SQL, ownName = false) =>
     db
       .select({ dispute: schema.disputes, paymentId: schema.payments.id })
@@ -380,7 +381,7 @@ async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; 
   return [
     ...(await missing(eq(schema.payments.id, schema.disputes.paymentId), true)),
     ...(await missing(eq(schema.payments.monthId, schema.disputes.monthId))),
-    ...(await missing(eq(schema.payments.contributionPaymentId, schema.disputes.contributionPaymentId))),
+    ...(await missing(eq(schema.payments.contributionPaymentId, schema.disputes.contributionPaymentId), true)),
   ];
 }
 
@@ -399,9 +400,10 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     // share's payment, and never the other way round, so two helpers on two shares cannot wait for each other.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`takeback-dispute:${dispute.id}`}))`);
     if (share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0) return false;
-    // A payment made in the host's name (plans/78, part 3b): only a call's own payment for now, and only once what
-    // went to the host's bank for it is written down.
-    if (share.sellerCountry && (dispute.paymentId !== paymentId || share.hostNetAmount === null)) return false;
+    // A payment made in the host's name (plans/78, part 3b and piece 4c): a call's own payment or the share of a
+    // tip's own payment, and only once what went to the host's bank for it is written down.
+    const ownOfDispute = dispute.paymentId === paymentId || (dispute.contributionPaymentId !== null && share.contributionPaymentId === dispute.contributionPaymentId);
+    if (share.sellerCountry && (!ownOfDispute || share.hostNetAmount === null)) return false;
     const [current] = await tx.select({ outcome: schema.disputes.outcome }).from(schema.disputes).where(eq(schema.disputes.id, dispute.id));
     if (current?.outcome !== "lost") return false;
     const others = await tx.select().from(debts).where(eq(debts.paymentId, paymentId));
@@ -483,15 +485,15 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
 }
 
 /**
- * A call's payment made in the host's name (plans/78, part 3b), whose dispute is lost while the host has NOT
- * collected it: the host's part is still in the host's own Stripe account. (For every other host it would still be
- * at Connect, and simply stays there.) Each such payment that has no row yet.
+ * A payment made in the host's name (plans/78, part 3b: a call's; piece 4c: a tip's share), whose dispute is lost
+ * while the host has NOT collected it: the host's part is still in the host's own Stripe account. (For every other
+ * host it would still be at Connect, and simply stays there.) Each such payment that has no row yet.
  */
 async function lostBeforeCollecting(only?: Only): Promise<Array<{ dispute: Dispute; paymentId: string }>> {
   return db
     .select({ dispute: schema.disputes, paymentId: schema.payments.id })
     .from(schema.disputes)
-    .innerJoin(schema.payments, eq(schema.payments.id, schema.disputes.paymentId))
+    .innerJoin(schema.payments, or(eq(schema.payments.id, schema.disputes.paymentId), eq(schema.payments.contributionPaymentId, schema.disputes.contributionPaymentId))!)
     .where(
       and(
         eq(schema.disputes.outcome, "lost"),
@@ -517,6 +519,18 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
   const notLostAtStripe = await db.transaction(async (tx) => {
     const share = await lockPayment(tx, paymentId);
     if (!share.sellerCountry || share.status !== "charged" || share.transferStatus === "sent" || (share.hostNetAmount ?? 0) <= 0) return false;
+    // A collection that has already paid the host's bank, and has only not marked this share as collected yet (that
+    // takes a moment, or until the helper's next round if the runner stopped in between): the money has gone to the
+    // bank, so this is not the case for taking at once. Later; once the share is marked, the notice and the 14 days
+    // apply (writeDebt). A collection that has paid nothing yet does not count: it will leave this share out.
+    const [paidAlready] = await tx
+      .select({ id: schema.collections.id })
+      .from(schema.collectionItems)
+      .innerJoin(schema.collections, eq(schema.collections.id, schema.collectionItems.collectionId))
+      .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
+      .where(and(eq(schema.collectionItems.paymentId, paymentId), eq(schema.moneyOperations.status, "started"), isNotNull(schema.collections.stripePayoutId)))
+      .limit(1);
+    if (paidAlready) return false;
     // While a refund of this payment is under way, or its part in the host's account is not written down: later.
     if (share.refundedCents > (share.hostSideRefundedCents ?? 0) || (await refundUnderWay(tx, paymentId))) return false;
     const [current] = await tx.select({ outcome: schema.disputes.outcome }).from(schema.disputes).where(eq(schema.disputes.id, dispute.id));
@@ -530,8 +544,14 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
     const charge = typeof atStripe.charge === "string" ? null : atStripe.charge;
     const transferId = charge?.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
     if (!charge || !transferId) return false;
-    if (charge.amount_refunded !== share.refundedCents) {
-      await tellOfRefundTotals(tx, paymentId, charge.amount_refunded, share.refundedCents);
+    // Stripe's total of refunds on the charge has to be the app's. (For a tip's share the charge is the tip's own
+    // payment's, and so is the total.)
+    const [parent] = share.contributionPaymentId
+      ? await tx.select({ refundedCents: schema.contributionPayments.refundedCents }).from(schema.contributionPayments).where(eq(schema.contributionPayments.id, share.contributionPaymentId))
+      : [];
+    const refundedInBooks = parent ? parent.refundedCents : share.refundedCents;
+    if (charge.amount_refunded !== refundedInBooks) {
+      await tellOfRefundTotals(tx, paymentId, charge.amount_refunded, refundedInBooks);
       return false;
     }
     // The host's share of the payment as it stands, in US cents; the part of it the bank took back (all of it, as a

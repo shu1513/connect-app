@@ -1,8 +1,9 @@
 # Plan 78, part 4: tips
 
 Status: a short plan for part 4 of `plans/78-six-more-host-countries.md` ("The order of work",
-place 8 of the first half), cut into three small pieces. Written 4 December 2026. Pieces 4a and
-4b are built, together (see "Pieces 4a and 4b as built" at the end); 4c is not. No host from the six countries can
+place 8 of the first half), cut into three small pieces. Written 4 December 2026. All three
+pieces are built: 4a and 4b together (see "Pieces 4a and 4b as built"), then 4c (see "Piece 4c
+as built" at the end). No host from the six countries can
 apply before part 6, so there is no real money here.
 
 ## For the founder
@@ -106,6 +107,13 @@ together, with part 6; the point is in the file for the lawyer (section 44, poin
 
 Astra found no change in money for today's hosts.
 
+### After Astra: CodeRabbit was at its limit (pull request 248)
+
+CodeRabbit answered that its free reviews were used up. As agreed, nobody waited: I re-read the
+whole change myself. It brought up nothing new. (One correction of my own had gone in just
+before: a tip's refund that cannot be sent because the tip is disputed must not make a
+collection wait for ever.)
+
 ### Left out
 
 - **One cent of rounding.** When a tip is given back in two parts, Stripe turns each part into
@@ -128,3 +136,83 @@ Astra found no change in money for today's hosts.
 - **Not looked at by eye:** the tip box and the summary page in a browser, for such a host.
 - **Not tried:** a tip with a card from the host's own country; a tip taken although it had
   been given up (the refund then gives everything back at once; read in the code only).
+
+## Piece 4c as built (4 December 2026)
+
+What happens to a tip after the fact, for a host in the six countries. Almost all of it was
+there already from part 3 (calls); this piece lets a tip's share go the same ways.
+
+- **Connect gives a tip back after Tom has collected it.** Only Connect can do that, as for
+  every host. Connect pays the refund alone. Tom gets the notice, and 14 days after it arrived
+  his part is taken back out of his Stripe account, in his own money. No code had to change for
+  this; it is now tried with real requests.
+- **Maria's bank disputes a tip and the dispute is lost before Tom collected it.** The whole
+  tip is taken back out of Tom's Stripe account at once, and Tom is told. As for a call (part
+  3b): there is no notice and no 14 days, because the money never went to his bank.
+- **The dispute is lost after Tom collected the tip.** Tom gets the notice for the whole tip,
+  and after the 14 days it is taken back out of his Stripe account.
+- **A collection of Tom's waits** while a lost dispute over a tip is not written down yet, as
+  for a call.
+
+### Only my choices
+
+- None that is new: every rule is the one part 3 has for a call.
+
+### Astra's check
+
+Astra read the code and made five points. Two are taken:
+
+1. **A refund request that is on its way when a dispute arrives.** In the last piece a tip's
+   refund made a collection wait only "while the tip is not disputed". But a request already
+   sent to Stripe can move money whatever the bank says later. Now a collection waits exactly
+   while such a request is unanswered or Stripe has not finished it, and for nothing else: a
+   refund that is only written down has moved no money.
+2. **A tip that was taken back whole still stood among "Not ready yet"** on Tom's earnings
+   page, as "$5.00 (A$0.00)", for ever. Now a payment whose whole part was taken back out of
+   Tom's Stripe account is not listed there. This also holds for a call (part 3b).
+
+Not taken:
+
+- **A collection that is being paid at the very moment a dispute is lost.** The tip could then
+  be taken back at once although it has just gone to Tom's bank, so Tom would not get the 14
+  days. Left out at first as too rare; taken after all when CodeRabbit raised the same point
+  (see below).
+- **A refund that can never be sent.** It needs three rare things in a row: a refund written
+  down just as a dispute opens, the dispute lost, and the bank changing its mind later. Stripe
+  then refuses the refund every hour, and it shows in the app's log. It no longer holds Tom's
+  collections up (point 1).
+- **"$2.20 is on its way back to your card"** is shown to Maria also while a dispute keeps
+  that refund from being sent. That is so for every host of today, and is not part of this
+  piece.
+
+Astra found no change for today's hosts.
+
+### CodeRabbit's review (pull request 249)
+
+CodeRabbit made one point, the one Astra had made first: a payment to Tom's bank that has been
+made, while the app has not yet marked its shares as collected. That takes a moment, or until
+the helper's next round if the app stopped in between. A dispute lost in that gap would have
+taken the tip back at once, although it had gone to Tom's bank.
+
+Taken, in a narrower form than proposed. Now the app waits in exactly that case (the payment
+to the bank is made, the share not yet marked), and once the share is marked Tom gets the
+notice and the 14 days. A collection that has paid nothing yet does not make it wait: such a
+collection would wait for the take-back in turn, and the two would wait for each other for
+ever. This holds for a call too (part 3b).
+
+### What was run
+
+- The real check in Stripe's test mode, on a private database
+  (`scripts/host-way-call-check.ts`, "Part 4c"): 426 checks passed for Australia, Japan, New
+  Zealand, Hong Kong and Gibraltar. For each country: 2.20 dollars of a collected tip given
+  back by Connect, the notice, nothing taken before the 14 days, then the reversal in the
+  host's money; a real dispute over a tip lost before collecting; and one lost after. Run again after Astra's points and again after CodeRabbit's.
+- "After collecting" is a stand-in in the dispute test, as in part 3b: the script writes the
+  share down as collected, because Stripe's dispute test card does not make its money
+  available at once.
+- For today's hosts: `scripts/tip-check.ts`, `scripts/payments-check.ts` and
+  `scripts/dispute-takeback-check.ts` passed on the same private database (131, 77 and 124
+  checks), and `scripts/disputes-check.ts` (72 checks) before Astra's two points went in.
+- 1,862 unit tests, the type check and the lint pass.
+- **Not tried:** a dispute over a tip that the bank decides for Tom after all, once the tip
+  had been taken back (the rule is part 3b's: the money goes onto "Owed by hand").
