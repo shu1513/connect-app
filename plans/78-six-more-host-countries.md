@@ -150,7 +150,9 @@ to "pay only when asked" in all six countries. **Not tried:** the account exactl
 opens it, filled in by a person on Stripe's own form. The test accounts were made a slightly
 different way so that a script could fill them in, as in plan 27. This has to be done once in
 the browser before building, for Australia and for Japan (Stripe asks a Japanese host for a
-name and address in Japanese letters as well).
+name and address in Japanese letters as well). In the test Stripe also still wanted an
+identity document from the Japanese test host and a live face check from the one in Singapore;
+its form asks a real host for these.
 
 ### 2. A booked call paid by card
 
