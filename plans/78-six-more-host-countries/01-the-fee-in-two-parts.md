@@ -134,3 +134,10 @@ host's page, which failed only because that server ran under a name of its own).
 form was looked at in the browser. The profile form, the paragraph under "Getting paid" and the
 phone apps' own screens were not looked at by eye: they draw the same sentences, which the unit
 tests pin.
+
+## The review in CodeRabbit's place
+
+CodeRabbit was asked for a full review on pull request 226 and answered that its free reviews
+were used up for the moment. By the standing rule for that case nobody waited: the whole change
+was read again line by line in its place (by Claude, the builder, so it is not an independent
+reading; Astra's reading of the code above is the independent one). Nothing further was found.
