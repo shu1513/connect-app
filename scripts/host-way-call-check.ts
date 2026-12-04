@@ -11,8 +11,14 @@
  * and shows, for each: what the hold tells Stripe (the host's account as the seller and as where
  * the money goes, Connect's name with the host's short name for the card statement), that the fee
  * Stripe gave Connect is to the cent the fee in the app's books, what arrived in the host's own
- * money, and that the host's Stripe balance is exactly what the app wrote down. Then, that a refund
- * of such a payment and "Collect earnings" are refused for now (they come in later pieces).
+ * money, and that the host's Stripe balance is exactly what the app wrote down.
+ *
+ * Then two refunds before the host has collected (second half of piece 2c): $4.00 of the second
+ * call, given the usual way, and the whole first call, whose request is left unanswered as by a
+ * helper that died, so that the helper's own repeat makes it. Each must take the host's part back
+ * out of the host's Stripe account and give the fee back to the cent; afterwards the host's Stripe
+ * balance is again exactly what the app wrote down. Last, that "Collect earnings" is refused for
+ * now (piece 2d).
  *
  * What is real and what is pretended:
  *   real       the hold, the taking and the letting go (the app's own functions, at Stripe);
@@ -52,7 +58,10 @@ async function main() {
   const { stripe } = await import("../src/lib/payments/stripe");
   const { createPaymentForCall, startHold, syncHold } = await import("../src/lib/payments/hold");
   const { settleOrdinaryCharges } = await import("../src/lib/payments/take");
-  const { releasePayment, refundPayment } = await import("../src/lib/payments/actions");
+  const { releasePayment, refundPayment, refundPlan, currentSplit } = await import("../src/lib/payments/actions");
+  const { startMoneyOperation } = await import("../src/lib/payments/operations");
+  const { reconcileOperations } = await import("../src/lib/payments/jobs");
+  const { settleHostSideAfterRefund } = await import("../src/lib/payments/host-side");
   const { collectEarnings } = await import("../src/lib/payments/collect");
   const { MoneyError } = await import("../src/lib/payments/operations");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
@@ -150,7 +159,7 @@ async function main() {
     const wantedText = `${HOST_WAY_STATEMENT_NAME.prefix}* ${statementSuffix(displayName)}`;
     check(`${country}: the host's short name for the card statement is "${statementSuffix(displayName)}"`, statementSuffix(displayName) === (country === "JP" ? "CALL" : "TOM T"));
 
-    let expectedBalance = 0;
+    const taken: string[] = [];
     for (const [what, card, from] of [
       // (Stripe has no test card from Gibraltar: there only the second call is made.)
       ...(test.homeCard ? ([["a card from the host's own country", test.homeCard, country]] as const) : []),
@@ -187,13 +196,58 @@ async function main() {
       const byShare = ((arrived.hostArrivedAmount ?? 0) * (charged.originalHostShareCents ?? 0)) / 1333;
       check(`${country}, ${what}: the host's part of it is the host's share of the payment`, Math.abs((arrived.hostNetAmount ?? 0) - byShare) <= 2, { net: arrived.hostNetAmount, byShare });
       check(`${country}, ${what}: asked a second time, nothing is written again`, (await noteHostSide(payment.id)) === false && (await reload(payment.id)).hostNetAmount === arrived.hostNetAmount);
-      expectedBalance += arrived.hostNetAmount ?? 0;
-
-      if (from !== country) {
-        check(`${country}: a refund of such a payment is refused for now`, /cannot be refunded here yet/.test((await refused(refundPayment({ paymentId: payment.id, amountCents: 100, decidedBy: host.id, decidedAs: "host", reason: "check" }))) ?? ""));
-        check(`${country}: and nothing was given back`, (await reload(payment.id)).refundedCents === 0 && (await stripe().charges.retrieve(charged.stripeChargeId!)).amount_refunded === 0);
-      }
+      taken.push(payment.id);
     }
+    /** The host's Stripe balance in the host's own money, and what the app wrote down for the calls that were taken. */
+    const balances = async () => {
+      const balance = await stripe().balance.retrieve({}, { stripeAccount: accountId });
+      const inAccount = [...balance.available, ...balance.pending].filter((line) => line.currency === test.currency).reduce((sum, line) => sum + line.amount, 0);
+      let written = 0;
+      for (const id of taken) written += (await reload(id)).hostNetAmount ?? 0;
+      return { inAccount, written };
+    };
+    const afterTakings = await balances();
+    check(`${country}: the host's Stripe account holds exactly what the app wrote down for the calls that were taken`, afterTakings.inAccount === afterTakings.written && afterTakings.written > 0, afterTakings);
+
+    /** What Stripe has after a refund of this payment: the refund with its take-back from the host's account, and the fee. */
+    const atStripeAfterRefund = async (paymentId: string) => {
+      const row = await reload(paymentId);
+      const charge = await stripe().charges.retrieve(row.stripeChargeId!, { expand: ["application_fee"] });
+      const fee = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+      const refunds = (await stripe().refunds.list({ charge: row.stripeChargeId!, limit: 10 })).data;
+      return { row, refundedAtStripe: charge.amount_refunded, takenBack: refunds.length > 0 && refunds.every((one) => Boolean(one.transfer_reversal)), feeBack: fee?.amount_refunded ?? -1, feeNowInBooks: currentSplit(row).feeCents, shareNowInBooks: currentSplit(row).hostShareCents };
+    };
+
+    // A refund the usual way: $4.00 of the last call that was taken.
+    const part = taken[taken.length - 1];
+    const partBefore = await reload(part);
+    const partRefund = randomUUID();
+    check(`${country}: a refund of $4.00 before collecting is accepted`, (await refused(refundPayment({ paymentId: part, amountCents: 400, decidedBy: host.id, decidedAs: "host", reason: "check", requestId: partRefund }))) === null);
+    const partAfter = await atStripeAfterRefund(part);
+    check(`${country}: Maria got $4.00 back, and the host's part of it was taken out of the host's Stripe account`, partAfter.row.refundedCents === 400 && partAfter.refundedAtStripe === 400 && partAfter.takenBack, partAfter);
+    check(`${country}: the fee was given back to the cent: what Stripe gave back is the fee at the taking less the fee now`, partAfter.feeBack === (partBefore.originalFeeCents ?? 0) - partAfter.feeNowInBooks && partAfter.feeBack > 0 && partAfter.row.hostSideRefundedCents === 400, { feeBack: partAfter.feeBack, feeBefore: partBefore.originalFeeCents, feeNow: partAfter.feeNowInBooks, done: partAfter.row.hostSideRefundedCents });
+    const partByShare = ((partAfter.row.hostArrivedAmount ?? 0) * partAfter.shareNowInBooks) / 1333;
+    check(`${country}: what is the host's of that payment, in the host's own money, is written anew`, (partAfter.row.hostNetAmount ?? 0) < (partBefore.hostNetAmount ?? 0) && Math.abs((partAfter.row.hostNetAmount ?? 0) - partByShare) <= 2, { before: partBefore.hostNetAmount, after: partAfter.row.hostNetAmount, partByShare });
+    await settleHostSideAfterRefund(part);
+    check(`${country}: asked again, nothing more is given back`, (await atStripeAfterRefund(part)).feeBack === partAfter.feeBack && (await reload(part)).hostNetAmount === partAfter.row.hostNetAmount);
+
+    // A refund whose answer was lost: written down, never sent, and then made by the helper's own repeat. The whole first call.
+    const whole = taken[0];
+    if (whole !== part) {
+      const wholeRefund = randomUUID();
+      const started = await db.transaction((tx) => startMoneyOperation(tx, refundPlan({ paymentId: whole, amountCents: 1333, decidedBy: host.id, decidedAs: "host", reason: "check" }, wholeRefund)));
+      if (started === "already_done") throw new Error("The test refund could not be written down.");
+      await reconcileOperations(new Date(Date.now() + 5 * MIN), { operationIds: [started.operationId] });
+      const repeated = await atStripeAfterRefund(whole);
+      check(`${country}: the helper's repeat of a refund also takes the host's part out of the host's Stripe account`, repeated.row.refundedCents === 1333 && repeated.refundedAtStripe === 1333 && repeated.takenBack, repeated);
+      // (The helper's own step for this one payment. Its round over every waiting payment is not run here: a check
+      // acts only on its own records.)
+      await settleHostSideAfterRefund(whole);
+      const settled = await atStripeAfterRefund(whole);
+      check(`${country}: after a refund of everything the whole fee is given back, and nothing of that payment is the host's`, settled.feeBack === (settled.row.originalFeeCents ?? -1) && settled.feeNowInBooks === 0 && settled.row.hostNetAmount === 0 && settled.row.hostSideRefundedCents === 1333, { feeBack: settled.feeBack, fee: settled.row.originalFeeCents, net: settled.row.hostNetAmount });
+    }
+    const afterRefunds = await balances();
+    check(`${country}: after the refunds the host's Stripe account again holds exactly what the app wrote down`, afterRefunds.inAccount === afterRefunds.written, afterRefunds);
 
     // 3. Held and let go.
     const let_go = await heldCall(host, customer, "pm_card_visa");
@@ -202,9 +256,8 @@ async function main() {
     const gone = await stripe().paymentIntents.retrieve(let_go.payment.stripePaymentIntentId!);
     check(`${country}: a hold that is let go is cancelled at Stripe, and nothing is charged`, closed.status === "closed_uncharged" && gone.status === "canceled" && closed.hostNetAmount === null, { status: closed.status, stripe: gone.status });
 
-    const balance = await stripe().balance.retrieve({}, { stripeAccount: accountId });
-    const inAccount = [...balance.available, ...balance.pending].filter((line) => line.currency === test.currency).reduce((sum, line) => sum + line.amount, 0);
-    check(`${country}: the host's Stripe account holds exactly what the app wrote down for the calls that were taken`, inAccount === expectedBalance && expectedBalance > 0, { inAccount, expectedBalance });
+    const afterLetGo = await balances();
+    check(`${country}: the hold that was let go left nothing in the host's Stripe account`, afterLetGo.inAccount === afterRefunds.inAccount, afterLetGo);
     check(`${country}: "Collect earnings" is refused for now, and nothing is sent`, /not ready yet for hosts in your country/.test((await refused(collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now: new Date(Date.now() + 3 * 24 * 60 * MIN) }))) ?? ""));
   }
 
@@ -238,6 +291,7 @@ async function main() {
       const shares = callIds.length > 0 ? (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, callIds))).map((row) => row.id) : [];
       await db.transaction(async (tx) => {
         if (shares.length > 0) {
+          await tx.delete(schema.refunds).where(inArray(schema.refunds.paymentId, shares));
           await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, shares));
           await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, shares));
           await tx.delete(schema.payments).where(inArray(schema.payments.id, shares));

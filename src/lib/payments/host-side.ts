@@ -7,12 +7,16 @@
  * dollars, in Tom's name; Stripe turns the money into Tom's own and puts it in his Stripe account
  * at the taking, less the fee, which goes to Connect.
  */
-import { and, asc, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { statementSuffix } from "./host-account";
-import { MoneyError } from "./operations";
+import { lockPayment, MoneyError } from "./operations";
+import { splitAfterRefunds } from "./pricing";
 import { stripe } from "./stripe";
+
+/** A request made while a payment is held: Stripe gets a short time to answer, and is not asked twice. */
+const LOCKED_REQUEST = { timeout: 10_000, maxNetworkRetries: 0 };
 
 /** What a hold in the host's name tells Stripe besides the usual: who the seller is, where the money goes, and the short name. */
 export type HostWayHold = { on_behalf_of: string; transfer_data: { destination: string }; statement_descriptor_suffix: string };
@@ -100,5 +104,73 @@ export async function noteHostSides(now: Date, log: (message: string, error?: un
     if (noted === false && chargedAt && now.getTime() - chargedAt.getTime() > SAY_AFTER_MS) {
       log(`Stripe still does not say what arrived in the host's account for payment ${id}, taken on ${chargedAt.toISOString()}. It is asked for 7 days in all; look at it in Stripe.`);
     }
+  }
+}
+
+/**
+ * After a refund of a payment made in the host's name: sets the host's own Stripe account right.
+ *
+ * The refund itself took the host's part of the refunded money back out of the host's account, with
+ * the fee still in it. So the fee Connect no longer keeps is given back to the host, to the cent
+ * the books say (the fee as it was at the taking, less the fee after the refunds). Then what is
+ * the host's of this payment, in the host's own money, is read from Stripe and written anew.
+ *
+ * It works from totals, never from one refund: "the fee Stripe has given back so far" is asked of
+ * Stripe and only what is missing is given back, under a label that names the total. So it can be
+ * run any number of times, by anyone, and after any number of refunds. True when the host's side
+ * now stands for everything refunded so far.
+ */
+export async function settleHostSideAfterRefund(paymentId: string): Promise<boolean> {
+  const [seen] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId));
+  if (!seen?.sellerCountry || seen.status !== "charged" || seen.refundedCents <= (seen.hostSideRefundedCents ?? 0)) return Boolean(seen?.sellerCountry);
+  // What arrived at the taking is written down first, with its exchange rate, if the helper has not got to it yet.
+  if (seen.hostNetAmount === null && !(await noteHostSide(paymentId))) return false;
+
+  // From here on with the payment held, so that only one of these steps runs for it at a time: two that ran side by
+  // side after two refunds could each read "nothing given back yet" and together give back too much. (A refund's own
+  // action waits meanwhile; Stripe is given a short time to answer.)
+  return db.transaction(async (tx) => {
+    const payment = await lockPayment(tx, paymentId);
+    if (payment.status !== "charged" || !payment.stripeChargeId || payment.chargedCents === null || payment.originalFeeCents === null || payment.originalHostShareCents === null) return false;
+    const refundedCents = payment.refundedCents;
+    if (refundedCents <= (payment.hostSideRefundedCents ?? 0)) return true;
+    const feeNow = splitAfterRefunds({ chargeCents: payment.chargedCents, refundedCents, originalHostShareCents: payment.originalHostShareCents }).feeCents;
+    const feeBackCents = payment.originalFeeCents - feeNow;
+
+    const charge = await stripe().charges.retrieve(payment.stripeChargeId, { expand: ["application_fee", "transfer"] }, LOCKED_REQUEST);
+    const fee = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+    const transfer = charge.transfer && typeof charge.transfer === "object" ? charge.transfer : null;
+    if (!fee || !transfer?.destination_payment || !transfer.destination) return false;
+    if (fee.amount_refunded < feeBackCents) {
+      await stripe().applicationFees.createRefund(fee.id, { amount: feeBackCents - fee.amount_refunded, metadata: { paymentId } }, { idempotencyKey: `feeback:${paymentId}:${feeBackCents}`, ...LOCKED_REQUEST });
+    }
+
+    // What is the host's of this payment now, in the host's own money: what arrived after the fee, less what the
+    // refunds took back, plus the fee that came back. Each number is Stripe's own.
+    const account = typeof transfer.destination === "string" ? transfer.destination : transfer.destination.id;
+    const arrivedId = typeof transfer.destination_payment === "string" ? transfer.destination_payment : transfer.destination_payment.id;
+    const arrived = await stripe().charges.retrieve(arrivedId, { expand: ["balance_transaction"] }, { stripeAccount: account, ...LOCKED_REQUEST });
+    const line = arrived.balance_transaction && typeof arrived.balance_transaction === "object" ? arrived.balance_transaction : null;
+    if (!line) return false;
+    let feeCameBack = 0;
+    for await (const back of stripe().applicationFees.listRefunds(fee.id, { limit: 100 }, LOCKED_REQUEST)) feeCameBack += back.amount;
+    await tx
+      .update(schema.payments)
+      .set({ hostNetAmount: line.net - arrived.amount_refunded + feeCameBack, hostSideRefundedCents: refundedCents, updatedAt: new Date() })
+      .where(eq(schema.payments.id, paymentId));
+    return true;
+  });
+}
+
+/** The helper's step: every refunded payment made in a host's name whose host's side is not set right yet. */
+export async function settleHostSidesAfterRefunds(log: (message: string, error?: unknown) => void = console.error): Promise<void> {
+  const waiting = await db
+    .select({ id: schema.payments.id })
+    .from(schema.payments)
+    .where(and(isNotNull(schema.payments.sellerCountry), eq(schema.payments.status, "charged"), sql`${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0)`))
+    .orderBy(asc(schema.payments.updatedAt))
+    .limit(50);
+  for (const { id } of waiting) {
+    await settleHostSideAfterRefund(id).catch((error) => log(`could not set the host's side of payment ${id} right after a refund; will retry`, error));
   }
 }

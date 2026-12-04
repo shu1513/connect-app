@@ -290,3 +290,50 @@ browser, where a test host applies for real.
 **Known and left for part 3:** a bank dispute on such a payment is still handled as for
 Connect's own way, which is wrong for it (the money is already in the host's account). No such
 payment can exist outside the check scripts before part 6, and part 6 comes after part 3.
+
+## Piece 2c, second half, as built (3 December 2026): a refund before collecting
+
+Maria paid $13.33 for a call with Tom in Sydney, and Tom gives her $4.00 back before he has
+collected.
+
+- **The refund.** Stripe is told to give Maria the $4.00 and, in the same step, to take Tom's
+  part of it back out of his own Stripe account. This instruction is written down with the
+  refund, so the helper's repeat of a refund whose answer was lost says exactly the same.
+- **The fee, to the cent.** Stripe takes Tom's part back with the fee still in it. So right
+  after, the app gives Tom back the fee Connect no longer keeps: the fee as it was at the
+  taking, less the fee of what is left. It asks Stripe how much fee has come back so far and
+  gives back only what is missing, so doing it twice gives nothing twice. If that step does not
+  get through at once, the helper does it on its next round.
+- **Tom's own money, written anew.** What is Tom's of this payment in Australian dollars is
+  read from Stripe again and written beside the payment.
+- **Still refused:** a refund after Tom has collected (part 3).
+
+The code: `actions.ts` (the refund's request, one function for the writer and the helper),
+`host-side.ts` (the fee given back, the amount written anew), one new field on a payment
+(`host_side_refunded_cents`: up to which refund total the host's side has been set right).
+
+**What was run:** the type check, the lint, all unit tests. In Stripe's test mode, on a private
+test database, `scripts/host-way-call-check.ts` for Australia and Japan, now with two refunds
+each: $4.00 the usual way, and a whole call whose request was left unanswered and then made by
+the helper's repeat. Each time Stripe had taken the host's part back, the fee Stripe gave back
+was to the cent the fee the books no longer keep, and the host's Stripe balance was again
+exactly what the app wrote down. `scripts/payments-check.ts` for today's hosts: all passed.
+
+**Astra's check of the code (second half of 2c):** "not ready", three points. Two taken: the
+step that gives the fee back now holds the payment while it works, so two of them running side
+by side after two refunds cannot together give back too much; and the check script runs that
+step for its own payment only. **The third was tried at Stripe and does not hold in test mode:**
+Astra feared that Stripe refuses a refund of everything when the host has only that one call,
+because the host's account holds the payment less the fee and Stripe takes the whole payment
+back. Stripe accepted it, with money that was still pending and with money that was available:
+the host's account stood 1.72 Australian dollars below zero for a moment and was at zero again
+once the fee had come back. Whether a real account may dip like that is one more question for
+Stripe (it joins the nine in the big plan).
+
+**The review in CodeRabbit's place (pull request 233):** CodeRabbit was asked for a full review and
+answered "Review rate limited". By the standing rule nobody waited: the working code of the
+change was read again line by line (by Claude, the builder, so it is not an independent reading;
+Astra's reading above is the independent one). Looked at in particular: that the writer and the
+helper send Stripe the same refund request, from what was written down with the action; that
+the fee is given back from totals, under a label that names the total, so a repeat gives nothing
+twice; and that a payment of today's hosts takes none of the new steps. Nothing further was found.
