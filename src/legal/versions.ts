@@ -136,14 +136,14 @@ const SILENT_HOST_PRIVACY: DocumentVersion = {
  * A record is not deleted while a case about it is open (plans/81-do-not-delete-yet.md; the founder asked for the
  * two rules on 3 December 2026). The timers and the wipe of a deleted account wait while something about the same
  * call is still open, or while staff keep a record for a case, and the two documents that give the times say so:
- * the Privacy Policy in section 7 and in its short version, the Terms in section 7.2. The last drafts took
- * 4 December (the Terms) and 5 December (the Privacy Policy), and a document cannot have two versions that take
- * effect on one day, so each new one is named for, and takes effect on, the day after. A draft follows a draft:
- * nothing was in force.
+ * the Privacy Policy in section 7 and in its short version, the Terms in section 7.2. The Privacy Policy's last
+ * draft took 5 December, and a document cannot have two versions that take effect on one day, so its new one is
+ * named for, and takes effect on, 6 December. The Terms point to that section of the Privacy Policy, so their new
+ * draft takes effect on the same day and not a day before. A draft follows a draft: nothing was in force.
  */
 const OPEN_CASE_TERMS: DocumentVersion = {
-  version: "2026-12-05",
-  effectiveFrom: "2026-12-05",
+  version: "2026-12-06",
+  effectiveFrom: "2026-12-06",
   addedOn: "2026-12-04",
   draft: true,
   summary: "Section 7.2: a picture sent to us with a report is deleted 6 months after the report is closed, unless it is still needed for an open case (the Privacy Policy, section 7).",
@@ -154,7 +154,7 @@ const OPEN_CASE_PRIVACY: DocumentVersion = {
   addedOn: "2026-12-04",
   draft: true,
   summary:
-    "Section 7: we keep the texts of a refund request, a picture added to a report and the emails that belong to them longer than their usual time in two cases: while something about the same call is still open with us (a refund request that has not been answered, a report we have not closed, a bank dispute that has not been decided), and while we know of a legal claim, a complaint or a request from an authority that they are needed for. This also holds after you delete your account.",
+    "Section 7: we keep the texts of a refund request, a picture added to a report and the emails that belong to them longer than their usual time in two cases: while something about the same call is still open with us (a refund request that still needs an answer, a report we have not closed, a bank dispute that has not been decided), and while we know of a legal claim, a complaint or a request from an authority that they are needed for. This also holds after you delete your account.",
 };
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {

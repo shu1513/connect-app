@@ -26,7 +26,7 @@ import type { StillNeeded } from "@/lib/still-needed";
 import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
 import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 
-const REMOVED = "(Removed: the texts of a refund request are kept for one year.)";
+const REMOVED = "(Removed: the texts of a refund request are kept for one year, or longer while a case about it is open.)";
 
 // The error a step refuses with, and the check of one charge's answer, are plain rules (rules.ts): the phone app's
 // address asks them before anything is saved, and they are tested without a database.

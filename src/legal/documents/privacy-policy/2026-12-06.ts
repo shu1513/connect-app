@@ -321,7 +321,7 @@ sensitive things. You can ask us what notes exist about you (section 9).
 |---|---|
 | Your account details | While you have an account, then as the rows below say |
 | Connection grades of a call | 60 days after the call |
-| The short record a refund decision was made from (how long together, how long bad, which grades, how the call ended) | 1 year, with the refund request |
+| The short record a refund decision was made from (how long together, how long bad, which grades, how the call ended) | 1 year, with the refund request. Longer while a case is open (below this table) |
 | A message between a host and a customer | Deleted 12 months after it was sent, unless the law requires us to keep it longer (for example for a report to the authorities). Your choice to stop a host from writing to you: while you have an account |
 | A copy of messages kept with a report | For as long as the report is kept |
 | The notification address of your phone | Until you sign out of the app, or the phone no longer accepts notifications from us |
@@ -344,14 +344,16 @@ sensitive things. You can ask us what notes exist about you (section 9).
 
 **Kept longer while a case is open.** We keep the texts of a refund request, a picture added to
 a report and the emails that belong to them longer than their time in two cases. First, while
-something about the same call is still open with us: a refund request that has not been
-answered, a report we have not closed, or a bank dispute that has not been decided. Second,
-while we know of a legal claim, a complaint, or a request from the police, a court or another
-authority that they are needed for. We also keep an email about a bank dispute while the bank
-has not decided. When that is over, the usual time applies again. This holds after you delete
-your account too: while a report about a call of yours is not closed we also keep your name and
-your email address, and an email we keep for a legal claim or an authority still shows the
-address it was sent to.
+something about the same call is still open with us: a refund request that still needs an
+answer, a report we have not closed, or a bank dispute that has not been decided. Second, while
+we know of a legal claim, a complaint, or a request from the police, a court or another
+authority that they are needed for. We also keep the emails about a report while we have not
+closed it, whether or not it is about a call, and the emails about a bank dispute while the bank
+has not decided or something else about the same call is still open. When that is over, the
+usual time applies again. This holds after you delete your account too: while one of those
+three things is open about a call of yours we also keep your name and your email address, and
+an email we keep for a legal claim, a complaint or an authority still shows the address it was
+sent to.
 
 When a period ends we delete the information or remove from it everything that says who it is
 about. Copies in backups are overwritten within [PERIOD: we propose 35 days].

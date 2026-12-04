@@ -44,7 +44,7 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(DELETE_WORDS.wiped).toEqual([
       "Within 30 days we remove your name, your email address, your photo, your sign-ins and what you wrote.",
       "If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), we keep your name, your email address and the records of that payment until it is closed, and remove the rest.",
-      "The same goes for a call of yours with a refund request we have not answered or a report we have not closed: we keep its records, your name and your email address until it is closed. A refund request or a report that is needed for a legal claim or for a request from an authority is kept, with its emails, until that is over.",
+      "The same goes for a call of yours with a refund request that still needs an answer or a report we have not closed: we keep its records, your name and your email address until it is closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over.",
       "Records of calls and payments are kept without your name. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says.",
       "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.",
       "An email tells you when your details are removed.",
@@ -75,8 +75,8 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(email.text).toContain("If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.");
     expect(email.text).toContain("What is kept: records of calls and payments, without your name");
     // plans/81-do-not-delete-yet.md: a record staff keep for a case stays, and its email still shows the address.
-    expect(email.text).toContain("A refund request or a report that is needed for a legal claim or for a request from an authority is kept with what was written in it, and with its emails, until that is over.");
-    expect(email.text).toContain("We do not keep the address, except inside an email that must be kept for such a claim or request.");
+    expect(email.text).toContain("A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept with what was written in it, and with its emails, until that is over.");
+    expect(email.text).toContain("We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.");
     expect(email.text).toContain("name this reference: account-123");
     expect(email.text).toContain("support@connect.example");
   });
@@ -95,7 +95,7 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(email.subject).toBe("You deleted your Connect account");
     expect(email.text).toContain("You deleted your Connect account. It is closed, and nobody can sign in to it.");
     expect(email.text).toContain(
-      "Your details are removed within 30 days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request we have not answered or a report we have not closed. A refund request or a report that is needed for a legal claim or for a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.",
+      "Your details are removed within 30 days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.",
     );
     expect(email.text).toContain("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n");
     // Only a host reads about earnings left behind and about objecting to a take-back.
