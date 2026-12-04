@@ -17,6 +17,7 @@ import { schema } from "@/db";
 import type { MembershipMonth, MembershipRefund, Payment } from "@/db/schema";
 import { addLedgerEntry, lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { hostWayFeeCents } from "@/lib/payments/pay-way";
+import { readyToCollectAt } from "@/lib/payments/rules";
 import { splitAfterRefunds, splitCharge } from "@/lib/payments/pricing";
 import { COLLECT_EXPIRED_AFTER_MS, feeTermsFor, isFrozen, splitAtEnd } from "./rules";
 
@@ -273,7 +274,31 @@ export async function closeAtEnd(tx: Tx, month: MembershipMonth, now: Date): Pro
 export async function finishIfSettled(tx: Tx, month: MembershipMonth, now: Date): Promise<MembershipMonth> {
   if (month.status !== "closed" || isFrozen(month) || month.setAsideCents !== 0 || month.toPayBackCents !== 0 || month.freeCents !== 0) return month;
   const [finished] = await tx.update(months).set({ status: "finished", updatedAt: now }).where(and(eq(months.id, month.id), eq(months.status, "closed"))).returning();
+  if (finished) await setOwnPaymentReady(tx, finished, now);
   return finished ?? reread(tx, month.id);
+}
+
+/**
+ * A month charged in the host's own name is finished: its own payment (writeOwnPayment) gets the day from which
+ * the host can collect it (plans/78-six-more-host-countries/05-memberships.md, piece 5c). That is a day after the
+ * month's end, as for expired time, and not before any of its calls could be collected if it were paid by card
+ * (a day after the call, two after a refund request). Written anew each time the month is finished: a month can
+ * be opened again by time given back, and is then not collectable until it is finished once more (collect.ts).
+ */
+async function setOwnPaymentReady(tx: Tx, month: MembershipMonth, now: Date): Promise<void> {
+  if (!month.sellerCountry) return;
+  const seen = await ownPaymentOf(tx, month.id);
+  if (!seen) return;
+  const own = await lockPayment(tx, seen.id);
+  if (own.transferStatus !== "not_due" && own.transferStatus !== "due") return;
+  const calls = await tx
+    .select({ endsAt: schema.calls.endsAt, asked: sql<boolean>`exists (select 1 from ${schema.refundRequests} where ${schema.refundRequests.callId} = ${schema.calls.id})` })
+    .from(schema.payments)
+    .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .where(and(eq(schema.payments.monthId, month.id), eq(schema.payments.kind, "member_call"), eq(schema.payments.status, "charged")));
+  const chargedAt = own.chargedAt ?? now;
+  const days = [(month.endsAt ?? now).getTime() + COLLECT_EXPIRED_AFTER_MS, ...calls.map((call) => readyToCollectAt({ callEndsAt: call.endsAt, chargedAt, refundAsked: call.asked }).getTime())];
+  await tx.update(schema.payments).set({ transferDueAt: new Date(Math.max(...days)), updatedAt: now }).where(eq(schema.payments.id, own.id));
 }
 
 /**

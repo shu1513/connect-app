@@ -24,6 +24,12 @@
  *   8. time given back after the month's end goes the same way;
  *   9. a cancellation within 14 days pays the whole month back, and the host's account is where it
  *      was before the taking;
+ * Piece 5c, the month is over and the host collects (listed after 10 below):
+ *  11. a finished month's own payment can be collected from one day after the month's end;
+ *  12. a month paid with Stripe's test card whose money is available at once is collected for real:
+ *      one payment to the host's bank, less the collection charge; time given back just before
+ *      opens the month again and makes the collection wait; after collecting, nothing is given back.
+ *
  *  10. (once per run) a pay-back that fails at the member's bank is owed again, and the next try
  *      does not take the money out of the host's account a second time; also not when the books
  *      never learned of the first try (pretended: its mark is taken away by hand).
@@ -67,6 +73,7 @@ async function main() {
   const { payoutAccountRequest, statementSuffix } = await import("../src/lib/payments/host-account");
   const { noteHostSide, settleHostSideAfterRefund } = await import("../src/lib/payments/host-side");
   const { splitAfterRefunds } = await import("../src/lib/payments/pricing");
+  const { inOwnMoney } = await import("../src/lib/payments/own-money");
   const { giveTimeBack } = await import("../src/lib/membership/give-back");
   const { applyPayBackOutcome, payBackFailedLate, sendPayBack } = await import("../src/lib/membership/payback");
   const { cancelWithin14Days } = await import("../src/lib/membership/fourteen-days");
@@ -161,8 +168,8 @@ async function main() {
     return linesOf(monthId);
   }
   /** A member call that used this much of the month: written straight into the database, and closed with the app's own function. */
-  async function memberCall(host: Person, member: Person, monthId: string, cents: number): Promise<string> {
-    const callEnd = new Date(Date.now() - 10 * MIN);
+  async function memberCall(host: Person, member: Person, monthId: string, cents: number, endedAgoMs = 10 * MIN): Promise<string> {
+    const callEnd = new Date(Date.now() - endedAgoMs);
     return db.transaction(async (tx) => {
       const locked = await L.lockForMonth(tx, monthId);
       const [call] = await tx.insert(schema.calls).values({ hostId: host.id, customerId: member.id, startsAt: new Date(callEnd.getTime() - 30 * MIN), endsAt: callEnd, roomName: `hostwaymember-${randomUUID()}`, pricePer15Cents: PRICE }).returning();
@@ -413,11 +420,14 @@ async function main() {
       );
 
       // --- 10. A pay-back that fails at the member's bank (once per run: it is Stripe's own behaviour, and takes minutes).
+      /** The own payment of that month, whose pay-back stays owed: piece 5c shows that it cannot be collected. */
+      let unsettledOwnId: string | null = null;
       if (country === countries[0]) {
         const fourth = await atCardStep(host, "Maria Bank Refuses");
         await pay(fourth.monthId, fourth.member.id, "pm_card_refundFail");
         const taken10 = await C.takeMonth(fourth.monthId, new Date());
         const own10taken = await ownPayment(fourth.monthId);
+        unsettledOwnId = own10taken.id;
         for (let i = 0; i < 10 && !(await noteHostSide(own10taken.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
         const call10 = await memberCall(host, fourth.member, fourth.monthId, 1500);
         const end10 = new Date(taken10.endsAt!.getTime() + MIN);
@@ -484,6 +494,92 @@ async function main() {
           { tries: tries3, reversedBefore: stripe10.reversed, reversedAfter: after10.reversed, account: [account10, await inAccount()] },
         );
       }
+
+      // =====================================================================================================
+      // Piece 5c: the month is over, and the host collects it.
+      // =====================================================================================================
+      const shareOf = async (paymentId: string, at: Date) => (await unsentEarnings(at, host.id)).find((one) => one.payment.id === paymentId);
+
+      // --- 11. The first month is finished: its own payment has a day, one day after the month's end.
+      const month11 = await M(first.monthId);
+      const own11 = await ownPayment(first.monthId);
+      const farOn = new Date(month11.endsAt!.getTime() + 10 * DAY);
+      check(
+        `${country}: 5c: a finished month's own payment can be collected from one day after the month's end: not before, and then it is ready`,
+        month11.status === "finished" && own11.transferDueAt?.getTime() === month11.endsAt!.getTime() + DAY && (await shareOf(own11.id, end1))?.heldBack === "not_yet" && (await shareOf(own11.id, farOn))?.heldBack === null,
+        { month: month11.status, due: own11.transferDueAt, end: month11.endsAt, early: (await shareOf(own11.id, end1))?.heldBack, late: (await shareOf(own11.id, farOn))?.heldBack },
+      );
+      if (unsettledOwnId) check(`${country}: 5c: a month with a pay-back that is still owed cannot be collected, however long it waits`, (await shareOf(unsettledOwnId, farOn))?.heldBack === "not_yet", (await shareOf(unsettledOwnId, farOn))?.heldBack);
+
+      // --- 12. A month paid with Stripe's test card whose money is available at once, collected for real.
+      const fifth = await atCardStep(host, "Maria Quick");
+      await pay(fifth.monthId, fifth.member.id, "pm_card_bypassPending");
+      const taken12 = await C.takeMonth(fifth.monthId, new Date());
+      const fee12 = hostWayFeeCents(taken12, TOTAL);
+      const own12taken = await ownPayment(fifth.monthId);
+      for (let i = 0; i < 10 && !(await noteHostSide(own12taken.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+      // PRETENDED: the month began 32 days ago and ended two days ago, and its one call was three days ago. So it
+      // is over at the real clock, and the other months of this run, which end a month from now, are not.
+      await db.update(months).set({ startsAt: new Date(Date.now() - 32 * DAY), endsAt: new Date(Date.now() - 2 * DAY) }).where(eq(months.id, fifth.monthId));
+      const call12 = await memberCall(host, fifth.member, fifth.monthId, 1500, 3 * DAY);
+      await closeMonth(fifth.monthId, new Date());
+      await letGoNext(fifth.membershipId, fifth.monthId, new Date());
+      const clock12 = new Date(Date.now() + 60 * MIN);
+      const ready12 = (await unsentEarnings(clock12, host.id)).filter((one) => one.heldBack === null);
+      check(
+        `${country}: 5c: once a month is over and settled, its payment is ready to collect, and it is the only one that is`,
+        (await M(fifth.monthId)).status === "finished" && ready12.length === 1 && ready12[0].payment.id === own12taken.id && ready12[0].shareCents === TOTAL - fee12,
+        { month: (await M(fifth.monthId)).status, ready: ready12.map((one) => [one.payment.kind, one.shareCents]), all: (await unsentEarnings(clock12, host.id)).map((one) => [one.payment.kind, one.heldBack]) },
+      );
+      // Time given back now opens the month again: nothing of it is collected until that money has gone back.
+      const back12 = await giveTimeBack({ paymentId: call12, amountCents: 200, decidedBy: host.id, decidedAs: "host", reason: null, requestId: randomUUID(), now: clock12 });
+      const open12 = (await shareOf(own12taken.id, clock12))?.heldBack;
+      let refusedOpen: string | null = null;
+      try {
+        await collectEarnings({ hostId: host.id, collectionId: randomUUID(), startedBy: host.id, now: clock12 });
+      } catch (error) {
+        if (!(error instanceof MoneyError)) throw error;
+        refusedOpen = error.message;
+      }
+      check(
+        `${country}: 5c: $2.00 given back after that opens the month again: its payment waits and "Collect earnings" has nothing to collect`,
+        back12 === "card" && (await M(fifth.monthId)).status === "closed" && open12 === "not_yet" && refusedOpen !== null && (await ownPayment(fifth.monthId)).transferStatus === "not_due",
+        { back12, month: (await M(fifth.monthId)).status, open12, refusedOpen },
+      );
+      await sendOwed(fifth.monthId, clock12);
+      const settled12 = await settle(own12taken.id);
+      const own12 = await ownPayment(fifth.monthId);
+      const before12 = await inAccount();
+      const collectionId = randomUUID();
+      let pressed: string | null = null;
+      try {
+        await collectEarnings({ hostId: host.id, collectionId, startedBy: host.id, now: clock12 });
+      } catch (error) {
+        if (!(error instanceof MoneyError)) throw error;
+        pressed = error.message;
+      }
+      const [made] = await db.select().from(schema.collections).where(eq(schema.collections.id, collectionId));
+      const paid = (await stripe().payouts.list({ limit: 20 }, { stripeAccount: accountId })).data.filter((one) => one.metadata?.collectionId === collectionId);
+      const sent12 = await ownPayment(fifth.monthId);
+      const chargeOwn = inOwnMoney(25, { chargedCents: sent12.chargedCents!, arrivedAmount: sent12.hostArrivedAmount! });
+      check(
+        `${country}: 5c: when the $2.00 has gone back, the month is finished again and "Collect earnings" is accepted`,
+        settled12 && own12.refundedCents === 200 && (await M(fifth.monthId)).status === "finished" && pressed === null && made !== undefined,
+        { settled12, refunded: own12.refundedCents, month: (await M(fifth.monthId)).status, pressed },
+      );
+      check(
+        `${country}: 5c: Stripe made one payment to the host's bank for what is the host's of that month, less the 25-cent collection charge, in ${test.currency}; the month's payment is sent, and exactly that left the host's Stripe account`,
+        paid.length === 1 && paid[0].currency === test.currency && paid[0].amount === (own12.hostNetAmount ?? 0) - chargeOwn && made?.ownFeeAmount === chargeOwn && chargeOwn > 0 && sent12.transferStatus === "sent" && before12 - (await inAccount()) === own12.hostNetAmount,
+        { payouts: paid.map((one) => one.amount), net: own12.hostNetAmount, chargeOwn, taken: made?.ownFeeAmount, status: sent12.transferStatus, left: before12 - (await inAccount()) },
+      );
+      let afterCollecting: string | null = null;
+      try {
+        await giveTimeBack({ paymentId: call12, amountCents: 100, decidedBy: host.id, decidedAs: "host", reason: null, requestId: randomUUID(), now: clock12 });
+      } catch (error) {
+        if (!(error instanceof MoneyError)) throw error;
+        afterCollecting = error.message;
+      }
+      check(`${country}: 5c: after the host has collected the month, time of it cannot be given back here yet, and the app says so`, /already collected this month/.test(afterCollecting ?? ""), afterCollecting);
     }
   } finally {
     // Only what this run made: its people by their exact ids, and at Stripe its test accounts and customers by theirs.

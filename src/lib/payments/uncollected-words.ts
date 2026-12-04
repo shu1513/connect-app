@@ -19,7 +19,7 @@
  *
  * A host who deleted her account has an opening of its own and no line that sends her to a page:
  * she can no longer sign in. It names a collection charge only when one was
- * really taken (a collection begun before she deleted can carry one; one begun after it never does).
+ * really taken (25 cents or less is sent whole, with no charge).
  */
 
 import { OWN_ACCOUNT_SEND_AFTER_DAYS } from "./pay-way";

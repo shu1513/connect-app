@@ -1134,7 +1134,9 @@ build does, and what we ask:
 
 **A host's earnings she left behind.** Maya deletes her account with $29.36 ready and $31.16
 not ready yet. Once a day the app's helper sends what is ready to her own Stripe payout
-account, without her signing in and without anyone at Connect pressing anything. No collection
+account, without her signing in and without anyone at Connect pressing anything. (Changed on
+4 December 2026, see section 32a, point 7: the usual 25 cents is now taken for each send, and
+only 25 cents or less is sent whole. The rest of this paragraph is how it stood before.) No collection
 charge is taken, and an amount of 25 cents or less is sent too: the Host Agreement (7.7) says
 "If your account is closed, we send what is due to your payout account without the collection
 charge." The founder's own "final collection" for an account the founder closed now follows
@@ -1415,9 +1417,10 @@ is not absolutely necessary." (The founder first chose 2 years and 5 months, and
 2026 said: "I think sending the money 2 years and 5 months is too late. let's make it 90
 days".)
 
-The words are drafted: the Host Agreement, version 2026-12-05, the short version and sections
-6.4, 7.1 and 7.7 (its version of 2026-12-04 said the send was "without the collection charge";
-that was changed, see point 7), and the Privacy Policy, version 2026-12-05 (sections 2.2, 3
+The words are drafted: the Host Agreement, version 2026-12-06, the short version and sections
+6.4, 7.1 and 7.7 (its version of 2026-12-04 said the send was "without the collection charge",
+and its version of 2026-12-05 still said so for a closed account; both were changed, see
+point 7), and the Privacy Policy, version 2026-12-05 (sections 2.2, 3
 and 7). Both are drafts like every other document. Please read sections 6.4 and 7.7 word for
 word with the points below.
 
@@ -1482,6 +1485,15 @@ Each point is a question for a licensed lawyer (and for an accountant where it s
    it? Does it matter that 90 days is far shorter than any such law's time? And an amount of
    25 cents or less is not sent at all (the charge would eat it): it stays hers and waits. Is
    that right, or must even such an amount be sent or reported?
+   **A closed or deleted account pays the same charge** (the founder, later on 4 December
+   2026: "Yes, charge them too"; until then such an account was sent its money without it).
+   Maya deletes her account with $29.36 ready: $29.11 is sent, and a share that becomes ready
+   two days later pays its own 25 cents. Only when 25 cents or less is all that is ready in
+   such an account is it sent whole. Two questions: is a charge on what is paid out to a
+   closed account allowed (could a rule see it as a fee for leaving?), and is "25 cents for
+   each send" clear enough when several sends follow one another? The words: Host Agreement
+   2026-12-06, short version, 6.4 and 7.7; the page before deleting ("less the usual
+   collection charge of 25 cents for each send") and the email after it.
 8. **A host who owes Connect money.** The plan lets the send wait while a debt of hers to
    Connect is open. May Connect keep the waiting earnings against that debt, and what does it
    then report?

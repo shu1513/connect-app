@@ -53,7 +53,7 @@ export const DELETE_WORDS = {
   earnings: (ready: string, waiting: string, payoutReady: boolean) =>
     `Earnings you have not collected: ${ready} ready and ${waiting} not ready yet. ` +
     (payoutReady
-      ? 'Collect what is ready first, under "Your earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, without the collection charge.'
+      ? 'Collect what is ready first, under "Your earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.'
       : 'Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".'),
   toEarnings: "Your earnings",
 
@@ -140,7 +140,7 @@ export function deletedEmail(input: {
       `Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.${input.photoDeleted ? " Your photo is deleted." : ""}\n\n` +
       "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.\n\n" +
       (input.host
-        ? "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, without the collection charge. An email tells you each time. " +
+        ? "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. " +
           `You can still tell us that you think a take-back is wrong: write to ${input.supportEmail} from the account's email address.\n\n`
         : "") +
       `Your details are removed within ${WIPE_WITHIN_DAYS} days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.\n\n` +

@@ -521,7 +521,7 @@ async function main() {
   // (Connect) and a test host whose payout account is ready. Run with --payouts
   // once that is set up.
   if (process.argv.includes("--payouts")) {
-    const { acceptCollection, collectEarnings, collectForClosedHost, lastCollectionOf, sendCollection, unsentEarnings } = await import("../src/lib/payments/collect");
+    const { acceptCollection, collectEarnings, collectForClosedHost, HOST_COLLECTS, lastCollectionOf, sendCollection, unsentEarnings } = await import("../src/lib/payments/collect");
     const { transferAtStripe } = await import("../src/lib/payments/actions");
     const { runPaymentJobs } = await import("../src/lib/payments/jobs");
     const { refreshPayoutsReady, getHostSettings } = await import("../src/lib/payments/hosts");
@@ -855,6 +855,9 @@ async function main() {
           const final = (collectionId: string) => collectForClosedHost({ collectionId, hostId: h, adminId: founder.id, now: T }).then(() => null, (e: unknown) => e as Error);
           const whileOpen = await final(randomUUID());
           check("the founder cannot collect for a host whose account is open", whileOpen instanceof MoneyError && (await collectionsOf(h)).length === 0 && (await sent(k)).transfers.length === 0, whileOpen?.message);
+          // (The same when the account was opened again between the founder's press and its acceptance.)
+          const pastTheFirstLook = await acceptCollection({ collectionId: randomUUID(), hostId: h, startedBy: founder.id, now: T }).then(() => null, (e: unknown) => e as Error);
+          check("and the acceptance itself refuses the founder for an open account", pastTheFirstLook?.message === HOST_COLLECTS && (await collectionsOf(h)).length === 0, pastTheFirstLook?.message);
           await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, h));
           const listed = (await unsentEarnings(T)).find((e) => e.payment.id === k.payment.id);
           check("the founder's list of uncollected money includes the closed host's share", listed?.hostId === h && listed.shareCents === 1238 && listed.heldBack === null);
@@ -862,7 +865,7 @@ async function main() {
           const pressed = await final(id);
           const pk = await sent(k);
           const [record] = await db.select().from(schema.collections).where(eq(schema.collections.id, id));
-          check("the founder's final collection sends it whole to that host's own account, without the collection charge", pressed === null && pk.status === "sent" && pk.cents === 1238 && pk.fee === 0 && pk.transfers[0]?.destination === account, `${pressed?.message} ${pk.cents} ${pk.fee}`);
+          check("the founder's final collection sends it to that host's own account, less the usual collection charge", pressed === null && pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers[0]?.destination === account, `${pressed?.message} ${pk.cents} ${pk.fee}`);
           check("and the record says who pressed", record?.hostId === h && record.startedBy === founder.id && record.startedAs === "founder");
           check("nothing is left on the founder's list for that host", !(await unsentEarnings(T)).some((e) => e.hostId === h));
         }
@@ -907,7 +910,7 @@ async function main() {
         console.log("\n29. A host who gives no sign of life for 90 days is sent her earnings; one who uses her account is not (plans/79, plans/59)");
         {
           const { claimTry, collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
-          const { OPEN_ACCOUNT } = await import("../src/lib/payments/collect");
+          const { CHARGE_APPLIES } = await import("../src/lib/payments/collect");
           const MIN = 60_000;
           const triesOf = (hostId: string) => db.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, hostId)).orderBy(schema.uncollectedTries.claimedAt);
           /** What Connect wrote to her: about a send ("uncollected") or about one that could not be made ("could-not-send"). */
@@ -934,10 +937,10 @@ async function main() {
           check("one minute before his 90 days are over nothing happens: no try, no collection, nothing sent", (await triesOf(tom)).length === 0 && (await collectionsOf(tom)).length === 0 && (await sent(k)).transfers.length === 0);
           check("a try cannot be written down for him yet", (await claimTry(tom, N)) === null);
           const early = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: null, noCharge: true, now: N }).then(() => null, (e: unknown) => e as Error);
-          check("and a collection without the charge is refused for him, whoever asks", early?.message === OPEN_ACCOUNT && (await collectionsOf(tom)).length === 0, early?.message);
+          check("and a collection without the charge is refused for him, whoever asks", early?.message === CHARGE_APPLIES && (await collectionsOf(tom)).length === 0, early?.message);
           await lastSeen(tom, N, 90);
           const still = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: null, noCharge: true, now: N, onlyIf: async () => null }).then(() => null, (e: unknown) => e as Error);
-          check("on day 90 too: this send takes the usual charge, so one without it is refused", still?.message === OPEN_ACCOUNT && (await collectionsOf(tom)).length === 0, still?.message);
+          check("on day 90 too: this send takes the usual charge, so one without it is refused", still?.message === CHARGE_APPLIES && (await collectionsOf(tom)).length === 0, still?.message);
           const before = await lastActiveOf(tom);
           const phone = await phoneProbe(tom);
           await round(N, tom);
@@ -1066,15 +1069,19 @@ async function main() {
           await lastSeen(pia, PN, 95);
           await round(PN, pia);
           await followUp(new Date(PN.getTime() + 3 * MIN), pia);
-          const [tryP] = await triesOf(pia);
-          check("nothing is sent: the try ends with the reason, and her 20 cents stay hers", tryP?.outcome === "nothing" && /not more than the 25-cent collection charge/.test(tryP.reason ?? "") && (await collectionsOf(pia)).length === 0, `${tryP?.outcome} ${tryP?.reason}`);
+          check("nothing is sent and no try is written, so that she does not lose 30 days: her 20 cents stay hers", (await triesOf(pia)).length === 0 && (await collectionsOf(pia)).length === 0, String((await triesOf(pia)).length));
           check("she is not written to", (await toldOf(pia)).length === 0 && (await toldOf(pia, "could-not-send")).length === 0);
           // Without a payout account it is the same: "We could not send it" would be wrong, since an account would not have helped.
           await db.update(schema.hostSettings).set({ stripeAccountId: null, payoutsReady: false }).where(eq(schema.hostSettings.userId, pia));
           await round(new Date(PN.getTime() + 30 * DAY + MIN), pia);
-          const triesP = await triesOf(pia);
-          check("and without a payout account she gets no \"We could not send\" email for 20 cents", triesP.length === 2 && triesP[1]?.outcome === "nothing" && (await toldOf(pia, "could-not-send")).length === 0 && (await collectionsOf(pia)).length === 0, `${triesP.length} ${triesP[1]?.reason}`);
+          check("and without a payout account she gets no \"We could not send\" email for 20 cents", (await triesOf(pia)).length === 0 && (await toldOf(pia, "could-not-send")).length === 0 && (await collectionsOf(pia)).length === 0, String((await triesOf(pia)).length));
           await db.update(schema.hostSettings).set({ stripeAccountId: account, payoutsReady: true }).where(eq(schema.hostSettings.userId, pia));
+          // The day more is ready, a try is written for all of it. (Only written down: the shares are pretended, so nothing is run.)
+          const [piasCall] = await db.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.hostId, pia));
+          await db.update(schema.payments).set({ originalFeeCents: 6, originalHostShareCents: 40 }).where(eq(schema.payments.callId, piasCall.id));
+          const dueP = await claimTry(pia, new Date(PN.getTime() + 31 * DAY));
+          check("once more than the charge is ready, a try is written for her", dueP !== null && dueP.hostId === pia);
+          if (dueP) await db.delete(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, dueP.id));
         }
       } finally {
         // Give the test payout account back to host@test.local, whatever happened above.
