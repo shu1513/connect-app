@@ -92,6 +92,9 @@ async function main() {
   const people: Person[] = [];
   const atStripe = new Set<string>();
   const callIds: string[] = [];
+  /** Part 4: this run's tips (each a contribution of kind "tip"), and the bookings their calls were made with. */
+  const tipIds: string[] = [];
+  const bookingIds: string[] = [];
 
   async function person(kind: string, name: string): Promise<Person> {
     const n = ++made;
@@ -687,6 +690,130 @@ async function main() {
     let unsentOwn = 0;
     for (const share of await unsentEarnings(later, host.id)) unsentOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
     check(`${country}: at the end the host's Stripe account holds exactly the money of the calls that were not collected`, atEnd.available + atEnd.pending === unsentOwn, { atEnd, unsentOwn });
+
+    // Part 4a: a tip. Its card payment is made in the host's own name, as a call's is: the whole tip lands in the
+    // host's own Stripe account, and the payment fee goes to Connect.
+    const { startTip } = await import("../src/lib/contributions/tip-start");
+    const { payNow } = await import("../src/lib/contributions/start");
+    const tipCharge = await import("../src/lib/contributions/charge");
+    const { chargeFor, TIP_WORDING_VERSION, NO_TIP } = await import("../src/lib/contributions/tip-rules");
+    const { tipTermsOfHost } = await import("../src/lib/contributions/tips");
+    const { ContributionError } = await import("../src/lib/contributions/rules");
+    // (A customer of their own: the customer of the calls above has lost bank disputes, and may start no new payment.)
+    const giver = await person("customer", "Gina Test");
+    /** A call that took place two days ago, with both there for twenty minutes: one a tip can be given for. */
+    const hadCall = async (): Promise<string> => {
+      const startsAt = new Date(Date.now() - 2 * DAY);
+      const endsAt = new Date(startsAt.getTime() + 30 * MIN);
+      const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: giver.id, startsAt, endsAt, roomName: `hostwaytip-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(endsAt.getTime() + MIN) }).returning();
+      callIds.push(call.id);
+      const [booking] = await db.insert(schema.bookings).values({ hostId: host.id, customerId: giver.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id }).returning({ id: schema.bookings.id });
+      bookingIds.push(booking.id);
+      for (const who of [host.id, giver.id]) {
+        const event = (type: string, minutes: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_hostwaytip", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${call.id.slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + minutes * MIN), payload: "{}" });
+        await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 20)]);
+      }
+      return call.id;
+    };
+    const tipPayment = async (id: string) => (await db.select().from(schema.contributionPayments).where(eq(schema.contributionPayments.id, id)))[0];
+    const tipRefused = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => (error instanceof ContributionError ? error.message : Promise.reject(error)));
+
+    const { terms: tipTerms, sellerCountry: tipSeller } = await tipTermsOfHost(db, host.id);
+    const tipBefore = await inAccount();
+    const tipCall = await hadCall();
+    const tip = await startTip({ customerId: giver.id, callId: tipCall, amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() });
+    tipIds.push(tip.contributionId);
+    const written = await tipPayment(tip.paymentId);
+    check(
+      `${country}: a tip of $5.00 is written down with the card cost of the host's country, and as a payment in the host's name`,
+      tipSeller === country && written.sellerCountry === country && written.amountCents === chargeFor(500, tipTerms) && (country !== "AU" || written.amountCents === 550) && written.feePercentBps === tipTerms.percentBps && written.feeFixedCents === tipTerms.fixedCents,
+      { amount: written.amountCents, usual: chargeFor(500), terms: tipTerms, seller: written.sellerCountry },
+    );
+    await payNow({ paymentId: tip.paymentId, contributorId: giver.id });
+    const tipIntentId = (await tipPayment(tip.paymentId)).stripePaymentIntentId!;
+    const tipIntent = await stripe().paymentIntents.retrieve(tipIntentId);
+    const account = (value: unknown) => (typeof value === "string" ? value : ((value as { id?: string } | null)?.id ?? null));
+    check(
+      `${country}: its hold names the host's Stripe account as the seller and as where the money goes, and the payment fee as Connect's`,
+      account(tipIntent.on_behalf_of) === accountId && account(tipIntent.transfer_data?.destination) === accountId && tipIntent.application_fee_amount === written.amountCents - 500 && tipIntent.amount === written.amountCents && tipIntent.currency === "usd",
+      { onBehalfOf: tipIntent.on_behalf_of, destination: tipIntent.transfer_data?.destination, fee: tipIntent.application_fee_amount, amount: tipIntent.amount },
+    );
+    await stripe().paymentIntents.confirm(tipIntentId, { payment_method: "pm_card_bypassPending", return_url: RETURN });
+    const tipHeld = await tipCharge.syncPayment(tip.paymentId, new Date());
+    const tipWhileHeld = await inAccount();
+    check(`${country}: the tip is held, and nothing is in the host's Stripe account for it yet`, tipHeld.status === "held" && tipWhileHeld.available + tipWhileHeld.pending === tipBefore.available + tipBefore.pending, { status: tipHeld.status });
+    const tipTaken = await tipCharge.takePayment(tip.paymentId, tipHeld.takeAt!);
+    const [tipShare] = await db.select().from(schema.payments).where(eq(schema.payments.contributionPaymentId, tip.paymentId));
+    for (let i = 0; i < 10 && tipShare && !(await noteHostSide(tipShare.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+    const tipArrived = tipShare ? await reload(tipShare.id) : undefined;
+    const tipAfter = await inAccount();
+    const tipChargeAtStripe = await stripe().charges.retrieve(tipTaken.stripeChargeId!);
+    check(
+      `${country}: taken three days later: the host's share is the whole tip, and it is in the host's own Stripe account in the host's own money`,
+      tipTaken.status === "taken" && tipShare?.sellerCountry === country && tipShare.originalHostShareCents === 500 && tipShare.originalFeeCents === written.amountCents - 500 && tipChargeAtStripe.application_fee_amount === written.amountCents - 500 &&
+        tipArrived?.hostCurrency === test.currency && (tipArrived.hostNetAmount ?? 0) > 0 && tipAfter.available + tipAfter.pending === tipBefore.available + tipBefore.pending + (tipArrived.hostNetAmount ?? 0),
+      { status: tipTaken.status, share: tipShare?.originalHostShareCents, fee: tipShare?.originalFeeCents, feeAtStripe: tipChargeAtStripe.application_fee_amount, net: tipArrived?.hostNetAmount, currency: tipArrived?.hostCurrency, before: tipBefore, after: tipAfter },
+    );
+    // A tip waits seven days. Well after that, and after every collection above, "Collect earnings" pays it to the host's bank.
+    const tipCollection = randomUUID();
+    const tipDay = new Date(Date.now() + 120 * DAY);
+    await collectEarnings({ collectionId: tipCollection, hostId: host.id, startedBy: host.id, now: tipDay });
+    const tipCollected = await collectionRow(tipCollection);
+    const tipSent = tipShare ? await reload(tipShare.id) : undefined;
+    const tipPayouts = await payoutsOf(tipCollection);
+    check(
+      `${country}: "Collect earnings" pays the tip to the host's bank from the host's own Stripe account, less the collection charge`,
+      tipSent?.transferStatus === "sent" && Boolean(tipCollected?.stripePayoutId?.startsWith("po_")) && tipPayouts.length === 1 && tipPayouts[0].amount === tipCollected?.ownAmount && (tipCollected?.ownAmount ?? 0) > 0 && (tipCollected?.ownAmount ?? 0) + (tipCollected?.ownFeeAmount ?? 0) + (tipCollected?.ownKeptAmount ?? 0) >= (tipArrived?.hostNetAmount ?? 0),
+      { status: tipSent?.transferStatus, payout: tipCollected?.stripePayoutId, amount: tipCollected?.ownAmount, charge: tipCollected?.ownFeeAmount, kept: tipCollected?.ownKeptAmount, net: tipArrived?.hostNetAmount },
+    );
+    // Part 4b: the host gives a tip back before collecting it. The refund takes the money back out of the host's own
+    // Stripe account, and the payment fee Connect no longer keeps goes back into it.
+    const tipRefunds = await import("../src/lib/contributions/refund");
+    const backBefore = await inAccount();
+    const tipTwo = await startTip({ customerId: giver.id, callId: await hadCall(), amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() });
+    tipIds.push(tipTwo.contributionId);
+    await payNow({ paymentId: tipTwo.paymentId, contributorId: giver.id });
+    await stripe().paymentIntents.confirm((await tipPayment(tipTwo.paymentId)).stripePaymentIntentId!, { payment_method: "pm_card_bypassPending", return_url: RETURN });
+    const secondHeld = await tipCharge.syncPayment(tipTwo.paymentId, new Date());
+    const secondTaken = await tipCharge.takePayment(tipTwo.paymentId, secondHeld.takeAt!);
+    const [secondShare] = await db.select().from(schema.payments).where(eq(schema.payments.contributionPaymentId, tipTwo.paymentId));
+    for (let i = 0; i < 10 && !(await noteHostSide(secondShare.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+    const secondNet = (await reload(secondShare.id)).hostNetAmount ?? 0;
+    const secondPaid = secondTaken.amountCents;
+    const giveBack = async (cents: number) => {
+      const line = await tipRefunds.refundContribution({ paymentId: tipTwo.paymentId, amountCents: cents, by: "host", deciderId: host.id, reason: "check: the host gives it back", requestKey: randomUUID() });
+      await tipRefunds.sendRefund(line.id);
+      for (let i = 0; i < 10 && !(await settleHostSideAfterRefund(secondShare.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+      const [done] = await db.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.id, line.id));
+      return { line: done, atStripe: done.stripeRefundId ? await stripe().refunds.retrieve(done.stripeRefundId) : null };
+    };
+    const partBack = await giveBack(220);
+    const afterPart = await reload(secondShare.id);
+    const accountAfterPart = await inAccount();
+    const feeAfterPart = await stripe().charges.retrieve(secondTaken.stripeChargeId!, { expand: ["application_fee"] });
+    const feeBack = typeof feeAfterPart.application_fee === "object" ? (feeAfterPart.application_fee?.amount_refunded ?? null) : null;
+    check(
+      `${country}: $2.20 of the tip's payment given back before collecting: Stripe takes the host's part out of the host's account, the part of the fee Connect no longer keeps goes back into it, and the account holds what the books say`,
+      secondNet > 0 && partBack.line.status === "done" && Boolean(partBack.atStripe?.transfer_reversal) && afterPart.refundedCents === 220 && afterPart.hostSideRefundedCents === 220 && currentSplit(afterPart).hostShareCents + currentSplit(afterPart).feeCents === secondPaid - 220 && feeBack === afterPart.originalFeeCents! - currentSplit(afterPart).feeCents && (country !== "AU" || (currentSplit(afterPart).hostShareCents === 300 && feeBack === 20)) &&
+        (afterPart.hostNetAmount ?? 0) > 0 && (afterPart.hostNetAmount ?? 0) < secondNet && accountAfterPart.available + accountAfterPart.pending === backBefore.available + backBefore.pending + (afterPart.hostNetAmount ?? 0),
+      { net: secondNet, netAfter: afterPart.hostNetAmount, refund: partBack.line.status, reversal: partBack.atStripe?.transfer_reversal, share: currentSplit(afterPart).hostShareCents, feeBack, before: backBefore, after: accountAfterPart },
+    );
+    const restBack = await giveBack(secondPaid - 220);
+    const afterRest = await reload(secondShare.id);
+    const accountAfterRest = await inAccount();
+    // (Stripe turns each part into the host's money by itself, and rounds each time: after two parts the account can
+    // be one of the smallest units off. The books say the same number as Stripe.)
+    check(
+      `${country}: the rest given back too: nothing of that tip is left in the host's account (to the cent Stripe's rounding allows), and nothing is owed to the host for it`,
+      restBack.line.status === "done" && Boolean(restBack.atStripe?.transfer_reversal) && afterRest.refundedCents === secondPaid && Math.abs(afterRest.hostNetAmount ?? 99) <= 1 && afterRest.transferStatus === "not_owed" && accountAfterRest.available + accountAfterRest.pending === backBefore.available + backBefore.pending + (afterRest.hostNetAmount ?? 0),
+      { refund: restBack.line.status, refunded: afterRest.refundedCents, net: afterRest.hostNetAmount, status: afterRest.transferStatus, before: backBefore, after: accountAfterRest },
+    );
+
+    // A host whose payout account is not ready has nowhere for a tip to go: none can be started.
+    await db.update(schema.hostSettings).set({ payoutsReady: false }).where(eq(schema.hostSettings.userId, host.id));
+    const notReady = await tipRefused(startTip({ customerId: giver.id, callId: await hadCall(), amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }));
+    await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, host.id));
+    check(`${country}: while the host's payout account is not ready, no tip can be started`, notReady === NO_TIP, notReady);
   }
 
   try {
@@ -718,7 +845,12 @@ async function main() {
           .customers.del(row.id)
           .catch((error: unknown) => check(`clean-up: the test customer ${row.id} at Stripe could be removed`, false, String((error as Error).message)));
       }
-      const shares = callIds.length > 0 ? (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, callIds))).map((row) => row.id) : [];
+      // (Part 4: the tips' payments, and the shares under them.)
+      const tipPays = tipIds.length > 0 ? (await db.select({ id: schema.contributionPayments.id }).from(schema.contributionPayments).where(inArray(schema.contributionPayments.contributionId, tipIds))).map((row) => row.id) : [];
+      const shares = [
+        ...(callIds.length > 0 ? (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, callIds))).map((row) => row.id) : []),
+        ...(tipPays.length > 0 ? (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.contributionPaymentId, tipPays))).map((row) => row.id) : []),
+      ];
       await db.transaction(async (tx) => {
         if (shares.length > 0) {
           await tx.delete(schema.hostDebts).where(inArray(schema.hostDebts.paymentId, shares));
@@ -729,6 +861,21 @@ async function main() {
           await tx.delete(schema.collections).where(inArray(schema.collections.hostId, ids));
           await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, shares));
           await tx.delete(schema.payments).where(inArray(schema.payments.id, shares));
+        }
+        if (tipPays.length > 0) {
+          await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.contributionPaymentId, tipPays));
+          await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.contributionPaymentId, tipPays));
+          await tx.delete(schema.contributionRefunds).where(inArray(schema.contributionRefunds.contributionPaymentId, tipPays));
+          await tx.delete(schema.contributionPayments).where(inArray(schema.contributionPayments.id, tipPays));
+        }
+        if (tipIds.length > 0) {
+          await tx.delete(schema.contributionCards).where(inArray(schema.contributionCards.contributionId, tipIds));
+          await tx.delete(schema.contributionAgreements).where(inArray(schema.contributionAgreements.contributionId, tipIds));
+          await tx.delete(schema.contributions).where(inArray(schema.contributions.id, tipIds));
+        }
+        if (bookingIds.length > 0) {
+          await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
+          await tx.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
         }
         if (callIds.length > 0) {
           await tx.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));

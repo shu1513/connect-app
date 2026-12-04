@@ -2628,6 +2628,23 @@ is settled.
     13.) Does the Host Agreement need a sentence that allows this taking without notice, for a
     host in each of the six countries? If the bank decides the other way after all, Connect
     owes the host that money and pays it by bank transfer, outside Stripe.
+15. **A tip for such a host (built, part 4, 4 December 2026).** Maria gives Tom, a host in
+    Australia, a tip of 5 dollars. As for a call, her card is charged in Tom's name, and Tom is
+    the seller on her card statement. The page tells her before she pays: "Tom receives the
+    whole $5.00. Connect keeps nothing of it; the payment fee covers what the payment itself
+    costs." The payment fee follows Tom's country (she pays $5.50; for a host in the United
+    States it would be $5.46). One price has to be shown before Maria types her card, so the
+    fee is always Stripe's rate for a card from abroad. When her card is Australian, Stripe
+    charges less, and Connect keeps the difference (about 10 cents on this tip). For today's
+    hosts it is the other way round: a card from abroad costs Stripe more than the fee, and
+    Connect carries that. Is the sentence "the payment fee covers what the payment itself
+    costs" still fair in both cases, or should it say "about what the payment costs"? And is
+    anything different for a tip, as against a call, when the host and not Connect is the
+    seller (consumer law of the six countries, tax on a gift of money)?
+    One more point for the documents: the Payment Terms give "$5.46" as the example of what
+    a 5-dollar tip costs. That is right for every host of today. Before a host from the six
+    countries can apply (part 6), the example needs the words "for a host in the United
+    States" or the like, and a sentence that the payment fee depends on the host's country.
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

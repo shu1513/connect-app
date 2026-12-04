@@ -17,8 +17,8 @@ import { isId } from "@/lib/projects/projects";
 import { writeDownPayment } from "./charge";
 import { lockPair, lockSwitchForWriting } from "./locks";
 import { ContributionError } from "./rules";
-import { chargeFor, NO_TIP, readTip, refusal, TIP_FEE_TERMS, TIP_WORDING_VERSION, whyNoTip } from "./tip-rules";
-import { tipFacts } from "./tips";
+import { chargeFor, NO_TIP, readTip, refusal, TIP_WORDING_VERSION, whyNoTip } from "./tip-rules";
+import { tipFacts, tipTermsOfHost } from "./tips";
 
 const OPEN_AGAIN = "Please open the page again. Nothing was started.";
 /** What the person agrees to is the wording the page showed them, never one that changed while it was open. */
@@ -41,7 +41,6 @@ function alreadyExists(error: unknown): boolean {
 export async function startTip(input: { customerId: string; callId: string; amount: string; requestKey: string; wordingVersion: string; now: Date }): Promise<{ contributionId: string; paymentId: string }> {
   const { customerId, now } = input;
   if (!isId(input.callId) || !isId(input.requestKey)) throw new ContributionError(OPEN_AGAIN);
-  const tipCents = readTip(input.amount);
   // Ids are compared as the database stores them.
   const callId = input.callId.toLowerCase();
   const requestKey = input.requestKey.toLowerCase();
@@ -49,6 +48,10 @@ export async function startTip(input: { customerId: string; callId: string; amou
   // someone else's call and one that does not exist look the same.
   const [seen] = await db.select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId }).from(schema.calls).where(eq(schema.calls.id, callId));
   if (!seen || seen.customerId !== customerId) throw new ContributionError(NO_TIP);
+  // The card cost of the host's country, and whether the card is charged in the host's own name (plans/78, part 4).
+  // A host's country never changes, so this is read once, here.
+  const { terms, sellerCountry } = await tipTermsOfHost(db, seen.hostId);
+  const tipCents = readTip(input.amount, terms);
   try {
     return await db.transaction(async (tx) => {
       // Before any other lock: writing a payment and saving the founder's switch wait for each other.
@@ -81,10 +84,10 @@ export async function startTip(input: { customerId: string; callId: string; amou
       const stopped = await whyNoNewPayment(tx, customerId);
       if (stopped) throw new ContributionError(stopped);
 
-      const amountCents = chargeFor(tipCents);
+      const amountCents = chargeFor(tipCents, terms);
       const [tip] = await tx.insert(schema.contributions).values({ callId, hostId: call.hostId, contributorId: customerId, kind: "tip", amountCents, tipCents, requestKey }).returning();
       await tx.insert(schema.contributionAgreements).values({ contributionId: tip.id, version: TIP_WORDING_VERSION, kind: "tip", amountCents, agreedAt: now });
-      const payment = await writeDownPayment(tx, tip, { number: 1, originKey: `first:${tip.id}`, cardStepExpiresAt: new Date(now.getTime() + CARD_STEP_MS), terms: TIP_FEE_TERMS }, now);
+      const payment = await writeDownPayment(tx, tip, { number: 1, originKey: `first:${tip.id}`, cardStepExpiresAt: new Date(now.getTime() + CARD_STEP_MS), terms, sellerCountry }, now);
       return { contributionId: tip.id, paymentId: payment.id };
     });
   } catch (error) {

@@ -13,6 +13,7 @@ import { db, schema } from "@/db";
 import type { Contribution, ContributionPayment, Project } from "@/db/schema";
 import { lockPeople } from "@/lib/membership/join";
 import { CARD_STEP_MS } from "@/lib/membership/rules";
+import { payWayOf } from "@/lib/payments/pay-way";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isId } from "@/lib/projects/projects";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -86,6 +87,10 @@ export async function startContribution(input: { contributorId: string; projectI
       await lockSwitchForWriting(tx);
       const [found] = await tx.select({ hostId: schema.projects.hostId }).from(schema.projects).where(eq(schema.projects.id, projectId));
       if (!found) throw new ContributionError(NOT_TAKING);
+      // A host in one of the six countries where the card is charged in the host's own name (plans/78): nothing
+      // is built for a contribution there, so none can start. (A host's country never changes.)
+      const [hostPage] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, found.hostId));
+      if (hostPage && payWayOf(hostPage.country) === "host") throw new ContributionError(NOT_TAKING);
       // The two people's lines first, and read again below: closing or pausing an account cannot miss a contribution that starts at the same moment.
       await lockPeople(tx, [found.hostId, contributorId]);
       // And her host page's line, so that a suspension of her page cannot miss it either.
