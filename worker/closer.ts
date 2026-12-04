@@ -34,6 +34,7 @@ async function main() {
   const { refreshPendingIdentityChecks } = await import("../src/lib/safety/identity");
   const { finishPausesAndClosures } = await import("../src/lib/profiles/closing");
   const { closeLeftAccounts } = await import("../src/lib/profiles/country-change");
+  const { lookAtMoves } = await import("../src/lib/profiles/move");
   const { writeCallReminders, writeRequestReminders } = await import("../src/lib/notifications/reminders");
   const { writeMembershipReminders } = await import("../src/lib/notifications/membership-reminders");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
@@ -147,6 +148,9 @@ async function main() {
     // About once an hour: a payout account that a host's change of country left behind and that Stripe could not
     // close at that moment (plans/83-a-host-changes-her-country.md). It was never used.
     if (stripeConfigured() && passes % 720 === 0) await closeLeftAccounts().catch((error) => console.error("[profiles] closing accounts left behind failed; will retry", error));
+    // And, as often: a host's move to another country whose new payout account Stripe has finished checking is
+    // switched, and the unused account of a move she cancelled is closed (part 2 of the same plan).
+    if (stripeConfigured() && passes % 720 === 0) await lookAtMoves().catch((error) => console.error("[profiles] looking at hosts' moves failed; will retry", error));
     // About every 10 minutes: accounts whose reports or ratings have reached the line for a pause by the app itself
     // (plans/52). Not waited for: it reads much and may pause accounts, and must never hold up the money work of the
     // next passes. One round at a time.

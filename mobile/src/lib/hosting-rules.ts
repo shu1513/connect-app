@@ -48,6 +48,12 @@ function isCountryChange(value: unknown): boolean {
   return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries);
 }
 
+/** A host's move to another country that is under way; null or absent when there is none. */
+function isMove(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return isThing(value) && isTextOrNull(value.goOn) && isText(value.cancel) && isText(value.cancelSure);
+}
+
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
@@ -64,7 +70,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(seller) || !isText(seller.question) || !isChoices(seller.choices) || !isText(seller.hint) || !isTextOrNull(seller.chosen)) return false;
   if (profile !== null) {
     if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page) || !isTextOrAbsent(profile.shareUrl)) return false;
-    if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed))) return false;
+    if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed)) || !isMove(profile.move)) return false;
     if (!isText(profile.handle) || !isText(profile.country) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
   }
   if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
@@ -186,7 +192,9 @@ export const saidYes = (kept: string | null, userId: string) => kept !== null &&
 
 /** Whether the server's answer about the payout account is whole. */
 export function isPayouts(value: unknown): value is AppHostingPayouts {
-  return isThing(value) && isText(value.title) && isText(value.words) && value.words !== "" && isTextOrNull(value.lastKnown) && isTextOrNull(value.paused) && isTextOrNull(value.button);
+  if (!isThing(value) || !isText(value.title) || !isText(value.words) || value.words === "" || !isTextOrNull(value.lastKnown) || !isTextOrNull(value.paused) || !isTextOrNull(value.button)) return false;
+  // The accounts a host had before she moved to another country: absent from a server older than that.
+  return value.earlier === undefined || (Array.isArray(value.earlier) && value.earlier.every((one) => isThing(one) && isText(one.id) && isText(one.words) && isText(one.button)));
 }
 
 /**

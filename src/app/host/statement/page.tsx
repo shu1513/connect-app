@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SitePage } from "@/components/site-page";
 import { formatMoney } from "@/lib/payments/access";
-import { COLUMNS, MONTH_NAMES, PAID_FOR, readYear, sourcesShown, statementFor, statementYears } from "@/lib/payments/statement";
+import { basedInLine, COLUMNS, MONTH_NAMES, movesInYear, PAID_FOR, readYear, sourcesShown, statementFor, statementYears } from "@/lib/payments/statement";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Yearly statement" };
@@ -21,6 +21,8 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
   // Last year's is the one a host comes for in January; before a first full year, this year's.
   const year = readYear(query.year, years.first, years.last) ?? Math.max(years.first, years.last - 1);
   const statement = await statementFor(user.id, year);
+  // A year in which she moved to another country says so, with the day (plans/83, part 2).
+  const based = basedInLine(await movesInYear(user.id, year));
   const all = Array.from({ length: years.last - years.first + 1 }, (_, index) => years.last - index);
   const cell = "border border-neutral-400 px-2 py-1 text-right tabular-nums";
   const head = "border border-neutral-400 px-2 py-1 text-left align-bottom";
@@ -36,6 +38,11 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
         Your statement for {year}
       </h1>
       <p className="mt-1 text-sm">{user.name}</p>
+      {based ? (
+        <p className="mt-1 text-sm" data-statement-based>
+          {based}
+        </p>
+      ) : null}
       <p className="mt-3 rounded border border-neutral-400 p-3 text-sm">
         <strong>This is a summary for your own records. It is not a tax form.</strong> You are responsible for reporting your own earnings. All amounts are in US dollars. Each amount is counted in the month it
         was written into Connect&apos;s books, by the clock in UTC; that can be a little after your customer&apos;s bank moved the money, and it is not the day your own bank paid you.

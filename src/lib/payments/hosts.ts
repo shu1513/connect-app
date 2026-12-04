@@ -8,7 +8,7 @@
  * opened, and an account in the wrong country cannot be paid. A host who changes her country
  * (plans/83-a-host-changes-her-country.md) therefore leaves her account behind and opens a new one.
  */
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { payoutAccountRequest } from "./host-account";
 import { payWayOf } from "./pay-way";
@@ -99,12 +99,18 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
 
   // Kept only if no account was linked meanwhile (a second press at the same moment). Then that one is used.
   // And only if her profile still names this country: she may have changed it while Stripe was being asked
-  // (profiles/country-change.ts), and an account for the country before must never be linked to her.
-  const kept = await db
-    .update(schema.hostSettings)
-    .set({ stripeAccountId: account.id, updatedAt: new Date() })
-    .where(and(eq(schema.hostSettings.userId, user.id), isNull(schema.hostSettings.stripeAccountId), sql`exists (select 1 from host_profiles p where p.user_id = ${user.id} and p.country = ${country})`))
-    .returning({ id: schema.hostSettings.stripeAccountId });
+  // (profiles/country-change.ts, profiles/move.ts), and an account for the country before must never be linked to
+  // her. Her profile is held while the account is linked (the order of locks: profile, then settings), so a change
+  // of country at this very moment is either done, and nothing is linked, or waits and then finds the account.
+  const kept = await db.transaction(async (tx) => {
+    const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)).for("update");
+    if (profile?.country !== country) return [];
+    return tx
+      .update(schema.hostSettings)
+      .set({ stripeAccountId: account.id, updatedAt: new Date() })
+      .where(and(eq(schema.hostSettings.userId, user.id), isNull(schema.hostSettings.stripeAccountId)))
+      .returning({ id: schema.hostSettings.stripeAccountId });
+  });
   if (kept.length > 0) return account.id;
   if ((await profileCountry(user.id)) !== country) {
     // The account just opened was never linked and never used: it is closed, and she starts again for her country.
@@ -115,6 +121,35 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
   if (!now.stripeAccountId) throw new Error(`The payout account of ${user.id} could not be saved.`);
   if (now.stripeAccountId !== account.id && (await accountCountry(now.stripeAccountId)) !== country) throw new PayoutSetupError(WRONG_COUNTRY);
   return now.stripeAccountId;
+}
+
+/**
+ * Opens a payout account at Stripe for this country under this label, and gives its ID once Stripe has said it is
+ * in that country. Links it to nobody. For a host who moves (profiles/move.ts): she keeps the account she has
+ * until this one is ready. The same label opens the same account, however often it is asked. `opened` is told the
+ * ID the moment Stripe gives it, before the country is asked: an account whose ID was lost could never be closed.
+ */
+export async function openAccountIn(user: HostUser, country: string, label: string, opened?: (accountId: string) => Promise<unknown>): Promise<string> {
+  const request = payoutAccountRequest(user, country, publicSiteAddress());
+  const account = (await stripe().v2.core.accounts.create(request.params as never, { idempotencyKey: label })) as unknown as AccountView;
+  await opened?.(account.id);
+  if ((await accountCountry(account.id)) !== country) {
+    console.error(`[payments] Stripe account ${account.id} of ${user.id} is not in ${country}; it was not used.`);
+    throw new PayoutSetupError(WRONG_COUNTRY);
+  }
+  return account.id;
+}
+
+/**
+ * Whether Stripe says at this moment that this account is in this country, can receive our transfers and can pay
+ * its balance out to a bank: the two rules of `payoutsReadyNow`, for an account that is not linked to anyone yet.
+ * Only asks. Only for a country whose hosts are paid Connect's way (pay-way.ts); never ready for another.
+ */
+export async function accountReadyIn(accountId: string, country: string): Promise<boolean> {
+  if (payWayOf(country) !== "connect") return false;
+  const account = (await stripe().v2.core.accounts.retrieve(accountId, { include: ["configuration.recipient", "identity"] } as never)) as unknown as AccountView;
+  const balance = account.configuration?.recipient?.capabilities?.stripe_balance;
+  return account.identity?.country?.toUpperCase() === country && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
 }
 
 /** A one-time link to Stripe's own form where the host enters their details. */

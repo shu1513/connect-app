@@ -2,14 +2,15 @@ import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
-import { readNotice } from "@/lib/notice";
+import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
-import { getHostSettings, refreshPayoutsReady } from "@/lib/payments/hosts";
+import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
@@ -20,9 +21,9 @@ import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
-import { nothingWithMoney } from "@/lib/profiles/country-change";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
+import { countryWayOf, earlierAccountsOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { connectAddress } from "@/lib/profiles/host-page-words";
@@ -41,7 +42,10 @@ import { requireUser } from "@/lib/session";
 import {
   answerHostBoxAction,
   addSocial,
+  cancelMoveAction,
   changeCountry,
+  continueMove,
+  openEarlierAccount,
   connectInstagram,
   connectTikTok,
   createProfile,
@@ -71,6 +75,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
   const notice = readNotice("/host", await props.searchParams);
   const identity = await identityState(user.id);
+  // A move whose new payout account Stripe has finished checking is switched before anything is read
+  // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
+  if ((await settleMove(user.id)) === "switched") redirect(withNotice("/host", moveSwitched(hostCountryName((await profileCountry(user.id)) ?? ""))));
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // The Host Agreement in effect, as the forms below show and send it (plans/46, part 1).
   const hostAgreements = agreementsToAccept("hosting", new Date());
@@ -146,8 +153,13 @@ export default async function HostPage(props: PageProps<"/host">) {
   // "Getting started": what a new host has to do before anyone can ask for a call, in order. It reads what is already stored.
   const { hours } = await hoursAndTimeOff(user.id, now);
   const paid = profile ? profile.pricePer15Cents > 0 : false;
-  // A host changes a wrong country herself while nobody has asked her for a call or paid her (plans/83-a-host-changes-her-country.md, part 1).
-  const mayChangeCountry = profile && !user.paused ? await nothingWithMoney(user.id) : false;
+  // How she can change her country (plans/83-a-host-changes-her-country.md): at once while nobody has asked her for
+  // a call or paid her (part 1), by a move after that (part 2), or not at the moment.
+  const countryWay: CountryWay = profile ? await countryWayOf({ id: user.id, paused: Boolean(user.paused) }, profile.country) : { is: "none" };
+  const mayChangeCountry = countryWay.is === "at_once";
+  // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
+  // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
+  const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
   // For someone who applies: the country the form shows first, from her time zone or her network.
   const guessedCountry = profile ? null : guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()) });
   // A host outside the United States is paid in their own money, which Stripe turns their dollars into.
@@ -388,8 +400,57 @@ export default async function HostPage(props: PageProps<"/host">) {
               </p>
               <p className="text-sm opacity-70" data-host-country={profile.country}>
                 {COUNTRY_WORDS.basedIn} {hostCountryName(profile.country)}
-                {mayChangeCountry ? "" : ` ${COUNTRY_WORDS.fixed}`}
+                {countryWay.is === "none" ? ` ${COUNTRY_WORDS.fixed}` : ""}
               </p>
+              {countryWay.is === "refused" && (
+                <p className="text-sm opacity-70" data-move-refused>
+                  {countryWay.words}
+                </p>
+              )}
+              {/* A host with customers and money moves: a second payout account first, then the switch (part 2). */}
+              {countryWay.is === "move" && (
+                <details className="text-sm" data-start-move>
+                  <summary className="cursor-pointer underline underline-offset-2">{MOVE_WORDS.open}</summary>
+                  <form action={changeCountry} className="mt-2 space-y-2 rounded border border-neutral-300 p-3">
+                    <p className="opacity-70">{MOVE_WORDS.hint}</p>
+                    <label className="block">
+                      {MOVE_WORDS.label}
+                      <select name="newCountry" required defaultValue="" className={field}>
+                        <option value="" disabled>
+                          {COUNTRY_WORDS.choose}
+                        </option>
+                        {moveCountries(profile.country).map((country) => (
+                          <option key={country.code} value={country.code}>
+                            {country.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button type="submit" className={smallButton}>
+                      {MOVE_WORDS.button}
+                    </button>
+                  </form>
+                </details>
+              )}
+              {countryWay.is === "moving" && (
+                <div className="space-y-2 rounded border border-neutral-300 p-3 text-sm" data-move-under-way={countryWay.toCountry}>
+                  <p>{moveUnderWay(hostCountryName(profile.country), hostCountryName(countryWay.toCountry))}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {!user.paused && (
+                      <form action={continueMove}>
+                        <button type="submit" className={smallButton}>
+                          {MOVE_WORDS.goOn}
+                        </button>
+                      </form>
+                    )}
+                    <form action={cancelMoveAction}>
+                      <button type="submit" className="px-1 py-1.5 text-sm underline underline-offset-2">
+                        {MOVE_WORDS.cancel}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
               {/* While nobody has asked her for a call or paid her, she changes a wrong country herself (plans/83-a-host-changes-her-country.md, part 1). */}
               {mayChangeCountry && (
                 <details className="text-sm" data-change-country>
@@ -729,6 +790,16 @@ export default async function HostPage(props: PageProps<"/host">) {
             </form>
           </>
         )}
+        {/* A host who moved: the account she had before stays open (plans/83, part 2). Its bank details are hers to keep right. */}
+        {earlierAccounts.map((earlier) => (
+          <form key={earlier.id} action={openEarlierAccount} className="mt-3 text-sm" data-earlier-account={earlier.country}>
+            <input type="hidden" name="earlier" value={earlier.id} />
+            <p className="opacity-70">{earlierAccountWords(hostCountryName(earlier.country))}</p>
+            <button type="submit" className="mt-1 underline underline-offset-2">
+              {MOVE_WORDS.earlierButton}
+            </button>
+          </form>
+        ))}
         {/* Also shown while the payout account is not ready: money already earned is still theirs to see. */}
         {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} now={now} />}
         {/* Every host has it, whatever she earned and whether or not payouts are set up (plans/46, part 5). */}

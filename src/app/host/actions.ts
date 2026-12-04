@@ -14,8 +14,8 @@ import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { isAutomatic } from "@/lib/profiles/bio-check";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
-import { changeOwnCountry } from "@/lib/profiles/country-change";
-import { ACCOUNT_WORDS, accountAdded, accountReadyWords, countryChanged, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, accountAdded, accountReadyWords, countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
   addSocialName,
   answerHostBox,
@@ -139,13 +139,74 @@ export async function createProfile(formData: FormData) {
 export async function changeCountry(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
+  let stripePage: string | null = null;
   try {
-    const changed = await changeOwnCountry(user.id, String(formData.get("newCountry") ?? ""));
-    notice = countryChanged(changed.country, changed.hadAccount);
+    // At once for a host nobody has asked or paid yet; a move for every other host (profiles/move.ts).
+    const changed = await changeCountryFor(user.id, String(formData.get("newCountry") ?? ""));
+    if (changed.is === "changed") notice = countryChanged(changed.country, changed.hadAccount);
+    else {
+      // The move is under way from here on. If Stripe's form cannot be opened now, the page offers it again.
+      notice = MOVE_WORDS.started;
+      stripePage = await moveLink(user, moveReturn()).catch((error) => {
+        console.error("[profiles] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
+        return null;
+      });
+    }
+  } catch (error) {
+    notice = problem(error);
+  }
+  if (stripePage) redirect(stripePage);
+  back(notice);
+}
+
+/** Where Stripe sends a host back after the form for the new account of her move. */
+function moveReturn() {
+  const base = publicAppUrl();
+  return { returnUrl: `${base}/host/move-return`, refreshUrl: `${base}/host/move-return?again=1` };
+}
+
+/** "Continue at Stripe": Stripe's form for the new payout account of the move that is under way. */
+export async function continueMove() {
+  const user = await requireActiveUser();
+  let stripePage: string;
+  try {
+    stripePage = await moveLink(user, moveReturn());
+  } catch (error) {
+    if (error instanceof ProfileError || error instanceof PayoutSetupError) back(error.message);
+    console.error("[profiles] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
+    back(MOVE_WORDS.notStarted);
+  }
+  redirect(stripePage);
+}
+
+/** "Cancel the move". Also for a paused account: it only undoes. */
+export async function cancelMoveAction() {
+  const user = await requireUser("/host");
+  let notice: string;
+  try {
+    notice = (await cancelMove(user.id)) ? MOVE_WORDS.cancelled : MOVE_WORDS.noMove;
   } catch (error) {
     notice = problem(error);
   }
   back(notice);
+}
+
+/**
+ * Stripe's form for a payout account a host had before she moved, so that she can put its bank details right
+ * (a payment to that bank can still come back). Only one of her own earlier accounts, found by the row's ID.
+ */
+export async function openEarlierAccount(formData: FormData) {
+  const user = await requireActiveUser();
+  const id = String(formData.get("earlier") ?? "");
+  const earlier = (await earlierAccountsOf(user.id)).find((one) => one.id === id);
+  if (!earlier) back(MOVE_WORDS.notStarted);
+  const base = publicAppUrl();
+  const stripePage = await payoutSetupLink(earlier.accountId, { returnUrl: `${base}/host`, refreshUrl: `${base}/host` }).catch((error) => {
+    console.error("[profiles] Stripe's form for an earlier payout account could not be opened", error instanceof Error ? error.name : "error");
+    return null;
+  });
+  if (!stripePage) back(MOVE_WORDS.notStarted);
+  redirect(stripePage);
 }
 
 export async function saveProfile(formData: FormData) {

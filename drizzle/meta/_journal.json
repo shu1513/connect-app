@@ -743,6 +743,13 @@
       "when": 1796413039130,
       "tag": "0105_host_country_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796414290572,
+      "tag": "0106_host_moves",
+      "breakpoints": true
     }
   ]
 }

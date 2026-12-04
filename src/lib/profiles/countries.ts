@@ -53,6 +53,9 @@ export function isHostCountry(code: string): boolean {
   return HOST_COUNTRIES.some((country) => country.code === code);
 }
 
+/** A country's name as it stands inside a sentence: "the United Kingdom", "the Netherlands", "Germany". */
+export const inSentence = (name: string): string => (/^(United |Netherlands$)/.test(name) ? `the ${name}` : name);
+
 /** The country's name in English, or the code itself for one that is not in the list (a country taken out later). */
 export function hostCountryName(code: string): string {
   return HOST_COUNTRIES.find((country) => country.code === code)?.name ?? code;

@@ -65,6 +65,11 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   const removal = new Map<string, RemovalState>();
   const now = new Date();
   for (const person of closed) if (person.deletedByOwnerAt) removal.set(person.id, await removalState({ ...person, deletedByOwnerAt: person.deletedByOwnerAt }, now));
+  // Where a host was based before, and a move that is under way (plans/83-a-host-changes-her-country.md).
+  const [countryChanges, openMoves] = await Promise.all([
+    db.select({ userId: schema.hostCountryChanges.userId, fromCountry: schema.hostCountryChanges.fromCountry, at: schema.hostCountryChanges.createdAt }).from(schema.hostCountryChanges).orderBy(desc(schema.hostCountryChanges.createdAt)),
+    db.select({ userId: schema.hostMoves.userId, toCountry: schema.hostMoves.toCountry }).from(schema.hostMoves).where(isNull(schema.hostMoves.endedAt)),
+  ]);
   const identity = new Map<string, Awaited<ReturnType<typeof identityState>>>();
   for (const { profile } of profiles) identity.set(profile.userId, await identityState(profile.userId));
   // Automatic checks of a bio that failed because a network did not accept our own key or permission.
@@ -214,6 +219,20 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                     <span className="opacity-70">
                       , {hostCountryName(profile.country)}, {languageNames(profile.languages).join(", ") || "no languages chosen"}
                     </span>
+                    {countryChanges
+                      .filter((change) => change.userId === profile.userId)
+                      .map((change) => (
+                        <span key={change.at.toISOString()} className="block opacity-70" data-earlier-country>
+                          Before: {hostCountryName(change.fromCountry)}, until <LocalTime iso={change.at.toISOString()} />
+                        </span>
+                      ))}
+                    {openMoves
+                      .filter((move) => move.userId === profile.userId)
+                      .map((move) => (
+                        <span key={move.toCountry} className="block opacity-70" data-move-under-way>
+                          Is moving to {hostCountryName(move.toCountry)}: waiting for Stripe&apos;s check of the new payout account.
+                        </span>
+                      ))}
                     {/* Her last sign of life: signing in, joining a call, pressing "Collect earnings" (plans/79). */}
                     <span className="block opacity-70" data-last-active>
                       Last active: {lastActiveAt ? <LocalTime iso={lastActiveAt.toISOString()} /> : "not recorded"}

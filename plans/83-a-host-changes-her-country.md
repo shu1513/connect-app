@@ -2,8 +2,8 @@
 
 **Status:** decided by the founder on 4 December 2026, to be built in three parts: part 1 (the
 wrong pick), part 2 (a host who moves, between the 33 countries of today), part 3 (moves into
-and out of the six new countries). **Part 1 is built** (4 December 2026; see "Part 1 as
-built" below); parts 2 and 3 are not built yet. Written 4 December 2026 by the planner
+and out of the six new countries). **Parts 1 and 2 are built** (4 December 2026; see "Part 1
+as built" and "Part 2 as built" below); part 3 is not built yet. Written 4 December 2026 by the planner
 (Fable), alone, from the code as it is on `main` and from Stripe's and the tax offices' own
 pages read that day. Each part tries its own Stripe steps in test mode before it is built;
 part 1's were tried. Astra has not checked this plan; each part's code is checked by Astra as
@@ -221,6 +221,77 @@ account is paused. Nobody at Connect has to do anything.
 
 **Size:** medium. Two pull requests: the switch itself, then the statement line and the words.
 
+### Part 2 as built (4 December 2026)
+
+Built as written above, on the website and in the phone apps, in one pull request. Where the
+build differs from the plan, or adds to it:
+
+- **One button, two ways.** Tom sees one control beside "Based in". While nothing has happened
+  with money it says "Change my country" and changes it at once (part 1). After that it says
+  "I have moved to another country" and starts a move. The app chooses; Tom does not have to
+  know which case he is in.
+- **A host with a request but no payout account is changed at once.** Lin was asked for a call
+  and declined, and never pressed "Set up payouts". She has no account to leave and Stripe has
+  nothing to check yet, so a move would be an empty ceremony. Stripe checks her when she sets
+  up payouts for the new country.
+- **"Owes money or has an open dispute" is looked at when the move starts, not again at the
+  switch.** If a refund arrives while Stripe is still checking Tom's German account, he is
+  switched all the same. Nothing is lost by that: the amount is taken back out of the transfer
+  that carried it, and that transfer went to the UK account, which stays open.
+- **A move that is never finished stays open.** There is no time limit. Nothing about Tom
+  changes while it is open, and he can cancel it whenever he likes, also while his account is
+  paused. A cancelled move's account, never used, is closed at Stripe.
+- **He is switched even if he never comes back to the page.** The switch happens when Stripe
+  sends him back from its form, when he next opens Hosting (website or app), or within the
+  hour, when the helper asks Stripe. He gets a message and an email: "Your country on Connect
+  has changed".
+- **His earlier account is his to look after.** Under "Getting paid" the page lists it ("Your
+  earlier payout account (United Kingdom) stays open...") with a button "Update its bank
+  details at Stripe". If his UK bank sends a payment back, the app knows the account is his
+  and tells him, with the right button named. The app never closes it.
+- **The yearly statement** gets its line only for a year in which he moved: "Based in the
+  United Kingdom until 14 March, in Germany from then." The day is the day of the switch, by
+  the clock in UTC, like every amount on the statement. The statement is a page of the
+  website; the phone apps have none, so the line is there only.
+- **Your People page** shows for each host "Before: United Kingdom, until ..." and, while a
+  move is under way, "Is moving to Germany: waiting for Stripe's check".
+- **In the phone apps** the card "Based in" on "Your host profile" carries the same button and
+  one more question before it is sent; Stripe's form opens in the app's own browser sheet, as
+  payout setup does. While a move is under way the card says so and offers "Continue at
+  Stripe" and "Cancel the move". "Getting paid" lists the earlier account with its button.
+- **The Host Agreement needed no new version.** The draft of 8 December 2026, written with
+  part 1, already says: "After that a change needs a new payout account first; the Service or
+  our support tells you how."
+
+**What was tried at Stripe** (test mode, 4 December 2026, every test account removed again):
+Stripe opens a second account for the same person and email address in another country; a
+cancelled move's account can be closed; after the switch a collection of money earned before
+it reaches the German account and arrives in euros; and one dollar could still be taken back
+out of the earlier transfer to the UK account. The checks are `scripts/abroad-check.ts`
+(part 4, also alone with `--move`), `scripts/country-change-check.ts` (how a move starts,
+waits and is cancelled) and `scripts/app-hosting-check.ts` (the phone apps' side), each on a
+private database.
+
+**Not built, and why:**
+
+- **Taking a debt out of Tom's later earnings or his new account.** This is the weak spot of
+  point 3 above, and it stays: if Tom has closed his UK bank account, Stripe may refuse to
+  take money back from the old account, and after 30 days you are told, as for every host
+  today. Closing it means a new way of settling debts for every host, not only for movers. It
+  is a piece of work of its own (also named under "What is left out").
+- **A move into or out of the six new countries.** That is part 3. Those countries are not in
+  the list of host countries yet (plan 78, part 6), so today nobody can pick one.
+- **Switching in the very second Stripe finishes.** The app does not listen for Stripe's own
+  signal here. With the three moments named above the longest wait is an hour, and until then
+  Tom is paid as before.
+- **A look on an Android phone and on a real iPhone.** The screens were looked at in the
+  iPhone simulator. Android runs the same code.
+
+**Which points are only the builder's, not decided by the founder:** every bullet under "Part
+2 as built" above (one button; Lin changed at once; the check only at the start; no time
+limit; the helper's hourly look and the message; the button for the earlier account; the
+statement line only in a year with a move; what the People page shows).
+
 ## Part 3: moves into and out of the six new countries
 
 No host can be based in the six countries until plan 78, part 6 is built. This part must be
@@ -257,6 +328,11 @@ account" in one place.
 
 **Size:** large. A short code-level plan of its own first, then three or four pull requests.
 
+**Where it stands (4 December 2026).** Not built. A first draft of the short plan is in
+`plans/83-a-host-changes-her-country/03-the-six-new-countries.md`, with nine holes Astra found
+in it. It waits until the work on the six countries (plan 78) is merged, because it changes
+the same money code; then it is gone through again and built.
+
 ## Who still has to say what
 
 **Stripe** (to send with the questions of plan 78; nothing waits for the answers):
@@ -292,8 +368,11 @@ on proof, the new sentence in the Host Agreement, and leaving the old Stripe acc
   (`host-account:<id>:<country>`, `src/lib/payments/host-account.ts`) must also carry a
   counter. Without it, a host who goes back to a country she had before would be handed her
   closed account.
-- Part 2: one new table for a host's payout accounts over time (host, country, account, from,
-  until), and a "new account being set up" beside the linked one. `payoutsReady` gates
+- Part 2 (built): `src/lib/profiles/move.ts`. One row per move in `host_moves` (the "new
+  account being set up" beside the linked one), and `host_country_changes.from_account_kept`
+  marks the earlier account that is never closed. `changeCountryFor` is the one step behind
+  the website's and the app's button; `finishMove` is the switch. Not a table of "payout
+  accounts over time": the two tables together say the same. `payoutsReady` gates
   booking, joining, tips and extending, so the linked account is never emptied during a move.
   Take-backs already go by the transfer, not by the account (`src/lib/disputes/takeback.ts`),
   so they need no change for the 33 countries.

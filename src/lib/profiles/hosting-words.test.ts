@@ -12,7 +12,7 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
     expect(HOSTING_WORDS.handleHint).toBe("3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.");
     expect(HOSTING_WORDS.countryHint).toBe(
-      "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country, and you can change it yourself only until your first request or booking. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
+      "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
     );
     expect(HOSTING_WORDS.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $5)");
     // plans/62-stand-in-hosts.md, decisions 24, 26 and 27: no person approves a page, and an edit sends nothing for another look.
@@ -37,8 +37,10 @@ describe("the words of the Hosting page, as the website and the app both say the
 
   // plans/83-a-host-changes-her-country.md, part 1: no sentence says any more that the country can never be changed.
   it("says that a host can change her country herself until her first request or booking", () => {
-    expect(HOSTING_WORDS.handleForGood).toBe("Your handle cannot be changed later, and your country only until your first request or booking.");
-    for (const words of [HOSTING_WORDS.countryHint, HOSTING_WORDS.handleForGood]) expect(words).toContain("only until your first request or booking");
+    for (const words of [HOSTING_WORDS.countryHint, HOSTING_WORDS.handleForGood]) {
+      expect(words).toContain("ntil your first request or booking");
+      expect(words).toContain("after that a change needs a new payout account at Stripe");
+    }
     expect(countryChanged("Canada", false)).toBe("Your country is now Canada.");
     // (The phone app has no "below": its payout setup is a step of "Getting started".)
     expect(countryChanged("Canada", true, "app")).toBe('Your country is now Canada. Your payout setup starts again for it, under "Getting started".');

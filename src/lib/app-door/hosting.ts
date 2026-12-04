@@ -20,13 +20,13 @@ import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
-import { nothingWithMoney } from "@/lib/profiles/country-change";
 import { guessHostCountry } from "@/lib/profiles/country-guess";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { PHOTO_WORDS, photoIntro } from "@/lib/profiles/photo-words";
@@ -44,6 +44,9 @@ type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 
 export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null): Promise<AppHosting> {
+  // A move whose new payout account Stripe has finished checking is switched before anything is read, as on the
+  // website's Hosting page (profiles/move.ts, plans/83 part 2). She is told in writing by that step.
+  await settleMove(person.id);
   const [[profile], [settings], identity, socials, { hours }] = await Promise.all([
     db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id)),
     db.select({ payoutsReady: schema.hostSettings.payoutsReady, freeCancelMinutes: schema.hostSettings.freeCancelMinutes, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, person.id)),
@@ -52,8 +55,10 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     hoursAndTimeOff(person.id, now),
   ]);
   const sellerKind = profile ? sellerKindOf(profile) : null;
-  // A host changes a wrong country herself while nothing has happened with money (plans/83, part 1), as on the website.
-  const mayChangeCountry = profile && !person.paused ? await nothingWithMoney(person.id) : false;
+  // How she can change her country, as on the website (plans/83): at once while nothing has happened with money
+  // (part 1), by a move after that (part 2), or not at the moment.
+  const countryWay: CountryWay = profile ? await countryWayOf(person, profile.country) : { is: "none" };
+  const toChoices = (countries: readonly { code: string; name: string }[]) => countries.map((country) => ({ value: country.code, label: country.name }));
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
@@ -121,10 +126,14 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
           country: hostCountryName(profile.country),
-          countryChange: mayChangeCountry
-            ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: HOST_COUNTRIES.filter((country) => country.code !== profile.country).map((country) => ({ value: country.code, label: country.name })) }
-            : null,
-          countryFixed: COUNTRY_WORDS.fixed,
+          countryChange:
+            countryWay.is === "at_once"
+              ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(HOST_COUNTRIES.filter((country) => country.code !== profile.country)) }
+              : countryWay.is === "move"
+                ? { open: MOVE_WORDS.open, hint: MOVE_WORDS.hint, choose: COUNTRY_WORDS.choose, button: MOVE_WORDS.button, sure: MOVE_WORDS.sure, countries: toChoices(moveCountries(profile.country)) }
+                : null,
+          countryFixed: countryWay.is === "moving" ? moveUnderWay(hostCountryName(profile.country), hostCountryName(countryWay.toCountry)) : countryWay.is === "refused" ? countryWay.words : COUNTRY_WORDS.fixed,
+          move: countryWay.is === "moving" ? { goOn: person.paused ? null : MOVE_WORDS.goOn, cancel: MOVE_WORDS.cancel, cancelSure: MOVE_WORDS.cancelSure } : null,
           displayName: profile.displayName,
           about: profile.about,
           languages: profile.languages,
