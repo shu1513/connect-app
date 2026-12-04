@@ -220,6 +220,11 @@ check script now removes exactly the people it made (not everything that starts 
 also finds a test account at Stripe whose number never came back, and the first lines of this
 file no longer said "nothing of it is built".
 
+**The review in CodeRabbit's place (pull request 229):** CodeRabbit was asked for a full review
+and answered "Review rate limited". By the standing rule nobody waited: the working code of the
+change was read again line by line in its place (by Claude, the builder, so not an independent
+reading; Astra's is). Nothing further was found.
+
 **Tried for piece 2c meanwhile (Stripe's test mode, Australia):** two seconds after a taking the
 app can read what arrived in Tom's own money (22.79 Australian dollars for $15, 21.07 after the
 fee) and the exchange rate. Each step of a refund says in its own answer how much left Tom's
