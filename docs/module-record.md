@@ -13161,8 +13161,7 @@ the network".
 **What changed.**
 
 - *Her own country first.* Mei in Toronto opens the form to become a host, on the website or
-  in the app. "Canada" is already chosen, with the sentence "We chose this country from your
-  device's time zone or your network. Please check that it is the country you live in." She
+  in the app. "Canada" is already chosen, with the sentence "We guessed your country from your device's time zone or your network. Please check that the country shown is the one you live in." She
   can choose another. Nothing is saved until she sends the form.
 - *A wrong country, changed in the app.* On the app's "Your host profile" screen a host sees a
   card "Based in: United States". Until her first request or booking it holds "Change my
@@ -13190,6 +13189,16 @@ this use of the time zone and of the network's country?
 **Not built.** Nothing was left out. An app older than this change would show the form
 without a country chosen and the profile without the card; the server's answer keeps both new
 parts optional for that reason.
+
+**Astra's review** (4 December 2026, three points, all taken). (1) In the app, the question
+"Change your country?" answers later than it was put, and the step behind it looked at an old
+"a sending is under way": two quick presses, or a "Save profile" in between, could send twice.
+Both sendings on that screen now ask a marker that is always of this moment. (2) With a server
+older than this change the card "Based in" would have shown an empty line; it now says that a
+wrong country can be changed on the website, as the screen said before. (3) On the website the
+sentence under the list stayed after she chose another country, and then said "we chose this
+country" about a country she had chosen herself. The sentence now reads "We guessed your
+country ... Please check that the country shown is the one you live in.", which stays true.
 
 **How it was checked.** The unit tests (a new one for the guess: every host country has at
 least one time zone that leads to it), the type check and lint, for the website and the app.

@@ -69,8 +69,11 @@ export const HOSTING_WORDS = {
   onWebsite: "This is done on Connect's website for now, under \"Hosting\".",
   payoutsLastKnown: "This shows what Connect last knew about your payout account.",
   agreementTick: "I have read and accept the",
-  /** Under the list of countries, while the country the form chose by itself is still the chosen one (country-guess.ts). */
-  countryGuessed: "We chose this country from your device's time zone or your network. Please check that it is the country you live in.",
+  /**
+   * Under the list of countries of someone who was given a guess (country-guess.ts). True whatever she chooses
+   * afterwards: the website keeps it there, the app takes it away once she has chosen another country.
+   */
+  countryGuessed: "We guessed your country from your device's time zone or your network. Please check that the country shown is the one you live in.",
   handleForGood: "Your handle cannot be changed later, and your country only until your first request or booking.",
   // What the website's form itself will not let a person send.
   handleAsTyped: "A handle is 3 to 30 letters, numbers and underscores.",

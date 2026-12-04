@@ -30,6 +30,8 @@ export default function HostProfileScreen() {
   const [open, setOpen] = useState<"countries" | "languages" | "newCountry" | null>(null);
   /** The country a host has chosen in "Change my country", not sent yet. */
   const [newCountry, setNewCountry] = useState("");
+  /** A sending is under way, as of this moment: the question "are you sure?" answers later than it was put. */
+  const busy = useRef(false);
   const newest = useRef(0);
   /** The form and the documents as they are at this moment: what a press sends, however long ago its question was put. */
   const latest = useRef<{ form: ProfileForm | null; page: AppHosting | null }>({ form: null, page: null });
@@ -104,7 +106,8 @@ export default function HostProfileScreen() {
   async function send() {
     // What is on the screen at this moment, not what was there when the question was put.
     const { form: typed, page: shown } = latest.current;
-    if (sending || !typed || !shown) return;
+    if (busy.current || !typed || !shown) return;
+    busy.current = true;
     setSending(true);
     setSaid(null);
     const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(typed, shown.agreements) : changeBody(typed) });
@@ -119,12 +122,14 @@ export default function HostProfileScreen() {
       setForm((now) => (now ? { ...now, agreed: false } : now));
       if (!(await read(true))) setPage(null);
     }
+    busy.current = false;
     setSending(false);
   }
 
   /** A host changes a wrong country (plans/83, part 1). The server decides whether she still may. */
   async function sendCountry(country: string) {
-    if (sending) return;
+    if (busy.current) return;
+    busy.current = true;
     setSending(true);
     setSaid(null);
     const answer = await ask<AppHostingDone>("/api/app/hosting/country", { body: { country } });
@@ -134,6 +139,7 @@ export default function HostProfileScreen() {
     // Her country, and with it her payout setup, may have changed: this screen and the rest of the app read again.
     void askOpening();
     if (!(await read(true))) setPage(null);
+    busy.current = false;
     setSending(false);
   }
 
@@ -198,7 +204,8 @@ export default function HostProfileScreen() {
                 />
               </>
             ) : (
-              <Words soft>{page.profile?.countryFixed ?? ""}</Words>
+              // (A server older than this change says nothing here: the website was the place then, and still is one.)
+              <Words soft>{page.profile?.countryFixed ?? "A wrong country can be changed on the Connect website, until your first request or booking."}</Words>
             )}
           </Card>
         </>

@@ -150,8 +150,7 @@ their own country we get from either their browser, their phone, or the network"
 the website and the phone apps.
 
 Mei in Toronto opens the form to become a host. "Canada" is already chosen, with the sentence
-"We chose this country from your device's time zone or your network. Please check that it is
-the country you live in." She can choose another. Nothing is saved until she sends the form.
+"We guessed your country from your device's time zone or your network. Please check that the country shown is the one you live in." She can choose another. Nothing is saved until she sends the form.
 
 **Where the guess comes from, in this order (my choice):**
 
