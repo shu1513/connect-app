@@ -111,6 +111,12 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(lastCollectionWords({ ...paid, paidOwn: "A$56.54", keptOwn: "A$28.01" }, usd)).toBe(
       "A$56.54 paid to your bank from your own Stripe account, after the $0.25 collection charge. A further A$28.01 of these earnings covered money that had been taken back from your Stripe account. Together that is $55.91.",
     );
+    // While a share of the collection has no answer yet, the dollars of both parts are not all counted: not said.
+    expect(lastCollectionWords({ ...paid, paidOwn: "A$56.54", keptOwn: "A$28.01", checkingCents: 1200 }, usd)).toContain("taken back from your Stripe account. $12.00 is being checked.");
+    // Everything filled what was missing: no payment to the bank is claimed.
+    expect(lastCollectionWords({ ...paid, paidOwn: "A$0.00", keptOwn: "A$84.55", nothingToBank: true }, usd)).toBe(
+      "Nothing went to your bank this time: A$84.55 of these earnings covered money that had been taken back from your Stripe account, after the $0.25 collection charge. That is $55.91.",
+    );
     expect(COLLECT_REFUSALS.notAvailable).toBe("Stripe has not made all of this money available yet. Please try again in a few hours.");
     expect(earningsRules(feeWordsViewFor("AU"))).toContain("You can collect once every 24 hours. The fee has two parts. Stripe's part, for the card payment: 3.65% plus 20 cents per paid call, and another 1.85% of the payment when the customer's card is from outside Australia.");
     const actions = readFileSync("src/app/host/actions.ts", "utf8");

@@ -92,8 +92,10 @@ money went to his bank. Then a person at Connect refunds Maria.
 - **The notice:** Tom gets the same notice as a host in the United States. The amount is in US
   dollars, and in brackets about what that is in Australian dollars.
 - **After 14 days:** the app takes Tom's part back out of his Stripe account, in Australian
-  dollars. For a whole refund this is exactly what his bank got for that call. For a part refund
-  it is the same part of it.
+  dollars. For a whole refund this is exactly what Tom got for that call. For a part refund
+  it is the same part of it. ("What Tom got" is what went to his bank for the call, and also
+  any part of it that stayed in his Stripe account to cover an earlier take-back, see the
+  next point: that part paid a debt of his, so it counts as his.)
 - **What is missing is filled first.** After a take-back Tom's Stripe account can hold less than
   his next earnings say, or stand below zero. Example: 40 Australian dollars were taken back;
   Tom then earns 100. When he presses "Collect", 60 go to his bank and 40 stay in his Stripe
@@ -141,11 +143,37 @@ four times in cent amounts; not worth more code.
 
 Astra found no change for today's hosts.
 
+### CodeRabbit's review (pull request 245)
+
+CodeRabbit read the change in full and made seven points. Five are taken:
+
+1. **A collection that was accepted must not be ended because the books are behind for a
+   moment.** If a refund starts between Tom's press and the payment, the app now stops and the
+   helper finishes the collection a little later. Before, Tom would have got nothing and
+   would have had to wait 24 hours to press again.
+2. **A helper that goes on after the charge was taken** now looks at the account the same way
+   as the first helper did, and stops on any "not yet".
+3. **The record of a payment found again at Stripe** is written only by the helper whose turn
+   it is, like the other record.
+4. **When everything stayed in the account** to cover a take-back, the earnings page no longer
+   says "A$0.00 paid to your bank". It says "Nothing went to your bank this time: …".
+5. **"Together that is $55.91"** is said only once every share of the collection has its
+   answer, so the dollars are never a part-sum.
+
+One point was a question about this record: when part of a call's earnings stayed in Tom's
+account to cover an earlier take-back, and that call is refunded later, does Tom owe back
+only what reached his bank? No: he owes all of it, because the part that stayed paid a debt
+of his. The record above now says so.
+
+Not taken: "a payment written down between the look at Stripe and the look at the books can
+make the account look short". The rule from Astra's check covers it: while a new payment is
+not yet fully written down, the collection waits.
+
 ### What was run
 
 - The real check in Stripe's test mode, on a private database, for Australia, Japan, New
   Zealand, Hong Kong and Gibraltar (`scripts/host-way-call-check.ts`): 314 checks passed,
-  run again after Astra's points.
+  run again after Astra's points and again after CodeRabbit's.
 - For today's hosts, to show that nothing changed for them: `scripts/payments-check.ts`,
   `scripts/owed-check.ts` (158 checks) and `scripts/dispute-takeback-check.ts` (124 checks)
   passed on the same private database.

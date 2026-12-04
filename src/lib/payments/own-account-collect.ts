@@ -192,10 +192,13 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
         // (What the charge came to is written on the payment at Stripe, for exactly this case.)
         const fee = Number(made.metadata.feeAmount);
         const kept = Number(made.metadata.keptAmount);
-        await db
+        await inTime();
+        const recovered = await db
           .update(schema.collections)
           .set({ stripePayoutId: made.id, ownAmount: made.amount, ownCurrency: made.currency, ownFeeAmount: Number.isFinite(fee) ? fee : null, ownKeptAmount: Number.isFinite(kept) ? kept : null })
-          .where(and(eq(schema.collections.id, collectionId), isNull(schema.collections.stripePayoutId)));
+          .where(and(eq(schema.collections.id, collectionId), isNull(schema.collections.stripePayoutId), stillMine))
+          .returning({ id: schema.collections.id });
+        if (recovered.length === 0) throw new Error(`Collection ${collectionId}: another runner has taken it over, so this one writes nothing; the helper goes on.`);
         break;
       }
     }
@@ -220,6 +223,7 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
         const amount = Math.min(inOwnMoney(carrier.params.payoutFeeCents, { chargedCents: carrier.payment.chargedCents!, arrivedAmount: carrier.payment.hostArrivedAmount! }), carrier.payment.hostNetAmount!);
         const seenNow = await look(amount);
         await inTime();
+        if (seenNow.no === "not_settled") throw new Error(`Collection ${collectionId}: ${REFUSED.not_settled} Nothing has moved; the helper goes on later.`);
         if (seenNow.no) {
           for (const share of shares) {
             await inTime();
@@ -241,6 +245,7 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
       // (A collection without the charge, for a closed account.) The same last look.
       const seenNow = await look(0);
       await inTime();
+      if (seenNow.no === "not_settled") throw new Error(`Collection ${collectionId}: ${REFUSED.not_settled} Nothing has moved; the helper goes on later.`);
       if (seenNow.no) {
         for (const share of shares) {
           await inTime();
@@ -252,9 +257,11 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
     }
     const total = shares.reduce((sum, share) => sum + (share === carrier ? carrierOwn! : share.payment.hostNetAmount!), 0);
     // (A run that only goes on after the charge was taken looks at the account now.)
+    // The same look as the first one, on what is left after the charge. Any "no" stops this run with the charge
+    // written down; the next run looks again.
     if (missing === null) {
-      const seenNow = await look(0);
-      if (seenNow.no === "not_settled") throw new Error(`Collection ${collectionId}: ${REFUSED.not_settled} The helper goes on later.`);
+      const seenNow = await lookAtOwnAccount({ hostId: collection.hostId, account, currency, country: shares[0].payment.sellerCountry, own: total, charge: 0 });
+      if (seenNow.no) throw new Error(`Collection ${collectionId}: ${REFUSED[seenNow.no]} The helper goes on later.`);
       missing = seenNow.missing;
     }
     // What is missing in the account is filled first, out of these earnings; the rest goes to the bank.

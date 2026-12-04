@@ -619,6 +619,8 @@ export type CollectionView = {
   paidOwn: string | null;
   /** For such a collection: what did not go to her bank because it filled what was missing in her own Stripe account after a take-back (plans/78, part 3a), written out. Null when nothing did. */
   keptOwn: string | null;
+  /** For such a collection: nothing went to the bank (all of it filled what was missing in the account). */
+  nothingToBank: boolean;
 };
 
 /** One collection as it stands now: what was sent, what is being checked, what Stripe refused. */
@@ -630,7 +632,7 @@ export async function viewOfCollection(collection: Pick<Collection, "id" | "acce
     .where(eq(schema.collectionItems.collectionId, collection.id));
   const paidOwn = collection.ownAmount != null && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownAmount, currency: collection.ownCurrency }) : null;
   const keptOwn = collection.ownKeptAmount && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownKeptAmount, currency: collection.ownCurrency }) : null;
-  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn };
+  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn, nothingToBank: collection.ownAmount === 0 };
   for (const item of items) {
     if (item.status === "succeeded") {
       view.sentCents += item.amountCents;

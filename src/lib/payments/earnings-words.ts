@@ -156,6 +156,8 @@ export type CollectionFacts = {
    * after money was taken back from it (plans/78, part 3a), written out ("A$28.01"). Null when nothing did.
    */
   keptOwn?: string | null;
+  /** For such a collection: nothing went to her bank, because all of it filled what was missing. */
+  nothingToBank?: boolean;
 };
 
 /**
@@ -164,19 +166,23 @@ export type CollectionFacts = {
  * did not go "was not sent in this collection", without a reason the record may not hold.
  */
 export function lastCollectionWords(last: CollectionFacts, money: (cents: number) => string): string {
+  const charge = last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : "";
+  const settled = last.checkingCents === 0 && last.checkingFeeCents === 0 && last.unanswered === 0;
   let words =
     last.paidOwn && (last.sentCents > 0 || last.feeCents > 0)
       ? // Paid from her own Stripe account: what her bank gets, in her own money, and the same in dollars.
-        // (With a part kept back for a take-back, the dollars are those of both parts together, and say so below.)
-        last.keptOwn
-        ? `${last.paidOwn} paid to your bank from your own Stripe account${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}.`
-        : `${last.paidOwn} paid to your bank from your own Stripe account (${money(last.sentCents)}${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}).`
+        // With a part kept back for a take-back, the dollars are those of both parts together. They are said only
+        // once every share of the collection has its answer: before that the dollars are not all counted yet.
+        last.keptOwn && last.nothingToBank
+        ? `Nothing went to your bank this time: ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account${charge}.${settled ? ` That is ${money(last.sentCents)}.` : ""}`
+        : last.keptOwn
+          ? `${last.paidOwn} paid to your bank from your own Stripe account${charge}. A further ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account.${settled ? ` Together that is ${money(last.sentCents)}.` : ""}`
+          : `${last.paidOwn} paid to your bank from your own Stripe account (${money(last.sentCents)}${charge}).`
       : last.sentCents > 0 || last.feeCents > 0
       ? `${money(last.sentCents)} sent to your Stripe payout account${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}.`
       : last.unanswered > 0
         ? "Nothing is confirmed as sent yet."
         : "Nothing was sent, and no collection charge was taken.";
-  if (last.paidOwn && last.keptOwn) words += ` A further ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account. Together that is ${money(last.sentCents)}.`;
   // A collection Connect started needs no "do not press again": she did not press.
   if (last.checkingCents > 0) words += ` ${money(last.checkingCents)} is being checked.${last.startedAs === "helper" ? "" : " You do not need to press again."}`;
   // A share that only carries the charge: nothing of it is "being checked" in cents, and the charge is not known yet.
