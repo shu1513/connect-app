@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AFTER_ANSWER_MS, againstBank, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, objectedInTime, objectionOpen, takenWhileObjected, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals } from "./takeback-rules";
+import { AFTER_ANSWER_MS, againstBank, ownAmountToTake, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, objectedInTime, objectionOpen, takenWhileObjected, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals } from "./takeback-rules";
 
 const at = (iso: string) => new Date(iso);
 const NOW = at("2027-02-01T12:00:00Z");
@@ -311,3 +311,23 @@ describe("what is still to give back, and what an outside payment still uses up"
   });
 });
 
+// A payment made in the host's name (plans/78, part 3a): the take-back is asked of Stripe in the host's own money.
+describe("a take-back in the host's own money", () => {
+  it("takes everything that is left of the payment when everything is owed", () => {
+    // Tom's bank got A$28.01 for a share of $18.47; the whole share is owed back.
+    expect(ownAmountToTake({ owedCents: 1847, leftCents: 1847, ownLeft: 2801 })).toBe(2801);
+    expect(ownAmountToTake({ owedCents: 2000, leftCents: 1847, ownLeft: 2801 })).toBe(2801);
+  });
+  it("takes the same part of it as is owed of what is left of the share", () => {
+    expect(ownAmountToTake({ owedCents: 924, leftCents: 1847, ownLeft: 2801 })).toBe(1401);
+    // In yen, which have no smaller unit.
+    expect(ownAmountToTake({ owedCents: 500, leftCents: 1847, ownLeft: 2744 })).toBe(743);
+  });
+  it("never takes more than is left, takes at least one unit, and nothing where nothing is left", () => {
+    expect(ownAmountToTake({ owedCents: 1, leftCents: 100000, ownLeft: 50 })).toBe(1);
+    expect(ownAmountToTake({ owedCents: 900, leftCents: 1000, ownLeft: 1 })).toBe(1);
+    expect(ownAmountToTake({ owedCents: 500, leftCents: 1847, ownLeft: 0 })).toBeNull();
+    expect(ownAmountToTake({ owedCents: 500, leftCents: 0, ownLeft: 2801 })).toBeNull();
+    expect(ownAmountToTake({ owedCents: 0, leftCents: 1847, ownLeft: 2801 })).toBeNull();
+  });
+});

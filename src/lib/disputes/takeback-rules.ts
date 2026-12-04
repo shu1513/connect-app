@@ -227,3 +227,15 @@ export const toGiveBackCents = (debt: { status: string; amountCents: number; rep
 export const repaidOutsideStanding = (rows: Array<{ status: string; repaidCents: number | null; leftoverToldAt: Date | null }>): number =>
   rows.filter((row) => row.status === "settled" && row.leftoverToldAt === null).reduce((sum, row) => sum + (row.repaidCents ?? 0), 0);
 
+/**
+ * For a payment made in the host's name (plans/78, part 3a): how much of the host's own money a take-back takes.
+ * Stripe counts such a payment in the host's money. So the cents owed become the same part of what is left of this
+ * payment in the host's money (what went to the host's bank for it, less what was taken back since) as they are of
+ * what is left of the share in the books. Everything that is left, when everything is owed. Never more than is
+ * left; null when there is nothing to take it from.
+ */
+export function ownAmountToTake(input: { owedCents: number; leftCents: number; ownLeft: number }): number | null {
+  if (input.ownLeft <= 0 || input.owedCents <= 0 || input.leftCents <= 0) return null;
+  if (input.owedCents >= input.leftCents) return input.ownLeft;
+  return Math.min(input.ownLeft, Math.max(1, Math.round((input.ownLeft * input.owedCents) / input.leftCents)));
+}

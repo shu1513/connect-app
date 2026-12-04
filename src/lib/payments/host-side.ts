@@ -142,6 +142,14 @@ export async function settleHostSideAfterRefund(paymentId: string): Promise<bool
     if (payment.status !== "charged" || !payment.stripeChargeId || payment.chargedCents === null || payment.originalFeeCents === null || payment.originalHostShareCents === null) return false;
     const refundedCents = payment.refundedCents;
     if (refundedCents <= (payment.hostSideRefundedCents ?? 0)) return true;
+    // A share that has left for the host's bank: a refund after that is paid by Connect alone, and the host's part is
+    // taken back later, with a notice (disputes/takeback.ts; plans/78, part 3a). Nothing moves in the host's account
+    // now, and the fee stays where it is. (A refund from before the collecting was set right before it: a share is
+    // not collected while its host's side is open.)
+    if (payment.transferStatus === "sent") {
+      await tx.update(schema.payments).set({ hostSideRefundedCents: refundedCents, updatedAt: new Date() }).where(eq(schema.payments.id, paymentId));
+      return true;
+    }
     const feeNow = splitAfterRefunds({ chargeCents: payment.chargedCents, refundedCents, originalHostShareCents: payment.originalHostShareCents }).feeCents;
     const feeBackCents = payment.originalFeeCents - feeNow;
 

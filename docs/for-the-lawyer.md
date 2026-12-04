@@ -2606,6 +2606,18 @@ is settled.
     Agreement (7.7) lets Connect send earnings sooner "where the law, Stripe or a bank requires
     it": is that sentence enough for this, or should the agreement name the 75 days for these
     hosts? The earnings page says it in plain words. (The 75 is my number, not the founder's.)
+13. **Taking money back from such a host after a refund (built, part 3a, 4 December 2026).**
+    The steps are the ones of section 7 of the Host Agreement for every host: Connect refunds
+    the customer, the host gets the notice, and 14 days after it arrived the amount is taken
+    back. Two things differ for these hosts. First, the amount is taken in the host's own
+    money, at the exchange rate of the payment it belongs to, and the notice names it in US
+    dollars with "about" the amount in the host's money: does the agreement need a sentence
+    for that? Second, the money is taken out of the host's own Stripe account, which may hold
+    nothing by then. Stripe lets that account go below zero, and the host's next earnings
+    cover it first: the next collection pays the bank only what is left after that, and the
+    earnings page says so. Is "we take it out of your next earnings" covered by the
+    agreement's words on set-off, for a host in each of the six countries? What Stripe does
+    with an account that stays below zero is a question to Stripe.
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

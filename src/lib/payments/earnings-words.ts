@@ -102,6 +102,8 @@ export const COLLECT_REFUSALS = {
   // Only for a host who is paid in the host's own name (plans/78, piece 2d): the money is in her own Stripe account.
   notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
   belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
+  notSettled: "A payment or a refund is still being written down. Please try again in a few minutes.",
+  earlierUnfinished: "Your last collection is still being finished. Please try again later.",
 } as const;
 
 /** "Ready to collect: $29.36". */
@@ -149,6 +151,13 @@ export type CollectionFacts = {
    * the payment to her bank: its amount in her own money, written out ("A$84.55").
    */
   paidOwn?: string | null;
+  /**
+   * For such a collection: what did not go to her bank because it filled what was missing in her own Stripe account
+   * after money was taken back from it (plans/78, part 3a), written out ("A$28.01"). Null when nothing did.
+   */
+  keptOwn?: string | null;
+  /** For such a collection: nothing went to her bank, because all of it filled what was missing. */
+  nothingToBank?: boolean;
 };
 
 /**
@@ -157,10 +166,18 @@ export type CollectionFacts = {
  * did not go "was not sent in this collection", without a reason the record may not hold.
  */
 export function lastCollectionWords(last: CollectionFacts, money: (cents: number) => string): string {
+  const charge = last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : "";
+  const settled = last.checkingCents === 0 && last.checkingFeeCents === 0 && last.unanswered === 0;
   let words =
     last.paidOwn && (last.sentCents > 0 || last.feeCents > 0)
       ? // Paid from her own Stripe account: what her bank gets, in her own money, and the same in dollars.
-        `${last.paidOwn} paid to your bank from your own Stripe account (${money(last.sentCents)}${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}).`
+        // With a part kept back for a take-back, the dollars are those of both parts together. They are said only
+        // once every share of the collection has its answer: before that the dollars are not all counted yet.
+        last.keptOwn && last.nothingToBank
+        ? `Nothing went to your bank this time: ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account${charge}.${settled ? ` That is ${money(last.sentCents)}.` : ""}`
+        : last.keptOwn
+          ? `${last.paidOwn} paid to your bank from your own Stripe account${charge}. A further ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account.${settled ? ` Together that is ${money(last.sentCents)}.` : ""}`
+          : `${last.paidOwn} paid to your bank from your own Stripe account (${money(last.sentCents)}${charge}).`
       : last.sentCents > 0 || last.feeCents > 0
       ? `${money(last.sentCents)} sent to your Stripe payout account${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}.`
       : last.unanswered > 0

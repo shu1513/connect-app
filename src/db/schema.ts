@@ -1565,6 +1565,11 @@ export const collections = pgTable(
     /** What the collection charge came to in the host's own money (smallest unit), once it was taken there. */
     ownFeeAmount: integer("own_fee_amount"),
     /**
+     * How much of these earnings, in the host's own money, did not go to the bank because it filled what was missing
+     * in the host's own Stripe account after a take-back (plans/78, part 3a; own-account-collect.ts). Mostly 0.
+     */
+    ownKeptAmount: integer("own_kept_amount"),
+    /**
      * While somebody is paying this collection from the host's own Stripe account: until when it is theirs alone
      * (own-account-collect.ts). Empty, or in the past, means nobody is at it.
      */
