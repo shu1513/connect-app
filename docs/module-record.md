@@ -11786,3 +11786,12 @@ unit tests (1792), and `app-calls-check`, `app-room-check`, `app-results-check`,
 cannot be asked for before the booked end, also after the press". Part 2 changed that rule on
 purpose (asking opens at the press), and that script was not among those run for part 2. It
 now checks the new rule. Nothing in the app was wrong; the test was out of date.
+
+**Astra's check (3 December 2026): "ready with changes", three points; two taken, one not.**
+Taken: the founder's page said that without the program "hosts decide every request", which
+is not exact (grades saved before the program stopped still count), so it now says that no new
+grades are saved and a call without a clear record goes to the host; and two stale words
+("born off" in a comment, and a heading in `scripts/quality-member-check.ts`). Not taken:
+changing the line before a call to "may measure", so that it is also true while the program
+does not run. The words of that line were agreed with the founder; the question is in the
+lawyer file (section 42, point 18) with Astra's wording as one possible answer.

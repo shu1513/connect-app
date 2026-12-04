@@ -2260,3 +2260,5 @@ Seven things differ from, or add to, what is written above:
     down, people would read "During the call Connect measures how good each person's
     connection is" about a call that is not measured. Is that harmless (it promises less
     privacy than is taken, not more), or must the line depend on the program really running?
+    (Astra proposed "may measure" instead of "measures". The words were agreed with the
+    founder as they stand, so they were not changed; it is one possible answer.)
