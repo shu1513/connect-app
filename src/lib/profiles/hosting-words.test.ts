@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords, type StartFacts } from "./hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords, type StartFacts } from "./hosting-words";
 
 const nobody: StartFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false };
 const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...facts }).find((step) => step.key === "approval")?.note;
@@ -12,7 +12,7 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
     expect(HOSTING_WORDS.handleHint).toBe("3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.");
     expect(HOSTING_WORDS.countryHint).toBe(
-      "For now, hosts can only be paid in these countries. Choose carefully: this cannot be changed later, because your payout account is opened for this country. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
+      "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country, and you can change it yourself only until your first request or booking. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
     );
     expect(HOSTING_WORDS.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $5)");
     // plans/62-stand-in-hosts.md, decisions 24, 26 and 27: no person approves a page, and an edit sends nothing for another look.
@@ -33,6 +33,16 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.cancelRuleSaved).toBe("Your cancelling rule was saved. It applies to calls created from now on.");
     expect(HOSTING_WORDS.verifiedOn).toBe("Saved. From now on, only people who have confirmed their ID can ask you for a call.");
     expect(topPriceWords("$40.00")).toBe("Your price can be up to $40.00 per 15 minutes.");
+  });
+
+  // plans/83-a-host-changes-her-country.md, part 1: no sentence says any more that the country can never be changed.
+  it("says that a host can change her country herself until her first request or booking", () => {
+    expect(HOSTING_WORDS.handleForGood).toBe("Your handle cannot be changed later, and your country only until your first request or booking.");
+    for (const words of [HOSTING_WORDS.countryHint, HOSTING_WORDS.handleForGood]) expect(words).toContain("only until your first request or booking");
+    expect(countryChanged("Canada", false)).toBe("Your country is now Canada.");
+    expect(countryChanged("Canada", true)).toBe('Your country is now Canada. Your payout setup starts again for it: press "Set up payouts" below.');
+    // A refusal says that nothing was changed.
+    for (const words of [COUNTRY_WORDS.same, COUNTRY_WORDS.tooLate]) expect(words).toContain("Nothing was changed.");
   });
 
   it("the box at the top asks for what is missing", () => {
