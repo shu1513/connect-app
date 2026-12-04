@@ -1642,6 +1642,35 @@ export const uncollectedTries = pgTable(
 );
 
 /**
+ * A payment from a host's Stripe payout account to her bank that the bank sent back
+ * (plans/79-silent-host-is-sent-her-earnings.md, part 4). For a host whose earnings Connect transfers to her
+ * payout account: Stripe then pays her bank on its own schedule, and the app does not see that payment. (For a
+ * host who is paid in her own name the app makes the payment itself and watches it on the collection:
+ * own-account-came-back.ts.) One line for each such payment, written once, when Stripe says it failed. The money
+ * is then in her Stripe account again, not at Connect: nothing in the books of her shares changes. She is told
+ * once, and the founder's list shows the line.
+ */
+export const payoutReturns = pgTable(
+  "payout_returns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    /** Stripe's number of the payment to the bank ("po_..."). One line for each. */
+    stripePayoutId: text("stripe_payout_id").notNull().unique(),
+    /** In the smallest unit of `currency`, as Stripe gives it. */
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull(),
+    /** Stripe's code for why the bank sent it back ("no_account", "account_closed", ...), when it gives one. */
+    failureCode: text("failure_code"),
+    /** When the app learned of it. */
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("payout_returns_host_idx").on(t.hostId, t.seenAt)],
+);
+
+/**
  * The shares one collection took. Each has its transfer written down as a
  * money action; that action's outcome is the outcome of the share.
  */
@@ -3395,6 +3424,7 @@ export type HostDebt = typeof hostDebts.$inferSelect;
 export type OwedByHand = typeof owedByHand.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type UncollectedTry = typeof uncollectedTries.$inferSelect;
+export type PayoutReturn = typeof payoutReturns.$inferSelect;
 export type Call = typeof calls.$inferSelect;
 export type Follow = typeof follows.$inferSelect;
 export type Contribution = typeof contributions.$inferSelect;

@@ -1,0 +1,104 @@
+/**
+ * A host's bank sends back a payment from her Stripe payout account
+ * (plans/79-silent-host-is-sent-her-earnings.md, part 4).
+ *
+ * When a host collects, or the helper collects for her, Connect transfers her earnings to her Stripe payout
+ * account. Stripe then pays her bank by itself, on its own schedule. If the bank details are wrong, the bank sends
+ * that payment back some days later. The money is then in her Stripe account again, and Stripe pays her bank
+ * nothing more until the bank details are put right. The app's books are not touched by any of this: her shares
+ * were sent, and they stay sent. But nobody would tell her, so the app does: once for each such payment.
+ *
+ * It learns of it from Stripe's message "payout.failed" for a host's account (stripe-events.ts). The message is
+ * only a nudge: Stripe is asked what became of that payment, and only its answer "failed" writes anything.
+ *
+ * Not for a host who is paid in her own name (plans/78): there the app makes the payment to the bank itself and
+ * watches it on the collection (own-account-came-back.ts), which also pays it again.
+ */
+import { desc, eq, gte } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { queueEmail } from "@/lib/email";
+import { tell } from "@/lib/messages/messages";
+import { SUPPORT_EMAIL } from "@/lib/terms";
+import { ownMoneyText } from "./own-money";
+import { payWayOf } from "./pay-way";
+import { payoutCameBackWords } from "./payout-came-back-words";
+import { stripe } from "./stripe";
+
+/** What came of one message: a line was written, it was there already, or there was nothing to write. */
+export type CameBackOutcome = "written" | "known" | "not_ours" | "not_failed";
+
+/**
+ * Stripe says a payment to a bank failed on this payout account. Asks Stripe, and if that is so for one of our
+ * hosts, writes the line and tells her, once. A repeated or made-up message writes nothing.
+ */
+export async function payoutCameBack(accountId: string, payoutId: string, now: Date = new Date()): Promise<CameBackOutcome> {
+  if (!accountId.startsWith("acct_") || !payoutId.startsWith("po_")) return "not_ours";
+  const [settings] = await db.select({ hostId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.stripeAccountId, accountId));
+  if (!settings) return "not_ours";
+  const [profile] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, settings.hostId));
+  // Paid in her own name: the collection's own watch handles a payment that comes back, and pays it again.
+  if (profile && payWayOf(profile.country) === "host") return "not_ours";
+  const payout = await stripe()
+    .payouts.retrieve(payoutId, {}, { stripeAccount: accountId })
+    .catch((error: { code?: string }) => {
+      if (error?.code === "resource_missing") return null; // Stripe does not know it on this account: not ours
+      throw error;
+    });
+  if (!payout) return "not_ours";
+  if (payout.status !== "failed") return "not_failed";
+  // Only a payment to her bank: never the undoing of one (Stripe files that as a payout of its own).
+  if (payout.amount <= 0 || payout.original_payout) return "not_ours";
+
+  return db.transaction(async (tx) => {
+    // Her row is held first: the removal of a deleted account's details (wiping.ts) holds it too, so this is either
+    // written before its last step, which then sees the email below, or after it, when no email is written.
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, settings.hostId)).for("update");
+    const [line] = await tx
+      .insert(schema.payoutReturns)
+      .values({ hostId: settings.hostId, stripePayoutId: payout.id, amount: payout.amount, currency: payout.currency, failureCode: payout.failure_code ?? null, seenAt: now })
+      .onConflictDoNothing()
+      .returning({ id: schema.payoutReturns.id });
+    if (!line) return "known";
+    const [host] = await tx
+      .select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt, removedAt: schema.user.wipeFinishedAt })
+      .from(schema.user)
+      .where(eq(schema.user.id, settings.hostId));
+    if (!host) return "written";
+    const cannotSignIn = host.closedAt !== null;
+    const told = payoutCameBackWords({ amount: ownMoneyText({ amount: payout.amount, currency: payout.currency }), failureCode: payout.failure_code ?? null, cannotSignIn, supportEmail: SUPPORT_EMAIL });
+    const key = `payout-came-back:${line.id}`;
+    if (cannotSignIn) {
+      // By email only: she cannot read a message in the app. Once her details are removed (wiping.ts) the address on
+      // her row is a made-up one that no email can reach, and nothing is written.
+      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
+    } else {
+      await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
+    }
+    return "written";
+  });
+}
+
+/** How far back the founder's list goes. */
+export const LISTED_FOR_MS = 365 * 24 * 3_600_000;
+
+export type CameBackLine = { id: string; hostId: string; name: string; email: string; amount: string; failureCode: string | null; seenAt: Date; accountClosed: boolean };
+
+/** For the founder: the payments a bank sent back in the last 12 months, the newest first. */
+export async function payoutReturnsList(now: Date = new Date()): Promise<CameBackLine[]> {
+  const rows = await db
+    .select({ line: schema.payoutReturns, name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt })
+    .from(schema.payoutReturns)
+    .innerJoin(schema.user, eq(schema.user.id, schema.payoutReturns.hostId))
+    .where(gte(schema.payoutReturns.seenAt, new Date(now.getTime() - LISTED_FOR_MS)))
+    .orderBy(desc(schema.payoutReturns.seenAt));
+  return rows.map(({ line, name, email, closedAt }) => ({
+    id: line.id,
+    hostId: line.hostId,
+    name,
+    email,
+    amount: ownMoneyText({ amount: line.amount, currency: line.currency }),
+    failureCode: line.failureCode,
+    seenAt: line.seenAt,
+    accountClosed: closedAt !== null,
+  }));
+}

@@ -12777,3 +12777,117 @@ say the new sentences). Both run again after the changes from Astra's read.
    which the helper has made untrue. It is older than this change and was left.
 
 **In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 255 and was at its limit, so the builder read the whole change once more as the reviewer. Looked for: any other caller that starts a collection as somebody other than the host or the helper (none, so the new refusal for an open account stops only the founder's button), a closed account still sent more than 25 cents without the charge (none), and words that still call such a send free (none in the app or in the newest drafts). Nothing was changed after it.
+
+## A payment the host's bank sends back (plan 79, part 4, 4 December 2026)
+
+**What the founder asked for.** The builder had reported: "Part 4 (a bank sends a payout back)
+is still not built. It needs a public address for Stripe's messages and a second test payout
+account from you." The founder: "whatever is not built because we can't build ... should be
+noted. also, can't we build the structure now? by public address, you meant a physical
+address?" The builder's sentence was wrong on both counts. "Public address" meant a web
+address, not a postal one, and nothing was needed from the founder: a test account at Stripe
+with a bank number that always fails, and Stripe's own command-line tool, make a real try
+possible on this computer. So part 4 is built, and the plan has a new section "What is not
+built, and why".
+
+**What happens now.** Tom is a host. Connect sent his $10.00 to his Stripe payout account.
+Stripe then paid it on to his bank, and his bank sent it back, because the account number is
+wrong. Until now nobody at Connect knew, and Tom got no word. Now:
+
+- Stripe tells the app ("payout.failed", for Tom's account). The app asks Stripe about that
+  payment itself, and only if Stripe says "failed" it writes one line: whose it is, how much,
+  Stripe's reason, when.
+- Tom gets one message in the app and one email, "A payment to your bank came back": the
+  amount, Stripe's reason in plain words where there is one (five of them, for example "the
+  bank account could not be found"), that nothing is lost and the money is in his Stripe
+  payout account again, and that he should check his bank details on his host page under
+  "Getting paid". He need not press "Collect earnings" again.
+- The founder's page "Waiting earnings" has a second list, "Payments a bank sent back", for
+  the last 12 months: host, amount, reason, date. This is the yearly list for the accountant
+  that the founder asked for.
+- A second message from Stripe about the same payment writes nothing and tells nobody.
+
+**The builder's choices (not the founder's).**
+
+- *Every host is told, not only a silent one.* Stripe's message does not say whether the money
+  came from the 90-day send or from Tom's own "Collect earnings", and Tom needs to know either
+  way.
+- *One notice, no reminder.* The same as the rest of plan 79's "at once" emails.
+- *The app does not pay again.* The money is already in Tom's own Stripe account. Stripe's
+  documentation says it pays again once his bank details there are right.
+- *A host who cannot sign in* (her account is closed) gets the email only, and it asks her to
+  write to us. A deleted account whose details are already removed gets nothing: the line is
+  still written for the accountant, attached to an account that has no name and no address
+  any more.
+- *Hosts in the six countries of plan 78* (whose calls are paid straight into their own Stripe
+  account) are left out: those payouts were never Connect's sends.
+- *12 months on the founder's list*, and no download, no "settled" tick.
+
+**Never asked for.** A postal address. Nothing in this part asks a host for one.
+
+**Stored.** One new table, `payout_returns` (migration 0104): the host, Stripe's number of the
+payment, the amount and currency, Stripe's short reason code, the time. No bank details. When
+a deleted account's details are removed, the email about a returned payment is emptied with
+her other emails; the line itself stays, like other money records.
+
+**Stripe's messages.** Until now the app listened only for messages about Connect's own
+account. A message about a host's account is a second kind at Stripe, with a secret of its
+own. The inbox (`/api/stripe/webhook`) now accepts either secret
+(`STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`), and
+`scripts/stripe-webhook-setup.ts` sets up both.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 32a, point 13a, with a question on
+whether the Privacy Policy needs a sentence of its own.
+
+**How it was checked.** The unit tests (1,868), the type check and lint here; the build runs
+with the automatic checks on GitHub. On a private test database (`influencer_app_p79_check`;
+the shared one was not touched), against Stripe's test mode:
+
+- `scripts/payout-came-back-check.ts`: it opens a test payout account with Stripe's failing
+  bank number, puts $10.00 in it, lets Stripe pay it to the bank, and waits until Stripe says
+  "failed". Then: the line is written, Tom has the message and the email, a repeat writes
+  nothing, the founder's list shows it, the money is back in the Stripe account, a closed host
+  gets the email only, a wiped host gets nothing.
+- The same with `--listen`: Stripe's own message, passed on by Stripe's command-line tool
+  (`stripe listen --forward-connect-to`), reached the running app, was accepted with the
+  second secret, and wrote the line. No tunnel and no public web address was needed.
+- `scripts/waiting-earnings-check.ts` in the running app: the founder's page lists the payment
+  Tom's bank sent back.
+
+**What is not built, and why.** It is in the plan itself, under that heading. In short:
+
+- *One step waits for the live site.* Stripe must be told the live site's web address for the
+  second kind of message, and the secret it gives goes into the live site's settings. This can
+  only be done when there is a live site. `scripts/stripe-webhook-setup.ts` does it.
+- *Not tried: Stripe paying again by itself* after Tom corrects his bank details. Stripe's
+  documentation says so. A try would need a test account whose bank number is changed by hand
+  in Stripe's own form.
+- *Left out on purpose:* a second email, a download of the list, a "settled" tick.
+
+**What Astra found, and what was taken.** Astra read the change before it was opened.
+
+Taken:
+- *A message about a host's account can only ever start this one step.* Any other message
+  that carries a host's account is dropped before the steps for Connect's own payments.
+- *Only a real payment to her bank counts.* The undoing of a payment is filed at Stripe as a
+  payment of its own; one of those that fails writes nothing.
+- *The setup script saves the first secret at once*, so a failure in its second step cannot
+  leave the app with the secret of an entry that is already gone.
+- *A deleted account, in the very moment its details are removed.* A notice written in the
+  few seconds between the removal's two steps would have left one email with her real address
+  behind. The notice now waits for her row, and the removal's last step looks for such an
+  email and, if there is one, finishes a day later. This was reasoned, not tried: the moment
+  cannot be hit on purpose.
+- *A paused host cannot open Stripe's form from her host page.* The message now ends: "If you
+  cannot open the form, write to us at" the support address.
+- *Words.* "Stripe put the money back into your Stripe payout account" instead of "the money
+  is in your Stripe payout account again" (a late notice may arrive after Stripe has paid
+  again). The founder's page describes the list as history. The plan says exactly how the
+  check opens its test account.
+
+Not taken:
+- *Remembering which of the two secrets signed a message.* Only Stripe has either secret, and
+  the first point above already keeps the two kinds of message apart.
+- *Leaving out a failed payment to a debit card.* It is still her money coming back, and she
+  should hear of it.
+- *A new Privacy Policy version for one sentence.* It is a question for the lawyer instead.

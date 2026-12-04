@@ -175,6 +175,7 @@ async function fileOf(reader: Reader, userId: string): Promise<PersonFile> {
   file(await reader.select({ id: s.keptTimes.id }).from(s.keptTimes).where(or(eq(s.keptTimes.hostId, userId), eq(s.keptTimes.customerId, userId))), () => null);
   file(await reader.select({ id: s.conversations.id }).from(s.conversations).where(or(eq(s.conversations.hostId, userId), eq(s.conversations.customerId, userId))), () => null);
   file(await reader.select({ id: s.uncollectedTries.id }).from(s.uncollectedTries).where(eq(s.uncollectedTries.hostId, userId)), () => null);
+  file(await reader.select({ id: s.payoutReturns.id }).from(s.payoutReturns).where(eq(s.payoutReturns.hostId, userId)), () => null);
 
   return { userId, hostOf, customerOf, calls: calls.map(({ id, startsAt }) => ({ id, startsAt })), callIds, payments, memberships, months, contributions: contributions.map(({ id, projectId }) => ({ id, projectId })), contributionPayments, disputes, aboutPayment, aboutMonth, aboutContributionPayment, filed };
 }
@@ -682,6 +683,15 @@ export async function wipe(userId: string, now: Date, outside: Outside = atStrip
     // address, and the next round deals with it. A record that names the person waits for this row before it can
     // be written, so it is either seen here or written after this step, as one that arrives after the removal.
     if ((await casesOf(await fileOf(tx, userId), now)).length > 0) return false;
+    // The same for the one email that can be written to them this late: "a payment to your bank came back"
+    // (plans/79, part 4), which holds their row while it is written. One that still carries their address waits
+    // for the next round, which empties it once it is sent.
+    const [late] = await tx
+      .select({ id: schema.emailOutbox.id })
+      .from(schema.emailOutbox)
+      .where(and(eq(schema.emailOutbox.to, fresh.email), sql`${schema.emailOutbox.dedupeKey} like 'payout-came-back:%'`))
+      .limit(1);
+    if (late) return false;
     // A made-up address that no email can reach, different each time: the real one can sign up again one day.
     await tx.update(schema.user).set({ name: DELETED_NAME, email: `deleted-${randomUUID()}@deleted.invalid`, wipeFinishedAt: now, updatedAt: now }).where(eq(schema.user.id, userId));
     await queueEmail(tx, { to: fresh.email, ...removedEmail({ reference: userId, supportEmail: SUPPORT_EMAIL }), key: `${LAST_EMAIL_KEY}${userId}` });

@@ -20,10 +20,15 @@ import { stripe } from "./stripe";
 /** An id as our database makes them. Anything else in a message's notes is not ours and is never looked up. */
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type StripeMessage = { type: string; data: { object: Record<string, unknown> } };
+/** `account` is on a message about a host's payout account: that account's number at Stripe. */
+type StripeMessage = { type: string; account?: string; data: { object: Record<string, unknown> } };
 
 export async function handleStripeEvent(event: StripeMessage): Promise<void> {
   const object = event.data.object;
+
+  // A message about a host's own account is only ever the one below. Anything else about her account never
+  // reaches the steps for Connect's own payments, whatever Stripe is set to send one day.
+  if (event.account && event.type !== "payout.failed") return;
 
   if (event.type.startsWith("payment_intent.")) {
     // The hold was placed, or ended. Ask Stripe for the real state and record it.
@@ -57,6 +62,16 @@ export async function handleStripeEvent(event: StripeMessage): Promise<void> {
     if (!refundId.startsWith("re_")) return;
     const { refundChangedAtStripe } = await import("@/lib/disputes/takeback");
     await refundChangedAtStripe(refundId);
+    return;
+  }
+
+  if (event.type === "payout.failed") {
+    // A payment from a host's payout account to her bank came back (plans/79, part 4). What became of it is read
+    // from Stripe there, not from this message. (A payment of Connect's own account carries no host's account.)
+    const payoutId = String(object.id ?? "");
+    if (!event.account || !payoutId.startsWith("po_")) return;
+    const { payoutCameBack } = await import("./payout-came-back");
+    await payoutCameBack(event.account, payoutId);
     return;
   }
 
