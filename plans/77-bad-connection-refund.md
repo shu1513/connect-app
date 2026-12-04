@@ -1,8 +1,8 @@
 # Plan 77: a bad connection on the host's side refunds itself
 
-**Status:** Part 1a, the record, is built (3 December 2026); its switch is born "off", so the
-app behaves as before until the founder moves it. Part 1b (the line before a call) and part 2
-(the automatic answer) are not built. The plan was written 3 December 2026 by the planner (Fable), from
+**Status:** Part 1, the record, is built (1a and 1b, 3 December 2026); its switch is born "off",
+so the app behaves as before until the founder moves it. Part 2 (the automatic answer) is not
+built. The plan was written 3 December 2026 by the planner (Fable), from
 the code as it is on `main` after pull request 212, from what the founder said that day, and from
 test runs the same day (what they showed is near the end). Astra (gpt-6.2-astra, high effort)
 checked it the same day: "ready with changes", nine points; CodeRabbit read the pull request
@@ -424,9 +424,11 @@ in the room closes as without it (`scripts/quality-member-real-check.ts`;
 part 2, where it is used. **Still to do before the switch leaves "off":** the same look on the
 call screens of the two phone apps.
 
-*Part 1b (not built).* The one line before a call (decision 15), on the website and in the
-phone apps, shown only while the switch is not "off". The new Privacy Policy and Terms of
-Service go in after the lawyer.
+*Part 1b (built 3 December 2026).* The one line before a call (decision 15), shown only while
+the switch is not "off": on the website in the camera and microphone check, in the phone apps
+on the call's page, under the box with "Go to the call". The words are the ones of
+`docs/legal/bad-connection-refund-proposed-wording.md`, point 5. The new Privacy Policy and
+Terms of Service go in after the lawyer.
 
 **Part 2: the automatic answer.** The rule, the "on" position, the words and emails, the
 founder's list, a check script for the rule (clear case; not enough bad time; under 2 minutes;

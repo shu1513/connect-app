@@ -241,6 +241,8 @@ func (a *app) flush(ctx context.Context, out *outbox) {
 // ---------------------------------------------------------------------------
 
 type person struct {
+	// of: the connection this note is about. Someone who drops and comes back is a new connection to the kit.
+	of    *lksdk.RemoteParticipant
 	grade string
 	score float32
 	// known: the video service has told us this person's grade while we were signed up for them.
@@ -293,7 +295,7 @@ func join(url, pass, call string, out *outbox) (*session, error) {
 			},
 			OnConnectionQualityChanged: func(update *livekit.ConnectionQualityInfo, p lksdk.Participant) { s.graded(update, p) },
 		},
-		OnParticipantDisconnected: func(rp *lksdk.RemoteParticipant) { s.forget(rp.Identity()) },
+		OnParticipantDisconnected: func(rp *lksdk.RemoteParticipant) { s.forget(rp.Identity(), rp) },
 		OnReconnecting:            func() { s.end(waitAfterStumble, "its own connection stumbled") },
 		// The grades come over the signal line. While only that line is down a change can be missed too.
 		OnSignalReconnecting:     func() { s.end(waitAfterStumble, "its own connection stumbled") },
@@ -333,8 +335,9 @@ func (s *session) take(rp *lksdk.RemoteParticipant) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	who := s.people[rp.Identity()]
-	if who == nil {
-		who = &person{}
+	if who == nil || who.of != rp {
+		// First sight, or the same person on a new connection: nothing of the old one carries over.
+		who = &person{of: rp}
 		s.people[rp.Identity()] = who
 	}
 	if _, yes := gaveUp.Load(gaveUpKey(s.call, rp.Identity())); yes || who.taken != "" {
@@ -441,9 +444,13 @@ func (s *session) say(identity string, who *person) {
 	s.out.add(line{Call: s.call, About: identity, Grade: who.grade, Score: who.score, Session: s.id, Seq: s.seq, At: time.Now().UnixMilli()})
 }
 
-func (s *session) forget(identity string) {
+// forget drops the note about a connection that left. The kit tells us of a leaving late and out of line:
+// when the person is already back on a new connection, the note is about that one, and it stays.
+func (s *session) forget(identity string, left *lksdk.RemoteParticipant) {
 	s.mu.Lock()
-	delete(s.people, identity)
+	if who := s.people[identity]; who != nil && who.of == left {
+		delete(s.people, identity)
+	}
 	s.mu.Unlock()
 }
 

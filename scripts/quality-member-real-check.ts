@@ -4,6 +4,8 @@
  * room at the video service, and the real program (quality-member/) joins by itself. It checks
  * what scripts/quality-member-check.ts cannot:
  *
+ *   - the one line "During the call Connect measures…" stands in the camera check and in what the
+ *     phone app is sent, and only while the switch is not "off";
  *   - the program joins a call the app names, and the video service tells our server both grades;
  *   - at the video service the member is hidden, a helper program, and sends nothing;
  *   - neither screen shows a third person, a notice or a chat line, and the video service never
@@ -34,10 +36,12 @@ config({ path: ".env.local", quiet: true });
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
+import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, asc, desc, eq, inArray, like, sql } from "drizzle-orm";
 import { RoomServiceClient } from "livekit-server-sdk";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -45,6 +49,8 @@ const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
+/** The line before a call, word for word as it was decided (docs/legal/bad-connection-refund-proposed-wording.md, point 5). Written out here on purpose: a change of the app's own copy must fail this tool. */
+const THE_LINE = "During the call Connect measures how good each person's connection is. No sound or picture of your call is sent to Connect.";
 const STARTED = Date.now();
 
 let failures = 0;
@@ -76,6 +82,33 @@ async function send(path: string, options: { body?: unknown; jar?: Jar } = {}) {
     options.jar?.set(pair.slice(0, at).trim(), pair.slice(at + 1));
   }
   return response.status;
+}
+
+/**
+ * One question the way the phone app asks it: its own mark, and its sign-in in its own header. (This tool's usual
+ * `fetch` adds a browser's mark, which the app's door rightly refuses.)
+ */
+function asPhone(path: string, jar: Jar): Promise<{ status: number; json: unknown }> {
+  const headers = { [APP_HEADER]: "android 1.0.0", [SIGN_IN_HEADER]: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") };
+  return new Promise((resolve, reject) => {
+    const request = http.request(new URL(`${BASE}${path}`), { method: "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("error", reject);
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        let json: unknown = null;
+        try {
+          json = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json });
+      });
+    });
+    request.on("error", reject);
+    request.setTimeout(60_000, () => request.destroy(new Error(`no answer from ${path} within a minute`)));
+    request.end();
+  });
 }
 
 /**
@@ -225,10 +258,23 @@ async function main() {
     chromes.push(mariaChrome);
     for (const [who, chrome] of [[tom, tomChrome], [maria, mariaChrome]] as const) for (const [name, value] of who.jar) await chrome.chromeDo("Network.setCookie", { name, value, url: BASE });
 
-    /** One person opens the call's page, passes the camera and microphone check, and is in the call. */
-    const enter = async (who: typeof tom, chrome: Chrome, call: Call, micOff = false) => {
+    /** One person opens the call's page and stands in the camera and microphone check. */
+    const toLobby = async (who: typeof tom, chrome: Chrome, call: Call) => {
       await chrome.chromeDo("Page.navigate", { url: `${BASE}/calls/${call.id}` });
       if (!(await until(40, async () => (await chrome.count(".lk-prejoin .lk-join-button")) > 0))) throw new Error(`${who.name}: the camera and microphone check never appeared.`);
+    };
+    /** The quiet line about the connection being measured, as the camera check really draws it; "" when it is not there or not drawn. */
+    const lineIn = (chrome: Chrome) => chrome.inPage<string>(`(() => { const line = document.querySelector("[data-connection-line]"); return line && line.getClientRects().length > 0 ? line.innerText : ""; })()`);
+    /** The same line in what the phone app is sent for the call's page: whether the answer has a place for it at all, and what stands there. */
+    const lineForPhone = async (who: typeof tom, call: Call): Promise<{ there: boolean; note: unknown }> => {
+      const reply = await asPhone(`/api/app/calls/${call.id}`, who.jar);
+      const room = (reply.json as { room?: Record<string, unknown> | null } | null)?.room;
+      if (reply.status !== 200 || !room) throw new Error(`The phone's answer for the call's page has no room (${reply.status}).`);
+      return { there: "note" in room, note: room.note };
+    };
+    /** One person opens the call's page, passes the camera and microphone check, and is in the call. */
+    const enter = async (who: typeof tom, chrome: Chrome, call: Call, micOff = false) => {
+      await toLobby(who, chrome, call);
       if (micOff) {
         await chrome.tap('.lk-prejoin button[data-lk-source="microphone"]');
         await pause(500);
@@ -262,9 +308,20 @@ async function main() {
       check(`the video service never sent ${who}'s browser the hidden member's name (${chrome.heard.length} messages read)`, named === 0 && chrome.heard.length > 0, String(named));
     };
 
+    // ----------------------------------------------------------------------
+    console.log("\n0. The line before a call, and only while the switch is not \"off\"");
+    await setQualityMember("off");
+    const first = await newCall();
+    await toLobby(tom, tomChrome, first);
+    check("with the switch \"off\" the camera check says nothing about the connection being measured", (await lineIn(tomChrome)) === "");
+    check("and the phone app is sent no such line: the answer has no place for it at all", !(await lineForPhone(maria, first)).there);
+
     // The program itself, built from quality-member/ and told only the app's address and its secret.
     execFileSync("go", ["build", "-o", join(built, "quality-member"), "."], { cwd: "quality-member", stdio: "inherit" });
     await setQualityMember("record");
+    await toLobby(tom, tomChrome, first);
+    check("on \"record only\" the camera check shows the line, word for word", (await lineIn(tomChrome)) === THE_LINE, await lineIn(tomChrome));
+    check("and the phone app is sent the same line with the call's page, for the host and for the customer", (await lineForPhone(maria, first)).note === THE_LINE && (await lineForPhone(tom, first)).note === THE_LINE, JSON.stringify((await lineForPhone(maria, first)).note));
     // (It is handed none of this script's other settings: no key of the video service and no database address.)
     const settings: NodeJS.ProcessEnv = { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH, HOME: process.env.HOME, CONNECT_APP_URL: BASE, QUALITY_MEMBER_SECRET: secret };
     const started = spawn(join(built, "quality-member"), [], { env: settings, stdio: ["ignore", "pipe", "pipe"] });
@@ -273,7 +330,6 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n1. An ordinary call: the hidden member joins by itself, and nobody sees it");
-    const first = await newCall();
     const tomSession = await enter(tom, tomChrome, first);
     const mariaSession = await enter(maria, mariaChrome, first);
     say("both people are in the call");
@@ -318,7 +374,11 @@ async function main() {
     check("no more grades are saved after that", (await linesOf(first)).length === kept);
     check("the two people are still in the call, each with two tiles", (await roomNow(first.roomName))?.length === 2 && (await screenOf(tomChrome)).tiles === 2 && (await screenOf(mariaChrome)).tiles === 2);
     await setQualityMember("record");
-    check("back on \"record only\", the hidden member joins the same call again", await until(40, async () => (await memberIn(first.roomName)) && (await linesOf(first)).length > kept));
+    const backAt = Date.now();
+    const rejoined = await until(40, async () => (await memberIn(first.roomName)) && (await linesOf(first)).length > kept);
+    // What arrived after it came back, and how many seconds after the switch: the first thing to read when this fails.
+    const after = (await linesOf(first)).slice(kept).map((line) => `${line.about} ${line.grade} +${Math.round((line.seenAt.getTime() - backAt) / 1000)}s`);
+    check("back on \"record only\", the hidden member joins the same call again", rejoined, `in the room: ${await memberIn(first.roomName)}; ${after.join(", ") || "no grade yet"}`);
     await sawNoThird("the host", tomChrome);
 
     console.log("\n5. Both people leave: the room closes by itself, as before");
@@ -328,7 +388,8 @@ async function main() {
     const leftAt = Date.now();
     check("the room is gone at the video service within two minutes", await until(120, async () => (await roomNow(first.roomName)) === null), `${Math.round((Date.now() - leftAt) / 1000)} s`);
     await pause(10_000);
-    check("and it stays gone: the hidden member did not bring it back", (await roomNow(first.roomName)) === null && programSaidOf(first, "joined") === 2);
+    const cameBack = await roomNow(first.roomName);
+    check("and it stays gone: the hidden member did not bring it back", cameBack === null && programSaidOf(first, "joined") === 2, `room: ${cameBack === null ? "gone" : cameBack.map((one) => one.identity).join(" ")}; the program joined ${programSaidOf(first, "joined")} times`);
 
     console.log("\n6. A customer who joins with the microphone off, and \"End call now\"");
     const second = await newCall();
@@ -347,7 +408,6 @@ async function main() {
   } catch (error) {
     failures++;
     console.error(error);
-    console.error("\nWhat the program said:\n" + programSaid.join("\n"));
   } finally {
     // Whatever happened: the program and the Chromes are stopped, the switch goes back, and everything this run made is removed.
     program?.kill();
@@ -375,6 +435,8 @@ async function main() {
     rmSync(built, { recursive: true, force: true });
   }
 
+  // When something failed, what the program wrote is the first thing to read.
+  if (failures > 0) console.log("\nWhat the program said:\n" + programSaid.join("\n"));
   console.log("\nNot covered here: the two phone apps' call screens (docs/module-record.md says how that is checked).");
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);
