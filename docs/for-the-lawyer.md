@@ -2526,7 +2526,7 @@ The questions:
    authority that they are needed for. We also keep an email about a bank dispute while the
    bank has not decided. When that is over, the usual time applies again." Is it enough, and
    is it honest
-   enough about a hold that could last years? The Terms of Service (7.2) and two sentences on
+   enough about a hold that could last years? The Terms of Service (7.2) and three sentences on
    the screens give the picture's 6 months flatly and would get "unless it is still needed for
    an open case".
 7. **Messages between a host and a customer are not covered.** They are deleted 12 months
