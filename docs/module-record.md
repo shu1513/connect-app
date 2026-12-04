@@ -12908,3 +12908,11 @@ Not taken, and why:
   a membership that is already on can still be changed and switched off).
 - *After the main line was merged in again* (the two Host Agreement drafts above): the small
   tests, 1,864 passed, and the scripts the merge touched were run again.
+
+### CodeRabbit
+
+Asked for a full review on pull request 258; it answered that it was at its limit ("Next
+included review available in 56 minutes"). As agreed for that case, nobody waited: Astra had
+read the whole change before, and what was changed after Astra's read (the under-18 lock and
+words, the request email, the two legal sentences, the Host Agreement's new date) was read
+again by hand. Nothing more was found.
