@@ -1,11 +1,13 @@
 /**
  * Hosts collect their earnings with a button. There is no payday: nothing is
  * sent to a host unless the host pressed (or the founder did, for a host who
- * can no longer log in). The one exception: a host who deleted her account.
- * For her the helper starts the same collection (uncollected.ts). A host with
- * an open account who never presses is never sent anything: her earnings wait
- * (plans/59-earnings-wait-for-the-host.md). A collection for a closed account,
- * the helper's or the founder's, takes no collection charge.
+ * can no longer log in). Two exceptions, where the helper starts the same
+ * collection by itself (uncollected.ts): a host who deleted her account, and a
+ * host with an open account who has given no sign of life for 90 days
+ * (plans/79-silent-host-is-sent-her-earnings.md). While a host uses her
+ * account, her earnings wait (plans/59-earnings-wait-for-the-host.md). The
+ * helper's collections and the founder's for a closed account take no
+ * collection charge.
  *
  * A press is accepted in one locked step, which writes down the collection and
  * every transfer it will make before Stripe is asked anything. Sending comes
@@ -142,7 +144,7 @@ export type CollectionInput = {
    * be sent, as they stand now. Words of refusal, or null to go on. What it writes is saved with the collection
    * or not at all. Not asked again when this same collection was already made.
    */
-  onlyIf?: (tx: Tx, now: Date, ready: Payment[]) => Promise<string | null>;
+  onlyIf?: (tx: Tx, now: Date) => Promise<string | null>;
   /**
    * Every ready cent is sent, 25 cents or less too, and no collection charge is taken; the books show a charge
    * of zero on each transfer (the Host Agreement, section 7.7). Only for a closed account (the helper's
@@ -266,8 +268,9 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
     // Without the charge only for a closed account, and for the helper's send to a host who has given no sign of
     // life for 90 days (the Host Agreement, section 7.7). Her date is read here with her row held: a sign of life
-    // writes that row, so it either is seen here or waits until this collection is accepted.
-    const silent = input.startedBy === null && silentLongEnough(person?.lastActiveAt ?? null, input.now ?? new Date());
+    // writes that row, so it either is seen here or waits until this collection is accepted. Only with the helper's
+    // own last question (`onlyIf`), which asks what this line does not: her debt, her country and her try.
+    const silent = input.startedBy === null && input.onlyIf !== undefined && silentLongEnough(person?.lastActiveAt ?? null, input.now ?? new Date());
     if (input.noCharge && !person?.closedAt && !silent) throw new MoneyError(OPEN_ACCOUNT);
     // An account its owner deleted is the helper's alone (uncollected.ts): it sends without the charge, waits for
     // every transfer without its answer, and tells her by email. So her own press that arrives after she deleted
@@ -361,9 +364,9 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       throw new MoneyError(ready.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
     }
 
-    // What only this starter asks for, now that it is known what would be sent: the helper asks here that the 12
-    // months still hold for the shares that are really ready.
-    const refusal = await input.onlyIf?.(tx, now, ready.map((share) => share.payment));
+    // What only this starter asks for, now that it is known that something would be sent: the helper asks here
+    // that its try is still open and that she is still a host it sends to (silent for 90 days, or deleted).
+    const refusal = await input.onlyIf?.(tx, now);
     if (refusal) throw new MoneyError(refusal);
 
     // (Who started it is worked out by the database from who pressed: nobody is the helper.)

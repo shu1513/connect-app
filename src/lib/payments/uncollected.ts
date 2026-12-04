@@ -214,11 +214,12 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
     // A refusal before anything was accepted: nothing was sent. (If this try's collection is there all the same,
     // another runner made it, and the try says so.)
     if (error instanceof MoneyError) {
-      await endWithNothing(tried.id, error.message);
       // A silent host whose payout account is not ready is told so, once for each silence (plans/79, decision 11).
+      // Before the try is ended: if the helper stops in between, the try is run again and she is still told.
       if (why === "silent" && error.message === COLLECT_REFUSALS.payout) {
         await tellCouldNotSend(tried.id, tried.hostId, at ?? new Date()).catch((failed) => console.error(`[uncollected] telling host ${tried.hostId} that her earnings could not be sent failed: ${errorSummary(failed)}`));
       }
+      await endWithNothing(tried.id, error.message);
       return;
     }
     // Anything else (Stripe did not answer, say): the try stays as it is and is run again. Not for ever.
@@ -235,16 +236,20 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
  * A silent host's payout account was not ready: she is told once for each silence, with the amount and what the
  * app knows of the reason. The key carries the date her silence is counted from, so the tries that follow every
  * 30 days write nothing more, and a new silence after she came back is told again. Nothing is written when the try
- * made a collection after all (another runner's), or when nothing is ready.
+ * has ended or made a collection after all (another runner's), when nothing is ready, or when she has given a sign
+ * of life meanwhile.
  */
 async function tellCouldNotSend(tryId: string, hostId: string, now: Date): Promise<void> {
   const readyCents = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null).reduce((sum, earning) => sum + earning.shareCents, 0);
   if (readyCents <= 0) return;
   await db.transaction(async (tx) => {
-    const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId));
-    if (tried?.outcome !== "nothing") return;
+    const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
+    if (!tried || tried.outcome !== null) return;
+    const [made] = await tx.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, tryId));
+    if (made) return;
     const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId));
-    if (!host?.lastActiveAt) return;
+    // (The key below must carry the date of THIS silence: a host who signed in a moment ago is not told.)
+    if (!host?.lastActiveAt || !silentLongEnough(host.lastActiveAt, now)) return;
     const [settings] = await tx.select({ account: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
     const told = couldNotSendWords({ amount: formatMoney(readyCents), reason: settings?.account ? "not_ready" : "no_account" });
     // (Written once for this key: a second writing is left out by `tell` itself.)

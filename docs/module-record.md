@@ -12367,3 +12367,101 @@ timers of part 2 have the same instant. (b) The check's old clean-up removes eve
 Stripe event of this tool, also another run's. That was there before this change.
 
 After the fixes all checks were run again; all pass. Astra was not asked a second time.
+
+## A host silent for 90 days is sent her earnings (plan 79, part 3, 4 December 2026)
+
+**What the founder asked for.** "so we can just do an automatic attempt of transfer money to
+the host from the last active date", and: "then finally at 90 days, we just send the money"
+(`plans/79-silent-host-is-sent-her-earnings.md`, decisions 7 to 11). The founder does not want
+any host to be asked for an address. This is part 3: the send itself.
+
+**What changed.** Tom has $12.38 ready and last signed in on 10 January. On 10 April (90 days)
+the helper sends the $12.38 to his Stripe payout account by itself. No collection charge is
+taken: every ready cent goes. He is told by a message, an email and his phone: "You have not
+used your Connect account for 90 days. When that happens, we send the earnings that are ready
+to your payout account ourselves, without the collection charge (the Host Agreement, section
+7.7)", and what was sent.
+
+- One day earlier nothing is sent. A host who signed in last week is never looked at.
+- The send is not a sign of life: Tom's last active date stays where it was.
+- If Tom signs in between the moment the helper writes its try down and the moment it runs,
+  nothing is sent. This is asked last, with his row held.
+- Money that is held back stays back, as for his own press: a share under a bank dispute, a
+  share with a refund request, a hold. The rest goes, and the next try is 30 days later.
+- A paused Tom is sent his money like any other host.
+- On his Hosting page the collection carries the sentence "Connect started this one by itself,
+  because you had not used your account for 90 days."
+
+**When it cannot be sent.** Tom never set up a payout account, or Stripe says it is not ready.
+He gets one message and one email: "We could not send you your earnings", with the amount and
+what to do (sign in and look at the payout details). The helper tries again every 30 days and
+writes nothing more for this silence. If Tom comes back and falls silent again, he is told
+again. The email asks for no address.
+
+**Who is left out.** A host who owes Connect money that is not yet taken, called off or settled
+(the send waits until then). A host in one of plan 78's six countries (her money is in her own
+Stripe account, not at Connect). An account the founder closed (the founder's final collection
+is for it). An account its owner deleted is handled as before: tried every day, told by email
+only.
+
+**Stored.** Nothing new, and no change to the database. The plan spoke of a mark on each try
+and of a date for the "could not send" email. Neither was needed: which kind of host it is, is
+worked out from the person each time, and the email is written once per silence because its key
+carries the date the silence is counted from. The code is in `src/lib/payments/uncollected.ts`
+(the helper that already did this for deleted accounts), and `collect.ts` lets a collection
+without the charge through for this one case, and only when it comes from the helper with the
+helper's own last question.
+
+**Only the builder's choices (the founder can change them).**
+
+- No collection charge on this send (the plan and the Host Agreement draft, section 7.7, say
+  so). The founder has not said whether the usual 25 cents should be taken. This is the one
+  open question.
+- A try every 30 days for a silent host.
+- The "could not send" email only when the payout account is missing or not ready, which is the
+  one case where Tom can do something. When everything is held back (a dispute, say), nothing
+  is written.
+- The send waits while the host owes Connect money, and no try is written while a bank's
+  dispute message waits to be handled (a refused try would cost him 30 days).
+- Tom is told by message, email and phone, like any message from Connect. This one is not a
+  "reminder", so the reminder switch does not stop it.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with the
+automatic checks on GitHub. Three real checks on a private test database
+(`influencer_app_p79_check`; the shared one was not touched) against Stripe's test mode:
+
+- `scripts/payments-check.ts --payouts`, with journey 29 rewritten: Tom at 89 and at 90 days;
+  a send without the charge refused one day early; $12.38 sent with no charge; told by
+  message, email and phone; his date not moved; the next try 30 days later; a host who signed
+  in last week; a host who comes back between the try and its run; a paused host with one
+  share under a dispute; a host who owes money; a closed account; a host without a payout
+  account, who gets one message, and later tries that write nothing more. Run again after the
+  changes from Astra's read.
+- `scripts/tip-check.ts --payouts`, through a private copy of the running app: a tip waits
+  while its host uses her account; after 90 silent days the helper sends it and writes nothing
+  about the tip to her phone.
+- `scripts/app-delete-check.ts --payouts`, through the same private app: the deleted account's
+  path, which this change touches, still works.
+
+**What Astra found** (gpt-6.2-astra, high effort; eight points, six taken).
+
+1. Not taken, nothing was wrong: "deleted accounts are tried every day, not every six months".
+   That is how it always was. The builder's note to Astra had named the wrong number.
+2. Taken: a collection without the charge for an open account was allowed for anything that
+   called it "the helper's" for a silent host. It is now allowed only together with the
+   helper's own last question, which also asks about her debt, her country and her try.
+3. Taken: if Tom signed in in the split second after a refused try, the "could not send" email
+   would have been written under his new date, and the real one 90 days later left out. The
+   date is now checked again before the email is written.
+4. Taken, in the smallest form: the try was ended first and the email written second, so a
+   helper that stopped in between would have told Tom 30 days late. The email is now written
+   first. Astra's larger form (both in one step) was not needed.
+5. Taken: the "could not send" email said "Stripe needs you to confirm your payout details"
+   and "once they are in order, you can collect it yourself". Neither is always true (there
+   are other reasons, and less than 25 cents cannot be collected by a press). It now says the
+   payout account is not ready, and "While you do not use your account, we try again about
+   once a month." The other email's "We try again in about 30 days" got the same condition.
+6. Taken: the sentence on the Hosting page said "Connect sent this one to you" also when
+   nothing could be sent. It now says "Connect started this one by itself".
+7. Taken: two comments still described the old rules.
+8. Taken: a value passed to the helper's last question that nothing used any more.

@@ -113,7 +113,7 @@ describe("what the host is told", () => {
   });
 
   it("has a sentence for her Hosting page", () => {
-    expect(STARTED_BY_CONNECT).toBe("Connect sent this one to you by itself, because you had not used your account for 90 days.");
+    expect(STARTED_BY_CONNECT).toBe("Connect started this one by itself, because you had not used your account for 90 days.");
   });
 
   // plans/79, decision 11: one email when a silent host's payout account is not ready.
@@ -123,9 +123,9 @@ describe("what the host is told", () => {
     expect(none.text).toContain("You have $40.00 waiting at Connect. You have not used your account for 90 days, so we tried to send it to your payout account ourselves. It could not be sent.");
     expect(none.text).toContain("You have not set up a payout account yet.");
     expect(none.text).toContain("The money stays yours. Sign in and look at your payout details on your Hosting page.");
-    expect(none.text).toContain("we also try again about once a month");
+    expect(none.text).toContain("While you do not use your account, we try again about once a month.");
     const details = couldNotSendWords({ amount: "$40.00", reason: "not_ready" });
-    expect(details.text).toContain("Stripe, the company that pays your bank, needs you to confirm your payout details first.");
+    expect(details.text).toContain("Your payout account at Stripe, the company that pays your bank, is not ready.");
     expect(details.text).not.toContain("You have not set up a payout account yet.");
     for (const told of [none, details]) expect(told.text).not.toMatch(/address/i);
   });

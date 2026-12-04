@@ -68,7 +68,7 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   if (facts.deleted) {
     if (facts.notSent) lines.push("We try again by ourselves. You do not need to do anything.");
   } else {
-    if (facts.notSent) lines.push("We try again in about 30 days, unless you collect it yourself first.");
+    if (facts.notSent) lines.push("If you have not used your account by then, we try again in about 30 days.");
     if (facts.notSent || open) lines.push('"Your earnings" on your Hosting page shows what is yours to collect now.');
   }
   if (facts.sent || facts.checking) {
@@ -87,12 +87,12 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
 }
 
 /** On her Hosting page, beside a collection the helper started for her open account. */
-export const STARTED_BY_CONNECT = "Connect sent this one to you by itself, because you had not used your account for 90 days.";
+export const STARTED_BY_CONNECT = "Connect started this one by itself, because you had not used your account for 90 days.";
 
 /**
  * What a host is told, once, when her earnings could not be sent after 90 days without a sign of life, because
  * her payout account is not ready (plans/79, decision 11). Only what the app knows: `reason` says whether she has no
- * payout account at all or Stripe wants her details confirmed. It asks for no address.
+ * payout account at all or has one that is not ready. It asks for no address.
  */
 export function couldNotSendWords(facts: { amount: string; reason: "no_account" | "not_ready" }): { subject: string; text: string } {
   return {
@@ -100,9 +100,9 @@ export function couldNotSendWords(facts: { amount: string; reason: "no_account" 
     text: [
       `You have ${facts.amount} waiting at Connect. You have not used your account for 90 days, so we tried to send it to your payout account ourselves. It could not be sent.`,
       "",
-      facts.reason === "no_account" ? "You have not set up a payout account yet." : "Stripe, the company that pays your bank, needs you to confirm your payout details first.",
+      facts.reason === "no_account" ? "You have not set up a payout account yet." : "Your payout account at Stripe, the company that pays your bank, is not ready.",
       "",
-      "The money stays yours. Sign in and look at your payout details on your Hosting page. Once they are in order, you can collect it yourself, and we also try again about once a month. We do not write to you about this again while nothing changes.",
+      "The money stays yours. Sign in and look at your payout details on your Hosting page. While you do not use your account, we try again about once a month. We do not write to you about this again while nothing changes.",
     ].join("\n"),
   };
 }
