@@ -21,8 +21,9 @@ This box is a summary to help you. It is not the agreement; the numbered section
   reports or a very low star average, and a refund when your connection was clearly bad. You
   can always ask a person to look.
 - **If you are based in Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore,** the
-  customer's card is charged in your own name, your fee is Stripe's price in your country plus
-  our 2%, and your earnings wait in your own Stripe account: section 21.
+  customer's card is charged in your own name, your fee is not the one above but Stripe's price
+  in your country plus our 2%, and your earnings wait in your own Stripe account, for 75 days
+  at most: section 21.
 - **You handle your own taxes.**
 - **Pay for Connect calls on Connect only.**
 - We can pause or close a host page that breaks the rules. If you are in the United Kingdom or
@@ -780,9 +781,9 @@ Stripe account at once, and we tell you. After you collected a payment, section 
 we tell you first, and the usual way is that we ask Stripe to take the amount back out of your
 Stripe account. You agree to each of these, and to Stripe's agreement with you allowing them.
 
-21.9 **Changing your country.** Section 2.2 applies to you. For now, a host who has had a
-request or booking cannot move into or out of one of these six countries on the Service; write
-to our support.
+21.9 **Changing your country.** Section 2.2 applies to you. For now, a host for whom anything
+has happened with money on the Service (a request, a booking, a call, a tip or a member, say)
+cannot move into or out of one of these six countries on the Service; write to our support.
 `;
 
 export default text;

@@ -25,7 +25,7 @@ describe("which way a host is paid", () => {
       "For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's part is Stripe's price in Japan. " +
         feeExampleWords(2000, { example: true, view: feeWordsViewFor("JP") }) +
         " On the customer's card statement your display name stands in short after \"CONNECT*\", for example \"CONNECT* TOM T\" (in Latin letters; \"CALL\" if your name has none)." +
-        " Your earnings wait in your own Stripe account, in your own money, until you collect them; what has waited there 75 days is paid to your bank without your asking.",
+        " Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.",
     );
     expect(notes.JP).toContain("you get $18.48 (92.4%)");
     // Tom in Australia: with an Australian card and with any other, both in cents.

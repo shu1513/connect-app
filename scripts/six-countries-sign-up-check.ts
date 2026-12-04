@@ -35,7 +35,7 @@ async function main() {
   const { createHostProfile } = await import("../src/lib/profiles/profiles");
   const { changeOwnCountry } = await import("../src/lib/profiles/country-change");
   const { COUNTRY_WORDS, MOVE_WORDS } = await import("../src/lib/profiles/hosting-words");
-  const { changeCountryFor } = await import("../src/lib/profiles/move");
+  const { changeCountryFor, countryWayOf } = await import("../src/lib/profiles/move");
   const { HOST_COUNTRIES, SIX_HOST_COUNTRIES } = await import("../src/lib/profiles/countries");
   const { payWayOf, signUpFeeNotes } = await import("../src/lib/payments/pay-way");
   const { hostingFor } = await import("../src/lib/app-door/hosting");
@@ -110,6 +110,13 @@ async function main() {
     await db.insert(schema.bookings).values({ hostId: ben.id, customerId: none.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `six-${RUN}-ben` });
     check("a host who has had a request cannot change into one of the six, and reads why", (await refusal(changeCountryFor(ben.id, "AU"))) === MOVE_WORDS.notYet && (await countryOf(ben)) === "US");
     check("she can still change between the 33 (no payout account yet, so at once)", (await changeCountryFor(ben.id, "CA")).is === "changed" && (await countryOf(ben)) === "CA");
+    const offered = (await hostingFor(ben)).profile?.countryChange?.countries.map((one) => one.value) ?? [];
+    check("and the list she is offered has the 33 without her own, none of the six", offered.length === HOST_COUNTRIES.length - 1 && !offered.some((code) => six.includes(code as (typeof six)[number])), offered.length);
+    const kiri = await person("kiri", "UTC");
+    await applyFrom(kiri, "NZ");
+    await db.insert(schema.bookings).values({ hostId: kiri.id, customerId: none.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `six-${RUN}-kiri` });
+    const kirisWay = await countryWayOf(kiri, "NZ");
+    check("a host in New Zealand who has had a request is offered no change, and reads why", kirisWay.is === "refused" && kirisWay.words === MOVE_WORDS.notYet && (await hostingFor(kiri)).profile?.countryChange === null, kirisWay);
 
     // Projects: a contribution in a host's own name is not built, so no project is offered to a host in the six.
     await setSwitches({ projects: "everyone", projectsHosts: [] });

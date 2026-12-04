@@ -30,14 +30,16 @@ Aiko lives in Tokyo and wants to be a host.
    (2%), 7.6% in total. It also tells her the two things that are different for her. First: on
    the customer's card statement a short form of her display name stands after "CONNECT*"
    (in Latin letters; a name written only in Japanese becomes "CALL"). Second: her earnings
-   wait in her own Stripe account, in her own money, until she collects them, and what has
-   waited there 75 days is paid to her bank without her asking. For Tom in Australia the note
-   also says what he gets when the customer's card is not Australian ($18.30).
+   wait in her own Stripe account, in her own money, until she collects them, and once money
+   has waited there 75 days, what is ready is paid to her bank without her asking. For Tom in
+   Australia the note also says what he gets when the customer's card is not Australian
+   ($18.30).
 3. She ticks the Host Agreement and applies. The agreement has a new section 21 for hosts in
-   these six countries. **It takes effect on 9 December 2026,** because the drafts written
-   this week are lined up one day apart. Someone who applies before that day accepts the
-   draft of the day, reads on her Hosting page that section 21 is coming, and is asked to
-   accept it from 9 December, like every host.
+   these six countries. **The form shows this draft from 9 December 2026,** because the
+   drafts written this week are lined up one day apart. Someone who applies before that day
+   accepts the draft of the day, reads on her Hosting page that section 21 is coming, and is
+   asked to accept it from 9 December, like every host. (It stays a draft like all of them:
+   nothing is in force until the lawyer has read the documents.)
 4. From there on everything is what parts 2 to 5 built.
 
 The phone apps show the same list and the same note.
@@ -136,13 +138,35 @@ No hole in the money paths the earlier parts built. Six points; four taken.
 3. **Taken.** If you switched projects on for a host in the six, she could start a project that
    nobody could give to (a contribution is refused for these hosts). Projects now count as off
    for such a host, whatever your switch says.
-4. **Not taken, told to you above.** The Host Agreement with section 21 takes effect on
+4. **Not taken, told to you above.** The form shows the Host Agreement with section 21 from
    9 December, so someone who applies before accepts the draft of the day.
 5. **Taken.** The note said "your name stands on the card statement". For a name written only
    in Japanese the statement says "CONNECT* CALL". The note and section 21.2 now say: a short
    form of the display name, in Latin letters, or "CALL".
 6. **Taken.** The note said earnings wait "until you collect them". After 75 days the app has
    them paid out by itself. The note now says so.
+
+## CodeRabbit's review
+
+Seven small points, none about money. All taken, each as a small change.
+
+1. A host who has had a request and has no payout account was offered a list with countries
+   the press would then refuse. Now the list matches: a host in the 33 is offered the 33; a
+   host in the six in that state is offered no change and reads why.
+2. One check accepted any refusal where it meant one sentence. It now asks for that sentence.
+3. Section 21.9 named "a request or booking". It now says "anything with money" and names a
+   tip and a member too.
+4. The short version of the Host Agreement gave the usual fee as if for everyone. The line for
+   the six now says "not the one above", and "for 75 days at most".
+5. This record said the new draft "takes effect" on 9 December. It is a draft; the form shows
+   it from that day.
+6. The note said that what has waited 75 days is paid out. It is what is ready (money held for
+   an open bank dispute is not). The note now says so, like section 21.7.
+7. In the phone app, a picked country that is no longer on the list (you closed the six while
+   someone was on the form) stayed picked without a name. It is now cleared.
+
+After these changes the sign-up check (now 31), the change of country (63), the small tests
+and a paid call in Australia were run again.
 
 ## Only my choices, not confirmed
 

@@ -79,7 +79,7 @@ export const moveCountries = (country: string) => HOST_COUNTRIES.filter((one) =>
  * - `none`: nothing is offered (a paused account).
  */
 export type CountryWay =
-  | { is: "at_once" }
+  | { is: "at_once"; anyWay: boolean }
   | { is: "move" }
   | { is: "moving"; toCountry: string }
   | { is: "refused"; words: string }
@@ -89,11 +89,15 @@ export async function countryWayOf(host: { id: string; paused: boolean }, countr
   const open = await openMoveOf(host.id, reader);
   if (open) return { is: "moving", toCountry: open.toCountry };
   if (host.paused) return { is: "none" };
-  if (await nothingWithMoney(host.id, reader)) return { is: "at_once" };
+  // Nothing has happened with money: any country of the list, also one that is paid the other way (`anyWay`).
+  if (await nothingWithMoney(host.id, reader)) return { is: "at_once", anyWay: true };
+  // Something has happened with money. Between the 33 countries and the six of plans/78 the way of paying is
+  // different, and what was written one way cannot be paid the other (`startMove`): a host in the six cannot
+  // change for now, and a host in the 33 is offered the 33 only.
+  if (payWayOf(country) !== "connect") return { is: "refused", words: MOVE_WORDS.notYet };
   // Someone has asked her for a call, but she never opened a payout account: there is none to leave (`startMove`).
   const [settings] = await reader.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, host.id));
-  if (!settings?.accountId) return { is: "at_once" };
-  if (payWayOf(country) !== "connect") return { is: "refused", words: MOVE_WORDS.notYet };
+  if (!settings?.accountId) return { is: "at_once", anyWay: false };
   if (await owesOrDisputed(host.id, reader)) return { is: "refused", words: MOVE_WORDS.owes };
   return { is: "move" };
 }

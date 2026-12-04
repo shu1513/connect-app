@@ -42,7 +42,7 @@ async function main() {
   const { ensurePayoutAccount, getHostSettings, payoutSetupLink, PayoutSetupError } = await import("../src/lib/payments/hosts");
   const { createHostProfile, ProfileError } = await import("../src/lib/profiles/profiles");
   const { changeOwnCountry, closeLeftAccounts, nothingWithMoney } = await import("../src/lib/profiles/country-change");
-  const { COUNTRY_WORDS, moveAlready } = await import("../src/lib/profiles/hosting-words");
+  const { COUNTRY_WORDS, MOVE_WORDS, moveAlready } = await import("../src/lib/profiles/hosting-words");
   const { cancelMove, changeCountryFor, countryWayOf, finishMove, lookAtMoves, moveAccount, moveLink, openMoveOf } = await import("../src/lib/profiles/move");
   const moves = schema.hostMoves;
   const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
@@ -226,7 +226,8 @@ async function main() {
       check("a move to a country hosts cannot be based in is refused", (await refusal(changeCountryFor(mei.id, "BR"))) === COUNTRY_WORDS.notInList && (await openMoveOf(mei.id)) === null);
       // (The six countries where a card is charged in the host's name are on the list since plans/78, part 6. A move
       // into one of them, for a host who has a payout account, is part 3 of plans/83: not built, so it is refused.)
-      check("a move into one of the six countries is refused for now, in words she can read", /./.test((await refusal(changeCountryFor(mei.id, "AU"))) ?? "") && (await refusal(changeCountryFor(mei.id, "AU"))) !== COUNTRY_WORDS.notInList && (await openMoveOf(mei.id)) === null && (await countryOf(mei)) === "CA");
+      const intoTheSix = await refusal(changeCountryFor(mei.id, "AU"));
+      check("a move into one of the six countries is refused for now, in words she can read", intoTheSix === MOVE_WORDS.notYet && (await openMoveOf(mei.id)) === null && (await countryOf(mei)) === "CA", intoTheSix);
       check("the page offers a move again", (await way()).is === "move");
     }
 

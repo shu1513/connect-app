@@ -131,7 +131,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           country: hostCountryName(profile.country),
           countryChange:
             countryWay.is === "at_once"
-              ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen).filter((country) => country.code !== profile.country)) }
+              ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)) }
               : countryWay.is === "move"
                 ? { open: MOVE_WORDS.open, hint: MOVE_WORDS.hint, choose: COUNTRY_WORDS.choose, button: MOVE_WORDS.button, sure: MOVE_WORDS.sure, countries: toChoices(moveCountries(profile.country)) }
                 : null,

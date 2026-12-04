@@ -458,7 +458,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                         <option value="" disabled>
                           {COUNTRY_WORDS.choose}
                         </option>
-                        {hostCountries(sixOpen).filter((country) => country.code !== profile.country).map((country) => (
+                        {hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country).map((country) => (
                           <option key={country.code} value={country.code}>
                             {country.name}
                           </option>

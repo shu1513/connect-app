@@ -61,7 +61,7 @@ export default function HostProfileScreen() {
           setSaid(fresh.profile.words);
           setForm(startOf(fresh));
           void askOpening();
-        } else setForm((now) => (keep && now ? { ...now, agreed: false } : startOf(fresh)));
+        } else setForm((now) => (keep && now ? { ...now, agreed: false, country: fresh.form.countries.some((one) => one.value === now.country) ? now.country : "" } : startOf(fresh)));
         setPage(fresh);
         setProblem(null);
         return true;
