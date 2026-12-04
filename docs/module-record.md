@@ -13008,3 +13008,5 @@ the profile afterwards: the country stayed, and the change of country is a form 
    longer sees it.
 
 The check script and the unit tests ran again after these changes.
+
+**In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 259 and was at its limit, so the builder read the whole change once more as the reviewer, after merging main (plan 82 had taken the Host Agreement of 7 December, so this draft is the one of 8 December, with plan 82's sentences in it). Looked for: any place that still links or trusts a payout account after it was cleared (none besides the two Astra found), a way to reach the change without the server's own check (none: the page only hides the box), and words that still say the country cannot be changed (the phone app's one sentence, corrected). Nothing more was changed. The check script ran again after the merge.
