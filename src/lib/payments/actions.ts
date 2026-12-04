@@ -35,6 +35,9 @@ const formatCents = moneyText;
 /** The host's share and our fee as they stand now, after any refunds. */
 export function currentSplit(payment: Payment): { feeCents: number; hostShareCents: number } {
   if (payment.chargedCents === null || payment.originalHostShareCents === null) return { feeCents: 0, hostShareCents: 0 };
+  // A payment that carries no money of its own: a member call of a month that was charged in the host's name
+  // (membership/months.ts, writeOwnPayment). Its fee and its share are both nothing, whatever time it used.
+  if (payment.originalFeeCents === 0 && payment.originalHostShareCents === 0) return { feeCents: 0, hostShareCents: 0 };
   return splitAfterRefunds({
     chargeCents: payment.chargedCents,
     refundedCents: payment.refundedCents,
