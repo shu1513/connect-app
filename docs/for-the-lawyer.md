@@ -1403,6 +1403,111 @@ for a long time" are the builder's.)
   is dealt with as the law on unclaimed property requires?
 - **Should a host be reminded** (once a year, say) that she has money waiting? Nobody asked
   for a reminder and none is built; the question is only whether the law expects one.
+
+## 32a. A silent host is sent her earnings after 2 years and 5 months (new, plan 79, 3 December 2026; a plan only, nothing is built)
+
+From `plans/79-silent-host-is-sent-her-earnings.md`. The founder decided on 3 December 2026:
+when a host has given no sign of life for 2 years and 5 months and has earnings waiting at
+Connect, the app sends them to her Stripe payout account by itself, and Stripe pays her bank.
+If that fails, she gets an email at once. What still cannot be sent goes on a yearly list for
+the accountant. The founder does not want to ask any host for a postal address: "I don't want
+to ask for the host's address if it is not absolutely necessary."
+
+The founder also wants an early reminder: a host with money waiting who has given no sign of
+life for 30 days gets an email ("You have $40 waiting at Connect. Sign in to collect it."), and
+again every month while she stays silent, until the automatic send. (Section 32 above says
+"Nobody asked for a reminder"; one is asked for now. Both numbers are the founder's.) A host who
+never answers gets about 28 such emails.
+
+An example: Tom last signs in on 10 January 2027 with $40 waiting. On 10 June 2029 the app
+sends the $40 to his payout account, without the 25-cent collection charge, and writes to him.
+If Tom never set up a payout account, he gets an email instead ("We tried to send you your $40
+and could not, because you have no payout account"), the app tries again once a month, and his
+$40 stands on the list.
+
+The number comes from the builder's reading of California's Code of Civil Procedure, sections
+1513 and 1520: three years of silence, and a letter to the owner no earlier than 12 months and
+no later than 6 months before the money becomes reportable. 2 years and 5 months leaves one
+month of that window for the email. **None of this reading comes from a lawyer.**
+
+Each point is a question for a licensed lawyer (and for an accountant where it says so).
+
+1. **Does the send end Connect's duty?** Once Stripe confirms that the money is in the host's
+   own Stripe account, is Connect no longer the holder of it under the laws on unclaimed
+   property? And if the host's bank then refuses the payout, so that the money sits in her
+   Stripe balance: whose duty is it then, Connect's or Stripe's?
+2. **Is one number right for every host?** 2 years and 5 months was chosen for California. Does
+   any state count what a host earned like wages or like another kind of money with a shorter
+   time (one year in some states)? Hosts are not Connect's workers; is that enough? And for a
+   host abroad, or with no known address, which state's rule applies while there is no
+   registered company yet?
+3. **What counts as a sign of life.** The app will count signing in (website or phone app),
+   joining a call and pressing "Collect earnings". It will not count an email from the host,
+   because the app cannot see it. Nothing Connect does counts: not its emails, not this send,
+   not a customer's booking. Is that list right, and is it a problem that an email from the
+   host is left out? (Leaving it out can only mean her money is sent to her sooner.)
+4. **One date for all of her money.** The time is counted from her last sign of life, also for
+   a share that became hers later. So some money is sent sooner than a law would ask. Is
+   anything wrong with sending sooner?
+5. **Does the email count as the letter the law asks for, with no postal address?** Connect
+   holds no address for any host. Terms of Service 15.1 has every user agree to notices by
+   email. Is that enough for California, and for the other states? Do some states ask for a
+   letter by post whatever was agreed? For a host who started Stripe's payout setup, Stripe
+   holds an address and Connect could read it there: **does that count as Connect "having an
+   address on record"**, so that a letter by post would be owed after all, and so that her
+   state, not the company's, is the one to report to? This decides whether the founder's wish
+   (no address) holds.
+6. **What must the email say, and when must it go?** California counts to a fixed day each
+   year. Must the email fall in a window counted from that day rather than from her last sign of
+   life, and must it carry set words (that the money may go to the state, how to claim it)?
+7. **No collection charge on this send.** The builder chose that nothing is taken, because laws
+   on unclaimed property limit charges on money that has gone quiet. Is that needed, or may the
+   usual 25 cents be taken?
+8. **A host who owes Connect money.** The plan lets the send wait while a debt of hers to
+   Connect is open. May Connect keep the waiting earnings against that debt, and what does it
+   then report?
+9. **The new words of the Host Agreement** (sections 7.1 and 7.7, proposed in the plan): are
+   they right, including "you agree that this email is the notice the law on unclaimed property
+   asks for"? Must a host who accepted an older version accept the new one before the app may
+   send by itself?
+10. **Holding other people's money** (section 32 above and section 11). Does sending by itself
+    after 2 years and 5 months answer that worry, or is that still too long to hold a host's
+    money? The 12-month send that existed until 30 November 2026 was shorter.
+11. **A date of last use that is kept, for hosts only.** The app will keep, for each person who
+    has a host profile, the date they last used their account, for as long as the account
+    exists (sign-in records themselves are deleted after 12 months). The founder decided that
+    it is kept for hosts only: a person who only books calls has no earnings waiting, so no
+    such date is kept for them. The plan gives the Privacy Policy a new version with a line
+    for it ("If you host, we keep the date you last used your account, because of your
+    earnings"). Is that enough, also for the United Kingdom and Europe? And may the founder read a
+    host's address at Stripe for a report to a state, under the Privacy Policy and Stripe's
+    terms?
+12. **The early reminders.** The app will not count a reminder from Connect, or the host
+    opening it, as a sign of life: only what she does herself moves the date. Is that right in
+    every state? The reminders of the last months fall inside the window read from California's
+    rule (2 years to 2 years 6 months of silence): can one of them count as the letter the law
+    asks for, if it carries the words that letter needs? The plan treats the reminder like the
+    other reminders: it carries a link that stops it and is not sent to a host who switched
+    reminder emails off (Terms of Service 15.3). The automatic send and the "we could not send
+    it" email come all the same. Is that right, or must a host who stopped reminders still be
+    written to before the send?
+13. **Points from Astra's check of the plan.**
+    - The Host Agreement says a change "does not apply to calls already booked or membership
+      months already begun" (19.2). The plan therefore puts the new words of 7.1 and 7.7 into
+      the agreement before the app goes live. Is that enough, and what holds for a host who
+      accepted an older version?
+    - The Terms of Service (9.3a, 22.10) and the Privacy Policy list the steps the app takes
+      without a person. The plan adds this send to the Privacy Policy's list. Must it be in
+      the Terms' list too, although it only sends a person her own money?
+    - If the "we could not send it" email bounces or is held back by the sending service, what
+      does the law still ask of Connect, given that there is no postal address?
+    - Does an automatic transfer bring any duty to hold back tax (Host Agreement 16.2), and can
+      Stripe's own records meet it without Connect asking for an address?
+14. **For the accountant:** on which day each year the list is looked at; which state gets a
+    report and money, and from what amount; whether a report is owed in a year with nothing on
+    the list; how long the list and the emails must be kept; and how the books show a host who
+    is paid after she was reported to a state and before the money was handed over.
+
 ## 33. A word filter that stops some messages before they are sent (new, plan 60, 30 November 2026)
 
 Apple asks an app in which people write to each other for a way to filter objectionable

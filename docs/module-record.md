@@ -11992,3 +11992,12 @@ asked a second time: the fixes are the ones it proposed, and the runs prove them
 Not taken up, on purpose: the email staff get about a face check before a call is written under
 the call's number, not a report's. It is not an email "about a report", and the plan does not
 name it.
+
+**The review of the pull request (231).** CodeRabbit was asked at once and answered that its
+review limit was reached, with the next review about 50 minutes away. As agreed for that case,
+the builder did not wait and read the whole change line by line in its place. Nothing more was
+found. What was looked at in particular: a failure while working out what is still needed stops
+that round's deleting and is tried again an hour later, so it can only keep too much, never
+delete too much; an email with no key is still emptied; the lists of numbers are never empty
+where the database is asked "is it one of these"; and the other hourly steps go on if this one
+fails.
