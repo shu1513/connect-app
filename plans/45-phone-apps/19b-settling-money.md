@@ -374,7 +374,9 @@ at Stripe: leave it open; closing it by hand later is enough.
 
 **What changes, point by point.**
 
-1. *Maya gets every cent, with no charge.* She deletes with $29.36 ready: $29.36 is sent,
+1. *Maya gets every cent, with no charge.* (Changed on 4 December 2026 by the founder, plan
+   79, decision 8: the usual 25 cents is taken for each send, so $29.11 is sent; only 25 cents
+   or less is still sent whole.) She deletes with $29.36 ready: $29.36 is sent,
    not $29.11. Had only 20 cents been ready, the 20 cents would be sent. Points 2 of the
    list above and question 1 are withdrawn. The build:
    - `collectionAmounts` in `src/lib/payments/pricing.ts` gets one option, "no charge":
