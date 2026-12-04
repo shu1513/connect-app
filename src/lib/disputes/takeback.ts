@@ -156,8 +156,30 @@ async function causeOf(reader: Reader, debt: Pick<HostDebt, "disputeId" | "refun
  * (plans/50-part-1-gifts-owed-back.md).
  */
 export async function ownerOfShare(reader: Reader, paymentId: string): Promise<Owner> {
-  const [share] = await reader.select({ parentId: schema.payments.contributionPaymentId }).from(schema.payments).where(eq(schema.payments.id, paymentId));
-  return share?.parentId ? { kind: "contribution", id: share.parentId } : { kind: "payment", id: paymentId };
+  const [share] = await reader.select({ parentId: schema.payments.contributionPaymentId, kind: schema.payments.kind, monthId: schema.payments.monthId }).from(schema.payments).where(eq(schema.payments.id, paymentId));
+  if (share?.parentId) return { kind: "contribution", id: share.parentId };
+  // The one payment of a month charged in the host's name (plans/78, part 5) has no call: it is the month's.
+  if (share?.kind === "member_month" && share.monthId) return { kind: "month", id: share.monthId };
+  return { kind: "payment", id: paymentId };
+}
+
+/**
+ * The refunds that count on a share: the lines on its own payment. For a month charged in the host's name (plans/78,
+ * piece 5d) the share is the month's own payment, and the lines are on the month's calls: time of a call that was
+ * given back after the host had collected the month (membership/give-back.ts).
+ */
+const refundsOnShare = (paymentId: string): SQL =>
+  sql`(${schema.refunds.paymentId} = ${paymentId} or ${schema.refunds.paymentId} in (select c.id from ${schema.payments} c join ${schema.payments} o on o.month_id = c.month_id where o.id = ${paymentId} and o.kind = 'member_month' and c.kind = 'member_call'))`;
+
+/**
+ * The share a refund's take-back is about: the refund's own payment. For time of a member's call given back after
+ * the host collected a month charged in her name, it is that month's own payment: the call's carries no money.
+ */
+async function shareOfRefund(reader: Reader, paymentId: string): Promise<string> {
+  const [seen] = await reader.select({ kind: schema.payments.kind, monthId: schema.payments.monthId }).from(schema.payments).where(eq(schema.payments.id, paymentId));
+  if (seen?.kind !== "member_call" || !seen.monthId) return paymentId;
+  const [own] = await reader.select({ id: schema.payments.id }).from(schema.payments).where(and(eq(schema.payments.monthId, seen.monthId), eq(schema.payments.kind, "member_month")));
+  return own?.id ?? paymentId;
 }
 
 /** The page of a take-back that has no dispute's page to be shown on: for its host and for the founder. */
@@ -267,8 +289,19 @@ function earlier(a: Refund, b: Refund): boolean {
 }
 
 async function reductionsOn(reader: Reader, paymentId: string, before?: Refund): Promise<number> {
-  const done = await reader.select().from(schema.refunds).where(and(eq(schema.refunds.paymentId, paymentId), eq(schema.refunds.afterCollection, true), eq(schema.refunds.status, "done")));
-  return done.filter((one) => !before || (one.id !== before.id && earlier(one, before))).reduce((sum, one) => sum + one.hostOwesCents, 0);
+  const done = await reader.select().from(schema.refunds).where(and(refundsOnShare(paymentId), eq(schema.refunds.afterCollection, true), eq(schema.refunds.status, "done")));
+  // A member's time given back is no refund at Stripe: its money is a pay-back of the month to the member's card,
+  // and it has taken something off her share only once that pay-back has really been made (refundStands). One that
+  // is still owed counts for nothing here. Above all one that never will be made, because a lost bank dispute over
+  // the month stops it for good: the bank took that money back in full, and the dispute's take-back must not come
+  // out smaller for a give-back that paid the member nothing.
+  const timeBack = done.filter((one) => one.stripeRefundId === null).map((one) => `giveback:${one.id}`);
+  const lines = timeBack.length > 0 ? await reader.select({ key: schema.membershipRefunds.sourceKey, status: schema.membershipRefunds.status }).from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.sourceKey, timeBack)) : [];
+  const unpaid = new Set(lines.filter((line) => line.status !== "done").map((line) => line.key));
+  return done
+    .filter((one) => !unpaid.has(`giveback:${one.id}`))
+    .filter((one) => !before || (one.id !== before.id && earlier(one, before)))
+    .reduce((sum, one) => sum + one.hostOwesCents, 0);
 }
 
 /**
@@ -341,6 +374,12 @@ async function refundUnderWay(reader: Reader, paymentId: string): Promise<boolea
   // whoever asks here holds the share: so the answer cannot be out of date. A line that is only owed and waits for
   // its next try does not count: it cannot be tried while a dispute is lost, and would hold everything up for ever.)
   const owner = await ownerOfShare(reader, paymentId);
+  // The one payment of a month charged in the host's name: its refunds are the month's pay-backs to the member's
+  // card. Money is moving while a try of one is written down and unanswered (it may be taking from her account).
+  if (owner.kind === "month") {
+    const [trying] = await reader.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.monthId, owner.id), eq(schema.moneyOperations.kind, "refund"), eq(schema.moneyOperations.status, "started"))).limit(1);
+    return Boolean(trying);
+  }
   if (owner.kind !== "contribution") return false;
   const [withStripe] = await reader.select({ id: schema.contributionRefunds.id }).from(schema.contributionRefunds).where(and(eq(schema.contributionRefunds.contributionPaymentId, owner.id), eq(schema.contributionRefunds.status, "at_stripe"))).limit(1);
   if (withStripe) return true;
@@ -358,9 +397,9 @@ async function refundUnderWay(reader: Reader, paymentId: string): Promise<boolea
  * through later, is found on a later pass.
  */
 async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; paymentId: string }>> {
-  // (`ownName`: a payment made in the host's name counts too: a call's own, or a tip's (plans/78, piece 4c). It has
-  // no transfer of Connect's; its money went to the host's bank from the host's own Stripe account, and is taken
-  // back out of the payment's own transfer. A membership's month is not made in a host's name yet.)
+  // (`ownName`: a payment made in the host's name counts too: a call's own, a tip's (plans/78, piece 4c), or the
+  // one payment of a membership's month (piece 5d). It has no transfer of Connect's; its money went to the host's
+  // bank from the host's own Stripe account, and is taken back out of the payment's own transfer.)
   const missing = (under: SQL, ownName = false) =>
     db
       .select({ dispute: schema.disputes, paymentId: schema.payments.id })
@@ -380,7 +419,7 @@ async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; 
   // through the payments under them.
   return [
     ...(await missing(eq(schema.payments.id, schema.disputes.paymentId), true)),
-    ...(await missing(eq(schema.payments.monthId, schema.disputes.monthId))),
+    ...(await missing(eq(schema.payments.monthId, schema.disputes.monthId), true)),
     ...(await missing(eq(schema.payments.contributionPaymentId, schema.disputes.contributionPaymentId), true)),
   ];
 }
@@ -402,7 +441,9 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     if (share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0) return false;
     // A payment made in the host's name (plans/78, part 3b and piece 4c): a call's own payment or the share of a
     // tip's own payment, and only once what went to the host's bank for it is written down.
-    const ownOfDispute = dispute.paymentId === paymentId || (dispute.contributionPaymentId !== null && share.contributionPaymentId === dispute.contributionPaymentId);
+    // (Piece 5d: or the one payment of a membership's month that was charged in the host's name.)
+    const ownOfDispute =
+      dispute.paymentId === paymentId || (dispute.contributionPaymentId !== null && share.contributionPaymentId === dispute.contributionPaymentId) || (dispute.monthId !== null && share.kind === "member_month" && share.monthId === dispute.monthId);
     if (share.sellerCountry && (!ownOfDispute || share.hostNetAmount === null)) return false;
     const [current] = await tx.select({ outcome: schema.disputes.outcome }).from(schema.disputes).where(eq(schema.disputes.id, dispute.id));
     if (current?.outcome !== "lost") return false;
@@ -485,7 +526,8 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
 }
 
 /**
- * A payment made in the host's name (plans/78, part 3b: a call's; piece 4c: a tip's share), whose dispute is lost
+ * A payment made in the host's name (plans/78, part 3b: a call's; piece 4c: a tip's share; piece 5d: the one payment
+ * of a membership's month), whose dispute is lost
  * while the host has NOT collected it: the host's part is still in the host's own Stripe account. (For every other
  * host it would still be at Connect, and simply stays there.) Each such payment that has no row yet.
  */
@@ -493,7 +535,10 @@ async function lostBeforeCollecting(only?: Only): Promise<Array<{ dispute: Dispu
   return db
     .select({ dispute: schema.disputes, paymentId: schema.payments.id })
     .from(schema.disputes)
-    .innerJoin(schema.payments, or(eq(schema.payments.id, schema.disputes.paymentId), eq(schema.payments.contributionPaymentId, schema.disputes.contributionPaymentId))!)
+    .innerJoin(
+      schema.payments,
+      or(eq(schema.payments.id, schema.disputes.paymentId), eq(schema.payments.contributionPaymentId, schema.disputes.contributionPaymentId), and(eq(schema.payments.monthId, schema.disputes.monthId), eq(schema.payments.kind, "member_month")))!,
+    )
     .where(
       and(
         eq(schema.disputes.outcome, "lost"),
@@ -619,7 +664,7 @@ async function freeSetAside(tx: Tx, paymentId: string, disputeId: string | null 
   await tx
     .update(schema.refunds)
     .set({ debtLookedAt: null })
-    .where(and(eq(schema.refunds.paymentId, paymentId), eq(schema.refunds.afterCollection, true), eq(schema.refunds.status, "done"), notExists(tx.select({ one: sql`1` }).from(debts).where(eq(debts.refundId, schema.refunds.id)))));
+    .where(and(refundsOnShare(paymentId), eq(schema.refunds.afterCollection, true), eq(schema.refunds.status, "done"), notExists(tx.select({ one: sql`1` }).from(debts).where(eq(debts.refundId, schema.refunds.id)))));
 }
 
 // ---------------------------------------------------------------------------
@@ -666,14 +711,16 @@ async function agreementInForce(reader: Reader, hostId: string, chargeAt: Date):
 async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
   const [seen] = await db.select({ paymentId: schema.refunds.paymentId }).from(schema.refunds).where(eq(schema.refunds.id, refundId));
   if (!seen) return;
+  // (For time of a member's call in a month charged in the host's name: the month's own payment, piece 5d.)
+  const shareId = await shareOfRefund(db, seen.paymentId);
   await db.transaction(async (tx) => {
-    const share = await lockPayment(tx, seen.paymentId);
+    const share = await lockPayment(tx, shareId);
     const [refund] = await tx.select().from(schema.refunds).where(eq(schema.refunds.id, refundId)).for("update");
     if (!refund || refund.status !== "done" || !refund.afterCollection || refund.debtLookedAt !== null) return;
     const looked = () => tx.update(schema.refunds).set({ debtLookedAt: now }).where(eq(schema.refunds.id, refund.id));
     const others = await tx.select().from(debts).where(eq(debts.paymentId, share.id));
     // Nothing to take back: her share lost nothing, or nothing was really sent for it (the collection charge ate it).
-    if (others.some((other) => other.refundId === refund.id) || refund.hostOwesCents <= 0 || share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0 || (!share.callId && !share.contributionPaymentId)) {
+    if (others.some((other) => other.refundId === refund.id) || refund.hostOwesCents <= 0 || share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0 || (!share.callId && !share.contributionPaymentId && share.kind !== "member_month")) {
       await looked();
       return;
     }
@@ -689,12 +736,18 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
           .where(eq(schema.contributionPayments.id, parentId))
       : [];
     const [ofCall] = share.callId ? await tx.select({ hostId: schema.calls.hostId }).from(schema.calls).where(eq(schema.calls.id, share.callId)) : [];
-    const call = ofCall ?? (parent ? { hostId: parent.hostId } : null);
+    // (The one payment of a month charged in the host's name: the host is the membership's.)
+    const [ofMonth] =
+      share.kind === "member_month" && share.monthId
+        ? await tx.select({ hostId: schema.memberships.hostId }).from(schema.membershipMonths).innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId)).where(eq(schema.membershipMonths.id, share.monthId))
+        : [];
+    const call = ofCall ?? ofMonth ?? (parent ? { hostId: parent.hostId } : null);
     if (!call) return;
     // A member's call (plans/50-part-2-member-time-owed-back.md): the charge it carries is its month's, so the
     // PaymentIntent the charge must belong to is the month's. (Read, not locked: the month's locks come before the
     // payment's, never after.)
-    const [month] = share.kind === "member_call" && share.monthId ? await tx.select({ intentId: schema.membershipMonths.stripePaymentIntentId }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, share.monthId)) : [];
+    // (The same for the one payment of a month charged in the host's name: the month keeps its PaymentIntent.)
+    const [month] = (share.kind === "member_call" || share.kind === "member_month") && share.monthId ? await tx.select({ intentId: schema.membershipMonths.stripePaymentIntentId }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, share.monthId)) : [];
     const ownIntentId = parent ? parent.intentId : month ? month.intentId : share.stripePaymentIntentId;
     const ownRefundedCents = parent ? parent.refundedCents : share.refundedCents;
     // Both reads at once, one try each, under one limit of time: the share's payment is held meanwhile. A failure

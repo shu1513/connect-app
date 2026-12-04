@@ -54,7 +54,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
 
@@ -87,6 +87,16 @@ async function main() {
   const { closeMemberPayment } = await import("../src/lib/membership/calls");
   const L = await import("../src/lib/membership/locks");
   const Mo = await import("../src/lib/membership/months");
+  const { takeBackPass } = await import("../src/lib/disputes/takeback");
+  const { ownAmountToTake } = await import("../src/lib/disputes/takeback-rules");
+  const { handleStripeEvent } = await import("../src/lib/payments/stripe-events");
+  const { lookAtOpenDisputes } = await import("../src/lib/disputes/record");
+  const { applyTransferSent } = await import("../src/lib/payments/actions");
+  const { paymentsForRefund, refundEstimate, refundOutcome } = await import("../src/lib/payments/founder-refund");
+  // For piece 5d: a published Host Agreement made up for this run and known to this process only (the real one is
+  // still a draft; a take-back gets its notice only under a published version the host accepted before the charge).
+  const { DOCUMENTS } = await import("../src/legal/versions");
+  const today = new Date().toISOString().slice(0, 10);
 
   const countries = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",") ?? ["AU", "JP"];
   for (const country of countries) if (!TEST_HOSTS[country] || TEST_HOSTS[country].bankOnlyByForm || !TEST_HOSTS[country].homeCard) throw new Error(`A script cannot try a membership in ${country}.`);
@@ -94,6 +104,8 @@ async function main() {
   const MIN = 60_000;
   const DAY = 24 * 60 * MIN;
   const RUN = randomUUID().slice(0, 8);
+  const published = { version: `check-${RUN}`, effectiveFrom: today, addedOn: today, draft: false, summary: "" };
+  DOCUMENTS["host-agreement"].versions.push(published);
   const months = schema.membershipMonths;
   /** A month of 2 hours at $7.50 per 15 minutes: $60.00. */
   const PRICE = 750;
@@ -197,6 +209,7 @@ async function main() {
       const test = TEST_HOSTS[country];
       console.log(`\n${country}: a membership with a host who is paid in the host's own name`);
       const { host, accountId } = await readyHost(country, `Tom ${country}`);
+      await db.insert(schema.agreementAcceptances).values({ userId: host.id, document: "host-agreement", version: published.version, occasion: "host_application", acceptedAt: new Date(Date.now() - 60 * MIN) });
       const inAccount = async () => {
         const balance = await stripe().balance.retrieve({}, { stripeAccount: accountId });
         const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === test.currency).reduce((sum, line) => sum + line.amount, 0);
@@ -572,14 +585,182 @@ async function main() {
         paid.length === 1 && paid[0].currency === test.currency && paid[0].amount === (own12.hostNetAmount ?? 0) - chargeOwn && made?.ownFeeAmount === chargeOwn && chargeOwn > 0 && sent12.transferStatus === "sent" && before12 - (await inAccount()) === own12.hostNetAmount,
         { payouts: paid.map((one) => one.amount), net: own12.hostNetAmount, chargeOwn, taken: made?.ownFeeAmount, status: sent12.transferStatus, left: before12 - (await inAccount()) },
       );
-      let afterCollecting: string | null = null;
+
+      // =====================================================================================================
+      // Piece 5d: after the host collected a month, and a bank's dispute over a month.
+      // =====================================================================================================
+      const transferOf = async (chargeId: string) => {
+        const seen = await stripe().charges.retrieve(chargeId, { expand: ["transfer"] });
+        return typeof seen.transfer === "string" ? seen.transfer : seen.transfer!.id;
+      };
+      const reversalsOf = async (chargeId: string, mine: (metadata: Record<string, string>) => boolean) => (await stripe().transfers.listReversals(await transferOf(chargeId), { limit: 100 })).data.filter((one) => mine(one.metadata ?? {}));
+      const noticeOf = async (debtId: string, what: string) => (await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like ${`takeback:${debtId}:${what}:%`}`)))[0];
+      type Debt = typeof schema.hostDebts.$inferSelect;
+      /** In the place of the sending service the notice is reported as delivered. Then the helper gives the take-back its day, looks a day too early, and looks when the 14 days are over. */
+      const waitOut = async (read: () => Promise<Debt | undefined>, only: { disputeIds: string[]; refundIds?: string[] }) => {
+        const told = await read();
+        if (told?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: told.toldAt, deliveredAt: told.toldAt }).where(eq(schema.emailOutbox.id, told.noticeEmailId));
+        await takeBackPass(new Date(0), only);
+        const dated = await read();
+        await takeBackPass(new Date((dated?.dueAt?.getTime() ?? Date.now()) - DAY), only);
+        const early = (await read())?.status;
+        await takeBackPass(new Date((dated?.dueAt?.getTime() ?? Date.now()) + MIN), only);
+        return { early, taken: await read(), later: new Date((dated?.dueAt?.getTime() ?? Date.now()) + 2 * DAY) };
+      };
+
+      // --- 13. Time of a month the host has collected: only Connect gives it back, and pays the member alone.
+      const admin = await person("admin", "Connect Check");
+      let byHost: string | null = null;
       try {
         await giveTimeBack({ paymentId: call12, amountCents: 100, decidedBy: host.id, decidedAs: "host", reason: null, requestId: randomUUID(), now: clock12 });
       } catch (error) {
         if (!(error instanceof MoneyError)) throw error;
-        afterCollecting = error.message;
+        byHost = error.message;
       }
-      check(`${country}: 5c: after the host has collected the month, time of it cannot be given back here yet, and the app says so`, /already collected this month/.test(afterCollecting ?? ""), afterCollecting);
+      // (One more month whose money is available at once, so the host's Stripe account has money to take back from.)
+      const sixth = await atCardStep(host, "Maria Extra");
+      await pay(sixth.monthId, sixth.member.id, "pm_card_bypassPending");
+      await C.takeMonth(sixth.monthId, new Date());
+      const ownExtra = await ownPayment(sixth.monthId);
+      for (let i = 0; i < 10 && !(await noteHostSide(ownExtra.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+      const [callRow12] = await db.select({ callId: schema.payments.callId }).from(schema.payments).where(eq(schema.payments.id, call12));
+      const split12 = (refundedCents: number) => splitAfterRefunds({ chargeCents: TOTAL, refundedCents, originalHostShareCents: TOTAL - fee12 });
+      const owes13 = split12(200).hostShareCents - split12(500).hostShareCents;
+      const [shown13] = await paymentsForRefund({ callId: callRow12.callId! });
+      check(
+        `${country}: 5d: the founder's refund page says the host has collected (it asks the month's own payment), and what she would owe for $3.00`,
+        /already been paid/.test(byHost ?? "") && shown13?.collected === true && shown13.monthShare?.id === sent12.id && refundEstimate(shown13.payment, 300, shown13.reductionsCents, shown13.monthShare).hostOwesCents === owes13 && owes13 > 0,
+        { byHost, collected: shown13?.collected, share: shown13?.monthShare?.id, estimate: shown13 ? refundEstimate(shown13.payment, 300, shown13.reductionsCents, shown13.monthShare) : null, owes13 },
+      );
+      const stripeBefore13 = await atStripeFor(taken12.stripeChargeId!);
+      const accountBefore13 = await inAccount();
+      const giveId = randomUUID();
+      const back13 = await giveTimeBack({ paymentId: call12, amountCents: 300, decidedBy: admin.id, decidedAs: "admin", reason: "A check: given back by Connect after the host had collected.", requestId: giveId, afterCollection: true, shownCollected: true, now: clock12 });
+      const [line13] = await db.select().from(schema.refunds).where(eq(schema.refunds.id, giveId));
+      await sendOwed(fifth.monthId, clock12);
+      const payBack13 = (await linesOf(fifth.monthId)).find((line) => line.sourceKey === `giveback:${giveId}`);
+      const own13 = await ownPayment(fifth.monthId);
+      const stripeAfter13 = await atStripeFor(taken12.stripeChargeId!);
+      check(
+        `${country}: 5d: Connect gives $3.00 of a call back after the host collected the month: the member's card gets it from Connect alone, and nothing leaves the host's Stripe account that day`,
+        back13 === "card" && line13?.afterCollection === true && line13.paymentId === call12 && line13.hostOwesCents === owes13 && payBack13?.status === "done" && payBack13.hostSideTaken === false && own13.refundedCents === 500 && own13.hostSideRefundedCents === 500 && own13.transferStatus === "sent" && own13.hostNetAmount === sent12.hostNetAmount && stripeAfter13.refunded === stripeBefore13.refunded + 300 && stripeAfter13.reversed === stripeBefore13.reversed && stripeAfter13.feeBack === stripeBefore13.feeBack && (await inAccount()) === accountBefore13 && (await M(fifth.monthId)).status === "finished",
+        { back13, line: line13 && { after: line13.afterCollection, owes: line13.hostOwesCents, payment: line13.paymentId === call12 }, owes13, payBack: payBack13 && { status: payBack13.status, taken: payBack13.hostSideTaken }, own: { refunded: own13.refundedCents, side: own13.hostSideRefundedCents, status: own13.transferStatus, net: [sent12.hostNetAmount, own13.hostNetAmount] }, atStripe: [stripeBefore13, stripeAfter13], account: [accountBefore13, await inAccount()], month: (await M(fifth.monthId)).status },
+      );
+      const only13 = { disputeIds: [], refundIds: [giveId] };
+      const debt13 = async () => (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.refundId, giveId)))[0];
+      await takeBackPass(new Date(), only13);
+      const told13 = await debt13();
+      const notice13 = told13 ? await noticeOf(told13.id, "owed") : undefined;
+      check(
+        `${country}: 5d: the host gets the notice: what the month's share lost, about the month's own payment, and it names the call`,
+        told13?.status === "told" && told13.paymentId === own13.id && told13.amountCents === owes13 && Boolean(notice13?.body.includes("your call with Maria Quick")),
+        { status: told13?.status, own: told13?.paymentId === own13.id, amount: told13?.amountCents, owes13, body: notice13?.body?.slice(0, 300) },
+      );
+      const expected13 = ownAmountToTake({ owedCents: owes13, leftCents: own13.transferCents ?? 0, ownLeft: own13.hostNetAmount ?? 0 });
+      const accountMid13 = await inAccount();
+      const waited13 = await waitOut(debt13, only13);
+      const reversals13 = await reversalsOf(taken12.stripeChargeId!, (metadata) => metadata.debtId === waited13.taken?.id);
+      const ownTaken13 = await ownPayment(fifth.monthId);
+      const takeLine13 = await ledger(sql`${schema.ledgerEntries.paymentId} = ${own13.id}`, "host_takeback");
+      const outcome13 = await refundOutcome(giveId);
+      check(
+        `${country}: 5d: nothing is taken before the 14 days are over; after them that part is taken back out of the host's Stripe account, in the host's own money, once`,
+        waited13.early === "told" && waited13.taken?.status === "taken" && expected13 !== null && expected13 > 0 && reversals13.length === 1 && reversals13[0].amount === expected13 && accountMid13 - (await inAccount()) === expected13 && ownTaken13.hostNetAmount === (own13.hostNetAmount ?? 0) - expected13 && takeLine13.total === owes13 && outcome13?.memberTime === "card" && outcome13.memberPaidBack === true && outcome13.sentCents === own13.transferCents && typeof outcome13.takeBack === "object" && outcome13.takeBack.status === "taken",
+        { early: waited13.early, status: waited13.taken?.status, refusal: waited13.taken?.refusal, expected13, reversals: reversals13.map((one) => one.amount), left: accountMid13 - (await inAccount()), net: [own13.hostNetAmount, ownTaken13.hostNetAmount], takeLine13, outcome13 },
+      );
+      await takeBackPass(waited13.later, only13);
+      check(`${country}: 5d: asked again, nothing more is taken for it`, (await reversalsOf(taken12.stripeChargeId!, (metadata) => metadata.debtId === waited13.taken?.id)).length === 1 && (await ownPayment(fifth.monthId)).hostNetAmount === ownTaken13.hostNetAmount);
+
+      // --- 14. A bank's dispute over a month. Real disputes, with Stripe's own test card; each is given up at Stripe, which loses it.
+      const disputedMonth = async (name: string) => {
+        const one = await atCardStep(host, name);
+        await pay(one.monthId, one.member.id, "pm_card_createDispute");
+        const taken = await C.takeMonth(one.monthId, new Date());
+        const own = await ownPayment(one.monthId);
+        for (let i = 0; i < 10 && !(await noteHostSide(own.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+        let found: string[] = [];
+        for (let i = 0; i < 30 && found.length === 0; i++) {
+          found = (await stripe().disputes.list({ payment_intent: taken.stripePaymentIntentId!, limit: 10 })).data.map((dispute) => dispute.id);
+          if (found.length === 0) await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+        if (found.length === 0) throw new Error(`${country}: Stripe opened no dispute on the test month.`);
+        return { ...one, ownId: own.id, chargeId: taken.stripeChargeId!, disputeId: found[0], fee: hostWayFeeCents(taken, TOTAL) };
+      };
+      let looks = 0;
+      const lose = async (disputeId: string) => {
+        const about = (type: string) => ({ type, data: { object: { id: disputeId } } }) as never;
+        await handleStripeEvent(about("charge.dispute.created"));
+        await stripe().disputes.close(disputeId);
+        await handleStripeEvent(about("charge.dispute.closed"));
+        await lookAtOpenDisputes(new Date(Date.now() + 120_000 * ++looks), { disputeIds: [disputeId] });
+        return (await db.select().from(schema.disputes).where(eq(schema.disputes.id, disputeId)))[0];
+      };
+      const debtOfDispute = async (disputeId: string) => (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.disputeId, disputeId)))[0];
+      const reload = async (paymentId: string) => (await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId)))[0];
+
+      // Lost while the host has NOT collected the month: the host's part is still in the host's Stripe account, and
+      // is taken back out of it at once, without the notice and the 14 days.
+      const early = await disputedMonth("Maria Early");
+      const earlyLost = await lose(early.disputeId);
+      const earlyOwn = await reload(early.ownId);
+      const earlyAccount = await inAccount();
+      await takeBackPass(new Date(), { disputeIds: [early.disputeId] });
+      const atOnce = await debtOfDispute(early.disputeId);
+      const atOnceReversals = await reversalsOf(early.chargeId, (metadata) => metadata.disputeId === early.disputeId);
+      const atOnceTold = atOnce ? await noticeOf(atOnce.id, "taken-at-once") : undefined;
+      const earlyTake = await ledger(sql`${schema.ledgerEntries.paymentId} = ${early.ownId}`, "host_takeback");
+      check(
+        `${country}: 5d: a dispute over a month, lost before the host collected it: the month is the dispute's, the host's part is taken back out of the host's Stripe account at once, in the host's own money, and the host is told`,
+        earlyLost?.outcome === "lost" && earlyLost.monthId === early.monthId && (await M(early.monthId)).dispute === "lost" && atOnce?.status === "taken" && atOnce.paymentId === early.ownId && atOnce.amountCents === TOTAL - early.fee && atOnceReversals.length === 1 && atOnceReversals[0].amount === earlyOwn.hostNetAmount && earlyAccount - (await inAccount()) === earlyOwn.hostNetAmount && (await reload(early.ownId)).hostNetAmount === 0 && earlyTake.total === atOnce.amountCents && Boolean(atOnceTold?.body.includes("back out of your Stripe account")) && Boolean(atOnceTold?.body.includes("membership")),
+        { outcome: earlyLost?.outcome, month: (await M(early.monthId)).dispute, status: atOnce?.status, amount: atOnce?.amountCents, share: TOTAL - early.fee, reversals: atOnceReversals.map((one) => one.amount), own: earlyOwn.hostNetAmount, left: earlyAccount - (await inAccount()), earlyTake, told: atOnceTold?.body?.slice(0, 300) },
+      );
+      await takeBackPass(new Date(Date.now() + DAY), { disputeIds: [early.disputeId] });
+      // (Nothing of it is left in the host's account, so it is not listed as waiting any more: collect.ts, unsentEarnings.)
+      const earlyListed = (await unsentEarnings(new Date(Date.now() + 90 * DAY), host.id)).find((one) => one.payment.id === early.ownId);
+      check(
+        `${country}: 5d: asked again, nothing more is taken for that dispute, and the month's payment is not collected and no longer listed as waiting`,
+        (await reversalsOf(early.chargeId, (metadata) => metadata.disputeId === early.disputeId)).length === 1 && (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.disputeId, early.disputeId))).length === 1 && earlyListed === undefined && (await reload(early.ownId)).transferStatus !== "sent",
+        { listed: earlyListed?.heldBack, status: (await reload(early.ownId)).transferStatus },
+      );
+
+      // Lost after the host collected the month: the same notice and 14 days as for a refund, then taken back.
+      // A stand-in, and only this: the month's payment is written down as collected by this script (the collecting
+      // itself is checked above; Stripe's dispute card does not make its money available at once, so a real
+      // collection of it would be refused).
+      const late = await disputedMonth("Maria Late");
+      const lateBefore = await reload(late.ownId);
+      await db.transaction((tx) => applyTransferSent(lateBefore, { amountCents: TOTAL - late.fee, payoutFeeCents: 0, destination: accountId, group: late.monthId }, null, tx, "stand-in"));
+      const lateOwn = await reload(late.ownId);
+      // Before the bank's dispute is known, Connect gives $15.00 of a call of that month back. The dispute then
+      // stops that pay-back for good: Maria gets all her money through her bank instead. (Astra's point: such a
+      // give-back paid her nothing, so it must not make the dispute's take-back smaller.)
+      const lateCall = await memberCall(host, late.member, late.monthId, 1500);
+      const lateGive = randomUUID();
+      const lateBack = await giveTimeBack({ paymentId: lateCall, amountCents: 1500, decidedBy: admin.id, decidedAs: "admin", reason: "A check: given back by Connect, and never paid because of the dispute.", requestId: lateGive, afterCollection: true, shownCollected: true });
+      const lateLost = await lose(late.disputeId);
+      const lateOnly = { disputeIds: [late.disputeId], refundIds: [lateGive] };
+      await takeBackPass(new Date(), lateOnly);
+      const lateTold = await debtOfDispute(late.disputeId);
+      const lateNotice = lateTold ? await noticeOf(lateTold.id, "owed") : undefined;
+      const lateLine = (await linesOf(late.monthId)).find((line) => line.sourceKey === `giveback:${lateGive}`);
+      check(
+        `${country}: 5d: a dispute over a month, lost after the host collected it: the host gets the notice for the whole of the host's part of the month, and nothing is taken yet`,
+        lateLost?.outcome === "lost" && lateOwn.transferStatus === "sent" && lateTold?.status === "told" && lateTold.paymentId === late.ownId && lateTold.amountCents === TOTAL - late.fee && Boolean(lateNotice?.body.includes("membership")) && (await reversalsOf(late.chargeId, () => true)).length === 0,
+        { outcome: lateLost?.outcome, sent: lateOwn.transferStatus, status: lateTold?.status, amount: lateTold?.amountCents, share: TOTAL - late.fee, body: lateNotice?.body?.slice(0, 300) },
+      );
+      check(
+        `${country}: 5d: time Connect gave back just before that dispute is never paid to the card, makes the dispute's take-back no smaller, and has no take-back of its own`,
+        lateBack === "card" && lateLine?.status === "owed" && (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.refundId, lateGive))).length === 0 && (await atStripeFor(late.chargeId)).refunded === 0,
+        { lateBack, line: lateLine?.status, refunded: (await atStripeFor(late.chargeId)).refunded },
+      );
+      const lateAccount = await inAccount();
+      const lateWaited = await waitOut(() => debtOfDispute(late.disputeId), lateOnly);
+      const lateReversals = await reversalsOf(late.chargeId, () => true);
+      check(
+        `${country}: 5d: nothing is taken before the 14 days are over; after them exactly the host's part of that month is taken back, in the host's own money`,
+        lateWaited.early === "told" && lateWaited.taken?.status === "taken" && lateReversals.length === 1 && lateReversals[0].amount === lateOwn.hostNetAmount && lateAccount - (await inAccount()) === lateOwn.hostNetAmount && (await reload(late.ownId)).hostNetAmount === 0,
+        { early: lateWaited.early, status: lateWaited.taken?.status, refusal: lateWaited.taken?.refusal, reversals: lateReversals.map((one) => one.amount), own: lateOwn.hostNetAmount, left: lateAccount - (await inAccount()) },
+      );
     }
   } finally {
     // Only what this run made: its people by their exact ids, and at Stripe its test accounts and customers by theirs.
@@ -613,6 +794,7 @@ async function main() {
         if (monthIds.length > 0) {
           const payments = (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.monthId, monthIds))).map((row) => row.id);
           if (payments.length > 0) {
+            await tx.delete(schema.hostDebts).where(inArray(schema.hostDebts.paymentId, payments));
             await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, payments));
             await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, payments));
             await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, payments));
@@ -639,6 +821,7 @@ async function main() {
         await tx.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
         await tx.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
         await tx.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, ids));
+        await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
         await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
         await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
         await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));

@@ -17,6 +17,13 @@
  * free again could be booked a second time, and the month's one charge cannot carry the host's
  * share of it twice. The line carries what her share was before and after, and the helper
  * writes her take-back from it, as for a call paid by card (disputes/takeback.ts).
+ *
+ * A month charged in the host's own name (plans/78-six-more-host-countries/05-memberships.md,
+ * piece 5d) is ONE earning, the month's own payment, and the call's payment carries no money.
+ * "Has the host collected?" is then asked of the month's payment. After she has, the line on
+ * the call says what the MONTH's share was before and after, the month's payment counts as
+ * refunded by that much more, and her take-back is about the month's payment. Connect pays the
+ * member alone; nothing moves in the host's Stripe account on that day.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -71,12 +78,11 @@ export async function giveTimeBack(input: {
     // The same limits a card refund has, in the same order.
     if (payment.status !== "charged" || payment.chargedCents === null || payment.originalHostShareCents === null) throw new MoneyError("Nothing was used for this call.");
     // A month charged in the host's own name is ONE earning, the month's own payment (months.ts, writeOwnPayment):
-    // the call's payment carries no money. So "has the host collected?" is asked of the month's payment. Once she
-    // has, nothing is given back here for now (plans/78-six-more-host-countries/05-memberships.md, piece 5d).
+    // the call's payment carries no money. So "has the host collected?" is asked of the month's payment.
     const ownSeen = await ownPaymentOf(tx, payment.monthId);
     const own = ownSeen ? await lockPayment(tx, ownSeen.id) : null;
-    if (own?.transferStatus === "sent") throw new MoneyError("The host has already collected this month's member earnings. Time of this month cannot be given back here after that yet.");
-    const collected = payment.transferStatus === "sent";
+    if (own && (own.chargedCents === null || own.originalHostShareCents === null)) throw new MoneyError("Nothing was used for this call.");
+    const collected = own ? own.transferStatus === "sent" : payment.transferStatus === "sent";
     // A form that explained another outcome than this press would have gives nothing back.
     if (input.shownCollected !== undefined && input.shownCollected !== collected) throw new MoneyError(collected ? "The host has collected her share of this call since this page was drawn. Nothing was given back. Look at the form again: giving time back now makes her owe her share of it back." : "This page is out of date. Nothing was given back. Look at the form again.");
     if (collected) {
@@ -101,9 +107,16 @@ export async function giveTimeBack(input: {
     const refundedCents = payment.refundedCents + input.amountCents;
     // (A call of a month charged in the host's name carries no fee and no share: there is nothing of it to shrink.)
     const after = own ? { feeCents: 0, hostShareCents: 0 } : splitAfterRefunds({ chargeCents: payment.chargedCents, refundedCents, originalHostShareCents: payment.originalHostShareCents });
+    // After she collected a month charged in her name, the share that shrinks is the month's own payment's.
+    const sentOwn = own && collected ? own : null;
+    const ownRefundedCents = sentOwn ? Math.min(sentOwn.chargedCents!, sentOwn.refundedCents + input.amountCents) : 0;
+    const shareBefore = sentOwn ? currentSplit(sentOwn) : before;
+    const shareAfter = sentOwn ? splitAfterRefunds({ chargeCents: sentOwn.chargedCents!, refundedCents: ownRefundedCents, originalHostShareCents: sentOwn.originalHostShareCents! }) : after;
     // After collection the line says what her share lost, and its place among this payment's refunds after the
     // sending: her take-back is worked out from these numbers (as applyRefundDone writes them for a card refund).
-    const [last] = collected ? await tx.select({ no: sql<number>`coalesce(max(${schema.refunds.afterCollectionNo}), 0)::int` }).from(schema.refunds).where(eq(schema.refunds.paymentId, payment.id)) : [{ no: 0 }];
+    // (For a month charged in her name: its place among the lines of all the month's calls, which share one earning.)
+    const sameShare = sentOwn ? inArray(schema.refunds.paymentId, tx.select({ id: schema.payments.id }).from(schema.payments).where(eq(schema.payments.monthId, payment.monthId))) : eq(schema.refunds.paymentId, payment.id);
+    const [last] = collected ? await tx.select({ no: sql<number>`coalesce(max(${schema.refunds.afterCollectionNo}), 0)::int` }).from(schema.refunds).where(sameShare) : [{ no: 0 }];
     const [refund] = await tx
       .insert(schema.refunds)
       .values({
@@ -117,7 +130,7 @@ export async function giveTimeBack(input: {
         createdAt: now,
         finishedAt: now,
         ...(collected
-          ? { afterCollection: true, shareBeforeCents: before.hostShareCents, shareAfterCents: after.hostShareCents, feeBeforeCents: before.feeCents, feeAfterCents: after.feeCents, hostOwesCents: Math.max(0, before.hostShareCents - after.hostShareCents), afterCollectionNo: last.no + 1 }
+          ? { afterCollection: true, shareBeforeCents: shareBefore.hostShareCents, shareAfterCents: shareAfter.hostShareCents, feeBeforeCents: shareBefore.feeCents, feeAfterCents: shareAfter.feeCents, hostOwesCents: Math.max(0, shareBefore.hostShareCents - shareAfter.hostShareCents), afterCollectionNo: last.no + 1 }
           : {}),
       })
       .returning();
@@ -144,6 +157,15 @@ export async function giveTimeBack(input: {
     if (!own) {
       await addLedgerEntry(tx, { paymentId: payment.id, kind: "platform_fee", amountCents: after.feeCents - before.feeCents, stripeRef: null, note: "time given back" });
       await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_share", amountCents: after.hostShareCents - before.hostShareCents, stripeRef: null, note: "time given back" });
+    }
+    // The month's own payment, once collected: it counts as refunded by that much more, here and now. Connect pays
+    // the member alone, so nothing moves in the host's Stripe account and her side of it is settled as it stands
+    // (as host-side.ts does for a call's payment that was collected). Before collecting, the month's payment only
+    // changes when the pay-back really takes the money out of her account (months.ts, noteTakenFromHost).
+    if (sentOwn) {
+      await tx.update(schema.payments).set({ refundedCents: ownRefundedCents, hostSideRefundedCents: ownRefundedCents, updatedAt: now }).where(eq(schema.payments.id, sentOwn.id));
+      await addLedgerEntry(tx, { paymentId: sentOwn.id, kind: "platform_fee", amountCents: shareAfter.feeCents - shareBefore.feeCents, stripeRef: null, note: "time given back after the host collected the month" });
+      await addLedgerEntry(tx, { paymentId: sentOwn.id, kind: "host_share", amountCents: shareAfter.hostShareCents - shareBefore.hostShareCents, stripeRef: null, note: "time given back after the host collected the month" });
     }
 
     const [month] = await tx.select().from(schema.membershipMonths).where(eq(schema.membershipMonths.id, payment.monthId));

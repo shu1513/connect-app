@@ -11,7 +11,7 @@
  * refund is read from this reading in refund.ts; the app is sent it from an address of its own.)
  */
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
@@ -41,6 +41,8 @@ export type ResultsReceipt = {
   toCard: Array<typeof schema.membershipRefunds.$inferSelect>;
   /** The payment's month is frozen by a bank dispute. */
   monthFrozen: boolean;
+  /** The payment's month was charged in the host's name, and the host has collected it: the call's time counts as collected (plans/78, piece 5d). */
+  monthCollected: boolean;
   /** Null for the call's own payment. Otherwise the minutes this payment was asked for. */
   addedMinutes: number | null;
   /** For a charge still on hold: what the record gives now (null until it is final), when the money is taken, and whether a refund request was made and decided. */
@@ -77,6 +79,13 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   const monthIds = payments.flatMap((p) => (p.kind === "member_call" && p.monthId ? [p.monthId] : []));
   const disputed = monthIds.length > 0 ? await db.select({ id: schema.membershipMonths.id, dispute: schema.membershipMonths.dispute }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)) : [];
   const frozenMonths = new Set(disputed.filter(isFrozen).map((month) => month.id));
+  // A month charged in the host's name is ONE earning, the month's own payment. Once the host has collected it, she
+  // can no longer give time of its calls back herself (plans/78-six-more-host-countries/05-memberships.md, piece 5d).
+  const collectedMonths = new Set(
+    monthIds.length > 0
+      ? (await db.select({ id: schema.payments.monthId }).from(schema.payments).where(and(inArray(schema.payments.monthId, monthIds), eq(schema.payments.kind, "member_month"), eq(schema.payments.transferStatus, "sent")))).map((row) => row.id)
+      : [],
+  );
   // Where the money stands: the charges still on hold, what the record gives for each right now, and when they are taken.
   const plan = payments.length > 0 ? await moneyPlan(call) : null;
   const request = payments.length > 0 ? await requestViewOf(call) : null;
@@ -105,6 +114,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     refunds: refunds.filter((r) => r.paymentId === p.id),
     toCard: toCard.filter((line) => line.paymentId === p.id),
     monthFrozen: Boolean(p.monthId && frozenMonths.has(p.monthId)),
+    monthCollected: Boolean(p.monthId && collectedMonths.has(p.monthId)),
     addedMinutes: p.extensionId ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
     waiting: toBeCharged.has(p.id) ? { cents: toBeCharged.get(p.id) ?? null, takeAt: takeAtOf(p), decided: isDecided(plan?.request), askedFor: Boolean(plan?.request) } : null,
   }));

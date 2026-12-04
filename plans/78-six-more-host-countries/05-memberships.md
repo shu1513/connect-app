@@ -264,3 +264,41 @@ the fee with it); the five pieces.
 - **Not done in this piece:** after Tom has collected a month, time of it cannot be given back
   yet (piece 5d). The paragraph of rules above the earnings box does not mention member months
   yet (piece 5e, with the other words).
+
+## Piece 5d as built (4 December 2026)
+
+- **Time given back after Tom collected the month.** Tom has collected Maria's month. Later the
+  founder decides that 3 dollars of one of her calls go back to her. Connect pays Maria's card
+  alone; nothing leaves Tom's Stripe account that day. Tom gets the same notice as for a call
+  paid by card: what his share of the month lost, which call it was about, and the reason.
+  Fourteen days after the notice arrived, that part is taken back out of his Stripe account, in
+  his own money. Tom cannot give time back himself once he has collected the month: his page
+  says so, and the founder's refund page shows what Tom would owe before the founder presses.
+- **A bank dispute over a month.** While a dispute is open, the month's earning waits (that was
+  already so). If the dispute is lost **before** Tom collected the month, his part is still in
+  his Stripe account and is taken back out of it at once; he is told. If it is lost **after** he
+  collected, he gets the notice and the 14 days, and then it is taken back. These are the same
+  two rules as for a call paid by card.
+- **How it is built.** The line that says "this much was given back" stays on the call, so the
+  member's refund request, a second press of the same button and the words "your call with
+  Maria on ..." work as they do for hosts of today. What Tom owes is written on the month's one
+  earning, because that is where his money is.
+- **Nobody can reach it.** The guard still says "no" for every host in the six countries.
+- **Tried for real** in Stripe's test mode (`scripts/host-way-member-check.ts`): 42 checks for a
+  host in Australia, and 114 more for Japan, New Zealand and Hong Kong, all passed. Real
+  disputes were opened with Stripe's own test card and lost. The other checks that use the same
+  code pass too: paid calls in Australia (95 checks), and for hosts of today the membership
+  check (568), money owed back after a refund (158), money owed back after a lost dispute (124)
+  and member calls with collecting (347), and the 1,864 small tests.
+- **Astra's check found one real hole, and it is closed.** Connect gives Maria's call back, but
+  the money has not reached her card yet when her bank opens a dispute over the whole month.
+  The dispute stops that pay-back for good, and Maria gets everything through her bank. The
+  app would still have counted the give-back and asked Tom for less, so Tom would have kept
+  money that Connect had to pay to the bank. Now a give-back only counts once its money has
+  really reached Maria's card. This was also so for hosts of today, and is closed for them as
+  well. The check tries exactly this case. After the fix every check above was run again.
+- **Not tried:** a dispute over only a part of a month. Stripe's test card always disputes the
+  whole payment. The sum used is the one already tried for calls.
+- **The lawyer's file** has a new point (section on the six countries, point 17): a month can
+  be much more money than one call; does that change anything about taking it at once?
+
