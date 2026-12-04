@@ -14,7 +14,7 @@
  *   abandonMonth  the month is given up for a reason; letHoldGo then cancels its payment
  */
 import type Stripe from "stripe";
-import { and, eq, inArray, isNotNull, like, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
 import { captureAtStripe } from "@/lib/payments/actions";
@@ -151,7 +151,12 @@ export async function intentFor(monthId: string, now: Date = new Date()): Promis
     if (seen.sellerCountry && !(await refreshPayoutsReady(who.hostId).catch(() => false))) {
       // A try in the background (a renewal) is looked at again in an hour, not on every round of the helper:
       // months that cannot be tried must never fill the round and keep other members' months waiting.
-      await db.update(months).set({ nextTryAt: new Date(now.getTime() + 3_600_000), updatedAt: now }).where(and(eq(months.id, monthId), eq(months.status, "to_pay"), isNotNull(months.nextTryAt)));
+      // (Counted from this moment, not from the start of a helper's round that may have begun long before. And only
+      // for a month nobody has claimed a payment for meanwhile: such a month has a try of its own, with its own date.)
+      await db
+        .update(months)
+        .set({ nextTryAt: new Date(Math.max(now.getTime(), Date.now()) + 3_600_000), updatedAt: now })
+        .where(and(eq(months.id, monthId), eq(months.status, "to_pay"), isNotNull(months.nextTryAt), isNull(months.intentRequestedAt)));
       return null;
     }
     const inHostsName = await hostWayHold(seen, who.hostId);

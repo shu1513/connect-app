@@ -79,6 +79,8 @@ async function main() {
   /** Every person, test account and call this run made, noted the moment it exists: only these are removed. */
   const people: Person[] = [];
   const atStripe = new Set<string>();
+  /** Test customers that could not be removed at Stripe: said at the end, with their ids, and the run fails. */
+  const customersLeft: string[] = [];
   const callIds: string[] = [];
   const before = await switches();
 
@@ -304,7 +306,10 @@ async function main() {
       for (const row of await db.select({ id: schema.stripeCustomers.stripeCustomerId }).from(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids))) {
         await stripe()
           .customers.del(row.id)
-          .catch((error) => console.error(`could not remove test customer ${row.id}`, error));
+          .catch((error) => {
+            customersLeft.push(row.id);
+            console.error(`could not remove test customer ${row.id}`, error);
+          });
       }
       await db.transaction(async (tx) => {
         if (monthIds.length > 0) {
@@ -343,7 +348,7 @@ async function main() {
       });
     }
     const left = ids.length > 0 ? await db.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.id, ids)) : [];
-    check("afterwards: none of this run's people is left here, and none of its test accounts at Stripe", left.length === 0 && atStripe.size === 0, { people: left.length, accounts: [...atStripe] });
+    check("afterwards: none of this run's people is left here, and none of its test accounts or test customers at Stripe", left.length === 0 && atStripe.size === 0 && customersLeft.length === 0, { people: left.length, accounts: [...atStripe], customers: customersLeft });
   }
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);

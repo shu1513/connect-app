@@ -186,6 +186,11 @@ the fee with it); the five pieces.
   3. Not taken: a month's money taken by hand on Stripe's own website, outside the app, would
      carry no fee at Stripe while the books write one. Only a person with the founder's Stripe
      login can do that, and the app never does.
+- **CodeRabbit's review (pull request 251): three small points, all taken.** The running website
+  can never set the guard aside, whatever its settings say (only a check script can). The hour
+  before such a renewal is looked at again counts from the moment of the look, and never
+  overwrites a date another try has set. The check fails aloud if a test customer could not be
+  removed at Stripe.
 - **Not done in this piece:** a member whose renewal waits because Tom's Stripe account cannot be
   paid is not told. The renewal goes through by itself once the account is in order again.
 
