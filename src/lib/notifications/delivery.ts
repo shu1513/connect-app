@@ -22,6 +22,7 @@ import { membershipReminderProblem } from "./membership-reminders";
 import { followEmailProblem } from "@/lib/follows/emails";
 import { noticeEmailProblem } from "@/legal/notices";
 import { ownPaymentOn } from "@/lib/payments/own";
+import { readEarningsReminderKey } from "@/lib/payments/earnings-reminder-rules";
 
 /** How many emails one call of deliverEmails sends at most. */
 const BATCH = 20;
@@ -182,6 +183,15 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   if (notice !== undefined) return notice;
   // Without its key such an email cannot be judged, so it is not sent.
   if (email.kind === "follow") return "an email to a follower without its key";
+  // The reminder of earnings that wait (plans/79): not once reminders were switched off or the account was closed,
+  // and pointless once she has given a sign of life (her date is no longer the one it was counted from).
+  const earningsReminder = readEarningsReminderKey(key);
+  if (earningsReminder) {
+    const [host] = await db.select({ reminderEmails: schema.user.reminderEmails, closedAt: schema.user.closedAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, earningsReminder.hostId));
+    if (!host || host.closedAt) return "the account is closed";
+    if (!host.reminderEmails) return "reminders are switched off";
+    return host.lastActiveAt?.getTime() !== earningsReminder.lastActiveMs ? "the host has given a sign of life since" : null;
+  }
   const reminder = key.match(/^reminder:([^:]+):([^:]+):/);
   const expiring = key.match(/^expiring:(.+)$/);
   const refundReminder = key.match(/^refund-request:([^:]+):reminder$/);
