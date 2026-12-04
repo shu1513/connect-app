@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoFacts, autoNotice, readAutoAnswer, spanWords, whenWords, type AutoAnswer } from "./words";
+import { answeredByItself, autoFacts, autoNotice, readAutoAnswer, spanWords, whenWords, type AutoAnswer } from "./words";
 
 const saved: AutoAnswer = {
   record: { togetherSeconds: 300, knownSeconds: 295, badSeconds: 120, periods: [{ from: 120, until: 240 }], hostGrades: ["poor"], customerGrades: ["good"] },
@@ -55,6 +55,22 @@ describe("the words of an answer the app gave by itself", () => {
     expect(lines[0]).toBe("No membership time is used for this call. Connect's app decided this by itself, from the video service's record.");
     expect(lines).toHaveLength(5);
     expect(autoNotice({ role: "host", names, saved: whole, membership: false, writeTo: "x" })).toHaveLength(6);
+  });
+
+  it("when the host ended the call, the customer is told nothing about the rest: it was never hers to pay", () => {
+    const byHost = { ...saved, endedNow: { by: "host" as const, afterSeconds: 300 } };
+    const lines = autoNotice({ role: "customer", names, saved: byHost, membership: false, writeTo: "x" });
+    expect(lines).toHaveLength(5);
+    expect(lines.join(" ")).not.toContain("the rest");
+    expect(autoNotice({ role: "host", names, saved: byHost, membership: false, writeTo: "x" })[3]).toBe("You ended the call after 5 minutes. It was booked for 30 minutes.");
+  });
+
+  it("a request the app answered by itself is known by who decided, also after its record is removed", () => {
+    expect(answeredByItself({ status: "answered", decidedAs: "admin", decidedBy: null })).toBe(true);
+    expect(answeredByItself({ status: "answered", decidedAs: "admin", decidedBy: "a-founder" })).toBe(false);
+    expect(answeredByItself({ status: "answered", decidedAs: "host", decidedBy: "tom" })).toBe(false);
+    expect(answeredByItself({ status: "asked", decidedAs: null, decidedBy: null })).toBe(false);
+    expect(answeredByItself(null)).toBe(false);
   });
 
   it("more than one grade is said as it was", () => {

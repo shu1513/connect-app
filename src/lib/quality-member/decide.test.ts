@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connectionVerdict } from "./decide";
+import { connectionVerdict as verdictOf } from "./decide";
 import type { RecordLine } from "./record";
 
 const T0 = Date.UTC(2026, 11, 3, 15, 0, 0) / 1000;
@@ -14,6 +14,9 @@ function lines(about: "host" | "customer", from: number, until: number, gradeAt:
   return made;
 }
 const together = (minutes: number) => [{ start: T0, end: T0 + minutes * 60 }];
+type Times = Array<{ start: number; end: number }>;
+/** Unless a test says otherwise, each of the two was in the call exactly while both were. */
+const connectionVerdict = (input: { together: Times; lines: RecordLine[]; host?: Times; customer?: Times }) => verdictOf({ host: input.together, customer: input.together, ...input });
 const fine = () => "excellent";
 
 describe("the rule for a refund by itself", () => {
@@ -93,6 +96,36 @@ describe("the rule for a refund by itself", () => {
         { from: 360, until: 480 },
       ],
     });
+  });
+
+  it("a grade ends when the person leaves: the last poor before a drop is not carried into the new connection", () => {
+    // Tom is poor for 100 seconds, confirmed last at second 90. He drops out at 100, is back at 105, and the
+    // first grade of his new connection, good, arrives at 135. Maria is good all along.
+    const host = [
+      { start: T0, end: T0 + 100 },
+      { start: T0 + 105, end: T0 + 600 },
+    ];
+    const verdict = connectionVerdict({
+      together: host,
+      host,
+      customer: together(10),
+      lines: [...lines("host", 0, 100, () => "poor"), ...lines("host", 135, 600, () => "good").map((line) => ({ ...line, seq: line.seq + 500 })), ...lines("customer", 0, 600, () => "good")],
+    });
+    // 100 bad seconds, not 130: the 30 seconds after he came back are unknown, not bad.
+    expect(verdict).toMatchObject({ refund: false, why: "not_enough" });
+    expect(verdict.record).toMatchObject({ togetherSeconds: 595, badSeconds: 100, knownSeconds: 565 });
+  });
+
+  it("someone who was in the room before the other came keeps the grade they had", () => {
+    // Tom is there from the start and is poor; Maria comes after 5 minutes. His grade from before counts at once.
+    const verdict = connectionVerdict({
+      together: [{ start: T0 + 300, end: T0 + 600 }],
+      host: together(10),
+      customer: [{ start: T0 + 300, end: T0 + 600 }],
+      lines: [...lines("host", 0, 600, () => "poor"), ...lines("customer", 300, 600, fine)],
+    });
+    expect(verdict.refund).toBe(true);
+    expect(verdict.record).toMatchObject({ togetherSeconds: 300, badSeconds: 300, knownSeconds: 300 });
   });
 
   it("the edge: exactly a quarter and exactly 2 minutes are enough", () => {

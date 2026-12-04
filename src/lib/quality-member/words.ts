@@ -37,6 +37,13 @@ export function readAutoAnswer(text: string | null | undefined): AutoAnswer | nu
   }
 }
 
+/**
+ * A request the app answered by itself: answered as Connect, with no person named. Told from these lasting
+ * marks, not from the saved record, which is removed after a year.
+ */
+export const answeredByItself = (request: { status: string; decidedAs: string | null; decidedBy: string | null } | null | undefined): boolean =>
+  request?.status === "answered" && request.decidedAs === "admin" && request.decidedBy === null;
+
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** A length of time in words: "45 seconds", "5 minutes", "2 minutes and 10 seconds". */
@@ -92,13 +99,11 @@ export function autoNotice(input: AutoNoticeInput): string[] {
     `The record: you were in the call together for ${spanWords(record.togetherSeconds)}. For ${spanWords(record.badSeconds)} of that${when ? `, ${when},` : ""} ${whose} connection was ${host} while ${others} was ${customer}.`;
 
   if (input.role === "customer") {
-    const early = !saved.endedNow
-      ? []
-      : [
-          `${saved.endedNow.by === "customer" ? "You" : names.host} ended the call before the booked ${booked} minutes were over. ${
-            input.membership ? "No membership time is used for the rest either." : `Because of ${names.host}'s connection you are not charged for the rest either.`
-          }`,
-        ];
+    // Only when she ended it herself: the rest of a call the host ended was never hers to pay.
+    const early =
+      saved.endedNow?.by !== "customer"
+        ? []
+        : [`You ended the call before the booked ${booked} minutes were over. ${input.membership ? "No membership time is used for the rest either." : `Because of ${names.host}'s connection you are not charged for the rest either.`}`];
     return [
       `${input.membership ? "No membership time is used for this call." : "You will not be charged for this call."} Connect's app decided this by itself, from the video service's record.`,
       `Reason: ${names.host}'s connection was bad for a large part of the call.`,

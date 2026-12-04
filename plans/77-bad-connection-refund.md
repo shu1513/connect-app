@@ -302,7 +302,8 @@ itself, from the video service's record. Reason: Tom's connection was bad for a 
 it. The record: you were in the call together for 5 minutes. For 2 of
 them, from minute 2 to minute 4, Tom's connection was poor while yours was good." When she
 ended the call early, one more sentence: "You ended the call before the booked 30 minutes were
-over. Because of Tom's connection you are not charged for the rest either."
+over. Because of Tom's connection you are not charged for the rest either." (Only when she
+ended it herself: the rest of a call Tom ended was never hers to pay.)
 
 **Tom, the host:** "Maria asked for a refund because of the connection, and Connect's app has
 decided by itself, from the video service's record, that this call is not charged. Reason: your connection was bad for a large part of it. The
@@ -473,7 +474,7 @@ With Tom as the host and Maria as the customer.
   does. (Found in the real look in the browser: the two sentences stood one above the other.)
 - **The founder's list of waiting requests** (`/admin/reports`) shows the server's own record
   on a request about the connection that the app left to the host.
-- **Checked** with `scripts/auto-refund-check.ts` (51 checks, real holds on a test card in
+- **Checked** with `scripts/auto-refund-check.ts` (52 checks, real holds on a test card in
   Stripe's sandbox): the clear case with both emails, both phones, the page's words, the
   founder's list, Tom unable to undo it, and the hold let go at Stripe; ended early and asked
   at once; time added (every charge or none); every case where nothing new happens (too little
@@ -489,6 +490,11 @@ With Tom as the host and Maria as the customer.
   left), the attendance is not final, so the app decides nothing and Tom answers as today.
 - The app decides at the moment Maria sends. It does not look again later: a request it left
   to the host stays with the host, also when the last grades arrive a moment after.
+- A grade ends when the person leaves the call. After coming back, nothing is known about them
+  until the first grade of the new connection arrives; that time counts as unknown, not as bad.
+  (Astra's check of part 2; `docs/module-record.md` has all six points and what was taken.)
+- A message from the video service that arrives after Maria has asked can no longer change
+  the answer. The rare case costs one free call (decision 13).
 
 ## What the tests of 3 December 2026 showed
 

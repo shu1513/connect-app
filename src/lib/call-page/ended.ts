@@ -15,7 +15,7 @@ import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { mayReportStandIn } from "@/lib/safety/stand-in";
-import { AUTO_WORDS } from "@/lib/quality-member/words";
+import { answeredByItself, AUTO_WORDS } from "@/lib/quality-member/words";
 import { END_WORDS, endMoneyFor, reportIsNotMoneyFor } from "./end-words";
 
 export type EndedScreen = {
@@ -80,8 +80,8 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       if (call.pricePer15Cents > 0) lines.push("The charge for this call is decided by a person at Connect.");
     } else {
       // (A refund request the app answered by itself, plans/77: the call is not charged, whoever ended it.)
-      const [request] = await db.select({ status: schema.refundRequests.status, autoRecord: schema.refundRequests.autoRecord }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id));
-      const byItself = request?.status === "answered" && Boolean(request.autoRecord);
+      const [request] = await db.select({ status: schema.refundRequests.status, decidedAs: schema.refundRequests.decidedAs, decidedBy: schema.refundRequests.decidedBy }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id));
+      const byItself = answeredByItself(request);
       const money = byItself ? AUTO_WORDS.afterEnd : END_WORDS.money(role, endMoneyFor(call), names);
       // While the call's own money is still to be taken, when that happens; once it is settled, where to read it.
       // (Every charge of the call counts: its own, and each stretch of added time the host accepted.)

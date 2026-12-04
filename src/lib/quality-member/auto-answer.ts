@@ -58,7 +58,7 @@ export async function automaticAnswer(tx: Tx, input: { call: Call; now: Date; al
     .select({ about: schema.qualityMemberGrades.about, grade: schema.qualityMemberGrades.grade, memberSession: schema.qualityMemberGrades.memberSession, seq: schema.qualityMemberGrades.seq, seenAt: schema.qualityMemberGrades.seenAt })
     .from(schema.qualityMemberGrades)
     .where(eq(schema.qualityMemberGrades.callId, call.id));
-  const verdict = connectionVerdict({ together: attendance.result.togetherIntervals, lines });
+  const verdict = connectionVerdict({ host: attendance.result.hostIntervals, customer: attendance.result.customerIntervals, together: attendance.result.togetherIntervals, lines });
   if (!verdict.refund) return null;
 
   const seconds = (from: Date, until: Date) => Math.max(0, Math.round((until.getTime() - from.getTime()) / 1000));

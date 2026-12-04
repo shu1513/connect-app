@@ -11621,7 +11621,7 @@ with the reason and the evidence, the three-position switch. Fable's choices in 
 
 **How it was checked.**
 
-- `scripts/auto-refund-check.ts`, new, 51 checks with real holds on a test card in Stripe's
+- `scripts/auto-refund-check.ts`, new, 52 checks with real holds on a test card in Stripe's
   sandbox: all passed. It plays the clear case (both emails, both phones, the page's words for
   each of them, the founder's list, Tom's own answer refused, the hold let go at Stripe); a
   call Maria ended after 5 minutes and asked about 30 seconds later; a call with time added
@@ -11636,7 +11636,7 @@ with the reason and the evidence, the three-position switch. Fable's choices in 
   again through the page's and the after-ending screen's own code on a played call.
 - `scripts/refunds-check.ts`, `scripts/app-refunds-check.ts`, `scripts/quality-member-check.ts`
   and the real run `scripts/quality-member-real-check.ts`: all passed after the change. Unit
-  tests: 1788 pass; the type check and the linter are clean.
+  tests: 1792 pass; the type check and the linter are clean.
 
 **What is not covered, said plainly.**
 
@@ -11649,6 +11649,46 @@ with the reason and the evidence, the three-position switch. Fable's choices in 
   grades of a real call is what the real run of part 1 shows.
 - The two phone apps' screens were not looked at on a phone in this part. They show the
   sentences the server sends; the look belongs to the look at the call screens (part 1a).
+
+**Astra's check (3 December 2026): "not ready", six points; four taken, two not.** Astra
+found no path on which Maria is charged or Tom is paid after the app's answer was saved.
+
+Taken:
+
+1. *A grade ended only at the next grade, not when the person left.* Tom is poor for 100
+   seconds, drops out, is back 5 seconds later, and the first grade of his new connection
+   arrives 30 seconds after that: the old "poor" was carried into the new connection and the
+   rule counted 130 bad seconds, over the line of 2 minutes. Now each person's grades are
+   counted stay by stay: a grade ends when the person leaves, and after coming back nothing is
+   known until the new connection's own first grade (`gradesWhileThere` in `decide.ts`, two new
+   tests; a person who was in the room before the other came keeps the grade they had).
+2. *A membership month could be frozen by a bank inquiry in the instant between the app's
+   look at it and the saving of the answer.* The request's step now locks the call's months
+   first, in the order every step that settles a call uses (one line; nothing for a call paid
+   by card).
+3. *When Tom himself ended the call, Maria's notice still said "Because of Tom's connection
+   you are not charged for the rest either".* The rest of a call the host ended was never hers
+   to pay. The sentence is now only said when she ended it.
+4. *After a year the saved record is removed, and the call's page would again have said "your
+   whole booked time is charged".* The pages now know such a request by who decided it
+   (answered as Connect, no person named), which stays.
+
+Not taken, with the reason:
+
+- *A late message from the video service could add time together after Maria asked,* so that
+  2 bad minutes of 8 turn out to be 2 of 9. For that, both the "joined" and the "left" of a
+  later stay must arrive after she has sent her request, while everything before arrived in
+  time; when only one of the two is late, somebody counts as still connected and Tom decides.
+  Astra's remedy (measure against the whole booked time until the record is final) would send
+  most honest cases to the host for the first minutes. The cost of the rare case is one call
+  given free, which the founder accepted for a wrong decision (decision 13).
+- *Tom blocks Maria during the call and takes the block back afterwards:* the app then answers
+  by itself. That is Tom's own doing and costs nobody but him; a mark on the call for a block
+  that no longer exists is more machinery than the case is worth.
+
+After the fixes: 1792 unit tests pass, and `scripts/auto-refund-check.ts`,
+`scripts/refunds-check.ts`, `scripts/app-refunds-check.ts` and
+`scripts/quality-member-check.ts` were run again and passed.
 
 **A note on part 1b's review.** CodeRabbit was at its hourly limit when part 1b's pull request
 (216) was opened, so the change was read once more by the builder instead, and nothing was

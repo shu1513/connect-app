@@ -62,13 +62,40 @@ function meet(a: Stretch[], b: Stretch[]): Met[] {
 
 const isBad = (grade: string) => grade === "poor" || grade === "lost";
 
+type Times = Array<{ start: number; end: number }>;
+
 /**
- * `together`: the periods the two were in the call together, in seconds since 1970, in order
- * (what the attendance count gives). `lines`: everything the hidden member saved for the call.
+ * One person's grades, connection by connection. A grade ends when the person leaves the call, and after
+ * coming back nothing is known about them until the first grade of the new connection arrives: Tom's last
+ * "poor" before he dropped out says nothing about the connection he came back on. (A line belongs to the
+ * stay it was seen in, or to the next one when it was seen between two stays.)
  */
-export function connectionVerdict(input: { together: Array<{ start: number; end: number }>; lines: RecordLine[] }): Verdict {
-  const hostLines = input.lines.filter((line) => line.about === "host");
-  const customerLines = input.lines.filter((line) => line.about === "customer");
+function gradesWhileThere(lines: RecordLine[], there: Times): Stretch[] {
+  return there.flatMap((stay, index) => {
+    const after = index === 0 ? -Infinity : there[index - 1].end * 1000;
+    const mine = lines.filter((line) => line.seenAt.getTime() > after && line.seenAt.getTime() <= stay.end * 1000);
+    return stretchesOf(mine, { start: new Date(stay.start * 1000), end: new Date(stay.end * 1000) });
+  });
+}
+
+/** The part of each stretch that lies inside one period. */
+const inside = (stretches: Stretch[], from: number, until: number): Stretch[] =>
+  stretches.map((one) => ({ ...one, from: Math.max(one.from, from), until: Math.min(one.until, until) })).filter((one) => one.until > one.from);
+
+/**
+ * `host`, `customer`: the periods each of them was in the call; `together`: the periods both were. All in
+ * seconds since 1970, in order (what the attendance count gives). `lines`: everything the hidden member
+ * saved for the call.
+ */
+export function connectionVerdict(input: { host: Times; customer: Times; together: Times; lines: RecordLine[] }): Verdict {
+  const hostGraded = gradesWhileThere(
+    input.lines.filter((line) => line.about === "host"),
+    input.host,
+  );
+  const customerGraded = gradesWhileThere(
+    input.lines.filter((line) => line.about === "customer"),
+    input.customer,
+  );
   const firstMs = (input.together[0]?.start ?? 0) * 1000;
 
   let togetherMs = 0;
@@ -80,9 +107,8 @@ export function connectionVerdict(input: { together: Array<{ start: number; end:
 
   for (const period of input.together) {
     if (period.end <= period.start) continue;
-    const window = { start: new Date(period.start * 1000), end: new Date(period.end * 1000) };
     togetherMs += (period.end - period.start) * 1000;
-    for (const moment of meet(stretchesOf(hostLines, window), stretchesOf(customerLines, window))) {
+    for (const moment of meet(inside(hostGraded, period.start * 1000, period.end * 1000), inside(customerGraded, period.start * 1000, period.end * 1000))) {
       knownMs += moment.until - moment.from;
       if (!isBad(moment.a) || isBad(moment.b)) continue;
       badMs += moment.until - moment.from;

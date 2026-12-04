@@ -18,6 +18,7 @@ import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
 import { ASK_WINDOW_MS, COLLECT_AFTER_REQUEST_MS, DEADLINE_CUSHION_MS } from "@/lib/payments/rules";
 import { heldOrdinary, isDecided, ordinaryPayments, settleOrdinaryCharges, timingOfCall } from "@/lib/payments/take";
+import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { automaticAnswer } from "@/lib/quality-member/auto-answer";
 import { summarise, type QualitySummary } from "@/lib/quality/summary";
 import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
@@ -208,6 +209,9 @@ export async function askForRefund(input: { callId: string; customerId: string; 
   if (input.reason === "other" && note.length === 0) throw new RequestError("Please write a sentence about what went wrong.");
 
   const outcome = await db.transaction(async (tx): Promise<"sent" | "changed" | "answered"> => {
+    // A member's call: its months first, in the order every step that settles a call uses. So a bank inquiry
+    // about the month cannot freeze it between the look below and the answer the app may save. (Nothing for a call paid by card.)
+    await lockMonthsOfCall(tx, input.callId);
     const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.callId)).for("update");
     if (!call || call.customerId !== input.customerId) throw new RequestError("Call not found.");
     // Then the call's payments, in the order every other step uses. A charge that is being recorded at this very
