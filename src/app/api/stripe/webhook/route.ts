@@ -11,16 +11,19 @@ import { handleStripeEvent } from "@/lib/payments/stripe-events";
  * keeps its text. Once it is handled, the text is removed.
  */
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) return Response.json({ error: "Stripe messages are not set up." }, { status: 503 });
+  // Stripe signs messages about Connect's own account and messages about hosts' payout accounts with two different
+  // secrets (it calls the second kind a "Connect" endpoint). Both arrive here, and either secret may fit.
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].filter((secret): secret is string => Boolean(secret));
+  if (secrets.length === 0) return Response.json({ error: "Stripe messages are not set up." }, { status: 503 });
 
   const rawBody = await request.text();
+  const signature = request.headers.get("stripe-signature") ?? "";
   let event;
-  try {
-    event = await stripe().webhooks.constructEventAsync(rawBody, request.headers.get("stripe-signature") ?? "", secret);
-  } catch {
-    return Response.json({ error: "Signature check failed." }, { status: 400 });
+  for (const secret of secrets) {
+    event = await stripe().webhooks.constructEventAsync(rawBody, signature, secret).catch(() => undefined);
+    if (event) break;
   }
+  if (!event) return Response.json({ error: "Signature check failed." }, { status: 400 });
 
   // A repeated message has the same ID and is skipped.
   const inserted = await db

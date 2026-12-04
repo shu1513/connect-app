@@ -1406,7 +1406,7 @@ for a long time" are the builder's.)
 - **Should a host be reminded** (once a year, say) that she has money waiting? Nobody asked
   for a reminder and none is built; the question is only whether the law expects one.
 
-## 32a. A silent host is sent her earnings after 90 days (new, plan 79, 3 December 2026; changed 4 December 2026 from 2 years and 5 months to 90 days; the new words are drafted; the reminders, the send and the founder's list are built, the bank's "payout failed" message is not)
+## 32a. A silent host is sent her earnings after 90 days (new, plan 79, 3 December 2026; changed 4 December 2026 from 2 years and 5 months to 90 days; the new words are drafted; everything is built: the reminders, the send, the founder's list, and the bank's "payout failed" message)
 
 From `plans/79-silent-host-is-sent-her-earnings.md`. The founder decided: when a host has given
 no sign of life for 90 days and has earnings waiting at Connect, the app sends them to her
@@ -1532,6 +1532,21 @@ Each point is a question for a licensed lawyer (and for an accountant where it s
       does the law still ask of Connect, given that there is no postal address?
     - Does an automatic transfer bring any duty to hold back tax (Host Agreement 16.2), and can
       Stripe's own records meet it without Connect asking for an address?
+13a. **A payment the host's bank sends back (part 4, built 4 December 2026).** Tom's earnings
+    are transferred to his Stripe payout account and Stripe pays his bank. His bank details are
+    wrong, and the bank sends the payment back. The money is then in Tom's own Stripe account,
+    not at Connect, and Stripe pays nothing more until he puts his bank details right. The app
+    tells Tom once, by a message and an email, and the founder's page lists it for 12 months.
+    The app does not ask Tom for an address and does not pay the money again itself.
+    Questions: does Connect still have a duty for money that sits in a host's own Stripe
+    account after a returned payment (it is the same question as point 1, one step later)? Is
+    one notice enough, or must Connect write again if he never corrects his bank details? And
+    whose report would such money stand on if it stays there for years: Connect's or Stripe's?
+    For the Privacy Policy: the app now keeps, for such a payment, Stripe's number for it, the
+    amount and Stripe's short reason (for example "the bank account is closed"), and no bank
+    details. The policy speaks of "records of ... payouts" and of "whether the payout account
+    can receive money". Is that enough, or does it need a sentence of its own? (No new version
+    was made for this.)
 14. **For the accountant:** on which day each year the list is looked at; which state gets a
     report and money, and from what amount; whether a report is owed in a year with nothing on
     the list; how long the list and the emails must be kept; and how the books show a host who

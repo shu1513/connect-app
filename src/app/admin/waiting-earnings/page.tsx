@@ -3,6 +3,8 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { formatMoney } from "@/lib/payments/access";
+import { payoutReturnsList } from "@/lib/payments/payout-came-back";
+import { reasonInWords } from "@/lib/payments/payout-came-back-words";
 import { waitingEarningsList } from "@/lib/payments/waiting-earnings";
 import { ACCOUNT_WORDS } from "@/lib/payments/waiting-earnings-rules";
 import { hostCountryName } from "@/lib/profiles/countries";
@@ -19,6 +21,7 @@ export const dynamic = "force-dynamic";
 export default async function WaitingEarningsPage() {
   await requireAdmin();
   const lines = await waitingEarningsList(new Date());
+  const cameBack = await payoutReturnsList(new Date());
   const total = lines.reduce((sum, line) => sum + line.waitingCents, 0);
   return (
     <SitePage className="mx-auto w-full max-w-5xl px-4 py-10">
@@ -93,6 +96,47 @@ export default async function WaitingEarningsPage() {
             </table>
           </div>
         </>
+      )}
+
+      {/* plans/79, part 4: money that left Connect, and that a host's bank sent back to her Stripe account. */}
+      <h2 className="mt-10 text-lg font-semibold">Payments a bank sent back</h2>
+      <p className="mt-1 text-sm opacity-80">
+        Stripe told us about these payments in the last 12 months. None of this money is at Connect: it was sent to the host&apos;s Stripe payout account, Stripe paid her bank, and the bank sent it back to her Stripe
+        account. Stripe pays her bank again once the bank details there are right. Each host was told once, if she could still be reached. The newest first.
+      </p>
+      {cameBack.length === 0 ? (
+        <p className="mt-3 text-sm opacity-70" data-came-back-none>
+          No bank has sent a payment back.
+        </p>
+      ) : (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-neutral-400">
+                <th className="py-1.5 pr-3 font-medium">Host</th>
+                <th className="py-1.5 pr-3 font-medium">Amount</th>
+                <th className="py-1.5 pr-3 font-medium">The bank&apos;s reason, as Stripe gives it</th>
+                <th className="py-1.5 font-medium">Seen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cameBack.map((line) => (
+                <tr key={line.id} className="border-b border-neutral-300/40 align-top" data-came-back-host={line.hostId}>
+                  <td className="py-1.5 pr-3">
+                    {line.name}
+                    <span className="block opacity-70">{line.email}</span>
+                    {line.accountClosed && <span className="block opacity-70">account closed</span>}
+                  </td>
+                  <td className="py-1.5 pr-3">{line.amount}</td>
+                  <td className="py-1.5 pr-3">{reasonInWords(line.failureCode) ?? (line.failureCode ? `Stripe's code: ${line.failureCode}` : "none given")}</td>
+                  <td className="py-1.5">
+                    <LocalTime iso={line.seenAt.toISOString()} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </SitePage>
   );
