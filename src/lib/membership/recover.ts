@@ -32,7 +32,7 @@ import { earlierTryAtStripe, isTry, refundOnStripesList, repeatFromFreshLook, sa
 import { isDefiniteRefusal, lookUp, stripe, stripeErrorMessage } from "@/lib/payments/stripe";
 import { applyLetGo, applyTaken, cancelAtStripe, confirmSavedCard, LABEL_SAFE_MS, syncMonth } from "./charge";
 import { monthOwner } from "./locks";
-import { applyPayBackOutcome, outcomeStatus, refundAtStripe, type PayBackOutcome, type PayBackParams } from "./payback";
+import { applyPayBackOutcome, earlierTakingAtStripe, outcomeStatus, refundAtStripe, tookFromHost, type PayBackOutcome, type PayBackParams } from "./payback";
 
 export async function recoverMonthOperation(operation: typeof schema.moneyOperations.$inferSelect, now: Date): Promise<void> {
   if (!operation.monthId) return;
@@ -46,7 +46,7 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
   // did not happen. A "no" to a mere look-up (no permission, say) proves nothing: the action stays unanswered.
   // (Never set for a pay-back: what a "no" to a pay-back's repeat means is found out in its own branch, from Stripe's list.)
   let asked = false;
-  const payBack = (stripeRefundId: string | null, status: PayBackOutcome["status"]): PayBackOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status });
+  const payBack = (stripeRefundId: string | null, status: PayBackOutcome["status"], took = false): PayBackOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status, tookFromHost: took });
 
   try {
     if (operation.kind === "hold") {
@@ -84,7 +84,7 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
       const outcome = await cancelAtStripe(params.intentId);
       await finishOwnedOperation(operation.id, owner, outcome.stripeId, ({ month }, tx) => applyLetGo(tx, month, outcome.result, now));
     } else if (operation.kind === "refund") {
-      let refund: { id: string; status: string | null } | undefined;
+      let refund: { id: string; status: string | null; transfer_reversal?: unknown } | undefined;
       let refusal: string | null = null;
       let settled = false;
       // Looked at once more right before a repeat goes out: another helper may have ended this try since it was
@@ -95,6 +95,15 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
       // the line's refund. It is booked as this try's outcome, and nothing is repeated.
       refund = await earlierTryAtStripe(params as PayBackParams);
       if (refund) console.error(`[membership] pay-back ${params.refundId}: Stripe already has refund ${refund.id} of an earlier try, which had been recorded as not made. It is booked, and try ${params.attempt} is not repeated.`);
+      // A try that asks for the host's own Stripe account, while a refund of an earlier try already took this money
+      // out of it and then failed: nothing is repeated. The taking is written down and the pay-back is owed again,
+      // for a try that does not ask for the host's account (payback.ts, earlierTakingAtStripe).
+      const taken = refund ? undefined : await earlierTakingAtStripe(params as PayBackParams);
+      if (taken) {
+        await failOwnedOperation(operation.id, owner, `Refund ${taken.id} of an earlier try already took this money out of the host's account and then failed.`, (locked, tx) => applyPayBackOutcome(tx, locked, payBack(taken.id, "failed", true), now));
+        console.error(`[membership] pay-back ${params.refundId}: try ${params.attempt} is not repeated, because refund ${taken.id} of an earlier try already took this money out of the host's own Stripe account and then failed.`);
+        return;
+      }
       // For a refund this helper holds, alive at Stripe: if the line does not carry it once the try has an outcome
       // (the try was written down as "not made" meanwhile, or the line was booked with another refund), nothing is
       // changed and the founders are told.
@@ -156,7 +165,8 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
       } else {
         // As it stands at Stripe now: paid, still on its way (then asked about by its own number), or failed since.
         const found = refund;
-        await finishOwnedOperation(operation.id, owner, found.id, (locked, tx) => applyPayBackOutcome(tx, locked, payBack(found.id, outcomeStatus(found.status)), now));
+        // (And, for a month charged in the host's name, that it took its money out of the host's own Stripe account.)
+        await finishOwnedOperation(operation.id, owner, found.id, (locked, tx) => applyPayBackOutcome(tx, locked, payBack(found.id, outcomeStatus(found.status), tookFromHost(found, params as PayBackParams)), now));
         // (If another helper ended this try meanwhile, the write above changed nothing.)
         await sayIfNotInBooks(found);
       }

@@ -14,10 +14,10 @@
  */
 import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@/db";
-import type { MembershipMonth, MembershipRefund } from "@/db/schema";
-import { addLedgerEntry, MoneyError, type Tx } from "@/lib/payments/operations";
+import type { MembershipMonth, MembershipRefund, Payment } from "@/db/schema";
+import { addLedgerEntry, lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { hostWayFeeCents } from "@/lib/payments/pay-way";
-import { splitCharge } from "@/lib/payments/pricing";
+import { splitAfterRefunds, splitCharge } from "@/lib/payments/pricing";
 import { COLLECT_EXPIRED_AFTER_MS, feeTermsFor, isFrozen, splitAtEnd } from "./rules";
 
 const months = schema.membershipMonths;
@@ -77,6 +77,44 @@ async function writeOwnPayment(tx: Tx, month: MembershipMonth, at: Date): Promis
   // No "charged to the customer" line here: the month has the only one.
   await addLedgerEntry(tx, { paymentId: payment.id, kind: "platform_fee", amountCents: feeCents, stripeRef: month.stripeChargeId, note: "membership month" });
   await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_share", amountCents: hostShareCents, stripeRef: month.stripeChargeId, note: "membership month" });
+}
+
+/** The one payment of a month that was charged in the host's own name, if the month has one. */
+export async function ownPaymentOf(tx: Tx, monthId: string): Promise<Payment | undefined> {
+  const [own] = await tx.select().from(schema.payments).where(and(eq(schema.payments.monthId, monthId), eq(schema.payments.kind, "member_month")));
+  return own;
+}
+
+/**
+ * Stripe took a pay-back's money out of the host's own Stripe account (a try that asked for it was accepted;
+ * plans/78, piece 5b). Written down once for a line, with the month locked, whatever becomes of the pay-back
+ * itself: the line is marked, so that no later try asks for it again, and the month's own payment says that this
+ * much of it is refunded. Its fee and the host's share shrink in proportion, as for a call's refund; the helper
+ * then gives the fee back to the cent and reads what is the host's anew (payments/host-side.ts,
+ * settleHostSideAfterRefund).
+ */
+export async function noteTakenFromHost(tx: Tx, line: Pick<MembershipRefund, "id" | "monthId" | "amountCents">, now: Date): Promise<void> {
+  const marked = await tx
+    .update(schema.membershipRefunds)
+    .set({ hostSideTaken: true })
+    .where(and(eq(schema.membershipRefunds.id, line.id), eq(schema.membershipRefunds.hostSideTaken, false)))
+    .returning({ id: schema.membershipRefunds.id });
+  if (marked.length === 0) return;
+  const seen = await ownPaymentOf(tx, line.monthId);
+  if (!seen) return;
+  const own = await lockPayment(tx, seen.id);
+  if (own.chargedCents === null || own.originalHostShareCents === null) return;
+  const split = (refundedCents: number) => splitAfterRefunds({ chargeCents: own.chargedCents!, refundedCents, originalHostShareCents: own.originalHostShareCents! });
+  const before = split(own.refundedCents);
+  const refundedCents = Math.min(own.chargedCents, own.refundedCents + line.amountCents);
+  const after = split(refundedCents);
+  // (A share that was sent stays "sent": nothing asks for the host's account after that, see payback.ts.)
+  await tx
+    .update(schema.payments)
+    .set({ refundedCents, transferStatus: after.hostShareCents === 0 && own.transferStatus !== "sent" ? "not_owed" : own.transferStatus, updatedAt: now })
+    .where(eq(schema.payments.id, own.id));
+  await addLedgerEntry(tx, { paymentId: own.id, kind: "platform_fee", amountCents: after.feeCents - before.feeCents, stripeRef: null, note: "paid back to the member" });
+  await addLedgerEntry(tx, { paymentId: own.id, kind: "host_share", amountCents: after.hostShareCents - before.hostShareCents, stripeRef: null, note: "paid back to the member" });
 }
 
 /**

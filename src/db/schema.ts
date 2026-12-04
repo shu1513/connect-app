@@ -2362,6 +2362,12 @@ export const membershipRefunds = pgTable(
     attempt: integer("attempt").notNull().default(1),
     stripeRefundId: text("stripe_refund_id"),
     lastFailedAt: timestamp("last_failed_at", { withTimezone: true }),
+    /**
+     * For a month charged in the host's own name (plans/78, piece 5b): Stripe took this pay-back's money out of the
+     * host's own Stripe account, when it accepted a try. That happens once: a try after it never asks for it again,
+     * also when the pay-back itself failed at the member's bank (the money is then with Connect).
+     */
+    hostSideTaken: boolean("host_side_taken").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
