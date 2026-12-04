@@ -17,6 +17,7 @@
 import { desc, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
+import { monthsBefore } from "@/lib/retention";
 import { tell } from "@/lib/messages/messages";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { ownMoneyText } from "./own-money";
@@ -46,8 +47,9 @@ export async function payoutCameBack(accountId: string, payoutId: string, now: D
     });
   if (!payout) return "not_ours";
   if (payout.status !== "failed") return "not_failed";
-  // Only a payment to her bank: never the undoing of one (Stripe files that as a payout of its own).
-  if (payout.amount <= 0 || payout.original_payout) return "not_ours";
+  // Only a payment to her bank account: never the undoing of one (Stripe files that as a payout of its own), and
+  // never one to a debit card, which the words to her would not fit.
+  if (payout.amount <= 0 || payout.original_payout || payout.type !== "bank_account") return "not_ours";
 
   return db.transaction(async (tx) => {
     // Her row is held first: the removal of a deleted account's details (wiping.ts) holds it too, so this is either
@@ -78,8 +80,8 @@ export async function payoutCameBack(accountId: string, payoutId: string, now: D
   });
 }
 
-/** How far back the founder's list goes. */
-export const LISTED_FOR_MS = 365 * 24 * 3_600_000;
+/** How far back the founder's list goes, in months of the calendar. */
+export const LISTED_FOR_MONTHS = 12;
 
 export type CameBackLine = { id: string; hostId: string; name: string; email: string; amount: string; failureCode: string | null; seenAt: Date; accountClosed: boolean };
 
@@ -89,7 +91,7 @@ export async function payoutReturnsList(now: Date = new Date()): Promise<CameBac
     .select({ line: schema.payoutReturns, name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt })
     .from(schema.payoutReturns)
     .innerJoin(schema.user, eq(schema.user.id, schema.payoutReturns.hostId))
-    .where(gte(schema.payoutReturns.seenAt, new Date(now.getTime() - LISTED_FOR_MS)))
+    .where(gte(schema.payoutReturns.seenAt, monthsBefore(now, LISTED_FOR_MONTHS)))
     .orderBy(desc(schema.payoutReturns.seenAt));
   return rows.map(({ line, name, email, closedAt }) => ({
     id: line.id,

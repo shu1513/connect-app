@@ -12863,7 +12863,9 @@ with the newest main.
 
 - *One step waits for the live site.* Stripe must be told the live site's web address for the
   second kind of message, and the secret it gives goes into the live site's settings. This can
-  only be done when there is a live site. `scripts/stripe-webhook-setup.ts` does it.
+  only be done when there is a live site, and by hand at Stripe: the plan says which two
+  entries. (`scripts/stripe-webhook-setup.ts` is for the test setup only and refuses a live
+  key.)
 - *Not tried: Stripe paying again by itself* after Tom corrects his bank details. Stripe's
   documentation says so. A try would need a test account whose bank number is changed by hand
   in Stripe's own form.
@@ -12896,3 +12898,20 @@ Not taken:
 - *Leaving out a failed payment to a debit card.* It is still her money coming back, and she
   should hear of it.
 - *A new Privacy Policy version for one sentence.* It is a question for the lawyer instead.
+
+**What CodeRabbit found, and what was taken.** CodeRabbit read the pull request (257) and
+made five small points.
+
+Taken:
+- *A failed payment to a debit card is left out after all.* Astra had said the same, and it
+  was first not taken. The words to the host speak of a bank account, so for a card they would
+  be wrong. The app now writes nothing for it; the plan names it under "What is not built".
+- *A reason is only one of the five the app knows*, even if Stripe one day sent a code with an
+  odd name.
+- *"The last 12 months" is counted in months of the calendar*, not in 365 days.
+- *This record said the setup script does the live site's step.* It does not: it refuses a
+  live key. Corrected above.
+
+Not taken:
+- *A message of its own for a paused host.* The message already ends with "If you cannot open
+  the form, write to us", which is what she needs.

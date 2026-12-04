@@ -410,7 +410,9 @@ Parts 1 to 5 are all built. What is left:
   days" rests on that.
 - **Left out on purpose (no over-engineering):** a second email if the host does not put her
   bank details right; a download of the list "Payments a bank sent back"; marking a line as
-  settled once a later payment went through.
+  settled once a later payment went through; a failed payment to a debit card instead of a
+  bank account (the app writes nothing and tells nobody, because its words speak of a bank
+  account; hosts are paid to a bank account unless they themselves put a card in at Stripe).
 - **The reminder switch's label.** The earnings reminders follow the switch "Email me
   reminders before my calls and about requests" on the account page. Its label does not name
   them. A choice for the founder.

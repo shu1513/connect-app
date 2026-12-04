@@ -14,6 +14,7 @@ describe("what a host is told when her bank sends a payment back", () => {
   it("gives no reason when Stripe gave none it knows: it does not guess one", () => {
     expect(reasonInWords(null)).toBeNull();
     expect(reasonInWords("could_not_process")).toBeNull();
+    expect(reasonInWords("constructor")).toBeNull();
     expect(reasonInWords("account_closed")).toBe("the bank account is closed");
     const told = payoutCameBackWords({ amount: "£31.20", failureCode: "could_not_process", supportEmail: "support@connect.example" });
     expect(told.text).toContain("and your bank sent the payment back. Nothing is lost:");

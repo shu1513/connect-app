@@ -16,7 +16,7 @@ const REASONS: Record<string, string> = {
 };
 
 /** The bank's reason in plain words, or null when Stripe gave none the app knows. */
-export const reasonInWords = (failureCode: string | null): string | null => (failureCode ? (REASONS[failureCode] ?? null) : null);
+export const reasonInWords = (failureCode: string | null): string | null => (failureCode && Object.hasOwn(REASONS, failureCode) ? REASONS[failureCode] : null);
 
 /**
  * The message and email. `amount` is as Stripe paid it, in the money of her bank account. A host who can no longer
