@@ -25,7 +25,10 @@ const charged = {
   frozenTogetherSeconds: 1500,
   cardCountry: "US",
   feePercentBps: 490,
+  feeFixedCents: 30,
   feeForeignCardBps: 150,
+  sellerCountry: null,
+  feeNearCardBps: null,
   transferStatus: "due",
   transferDueAt: new Date("2026-11-22T12:00:00.000Z"),
   transferCents: null,
@@ -192,5 +195,28 @@ describe("the other sentences of the page after a call", () => {
     expect(RESULTS_WORDS.total(undefined)).toBe("Not known yet");
     expect(RESULTS_WORDS.total(75)).toBe("1:15");
     expect(RESULTS_WORDS.period({ start: 1_795_000_000, end: 1_795_000_075 })).toEqual([{ time: new Date(1_795_000_000_000).toISOString() }, " → ", { time: new Date(1_795_000_075_000).toISOString() }, " (1:15)"]);
+  });
+});
+
+describe("a payment made in the host's name (plans/78, piece 2a)", () => {
+  // Tom in Australia: $20.00 at 5.65% plus 20 cents with an Australian card, 7.5% plus 20 cents with any other.
+  const toms = { sellerCountry: "AU", feePercentBps: 565, feeFixedCents: 20, feeForeignCardBps: 185, bookedCents: 2000, chargedCents: 2000 } as Partial<Payment>;
+
+  it("an Australian card is a card from home: no word about a dearer card", () => {
+    const words = receiptWords(input({ split: { feeCents: 133, hostShareCents: 1867 } }, { ...toms, cardCountry: "AU" }));
+    expect(labels(words)).toContain("Stripe's part");
+    expect(words.rows.find((row) => row.label === "Stripe's part")?.value).toEqual(["$0.93 (4.7% of the payment)"]);
+  });
+
+  it("a card from the United States is the dearer one, and the label says from outside where", () => {
+    const words = receiptWords(input({ split: { feeCents: 170, hostShareCents: 1830 } }, { ...toms, cardCountry: "US" }));
+    expect(words.rows.find((row) => row.label === "Stripe's part (includes 1.85% for a card from outside Australia)")?.value).toEqual(["$1.30 (6.5% of the payment)"]);
+    expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.70 (8.5%)"]);
+  });
+
+  it("a host in Gibraltar: the label names the rate that applied, a European card's or any other's", () => {
+    const gib = { sellerCountry: "GI", feePercentBps: 550, feeFixedCents: 26, feeForeignCardBps: 175, feeNearCardBps: 100, bookedCents: 2000, chargedCents: 2000 } as Partial<Payment>;
+    expect(labels(receiptWords(input({ split: { feeCents: 156, hostShareCents: 1844 } }, { ...gib, cardCountry: "ES" })))).toContain("Stripe's part (includes 1% for a card from the European Economic Area)");
+    expect(labels(receiptWords(input({ split: { feeCents: 171, hostShareCents: 1829 } }, { ...gib, cardCountry: "GB" })))).toContain("Stripe's part (includes 1.75% for a card from outside Gibraltar)");
   });
 });

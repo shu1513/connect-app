@@ -1,0 +1,173 @@
+# Plan 78, part 2: a call paid by card, the second way
+
+Status: a short plan for part 2 of `plans/78-six-more-host-countries.md` ("The order of work"),
+cut into five small pieces. Written 3 December 2026. Nothing of it is built.
+
+## For the founder
+
+Tom is a host in Sydney. Maria books a call with him and pays by card. Today the app could not
+pay Tom at all. After this part, Maria's card is charged **in Tom's name**, the money lands in
+Tom's own Stripe account in Australian dollars, Connect's fee is taken from it, and Tom's
+"Collect earnings" sends it from there to his bank.
+
+Nothing changes for a host in the 33 countries of today, or for their customers. And nobody
+can apply from the six new countries until part 6, so each piece here can be merged without
+anyone outside the test scripts ever meeting it.
+
+## What was tried first (Stripe's test mode, 3 December 2026)
+
+The big plan listed as "not tried" the account exactly as the app opens it. A script has now
+tried the nearest thing, for Australia: the app's own request for a host abroad, with one
+difference, no Stripe dashboard, because only then may a script type what a host types. The
+account with the dashboard, filled in by a person on Stripe's own form, is tried in piece 2b.
+
+- **The account works.** Stripe said it can take card payments, receive money and pay a bank.
+- **The name on Maria's card statement.** By itself Stripe took Connect's web address as the
+  name. The app can set it. With the name set to "CONNECT" and Tom's short name added to the
+  payment, Stripe's text for the statement was `CONNECT* TOM T`. (This is Stripe's text in a
+  test, not what a real bank prints. Whether Tom's address or phone also shows is still the
+  first question to Stripe.)
+- **A hold with Maria's saved card while she is away, in Tom's name:** accepted.
+- **Taking $15 of a $20 hold, with the fee given at that moment:** accepted. The fee arrived
+  with Connect in dollars; the $15 arrived with Tom as 22.79 Australian dollars.
+- **A refund of $7:** 10.64 Australian dollars came back out of Tom's account (his part with
+  the fee still in it), and **the fee was then given back to him to the exact cent** (53 US
+  cents, 81 Australian cents), which the big plan had left open.
+- **25 cents' worth taken back from Tom's balance, and a payment of part of his balance to his
+  bank when asked:** both accepted.
+- **How long new money is "pending":** with an ordinary test card, money that arrived on
+  4 December could go to the bank from 10 December, about **6 days**. So for Tom "ready 24
+  hours after the call" will not be true; his earnings page must say what a share waits for.
+  (A real account may differ. The other five countries are tried in piece 2d.)
+
+**Still not tried:** Stripe's own form filled in by a person (the script stood in for it), the
+payment that Maria's bank asks her to approve, and the phone apps' payment sheet. Each is
+looked at in the piece that touches it.
+
+## The five pieces
+
+Each is one pull request with Astra's check, and each leaves the app working as today.
+
+### 2a. The rates and the way, written down
+
+- One new file says which way a host is paid: by the host's country, for good. The 33
+  countries of today: Connect's way. The six: the host's way.
+- The fee terms for each of the six countries, from the big plan's list of stated rates:
+  Connect's 2% plus Stripe's part. "A card from abroad" means, for these hosts, a card from
+  outside the host's own country (today it means outside the United States). Gibraltar has a
+  third rate for a card from the European Economic Area.
+- The payment of a call paid by card writes down, when it is created, which way it will be
+  made and the terms of its host's country, the Gibraltar rate for European cards among them.
+  Today every such payment is written with the same terms. The payment for more time during a
+  call is made the same way as the call's own, with the host's terms of that moment.
+- The sentences of part 1 (the fee in two parts) say the right country and the right rates for
+  such a host.
+
+Nothing at Stripe changes in this piece. Checked by unit tests.
+
+### 2b. Tom's account
+
+- The account is opened as for a host abroad today. Three additions for the six countries: it
+  pays Tom's bank only when asked; the name for card statements is set to Connect's; and Tom
+  counts as "ready" only when Stripe also says the account can take card payments.
+
+Checked by a script in Stripe's test mode, for all six countries, and once by a person: a
+test host in Australia and one in Japan fill in Stripe's own form in the browser, with Stripe's
+test values, and each then takes one paid call (in piece 2c).
+
+### 2c. The hold, the taking, more time, letting go, and a refund before collecting
+
+- The hold names Tom's account as the seller and as where the money goes, and carries Tom's
+  short name for the card statement.
+- The taking gives the fee. What arrived in Tom's own money is written down beside the
+  payment: the amount, what is his after the fee, and the exchange rate.
+- More time during a call, "Call now", a late cancellation, a payment you settle after a
+  review, and the helper's repeats use the same two steps, so they follow.
+- A refund before Tom has collected takes Tom's part back out of his Stripe account and gives
+  the fee back to the cent. The helper's repeat of a refund whose answer was lost builds its
+  own request today (`src/lib/payments/jobs.ts`); both must give Stripe the same instructions,
+  or a repeat would refund Maria and leave Tom's balance untouched.
+
+Checked by a script in test mode (a whole call for a host in Australia and one in Japan), and
+by one look each, in the browser and on a phone's payment sheet, at a payment that Maria's
+bank asks her to approve.
+
+### 2d. "Collect earnings", the 25 cents, and what the earnings page says
+
+- "Collect earnings" asks Stripe to pay Tom's bank the shares that are ready, out of Tom's
+  Stripe balance, after 25 cents' worth is taken from it.
+- A share can go only when it is ready by Connect's rule **and** Stripe has made the money
+  available. The earnings page says which of the two a share waits for, and shows each share
+  in dollars and in Tom's own money.
+
+Checked by a script in test mode, with the pending days read for all six countries.
+
+### 2e. The send before 90 days
+
+- A share that has waited 75 days in Tom's Stripe account is sent to his bank by the app,
+  without the 25 cents, and Tom is told.
+
+## Whose choice each point is
+
+- **The founder's:** the six countries; Connect's part is 2%; the 25 cents stay; Connect
+  carries a difference to Stripe's own bill and a moved exchange rate on a late refund.
+- **Only mine:** the cut into five pieces and their order; "CONNECT" as the name on the card
+  statement with the host's short name after it; the 75 days.
+- **Forced by Stripe:** the money waits in Tom's Stripe account; the pending days; the 90 days.
+
+## Left out of this part
+
+After collecting (refunds with a take-back, bank disputes): part 3. Tips: part 4.
+Memberships: part 5. Opening the sign-up list: part 6. Until part 6, a host in the six
+countries exists only in the check scripts.
+
+## Astra's check of this plan (3 December 2026)
+
+Astra (gpt-6.2-astra, effort high) answered "ready with changes", with five points. All five
+were taken, each as a sentence above: the helper's repeat of a refund must carry the same
+instructions (2c); the Gibraltar rate for European cards is written on the payment like the
+other terms, so a later change of the code cannot change a booked call's fee (2a); the payment
+for more time follows the call's way (2a); what arrived is written down with Tom's amount after
+the fee and the exchange rate (2c); and the script's account is said to be the nearest thing,
+not the same thing, with a person's fill-in of Stripe's form in 2b and a look at the phone's
+payment sheet in 2c.
+
+## Piece 2a as built (3 December 2026)
+
+- `src/lib/payments/pay-way.ts`: which way a host is paid, the terms of the six countries, and
+  which card counts as "from home" for a payment.
+- Two new fields on a payment, both empty for every payment of today: `seller_country` (the
+  host's country when the payment is made in the host's name) and `fee_near_card_bps` (the
+  Gibraltar rate for a card from the European Economic Area).
+- A call's card payment, and the payment for more time, are written with the terms of the
+  host's country. For a host of today these are the numbers every payment has always had.
+- The fee at the taking judges "a card from abroad" by the payment's own home country.
+- The sentences: the line under the price, the paragraph under "Getting paid", the note under
+  the call lengths and the row on a call's results page follow the host's country.
+
+**Astra's check of the code:** "ready with changes", four points, all taken, all about
+sentences for the six countries: the paragraph under "Getting paid" quoted the United States'
+rates to them; the note under the call lengths named 30 cents to a host in Japan, where Stripe
+has no fixed amount; the example read as if 1.85% of $20 were $1.30 (it now says "Stripe's part
+is $1.30 (another 1.85% of the payment)", for every host); and a Gibraltar receipt now names the
+rate that applied.
+
+**What was run:** the type check, the lint, all unit tests. On a private test database with
+Stripe's test mode: `scripts/payments-check.ts` (real holds and takings, as today's hosts have
+them), `scripts/app-results-check.ts`, `scripts/app-earnings-check.ts` and
+`scripts/app-calendar-check.ts`. All passed. No host in one of the six countries was run end to
+end: nothing at Stripe goes the second way before piece 2c.
+
+**Not done here, on purpose:** the sign-up form still shows the example of today's 33
+countries, because the six are not in its list before part 6; that part makes the example
+follow the chosen country.
+
+**The review in CodeRabbit's place (pull request 228):** CodeRabbit was asked and answered that
+its free reviews were used up for 46 minutes. By the standing rule nobody waited: the working
+code of the change was read again line by line in its place (by Claude, the builder, so not an
+independent reading; Astra's is). Nothing further was found.
+
+**Tried for piece 2b meanwhile (Stripe's test mode):** on an account with Stripe's dashboard,
+exactly as the app opens it for a host abroad, for Australia and Japan: the name for card
+statements can be given in the opening request itself, and "pay the bank only when asked" can
+be set right after. Both were accepted before the host had filled in anything.

@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { HOST_COUNTRIES } from "@/lib/profiles/countries";
+import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
+import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, paymentTermsFor, payWayOf } from "./pay-way";
+import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
+
+describe("which way a host is paid", () => {
+  it("the six new countries are paid the host's way, and every country of today Connect's way", () => {
+    expect([...HOST_WAY_COUNTRIES].sort()).toEqual(["AU", "GI", "HK", "JP", "NZ", "SG"]);
+    for (const country of HOST_WAY_COUNTRIES) expect(payWayOf(country)).toBe("host");
+    for (const { code } of HOST_COUNTRIES) expect(payWayOf(code)).toBe("connect");
+    expect(payWayOf("XX")).toBe("connect");
+  });
+
+  it("a payment for a host of today is written exactly as it always was", () => {
+    for (const { code } of HOST_COUNTRIES) {
+      expect(paymentTermsFor(code)).toEqual({ sellerCountry: null, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, feeNearCardBps: null });
+    }
+    expect(paymentTermsFor("US").feePercentBps).toBe(DEFAULT_FEE_TERMS.percentBps);
+  });
+
+  it("the terms of the six: Connect's 2% and Stripe's stated part, as the plan lists them", () => {
+    expect(paymentTermsFor("AU")).toEqual({ sellerCountry: "AU", feePercentBps: 565, feeFixedCents: 20, feeForeignCardBps: 185, feeNearCardBps: null });
+    expect(paymentTermsFor("SG")).toEqual({ sellerCountry: "SG", feePercentBps: 740, feeFixedCents: 39, feeForeignCardBps: 50, feeNearCardBps: null });
+    expect(paymentTermsFor("NZ")).toEqual({ sellerCountry: "NZ", feePercentBps: 665, feeFixedCents: 16, feeForeignCardBps: 85, feeNearCardBps: null });
+    expect(paymentTermsFor("JP")).toEqual({ sellerCountry: "JP", feePercentBps: 760, feeFixedCents: 0, feeForeignCardBps: 0, feeNearCardBps: null });
+    expect(paymentTermsFor("HK")).toEqual({ sellerCountry: "HK", feePercentBps: 740, feeFixedCents: 30, feeForeignCardBps: 50, feeNearCardBps: null });
+    expect(paymentTermsFor("GI")).toEqual({ sellerCountry: "GI", feePercentBps: 550, feeFixedCents: 26, feeForeignCardBps: 175, feeNearCardBps: 100 });
+  });
+});
+
+describe("the fee for the card that paid", () => {
+  const today = { ...paymentTermsFor("US"), cardCountry: null as string | null };
+  const tom = { ...paymentTermsFor("AU"), cardCountry: null as string | null };
+  const gib = { ...paymentTermsFor("GI"), cardCountry: null as string | null };
+  const fee = (payment: typeof today, cents = 2000) => {
+    const onCard = feeTermsOnCard(payment);
+    return splitCharge(cents, onCard.terms, onCard.foreignCard).feeCents;
+  };
+
+  it("Connect's way: a card from outside the United States costs 1.5% more, as always", () => {
+    expect(homeCardCountry(today)).toBe("US");
+    expect(homeCardCountryName(today)).toBe("the United States");
+    expect(fee({ ...today, cardCountry: "US" })).toBe(128);
+    expect(fee({ ...today, cardCountry: null })).toBe(128);
+    expect(fee({ ...today, cardCountry: "AU" })).toBe(158);
+    expect(feeTermsOnCard({ ...today, cardCountry: "DE" })).toEqual({ terms: DEFAULT_FEE_TERMS, foreignCard: true, nearCard: false });
+  });
+
+  it("Tom in Australia, a $20 call: $1.33 with an Australian card and $1.70 with any other, as the plan's example", () => {
+    expect(homeCardCountry(tom)).toBe("AU");
+    expect(homeCardCountryName(tom)).toBe("Australia");
+    expect(fee({ ...tom, cardCountry: "AU" })).toBe(133);
+    expect(fee({ ...tom, cardCountry: "US" })).toBe(170);
+    expect(fee({ ...tom, cardCountry: "GB" })).toBe(170);
+    // Connect's part of the $1.70 is 40 cents; Stripe's stated part is $1.30.
+    expect(feeParts({ paidCents: 2000, feeCents: 170, percentBps: tom.feePercentBps })).toEqual({ stripeCents: 130, connectCents: 40 });
+  });
+
+  it("Gibraltar has three rates: its own cards, a card from the European Economic Area, and any other", () => {
+    expect(fee({ ...gib, cardCountry: "GI" })).toBe(136); // 5.5% and 26 cents
+    expect(fee({ ...gib, cardCountry: "ES" })).toBe(156); // 6.5% and 26 cents
+    expect(fee({ ...gib, cardCountry: "NO" })).toBe(156);
+    expect(fee({ ...gib, cardCountry: "GB" })).toBe(171); // 7.25% and 26 cents
+    expect(fee({ ...gib, cardCountry: "US" })).toBe(171);
+  });
+
+  it("a card from the European Economic Area is an ordinary card from abroad wherever no nearer rate is written", () => {
+    expect(fee({ ...tom, cardCountry: "ES" })).toBe(170);
+    expect(fee({ ...today, cardCountry: "ES" })).toBe(158);
+  });
+
+  it("Japan has one rate for every card", () => {
+    const yuki = { ...paymentTermsFor("JP"), cardCountry: "US" as string | null };
+    expect(fee(yuki)).toBe(152);
+    expect(fee({ ...yuki, cardCountry: "JP" })).toBe(152);
+  });
+});
+
+describe("the fee sentences for a host paid the host's way", () => {
+  it("a host of today has no view of their own: the sentences are those of part 1", () => {
+    expect(feeWordsViewFor("US")).toBeUndefined();
+    expect(feeWordsViewFor("GB")).toBeUndefined();
+    expect(feeExampleWords(2000, { view: feeWordsViewFor("DE") })).toBe(feeExampleWords(2000));
+  });
+
+  it("Tom in Australia reads his own rates, and the plan's figures for a $20 call", () => {
+    expect(feeRuleWords(feeWordsViewFor("AU"))).toBe(
+      "The fee has two parts. Stripe's part, for the card payment: 3.65% plus 20 cents per paid call, and another 1.85% of the payment when the customer's card is from outside Australia. It includes Stripe's 2% for turning dollars into your own money. Connect's part: 2%. Together that is 5.65% plus 20 cents. If Stripe's own bill for a payment is a little more or less than its part, that is Connect's, not yours. Each time you collect, 25 cents are taken.",
+    );
+    expect(feeExampleWords(2000, { view: feeWordsViewFor("AU") })).toBe(
+      "Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). Stripe's part is $0.93 (3.65% plus 20 cents) and Connect's part is $0.40 (2%): 6.7% in total. With a card from outside Australia, Stripe's part is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.",
+    );
+  });
+
+  it("a host in Japan reads one rate, with no fixed amount and no dearer card", () => {
+    expect(feeRuleWords(feeWordsViewFor("JP"))).toBe(
+      "The fee has two parts. Stripe's part, for the card payment: 5.6% per paid call, whatever card the customer pays with. It includes Stripe's 2% for turning dollars into your own money. Connect's part: 2%. Together that is 7.6%. If Stripe's own bill for a payment is a little more or less than its part, that is Connect's, not yours. Each time you collect, 25 cents are taken.",
+    );
+    expect(feeExampleWords(2000, { view: feeWordsViewFor("JP") })).toBe(
+      "Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). Stripe's part is $1.12 (5.6%) and Connect's part is $0.40 (2%): 7.6% in total.",
+    );
+  });
+
+  it("a host in Gibraltar reads all three rates", () => {
+    expect(feeRuleWords(feeWordsViewFor("GI"))).toContain(
+      "Stripe's part, for the card payment: 3.5% plus 26 cents per paid call, and another 1% of the payment when the customer's card is from the European Economic Area, or another 1.75% when it is from anywhere else outside Gibraltar.",
+    );
+    expect(feeExampleWords(2000, { view: feeWordsViewFor("GI") })).toBe(
+      "Of a 15-minute call at $20.00, paid with a card from Gibraltar, you get $18.64 (93.2%). Stripe's part is $0.96 (3.5% plus 26 cents) and Connect's part is $0.40 (2%): 6.8% in total. With a card from the European Economic Area, Stripe's part is $1.16 (another 1% of the payment), so 7.8% in total, and you get $18.44. With a card from anywhere else, Stripe's part is $1.31 (another 1.75% of the payment), so 8.6% in total, and you get $18.29.",
+    );
+  });
+});

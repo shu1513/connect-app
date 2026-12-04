@@ -16,6 +16,7 @@ import { keepTypedCardForCall } from "@/lib/membership/cards";
 import type Stripe from "stripe";
 import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, type OperationPlan, type Tx } from "./operations";
 import { cardPayment } from "./own";
+import { feeTermsOnCard } from "./pay-way";
 import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
 import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
 import { stripe } from "./stripe";
@@ -29,7 +30,6 @@ export type FrozenTotals = { hostSeconds: number; customerSeconds: number; toget
 export type ChargeReason = "attendance" | "customer_ended" | "late_cancel" | "admin";
 
 const formatCents = moneyText;
-const isForeignCard = (payment: Payment) => payment.cardCountry !== null && payment.cardCountry !== "US";
 
 /** The host's share and our fee as they stand now, after any refunds. */
 export function currentSplit(payment: Payment): { feeCents: number; hostShareCents: number } {
@@ -72,11 +72,9 @@ export async function applyCaptured(
 ): Promise<void> {
   // Only ever a card payment: a membership's payment is "used" by its month, never charged here.
   const card = cardPayment(payment);
-  const { feeCents, hostShareCents } = splitCharge(
-    amountCents,
-    { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: payment.feeForeignCardBps },
-    isForeignCard(payment),
-  );
+  // The terms written on the payment, for the card that paid: from home or not is judged by the payment's own way (plans/78, piece 2a).
+  const onCard = feeTermsOnCard(payment);
+  const { feeCents, hostShareCents } = splitCharge(amountCents, onCard.terms, onCard.foreignCard);
   // One moment for "charged at" and for the date the host's share becomes ready.
   const chargedAt = new Date();
   // Without a refund request the host's share is ready a day after the call; with one, two days (rules.ts).

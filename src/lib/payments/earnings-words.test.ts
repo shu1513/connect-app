@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { callsPiece, COLLECT_REFUSALS, collectWords, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
+import { feeWordsViewFor } from "./pay-way";
+import { callsPiece, COLLECT_REFUSALS, collectWords, earningsRules, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** A collection in which nothing happened, to be changed case by case. */
@@ -79,7 +80,13 @@ describe("a host's earnings, as the website and the app both say them", () => {
     for (const key of ["title", "expiredPiece", "tooLittle", "payoutNotReady", "collectAgain", "collectButton", "callOn", "addedTime", "expiredTime", "monthTo", "readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "lastHead", "afterHome", "afterAbroad"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
     for (const made of ["readyWords(", "fromWords(", "callsPiece(", "collectWords(", "waitingWords(", "lastCollectionWords("]) expect(box, made).toContain(made);
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    for (const key of ["rules", "rulesAbroad"]) expect(page, key).toContain(`{EARNINGS_WORDS.${key}}`);
+    expect(page).toContain("{EARNINGS_WORDS.rulesAbroad}");
+    // The paragraph of rules is made for the host's country (plans/78, piece 2a): the page and the app both ask for it.
+    expect(page).toContain("{earningsRules(feeWordsViewFor(profile.country))}");
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("earningsRules(feeWordsViewFor(profile.country))");
+    expect(earningsRules()).toBe(EARNINGS_WORDS.rules);
+    expect(earningsRules(feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rules);
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain("You can collect once every 24 hours. The fee has two parts. Stripe's part, for the card payment: 3.65% plus 20 cents per paid call, and another 1.85% of the payment when the customer's card is from outside Australia.");
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
     for (const key of ["accepted", "nothingSent", "notConfirmed"]) expect(actions, key).toContain(`EARNINGS_WORDS.${key}`);
     const collect = readFileSync("src/lib/payments/collect.ts", "utf8");

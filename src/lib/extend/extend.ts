@@ -27,10 +27,9 @@ import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { setAside } from "@/lib/membership/months";
 import { memberCallCents } from "@/lib/membership/rules";
 import { releasePayment } from "@/lib/payments/actions";
-import { placeHoldWithSavedCard } from "@/lib/payments/hold";
+import { paymentTermsOfCall, placeHoldWithSavedCard } from "@/lib/payments/hold";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { ownPaymentOf } from "@/lib/payments/own";
-import { DEFAULT_FEE_TERMS } from "@/lib/payments/pricing";
 import { holdCoversCall } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -404,9 +403,8 @@ export async function askForMoreTime(
             currency: own.currency,
             pricePer15Cents: call.pricePer15Cents,
             bookedCents: way.priceCents,
-            feePercentBps: DEFAULT_FEE_TERMS.percentBps,
-            feeFixedCents: DEFAULT_FEE_TERMS.fixedCents,
-            feeForeignCardBps: DEFAULT_FEE_TERMS.foreignCardBps,
+            // The terms and the way of the host's country, as a call's own card payment has them (plans/78, piece 2a).
+            ...(await paymentTermsOfCall(tx, call.id)),
           })
           .returning();
         return { extension, payment, call };
@@ -431,6 +429,9 @@ export async function askForMoreTime(
           feePercentBps: own.feePercentBps,
           feeFixedCents: own.feeFixedCents,
           feeForeignCardBps: own.feeForeignCardBps,
+          // Made the same way as the call's own payment, with the same rate for a card from nearby (plans/78, piece 2a).
+          sellerCountry: own.sellerCountry,
+          feeNearCardBps: own.feeNearCardBps,
         })
         .returning();
       return { extension, payment, call };
