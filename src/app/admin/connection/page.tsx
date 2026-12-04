@@ -81,12 +81,12 @@ export default async function ConnectionRecordPage(props: PageProps<"/admin/conn
         for nine tenths of that time. In every other case the host decides, as today. Both people are told at once, with the record. While it is not off, each person reads one line before entering a call: &quot;{CONNECTION_LINE}&quot; The switch starts on &quot;On&quot; (the founder&apos;s decision of 3 December 2026). Before real
         calls: the new Privacy Policy, Terms of Service, Host Agreement and Payment Terms must be in force and the lawyer must have answered (docs/for-the-lawyer.md,
         section 42), and the hidden member&apos;s program must be running. While the program does not run, no new grades are saved, and a call without a clear record goes to
-        the host.
+        the host. Grades that were saved before still count.
       </p>
       {!memberSecretSet() && (
         <p className="mt-2 text-sm" data-secret-missing>
           The program&apos;s secret (QUALITY_MEMBER_SECRET) is not set on this server, so the program cannot ask which calls to join. Until it is set,
-          no new grades are saved, and a call without a clear record goes to the host.
+          no new grades are saved, and a call without a clear record goes to the host. Grades that were saved before still count.
         </p>
       )}
       <form action={qualityMemberSwitchAction} className="mt-2 space-y-2 text-sm">

@@ -144,8 +144,9 @@ look at the records of real calls for a while before moving to "on". The founder
 from the start. What that asks for before real calls:
 
 - **The hidden member's program must run** on a computer that is on day and night (a go-live
-  step, see "Open points"). While it does not run, "On" does nothing: no grade is saved, no
-  record is clear, and the host decides every request. But the line before a call is shown
+  step, see "Open points"). While it does not run, no new grade is saved, and a call
+  without a clear record goes to the host. (Grades saved before it stopped still count: a
+  request about such a call can still be answered by the app.) But the line before a call is shown
   all the same ("During the call Connect measures how good each person's connection is"),
   and that line is only true while the program runs.
 - **The new Privacy Policy, Terms of Service, Host Agreement and Payment Terms must be in

@@ -11758,9 +11758,10 @@ to be switched on by default" (plan 77, decision 16).
   checks the host's own way of answering, and one of its checks reads the sentence before the
   form as it is without the hidden member.
 
-**What "On" does not do by itself.** Without the hidden member's program running, no grade is
-saved, no record is clear, and the host decides every request, exactly as before plan 77. No
-hosting company is chosen yet, so that is the state everywhere today. One thing does show at
+**What "On" does not do by itself.** While the hidden member's program does not run, no new
+grade is saved, and a call without a clear record goes to the host, exactly as before plan 77.
+(Grades saved before the program stopped still count.) No hosting company is chosen yet, so no
+call is measured anywhere today. One thing does show at
 once: the line before a call ("During the call Connect measures how good each person's
 connection is"), which is shown whenever the switch is not "off". It is only true while the
 program runs (lawyer file, section 42, point 18).
@@ -11795,3 +11796,15 @@ grades are saved and a call without a clear record goes to the host; and two sta
 changing the line before a call to "may measure", so that it is also true while the program
 does not run. The words of that line were agreed with the founder; the question is in the
 lawyer file (section 42, point 18) with Astra's wording as one possible answer.
+
+**CodeRabbit's review of pull request 218 (3 December 2026): five small points, all taken.**
+The README, the plan, the founder's page and a comment said, in different words, that
+without the program "the host decides every request"; they now all say that no new grades
+are saved and that grades already saved still count. The proposed sentence for the customer's
+Payment Terms spoke of "a call in which your own connection was poor"; a call can have both
+(the host bad for two minutes, the customer bad later) and still be answered by the app, so it
+now speaks of the trouble being the customer's own connection "and the host's connection
+alone was not bad for as long as this paragraph asks". And `scripts/end-now-check.ts` now
+checks the very moment of the press: no asking one millisecond before it, asking from it.
+(A sixth remark, marked by CodeRabbit as not confirmed, was not taken: the founder's page
+already says that in every other case the host decides.)

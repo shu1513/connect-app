@@ -342,7 +342,11 @@ async function main() {
       // The ordinary refund request stays (decision 6). After "End call now" the server takes one from the press
       // (plans/77-bad-connection-refund.md, place 4; before that plan only from the call's BOOKED end), until
       // 24 hours after the call's start, whoever pressed and whether or not there is a report.
-      check("after the press he can ask for a refund at once, not only from the booked end", (await askAt(real, new Date(real.startsAt.getTime() + 11 * MIN)))?.getTime() === real.startsAt.getTime() + DAY);
+      const pressedAt = (await callOf(real.id)).safetyEndedAt!;
+      check(
+        "he can ask for a refund from the very moment of the press, not before it and not only from the booked end",
+        (await askAt(real, new Date(pressedAt.getTime() - 1))) === null && (await askAt(real, pressedAt))?.getTime() === real.startsAt.getTime() + DAY && (await askAt(real, new Date(real.startsAt.getTime() + 11 * MIN)))?.getTime() === real.startsAt.getTime() + DAY,
+      );
       check("he can still ask after the booked end, until 24 hours after the call's start", (await askAt(real, new Date(real.endsAt.getTime() + MIN)))?.getTime() === real.startsAt.getTime() + DAY && (await askAt(real, new Date(real.startsAt.getTime() + DAY + 4 * MIN))) === null);
       await take(real);
       const p = await pay(real.id);

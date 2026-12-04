@@ -81,10 +81,11 @@ calls." Both halves stay true with this feature.
 > were in the call together, and for at least 2 minutes, while your own connection was "good" or
 > "excellent", we may decide at once, without the host and without a person at Connect, that
 > the call is not charged. You are told at once, with the record. In every other case the host
-> answers your request, as section 9.2 says. That includes a call in which your own connection
-> was the one that was "poor" or "lost", or in which both were: whoever ended the call, the
-> host then decides whether to charge in full, charge less or charge nothing. For this
-> decision the video service's record, as we received it, is what counts.
+> answers your request, as section 9.2 says. That includes a call in which the trouble was your
+> own connection, or both connections at the same moments, and the host's connection alone was
+> not bad for as long as this paragraph asks: whoever ended the call, the host then decides
+> whether to charge in full, charge less or charge nothing. For this decision the video
+> service's record, as we received it, is what counts.
 
 ("May", not "will": the feature has a switch, and the app decides only when every charge of the
 call is still on hold.)

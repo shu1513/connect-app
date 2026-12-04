@@ -9,8 +9,9 @@
  *            decides, as always. This is where the switch is born, and where it stands when nobody
  *            ever set it (the founder's decision of 3 December 2026: "switched on by default").
  *
- * "On" only does something while the hidden member's program runs: without it no new grade is saved,
- * and a call without a clear record goes to the host. (Grades saved before the program stopped still count.)
+ * New grades are only collected while the hidden member's program runs: without it no new grade is saved,
+ * and a call without a clear record goes to the host. Grades saved before the program stopped still count,
+ * and the line before a call (below) is shown whether or not the program runs.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
