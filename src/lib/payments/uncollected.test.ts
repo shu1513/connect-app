@@ -8,7 +8,7 @@ vi.mock("@/lib/messages/messages", () => ({}));
 vi.mock("@/lib/email", () => ({}));
 
 import { nextTryAt, TELL_ANYWAY_AFTER_MS } from "./uncollected";
-import { couldNotSendWords, STARTED_BY_CONNECT, uncollectedWords } from "./uncollected-words";
+import { couldNotSendWords, STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT, uncollectedWords } from "./uncollected-words";
 
 const at = (iso: string) => new Date(iso);
 
@@ -114,6 +114,32 @@ describe("what the host is told", () => {
 
   it("has a sentence for her Hosting page", () => {
     expect(STARTED_BY_CONNECT).toBe("Connect started this one by itself, because you had not used your account for 90 days.");
+    expect(STARTED_BY_CONNECT_OWN_ACCOUNT).toBe("Connect started this one by itself, because earnings had waited in your Stripe account for 75 days.");
+  });
+
+  // A host who is paid in her own name (plans/78, piece 2e): money that waited 75 days in her own Stripe account.
+  it("a host paid in her own name: why, what was paid to her bank in her own money, and nothing about dollars or a payout account", () => {
+    const told = uncollectedWords({ ...nothing, sent: "A$84.93", abroad: true, ownAccount: true });
+    expect(told.subject).toBe("We sent you your earnings: A$84.93");
+    expect(told.text).toBe(
+      [
+        "Some of your earnings had waited in your Stripe account for 75 days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, without the collection charge.",
+        "",
+        "Paid to your bank from your own Stripe account: A$84.93.",
+        "",
+        'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.',
+      ].join("\n"),
+    );
+  });
+
+  it("a host paid in her own name: what did not go is tried again by the app, about once a day", () => {
+    const notSent = uncollectedWords({ ...nothing, notSent: "US$18.72", abroad: true, ownAccount: true });
+    expect(notSent.text).toContain("Nothing was sent, and no collection charge was taken.");
+    expect(notSent.text).toContain("We try again by ourselves, about once a day.");
+    expect(notSent.text).not.toContain("30 days");
+    const checking = uncollectedWords({ ...nothing, checking: "US$18.72", abroad: true, ownAccount: true });
+    expect(checking.text).toContain("If it went through, it is on its way to your bank.");
+    expect(checking.text).not.toContain("Stripe pays what it received");
   });
 
   // plans/79, decision 11: one email when a silent host's payout account is not ready.

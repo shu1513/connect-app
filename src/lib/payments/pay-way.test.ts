@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, smallestPayoutOf } from "./pay-way";
+import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 
 describe("which way a host is paid", () => {
@@ -136,5 +136,14 @@ describe("the fee Stripe is told to give Connect at a taking in the host's name"
     expect(smallestPayoutOf("GI")).toBe(100);
     expect(smallestPayoutOf("SG")).toBe(100);
     for (const country of ["AU", "NZ", "JP", "HK"]) expect(smallestPayoutOf(country)).toBe(1);
+  });
+
+  it("money has waited long enough in the host's own Stripe account after 75 days, well before Stripe's 90", () => {
+    const paidAt = new Date("2026-12-04T10:00:00Z");
+    const after = (days: number, ms = 0) => new Date(paidAt.getTime() + days * 24 * 3_600_000 + ms);
+    expect(OWN_ACCOUNT_SEND_AFTER_DAYS).toBe(75);
+    expect(waitedLongEnough(paidAt, after(75, -1))).toBe(false);
+    expect(waitedLongEnough(paidAt, after(75))).toBe(true);
+    expect(waitedLongEnough(null, after(400))).toBe(false);
   });
 });

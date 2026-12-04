@@ -54,6 +54,18 @@ export function smallestPayoutOf(hostCountry: string): number {
   return SMALLEST_PAYOUT[hostCountry] ?? 1;
 }
 
+/**
+ * Stripe does not let money wait in a host's own Stripe account for more than 90 days. So once a share has waited
+ * there this many days, the app has what is ready paid to the host's bank by itself, without the collection charge
+ * (uncollected.ts). The number is ours: it leaves room before Stripe's 90.
+ */
+export const OWN_ACCOUNT_SEND_AFTER_DAYS = 75;
+
+/** Whether money a customer paid at this moment has waited in the host's own Stripe account long enough for that. */
+export function waitedLongEnough(paidAt: Date | null, now: Date): boolean {
+  return paidAt !== null && now.getTime() - paidAt.getTime() >= OWN_ACCOUNT_SEND_AFTER_DAYS * 24 * 3_600_000;
+}
+
 /** The countries whose hosts are paid the host's way, as two capital letters. */
 export const HOST_WAY_COUNTRIES: readonly string[] = Object.keys(HOST_WAY);
 

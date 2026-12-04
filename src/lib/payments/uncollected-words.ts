@@ -22,6 +22,8 @@
  * really taken (a collection begun before she deleted can carry one; one begun after it never does).
  */
 
+import { OWN_ACCOUNT_SEND_AFTER_DAYS } from "./pay-way";
+
 export type UncollectedFacts = {
   /** Confirmed as sent to her Stripe payout account, written out: "$79.75". Null when nothing was. */
   sent: string | null;
@@ -37,7 +39,15 @@ export type UncollectedFacts = {
   abroad: boolean;
   /** She deleted her account: the email opens with that, and sends her to no page. */
   deleted?: boolean;
+  /**
+   * Her customers are charged in her own name (plans/78): the money was in her own Stripe account and was paid
+   * from there to her bank. `sent` is then in her own money ("A$84.93").
+   */
+  ownAccount?: boolean;
 };
+
+/** Why Connect had the earnings in a host's own Stripe account paid to her bank: a share had waited there for 75 days. */
+const WAITED_OPENING = `Some of your earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, without the collection charge.`;
 
 /** Why Connect sent the earnings of an open account: its owner has given no sign of life for 90 days. */
 const SILENT_OPENING =
@@ -49,18 +59,20 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   lines.push(
     facts.deleted
       ? "You deleted your Connect account. This is about earnings you had not collected."
-      : SILENT_OPENING,
+      : facts.ownAccount
+        ? WAITED_OPENING
+        : SILENT_OPENING,
     "",
   );
   if (facts.sent) {
-    lines.push(`Sent to your Stripe payout account: ${facts.sent}, in US dollars.`);
+    lines.push(facts.ownAccount ? `Paid to your bank from your own Stripe account: ${facts.sent}.` : `Sent to your Stripe payout account: ${facts.sent}, in US dollars.`);
     if (facts.charge) lines.push(`The collection charge that was taken: ${facts.charge}. The amount above is what was sent after it.`);
   } else if (open) lines.push("Nothing is confirmed as sent yet.");
   else lines.push(facts.deleted ? "Nothing was sent." : "Nothing was sent, and no collection charge was taken.");
   if (facts.notSent) lines.push(`Not sent in this collection: ${facts.notSent}.`);
   if (facts.checking) {
     lines.push(
-      `Still being checked: ${facts.checking}${facts.checkingCharge ? `, with a collection charge of ${facts.checkingCharge}` : ""}. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.`,
+      `Still being checked: ${facts.checking}${facts.checkingCharge ? `, with a collection charge of ${facts.checkingCharge}` : ""}. We have no clear answer from Stripe for it yet. If it went through, it is ${facts.ownAccount ? "on its way to your bank" : "in your Stripe payout account"}.`,
     );
   } else if (facts.checkingCharge) {
     lines.push(`Still being checked: a collection charge of ${facts.checkingCharge}. We do not know yet whether it is taken.`);
@@ -68,10 +80,10 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   if (facts.deleted) {
     if (facts.notSent) lines.push("We try again by ourselves. You do not need to do anything.");
   } else {
-    if (facts.notSent) lines.push("If you have not used your account by then, we try again in about 30 days.");
+    if (facts.notSent) lines.push(facts.ownAccount ? "We try again by ourselves, about once a day." : "If you have not used your account by then, we try again in about 30 days.");
     if (facts.notSent || open) lines.push('"Your earnings" on your Hosting page shows what is yours to collect now.');
   }
-  if (facts.sent || facts.checking) {
+  if ((facts.sent || facts.checking) && !facts.ownAccount) {
     lines.push(
       "",
       facts.abroad
@@ -88,6 +100,8 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
 
 /** On her Hosting page, beside a collection the helper started for her open account. */
 export const STARTED_BY_CONNECT = "Connect started this one by itself, because you had not used your account for 90 days.";
+/** The same, for a host who is paid in her own name (plans/78, piece 2e). */
+export const STARTED_BY_CONNECT_OWN_ACCOUNT = `Connect started this one by itself, because earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days.`;
 
 /**
  * What a host is told, once, when her earnings could not be sent after 90 days without a sign of life, because
