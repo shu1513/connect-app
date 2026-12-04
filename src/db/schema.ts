@@ -1279,6 +1279,14 @@ export const payments = pgTable(
     feePercentBps: integer("fee_percent_bps").notNull(),
     feeFixedCents: integer("fee_fixed_cents").notNull(),
     feeForeignCardBps: integer("fee_foreign_card_bps").notNull(),
+    /**
+     * The way this payment is made, fixed like its terms (plans/78, piece 2a; src/lib/payments/pay-way.ts): the
+     * host's country when the customer's card is charged in the host's name, and nothing for Connect's own way.
+     * It also says whose cards are "from home" for the fee: that country's, or the United States'.
+     */
+    sellerCountry: text("seller_country"),
+    /** In place of `feeForeignCardBps` for a card from the European Economic Area (a host in Gibraltar); nothing where there is no such rate. */
+    feeNearCardBps: integer("fee_near_card_bps"),
 
     /** awaiting_payment, held, charged or closed_uncharged. */
     status: text("status").notNull().default("awaiting_payment"),

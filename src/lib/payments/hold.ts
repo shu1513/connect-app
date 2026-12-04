@@ -13,11 +13,26 @@ import type Stripe from "stripe";
 import { lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyOperation, type Tx } from "./operations";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { cardPayment } from "./own";
-import { bookedTotalCents, DEFAULT_FEE_TERMS } from "./pricing";
+import { paymentTermsFor, type PaymentTerms } from "./pay-way";
+import { bookedTotalCents } from "./pricing";
 import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
 import { stripe } from "./stripe";
 
-/** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms at this moment. */
+/**
+ * The way a new card payment of this call is made and its fee terms: those of the country on the
+ * host's profile (plans/78, piece 2a). A host without a profile (a call written by a check script)
+ * has the terms every payment has always had.
+ */
+export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<PaymentTerms> {
+  const [host] = await tx
+    .select({ country: schema.hostProfiles.country })
+    .from(schema.calls)
+    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.calls.hostId))
+    .where(eq(schema.calls.id, callId));
+  return paymentTermsFor(host?.country ?? "US");
+}
+
+/** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms and its way at this moment. */
 export async function createPaymentForCall(tx: Tx, call: Pick<Call, "id" | "startsAt" | "endsAt" | "pricePer15Cents">): Promise<void> {
   const bookedSeconds = Math.floor((call.endsAt.getTime() - call.startsAt.getTime()) / 1000);
   await tx.insert(schema.payments).values({
@@ -26,9 +41,7 @@ export async function createPaymentForCall(tx: Tx, call: Pick<Call, "id" | "star
     coversUntil: call.endsAt,
     pricePer15Cents: call.pricePer15Cents,
     bookedCents: bookedTotalCents(call.pricePer15Cents, bookedSeconds),
-    feePercentBps: DEFAULT_FEE_TERMS.percentBps,
-    feeFixedCents: DEFAULT_FEE_TERMS.fixedCents,
-    feeForeignCardBps: DEFAULT_FEE_TERMS.foreignCardBps,
+    ...(await paymentTermsOfCall(tx, call.id)),
   });
 }
 

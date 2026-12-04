@@ -18,6 +18,7 @@ import { EMAILS } from "@/lib/follows/rules";
 import { formatDuration } from "@/lib/format";
 import { formatMoney } from "@/lib/payments/access";
 import { feeParts, percentText } from "@/lib/payments/fee-parts";
+import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
 import { RATING } from "@/lib/ratings/rules";
 import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { END_WORDS } from "./end-words";
@@ -233,8 +234,11 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
       const parts = feeParts({ paidCents: paid, feeCents: split.feeCents, percentBps: payment.feePercentBps });
       // Each figure with what part of the payment it is. Nothing was paid after a full refund, and then there is no percentage to say.
       const withPercent = (cents: number, after = "") => `${formatMoney(cents)}${paid > 0 ? ` (${percentText(cents, paid)}${after})` : ""}`;
+      // A card that is not from home costs more: said in the label, with the payment's own rate and its own home (plans/78, piece 2a).
+      const onCard = feeTermsOnCard(payment);
+      const dearer = paid > 0 && onCard.foreignCard && onCard.terms.foreignCardBps > 0;
       row(
-        `Stripe's part${paid > 0 && payment.cardCountry && payment.cardCountry !== "US" ? ` (includes ${payment.feeForeignCardBps / 100}% for a card from outside the US)` : ""}`,
+        `Stripe's part${dearer ? ` (includes ${onCard.terms.foreignCardBps / 100}% for a card from ${onCard.nearCard ? "the European Economic Area" : `outside ${payment.sellerCountry === null ? "the US" : homeCardCountryName(payment)}`})` : ""}`,
         withPercent(parts.stripeCents, " of the payment"),
       );
       row("Connect's part", withPercent(parts.connectCents));

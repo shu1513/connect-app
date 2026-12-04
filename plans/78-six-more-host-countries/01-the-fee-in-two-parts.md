@@ -33,7 +33,7 @@ change, and one small sum that splits today's fee into the two parts for showing
 
    > Of a 15-minute call at $20.00 you get $18.72 (93.6%). Stripe's part is $0.88 (2.9% plus 30
    > cents) and Connect's part is $0.40 (2%): 6.4% in total. With a card from outside the United
-   > States, Stripe's part is higher by 1.5% of the payment ($1.18), so 7.9% in total, and you
+   > States, Stripe's part is $1.18 (another 1.5% of the payment), so 7.9% in total, and you
    > get $18.42.
 
    The rates are in this sentence because the paragraph under "Getting paid" shows only once a

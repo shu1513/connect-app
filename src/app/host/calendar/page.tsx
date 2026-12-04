@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TimeZoneSelect } from "@/components/time-zone-select";
 import { calendarOf, clockText, dayInZone, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
-import { hoursLine } from "@/lib/booking/calendar-words";
+import { hoursLine, lengthsHintFor } from "@/lib/booking/calendar-words";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import { keptIntroWords, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { readNotice } from "@/lib/notice";
+import { profileCountry } from "@/lib/payments/hosts";
+import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
 import { addHours, addOff, editHours, keepTimeAction, removeHours, removeKeptAction, removeOff, saveChoices } from "./actions";
@@ -307,9 +309,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
               </label>
             </div>
             <p className="mt-1 opacity-70">
-              A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price. Stripe&apos;s part of the fee includes 30 cents for each
-              paid call, whatever its length, so on a short call at a low price it takes a larger part. The same 30 cents is taken again each
-              time paid time is added during a call.
+              {lengthsHintFor(paymentTermsFor((await profileCountry(user.id)) ?? "US").feeFixedCents)}
             </p>
           </fieldset>
           <label className="block">

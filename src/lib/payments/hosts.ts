@@ -39,7 +39,7 @@ async function settingsFor(userId: string) {
 export const getHostSettings = settingsFor;
 
 /** The country on this person's host profile, or null when they have not applied to host. */
-async function profileCountry(userId: string): Promise<string | null> {
+export async function profileCountry(userId: string): Promise<string | null> {
   const [profile] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   return profile?.country ?? null;
 }

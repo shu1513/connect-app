@@ -8,13 +8,16 @@
  * page, and the app's door cannot read them from here. The test of this file reads this very file
  * for those names and must find none, so nothing of that kind is written here, in a note either.
  */
-import { feeRuleWords } from "./fee-parts";
+import { feeRuleWords, type FeeWordsView } from "./fee-parts";
+
+/** The paragraph of rules up to the fee: when a share is ready, and how often a host can collect. */
+const RULES_HEAD =
+  "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. ";
 
 export const EARNINGS_WORDS = {
   title: "Your earnings",
   // Above the box on the website's Hosting page, for a host whose payout account is ready.
-  rules:
-    "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. " + feeRuleWords(),
+  rules: RULES_HEAD + feeRuleWords(),
   rulesAbroad:
     "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.",
   // What "Ready to collect" is made of, beside the count of calls.
@@ -132,4 +135,12 @@ export function lastCollectionWords(last: CollectionFacts, money: (cents: number
   // What is hers to collect now is in the lists above it: a refund or a dispute can have changed a share since.
   if (last.refusedCents > 0) words += ` ${money(last.refusedCents)} was not sent in this collection.`;
   return words;
+}
+
+/**
+ * The paragraph of rules for one host: the fee in it is that of her country (plans/78, piece 2a).
+ * Without a view of her own (the 33 countries of plan 27) it is `EARNINGS_WORDS.rules`, to the letter.
+ */
+export function earningsRules(view?: FeeWordsView): string {
+  return view ? RULES_HEAD + feeRuleWords(view) : EARNINGS_WORDS.rules;
 }

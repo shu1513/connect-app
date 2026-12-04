@@ -6,9 +6,10 @@ import { db, schema } from "@/db";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
+import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { getHostSettings, refreshPayoutsReady } from "@/lib/payments/hosts";
+import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { HOME_COUNTRY, HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
@@ -398,7 +399,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-example>
-                  {feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0 })}
+                  {feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
                 </span>
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
@@ -654,7 +655,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         ) : settings.payoutsReady ? (
           <>
             <p className="mt-2 text-sm text-green-700">{PAYOUT_WORDS.ready}</p>
-            <p className="mt-1 text-sm opacity-70">{EARNINGS_WORDS.rules}</p>
+            <p className="mt-1 text-sm opacity-70">{earningsRules(feeWordsViewFor(profile.country))}</p>
             {abroad && (
               <p className="mt-1 text-sm opacity-70" data-paid-abroad>
                 {EARNINGS_WORDS.rulesAbroad}

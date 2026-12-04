@@ -39,6 +39,7 @@ import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import {
   breakChoice,
   CALENDAR_WORDS,
+  lengthsHintFor,
   clockText,
   CUT_WORDS,
   cutChange,
@@ -56,6 +57,8 @@ import {
   ownLine,
   zoneWords,
 } from "@/lib/booking/calendar-words";
+import { profileCountry } from "@/lib/payments/hosts";
+import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { isCalendarZone } from "@/lib/booking/slots";
 import { hostMinutes, type Cut } from "@/lib/membership/room";
@@ -149,7 +152,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
         label: CALENDAR_WORDS.lengthsLabel,
         shortestLabel: CALENDAR_WORDS.shortest,
         longestLabel: CALENDAR_WORDS.longest,
-        hint: CALENDAR_WORDS.lengthsHint,
+        hint: lengthsHintFor(paymentTermsFor((await profileCountry(person.id)) ?? "US").feeFixedCents),
         choices: LENGTH_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: lengthWords(minutes) })),
         shortest: lengths[0],
         longest: lengths[lengths.length - 1],

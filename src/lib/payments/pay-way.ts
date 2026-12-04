@@ -1,0 +1,120 @@
+/**
+ * Which way a host is paid, and the fee terms of each country
+ * (plans/78-six-more-host-countries/02-a-call-paid-the-second-way.md, piece 2a).
+ *
+ * There are two ways. Connect's way, for the 33 countries of plan 27: Connect charges the
+ * customer and later sends the host their share. The host's way, for six more countries where
+ * Stripe does not let Connect send money that way: the customer's card is charged in the host's
+ * name and the money lands in the host's own Stripe account.
+ *
+ * The way follows from the host's country, and a host's country never changes, so a host is paid
+ * one way for good. A payment writes down which way it is made when it is created
+ * (`sellerCountry`), with the fee terms of that moment, so every later step knows.
+ *
+ * This file lists a country here before a host can be based there: that list is
+ * `HOST_COUNTRIES` in profiles/countries.ts, and the six are added to it last (part 6).
+ *
+ * No database and no network.
+ */
+import { CONNECT_PART_BPS, type FeeWordsView } from "./fee-parts";
+import { DEFAULT_FEE_TERMS, type FeeTerms } from "./pricing";
+
+export type PayWay = "connect" | "host";
+
+/**
+ * Stripe's stated part of a payment made in a host's name, by the host's country, from Stripe's
+ * price list of 3 December 2026 (plans/78-six-more-host-countries.md, "What Stripe keeps in each
+ * country"). Each percentage includes Stripe's 2% for turning dollars into the host's money.
+ *
+ * - `homeBps`: with a card from the host's own country.
+ * - `otherBps`: with a card from anywhere else.
+ * - `nearBps`: Gibraltar only, with a card from the European Economic Area.
+ * - `fixedCents`: Stripe's fixed amount for each payment, in US cents at the exchange rate of
+ *   that day (30 Australian cents, 50 Singapore cents, 30 New Zealand cents, 2.35 Hong Kong
+ *   dollars, 20 pence). It is looked at again when a rate has moved by a cent.
+ */
+const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number; nearBps?: number; fixedCents: number }> = {
+  AU: { name: "Australia", homeBps: 365, otherBps: 550, fixedCents: 20 },
+  GI: { name: "Gibraltar", homeBps: 350, otherBps: 525, nearBps: 450, fixedCents: 26 },
+  HK: { name: "Hong Kong", homeBps: 540, otherBps: 590, fixedCents: 30 },
+  JP: { name: "Japan", homeBps: 560, otherBps: 560, fixedCents: 0 },
+  NZ: { name: "New Zealand", homeBps: 465, otherBps: 550, fixedCents: 16 },
+  SG: { name: "Singapore", homeBps: 540, otherBps: 590, fixedCents: 39 },
+};
+
+/** The countries whose hosts are paid the host's way, as two capital letters. */
+export const HOST_WAY_COUNTRIES: readonly string[] = Object.keys(HOST_WAY);
+
+/** The European Economic Area: the 27 countries of the European Union, and Iceland, Liechtenstein and Norway. */
+const EEA = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO"]);
+
+/** Which way a host in this country is paid. Every country that is not one of the six: Connect's way. */
+export function payWayOf(country: string): PayWay {
+  return country in HOST_WAY ? "host" : "connect";
+}
+
+/** The fee terms a payment is written with, and the way it is made: the columns of the same names on a payment. */
+export type PaymentTerms = {
+  /** The host's country when the payment is made in the host's name; null for Connect's way. */
+  sellerCountry: string | null;
+  feePercentBps: number;
+  feeFixedCents: number;
+  feeForeignCardBps: number;
+  /** In place of `feeForeignCardBps` for a card from the European Economic Area (Gibraltar); null where there is no such rate. */
+  feeNearCardBps: number | null;
+};
+
+/**
+ * What a new card payment for a host in this country is written with. For Connect's way it is
+ * what every payment has always had. For the host's way: Connect's 2% plus Stripe's part with a
+ * card from the host's own country, and how much more a card from elsewhere costs.
+ */
+export function paymentTermsFor(hostCountry: string): PaymentTerms {
+  const rates = HOST_WAY[hostCountry];
+  if (!rates) return { sellerCountry: null, feePercentBps: DEFAULT_FEE_TERMS.percentBps, feeFixedCents: DEFAULT_FEE_TERMS.fixedCents, feeForeignCardBps: DEFAULT_FEE_TERMS.foreignCardBps, feeNearCardBps: null };
+  return {
+    sellerCountry: hostCountry,
+    feePercentBps: rates.homeBps + CONNECT_PART_BPS,
+    feeFixedCents: rates.fixedCents,
+    feeForeignCardBps: rates.otherBps - rates.homeBps,
+    feeNearCardBps: rates.nearBps === undefined ? null : rates.nearBps - rates.homeBps,
+  };
+}
+
+/** The country whose cards carry no extra percentage on this payment: the host's own for the host's way, the United States for Connect's. */
+export function homeCardCountry(terms: Pick<PaymentTerms, "sellerCountry">): string {
+  return terms.sellerCountry ?? "US";
+}
+
+/** That country in words, for a sentence: "the United States", "Australia". */
+export function homeCardCountryName(terms: Pick<PaymentTerms, "sellerCountry">): string {
+  return terms.sellerCountry === null ? "the United States" : (HOST_WAY[terms.sellerCountry]?.name ?? terms.sellerCountry);
+}
+
+/**
+ * The terms the fee of a payment is worked out with, for the card that paid it: what
+ * `splitCharge` is given. A card whose country is not known yet counts as a card from home, as it
+ * always has. For Gibraltar a card from the European Economic Area has the smaller extra
+ * percentage that was written on the payment, and `nearCard` says so.
+ */
+export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | null }): { terms: FeeTerms; foreignCard: boolean; nearCard: boolean } {
+  const foreignCard = payment.cardCountry !== null && payment.cardCountry !== homeCardCountry(payment);
+  const nearCard = foreignCard && payment.feeNearCardBps !== null && EEA.has(payment.cardCountry!);
+  return { terms: { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: nearCard ? payment.feeNearCardBps! : payment.feeForeignCardBps }, foreignCard, nearCard };
+}
+
+/**
+ * What the sentences about the fee say for a host in this country (fee-parts.ts). Nothing for the
+ * 33 countries of Connect's way: their sentences are the ones written there.
+ */
+export function feeWordsViewFor(hostCountry: string): FeeWordsView | undefined {
+  const rates = HOST_WAY[hostCountry];
+  if (!rates) return undefined;
+  const written = paymentTermsFor(hostCountry);
+  return {
+    terms: { percentBps: written.feePercentBps, fixedCents: written.feeFixedCents, foreignCardBps: written.feeForeignCardBps },
+    home: rates.name,
+    nearCardBps: written.feeNearCardBps,
+    exchangeIncluded: true,
+  };
+}

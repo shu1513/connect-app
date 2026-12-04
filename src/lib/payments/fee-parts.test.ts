@@ -59,11 +59,11 @@ describe("the fee in words", () => {
 
   it("the line under the price field, for a saved price and as the sign-up form's example", () => {
     expect(feeExampleWords(2000)).toBe(
-      "Of a 15-minute call at $20.00 you get $18.72 (93.6%). Stripe's part is $0.88 (2.9% plus 30 cents) and Connect's part is $0.40 (2%): 6.4% in total. With a card from outside the United States, Stripe's part is higher by 1.5% of the payment ($1.18), so 7.9% in total, and you get $18.42.",
+      "Of a 15-minute call at $20.00 you get $18.72 (93.6%). Stripe's part is $0.88 (2.9% plus 30 cents) and Connect's part is $0.40 (2%): 6.4% in total. With a card from outside the United States, Stripe's part is $1.18 (another 1.5% of the payment), so 7.9% in total, and you get $18.42.",
     );
     expect(feeExampleWords(2000, { example: true }).startsWith("For example, of a 15-minute call at $20.00 you get $18.72 (93.6%).")).toBe(true);
     expect(feeExampleWords(500)).toBe(
-      "Of a 15-minute call at $5.00 you get $4.45 (89%). Stripe's part is $0.45 (2.9% plus 30 cents) and Connect's part is $0.10 (2%): 11% in total. With a card from outside the United States, Stripe's part is higher by 1.5% of the payment ($0.52), so 12.4% in total, and you get $4.38.",
+      "Of a 15-minute call at $5.00 you get $4.45 (89%). Stripe's part is $0.45 (2.9% plus 30 cents) and Connect's part is $0.10 (2%): 11% in total. With a card from outside the United States, Stripe's part is $0.52 (another 1.5% of the payment), so 12.4% in total, and you get $4.38.",
     );
   });
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords } from "./calendar-words";
+import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords, lengthsHintFor } from "./calendar-words";
 
 /** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
 const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\\"/g, '"').replace(/\s+/g, " ");
@@ -10,8 +10,18 @@ describe("a host's calendar, as the website and the app both say it", () => {
   const cut = read("src/app/host/calendar/cut/page.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
-    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, ...onThePage } = CALENDAR_WORDS;
+    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, lengthsHint, ...onThePage } = CALENDAR_WORDS;
     for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
+    // The note under the call lengths is made here for the host's country (plans/78, piece 2a): the page and the app both ask for it.
+    expect(page).toContain("{lengthsHintFor(");
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("hint: lengthsHintFor(");
+    expect(lengthsHint).toBe(lengthsHintFor(30));
+    expect(lengthsHintFor(30)).toBe(
+      "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price. Stripe's part of the fee includes 30 cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same 30 cents is taken again each time paid time is added during a call.",
+    );
+    // A host in Japan, where Stripe has no fixed amount, reads nothing about one; a host in Australia reads her own.
+    expect(lengthsHintFor(0)).toBe("A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price.");
+    expect(lengthsHintFor(20)).toContain("Stripe's part of the fee includes 20 cents for each paid call");
     // The forms' answers are read from the file by the website's own actions.
     const actions = readFileSync("src/app/host/calendar/actions.ts", "utf8");
     // (The sentence for hours added is chosen by `hoursAddedOn`, by how many days were ticked.)

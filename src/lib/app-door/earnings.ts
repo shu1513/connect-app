@@ -14,7 +14,8 @@ import { whenFor } from "@/lib/booking/emails";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings, wouldCollect } from "@/lib/payments/collect";
-import { collectWords, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { collectWords, earningsRules, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
@@ -82,7 +83,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     none: null,
     toPayouts: would && !payoutsReady ? W.toPayouts : null,
     box: {
-      rules: profile && payoutsReady ? [W.rules, ...(abroad ? [W.rulesAbroad] : [])] : [],
+      rules: profile && payoutsReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(abroad ? [W.rulesAbroad] : [])] : [],
       ready: [{ bold: readyWords(formatMoney(shown.readyCents)) }, ...(shown.from.length > 0 ? [fromWords(shown.from)] : [])],
       why,
       collect:

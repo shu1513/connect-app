@@ -37,35 +37,71 @@ export function percentText(partCents: number, wholeCents: number): string {
 const percentOf = (bps: number) => String(bps / 100);
 
 /**
+ * What the sentences about the fee need to know about a host's country: the terms the code
+ * charges by there, whose cards are "from home", the smaller extra percentage for a card from
+ * the European Economic Area where there is one (Gibraltar), and whether Stripe's part includes
+ * turning dollars into the host's own money. `feeWordsViewFor` in pay-way.ts gives it for a
+ * country; without one the sentences are those of the 33 countries of plan 27.
+ */
+export type FeeWordsView = { terms: FeeTerms; home: string; nearCardBps: number | null; exchangeIncluded: boolean };
+
+const CONNECT_WAY_VIEW: FeeWordsView = { terms: DEFAULT_FEE_TERMS, home: "the United States", nearCardBps: null, exchangeIncluded: false };
+
+/** "2.9% plus 30 cents", or "5.6%" where Stripe has no fixed amount. */
+const rateWords = (bps: number, fixedCents: number) => `${percentOf(bps)}%${fixedCents > 0 ? ` plus ${fixedCents} cents` : ""}`;
+
+/** The cards that cost more than a card from home, each with where it is from and how much more: none, one or (Gibraltar) two. */
+function dearerCards(view: FeeWordsView): Array<{ from: string; bps: number }> {
+  if (view.terms.foreignCardBps <= 0) return [];
+  if (view.nearCardBps === null) return [{ from: `from outside ${view.home}`, bps: view.terms.foreignCardBps }];
+  return [
+    { from: "from the European Economic Area", bps: view.nearCardBps },
+    { from: "from anywhere else", bps: view.terms.foreignCardBps },
+  ];
+}
+
+/**
  * The fee in words, for the paragraph under "Getting paid" (the website and the phone apps). The
  * numbers are read from the terms the code charges by, so the sentence cannot drift from them.
  */
-export function feeRuleWords(terms: FeeTerms = DEFAULT_FEE_TERMS): string {
+export function feeRuleWords(view: FeeWordsView = CONNECT_WAY_VIEW): string {
+  const { terms } = view;
+  const dearer = dearerCards(view);
+  const cards =
+    dearer.length === 0
+      ? ", whatever card the customer pays with"
+      : dearer.length === 1
+        ? `, and another ${percentOf(dearer[0].bps)}% of the payment when the customer's card is ${dearer[0].from}`
+        : `, and another ${percentOf(dearer[0].bps)}% of the payment when the customer's card is ${dearer[0].from}, or another ${percentOf(dearer[1].bps)}% when it is ${dearer[1].from} outside ${view.home}`;
   return (
-    `The fee has two parts. Stripe's part, for the card payment: ${percentOf(terms.percentBps - CONNECT_PART_BPS)}% plus ${terms.fixedCents} cents per paid call, ` +
-    `and another ${percentOf(terms.foreignCardBps)}% of the payment when the customer's card is from outside the United States. Connect's part: ${percentOf(CONNECT_PART_BPS)}%. ` +
-    `Together that is ${percentOf(terms.percentBps)}% plus ${terms.fixedCents} cents. ` +
+    `The fee has two parts. Stripe's part, for the card payment: ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)} per paid call${cards}. ` +
+    `${view.exchangeIncluded ? "It includes Stripe's 2% for turning dollars into your own money. " : ""}Connect's part: ${percentOf(CONNECT_PART_BPS)}%. ` +
+    `Together that is ${rateWords(terms.percentBps, terms.fixedCents)}. ` +
     `If Stripe's own bill for a payment is a little more or less than its part, that is Connect's, not yours. Each time you collect, ${PAYOUT_FEE_CENTS} cents are taken.`
   );
 }
 
 /**
  * The fee worked out for one price, for the line under the price field: what a host gets of a
- * 15-minute call, the two parts with their rates and the total percentage, with a card from the
- * United States and with any other. It stands on the sign-up form too, so nobody applies without
- * having read the rates.
+ * 15-minute call, the two parts with their rates and the total percentage, with a card from
+ * home and with each kind of card that costs more. It stands on the sign-up form too, so nobody
+ * applies without having read the rates.
  */
-export function feeExampleWords(pricePer15Cents: number, options: { example?: boolean; terms?: FeeTerms } = {}): string {
-  const terms = options.terms ?? DEFAULT_FEE_TERMS;
+export function feeExampleWords(pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}): string {
+  const view = options.view ?? CONNECT_WAY_VIEW;
+  const { terms } = view;
   const home = splitCharge(pricePer15Cents, terms, false);
-  const abroad = splitCharge(pricePer15Cents, terms, true);
   const parts = feeParts({ paidCents: pricePer15Cents, feeCents: home.feeCents, percentBps: terms.percentBps });
-  const partsAbroad = feeParts({ paidCents: pricePer15Cents, feeCents: abroad.feeCents, percentBps: terms.percentBps });
+  const others = dearerCards(view).map((card) => {
+    const split = splitCharge(pricePer15Cents, { ...terms, foreignCardBps: card.bps }, true);
+    const stripeCents = feeParts({ paidCents: pricePer15Cents, feeCents: split.feeCents, percentBps: terms.percentBps }).stripeCents;
+    return ` With a card ${card.from}, Stripe's part is ${moneyText(stripeCents)} (another ${percentOf(card.bps)}% of the payment), so ${percentText(split.feeCents, pricePer15Cents)} in total, and you get ${moneyText(split.hostShareCents)}.`;
+  });
   return (
-    `${options.example ? "For example, of" : "Of"} a 15-minute call at ${moneyText(pricePer15Cents)} you get ${moneyText(home.hostShareCents)} (${percentText(home.hostShareCents, pricePer15Cents)}). ` +
-    `Stripe's part is ${moneyText(parts.stripeCents)} (${percentOf(terms.percentBps - CONNECT_PART_BPS)}% plus ${terms.fixedCents} cents) and Connect's part is ${moneyText(parts.connectCents)} (${percentOf(CONNECT_PART_BPS)}%): ` +
-    `${percentText(home.feeCents, pricePer15Cents)} in total. ` +
-    `With a card from outside the United States, Stripe's part is higher by ${percentOf(terms.foreignCardBps)}% of the payment (${moneyText(partsAbroad.stripeCents)}), so ${percentText(abroad.feeCents, pricePer15Cents)} in total, and you get ${moneyText(abroad.hostShareCents)}.`
+    `${options.example ? "For example, of" : "Of"} a 15-minute call at ${moneyText(pricePer15Cents)}${view.exchangeIncluded ? `, paid with a card from ${view.home},` : ""} you get ${moneyText(home.hostShareCents)} (${percentText(home.hostShareCents, pricePer15Cents)}). ` +
+    `Stripe's part is ${moneyText(parts.stripeCents)} (${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}) and Connect's part is ${moneyText(parts.connectCents)} (${percentOf(CONNECT_PART_BPS)}%): ` +
+    `${percentText(home.feeCents, pricePer15Cents)} in total.` +
+    others.join("")
   );
 }
 

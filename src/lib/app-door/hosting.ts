@@ -15,6 +15,7 @@ import { agreementsToAccept, versionHref } from "@/legal/versions";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
+import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -142,7 +143,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
         notes: profile
           ? [
-              feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0 }),
+              feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) }),
               ...(profile.topPricePer15Cents !== null ? [topPriceWords(formatMoney(topPriceOf(profile)))] : []),
               ...(profile.pricePer15Cents === 0 ? [HOSTING_WORDS.freeNoMore] : []),
             ]

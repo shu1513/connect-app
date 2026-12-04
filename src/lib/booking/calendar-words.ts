@@ -32,6 +32,17 @@ export function typedClockWords(typed: string, end = false): string {
   return clockWords(end && minutes === 0 ? 1440 : minutes);
 }
 
+/**
+ * The note under "Call lengths you offer". `fixedCents` is the fixed amount in Stripe's part of the fee for a host's
+ * country, in US cents (plans/78, piece 2a): 30 for the 33 countries of plan 27, another amount for the six, and none
+ * in Japan, where the two sentences about it are left out.
+ */
+export function lengthsHintFor(fixedCents: number): string {
+  const lengths = "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price.";
+  if (fixedCents <= 0) return lengths;
+  return `${lengths} Stripe's part of the fee includes ${fixedCents} cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same ${fixedCents} cents is taken again each time paid time is added during a call.`;
+}
+
 export const CALENDAR_WORDS = {
   /** The page of weekly hours. "Your calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S). */
   title: "Hours and time off",
@@ -60,8 +71,7 @@ export const CALENDAR_WORDS = {
   lengthsLabel: "Call lengths you offer",
   shortest: "Shortest call",
   longest: "Longest call",
-  lengthsHint:
-    "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price. Stripe's part of the fee includes 30 cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same 30 cents is taken again each time paid time is added during a call.",
+  lengthsHint: lengthsHintFor(30),
   noticeLabel: "Shortest notice",
   noticeHint: "Paid calls sometimes need a little longer than this, so there is time for you to answer and for the payment to be arranged.",
   horizonLabel: "How far ahead you can be booked",
