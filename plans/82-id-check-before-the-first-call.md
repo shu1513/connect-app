@@ -1,9 +1,9 @@
 # Plan 82: a host's page goes live before the ID check; the check comes before her first call
 
-**Status:** Plan. Written 4 December 2026 by the builder (Fable), from the code as it is on
-`main` after pull request 250 and from what the founder said that day. Built in two parts:
-part 1 is the rules on the server, the website and the words; part 2 is the phone apps'
-screens. Nothing changes in the database's tables.
+**Status:** Built. Part 1 (the rules on the server, the website and the words) was merged with
+pull request 258 on 4 December 2026; part 2 (the phone apps' screens) followed the same day.
+Written 4 December 2026 by the builder (Fable), from the code as it was on `main` after pull
+request 250 and from what the founder said that day. Nothing changes in the database's tables.
 
 ## For the founder: what this is
 
@@ -173,6 +173,13 @@ answered with the same sentence. Part 2 makes the apps draw it before the press:
 
 Checked with `app-hosting-check`, `app-now-check`, `app-requests-check` and a look on the
 iPhone simulator.
+
+As built: on the phone the line and a button "Confirm who you are" stand in Accept's place
+(no greyed Accept beside them: one button to press is clearer on a small screen), and
+"Propose another time" is not shown. The three choices of "Available now" and the membership
+form are greyed, with the line and the button. "Keep a time" is as on the website: she has
+nobody to choose until she has had a call. A membership that is already on can still be
+changed and switched off.
 
 ## For the lawyer (goes into `docs/for-the-lawyer.md`)
 
