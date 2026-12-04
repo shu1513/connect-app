@@ -4,6 +4,8 @@ import type { Call } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import type { RefundReading } from "@/lib/call-page/refund";
 import type { RecordWords } from "@/lib/call-page/refund-words";
+import { KeptForCase } from "@/components/kept-for-case";
+import type { Kept } from "@/lib/kept-for-case";
 import { MESSAGE_MAX, NOTE_MAX, type RequestView } from "@/lib/refunds/requests";
 import { answerRequestAction, askRefundAction, closeRequestAction, declineRequestAction } from "../actions";
 
@@ -88,6 +90,8 @@ export function RefundRequest(props: {
   view: RequestView | null;
   /** "connection" or "other" while the customer is filling in the form. */
   asking: string | null;
+  /** For staff only: the mark "kept for a case" on this request, if it is on (plans/81, rule 2). */
+  kept?: Kept | null;
 }) {
   const { call, role, refund, view } = props;
   const page = `/calls/${call.id}/results`;
@@ -238,6 +242,8 @@ export function RefundRequest(props: {
           )}
         </div>
       )}
+      {/* Staff's button "There is a case, keep this": also on a request that was answered long ago. */}
+      {props.founder && <KeptForCase kind="request" id={view.request.id} kept={props.kept ?? null} />}
     </section>
   );
 }

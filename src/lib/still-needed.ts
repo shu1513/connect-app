@@ -24,6 +24,10 @@
  * (`deleteOldReportPictures`), and emails after two years (`emptyOldEmails`). When the last open
  * thing is closed the usual time applies again: what is already past its time goes at the next
  * round, within about an hour. Nothing is stored for this.
+ *
+ * Rule 2 is answered here too: a refund request or a report that staff keep for a case ("There is
+ * a case, keep this", src/lib/kept-for-case.ts) is needed while its mark is on. A mark holds that
+ * one record and its emails, and nothing else about the call.
  */
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -106,6 +110,10 @@ export async function stillNeeded(): Promise<StillNeeded> {
     for (const { id } of over) disputes.add(id);
   }
 
+  // Rule 2: what staff keep for a case, each record by itself.
+  for (const { id } of await db.select({ id: s.refundRequests.id }).from(s.refundRequests).where(isNotNull(s.refundRequests.keptSince))) requests.add(id);
+  for (const { id } of await db.select({ id: s.reports.id }).from(s.reports).where(isNotNull(s.reports.keptSince))) reports.add(id);
+
   return { requestIds: [...requests], reportIds: [...reports], disputeIds: [...disputes] };
 }
 
@@ -127,4 +135,21 @@ export function ofANeededRecord(key: SQLWrapper, needed: StillNeeded): SQL {
   };
   const any = or(filed(EMAILS_OF.request, needed.requestIds), filed(EMAILS_OF.report, needed.reportIds), filed(EMAILS_OF.dispute, needed.disputeIds));
   return any ? sql`coalesce(${any}, false)` : sql`false`;
+}
+
+/**
+ * Whether an email belongs to a refund request or a report that staff keep for a case right now,
+ * asked of the database in the same statement that empties: `stillNeeded` was read a moment
+ * earlier, and a mark switched on in between must still hold. Never "unknown", as above.
+ */
+export function ofAMarkedRecord(key: SQLWrapper): SQL {
+  const part = (place: number) => sql`split_part(${key}, ':', ${sql.raw(String(place))})`;
+  const filed = (starts: string[], marked: SQL) =>
+    starts.map((start) => {
+      const words = start.split(":");
+      return and(...words.map((word, at) => sql`${part(at + 1)} = ${word}`), sql`${part(words.length + 1)} in (${marked})`);
+    });
+  const requests = sql`select ${schema.refundRequests.id}::text from ${schema.refundRequests} where ${schema.refundRequests.keptSince} is not null`;
+  const reports = sql`select ${schema.reports.id}::text from ${schema.reports} where ${schema.reports.keptSince} is not null`;
+  return sql`coalesce(${or(...filed(EMAILS_OF.request, requests), ...filed(EMAILS_OF.report, reports))}, false)`;
 }

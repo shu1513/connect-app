@@ -14,7 +14,9 @@ import { unansweredRequests } from "@/lib/refunds/requests";
 import { AUTO_PAUSE } from "@/lib/safety/auto-pause-rules";
 import { REPORT_PICTURE_MONTHS, reportsWithPicture } from "@/lib/safety/report-picture";
 import { reportedBackWords } from "@/lib/safety/report-words";
-import { openReports, REPORT_REASONS } from "@/lib/safety/reports";
+import { openReports, reportByNumber, REPORT_REASONS } from "@/lib/safety/reports";
+import { KeptForCase } from "@/components/kept-for-case";
+import { keptAmong, keptFor, keptRecords } from "@/lib/kept-for-case";
 import { standInCard, standInCompare, standInRecord } from "@/lib/safety/stand-in";
 import { STAND_IN, STAND_IN_WORDS } from "@/lib/safety/stand-in-words";
 import { switches } from "@/lib/safety/switches";
@@ -73,6 +75,15 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   // number, and nothing is sorted, coloured, held or paused by them.
   const records = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInRecord(report, opened)] as const)));
   const requests = await unansweredRequests();
+  // "There is a case, keep this" (plans/81, rule 2): the marks on the open reports, every record that is kept,
+  // and the one report staff asked for by its number, which may be closed.
+  const marks = await keptAmong("report", reports.map(({ report }) => report.id));
+  const keptForCase = await keptRecords();
+  const asked = (await props.searchParams).find;
+  const askedNumber = typeof asked === "string" ? (asked.trim().match(/^(?:R-?)?(\d{1,15})$/i)?.[1] ?? null) : null;
+  const found = askedNumber ? await reportByNumber(Number(askedNumber)) : null;
+  const foundKept = found ? await keptFor("report", found.report.id) : null;
+  const foundPicture = found ? (await reportsWithPicture([found.report.id])).has(found.report.id) : false;
   // Our server's own record of the connection (plans/77-bad-connection-refund.md), for a request about the connection, where there is one.
   const serverRecords = new Map(await Promise.all(requests.filter(({ request }) => request.reason === "connection").map(async ({ request, call }) => [request.id, await loadServerRecord(call)] as const)));
   const people = requests.length > 0 ? await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user) : [];
@@ -149,6 +160,84 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
             </li>
           ))}
         </ul>
+      )}
+
+      <h2 id="find-a-report" className="mt-8 scroll-mt-4 text-lg font-semibold">
+        Find a report by its number
+      </h2>
+      <p className="mt-1 text-sm opacity-70">Also a closed one, for example when the reporter, a lawyer or the police quote &quot;R-1042&quot;. This is where a closed report is kept for a case.</p>
+      <form method="get" action="/admin/reports" className="mt-2 flex flex-wrap items-end gap-2 text-sm">
+        <label>
+          The report&apos;s number
+          <input name="find" defaultValue={typeof asked === "string" ? asked : ""} required placeholder="R-1042" className={`${field} block`} />
+        </label>
+        <button type="submit" className={button}>
+          Find
+        </button>
+      </form>
+      {typeof asked === "string" && !found && (
+        <p className="mt-3 text-sm" data-found-report="none">
+          No report has that number.
+        </p>
+      )}
+      {found && (
+        <div className="mt-3 rounded border border-neutral-400 p-4 text-sm" data-found-report={found.report.reference}>
+          <p className="font-medium">
+            R-{found.report.reference}: {REPORT_REASONS.find((reason) => reason.key === found.report.reason)?.label ?? found.report.reason}, from {CONTEXT_LABEL[found.report.context] ?? found.report.context}
+          </p>
+          <p className="mt-1">
+            {found.reporterName} reported {found.reportedName} on <LocalTime iso={found.report.createdAt.toISOString()} dateOnly />.
+          </p>
+          {found.report.text && <p className="mt-1 whitespace-pre-wrap">&quot;{found.report.text}&quot;</p>}
+          {found.report.status === "open" ? (
+            <p className="mt-1">
+              It is open:{" "}
+              <a href={`#R-${found.report.reference}`} className="underline underline-offset-2">
+                see it below
+              </a>
+              .
+            </p>
+          ) : (
+            <p className="mt-1">
+              Closed{found.report.closedAt ? <> on <LocalTime iso={found.report.closedAt.toISOString()} dateOnly /></> : null}.{found.report.adminNote ? ` Staff's note: ${found.report.adminNote}` : ""}
+            </p>
+          )}
+          <p className="mt-1">
+            {foundPicture ? (
+              <a href={`/api/report/${found.report.reference}/picture`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                The picture the reporter added
+              </a>
+            ) : (
+              "It has no picture."
+            )}
+          </p>
+          <KeptForCase kind="report" id={found.report.id} kept={foundKept} />
+        </div>
+      )}
+
+      {keptForCase.length > 0 && (
+        <>
+          <h2 id="kept-for-a-case" className="mt-8 scroll-mt-4 text-lg font-semibold">
+            Kept for a case ({keptForCase.length})
+          </h2>
+          <p className="mt-1 text-sm opacity-70">These are not deleted until someone presses &quot;The case is over&quot; on them. Look at the old ones now and then: a mark never switches itself off.</p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {keptForCase.map((one) => (
+              <li key={`${one.kind}-${one.id}`} data-kept-record={one.kind}>
+                {one.kind === "report" ? (
+                  <Link href={`/admin/reports?find=${one.reference}#find-a-report`} className="underline underline-offset-2">
+                    Report R-{one.reference}
+                  </Link>
+                ) : (
+                  <Link href={`/calls/${one.callId}/results#refund`} className="underline underline-offset-2">
+                    The refund request of a call
+                  </Link>
+                )}
+                : since <LocalTime iso={one.since.toISOString()} dateOnly /> by {one.byName}.{one.reason ? ` Reason: ${one.reason}` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <h2 className="mt-8 text-lg font-semibold">Open reports ({reports.length})</h2>
@@ -459,6 +548,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     </button>
                   </form>
                 )}
+                <KeptForCase kind="report" id={report.id} kept={marks.get(report.id) ?? null} />
               </li>
             );
           })}

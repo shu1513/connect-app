@@ -115,7 +115,7 @@ export async function deleteOldReportPictures(now: Date, only?: { reportIds: str
   const due = db
     .select({ id: schema.reports.id })
     .from(schema.reports)
-    .where(and(eq(schema.reports.status, "closed"), sql`${dueAt} <= ${now.toISOString()}::timestamptz`, needed.length > 0 ? notInArray(schema.reports.id, needed) : undefined, only ? inArray(schema.reports.id, only.reportIds) : undefined));
+    .where(and(eq(schema.reports.status, "closed"), sql`${dueAt} <= ${now.toISOString()}::timestamptz`, needed.length > 0 ? notInArray(schema.reports.id, needed) : undefined, /* asked again in the deleting itself: a mark staff switched on a moment ago holds */ sql`${schema.reports.keptSince} is null`, only ? inArray(schema.reports.id, only.reportIds) : undefined));
   const gone = await db.delete(schema.reportPictures).where(inArray(schema.reportPictures.reportId, due)).returning({ reportId: schema.reportPictures.reportId });
   return gone.length;
 }
