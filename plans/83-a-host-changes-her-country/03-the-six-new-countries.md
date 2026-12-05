@@ -213,6 +213,9 @@ she has one place, and every answer is the one she got before.
 - **When no place can be paid, she is told about the first one only**, not about each.
 - **The paragraph of rules above the earnings box** still describes how she is paid where she
   lives today. The sentence beside the button says which place a collection takes.
+- **Two places that each hold 25 cents or less**: the page says "That is not more than the
+  25-cent collection charge" under a total that may be more than 25 cents. The sentence is
+  the one every host reads; it was not reworded for this case.
 - **"Ready to collect" stays one total** for all her places, in dollars; the amount in her own
   money stands beside it only when all of it is in one money.
 - **A collection from one own account still waits for an unanswered collection of another**
@@ -246,6 +249,22 @@ Three points for a host who has, all taken:
 A second, short look at those fixes found one more, taken: when the page had passed over a
 place whose account is not ready and no other place can be paid, it could show a place the
 press would refuse. It now shows the place it looked at first.
+
+**CodeRabbit's review of 3b (5 December 2026).** Nine points. One taken: a balance that
+cannot be read in an account she left makes that place be passed over (as for Astra's first
+point), it no longer stops the press. Not taken, and why:
+
+- *The page does not ask Stripe about the balance*, and *a stuck 75-day share keeps the silent
+  send waiting*: both are in the list above, left out on purpose.
+- *Three points about what changes in the instant between the look and the locked step* (a
+  share becomes ready, a passed-over place grows, the chosen place shrinks): nothing is paid
+  wrongly, and her next press sees the new picture.
+- *The page asks about an earlier own account without setting "pay the bank only when
+  asked"*: that setting is made before the first payment is ever held for an account (piece
+  3a, `canBePaidNow`), so an account that holds money has it.
+- *The words before deleting an account* say the payout account is not ready when one of two
+  places is not: the careful side, before a step that cannot be undone.
+- *Two places with 25 cents or less each*: in the list above.
 
 ### 3c. The move itself
 

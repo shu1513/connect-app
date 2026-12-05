@@ -13638,4 +13638,11 @@ host's country in one look. A second, short look at the fixes found one leftover
 page's fix (it could then show a place the press would refuse), also taken. Astra ran as
 `gpt-6.2-astra` at effort high, read-only, both times.
 
-**CodeRabbit.** (To follow in this same change.)
+**CodeRabbit (5 December 2026).** Nine points, two of them called major. One taken: a
+balance that cannot be read in an account she left makes that place be passed over; it no
+longer stops the press. The other eight were not taken: two are things the plan leaves out
+on purpose (the page does not ask Stripe about the balance; a stuck 75-day share keeps the
+silent send waiting), three are about the instant between the look and the locked step
+(nothing is paid wrongly, and the next press sees the new picture), one rests on a state
+that piece 3a rules out (an account that holds money already pays its bank only when
+asked), and two are wording for rare cases. Each is in the plan with its reason.

@@ -592,7 +592,13 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
     const paid = wouldCollect(inOwnAccount)?.own?.paid.amount ?? total;
     // The same look the sending takes as its last (own-account-collect.ts), so both judge alike: also what is missing
     // in the account after a take-back, which these earnings fill first.
-    const balance = await lookAtOwnAccount({ hostId: input.hostId, account: place.key, currency: inOwnAccount[0].own!.currency, country, own: total, charge: total - paid });
+    const balance = await lookAtOwnAccount({ hostId: input.hostId, account: place.key, currency: inOwnAccount[0].own!.currency, country, own: total, charge: total - paid }).catch((error) => {
+      if (!left) throw error;
+      console.error(`[payments] could not read the balance of an earlier payout account of host ${input.hostId}; that place is passed over`, error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
+      return null;
+    });
+    // (As above for an account she left: passed over, and not taken as the first place either.)
+    if (balance === null) return { destination: place.key, ready: false, refusal: null, payable: false };
     refusal = balance.no === "not_available" ? COLLECT_REFUSALS.notAvailable : balance.no === "below_minimum" ? COLLECT_REFUSALS.belowBankMinimum : balance.no === "not_settled" ? COLLECT_REFUSALS.notSettled : null;
   }
   return { destination: account?.accountId ?? null, ready, refusal, payable: more && ready && refusal === null && waited };
