@@ -2995,19 +2995,23 @@ The questions:
 From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
 on the customer's card before the call. A call now will not. Ben presses "Call now", his saved
 card is only checked, he talks to Anna, and he is charged afterwards for the minutes both were
-there. On a long call the app asks his bank every 30 minutes for the minutes just used. If
-the bank says no, the call ends after a 2-minute countdown.
+there. The app asks his bank after the first 15 minutes, and then every hour, for the minutes
+just used. If the bank says no, the call ends after a 2-minute countdown.
 
 1. **The host carries the loss.** If the card cannot be charged, Connect does not pay Anna for
    that call. She is told on her "Available now" screen, in the Host Agreement, and when it
-   happens. Is that enough for the term to hold against a host, in the United States and in
+   happens. She also pays the fixed part of the card fee (30 cents in the United States) on
+   each payment of a call now, and a call now longer than about 13 minutes has two payments or
+   more where a booked call has one (the founder's decision); she is told on the same screen
+   and in the Host Agreement. Is that enough for the term to hold against a host, in the United States and in
    the countries where hosts are consumers or small traders with protection against unfair
    terms? Does it change who the seller is, or Connect's role as the host's agent for
    collecting payment?
 
 2. **Charging a saved card later, for an amount not known beforehand.** Ben ticks a box when
    he saves his card. The words beside it must cover: a price by the minute, no upper limit he
-   chose, a charge after the call, and a charge every 30 minutes while it runs. What must those
+   chose, a charge after the call, and a charge after the first 15 minutes and then every hour
+   while it runs. What must those
    words say for the card networks' rules on stored cards and for consumer law (in the European
    Union and the United Kingdom, the bank may ask the customer to approve a payment made
    while he is not on a payment page)? Is a call with no agreed upper price a problem

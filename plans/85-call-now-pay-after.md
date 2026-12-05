@@ -2,7 +2,8 @@
 
 **Status:** written 5 December 2026, from the founder's decisions of that day. Not built.
 Astra checked the plan against the code the same day; what changed is in "Astra's check of the
-plan" at the end.
+plan" at the end. After that the founder set when the bank is asked (decision 6) and who pays
+the fixed card fee (decision 18).
 
 **Plan 84 must be merged first** (`plans/84-available-now-slide.md`, pull request 271, which
 made "Available now" a slide and waits for the founder's word). This plan counts on its rules:
@@ -45,6 +46,13 @@ small (decisions 5 to 9).
 - "how about the automatic end call 2 minutes before her booked call and the count down of that
   2 minutes?" and, on the line that is on screen for the whole call with a countdown for the
   last 2 minutes: "I like [this] idea."
+- On when the bank is asked, after the plan was written: "instead of each 30 minutes we charge,
+  how about only the first 15 minutes, this way we essentially just find out/probe if the
+  customer has the money". The builder answered that one check leaves a long call open (a card
+  with a little money passes it) and proposed a check every hour after it. The founder:
+  "15-minute check plus one every hour."
+- "regarding the 30 cents, hosts pay for that and we need to be upfront with the hosts about
+  those for the 'online now' calls"
 
 ## Decisions
 
@@ -80,18 +88,21 @@ rule work, and open to change.
    saved card is kept until that has been tried. If the final count comes to less than the bank
    already agreed to, the difference is never taken.
 
-6. **On a long call, the app asks the bank every 30 minutes (the founder's guard).** A call now
-   runs in stretches of 30 minutes. Two minutes before a stretch is over (at minute 28, 58, 88
-   and so on) the app asks Ben's bank for the minutes both were in the call since it last
-   asked. If the bank says yes, the call gets its next 30 minutes. Nobody presses anything, and
-   neither notices.
+6. **The app asks the bank after the first 15 minutes, and then every hour (the founder's
+   guard).** The first check comes early, to find out whether Ben's card has money at all: most
+   bad cards fail the first time. A call now gets 15 minutes to begin with. At about minute 13
+   the app asks Ben's bank for the minutes both were in the call so far. If the bank says yes,
+   the call gets its next hour, until minute 75. At about minute 73 the app asks for the
+   minutes since the last time, and so on, once an hour. Nobody presses anything, and neither
+   notices.
 
    *How (the builder's, changed after Astra's check):* this is a step of its own that the app
    does by itself. It is not built on "more time": that needs the host's yes, reserves money
    for time still to come, and allows five requests at most. The call is never longer than the
-   bank has agreed to: the next 30 minutes are given only when the bank's yes has arrived. An
+   bank has agreed to: the next hour is given only when the bank's yes has arrived. An
    answer that is late or unclear counts as a no. The app asks 2 minutes early so that the
-   countdown of decision 7 fits before the stretch is over.
+   countdown of decision 7 fits before the stretch is over. A call shorter than about 13
+   minutes has no check during the call: it is paid for afterwards, in one payment.
 
 7. **If the bank says no during the call (the founder's).** Both see a countdown for the 2
    minutes that are left, with the sentence "This call ends in 2 minutes: the payment did not
@@ -133,8 +144,8 @@ rule work, and open to change.
     is always on her "Available now" screen, in the Host Agreement, and in the email of
     decision 8. The sentence on her screen *(the builder's wording)*: "A call now is paid for
     after the call. If the customer's card does not work, you are not paid for that call, and
-    the customer's account is paused until they pay. On a long call the card is checked every
-    30 minutes, so the most you can lose is about 30 minutes."
+    the customer's account is paused until they pay. The card is checked after 15 minutes and
+    then every hour, so the most you can lose is about an hour."
 
 ### When a booked call is near
 
@@ -167,15 +178,21 @@ rule work, and open to change.
     because there are no lengths. In its place: a call now can be asked for as long as her
     slide is on, which decision 12 ends 10 minutes before a booked call.
 
-### Open, for the founder
+### The fixed card fee
 
-18. **Who pays the small fixed fee on each 30 minutes?** Each 30 minutes of a call now is a
-    payment of its own, and Stripe takes a fixed amount for every payment (about 30 cents at
-    its standard price in the United States) on top of its percentage. As the app works today
-    for "more time", that fixed amount comes out of the host's share. So for a 2-hour call now
-    Anna would get about 90 cents less than for a 2-hour booked call. Either that stays (and
-    her screen says so), or Connect carries it. Until the founder says, the plan follows what
-    the app does today: it comes out of the host's share.
+18. **The host pays the fixed card fee on every payment of a call now, and is told so
+    beforehand (the founder's).** Each time the bank is asked is a payment of its own, and
+    Stripe takes a fixed amount for every payment on top of its percentage: 30 cents for a host
+    in the United States, another amount in some countries (none in Japan). It comes out of the
+    host's share, as it does today for "more time". A call now of up to about 13 minutes is one
+    payment. A longer one is two. A call of more than about 73 minutes is three, and one more
+    for each further hour. So for a 2-hour call now Anna gets 60 cents less than for a 2-hour
+    booked call.
+    *Where she is told (the builder's):* on her "Available now" screen, next to the sentence of
+    decision 11, with her own country's amount; and in the Host Agreement. The sentence on her screen *(the builder's
+    wording)*: "A call now is paid in parts: one when the card is checked after 15 minutes, one
+    for each further hour, and one at the end. The card fee's fixed part, 30 cents, comes out
+    of your share for each part."
 
 ## What stays as it is
 
@@ -194,20 +211,19 @@ rule work, and open to change.
 
 ## What can go wrong, said plainly
 
-- **Anna can lose up to about 30 minutes of pay** (the stretch since the last "yes" from the
-  bank, plus the 2 minutes of countdown) when a card fails. For a short call that is the whole
-  call.
+- **Anna can lose up to about an hour of pay** when a card fails later in a long call (the
+  time since the last "yes" from the bank, plus the 2 minutes of countdown). In the first 15
+  minutes she can lose at most those 15 minutes.
 - **A bank can say no to a good customer.** Some banks refuse a charge made when the customer
   is not on a payment page, or want the customer to approve it first. The app treats that as
   "the card did not work": the call ends after the countdown and Ben is paused until he pays on
   the call's page, where he can approve it. This will sometimes hit an honest customer.
-- **More fixed card fees on long calls.** Each 30 minutes is a payment of its own, and Stripe
-  takes about 30 cents for each on top of its percentage (Stripe's standard price in the United
-  States; the account's own rate is to be confirmed). A 2-hour call costs about 90 cents more
-  in fees than one payment would. Who carries that is decision 18.
+- **More fixed card fees for the host.** Every call now longer than about 13 minutes has at
+  least two payments, so at least one fixed fee more than a booked call of the same length
+  (decision 18). The host pays it and is told beforehand.
 - **A determined cheat can still come back** with a new email address and another card that is
-  not prepaid, or with the same card inside a phone's wallet. Each try costs one host at most
-  about 30 minutes. Plan 86 (one ID, one account) is what closes this properly.
+  not prepaid, or with the same card inside a phone's wallet. A card with no money costs one
+  host at most 15 minutes; a card with a little money can cost her up to about an hour. Plan 86 (one ID, one account) is what closes this properly.
 
 ## What gets built
 
@@ -221,7 +237,7 @@ rule work, and open to change.
 - Asking for a call now without a length (`askNow`). The card's kind is looked at in
   `finishCardStep` in `src/lib/booking/bookings.ts`, the first moment the app knows the card:
   prepaid and unknown are refused, and so is a card that owes (decision 10).
-- Accepting: the call gets its first 30 minutes, or less when a booked call of either person is
+- Accepting: the call gets its first 15 minutes, or less when a booked call of either person is
   nearer, ending 2 minutes before it. Today's checks would refuse a call that fits until 1:58
   (`sendToHost` keeps the customer's calendar free for a whole length, `acceptInStep` adds the
   host's break), so both use the 2-minute gap for a call now. The 10-minute rule of decision 12
@@ -330,4 +346,9 @@ three choices of the builder's.
    card's mark does not catch a phone wallet. *Taken:* unknown is refused (decision 9), and the
    mark is called what it is (decision 10).
 10. **The extra fixed fees would come out of the host's share,** not Connect's, as the plan had
-    said. *Taken:* corrected, and asked of the founder (decision 18).
+    said. *Taken:* corrected, and asked of the founder, who decided: the host pays, and is told
+    beforehand (decision 18).
+
+When Astra read the plan, the bank was asked every 30 minutes. The founder changed that
+afterwards to a check after 15 minutes and then every hour. Astra's points 1 and 2 hold for it
+in the same way.
