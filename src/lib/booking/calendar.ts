@@ -26,7 +26,7 @@ export class CalendarError extends Error {}
 const includes = (choices: readonly number[], value: number) => choices.includes(value);
 
 /**
- * The host's calendar, created on first use in their own time zone, with calls from 30 minutes to
+ * The host's calendar, created on first use in their own time zone, with calls from 15 minutes to
  * 2 hours. A calendar that already exists is left exactly as it is.
  */
 export async function calendarOf(userId: string, fallbackZone: string | null): Promise<HostCalendar> {

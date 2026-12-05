@@ -13613,7 +13613,12 @@ the moment of the deploy keeps the end time her open page still shows). The unit
   `now.ts`, for the website and the phone apps alike). Before, the phone app stayed "on"
   underneath and she showed as available again after a booked call.
 
-Both have new lines in `scripts/now-check.ts`. All nine check scripts named above, the unit
+- A new host's calendar starts with calls from 15 minutes to 2 hours (30 minutes to 2 hours
+  before; `DEFAULT_LENGTHS` in `booking/rules.ts`, decision 10). Hosts who have a calendar keep
+  theirs. Checked by the unit test, `booking-check`, `app-calendar-check` and
+  `app-hosting-check`.
+
+The first two have new lines in `scripts/now-check.ts`. All nine check scripts named above, the unit
 tests and the app's bundle were run again afterwards.
 
 **What the checks cannot test.** Two real phones and a real forgotten tab over a real

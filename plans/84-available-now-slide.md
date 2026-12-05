@@ -81,6 +81,12 @@ safety net proposed in decision 2, and answered: "you can build the plan".
    and after the call she slides it on again herself. The sentence of decision 4 names this way
    too ("when a call of yours starts").
 
+10. **A new host's calendar starts with calls from 15 minutes, not 30 (the founder's, 5 December
+   2026: "I think shortest can be 15 minutes instead of 30").** The app fills in "shortest call"
+   and "longest call" for a new host until she chooses her own; that was 30 minutes to 2 hours
+   and is now 15 minutes to 2 hours. A host who already has a calendar keeps what she has. A
+   customer is still shown 30 minutes first.
+
 ## What stays as it is
 
 - 2 minutes to answer; the call starts a minute after she accepts; accepting switches her off.

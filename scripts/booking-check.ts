@@ -810,7 +810,7 @@ async function main() {
       check("and so is a length that is not a step of 5 minutes", (await notOffered(12)) && (await notOffered(30.5)));
       check("a calendar that already exists keeps its list when it is opened", (await calendarOf(host.id, "America/New_York")).lengths === lengthRange(10, 120)!.join(","));
       const fresh = await customer("new14");
-      check("a new calendar starts with 30 minutes to 2 hours", (await calendarOf(fresh.id, "America/New_York")).lengths === DEFAULT_LENGTHS.join(",") && DEFAULT_LENGTHS[0] === 30 && DEFAULT_LENGTHS[DEFAULT_LENGTHS.length - 1] === 120);
+      check("a new calendar starts with 15 minutes to 2 hours", (await calendarOf(fresh.id, "America/New_York")).lengths === DEFAULT_LENGTHS.join(",") && DEFAULT_LENGTHS[0] === 15 && DEFAULT_LENGTHS[DEFAULT_LENGTHS.length - 1] === 120);
 
       // A paid host with every length, at $20 per 15 minutes: the price follows the chosen length.
       await db.update(schema.hostCalendars).set({ lengths: lengthRange(5, 360)!.join(",") }).where(eq(schema.hostCalendars.userId, hana.id));
