@@ -670,8 +670,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <p className="mt-1 text-sm opacity-70">
         On: a customer who asks an &quot;Available now&quot; host for a call picks no length, nothing is held on the card beforehand, and the
         card is charged by the minute after the call (plan 85). The host carries the loss when a card fails. Off: a call now has a length
-        and its price is held before the call, as before. Keep this off until every part of plan 85 is built. A request that was made
-        before you change this keeps its own rules.
+        and its price is held before the call, as before. Keep this off until every part of plan 85 is built. A call that was accepted
+        before you change this keeps its own rules. A request whose card is being entered at that moment ends, and the customer asks again.
       </p>
       <form action={callNowPayAfterAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
