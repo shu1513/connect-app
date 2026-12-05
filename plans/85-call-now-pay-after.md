@@ -3,7 +3,9 @@
 **Status:** written 5 December 2026, from the founder's decisions of that day. Not built.
 Astra checked the plan against the code the same day; what changed is in "Astra's check of the
 plan" at the end. After that the founder set when the bank is asked (decision 6) and who pays
-the fixed card fee (decision 18).
+the fixed card fee (decision 18), said yes to decision 10, asked for the reason beside the
+countdown (decision 7), and said that a customer need not pass the ID check before a first call
+now.
 
 **Plan 84 must be merged first** (`plans/84-available-now-slide.md`, pull request 271, which
 made "Available now" a slide and waits for the founder's word). This plan counts on its rules:
@@ -105,8 +107,15 @@ rule work, and open to change.
    minutes has no check during the call: it is paid for afterwards, in one payment.
 
 7. **If the bank says no during the call (the founder's).** Both see a countdown for the 2
-   minutes that are left, with the sentence "This call ends in 2 minutes: the payment did not
-   go through." Then the call ends. What follows is decision 8.
+   minutes that are left, and the reason stands with it for the whole 2 minutes (the founder's:
+   "we should have the reason for the 2 minute count down there"). Then the call ends. What
+   follows is decision 8. The words *(the builder's)*:
+   - Ben sees: "This call ends in 2 minutes: your card payment did not go through. You can pay
+     after the call."
+   - Anna sees: "This call ends in 2 minutes: the customer's payment did not go through."
+
+   The same holds for every countdown in a call now: it never runs without its reason (a
+   booked call is near, decision 14; the longest time is reached, decision 15).
 
 8. **If the card cannot be charged: Ben is told, and his account is paused (the founder's).**
    - Ben gets an email and a notice that say what he owes and for which call, and that his
@@ -132,8 +141,8 @@ rule work, and open to change.
    do). *(The builder's, changed after Astra's check:)* the few cards whose kind Stripe cannot
    tell are refused the same way. Letting them through would leave a hole in the guard.
 
-10. **A card that owes money cannot be used on another account (the builder's, proposed to the
-    founder on 5 December 2026, not yet answered).** Stripe gives every card number a mark that
+10. **A card that owes money cannot be used on another account (proposed by the builder; the
+    founder said yes on 5 December 2026).** Stripe gives every card number a mark that
     is the same on every account. A card that still owes for a call now is refused for a call
     now on any account. Without this, pausing Ben's account is undone by a new email address.
     It is a useful block, not a wall: the same card inside a phone's wallet (Apple Pay, Google
@@ -167,7 +176,8 @@ rule work, and open to change.
     2 minutes.)
 
 15. **The longest call now is 6 hours (the builder's).** That is the longest call the app
-    allows anywhere. After 6 hours the call ends with the same countdown.
+    allows anywhere. After 6 hours the call ends with the same 2-minute countdown and its
+    reason: "This call ends in 2 minutes: 6 hours is the longest a call can run."
 
 ### What goes
 
@@ -309,8 +319,9 @@ to 3 go live together behind one switch, so that no customer meets half of it.
   gets a plan of its own (plan 86), because it changes the ID check for everyone, hosts too,
   and what the app keeps about a person. In short: Stripe's result holds the ID's number, kind
   and country; the app would read the number once, keep only a scrambled mark made from it,
-  and refuse a check whose mark another account already has. Open there, and asked of the
-  founder: whether a customer must pass the ID check before a first call now. Until plan 86 is
+  and refuse a check whose mark another account already has. Asked of the founder on
+  5 December 2026: must a customer pass the ID check before a first call now? The founder's
+  answer: no. Until plan 86 is
   built, decision 10 here (the card's mark) is what keeps a paused customer from coming back.
 - **Reserving money before or during the call.** The builder proposed it twice (a reserve for
   the first 15 minutes when the host accepts; reserving ahead in steps). The founder chose
