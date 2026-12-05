@@ -35,7 +35,7 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
   const offer = await offerOf(host.id);
   const live = await liveForHost(host.id, now, place);
   // In the website's order: no page yet, then the identity check, then payouts. A host who has done neither of the
-  // last two sees the greyed choices with the way to the check, not the sentence about payouts (plans/82, part 2).
+  // last two sees the greyed slide with the way to the check, not the sentence about payouts (plans/82, part 2).
   const idNeeded = offer ? hostIdNeededWords(hostIdStand(await identityState(host.id)), HOST_ID_WORDS.toUse) : null;
   const cannot = !offer ? NOW_WORDS.notApproved : !idNeeded && !offer.canTakePaid ? NOW_WORDS.noPayout("app") : null;
   return {
@@ -44,12 +44,10 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
     intro: NOW_WORDS.intro,
     cannot,
     idNeeded,
-    on:
-      live.on && live.availableUntil
-        ? { until: live.availableUntil, period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen("app") : NOW_WORDS.elsewhere("app"), off: NOW_WORDS.off }
-        : null,
-    off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords, choices: NOW.durations.map((minutes) => ({ minutes, label: NOW_WORDS.duration(minutes) })) },
-    lapsed: NOW_WORDS.lapsed,
+    slide: NOW_WORDS.slide,
+    on: live.on ? { period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen("app") : NOW_WORDS.elsewhere("app") } : null,
+    off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords },
+    lapsed: NOW_WORDS.lapsed("app"),
     requests: {
       heading: NOW_WORDS.requestsHeading(live.requests.length),
       empty: live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst,

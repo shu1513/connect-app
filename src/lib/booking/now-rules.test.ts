@@ -39,29 +39,24 @@ describe("the place that starts a period", () => {
 describe("fittingLengths", () => {
   const lengths = [15, 30, 60];
   it("offers every length when nothing is coming up", () => {
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now, availableUntil: at(90) })).toEqual([15, 30, 60]);
+    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now })).toEqual([15, 30, 60]);
   });
   it("drops lengths that would run into something the host is taken for, counting the break and the latest start", () => {
     // Latest start is now + 3 minutes. A 30-minute call plus a 5-minute break ends at now + 38.
     const busy = [{ start: at(37), end: at(68) }];
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy, now, availableUntil: at(90) })).toEqual([15]);
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [{ start: at(38), end: at(68) }], now, availableUntil: at(90) })).toEqual([15, 30]);
+    expect(fittingLengths({ lengths, breakMinutes: 5, busy, now })).toEqual([15]);
+    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [{ start: at(38), end: at(68) }], now })).toEqual([15, 30]);
   });
   it("offers nothing while the host is in something right now", () => {
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [{ start: at(-10), end: at(2) }], now, availableUntil: at(90) })).toEqual([]);
+    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [{ start: at(-10), end: at(2) }], now })).toEqual([]);
   });
-  it("offers only lengths whose call is over before the availability ends", () => {
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now, availableUntil: at(3) })).toEqual([]);
-    // Latest start now + 3: a 15-minute call ends at +18, a 30-minute one at +33, a 60-minute one at +63.
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now, availableUntil: at(18) })).toEqual([15]);
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now, availableUntil: at(17) })).toEqual([]);
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now, availableUntil: at(33) })).toEqual([15, 30]);
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now, availableUntil: at(63) })).toEqual([15, 30, 60]);
+  it("has no end time to fit into: the longest length there is fits when nothing is coming up (plans/84)", () => {
+    expect(fittingLengths({ lengths: [5, 360], breakMinutes: 60, busy: [], now })).toEqual([5, 360]);
   });
-  it("short calls: with 8 minutes left, a 5-minute call still fits and a 10-minute one does not", () => {
-    // Latest start now + 3: a 5-minute call ends at +8, a 10-minute one at +13.
-    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [], now, availableUntil: at(8) })).toEqual([5]);
-    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [], now, availableUntil: at(7) })).toEqual([]);
+  it("short calls: with something in 9 minutes, a 5-minute call and its 1-minute break still fit and a 10-minute one does not", () => {
+    // Latest start now + 3: a 5-minute call and its break end at +9, a 10-minute one at +14.
+    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [{ start: at(9), end: at(40) }], now })).toEqual([5]);
+    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [{ start: at(8), end: at(40) }], now })).toEqual([]);
   });
 });
 

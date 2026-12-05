@@ -3005,3 +3005,106 @@ The questions:
     account by itself, as for any silent host; what is in his Australian account is paid to
     his Australian bank by itself once it has waited 75 days there. Do the words of section
     7.7 cover a host with two accounts?
+
+## 48. A call now is paid for after the call, with nothing reserved beforehand; and one ID for one account (new, plan 85, 5 December 2026; decided by the founder, not built)
+
+From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
+on the customer's card before the call. A call now will not. Ben presses "Call now", his saved
+card is only checked, he talks to Anna, and he is charged afterwards for the minutes both were
+there. The app asks his bank after the first 15 minutes, and then every hour, for the minutes
+just used. If the bank says no, the call ends after a 2-minute countdown.
+
+1. **The host carries the loss.** If the card cannot be charged, Connect does not pay Anna for
+   that call. She is told on her "Available now" screen, in the Host Agreement, and when it
+   happens. She also pays the fixed part of the card fee (30 cents in the United States) on
+   each payment of a call now, and a call now longer than about 13 minutes has two payments or
+   more where a booked call has one (the founder's decision); she is told on the same screen
+   and in the Host Agreement. Is that enough for the term to hold against a host, in the United States and in
+   the countries where hosts are consumers or small traders with protection against unfair
+   terms? Does it change who the seller is, or Connect's role as the host's agent for
+   collecting payment?
+
+2. **Charging a saved card later, for an amount not known beforehand.** Ben ticks a box when
+   he saves his card. The words beside it must cover: a price by the minute, no upper limit he
+   chose, a charge after the call, and a charge after the first 15 minutes and then every hour
+   while it runs. What must those
+   words say for the card networks' rules on stored cards and for consumer law (in the European
+   Union and the United Kingdom, the bank may ask the customer to approve a payment made
+   while he is not on a payment page)? Is a call with no agreed upper price a problem
+   anywhere?
+
+3. **Pausing a customer's account for a failed payment.** Ben cannot ask for or book any new
+   call (a free one and one from a membership too) until he has paid what he owes; paying lifts
+   the pause by itself. Calls he had already booked stay. Is a pause for a debt,
+   decided by the app with no person involved, fair? What must the notice say, and must there
+   be a way to object (the debt may be wrong: a call the customer says did not happen)?
+
+4. **Refusing prepaid cards** (and the few cards whose kind Stripe cannot tell) for a call
+   now, while they are accepted for booked calls. Is
+   refusing one kind of card allowed under the card networks' rules and under the laws on
+   payment discrimination?
+
+5. **Remembering a card across accounts.** A card that still owes for a call now is refused
+   for a call now on any other account. The app keeps Stripe's mark of the card number (not
+   the number). Is that mark personal data, what is the lawful reason to keep it, for how
+   long, and what does the Privacy Policy have to say?
+
+6. **One ID for one account.** Written as plan 86; the questions are in section 49.
+
+## 49. One ID, one account: a scrambled mark of the ID's number (new, plan 86, 5 December 2026; decided by the founder, not built)
+
+From `plans/86-one-id-one-account.md`. The founder decided that one ID may be linked to only
+one Connect account. Today the app keeps from an ID check only "passed", "18 or older" and the
+name, so it cannot tell that two accounts showed the same ID. After plan 86, at the moment a
+check passes, the app reads from Stripe the ID's number, its kind (passport, driving licence,
+ID card) and its issuing country, and keeps only a mark made from the three with a secret key
+(a keyed hash). The number itself is never stored. A check whose mark another account already
+has does not pass. The ID check is asked of the same people as today: every host before her
+first call, and a customer only before a free call or for a host who takes only verified
+customers.
+
+1. **Is the mark personal data, and is it a "national identification number"?** It is made
+   from a passport, licence or ID-card number and is used to recognise the person again. Under
+   the GDPR and the UK GDPR it is most likely personal data (pseudonymised, not anonymous,
+   since Connect holds the key). Some countries have rules of their own on processing national
+   identification numbers (GDPR Article 87; for example the Netherlands' BSN, Portugal,
+   Denmark). Some US states restrict collecting driver's licence or other ID numbers. Does
+   reading the number once and keeping only the mark fall under any of these?
+
+2. **The lawful reason.** The builder's reading: Connect's legitimate interest in one real
+   person having one account (fraud and safety: a host put out for safety cannot come back; a
+   customer who owes money cannot start again with a new email). Is that enough, or is consent
+   needed? The check itself already rests on explicit consent for the selfie comparison.
+
+3. **How long the mark is kept.**
+   - An account deleted by its owner with nothing open: the mark is deleted with the account
+     (from 29 days after). The person can come back.
+   - An account its owner deletes while it is paused for safety or owes money for a call now:
+     the mark is kept alone (no name, no email). The founder chose (5 December 2026): until the debt is paid;
+     5 years after a safety pause. An account closed by Connect is never wiped, so it keeps
+     its mark as long as the account exists. Is that allowed, against the right to
+     erasure (GDPR Article 17(3) and the legitimate-interest balance), and what should the
+     limit be?
+
+4. **Refusing an account because of a match.** A person whose ID is on another account cannot
+   pass the check on a new one, and is told only that the ID is already used. The other
+   account, if still open, is emailed that someone tried. Is an automated refusal like this a decision "based
+   solely on automated processing" with a significant effect (GDPR Article 22)? It leaves the
+   person able to use the old account, and staff can look on request (a stolen ID). Is that
+   enough?
+
+5. **What the documents must say.** The Identity Check Notice and the Privacy Policy get new
+   draft versions: Stripe now also tells Connect the ID's number; Connect keeps only a
+   scrambled mark, to keep one person to one account; how long; and the right to ask for it to
+   be removed. Are those words enough?
+
+6. **Stripe's terms.** Stripe's Identity terms and its guidance on sensitive results: do they
+   allow Connect to read the document number and keep a mark derived from it, for this
+   purpose? Stripe's documentation asks businesses to "decide the minimum amount" of personal
+   data they need and to say in the privacy policy how sensitive results are used.
+
+7. **Two documents are not caught.** A person with a passport and a driving licence can open
+   two accounts. Catching it would mean keeping a mark of the name and birth date, which the
+   builder recommended against (more data, wrong matches between different people), and the
+   founder accepted the gap (5 December 2026). Is there a duty to do more, or is catching the
+   same document enough?

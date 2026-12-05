@@ -25,12 +25,11 @@ function isNowRequest(value: unknown): value is AppNowRequest {
 
 /** Whether an answer really is a host's "available now", with every part the screen reads. */
 export function isNow(data: unknown): data is AppNow {
-  if (!isThing(data) || !isMoment(data.serverNow) || !isText(data.title) || !isText(data.intro) || !isTextOrNull(data.cannot) || !isIdNeeded(data.idNeeded) || !isText(data.lapsed)) return false;
+  if (!isThing(data) || !isMoment(data.serverNow) || !isText(data.title) || !isText(data.intro) || !isTextOrNull(data.cannot) || !isIdNeeded(data.idNeeded) || !isText(data.lapsed) || !isText(data.slide)) return false;
   if (!isSeconds(data.hereSeconds) || !isSeconds(data.refreshSeconds)) return false;
   const on = data.on;
-  if (on !== null && !(isThing(on) && isMoment(on.until) && (on.period === null || isId(on.period)) && typeof on.mine === "boolean" && allText(on, ["heading", "line", "off"]))) return false;
-  const off = data.off;
-  if (!isThing(off) || !allText(off, ["heading", "words"]) || !Array.isArray(off.choices) || !off.choices.every((choice) => isThing(choice) && typeof choice.minutes === "number" && isText(choice.label))) return false;
+  if (on !== null && !(isThing(on) && (on.period === null || isId(on.period)) && typeof on.mine === "boolean" && allText(on, ["heading", "line"]))) return false;
+  if (!allText(data.off, ["heading", "words"])) return false;
   const requests = data.requests;
   if (!isThing(requests) || !allText(requests, ["heading", "empty"]) || !Array.isArray(requests.list) || !requests.list.every(isNowRequest)) return false;
   return allText(data.words, ["answerBefore", "answerAfter", "timeUp", "hint", "accept", "decline", "block", "blockYes", "blockNo", "blockAgain"]) && allText(data.arrived, ["title", "words", "open", "later"]);

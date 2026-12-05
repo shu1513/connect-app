@@ -161,9 +161,9 @@ async function main() {
     console.log("\n2. Until she has passed the check, every step that fixes a call is refused, and nothing changes");
     check("Accept is refused with its sentence", (await refusal(B.accept({ bookingId: first.id, hostId: ana.id, now }))) === HOST_ID_WORDS.refusedAccept);
     check("the request still waits, and no call was made", (await booking(first.id)).stage === "waiting" && (await booking(first.id)).callId === null);
-    check("\"Available now\" cannot be switched on", (await refusal(N.setAvailableNow({ hostId: ana.id, minutes: 30, now }))) === HOST_ID_WORDS.refusedNow);
+    check("\"Available now\" cannot be switched on", (await refusal(N.setAvailableNow({ hostId: ana.id, on: true, now }))) === HOST_ID_WORDS.refusedNow);
     check("and she is not shown as available", (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, ana.id)))[0].availableUntil === null);
-    check("switching it off is never refused", (await refusal(N.setAvailableNow({ hostId: ana.id, minutes: null, now }))) === null);
+    check("switching it off is never refused", (await refusal(N.setAvailableNow({ hostId: ana.id, on: false, now }))) === null);
     check("\"Propose another time\" is refused, and Ben's request is not ended by the try", (await refusal(K.proposeTime({ hostId: ana.id, bookingId: first.id, startsAt: at(4, 9), now }))) === HOST_ID_WORDS.refusedKeep && (await booking(first.id)).stage === "waiting");
     check("no time is kept for anyone", (await db.select().from(schema.keptTimes).where(eq(schema.keptTimes.hostId, ana.id))).length === 0);
     // A membership is for a host who charges: Paula has a price, a live page and no identity check.
@@ -186,9 +186,9 @@ async function main() {
     const second = await ask(await person("cara", { identity: true }), ana.id, at(5, 9));
     const proposed = await K.proposeTime({ hostId: ana.id, bookingId: second.id, startsAt: at(6, 9), now });
     check("\"Propose another time\" keeps the new time and ends the old request", proposed.hostId === ana.id && (await booking(second.id)).stage === "passed_over");
-    const on = await N.setAvailableNow({ hostId: ana.id, minutes: 30, now });
+    const on = await N.setAvailableNow({ hostId: ana.id, on: true, now });
     check("\"Available now\" switches on", on.on);
-    await N.setAvailableNow({ hostId: ana.id, minutes: null, now });
+    await N.setAvailableNow({ hostId: ana.id, on: false, now });
     await pass(paula);
     check("and the membership is no longer refused for the identity check", (await O.previewOfferChange(paula.id, membershipOn)).problem !== HOST_ID_WORDS.refusedMembership);
     const dora = await newHost("dora");

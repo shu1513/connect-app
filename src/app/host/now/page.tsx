@@ -2,20 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { offerOf } from "@/lib/booking/bookings";
 import { liveForHost } from "@/lib/booking/now";
-import { NOW } from "@/lib/booking/now-rules";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { requireActiveUser } from "@/lib/session";
 import { NowPanel } from "./now-panel";
 import { HostIdNeeded } from "@/components/host-id-needed";
+import { SlideSwitch } from "@/components/slide-switch";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Available now" };
 
 export const dynamic = "force-dynamic";
 
-/** The host's live page: switch "available now" on, and answer people asking for a call right away. */
+/** The host's live page: slide "available now" on or off, and answer people asking for a call right away. */
 export default async function HostNowPage() {
   const user = await requireActiveUser("/host/now");
   const offer = await offerOf(user.id);
@@ -44,15 +44,11 @@ export default async function HostNowPage() {
       ) : idStand !== "passed" ? (
         <section className="mt-6 rounded border border-neutral-400 p-4" data-now-locked>
           <div className="opacity-40" aria-disabled="true">
-            <p className="text-lg font-semibold">{NOW_WORDS.offHeading}</p>
-            <p className="mt-1 text-sm">{NOW_WORDS.offWords}</p>
-            <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              {NOW.durations.map((minutes) => (
-                <button key={minutes} type="button" disabled className="rounded bg-green-700 px-3 py-1.5 font-medium text-white">
-                  {NOW_WORDS.duration(minutes)}
-                </button>
-              ))}
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-lg font-semibold">{NOW_WORDS.offHeading}</p>
+              <SlideSwitch on={false} label={NOW_WORDS.slide} disabled />
             </div>
+            <p className="mt-1 text-sm">{NOW_WORDS.offWords}</p>
           </div>
           <div className="mt-3">
             <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toUse} next="/host/now" />
@@ -61,7 +57,7 @@ export default async function HostNowPage() {
       ) : !offer.canTakePaid ? (
         <p className="mt-6 rounded border border-neutral-400 p-3 text-sm">{NOW_WORDS.noPayout("website")}</p>
       ) : (
-        <NowPanel initial={initial} durations={NOW.durations} />
+        <NowPanel initial={initial} />
       )}
     </SitePage>
   );

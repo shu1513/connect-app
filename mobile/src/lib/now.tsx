@@ -62,8 +62,8 @@ type Value = {
   blockAgain: string | null;
   /** Asks the server how things stand. */
   look: () => Promise<void>;
-  /** Switches on for so many minutes, or off (null). */
-  set: (minutes: number | null) => Promise<void>;
+  /** Slides it on, or off. It has no time to choose (plans/84-available-now-slide.md). */
+  set: (on: boolean) => Promise<void>;
   /** Accept, decline, or decline and block one request. Gives back the call that accepting made, or null. */
   answer: (id: string, step: "accept" | "decline" | "block") => Promise<string | null>;
 };
@@ -193,13 +193,13 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   }, [place, take]);
 
   const set = useCallback(
-    async (minutes: number | null) => {
+    async (on: boolean) => {
       if (!place || acting.current) return;
       acting.current = true;
       const mine = ++newest.current;
       setSaid(null);
-      if (minutes !== null) setLapsed(false);
-      take(await ask<AppNow>(`/api/app/now/${minutes === null ? "off" : "on"}`, { body: minutes === null ? { place } : { place, minutes } }), mine, minutes === null);
+      if (on) setLapsed(false);
+      take(await ask<AppNow>(`/api/app/now/${on ? "on" : "off"}`, { body: { place } }), mine, !on);
       acting.current = false;
       if (owed.current) {
         owed.current = false;
@@ -207,7 +207,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       }
       // Having switched on is one of the two moments the app asks whether it may send notifications (once, with
       // one sentence on why). Asked after the switching, which it neither holds up nor undoes.
-      if (minutes !== null && me) void askForNotices("host", me);
+      if (on && me) void askForNotices("host", me);
     },
     [place, take, look, me],
   );
