@@ -243,6 +243,10 @@ Three points for a host who has, all taken:
 - A payment a bank sends back: the account and its host's country are now read in one look,
   so a move that lands between two looks cannot make the message be thrown away.
 
+A second, short look at those fixes found one more, taken: when the page had passed over a
+place whose account is not ready and no other place can be paid, it could show a place the
+press would refuse. It now shows the place it looked at first.
+
 ### 3c. The move itself
 
 - `profiles/move.ts` lets a host move between any two countries on the list (the six only

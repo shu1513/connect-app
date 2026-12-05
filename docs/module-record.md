@@ -13634,6 +13634,8 @@ points for a host who has, all taken: an account she left that Stripe cannot be 
 no longer stops the press (that place is passed over); the Earnings page passes over a place
 whose account is not ready, as the press does, so it never hides a collection the press
 would make; and the handler for a payment a bank sends back reads the account and its
-host's country in one look.
+host's country in one look. A second, short look at the fixes found one leftover in the
+page's fix (it could then show a place the press would refuse), also taken. Astra ran as
+`gpt-6.2-astra` at effort high, read-only, both times.
 
 **CodeRabbit.** (To follow in this same change.)

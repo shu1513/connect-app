@@ -45,6 +45,8 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
   const notReady: string[] = [];
   let shown: CollectPreview | null = null;
   for (let choice: typeof first | null = first; choice && !notReady.includes(choice.key); choice = placeToCollect(ready, notReady)) {
+    // (No other place can be paid: what was looked at first is shown, with its account that is not ready.)
+    if (shown && !choice.canBePaid) break;
     const ownAccount = choice.key !== AT_CONNECT;
     const account = await accountOfPlace(db, hostId, choice.key, choice.shares[0].payment.sellerCountry);
     // The linked account: what the page knows. An account she left when she moved: Stripe is asked, and only asked.

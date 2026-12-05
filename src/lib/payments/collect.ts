@@ -738,16 +738,17 @@ export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: n
  * charge, or with less than the smallest amount Stripe pays to a bank in its country, is passed over, as a press
  * passes it over. (A press also asks Stripe; the page only reads.) Null with nothing ready.
  */
-export function placeToCollect(ready: Earning[], notReady: readonly string[] = []): { key: string; shares: Earning[]; places: number } | null {
+export function placeToCollect(ready: Earning[], notReady: readonly string[] = []): { key: string; shares: Earning[]; places: number; /** False when no place can be paid: this is then only the first one. */ canBePaid: boolean } | null {
   const places = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt);
-  const chosen = choosePlace(places, (place) => {
+  const canBePaid = (place: (typeof places)[number]) => {
     // (A place whose account the page has found not ready: a press passes it over too.)
     if (notReady.includes(place.key)) return false;
     const would = wouldCollect(place.shares);
     const country = place.shares[0].payment.sellerCountry;
     return would !== null && !(would.own !== null && country !== null && would.own.paid.amount < smallestPayoutOf(country));
-  });
-  return chosen ? { key: chosen.place.key, shares: chosen.place.shares, places: places.length } : null;
+  };
+  const chosen = choosePlace(places, canBePaid);
+  return chosen ? { key: chosen.place.key, shares: chosen.place.shares, places: places.length, canBePaid: canBePaid(chosen.place) } : null;
 }
 
 export type CollectionView = {
