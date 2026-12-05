@@ -16,10 +16,14 @@ export async function GET(request: Request) {
 }
 
 /**
- * Switching "available now" on (`{ minutes }`) or off (`{ minutes: null }`),
+ * Switching "available now" on (`{ on: true }`) or off (`{ on: false }`),
  * or the page saying it is still open (`{ heartbeat: true }`). A page that is
- * closing says `{ minutes: null, period }`: off, but only for the period it
+ * closing says `{ on: false, period }`: off, but only for the period it
  * was showing, and only if this tab started it.
+ *
+ * A page that was open before the slide came (plans/84-available-now-slide.md,
+ * decision 7) still sends `{ minutes }`: a number of minutes is read as on,
+ * and `null` as off.
  *
  * Every one of them carries `place`, the name the page made up for its tab
  * (plans/45-phone-apps/11-available-now.md, decision 2): only the place that
@@ -30,21 +34,21 @@ export async function POST(request: Request) {
   const user = await getUser();
   if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   if (user.paused) return Response.json({ error: "Your account is paused." }, { status: 403 });
-  const body = (await request.json().catch(() => ({}))) as { minutes?: number | null; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { on?: unknown; minutes?: unknown; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown };
   const now = new Date();
   const place = placeFrom("web", body.place);
   try {
     if (body.heartbeat) return Response.json(await stillHere(user.id, now, place));
-    const minutes = body.minutes === null ? null : Number(body.minutes);
-    if (minutes !== null && !Number.isInteger(minutes)) return Response.json({ error: "Choose one of the offered durations." }, { status: 400 });
+    const on = typeof body.on === "boolean" ? body.on : body.minutes === null ? false : typeof body.minutes === "number" ? true : null;
+    if (on === null) return Response.json({ error: "This page is out of date. Reload it, then try again." }, { status: 400 });
     // A page loaded before periods had names cannot name its tab, and a period it started could not be ended by its
     // closing. It may still keep alive and end a period that was running when the update came; it starts no new one.
-    if (minutes !== null && !place) return Response.json({ error: "This page is out of date. Reload it, then switch on again." }, { status: 409 });
+    if (on && !place) return Response.json({ error: "This page is out of date. Reload it, then switch on again." }, { status: 409 });
     // (A page loaded before periods had names says `until` as it closes, and names no period and no place: it then
     // ends only a period without a name, which is one from its own time.)
     const named = typeof body.period === "string" && isUuid(body.period) ? body.period : null;
-    const closing = minutes === null && (body.period !== undefined || body.until !== undefined) ? { period: named } : undefined;
-    return Response.json(await setAvailableNow({ hostId: user.id, minutes, now, place, closing }));
+    const closing = !on && (body.period !== undefined || body.until !== undefined) ? { period: named } : undefined;
+    return Response.json(await setAvailableNow({ hostId: user.id, on, now, place, closing }));
   } catch (error) {
     if (error instanceof BookingError) return Response.json({ error: error.message }, { status: 409 });
     console.error("[now] could not change availability", error);

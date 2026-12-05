@@ -24,7 +24,6 @@ export const NOW_WORDS = {
   callUnderWay: "You have a call under way. You can be available now when it is over.",
   noPayout: (where: Where) => (where === "app" ? "Finish your payout setup before you can be available now." : "Finish your payout setup on the Hosting page first."),
   onHeading: "You are available now",
-  forAnother: (seconds: number) => `For another ${Math.floor(seconds / 60)} min ${seconds % 60} s. `,
   /** The line under the switch while this place's own period runs: what keeps it on. */
   keepOpen: (where: Where) =>
     where === "app"
@@ -35,12 +34,18 @@ export const NOW_WORDS = {
     where === "app"
       ? "You switched this on somewhere else: in a browser, or on another phone. Only that place keeps it going. This screen shows it, and you can switch it off here."
       : "You switched this on somewhere else: in another tab, or on your phone. Only that place keeps it going. This page shows it, and you can switch it off here.",
-  off: "I am no longer available",
+  /** What the slide is called, for a screen reader: it has no words of its own beside it. */
+  slide: "Available now",
   offHeading: "You are not available right now",
-  offWords: 'Say for how long. Your page then shows "Available now" and people can ask for a call right away.',
-  duration: (minutes: number) => `Available for ${minutes >= 60 ? `${minutes / 60} hour${minutes > 60 ? "s" : ""}` : `${minutes} minutes`}`,
-  /** For the phone app, when its own period has ended without the host switching it off (decision 3). */
-  lapsed: "Available now has switched off. That happens when you leave the app, when the connection drops, when the time you chose is up, and when you switch it off somewhere else. You can switch it on again.",
+  offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now" until you slide it off.',
+  /**
+   * Said when this place's own period has ended without the host sliding it off here (plans/84-available-now-slide.md,
+   * decision 4): one sentence that names the ways it happens.
+   */
+  lapsed: (where: Where) =>
+    where === "app"
+      ? "Available now has switched off. That happens when a request is not answered in time, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again."
+      : "Available now has switched off. That happens when a request is not answered in time, when the connection drops, when this page stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.",
   requestsHeading: (count: number) => `Asking for a call now (${count})`,
   nobodyYet: "Nobody yet. This page updates by itself.",
   switchOnFirst: "Switch on availability to receive requests.",

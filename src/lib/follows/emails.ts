@@ -101,8 +101,7 @@ function footer(person: { id: string; unsubscribeToken: string | null }, hostNam
   ].join("\n");
 }
 
-/** `until`: for "available now", the end of the host's time as it stands when the email is written. */
-type Words = (to: { name: string; timeZone: string | null }, host: { displayName: string; handle: string }, until: Date) => { subject: string; lines: string[] };
+type Words = (to: { name: string; timeZone: string | null }, host: { displayName: string; handle: string }) => { subject: string; lines: string[] };
 
 /**
  * Writes one email to one follower, if everything still holds at this moment. One step, under
@@ -110,7 +109,7 @@ type Words = (to: { name: string; timeZone: string | null }, host: { displayName
  * host, the 5 in 24 hours for this follower, and for "available now" the follower's hours and
  * that the announcement is still the one this round began with. Returns whether it was written.
  */
-async function tellFollower(input: { kind: Kind; followerId: string; hostId: string; key: string; /** When it is no use any more. "Available now" takes the end of the host's time, read inside the step, instead. */ expiresAt: Date; now: Date; /** "available now" only: the announcement being made. */ announceAt?: Date; /** The diary email only: the post it is about. */ postId?: string; words: Words }): Promise<boolean> {
+async function tellFollower(input: { kind: Kind; followerId: string; hostId: string; key: string; /** When it is no use any more. */ expiresAt: Date; now: Date; /** "available now" only: the announcement being made. */ announceAt?: Date; /** The diary email only: the post it is about. */ postId?: string; words: Words }): Promise<boolean> {
   const { kind, followerId, hostId, now } = input;
   // The secret of the stop link is made before the step (its own small write), so the step only reads it.
   await unsubscribeTokenFor(followerId);
@@ -121,14 +120,12 @@ async function tellFollower(input: { kind: Kind; followerId: string; hostId: str
     const { line, follower, host } = standing;
     const told = kind === "online" ? line.toldOnlineAt : line.toldPostAt;
     if (told && told.getTime() > now.getTime() - EMAILS.perHostHours * HOUR) return false;
-    let expiresAt = input.expiresAt;
+    const expiresAt = input.expiresAt;
     if (kind === "online") {
       if (!insideHours(now, follower.timeZone, line.hoursFrom, line.hoursTo)) return false;
       // A host who switched off and on again meanwhile has a new announcement, with a minute's wait of its own.
       const [calendar] = await tx.select({ announceAt: schema.hostCalendars.announceAt, availableUntil: schema.hostCalendars.availableUntil }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
       if (!calendar?.announceAt || calendar.announceAt.getTime() !== input.announceAt?.getTime() || !calendar.availableUntil) return false;
-      // The end of the host's time as it is now: a host who extended while the round was under way is announced with the new end.
-      expiresAt = calendar.availableUntil;
     } else {
       // The post is looked at again for each follower: one that was removed or hidden while the round was under way
       // must not use up anyone's email of the day, or their one diary email about this host.
@@ -144,7 +141,7 @@ async function tellFollower(input: { kind: Kind; followerId: string; hostId: str
       .from(schema.emailOutbox)
       .where(and(eq(schema.emailOutbox.to, addressOf(follower.email)), eq(schema.emailOutbox.kind, "follow"), gt(schema.emailOutbox.createdAt, new Date(now.getTime() - 24 * HOUR))));
     if (written >= EMAILS.perDay) return false;
-    const { subject, lines } = input.words(follower, host, expiresAt);
+    const { subject, lines } = input.words(follower, host);
     const isNew = await queueEmail(tx, {
       to: follower.email,
       kind: "follow",
@@ -199,14 +196,15 @@ export async function announceAvailable(now: Date, onlyHosts?: string[]): Promis
           followerId,
           hostId,
           key: `follow-online:${hostId}:${followerId}:${announceAt.getTime()}`,
-          // It is no use once the host's time is over.
-          expiresAt: offer.availableUntil,
+          // "Available now" has no end time (plans/84-available-now-slide.md, decision 5): an email that could not be
+          // sent within this long is old news, and is dropped.
+          expiresAt: new Date(now.getTime() + EMAILS.onlineUseMinutes * 60_000),
           now,
           announceAt,
-          words: (to, host, until) => ({
+          words: (to, host) => ({
             subject: `${host.displayName} is available now on Connect`,
             lines: [
-              `${host.displayName} has switched "Available now" on and can take a call right away, until about ${whenFor(to, until)}.`,
+              `${host.displayName} has switched "Available now" on and can take a call right away.`,
               "",
               `Call now: ${appUrl()}/h/${host.handle}`,
               "",

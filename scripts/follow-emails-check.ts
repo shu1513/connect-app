@@ -90,8 +90,8 @@ async function main() {
   const mail = (name: string) => db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, emailOf(name))).orderBy(asc(schema.emailOutbox.createdAt));
   /** Pretends the host's page kept saying "still here" up to this moment. */
   const keptOpen = (hostId: string, at: Date) => db.update(schema.hostCalendars).set({ availableSeenAt: at }).where(eq(schema.hostCalendars.userId, hostId));
-  const switchOn = (hostId: string, at: Date) => N.setAvailableNow({ hostId, minutes: 60, now: at });
-  const switchOff = (hostId: string, at: Date) => N.setAvailableNow({ hostId, minutes: null, now: at });
+  const switchOn = (hostId: string, at: Date) => N.setAvailableNow({ hostId, on: true, now: at });
+  const switchOff = (hostId: string, at: Date) => N.setAvailableNow({ hostId, on: false, now: at });
   /** The host switches on at `at`; a minute later (their page still open) the helper's round is made. Returns how many emails it wrote. */
   async function onAndAnnounced(hostId: string, at: Date): Promise<number> {
     await switchOn(hostId, at);
@@ -183,7 +183,8 @@ async function main() {
       const [email, ...more] = await mail("yes");
       check("after it, one email goes to the follower who said yes", wrote === 1 && more.length === 0 && Boolean(email));
       check("and none to the follower who did not tick this kind", (await mail("no")).length === 0);
-      check("it is stored as an email to a follower, with its key, and runs out when the host's time does", email.kind === "follow" && email.dedupeKey === `follow-online:${anna.id}:${yes.id}:${waits!.getTime()}` && email.expiresAt?.getTime() === (await calendar(anna.id)).availableUntil?.getTime());
+      check(`it is stored as an email to a follower, with its key, and is dropped if it cannot be sent within ${EMAILS.onlineUseMinutes} minutes (there is no end time to go by: plan 84)`, email.kind === "follow" && email.dedupeKey === `follow-online:${anna.id}:${yes.id}:${waits!.getTime()}` && email.expiresAt?.getTime() === later.getTime() + EMAILS.onlineUseMinutes * 60_000);
+      check("it says she can take a call right away, and names no end time", email.body.includes("can take a call right away.") && !email.body.includes("until about"));
       check("it names the host, links to their page, and carries the postal address", email.subject === "Anna Online is available now on Connect" && email.body.includes(`/h/${anna.handle}`) && email.body.includes(ADDRESS));
       const token = await unsubscribeTokenFor(yes.id);
       check("it ends with the link that stops all of them, also for a mail program's own button", email.body.includes(`/unsubscribe?token=${token}&what=follows`) && String(email.headers).includes(`/api/unsubscribe?token=${token}&what=follows`) && String(email.headers).includes("One-Click"));

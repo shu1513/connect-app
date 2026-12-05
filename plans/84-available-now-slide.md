@@ -31,10 +31,12 @@ safety net proposed in decision 2, and answered: "you can build the plan".
    the page open on her computer and walks away, and the page keeps saying "still here". With no
    time limit she would stay "available" all day, and customer after customer would wait two
    minutes for nothing. So: when a request for a call now runs out because she did not answer in
-   her 2 minutes, "Available now" is switched off, in the same step. Anyone else still waiting
-   for her is told at once that she is no longer available; nothing was held or charged. She can
-   slide it on again whenever she likes. A host who does not want one call presses "Decline",
-   which leaves her on.
+   her 2 minutes, "Available now" is switched off, in the same step. ("Runs out" is the moment
+   the always-on helper ends the request, a few seconds after the 2 minutes are up, as it always
+   was.) Anyone else still waiting for her is told at once that she is no longer available;
+   nothing was held or charged. She can slide it on again whenever she likes. A host who does not
+   want one call presses "Decline", which leaves her on. The app cannot tell a host who ignores a
+   request from one who has walked away, so silence counts as away.
 
 3. **The call lengths offered no longer depend on an end time (the builder's).** Before, a
    customer was only offered a call that would be over before the host's chosen time ran out.
@@ -104,7 +106,39 @@ buttons and the "off" button; "Until 3:00" goes.
 - The website's page in a browser, at computer and phone width.
 - The app's bundle (`npx expo export`), and the screen on a phone if one can be started.
 
+## Astra's check of the plan (5 December 2026, gpt-6.2-astra, effort high)
+
+Five points. What was done with each:
+
+1. *Say when exactly an unanswered request switches her off.* Taken: decision 2 now says it is
+   the moment the helper ends the request. The step is done under the host's calendar lock, and
+   only when it really ended a request of the period that is running, so an acceptance that got
+   there first, or a quick off-and-on, is left alone. Astra found no way to a double booking or
+   a wrong hold.
+2. *A page open at the moment this goes live would switch her on without end when she presses
+   "30 minutes".* Not taken. Such a page shows "You are available now" with no countdown (the
+   server no longer sends an end time), and closing it switches her off as always. Keeping the
+   old time limits alive for those few pages would mean keeping all the code this plan removes.
+3. *Phone apps already installed would not understand the new answer.* Not needed today: the
+   apps are in no store, they run only on the test phone and the simulators, built from this
+   same code. If an app is ever released before a change like this, the "oldest app version"
+   setting on the founders' page is the tool for it.
+4. *Update the check scripts, not only run them.* Taken (the follower email's check, and every
+   script that switches "Available now" on).
+5. *Three small facts in the wording.* The website's sentence keeps "when this page stays
+   hidden for a few minutes", which is what the page already told hosts: a hidden tab is slowed
+   down by the browser and stops saying "still here".
+
 ## What is not built, and why (kept up to date)
+
+- **Call now with no length chosen, charged by the minute until someone hangs up.** The founder
+  raised it on 5 December 2026 while this was being built. Today a customer picks a length, and
+  that length is only the most they can pay: after the call they pay for the minutes both were
+  in it, and near the end they can ask for more time. The length is there because the bank
+  needs an amount to hold before the call starts, and because it keeps a call now from running
+  into the host's next booked call. A call with no end would need the app to hold a first
+  amount and then more and more in the background, and a new rule for a booked call coming up.
+  The founder was given both ways and has not chosen; nothing of it is built.
 
 - **A 15-minute wait after an unanswered request.** Today that wait follows only a "Decline".
   The founder asked what stops a customer from asking again and again; the answer given was the

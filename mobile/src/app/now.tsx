@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import type { AppNowRequest } from "../../../src/lib/app-door/types";
 import { useWatch } from "@/lib/here";
-import { clockWords, localTime } from "@/lib/home-rules";
+import { clockWords } from "@/lib/home-rules";
 import { useNow } from "@/lib/now";
 import { secondsLeft } from "@/lib/now-rules";
 import { Asker } from "@/requests/asker";
@@ -13,8 +13,9 @@ import { type, useColors } from "@/ui/theme";
 
 /**
  * "Available now" for a host (plans/45-phone-apps/11-available-now.md, decisions 1, 3 and 6): the
- * switch, the line under it that says what keeps it on, and the people asking for a call right
- * now, each with Accept, Decline, and Decline and block.
+ * slide (one switch, on or off, with no time to choose: plans/84-available-now-slide.md), the line
+ * under it that says what keeps it on, and the people asking for a call right now, each with
+ * Accept, Decline, and Decline and block.
  *
  * Everything on it is the server's: the words, whether it is on, whether this phone started the
  * period that runs, and every clock (counted down from the server's own "now"). Keeping the
@@ -57,9 +58,9 @@ export default function AvailableNowScreen() {
     setPulling(false);
   }
 
-  async function turn(minutes: number | null) {
+  async function turn(on: boolean) {
     setBusy("switch");
-    await set(minutes);
+    await set(on);
     setBusy(null);
   }
 
@@ -103,28 +104,23 @@ export default function AvailableNowScreen() {
         <Card>
           <Words>{now.cannot}</Words>
         </Card>
-      ) : now.on ? (
-        <View style={[styles.on, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
-          <View style={styles.onHead}>
-            <View style={styles.dot} />
-            <Heading>{now.on.heading}</Heading>
-          </View>
-          <Text style={[styles.small, { color: colors.text }]}>Until {localTime(now.on.until)}</Text>
-          <Words>{now.on.line}</Words>
-          <Button label={now.on.off} kind="plain" busy={busy === "switch"} disabled={busy !== null} onPress={() => void turn(null)} />
-        </View>
       ) : (
-        <Card>
-          <Heading>{now.off.heading}</Heading>
-          {/* This phone's own period has ended without her switching it off here: said, with the way to switch on again just below. */}
-          {lapsed ? <Notice>{now.lapsed}</Notice> : null}
-          <Words soft>{now.off.words}</Words>
-          {now.off.choices.map((choice) => (
-            <Button key={choice.minutes} label={choice.label} busy={busy === "switch"} disabled={busy !== null || now.idNeeded !== null} onPress={() => void turn(choice.minutes)} />
-          ))}
-          {/* Greyed out for a host who has not passed the identity check, with the way to it (plans/82, part 2). */}
-          {now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
-        </Card>
+        <View style={[styles.on, now.on ? { backgroundColor: colors.notice, borderColor: colors.noticeLine } : { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          <View style={styles.onHead}>
+            <View style={styles.onWords}>
+              {now.on ? <View style={styles.dot} /> : null}
+              <View style={styles.heading}>
+                <Heading>{now.on ? now.on.heading : now.off.heading}</Heading>
+              </View>
+            </View>
+            {/* The slide. Greyed out for a host who has not passed the identity check, with the way to it below (plans/82, part 2). */}
+            <Switch accessibilityLabel={now.slide} value={now.on !== null} disabled={busy !== null || (now.on === null && now.idNeeded !== null)} onValueChange={(on) => void turn(on)} trackColor={{ false: colors.edge, true: colors.good }} />
+          </View>
+          {/* This phone's own period has ended without her sliding it off here: said, with the slide to switch on again just above. */}
+          {!now.on && lapsed ? <Notice>{now.lapsed}</Notice> : null}
+          {now.on ? <Words>{now.on.line}</Words> : <Words soft>{now.off.words}</Words>}
+          {!now.on && now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
+        </View>
       )}
 
       <Heading>{now.requests.heading}</Heading>
@@ -156,7 +152,9 @@ export default function AvailableNowScreen() {
 
 const styles = StyleSheet.create({
   on: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },
-  onHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  onHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 },
+  onWords: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
+  heading: { flex: 1 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },
   small: { fontSize: type.small, lineHeight: 20 },
   note: { minHeight: 44, justifyContent: "center", gap: 4 },

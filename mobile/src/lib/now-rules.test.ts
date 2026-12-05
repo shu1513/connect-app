@@ -11,8 +11,9 @@ const off: AppNow = {
   intro: "For calls right away.",
   cannot: null,
   idNeeded: null,
+  slide: "Available now",
   on: null,
-  off: { heading: "You are not available right now", words: "Say for how long.", choices: [{ minutes: 30, label: "Available for 30 minutes" }] },
+  off: { heading: "You are not available right now", words: "Slide this on when you can take a call right away." },
   lapsed: "Available now has switched off.",
   requests: { heading: "Asking for a call now (0)", empty: "Switch on availability to receive requests.", list: [] },
   words: { answerBefore: "Answer within ", answerAfter: ". ", timeUp: "Time is up.", hint: "Accepting starts the call.", accept: "Accept and start", decline: "Decline", block: "Decline and block", blockYes: "Yes", blockNo: "No", blockAgain: "Try the block again" },
@@ -20,7 +21,7 @@ const off: AppNow = {
   hereSeconds: 5,
   refreshSeconds: 3,
 };
-const mine: AppNow = { ...off, on: { until: "2026-11-28T12:30:00.000Z", period: PERIOD, mine: true, heading: "You are available now", line: "Keep the app open.", off: "I am no longer available" } };
+const mine: AppNow = { ...off, on: { period: PERIOD, mine: true, heading: "You are available now", line: "Keep the app open." } };
 const elsewhere: AppNow = { ...mine, on: { ...mine.on!, mine: false } };
 const withRequest: AppNow = { ...mine, requests: { ...mine.requests, list: [request] } };
 
@@ -41,10 +42,11 @@ describe("what the host's screen is sent", () => {
     expect(isNow({ ...off, serverNow: "now" })).toBe(false);
     expect(isNow({ ...off, hereSeconds: 0 })).toBe(false);
     expect(isNow({ ...off, refreshSeconds: undefined })).toBe(false);
-    expect(isNow({ ...mine, on: { ...mine.on, until: "later" } })).toBe(false);
+    expect(isNow({ ...mine, on: { ...mine.on, period: "a period" } })).toBe(false);
+    expect(isNow({ ...off, slide: undefined })).toBe(false);
     expect(isNow({ ...mine, on: { ...mine.on, mine: "yes" } })).toBe(false);
     expect(isNow({ ...mine, on: { ...mine.on, line: "" } })).toBe(false);
-    expect(isNow({ ...off, off: { ...off.off, choices: [{ minutes: "30", label: "x" }] } })).toBe(false);
+    expect(isNow({ ...off, off: { ...off.off, words: "" } })).toBe(false);
     expect(isNow({ ...off, words: { ...off.words, accept: undefined } })).toBe(false);
     expect(isNow({ ...off, arrived: null })).toBe(false);
     expect(isNow({ ...withRequest, requests: { ...withRequest.requests, list: [{ ...request, id: "7" }] } })).toBe(false);
