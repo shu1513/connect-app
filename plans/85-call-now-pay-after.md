@@ -251,8 +251,10 @@ rule work, and open to change.
 - Accepting: the call gets its first 15 minutes, or less when a booked call of either person is
   nearer, ending 2 minutes before it. Today's checks would refuse a call that fits until 1:58
   (`sendToHost` keeps the customer's calendar free for a whole length, `acceptInStep` adds the
-  host's break), so both use the 2-minute gap for a call now. The 10-minute rule of decision 12
-  is looked at again at the moment she accepts.
+  host's break), so both use the 2-minute gap for a call now. At the moment she accepts, the call
+  must still have 5 minutes before the next booked thing of either person (the builder's, see
+  piece 1a below): a request that was sent just before the 10 minutes of decision 12 began can
+  still be accepted.
 - The helper's new job, a step of its own (decision 6): 2 minutes before a stretch is over, ask
   the bank for the minutes both were in the call since the last ask, counted from the video
   service's record up to that moment (today's count, `src/lib/attendance/calc.ts`, gives no
@@ -305,8 +307,8 @@ founder's switch, which is off, so nothing changes for anyone until every part i
 - **Piece 1a, asking and accepting (built, 5 December 2026).** The founder's switch ("A call now,
   paid for after the call", on the admin's page; off). While it is on: a call now with a host who
   charges has no length; the request, the call and its payment carry the mark "paid for
-  afterwards", and a request keeps the rules it was made under if the switch is turned while its
-  card is being entered; nothing is held when she accepts, and the four places that expect a hold
+  afterwards"; a request whose card is being entered at the moment the switch is turned is not
+  sent on under the other rules: it ends, and the customer asks again; nothing is held when she accepts, and the four places that expect a hold
   leave such a call alone; a prepaid card, or one whose kind Stripe cannot tell, is refused at
   the card step, and the card's kind and Stripe's mark of it are written down; "Available now"
   goes off 10 minutes before anything she is taken for and cannot be slid on then; the call ends
@@ -396,3 +398,32 @@ three choices of the builder's.
 When Astra read the plan, the bank was asked every 30 minutes. The founder changed that
 afterwards to a check after 15 minutes and then every hour. Astra's points 1 and 2 hold for it
 in the same way.
+
+## Astra's check of piece 1a (5 December 2026)
+
+Astra read the code of piece 1a and made twelve points. The builder decided which to take.
+
+*Taken (code):*
+- The phone apps' sending without a length was let through to the request's key while the
+  switch is off. It is refused at once again, as before.
+- "Available now" could be slid on in the same moment a call was accepted. The 10-minute rule
+  is now read under her calendar's lock.
+- The "pay by hand" step on the call's page could still be reached for such a call. It is
+  refused: there is nothing to pay before or during the call. (Paying a debt after the call
+  comes with piece 1c.)
+- The home page called such a call "waiting for its payment". It no longer does.
+
+*Taken (the check script):* one clock for the journey that is answered on the real clock; the
+helper's "leave this call alone" is tried with a time to pay by written in; a length that tells
+rounding from cutting off; the free host's lengths; asking at the 10-minute line while her
+slide is still on.
+
+*Not taken, and why:*
+- "Turning the switch should not end a request whose card is being entered." It ends, with a
+  sentence, and the customer asks again. The switch is turned once, and turning it off must
+  stop new calls of this kind at once.
+- "Refuse her Accept inside the 10 minutes before a booked call." A request sent just before
+  the 10 minutes began is on her screen for 2 minutes, and she should be able to accept it. The
+  5-minute rule is what guards it.
+- "Tell the customer on the page, before he presses, that something of his own starts within 10
+  minutes." He is told the moment he presses, before he is asked for a card.

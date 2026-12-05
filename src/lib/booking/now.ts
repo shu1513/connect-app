@@ -85,9 +85,12 @@ async function startsSoon(reader: Pick<typeof db, "select">, hostId: string, now
 export async function setAvailableNow(input: { hostId: string; on: boolean; now: Date; place?: string | null; closing?: { period: string | null } }): Promise<AvailabilityState> {
   const { hostId, now } = input;
   const place = input.place ?? null;
+  /** Her calendar's time zone, for the sentence about a booked call that is near. */
+  let zone: string | undefined;
   if (input.on) {
     const offer = await offerOf(hostId);
     if (!offer) throw new BookingError("Your profile must be approved, with a calendar set up, before you can be available now.");
+    zone = offer.timeZone;
     if (!offer.canTakePaid) throw new BookingError("Finish your payout setup before you can be available now.");
     // Two minutes to answer is too short for an identity check: only a host who has passed switches it on (plans/82).
     if (!(await identityState(hostId)).passed) throw new BookingError(HOST_ID_WORDS.refusedNow);
@@ -95,9 +98,6 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
     // would be offered "Call now" (plans/61-walk-findings.md). A call whose room is written down as closed is over,
     // also before its booked end (both left early): it does not stand in the way.
     if (await callUnderWay(db, hostId, now)) throw new BookingError(NOW_WORDS.callUnderWay);
-    // Nor in the 10 minutes before something she is taken for (plans/85, decision 12). The time is said by her calendar's clock.
-    const soon = await startsSoon(db, hostId, now);
-    if (soon) throw new BookingError(NOW_WORDS.bookedSoon(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: offer.timeZone }).format(soon)));
   }
   // On: the date far ahead that stands for "no end" (plans/84-available-now-slide.md, decision 6). Off: nothing.
   const until = input.on ? NO_END : null;
@@ -117,6 +117,12 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
   // so a late sign of life can never undo a switch-on, and the clean-up below sees a settled state.
   const calendar = await db.transaction(async (tx) => {
     await lockCalendars(tx, [hostId]);
+    if (until) {
+      // Not in the 10 minutes before something she is taken for (plans/85, decision 12). Read under her calendar's
+      // lock: a call accepted a moment ago is seen, and its sliding her off is not undone by this. The time is said by her calendar's clock.
+      const soon = await startsSoon(tx, hostId, now);
+      if (soon) throw new BookingError(NOW_WORDS.bookedSoon(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(soon)));
+    }
     const [row] = await tx
       .update(schema.hostCalendars)
       .set({ availableUntil: until, availableSeenAt: until ? now : null, availablePeriod: period, availablePlace: until ? place : null, announceAt, updatedAt: now })

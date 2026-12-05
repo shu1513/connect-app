@@ -123,7 +123,7 @@ async function main() {
       check("on: a call now has no length", open?.payAfter === true && open.lengths.length === 0);
       const free = await host("free1", 0);
       await on(free.id, t);
-      check("on: a host who does not charge keeps her lengths (there is nothing to pay for afterwards)", (await B.instantOffer(free.id, t))?.payAfter === false);
+      check("on: a host who does not charge keeps her lengths (there is nothing to pay for afterwards)", await B.instantOffer(free.id, t).then((offer) => offer?.payAfter === false && offer.lengths.join() === "15,30"));
     }
 
     // ----------------------------------------------------------------------
@@ -131,7 +131,8 @@ async function main() {
     {
       const anna = await host("anna2");
       const ben = await person("ben2");
-      const t = nextHour();
+      // This journey runs on the real clock: her answer from the page is dated by it, whatever time is handed in.
+      const t = new Date();
       await on(anna.id, t);
       const { booking, clientSecret } = await ask(ben, anna.id, t, 30);
       check("the request is made without a length (one that is sent anyway is ignored), and first needs a card", booking.stage === "card" && Boolean(clientSecret) && booking.payAfter && booking.lengthMinutes === PAY_AFTER.firstMinutes && booking.totalCents === PRICE, `${booking.stage} ${booking.lengthMinutes} ${booking.totalCents}`);
@@ -142,13 +143,15 @@ async function main() {
       const benWaiting = await busyOf(ben.id);
       check("while it waits he is taken for the first 15 minutes at their latest, and the 2 minutes after", benWaiting.length === 1 && benWaiting[0].endsAt.getTime() === t.getTime() + (3 + 15 + 2) * MINUTE);
 
-      const acceptedAt = new Date(t.getTime() + 40_000);
+      const acceptedAt = new Date();
       await keptOpen(anna.id, acceptedAt);
       const answer = await N.answerNow({ hostId: anna.id, bookingId: booking.id, answer: "accept", now: acceptedAt });
       check("when she accepts, no card is tried", answer.kind === "accepted" && answer.hold === "nothing_to_hold");
       const accepted = await reload(booking.id);
       const call = await callOf(accepted.callId!);
       check("the call is marked \"paid for afterwards\" and starts with 15 minutes", call.payAfter && call.billing === "together" && call.endsAt.getTime() - call.startsAt.getTime() === 15 * MINUTE);
+      const startsAfter = call.startsAt.getTime() - acceptedAt.getTime();
+      check("it starts a minute after she accepted", startsAfter >= 60_000 && startsAfter < 75_000, `${startsAfter} ms`);
       check("there is no time to pay by", accepted.stage === "accepted" && accepted.payBy === null && accepted.holdTriedAt === null);
       const [payment, ...more] = await paymentsOf(call.id);
       check("its payment waits, marked the same, with nothing held", more.length === 0 && payment.payAfter && payment.status === "awaiting_payment" && payment.stripePaymentIntentId === null && payment.bookedCents === PRICE);
@@ -159,6 +162,15 @@ async function main() {
       await runBookingJobs(new Date(acceptedAt.getTime() + 5 * MINUTE));
       const later = await callOf(call.id);
       check("minutes later the helper has neither tried the card nor cancelled the call as unpaid", later.cancelledAt === null && (await reload(booking.id)).holdTriedAt === null && (await paymentsOf(call.id))[0].status === "awaiting_payment");
+      // The same with a time to pay by written in by hand, as an ordinary call now has one: only the mark keeps the helper away.
+      const helperAt = new Date(acceptedAt.getTime() + 6 * MINUTE);
+      await db.update(schema.bookings).set({ payBy: plus(helperAt, 5) }).where(eq(schema.bookings.id, booking.id));
+      await runBookingJobs(helperAt);
+      check("with a time to pay by still ahead, the helper does not try the card", (await reload(booking.id)).holdTriedAt === null && (await paymentsOf(call.id))[0].stripePaymentIntentId === null);
+      await db.update(schema.bookings).set({ payBy: plus(helperAt, -1) }).where(eq(schema.bookings.id, booking.id));
+      await runBookingJobs(helperAt);
+      check("with that time passed, the helper does not cancel the call as unpaid", (await callOf(call.id)).cancelledAt === null && (await reload(booking.id)).stage === "accepted");
+      await db.update(schema.bookings).set({ payBy: null }).where(eq(schema.bookings.id, booking.id));
     }
 
     // ----------------------------------------------------------------------
@@ -189,7 +201,8 @@ async function main() {
       const sent = await askWithCard(ben, anna.id, t);
       const waiting = await busyOf(ben.id);
       check("while his request waits he is taken only until her booked call starts", sent.stage === "waiting" && waiting[0].endsAt.getTime() === booked.startsAt.getTime());
-      const acceptedAt = new Date(t.getTime() + 40_000);
+      // Accepted 37 seconds in: the call runs 503 seconds, a length whose price differs by a cent between rounding and cutting off.
+      const acceptedAt = new Date(t.getTime() + 37_000);
       await keptOpen(anna.id, acceptedAt);
       const { callId } = await B.accept({ bookingId: sent.id, hostId: anna.id, now: acceptedAt });
       const call = await callOf(callId);
@@ -197,7 +210,7 @@ async function main() {
       const taken = (await busyOf(anna.id)).find((entry) => entry.bookingId === sent.id);
       check("and she is taken right up to it", taken?.endsAt.getTime() === booked.startsAt.getTime());
       const after = await reload(sent.id);
-      check("the request carries the first stretch as it was fixed", after.lengthMinutes === 8 && after.totalCents === Math.floor((PRICE * (8 * 60 + 20)) / 900), `${after.lengthMinutes} ${after.totalCents}`);
+      check("the request carries the first stretch as it was fixed", after.lengthMinutes === 8 && after.totalCents === 1118, `${after.lengthMinutes} ${after.totalCents}`);
     }
     {
       const anna = await host("anna4b");
@@ -210,6 +223,8 @@ async function main() {
       await keptOpen(anna.id, at11);
       check("11 minutes before her booked call she is still on", (await N.stillHere(anna.id, at11)).on);
       const at10 = plus(t, 10);
+      await keptOpen(anna.id, at10);
+      check("10 minutes before it nobody can ask her, although her slide is still on", (await calendarOf(anna.id)).availableUntil !== null && (await B.instantOffer(anna.id, at10)) === null && (await refusedWith(ask(ben, anna.id, at10), "not available right now")));
       const slid = await N.stillHere(anna.id, at10);
       check("10 minutes before it her slide goes off by itself, and the answer says which call is the reason", !slid.on && slid.bookedAt === booked.startsAt.toISOString() && (await calendarOf(anna.id)).availableUntil === null, JSON.stringify(slid));
       check("she cannot slide it on in those 10 minutes, and is told why", await refusedWith(on(anna.id, plus(t, 13)), "You have a booked call at"));

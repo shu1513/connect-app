@@ -251,6 +251,8 @@ export async function startHold(input: {
   customer: Payer;
   now: Date;
 }): Promise<{ clientSecret: string; approve?: { paymentMethodId: string; brand: string; last4: string } } | { alreadyHeld: true }> {
+  // A call that is paid for afterwards (plans/85-call-now-pay-after.md): nothing is held for it by hand. Refused before anything is made at Stripe.
+  if (input.payment.payAfter) throw new MoneyError("This call is paid for after the call. There is nothing to pay now.");
   const found = await holdIntentFor(input);
   if (found.held) return { alreadyHeld: true };
   const step = await byHandStepOf(input.payment);

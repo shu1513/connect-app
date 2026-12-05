@@ -43,7 +43,9 @@ export function paymentLine(all: Payment[]): string {
 
 /** The call is waiting for its payment: its page asks for that before anyone can enter. */
 export function notPaidYet(all: Payment[]): boolean {
-  return all.find((p) => p.extensionId === null)?.status === "awaiting_payment";
+  const own = all.find((p) => p.extensionId === null);
+  // (Never a call that is paid for afterwards, plans/85: nothing is asked for before it, and nobody is kept out.)
+  return own?.status === "awaiting_payment" && !own.payAfter;
 }
 
 /** Every payment of each of these calls: its own, and one for each time more time was added during it. */

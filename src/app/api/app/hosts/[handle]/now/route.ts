@@ -49,8 +49,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { length?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; seen?: unknown };
   const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown };
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
-  // (No length is sent for a call that is paid for afterwards, plans/85: `askNow` says whether one was needed.)
-  if ((given.length !== undefined && !whole(given.length)) || typeof given.requestKey !== "string" || !whole(seen.price)) return refuse("not_valid");
+  // (No length is sent for a call that is paid for afterwards, plans/85: `askNow` says whether one was needed. While
+  // the founder's switch is off a length is always needed, and a sending without one is refused before its key is looked at, as before.)
+  if (given.length === undefined ? !asked.switches.callNowPayAfter : !whole(given.length)) return refuse("not_valid");
+  if (typeof given.requestKey !== "string" || !whole(seen.price)) return refuse("not_valid");
   if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid");
   if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
   // A tick always says which words it was given for: a tick without them is no tick.
