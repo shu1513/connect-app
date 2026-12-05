@@ -2,7 +2,8 @@
 
 **Status:** written 5 December 2026, from the founder's decision of that day. A plan only: not
 built. Astra checked it against the code the same day; what was done with each point is in
-"Astra's check of the plan" at the end.
+"Astra's check of the plan" at the end. The founder answered the plan's three questions the
+same day; see "The founder's answers".
 
 ## For the founder: what this is
 
@@ -153,7 +154,7 @@ rule work, and open to change.
     account and the same ID. That is their right to be forgotten.
 
 11. **A person who deletes an account while it is paused or owes money: the mark stays (the
-    builder's, asked of the founder, question 1).** If, when the owner deletes the account, it
+    founder's, 5 December 2026: "yes" to the builder's recommendation).** If, when the owner deletes the account, it
     is paused for safety, or still owes money for a call now (plan 85, once that is built), the
     mark is kept on its own, tied to the account's number so a debt can still be found, with
     nothing else about the person (no name, no email). A new account with that ID is refused,
@@ -170,7 +171,7 @@ rule work, and open to change.
 
 ### The cases the founder's task named
 
-13. **Accounts that passed before this is built: not asked again (the builder's, question 2).**
+13. **Accounts that passed before this is built: not asked again (the founder's: "no need to ask, we haven't even launched the app yet").**
     Connect has no real users yet (the Stripe keys are test keys), so there is nobody to ask.
     And Stripe would not give the number of a check older than 48 hours anyway. Test accounts
     keep working without a mark. Any check started under the new Identity Check Notice gets
@@ -187,7 +188,7 @@ rule work, and open to change.
     *(Corrected after Astra's check: the first draft had the manager doing the check.)*
 
 15. **A person with two documents (a passport and a driving licence) gets two marks. This is
-    not caught (the builder's, question 4).** Anna could open one account with her passport and
+    not caught (the founder's: "accept the gap").** Anna could open one account with her passport and
     a second with her driving licence. The only way to catch that would be to keep a mark of
     her name and birth date too. The builder recommends not doing it:
     - It would refuse real, different people who share a name and a birthday.
@@ -309,15 +310,19 @@ Each part is a pull request of its own, with Astra's check and CodeRabbit's, as 
 - **A staff page for ID marks.** One small button on the People page (decision 9) covers the
   one case that needs a person.
 
-## Questions for the founder
+## The founder's answers (5 December 2026)
 
-1. **How long is the mark kept when a person deletes an account that is paused for safety or
-   owes money?** The builder recommends: until the debt is paid; 5 years after a safety pause
-   (the lawyer to confirm).
-2. **Accounts that passed before this is built:** the builder recommends not asking them again
-   (there are no real users yet).
-3. **Two documents, two accounts:** the builder recommends accepting this hole rather than
-   keeping a mark of the name and birth date.
+The plan asked three questions. The founder answered: "1 yes, 2 no need to ask, we haven't even
+launched the app yet, 3 accept the gap".
+
+1. **How long the mark is kept when a person deletes an account that is paused for safety or
+   owes money:** yes to the recommendation. Until the debt is paid; 5 years after a safety
+   pause. The lawyer is still asked whether 5 years is allowed (section 49 of the lawyer's
+   file).
+2. **Accounts that passed before this is built:** not asked again. The app has not launched.
+3. **Two documents, two accounts:** the gap is accepted. No mark of the name and birth date.
+
+Every other point marked "the builder's" stays the builder's choice.
 
 ## Astra's check of the plan (5 December 2026)
 

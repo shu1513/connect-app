@@ -3064,7 +3064,7 @@ customers.
    - An account deleted by its owner with nothing open: the mark is deleted with the account
      (from 29 days after). The person can come back.
    - An account its owner deletes while it is paused for safety or owes money for a call now:
-     the mark is kept alone (no name, no email). The builder proposes: until the debt is paid;
+     the mark is kept alone (no name, no email). The founder chose (5 December 2026): until the debt is paid;
      5 years after a safety pause. An account closed by Connect is never wiped, so it keeps
      its mark as long as the account exists. Is that allowed, against the right to
      erasure (GDPR Article 17(3) and the legitimate-interest balance), and what should the
@@ -3089,5 +3089,6 @@ customers.
 
 7. **Two documents are not caught.** A person with a passport and a driving licence can open
    two accounts. Catching it would mean keeping a mark of the name and birth date, which the
-   builder recommends against (more data, wrong matches between different people). Is there a
-   duty to do more, or is catching the same document enough?
+   builder recommended against (more data, wrong matches between different people), and the
+   founder accepted the gap (5 December 2026). Is there a duty to do more, or is catching the
+   same document enough?
