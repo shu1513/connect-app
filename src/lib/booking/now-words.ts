@@ -37,7 +37,7 @@ export const NOW_WORDS = {
   /** What the slide is called, for a screen reader: it has no words of its own beside it. */
   slide: "Available now",
   offHeading: "You are not available right now",
-  offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now" until you slide it off.',
+  offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now".',
   /**
    * Said when this place's own period has ended without the host sliding it off here (plans/84-available-now-slide.md,
    * decision 4): one sentence that names the ways it happens.

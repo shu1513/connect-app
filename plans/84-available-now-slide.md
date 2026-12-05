@@ -1,6 +1,6 @@
 # Plan 84: "Available now" is a slide, with no time to choose
 
-**Status:** written 5 December 2026. The founder asked for it that day and said to build it.
+**Status:** built 5 December 2026. The founder asked for it that day and said to build it.
 
 ## For the founder: what this is
 
@@ -128,6 +128,22 @@ Five points. What was done with each:
 5. *Three small facts in the wording.* The website's sentence keeps "when this page stays
    hidden for a few minutes", which is what the page already told hosts: a hidden tab is slowed
    down by the browser and stops saying "still here".
+
+## Astra's check of the code (5 December 2026, gpt-6.2-astra, effort high)
+
+Two points, both taken:
+
+1. *The "it has switched off" sentence could show after she slid it off herself.* The page asks
+   the server every few seconds. A look that came back in the moment between her press and the
+   server's answer to it saw "off" and showed the sentence; if that answer got lost, it stayed.
+   Now the page remembers that she has just slid it off here, and says nothing then.
+2. *The line under the slide said her page shows "Available now" "until you slide it off".*
+   Closing the page or missing a request ends it too, so those words are gone.
+
+Astra found the rest sound: the calendar lock and the period keep a newer period safe, ending a
+waiting request holds and charges nothing, the website's slide has a name, a state and works
+from the keyboard, the phone's switch settles on what the server says and cannot send twice,
+and nothing left in the code uses the removed times or shows the far date.
 
 ## What is not built, and why (kept up to date)
 
