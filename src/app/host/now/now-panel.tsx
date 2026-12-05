@@ -90,12 +90,14 @@ export function NowPanel(props: { initial: Live }) {
     if (inFlight.current) return;
     inFlight.current = true;
     const asked = switches.current;
+    // Only a look begun after her press was over can say that the press never arrived.
+    const pressOver = slidOff.current === "sent";
     try {
       const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store" });
       if (!response.ok || asked !== switches.current) return;
       const next = (await response.json()) as Live;
       if (asked !== switches.current) return;
-      if (next.on && slidOff.current === "sent") slidOff.current = "no";
+      if (next.on && pressOver && slidOff.current === "sent") slidOff.current = "no";
       if (on.current && !next.on && slidOff.current === "no") setLapsed(true);
       setLive(next);
     } catch {

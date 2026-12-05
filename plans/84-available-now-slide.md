@@ -182,6 +182,13 @@ Three small points:
    off then.* Not taken: her page was opened before the change and shows a countdown to that
    very time, so this is what she expects. The next time she slides it on, there is no end.
 
+## Astra's check of the two added rules and CodeRabbit's fixes (5 December 2026)
+
+CodeRabbit allows one review an hour and had none left, so Astra read this part in its place.
+It found the two rules sound (decisions 8 and 9) and one small point in the page, taken: a look
+at the server that began before her "slide off" was over can no longer undo the page's memory
+of that press.
+
 ## What is not built, and why (kept up to date)
 
 - **Call now with no length chosen, charged by the minute until someone hangs up.** The founder
