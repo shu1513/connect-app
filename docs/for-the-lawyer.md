@@ -2989,3 +2989,50 @@ The questions:
     record through an account in a country she no longer lives in. Is that allowed, and for
     how long? The same holds for a member's month that was already written down, and for
     extra minutes on such a call.
+
+## 48. A call now is paid for after the call, with nothing reserved beforehand; and one ID for one account (new, plan 85, 5 December 2026; decided by the founder, not built)
+
+From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
+on the customer's card before the call. A call now will not. Ben presses "Call now", his saved
+card is only checked, he talks to Anna, and he is charged afterwards for the minutes both were
+there. On a long call the app asks his bank every 30 minutes for the 30 minutes just used. If
+the bank says no, the call ends after a 2-minute countdown.
+
+1. **The host carries the loss.** If the card cannot be charged, Connect does not pay Anna for
+   that call. She is told on her "Available now" screen, in the Host Agreement, and when it
+   happens. Is that enough for the term to hold against a host, in the United States and in
+   the countries where hosts are consumers or small traders with protection against unfair
+   terms? Does it change who the seller is, or Connect's role as the host's agent for
+   collecting payment?
+
+2. **Charging a saved card later, for an amount not known beforehand.** Ben ticks a box when
+   he saves his card. The words beside it must cover: a price by the minute, no upper limit he
+   chose, a charge after the call, and a charge every 30 minutes while it runs. What must those
+   words say for the card networks' rules on stored cards and for consumer law (in the European
+   Union and the United Kingdom, the bank may ask the customer to approve a payment made
+   while he is not on a payment page)? Is a call with no agreed upper price a problem
+   anywhere?
+
+3. **Pausing a customer's account for a failed payment.** Ben cannot ask anyone for a call
+   until he has paid what he owes; paying lifts the pause by itself. Is a pause for a debt,
+   decided by the app with no person involved, fair? What must the notice say, and must there
+   be a way to object (the debt may be wrong: a call the customer says did not happen)?
+
+4. **Refusing prepaid cards** for a call now, while they are accepted for booked calls. Is
+   refusing one kind of card allowed under the card networks' rules and under the laws on
+   payment discrimination?
+
+5. **Remembering a card across accounts.** A card that still owes for a call now is refused
+   for a call now on any other account. The app keeps Stripe's mark of the card number (not
+   the number). Is that mark personal data, what is the lawful reason to keep it, for how
+   long, and what does the Privacy Policy have to say?
+
+6. **One ID for one account (the founder's decision; plan 86, not written yet).** Today the app
+   keeps from an ID check only "passed", "18 or older" and the name. To notice the same ID on
+   a second account it would read the ID's number once and keep a scrambled mark made from the
+   number, the kind of ID and its country. Is such a mark personal data (and in some places
+   data about a government identifier with rules of its own)? What is the lawful reason, how
+   long may it be kept after an account is deleted or closed (a banned person should not be
+   able to come back, but a person who left has a right to be forgotten), and what must the
+   identity notice and the Privacy Policy say? Stripe's own terms for its identity service:
+   do they allow keeping a mark derived from the number?
