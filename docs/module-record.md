@@ -13467,3 +13467,78 @@ countries (plan 78) has finished. The builder's answer was yes: part 3 changes t
 code. A first draft of its short plan, with nine holes Astra found in it, is in
 `plans/83-a-host-changes-her-country/03-the-six-new-countries.md`. It is not ready to build
 from.
+
+## A host moves into or out of the six countries (plan 83, part 3, from 4 December 2026)
+
+The six countries were finished (plan 78) and the founder said: build part 3 now. Astra read
+the short plan twice and found nine holes each time. The builder asked the founder between a
+small way (a host first lets her old side run empty, then moves) and the large way. **The
+founder chose the large way: everything keeps running through the move.** The plan, with
+both sets of nine points and what is done with each, is
+`plans/83-a-host-changes-her-country/03-the-six-new-countries.md` (#268). It is built in four
+pieces; the move itself (3c) is merged last, so until then the app goes on saying "not yet"
+to such a move and nothing changes for any host.
+
+The founder also said, for this part only: if CodeRabbit is at its limit, wait for it.
+
+### Piece 3a: a payment keeps the account it was made for
+
+**What it is.** Mia is a host in Sydney. Ana books a call with her, and the payment is written
+down for Mia's Australian Stripe account. Until now the app looked up "Mia's account" again
+at the moment Ana's card was held. After a move to London that would be the wrong account.
+Now the payment itself says which account it is for, and every later step uses that.
+
+**What changed.**
+
+- A new column `seller_account_id` beside `seller_country` on `payments`,
+  `membership_months` and `contribution_payments` (`drizzle/0108_seller_account.sql`). The
+  database change fills it for the payments that exist, from the account each host is linked
+  to.
+- Every place that writes such a payment writes the account too, read in the same look as
+  the country: a call's payment and a member's extra minutes by card (`paymentTermsOfCall`),
+  a member's month (`writeDownMonth`) and its payment in the books (`writeOwnPayment`), a tip
+  (`tipTermsOfHost`, now read inside the tip's locked step) and its share, and extra minutes
+  on a call paid by card (copied from the call's payment). A month that replaces one whose
+  hold was lost copies the old month's country, terms and account.
+- The hold names the payment's own account (`hostWayHold`).
+- "Can she be paid?" before a hold is asked about the payment's own account
+  (`canBePaidNow`): for a call two days before it and at once for an instant call
+  (`booking/jobs.ts`), for a member's month and for a tip. For a host who never moved it is
+  exactly the question asked before.
+
+**Only the builder's.** No account is written on a payment made Connect's way. Extra minutes
+do not ask Stripe again. A tip's total is not checked a second time (the card step shows it).
+These are in the plan under "3a as built".
+
+**How it was checked (private test database, Stripe's test mode).**
+
+- `scripts/host-way-call-check.ts` (Australia and Japan), with a new part: a call is booked
+  and its payment written down; then the host is moved away by hand (her profile says United
+  Kingdom, another account is linked); only then is the card held. The hold names the
+  account the payment was made for, Stripe is asked about that account, the call is charged
+  and what arrived is written down in the earlier account's money; a new payment after the
+  move is written Connect's way. All lines pass.
+- `scripts/host-way-member-check.ts` passes. (A first run failed six lines because it ran
+  across midnight UTC, when a draft agreement dated 5 December became "current" and hid the
+  script's own made-up agreement. Not this change; the second run passed whole.)
+- `scripts/country-change-check.ts` passes. All unit tests pass.
+- `scripts/tip-check.ts`: 89 lines pass, every tip flow among them. Two lines fail and the
+  script stops in its last part, all in the place where its test host starts a project
+  through the website. This piece does not touch the project pages, and the script has not
+  run to its end since projects were switched off; it was not tried on the main code.
+
+- `scripts/member-calls-check.ts` passes (it tries extra minutes on a member's call, from the
+  month and by card). `scripts/extend-check.ts` was **not run**: it needs the seeded test host
+  with a payout account made by hand on Stripe's form, which the private database does not
+  have. Extra minutes on a call paid by card are covered by the unit tests of the rule and by
+  the type checker only.
+- After Astra's fixes every check above was run again and passes. One line of the calls
+  check failed once in between (Australia: a lost tip dispute was taken back one pass later
+  than the script expects; Japan passed, and so did Australia in the runs before and after).
+  That is the take-back code, which this piece does not touch.
+
+**Astra's review (4 December 2026).** Nothing changes for a host who has not moved. Three
+points for a host who moves, all taken: the question before a hold is asked again when she
+was switched between its two looks; extra minutes from a member's month go by the month's
+own place; and the fill-in for old rows is repeated in piece 3c's database change, for rows
+written by an old copy of the app during a deploy.

@@ -127,8 +127,8 @@ async function main() {
   const ledger = async (paymentId: string, kind: string) =>
     (await db.select({ total: sql<number>`coalesce(sum(${schema.ledgerEntries.amountCents}), 0)::int` }).from(schema.ledgerEntries).where(sql`${schema.ledgerEntries.paymentId} = ${paymentId} and ${schema.ledgerEntries.kind} = ${kind}`))[0].total;
 
-  /** A paid call of ten minutes with this host, held on a test card. */
-  async function heldCall(host: Person, customer: Person, card: string) {
+  /** A paid call of ten minutes with this host, held on a test card. `between` runs after the payment is written down and before the card is held. */
+  async function heldCall(host: Person, customer: Person, card: string, between?: (written: typeof schema.payments.$inferSelect) => Promise<void>) {
     const startsAt = new Date(Math.ceil((Date.now() + 10 * MIN) / 1000) * 1000);
     const { call, payment } = await db.transaction(async (tx) => {
       const [newCall] = await tx.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 10 * MIN), roomName: `hostwaycall-${randomUUID()}`, pricePer15Cents: 2000 }).returning();
@@ -137,6 +137,7 @@ async function main() {
       const [own] = await tx.select().from(schema.payments).where(eq(schema.payments.callId, newCall.id));
       return { call: newCall, payment: own };
     });
+    await between?.(payment);
     await startHold({ payment, call, customer, now: new Date() });
     const withIntent = await reload(payment.id);
     await stripe().paymentIntents.confirm(withIntent.stripePaymentIntentId!, { payment_method: card, return_url: RETURN });
@@ -950,6 +951,47 @@ async function main() {
     // founder's switch has them on, as for any other host. (scripts/host-way-member-check.ts tries a membership.)
     const { membershipsOnFor, switches: switchesNow } = await import("../src/lib/safety/switches");
     check(`${country}: memberships are on for a host here when the founder's switch has them on, as for any other host`, (await switchesNow()).memberships === "everyone" && (await membershipsOnFor(host.id)) && (await membershipsOnFor(admin.id)), (await switchesNow()).memberships);
+
+    // Plan 83, part 3, piece 3a: a payment keeps the account it was made for. A call is booked and its payment
+    // written down while the host is here. Then the host is moved away (pretended: her profile says United Kingdom
+    // and another account is linked to her, as a finished move writes them), and only then is the card held.
+    {
+      const { canBePaidNow } = await import("../src/lib/payments/hosts");
+      check(`${country}: every payment of this run that was made in the host's name wrote down the host's account`, (await db.select({ account: schema.payments.sellerAccountId }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(and(eq(schema.calls.hostId, host.id), eq(schema.payments.sellerCountry, country)))).every((one) => one.account === accountId));
+      check(`${country}: a payment made Connect's way cannot be paid to a host here who has no earlier account in the 33 countries`, (await canBePaidNow(host.id, { sellerCountry: null, sellerAccountId: null })) === false);
+      const elsewhere = `acct_elsewhere_${RUN}_${country}`;
+      let payableBefore: boolean | null = null;
+      const { call, payment, startsAt } = await heldCall(host, customer, "pm_card_visa", async (written) => {
+        check(`${country}, before a move: the payment is written for the host's account here`, written.sellerCountry === country && written.sellerAccountId === accountId, { country: written.sellerCountry, account: written.sellerAccountId });
+        await db.update(schema.hostProfiles).set({ country: "GB" }).where(eq(schema.hostProfiles.userId, host.id));
+        await db.update(schema.hostSettings).set({ stripeAccountId: elsewhere }).where(eq(schema.hostSettings.userId, host.id));
+        payableBefore = await canBePaidNow(host.id, written);
+      });
+      try {
+        check(`${country}, after a move: Stripe is asked about the account the payment was made for, and it can be paid`, payableBefore === true, payableBefore);
+        const intent = await stripe().paymentIntents.retrieve(payment.stripePaymentIntentId!);
+        const seller = typeof intent.on_behalf_of === "string" ? intent.on_behalf_of : intent.on_behalf_of?.id;
+        const goesTo = typeof intent.transfer_data?.destination === "string" ? intent.transfer_data.destination : intent.transfer_data?.destination?.id;
+        check(`${country}, after a move: the hold names the account the payment was made for, not the one linked now`, seller === accountId && goesTo === accountId && intent.status === "requires_capture", { seller, goesTo, status: intent.status });
+        await take(call.id, startsAt, host.id, customer.id);
+        const charged = await reload(payment.id);
+        let noted = false;
+        for (let i = 0; i < 10 && !noted; i++) {
+          if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+          noted = await noteHostSide(payment.id);
+        }
+        const arrived = await reload(payment.id);
+        check(`${country}, after a move: the call is charged, and what arrived in the earlier account is written down in ${test.currency}`, charged.status === "charged" && charged.chargedCents === 1333 && noted && arrived.hostCurrency === test.currency && (arrived.hostNetAmount ?? 0) > 0, { status: charged.status, noted, currency: arrived.hostCurrency });
+        // A new payment after the move is written for where she is now: Connect's way, with no account of its own.
+        const { paymentTermsOfHost } = await import("../src/lib/payments/place");
+        const now = await paymentTermsOfHost(db, host.id);
+        check(`${country}, after a move: a new payment is written Connect's way, with no country and no account of its own`, now.sellerCountry === null && now.sellerAccountId === null, now);
+      } finally {
+        // Back where she was, for the clean-up.
+        await db.update(schema.hostProfiles).set({ country }).where(eq(schema.hostProfiles.userId, host.id));
+        await db.update(schema.hostSettings).set({ stripeAccountId: accountId }).where(eq(schema.hostSettings.userId, host.id));
+      }
+    }
   }
 
   try {

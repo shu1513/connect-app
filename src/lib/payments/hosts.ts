@@ -11,7 +11,8 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { payoutAccountRequest } from "./host-account";
-import { payWayOf } from "./pay-way";
+import { accountOf, madeForHerPlaceNow, payWayOf, type MadeFor } from "./pay-way";
+import { connectWayAccountOf, placeOf } from "./place";
 import { stripe } from "./stripe";
 
 import type { HostUser } from "./host-account";
@@ -206,18 +207,54 @@ export async function refreshPayoutsReady(userId: string): Promise<boolean> {
  * (`set` is that function's alone: with it, "pay the bank only when asked" is made when missing.)
  */
 export async function payoutsReadyNow(userId: string, accountId: string, options: { set?: boolean } = {}): Promise<boolean> {
-  const country = await profileCountry(userId);
+  return readyFor(accountId, await profileCountry(userId), options.set === true, `the payout account of ${userId}`, "the country of their host profile");
+}
+
+/**
+ * The same question about any account of a host, for the country it was opened for: an account she left when she
+ * moved to another country stays open (profiles/move.ts) and is still paid what was made for it (place.ts).
+ */
+export async function accountReadyFor(accountId: string, country: string, options: { set?: boolean } = {}): Promise<boolean> {
+  return readyFor(accountId, country, options.set === true, `the account ${accountId}`, "the country it is kept for");
+}
+
+/**
+ * Whether the host can be paid this payment at this moment: Stripe is asked about the account the payment is
+ * made for (plan 83, part 3, piece 3a). That is the account linked to her, and then the answer is written down as
+ * always (`refreshPayoutsReady`). For a host who has moved to another country since the payment was written it is
+ * another one: the account written on a payment in her name, or, for a payment made Connect's way by a host who
+ * is now in one of the six countries, the account Connect sends her share to. Nothing is written down then.
+ */
+export async function canBePaidNow(hostId: string, payment: MadeFor, again = true): Promise<boolean> {
+  const place = await placeOf(db, hostId);
+  if (madeForHerPlaceNow(payment, place)) {
+    const ready = await refreshPayoutsReady(hostId);
+    // That function reads her linked account itself. If she was switched to another country between the two looks,
+    // its answer is about the new account, not this payment's: asked once more, for where she is now.
+    const after = await placeOf(db, hostId);
+    if (after.accountId === place.accountId && after.country === place.country) return ready;
+    return again && canBePaidNow(hostId, payment, false);
+  }
+  if (payment.sellerCountry) {
+    const account = accountOf(payment, place);
+    return account !== null && (await accountReadyFor(account, payment.sellerCountry, { set: true }));
+  }
+  const earlier = await connectWayAccountOf(db, hostId);
+  return earlier !== null && (await accountReadyFor(earlier.accountId, earlier.country));
+}
+
+async function readyFor(accountId: string, country: string | null, set: boolean, whose: string, whichCountry: string): Promise<boolean> {
   const hostWay = country !== null && payWayOf(country) === "host";
   const account = (await stripe().v2.core.accounts.retrieve(accountId, {
     include: ["configuration.recipient", "identity", ...(hostWay ? ["configuration.merchant"] : [])],
   } as never)) as unknown as AccountView;
   const rightCountry = country === null || account.identity?.country?.toUpperCase() === country;
-  if (!rightCountry) console.error(`[payments] the payout account of ${userId} is not in ${country}, the country of their host profile. They are not ready to be paid.`);
+  if (!rightCountry) console.error(`[payments] ${whose} is not in ${country}, ${whichCountry}. They are not ready to be paid.`);
   const balance = account.configuration?.recipient?.capabilities?.stripe_balance;
   const canReceive = rightCountry && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
   if (!hostWay || !canReceive) return canReceive;
   // (The order matters: the setting is only made on an account that is in the right country.)
-  const onlyWhenAsked = await paysBankOnlyWhenAsked(accountId, options.set === true);
+  const onlyWhenAsked = await paysBankOnlyWhenAsked(accountId, set);
   return onlyWhenAsked && account.configuration?.merchant?.capabilities?.card_payments?.status === "active";
 }
 

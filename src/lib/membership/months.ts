@@ -59,6 +59,7 @@ async function writeOwnPayment(tx: Tx, month: MembershipMonth, at: Date): Promis
       feeForeignCardBps: month.feeForeignCardBps,
       feeNearCardBps: month.feeNearCardBps,
       sellerCountry: month.sellerCountry,
+      sellerAccountId: month.sellerAccountId,
       status: "charged",
       chargedCents: month.totalCents,
       chargeReason: "month",

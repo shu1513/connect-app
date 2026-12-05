@@ -14,23 +14,21 @@ import { lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyO
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
-import { paymentTermsFor, type PaymentTerms } from "./pay-way";
+import { paymentTermsFor, type MadeFor, type PaymentTerms } from "./pay-way";
+import { paymentTermsOfHost } from "./place";
 import { bookedTotalCents } from "./pricing";
 import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
 import { stripe } from "./stripe";
 
 /**
  * The way a new card payment of this call is made and its fee terms: those of the country on the
- * host's profile (plans/78, piece 2a). A host without a profile (a call written by a check script)
+ * host's profile (plans/78, piece 2a) and, for a payment in the host's name, the account linked to
+ * her at this moment (place.ts). A host without a profile (a call written by a check script)
  * has the terms every payment has always had.
  */
-export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<PaymentTerms> {
-  const [host] = await tx
-    .select({ country: schema.hostProfiles.country })
-    .from(schema.calls)
-    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.calls.hostId))
-    .where(eq(schema.calls.id, callId));
-  return paymentTermsFor(host?.country ?? "US");
+export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<PaymentTerms & MadeFor> {
+  const [call] = await tx.select({ hostId: schema.calls.hostId }).from(schema.calls).where(eq(schema.calls.id, callId));
+  return call ? paymentTermsOfHost(tx, call.hostId) : { ...paymentTermsFor("US"), sellerAccountId: null };
 }
 
 /** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms and its way at this moment. */

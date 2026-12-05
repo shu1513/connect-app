@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { accountOf, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 
 describe("which way a host is paid", () => {
@@ -169,5 +169,41 @@ describe("the fee Stripe is told to give Connect at a taking in the host's name"
     expect(waitedLongEnough(paidAt, after(75, -1))).toBe(false);
     expect(waitedLongEnough(paidAt, after(75))).toBe(true);
     expect(waitedLongEnough(null, after(400))).toBe(false);
+  });
+});
+
+describe("a payment keeps the account it was made for (plan 83, part 3)", () => {
+  const inSydney = { sellerCountry: "AU", sellerAccountId: "acct_sydney" };
+  const connectWay = { sellerCountry: null, sellerAccountId: null };
+
+  it("a payment in the host's name is paid where she is while her country and her account are the ones written on it", () => {
+    expect(madeForHerPlaceNow(inSydney, { country: "AU", accountId: "acct_sydney" })).toBe(true);
+    expect(madeForHerPlaceNow(inSydney, { country: "GB", accountId: "acct_london" })).toBe(false);
+    expect(madeForHerPlaceNow(inSydney, { country: "AU", accountId: "acct_another" })).toBe(false);
+    expect(madeForHerPlaceNow(inSydney, { country: "SG", accountId: "acct_singapore" })).toBe(false);
+  });
+
+  it("a payment made Connect's way is paid where she is while she is in one of the 33 countries, whichever", () => {
+    expect(madeForHerPlaceNow(connectWay, { country: "GB", accountId: "acct_london" })).toBe(true);
+    expect(madeForHerPlaceNow(connectWay, { country: "DE", accountId: null })).toBe(true);
+    expect(madeForHerPlaceNow(connectWay, { country: null, accountId: null })).toBe(true);
+    expect(madeForHerPlaceNow(connectWay, { country: "AU", accountId: "acct_sydney" })).toBe(false);
+  });
+
+  it("the account of a payment in the host's name is the one written on it, wherever she is now", () => {
+    expect(accountOf(inSydney, { country: "GB", accountId: "acct_london" })).toBe("acct_sydney");
+    expect(accountOf(inSydney, { country: "AU", accountId: "acct_sydney" })).toBe("acct_sydney");
+  });
+
+  it("a payment from before the account was written down has the linked account, only while that is in the payment's country", () => {
+    const old = { sellerCountry: "AU", sellerAccountId: null };
+    expect(accountOf(old, { country: "AU", accountId: "acct_sydney" })).toBe("acct_sydney");
+    expect(accountOf(old, { country: "GB", accountId: "acct_london" })).toBeNull();
+    expect(accountOf(old, { country: "AU", accountId: null })).toBeNull();
+    expect(madeForHerPlaceNow(old, { country: "AU", accountId: "acct_sydney" })).toBe(true);
+  });
+
+  it("a payment made Connect's way has no account of its own", () => {
+    expect(accountOf(connectWay, { country: "GB", accountId: "acct_london" })).toBeNull();
   });
 });

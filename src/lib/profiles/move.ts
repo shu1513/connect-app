@@ -314,13 +314,5 @@ export async function lookAtMoves(limit = 20): Promise<{ switched: number; close
   return { switched, closed };
 }
 
-/** A host's earlier payout accounts that are kept open: which country each was for, the newest first. */
-export async function earlierAccountsOf(userId: string, reader: Reader = db): Promise<{ id: string; country: string; accountId: string; until: Date }[]> {
-  const rows = await reader
-    .select({ id: schema.hostCountryChanges.id, country: schema.hostCountryChanges.fromCountry, accountId: schema.hostCountryChanges.fromAccountId, until: schema.hostCountryChanges.createdAt })
-    .from(schema.hostCountryChanges)
-    .where(and(eq(schema.hostCountryChanges.userId, userId), eq(schema.hostCountryChanges.fromAccountKept, true), isNotNull(schema.hostCountryChanges.fromAccountId)));
-  return rows
-    .map((row) => ({ id: row.id, country: row.country, accountId: row.accountId!, until: row.until }))
-    .sort((a, b) => b.until.getTime() - a.until.getTime());
-}
+// A host's earlier payout accounts that are kept open are listed in payments/place.ts.
+export { earlierAccountsOf } from "@/lib/payments/place";

@@ -48,10 +48,6 @@ export async function startTip(input: { customerId: string; callId: string; amou
   // someone else's call and one that does not exist look the same.
   const [seen] = await db.select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId }).from(schema.calls).where(eq(schema.calls.id, callId));
   if (!seen || seen.customerId !== customerId) throw new ContributionError(NO_TIP);
-  // The card cost of the host's country, and whether the card is charged in the host's own name (plans/78, part 4).
-  // A host's country changes only while nothing has happened with money (plan 83, part 1), and a tip follows a call, so this is read once, here.
-  const { terms, sellerCountry } = await tipTermsOfHost(db, seen.hostId);
-  const tipCents = readTip(input.amount, terms);
   try {
     return await db.transaction(async (tx) => {
       // Before any other lock: writing a payment and saving the founder's switch wait for each other.
@@ -60,6 +56,11 @@ export async function startTip(input: { customerId: string; callId: string; amou
       await lockPeople(tx, [seen.hostId, customerId]);
       // And her host page's line, so that a suspension of her page cannot miss it either.
       await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, seen.hostId)).for("share");
+      // The card cost of the host's country, whether the card is charged in the host's own name (plans/78, part 4),
+      // and the account it is charged for. Read here, with her page's line held: a host can move to another country
+      // (plan 83), and the move waits for this line, so the tip is written for the place she is in at this moment.
+      const { terms, sellerCountry, sellerAccountId } = await tipTermsOfHost(tx, seen.hostId);
+      const tipCents = readTip(input.amount, terms);
 
       // The same press, sent twice: the first tip, but only if it is this customer's tip for this very call.
       const [before] = await tx.select().from(schema.contributions).where(eq(schema.contributions.requestKey, requestKey));
@@ -87,7 +88,7 @@ export async function startTip(input: { customerId: string; callId: string; amou
       const amountCents = chargeFor(tipCents, terms);
       const [tip] = await tx.insert(schema.contributions).values({ callId, hostId: call.hostId, contributorId: customerId, kind: "tip", amountCents, tipCents, requestKey }).returning();
       await tx.insert(schema.contributionAgreements).values({ contributionId: tip.id, version: TIP_WORDING_VERSION, kind: "tip", amountCents, agreedAt: now });
-      const payment = await writeDownPayment(tx, tip, { number: 1, originKey: `first:${tip.id}`, cardStepExpiresAt: new Date(now.getTime() + CARD_STEP_MS), terms, sellerCountry }, now);
+      const payment = await writeDownPayment(tx, tip, { number: 1, originKey: `first:${tip.id}`, cardStepExpiresAt: new Date(now.getTime() + CARD_STEP_MS), terms, sellerCountry, sellerAccountId }, now);
       return { contributionId: tip.id, paymentId: payment.id };
     });
   } catch (error) {

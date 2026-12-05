@@ -9,10 +9,10 @@
  */
 import { and, asc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { Payment } from "@/db/schema";
 import { statementSuffix } from "./host-account";
 import { lockPayment, MoneyError } from "./operations";
 import { ratePerDollar } from "./own-money";
+import { accountOf, type MadeFor } from "./pay-way";
 import { splitAfterRefunds } from "./pricing";
 import { stripe } from "./stripe";
 
@@ -24,19 +24,21 @@ export type HostWayHold = { on_behalf_of: string; transfer_data: { destination: 
 
 /**
  * The extra fields of a hold for this payment: none for Connect's own way. For a payment made in
- * the host's name the host's Stripe account is the seller and where the money goes. A host
- * without an account cannot be paid this way, so nothing is held (it cannot be booked for money
- * either: a paid booking needs a payout account that is ready).
+ * the host's name the Stripe account the payment was made for is the seller and where the money
+ * goes: the account written on the payment (place.ts), also when the host has moved since and
+ * another account is linked to her. A host without an account cannot be paid this way, so nothing
+ * is held (it cannot be booked for money either: a paid booking needs a payout account that is ready).
  */
-export async function hostWayHold(payment: Pick<Payment, "sellerCountry">, hostId: string): Promise<HostWayHold | null> {
+export async function hostWayHold(payment: MadeFor, hostId: string): Promise<HostWayHold | null> {
   if (!payment.sellerCountry) return null;
   const [host] = await db
-    .select({ accountId: schema.hostSettings.stripeAccountId, name: schema.hostProfiles.displayName })
+    .select({ accountId: schema.hostSettings.stripeAccountId, name: schema.hostProfiles.displayName, country: schema.hostProfiles.country })
     .from(schema.hostProfiles)
     .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.hostProfiles.userId))
     .where(eq(schema.hostProfiles.userId, hostId));
-  if (!host?.accountId) throw new MoneyError("This host cannot take a payment just now.");
-  return { on_behalf_of: host.accountId, transfer_data: { destination: host.accountId }, statement_descriptor_suffix: statementSuffix(host.name) };
+  const account = host ? accountOf(payment, host) : null;
+  if (!host || !account) throw new MoneyError("This host cannot take a payment just now.");
+  return { on_behalf_of: account, transfer_data: { destination: account }, statement_descriptor_suffix: statementSuffix(host.name) };
 }
 
 /** What arrived in the host's own Stripe account for one taking, in the host's own money (its smallest unit). */

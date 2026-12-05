@@ -12,6 +12,7 @@ import type { Call, Contribution } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roleOnCall } from "@/lib/calls";
 import { hostWayTipTerms } from "@/lib/payments/pay-way";
+import { placeOf } from "@/lib/payments/place";
 import type { FeeTerms } from "@/lib/payments/pricing";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { askAfterCall } from "@/lib/projects/ask";
@@ -44,13 +45,13 @@ export async function tipThere(reader: Reader, callId: string): Promise<boolean>
 
 /**
  * The terms a tip for this host is written with, and whether its card payment is made in the host's own name
- * (plans/78, part 4): for a host in one of the six countries the card cost of that country, and the country.
- * For every other host the tip's usual terms.
+ * (plans/78, part 4): for a host in one of the six countries the card cost of that country, the country, and the
+ * account linked to her at this moment (payments/place.ts). For every other host the tip's usual terms.
  */
-export async function tipTermsOfHost(reader: Reader, hostId: string): Promise<{ terms: FeeTerms; sellerCountry: string | null }> {
-  const [page] = await reader.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
-  const own = page ? hostWayTipTerms(page.country) : null;
-  return own ? { terms: own, sellerCountry: page.country } : { terms: TIP_FEE_TERMS, sellerCountry: null };
+export async function tipTermsOfHost(reader: Reader, hostId: string): Promise<{ terms: FeeTerms; sellerCountry: string | null; sellerAccountId: string | null }> {
+  const place = await placeOf(reader, hostId);
+  const own = place.country ? hostWayTipTerms(place.country) : null;
+  return own ? { terms: own, sellerCountry: place.country, sellerAccountId: place.accountId } : { terms: TIP_FEE_TERMS, sellerCountry: null, sellerAccountId: null };
 }
 
 /**
