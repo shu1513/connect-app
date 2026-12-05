@@ -3033,12 +3033,61 @@ just used. If the bank says no, the call ends after a 2-minute countdown.
    the number). Is that mark personal data, what is the lawful reason to keep it, for how
    long, and what does the Privacy Policy have to say?
 
-6. **One ID for one account (the founder's decision; plan 86, not written yet).** Today the app
-   keeps from an ID check only "passed", "18 or older" and the name. To notice the same ID on
-   a second account it would read the ID's number once and keep a scrambled mark made from the
-   number, the kind of ID and its country. Is such a mark personal data (and in some places
-   data about a government identifier with rules of its own)? What is the lawful reason, how
-   long may it be kept after an account is deleted or closed (a banned person should not be
-   able to come back, but a person who left has a right to be forgotten), and what must the
-   identity notice and the Privacy Policy say? Stripe's own terms for its identity service:
-   do they allow keeping a mark derived from the number?
+6. **One ID for one account.** Written as plan 86; the questions are in section 49.
+
+## 49. One ID, one account: a scrambled mark of the ID's number (new, plan 86, 5 December 2026; decided by the founder, not built)
+
+From `plans/86-one-id-one-account.md`. The founder decided that one ID may be linked to only
+one Connect account. Today the app keeps from an ID check only "passed", "18 or older" and the
+name, so it cannot tell that two accounts showed the same ID. After plan 86, at the moment a
+check passes, the app reads from Stripe the ID's number, its kind (passport, driving licence,
+ID card) and its issuing country, and keeps only a mark made from the three with a secret key
+(a keyed hash). The number itself is never stored. A check whose mark another account already
+has does not pass. The ID check is asked of the same people as today: every host before her
+first call, and a customer only before a free call or for a host who takes only verified
+customers.
+
+1. **Is the mark personal data, and is it a "national identification number"?** It is made
+   from a passport, licence or ID-card number and is used to recognise the person again. Under
+   the GDPR and the UK GDPR it is most likely personal data (pseudonymised, not anonymous,
+   since Connect holds the key). Some countries have rules of their own on processing national
+   identification numbers (GDPR Article 87; for example the Netherlands' BSN, Portugal,
+   Denmark). Some US states restrict collecting driver's licence or other ID numbers. Does
+   reading the number once and keeping only the mark fall under any of these?
+
+2. **The lawful reason.** The builder's reading: Connect's legitimate interest in one real
+   person having one account (fraud and safety: a host put out for safety cannot come back; a
+   customer who owes money cannot start again with a new email). Is that enough, or is consent
+   needed? The check itself already rests on explicit consent for the selfie comparison.
+
+3. **How long the mark is kept.**
+   - An account deleted by its owner with nothing open: the mark is deleted with the account
+     (from 29 days after). The person can come back.
+   - An account its owner deletes while it is paused for safety or owes money for a call now:
+     the mark is kept alone (no name, no email). The builder proposes: until the debt is paid;
+     5 years after a safety pause. An account closed by Connect is never wiped, so it keeps
+     its mark as long as the account exists. Is that allowed, against the right to
+     erasure (GDPR Article 17(3) and the legitimate-interest balance), and what should the
+     limit be?
+
+4. **Refusing an account because of a match.** A person whose ID is on another account cannot
+   pass the check on a new one, and is told only that the ID is already used. The other
+   account, if still open, is emailed that someone tried. Is an automated refusal like this a decision "based
+   solely on automated processing" with a significant effect (GDPR Article 22)? It leaves the
+   person able to use the old account, and staff can look on request (a stolen ID). Is that
+   enough?
+
+5. **What the documents must say.** The Identity Check Notice and the Privacy Policy get new
+   draft versions: Stripe now also tells Connect the ID's number; Connect keeps only a
+   scrambled mark, to keep one person to one account; how long; and the right to ask for it to
+   be removed. Are those words enough?
+
+6. **Stripe's terms.** Stripe's Identity terms and its guidance on sensitive results: do they
+   allow Connect to read the document number and keep a mark derived from it, for this
+   purpose? Stripe's documentation asks businesses to "decide the minimum amount" of personal
+   data they need and to say in the privacy policy how sensitive results are used.
+
+7. **Two documents are not caught.** A person with a passport and a driving licence can open
+   two accounts. Catching it would mean keeping a mark of the name and birth date, which the
+   builder recommends against (more data, wrong matches between different people). Is there a
+   duty to do more, or is catching the same document enough?
