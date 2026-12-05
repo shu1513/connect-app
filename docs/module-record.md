@@ -13542,3 +13542,79 @@ points for a host who moves, all taken: the question before a hold is asked agai
 was switched between its two looks; extra minutes from a member's month go by the month's
 own place; and the fill-in for old rows is repeated in piece 3c's database change, for rows
 written by an old copy of the app during a deploy.
+
+### Piece 3b: "Collect earnings" takes one place at a time
+
+**What it is.** Mia is a host in Sydney: her customers' cards are charged in her name and the
+money waits in her Australian Stripe account. She moves to London, where Connect charges the
+cards and holds her share. For some weeks she has ready earnings in two places. (Tom, who
+moves from London to Sydney, has the same, the other way round.) One press of "Collect
+earnings" now takes the ready earnings of ONE place: the one with the oldest money first. The
+other place can be collected 24 hours later, with the same one clock as before. For a host
+who never moved there is one place, and every answer is the one she got before.
+
+**What changed.**
+
+- The rule is one small file with no database, `src/lib/payments/collect-place.ts`: the place
+  of a share (with Connect, or one of her own accounts), her places in order, the choice
+  (the first place that can be paid now), and the question the press asks once the shares
+  are locked.
+- The press (`collectEarnings` in `collect.ts`) first looks through her places in order,
+  asking Stripe where needed, and hands the chosen place to the locked step, which takes
+  only that place's shares. If the picture changed in between, nothing is accepted and it
+  looks again (three times at most).
+- Shares Connect holds for a host who now lives in one of the six go to the newest account
+  she left in one of the 33 countries. Whether an account she left is ready is asked of
+  Stripe at the moment of the press.
+- An own account's books are counted per account. A payment a bank sent back is looked for
+  in the account its collection paid from.
+- The sends the app starts itself: the send after 75 days follows the money, not her country
+  of today; the send to a silent host takes only what Connect holds; the reminder emails and
+  the founder's list of waiting earnings count only what Connect holds.
+- The Earnings page (website and phone apps) shows the amounts of the place a press would
+  take, and a host with ready earnings in two places reads one more sentence that says which
+  place this collection takes. In the phone apps it is part of the sentence beside the
+  button, so no screen of the apps changed.
+- No database change.
+
+**Only the builder's.** One place per collection, oldest money first, one 24-hour clock, no
+pick of the place; where Connect-held shares of a host in the six go. What was left out, and
+why, is in the plan under "Not built in 3b, and why". The point for the lawyer (two
+collections mean two 25-cent charges; no choice of account) is point 11 of section 47 in
+`docs/for-the-lawyer.md`.
+
+**How it was checked (private test database, Stripe's test mode).**
+
+- `scripts/host-way-call-check.ts` (Australia and Japan), with a new part. The host gets a
+  second, real test account in the United Kingdom, and the move is written by hand (the move
+  itself is piece 3c).
+  - As Mia (Sydney to London): two calls in her own name, the move, one call Connect's way.
+    The page shows the place with the oldest money and the one sentence. The press collects
+    only her own account, paid from that account (not the one linked to her now) to its bank.
+    The same press arriving twice pays once. Within 24 hours the other place cannot be
+    collected. A press 24 hours later sends the Connect-held call to her UK account, less
+    25 cents; that press twice sends once.
+  - As Tom (London to Sydney): the press takes what Connect holds first and sends it to the
+    UK account he left; a press 24 hours later pays his own account here to its bank.
+  - The sends the app starts itself, for a host who moved: after 75 days the app pays her
+    own account's money from the account she left and does not touch what Connect holds;
+    for a silent host it sends only what Connect holds, to her UK account, and leaves her
+    own account alone although its money is ready and older.
+- The checks that prove nothing changed for a host who has not moved, all passing:
+  `host-way-call-check.ts` (its older parts), `host-way-member-check.ts`, `abroad-check.ts`
+  (whole), `country-change-check.ts`, `member-calls-check.ts`, `payments-check.ts` (the test
+  host of the private database got a test payout account for it, made by script),
+  `payout-came-back-check.ts`, and `app-earnings-check.ts --payouts` (the phone apps' two
+  earnings addresses, against the app running on the private database).
+- `earnings-reminder-check.ts` and `waiting-earnings-check.ts` were brought in line with the
+  rule: their host in Japan now has a payment written in her name (before, only her country
+  said so). The reminder check got one more person: a host who moved to Japan is reminded of
+  what Connect still holds for her. Both pass.
+- Unit tests: 16 new ones for the rule (`collect-place.test.ts`), one for the sentence. All
+  1,909 pass. Type check and lint are clean.
+- **Not checked:** the sentence on the Earnings page was checked through the function that
+  feeds the page (website and phone apps), not by eye in a browser or on a phone: a host
+  with money in two places cannot be made by clicking until piece 3c exists.
+  `scripts/extend-check.ts` and `scripts/tip-check.ts` were not run (as in 3a).
+
+**Astra's review and CodeRabbit's.** (To follow in this same change.)

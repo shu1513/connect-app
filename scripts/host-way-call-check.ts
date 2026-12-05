@@ -992,6 +992,171 @@ async function main() {
         await db.update(schema.hostSettings).set({ stripeAccountId: accountId }).where(eq(schema.hostSettings.userId, host.id));
       }
     }
+
+    // Plan 83, part 3, piece 3b: "Collect earnings" from one place at a time. The host gets money in two places,
+    // made by hand as above (the move itself is piece 3c): a second, real test account in the United Kingdom, her
+    // profile and her linked account switched, and the line a finished move writes about the account she left.
+    //   First as Mia, who moved from here to London: earnings in her own account here, and one call paid Connect's way.
+    //   Then as Tom, who moved from London to here: one call Connect holds for him, and one in his own account here.
+    {
+      const { previewOfCollection } = await import("../src/lib/payments/collect-preview");
+      const { onePlaceWords } = await import("../src/lib/payments/earnings-words");
+      const { accountReadyFor } = await import("../src/lib/payments/hosts");
+      const { lastAcceptedAt } = await import("../src/lib/payments/collect");
+      const { hostCountryName } = await import("../src/lib/profiles/countries");
+      const uk = (await stripe().v2.core.accounts.create({ ...payoutAccountRequest(host, "GB", "https://accessible.stripe.com").params, dashboard: "none" } as never)) as unknown as { id: string };
+      atStripe.add(uk.id);
+      await stripe().accounts.update(uk.id, hostsTyping("GB", host.email) as never);
+      let ukReady = false;
+      for (let i = 0; i < 60 && !ukReady; i++) {
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 4000));
+        ukReady = await accountReadyFor(uk.id, "GB");
+      }
+      if (!ukReady) throw new Error(`Stripe did not make the second test account (United Kingdom) of the host in ${country} ready within four minutes.`);
+
+      /** A finished move, written by hand: where she is now, the account linked to her, and the account she left, kept open. */
+      const moveTo = (to: { country: string; account: string }, from: { country: string; account: string }) =>
+        db.transaction(async (tx) => {
+          await tx.update(schema.hostProfiles).set({ country: to.country }).where(eq(schema.hostProfiles.userId, host.id));
+          await tx.update(schema.hostSettings).set({ stripeAccountId: to.account, payoutsReady: true }).where(eq(schema.hostSettings.userId, host.id));
+          await tx.insert(schema.hostCountryChanges).values({ userId: host.id, fromCountry: from.country, toCountry: to.country, fromAccountId: from.account, fromAccountKept: true });
+        });
+      const here = { country, account: accountId };
+      const london = { country: "GB", account: uk.id };
+      /** A call paid Connect's way (the host must be in one of the 33 countries at this moment), taken. */
+      const connectCall = async (): Promise<string> => {
+        const { call, payment, startsAt } = await heldCall(host, customer, "pm_card_visa");
+        await take(call.id, startsAt, host.id, customer.id);
+        return payment.id;
+      };
+      const itemsOf = async (collectionId: string) => (await db.select({ paymentId: schema.collectionItems.paymentId }).from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, collectionId))).map((row) => row.paymentId);
+      const readyAt = async (at: Date) => (await unsentEarnings(at, host.id)).filter((share) => share.heldBack === null);
+      /** Where Stripe sent the share of a payment that Connect held: the account, and the amount in cents. */
+      const sentTo = async (paymentId: string) => {
+        const row = await reload(paymentId);
+        if (!row.stripeTransferId) return { status: row.transferStatus, account: null, amount: null };
+        const transfer = await stripe().transfers.retrieve(row.stripeTransferId);
+        return { status: row.transferStatus, account: typeof transfer.destination === "string" ? transfer.destination : (transfer.destination?.id ?? null), amount: transfer.amount };
+      };
+      try {
+        // This check's clock runs ahead of Stripe's: money Stripe really still keeps pending is made to wait in the
+        // books too, so that only money Stripe can really pay counts as ready.
+        const t1 = new Date(Math.max(Date.now(), (await lastAcceptedAt(db, host.id))?.getTime() ?? 0) + 3 * DAY);
+        for (const share of await unsentEarnings(t1, host.id)) {
+          if (share.payment.hostAvailableAt && share.payment.hostAvailableAt.getTime() > Date.now() + 60 * MIN) await db.update(schema.payments).set({ hostAvailableAt: new Date(t1.getTime() + 400 * DAY) }).where(eq(schema.payments.id, share.payment.id));
+        }
+        const unmoved = await previewOfCollection(host.id, await readyAt(t1), { payoutsReady: true, abroad: true, ownAccount: true });
+        check(`${country}, before any move: the earnings page has no sentence about places`, unmoved.onePlace === null, unmoved.onePlace);
+
+        // ---- As Mia: two calls here in her own name, then the move to London, then one call paid Connect's way.
+        const a1 = await quickCall();
+        const a2 = await quickCall();
+        await moveTo(london, here);
+        const c1 = await connectCall();
+        const c1Row = await reload(c1);
+        check(`${country}, moved to London: a call after the move is paid Connect's way, and the two before it stay in her account here`, c1Row.sellerCountry === null && c1Row.sellerAccountId === null && c1Row.status === "charged" && (await reload(a1)).sellerAccountId === accountId && (await reload(a2)).sellerAccountId === accountId, { way: c1Row.sellerCountry, status: c1Row.status });
+        const readyMia = await readyAt(t1);
+        check(`${country}, moved to London: her ready earnings are in two places`, readyMia.some((share) => share.place === accountId) && readyMia.some((share) => share.place === "connect") && readyMia.every((share) => share.place === accountId || share.place === "connect"), readyMia.map((share) => share.place));
+        const pageMia = await previewOfCollection(host.id, readyMia, { payoutsReady: true, abroad: true, ownAccount: false });
+        check(
+          `${country}, moved to London: the earnings page shows the place with the oldest money (her own account here), and says so in one sentence`,
+          pageMia.onePlace === onePlaceWords(hostCountryName(country)) && pageMia.ownAccount && pageMia.payoutsReady && pageMia.would?.own != null && pageMia.shares.every((share) => share.place === accountId) && [a1, a2].every((id) => pageMia.shares.some((share) => share.payment.id === id)),
+          { sentence: pageMia.onePlace, own: pageMia.ownAccount, ready: pageMia.payoutsReady, shares: pageMia.shares.map((share) => share.place) },
+        );
+        const press1 = randomUUID();
+        const answer1 = await refused(collectEarnings({ collectionId: press1, hostId: host.id, startedBy: host.id, now: t1 }));
+        const items1 = await itemsOf(press1);
+        const rows1 = await Promise.all(items1.map(reload));
+        const made1 = await collectionRow(press1);
+        const paid1 = await payoutsOf(press1);
+        check(`${country}, moved to London: the press collects only what is in her own account here`, answer1 === null && [a1, a2].every((id) => items1.includes(id)) && !items1.includes(c1) && rows1.every((row) => row.sellerAccountId === accountId && row.transferStatus === "sent"), { answer1, items: rows1.map((row) => [row.sellerAccountId, row.transferStatus]) });
+        check(`${country}, moved to London: it is paid from the account here (not the one linked to her now) to its bank, in ${test.currency}, as much as the page named`, paid1.length === 1 && made1?.stripePayoutId === paid1[0].id && paid1[0].currency === test.currency && paid1[0].amount === made1?.ownAmount && (made1?.ownAmount ?? 0) + (made1?.ownKeptAmount ?? 0) === pageMia.would?.own?.paid.amount, { payouts: paid1.map((one) => [one.amount, one.currency]), written: made1?.ownAmount, kept: made1?.ownKeptAmount, named: pageMia.would?.own?.paid.amount });
+        check(`${country}, moved to London: the call paid Connect's way was not touched`, (await sentTo(c1)).status !== "sent" && (await reload(c1)).stripeTransferId === null);
+        await collectEarnings({ collectionId: press1, hostId: host.id, startedBy: host.id, now: t1 });
+        check(`${country}, moved to London: the same press arriving twice pays once`, (await payoutsOf(press1)).length === 1 && (await itemsOf(press1)).length === items1.length && (await reload(c1)).transferStatus !== "sent");
+        check(`${country}, moved to London: within 24 hours the other place cannot be collected either (one clock)`, /already collected in the last 24 hours/.test((await refused(collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + 60 * MIN) }))) ?? ""));
+        const press2 = randomUUID();
+        const answer2 = await refused(collectEarnings({ collectionId: press2, hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + 25 * 60 * MIN) }));
+        const sent2 = await sentTo(c1);
+        const share1 = currentSplit(await reload(c1)).hostShareCents;
+        check(`${country}, moved to London: a press 24 hours later collects the other place, the call paid Connect's way`, answer2 === null && (await itemsOf(press2)).join() === c1 && sent2.status === "sent", { answer2, items: await itemsOf(press2), status: sent2.status });
+        check(`${country}, moved to London: its share goes to her account in the United Kingdom, less the 25 cents`, sent2.account === uk.id && sent2.amount === share1 - 25 && (await payoutsOf(press2)).length === 0, { ...sent2, share1, uk: uk.id });
+        await collectEarnings({ collectionId: press2, hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + 25 * 60 * MIN) });
+        check(`${country}, moved to London: that press arriving twice sends once`, (await stripe().transfers.list({ destination: uk.id, limit: 20 })).data.filter((one) => one.metadata?.paymentId === c1).length === 1);
+
+        // ---- As Tom: one more call paid Connect's way while in London, then the move here, then a call in his own name.
+        const c2 = await connectCall();
+        await moveTo(here, london);
+        const a3 = await quickCall();
+        check(`${country}, moved here from London: a call after the move is paid in the host's name, into the account here`, (await reload(a3)).sellerAccountId === accountId && (await reload(c2)).sellerCountry === null);
+        const t2 = new Date(t1.getTime() + 50 * 60 * MIN);
+        const readyTom = await readyAt(t2);
+        const pageTom = await previewOfCollection(host.id, readyTom, { payoutsReady: true, abroad: true, ownAccount: true });
+        check(
+          `${country}, moved here from London: the earnings page shows what Connect holds for him (the oldest money), and says so in one sentence`,
+          pageTom.onePlace === onePlaceWords(null) && !pageTom.ownAccount && pageTom.payoutsReady && pageTom.abroad && pageTom.would?.own === null && pageTom.shares.map((share) => share.payment.id).join() === c2,
+          { sentence: pageTom.onePlace, own: pageTom.ownAccount, ready: pageTom.payoutsReady, shares: pageTom.shares.map((share) => share.place) },
+        );
+        const press3 = randomUUID();
+        const answer3 = await refused(collectEarnings({ collectionId: press3, hostId: host.id, startedBy: host.id, now: t2 }));
+        const sent3 = await sentTo(c2);
+        check(`${country}, moved here from London: the press collects only what Connect holds for him`, answer3 === null && (await itemsOf(press3)).join() === c2 && sent3.status === "sent" && (await reload(a3)).transferStatus !== "sent", { answer3, items: await itemsOf(press3) });
+        check(`${country}, moved here from London: it goes to the account he left in the United Kingdom, not to the one linked to him now`, sent3.account === uk.id && sent3.amount === currentSplit(await reload(c2)).hostShareCents - 25 && pageTom.would?.sendCents === sent3.amount, { ...sent3, uk: uk.id, named: pageTom.would?.sendCents });
+        const press4 = randomUUID();
+        const answer4 = await refused(collectEarnings({ collectionId: press4, hostId: host.id, startedBy: host.id, now: new Date(t2.getTime() + 25 * 60 * MIN) }));
+        const items4 = await itemsOf(press4);
+        const paid4 = await payoutsOf(press4);
+        check(`${country}, moved here from London: a press 24 hours later pays what is in his own account here to its bank`, answer4 === null && items4.includes(a3) && !items4.includes(c2) && paid4.length === 1 && (await collectionRow(press4))?.stripePayoutId === paid4[0].id && (await reload(a3)).transferStatus === "sent", { answer4, payouts: paid4.map((one) => one.amount) });
+
+        // ---- The sends the app starts by itself, for a host who moved (as Mia again: two calls here in her own name,
+        // then the move to London, then one call paid Connect's way). This check's clock is far ahead by now (the
+        // 76-day send above), so the money in her own account has waited 75 days: that send comes first.
+        const { whySend } = await import("../src/lib/payments/uncollected");
+        const a4 = await quickCall();
+        const a5 = await quickCall();
+        await moveTo(london, here);
+        const c3 = await connectCall();
+        const t3 = new Date(t2.getTime() + 60 * 60 * MIN);
+        // (The second call's money is made to look not yet available at Stripe, so that it is still there afterwards.)
+        await db.update(schema.payments).set({ hostAvailableAt: new Date(t3.getTime() + 10 * DAY) }).where(eq(schema.payments.id, a5));
+        // (The tries of the parts above are dated around this moment. They have been checked: taken away.)
+        await db.delete(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, host.id));
+        const whyWaited = await whySend(db, host.id, t3);
+        await collectUncollected(t3, { hostIds: [host.id] });
+        const waitedTries = await triesOf();
+        const waitedItems = waitedTries[0] ? await itemsOf(waitedTries[0].id) : [];
+        const paidWaited = waitedTries[0] ? await payoutsOf(waitedTries[0].id) : [];
+        check(
+          `${country}, 75 days after a payment in her own name, when she lives in London: the app has it paid to its bank from the account she left, and does not touch what Connect holds for her`,
+          whyWaited === "waited" && waitedTries.length === 1 && waitedTries[0].outcome === "collected" && waitedItems.includes(a4) && !waitedItems.includes(c3) && paidWaited.length === 1 && (await collectionRow(waitedTries[0].id))?.stripePayoutId === paidWaited[0].id && (await collectionRow(waitedTries[0].id))?.startedAs === "helper" && (await reload(a4)).transferStatus === "sent" && (await reload(c3)).transferStatus !== "sent",
+          { whyWaited, tries: waitedTries.map((one) => [one.outcome, one.reason]), payouts: paidWaited.length, a4: (await reload(a4)).transferStatus, c3: (await reload(c3)).transferStatus },
+        );
+        // Then her silence. 31 days later nothing in her own account has waited 75 days (pretended: the payments in her
+        // name that are not sent are dated the day before, and the Connect-way one after them, so that the money in her
+        // own account is the older), and she has given no sign of life for 90 days.
+        const t5 = new Date(t3.getTime() + 31 * DAY);
+        for (const share of await unsentEarnings(t5, host.id)) {
+          if (share.payment.sellerCountry !== null) await db.update(schema.payments).set({ chargedAt: new Date(t5.getTime() - DAY) }).where(eq(schema.payments.id, share.payment.id));
+        }
+        await db.update(schema.payments).set({ chargedAt: new Date(t5.getTime() - 12 * 60 * MIN) }).where(eq(schema.payments.id, c3));
+        await db.update(schema.user).set({ hostLastActiveAt: new Date(t5.getTime() - 91 * DAY) }).where(eq(schema.user.id, host.id));
+        const readySilent = await readyAt(t5);
+        const whySilent = await whySend(db, host.id, t5);
+        await collectUncollected(t5, { hostIds: [host.id] });
+        const silentTries = (await triesOf()).filter((one) => one.id !== waitedTries[0]?.id);
+        const sentSilent = await sentTo(c3);
+        check(
+          `${country}, silent for 90 days after the move to London: the app sends only what Connect holds for her, to her account in the United Kingdom, and leaves her own account here alone, although its money is ready and the older`,
+          whySilent === "silent" && readySilent.some((share) => share.payment.id === a5) && (await reload(a5)).chargedAt! < (await reload(c3)).chargedAt! && silentTries.length === 1 && silentTries[0].outcome === "collected" && (await itemsOf(silentTries[0].id)).join() === c3 && sentSilent.status === "sent" && sentSilent.account === uk.id && (await reload(a5)).transferStatus !== "sent" && (await collectionRow(silentTries[0].id))?.startedAs === "helper",
+          { whySilent, ready: readySilent.map((share) => share.place), tries: silentTries.map((one) => [one.outcome, one.reason]), ...sentSilent, a5: (await reload(a5)).transferStatus },
+        );
+      } finally {
+        // Back where she was, for the clean-up; and the lines about her moves, which only this part wrote.
+        await db.update(schema.hostProfiles).set({ country }).where(eq(schema.hostProfiles.userId, host.id));
+        await db.update(schema.hostSettings).set({ stripeAccountId: accountId }).where(eq(schema.hostSettings.userId, host.id));
+        await db.delete(schema.hostCountryChanges).where(eq(schema.hostCountryChanges.userId, host.id));
+      }
+    }
   }
 
   try {

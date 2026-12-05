@@ -1,6 +1,6 @@
 # Plan 83, part 3: a host moves into or out of the six new countries
 
-**Status:** a plan, second version, with the founder's go-ahead of 4 December 2026 ("everything keeps running"). Nothing of it is built yet. Written 4 December 2026 by
+**Status:** a plan, second version, with the founder's go-ahead of 4 December 2026 ("everything keeps running"). Pieces 3a (#270) and 3b are built; the move itself (3c) and the contribution lock (3d) are not, so the app still says "not yet" to such a move. Written 4 December 2026 by
 the builder (Fable) from the code on `main` after pull request 267: plan 78 is fully built,
 and the six countries (Australia, Singapore, New Zealand, Japan, Hong Kong, Gibraltar) are on
 the sign-up list. The main plan is `plans/83-a-host-changes-her-country.md`. The first
@@ -157,6 +157,81 @@ A share that is ready is in one **place**: with Connect, or in one of her own ac
 - The Earnings page, on the website and in the phone apps, says in one sentence where the
   money of this collection is and that the rest can be collected the next day. Only a host
   with money in two places sees it.
+
+**3b as built (5 December 2026).** As above. The founder's rules it keeps: a payment keeps its
+account, everything keeps running, Connect never pays out of its own pocket, every send takes
+the usual 25 cents, nothing is settled by hand. For a host who has not moved nothing changes:
+she has one place, and every answer is the one she got before.
+
+- **The rule is one small file**, `src/lib/payments/collect-place.ts` (no database): the place
+  of a share ("connect", or the ID of her own account), her places in order (the place whose
+  oldest payment was paid first comes first), the choice (the first place that can be paid
+  now; if none can, the first one, so that she is told why), and the question the press asks
+  once the shares are locked ("is the chosen place still the one?").
+- **The press** (`collectEarnings` in `collect.ts`): a look first, then the locked step. The
+  look goes through her places in order and stops at the first that can be paid now: more in
+  it than the 25 cents, its account ready at Stripe, and, for an own account, Stripe's balance
+  and the bank's smallest payment. It hands the place, the account and the places it passed
+  over to the locked step, which takes only that place's shares. If the locked step finds that
+  another place would be first, or that the account is another one, nothing is accepted and
+  the look is taken again (three times at most; then "Collecting is not possible right now").
+- **Where the money goes** is written on each share of the collection, as before. Shares
+  Connect holds go to the account linked to her while she is in one of the 33 countries, and
+  otherwise to the newest account she left in one of them. Whether that account is ready is
+  asked of Stripe about that very account: the linked one as always, an account she left at
+  the moment of the press (nothing is written down about an account she has left).
+- **An own account's books are counted per account** (`ownSharesInBooks`), for a collection
+  and for a payment the bank sent back. A payment that came back is looked for in the account
+  its collection paid from, which the collection wrote down. A payment a bank sends back on a
+  Connect-way account is judged by that account's country.
+- **The sends the app starts itself.** The send after 75 days goes ahead for any host with a
+  share that has waited that long in an own account, wherever she lives now, and takes a place
+  that holds such a share. The send to a host who has been silent for 90 days takes only what
+  Connect holds for her; a host in one of the six who has nothing at Connect is never
+  "silent", as today. A payment a bank took back completely no longer counts as "money that has
+  waited 75 days in her own account": it made that send look due for ever, with nothing to
+  send, and for a host who moved it would have kept the silent send from ever getting its
+  turn. The two reminder emails and the founder's list of waiting earnings count
+  only what Connect holds, whatever her country is. The words before deleting an account say
+  "your payout account is ready" only when every place that holds something of hers has an
+  account that is ready.
+- **The Earnings page** (website and phone apps) shows, beside the button, the amounts of the
+  place a press would take. A host with ready earnings in more than one place reads one more
+  sentence: "Since you changed your country, your earnings are in more than one place. This
+  collection takes only the earnings in your own Stripe account in Australia [or: that Connect
+  holds for you]. You can collect the rest 24 hours later." The phone apps get it inside the
+  sentence beside the button, so no screen of the apps changed.
+
+**Not built in 3b, and why:**
+
+- **She cannot pick the place.** Oldest money first, with no choice. A choice would need a
+  second button and a second set of amounts for a state that lasts a few weeks.
+- **The page chooses from the books; only the press asks Stripe about the balance.** They can
+  differ when Stripe has not made money available that the books count as ready. That is
+  rare, and then the press takes the other place and "Your last collection" says what was
+  done. Asking Stripe every time the page opens was left out.
+- **When no place can be paid, she is told about the first one only**, not about each.
+- **The paragraph of rules above the earnings box** still describes how she is paid where she
+  lives today. The sentence beside the button says which place a collection takes.
+- **"Ready to collect" stays one total** for all her places, in dollars; the amount in her own
+  money stands beside it only when all of it is in one money.
+- **A collection from one own account still waits for an unanswered collection of another**
+  (the rule is per host, as before). With one press in 24 hours it almost never matters.
+- **A silent host who moved** can get what Connect holds up to 30 days later than otherwise,
+  when the 75-day send of her other account ran just before: the wait between two tries is
+  counted from her last try of either kind.
+- **A silent host who moved, with a share that is stuck in her own account for 75 days** (held
+  back for a refund request or a bank dispute, say): the app looks at the 75-day send first,
+  finds nothing it can send, and does not go on to send what Connect holds for her. That money
+  waits for her own press, or until the stuck share is free. Two rare things at once, and
+  nothing is lost or paid wrongly.
+- **A rest below the bank's smallest payment in an account she left** stays there, as it does
+  today for any host in the six. It no longer blocks anything.
+- **A payment in her name with no account written on it, of a host who has since moved**, is
+  in no place and is not collected. There is none today, and 3c's database change fills the
+  account in before any move is possible.
+
+**Astra's review of 3b (5 December 2026):** (to follow in this same change)
 
 ### 3c. The move itself
 

@@ -19,6 +19,7 @@ import { membershipsOf } from "@/lib/membership/access";
 import { gatherMembership } from "@/lib/membership/member-page";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { unsentEarnings } from "@/lib/payments/collect";
+import { everyPlaceReady } from "@/lib/payments/collect-preview";
 import { switches } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { closeAccount } from "./closing";
@@ -104,7 +105,9 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
       // As last recorded (Stripe is not asked for a screen that only reads): what is left can only be sent to an account that is ready.
       db.select({ accountId: schema.hostSettings.stripeAccountId, ready: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)),
     ]);
-    host = { members: members?.n ?? 0, ...totalsOf(earnings), payoutReady: Boolean(payout?.accountId && payout.ready) };
+    // (By where each amount is, plan 83, part 3, piece 3b: a host who moved between the 33 countries and the six has
+    // money in two places, and each must have an account that is ready.)
+    host = { members: members?.n ?? 0, ...totalsOf(earnings), payoutReady: await everyPlaceReady(userId, earnings, Boolean(payout?.accountId && payout.ready)) };
   }
 
   return {

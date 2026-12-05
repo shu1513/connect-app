@@ -13,10 +13,11 @@ import { db, schema } from "@/db";
 import { whenFor } from "@/lib/booking/emails";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { formatMoney } from "@/lib/payments/access";
-import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings, wouldCollect } from "@/lib/payments/collect";
+import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings } from "@/lib/payments/collect";
+import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
-import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
+import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
@@ -43,10 +44,10 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
 
   // Whether she can be paid is asked of Stripe now, as the website's page asks when it opens: a saved "not ready"
   // would hide the button from a host whose account Stripe has finished checking. Only asked, nothing written down.
-  let payoutsReady = settings.payoutsReady;
+  let linkedReady = settings.payoutsReady;
   let lastKnown: string | null = null;
   try {
-    payoutsReady = await payoutsReadyNow(userId, settings.accountId);
+    linkedReady = await payoutsReadyNow(userId, settings.accountId);
   } catch (error) {
     // The error's own words, cut short, so that a fault of ours reads differently from Stripe not answering. Never the
     // error itself: one from Stripe can carry the whole account with it.
@@ -54,13 +55,14 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     lastKnown = PAYOUT_WORDS.lastKnown;
   }
 
-  const abroad = profile ? profile.country !== HOME_COUNTRY : false;
-  const secondRule = profile ? earningsRulesAbroad(abroad, feeWordsViewFor(profile.country)) : null;
+  const linkedAbroad = profile ? profile.country !== HOME_COUNTRY : false;
+  const secondRule = profile ? earningsRulesAbroad(linkedAbroad, feeWordsViewFor(profile.country)) : null;
   const earnings = await unsentEarnings(now, userId);
   const ready = earnings.filter((one) => one.heldBack === null);
   const collection = await lastCollectionOf(userId);
-  // The charge and what is sent count every share that is ready: one collection sends them all.
-  const would = wouldCollect(ready);
+  // The charge and what is sent count every share that is ready in the place a press takes (plan 83, part 3, piece
+  // 3b). A host who never changed her country has one place: one collection sends them all, to the account linked to her.
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: secondRule === W.rulesOwnAccount });
   const tooSoon = collection !== null && now < collection.againAt;
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
@@ -73,6 +75,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   // call's time that way, and one screen has one zone (plans/58-one-time-zone-on-a-screen.md).
   const when = (moment: Date) => whenFor(person, moment);
   const shown = sharesShown(earnings, disputes, formatMoney, when);
+  const takenCents = taken.reduce((sum, one) => sum + one.shareCents, 0);
   const again: AppPart[] = collection ? [`${W.collectAgain} `, when(collection.againAt), "."] : [];
 
   // The website's reasons in the website's order; one at most is said. With nothing ready there is no sentence
@@ -85,7 +88,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     none: null,
     toPayouts: would && !payoutsReady ? W.toPayouts : null,
     box: {
-      rules: profile && payoutsReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [])] : [],
+      rules: profile && linkedReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [])] : [],
       ready: [{ bold: readyWords(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready))) }, ...(shown.from.length > 0 ? [fromWords(shown.from)] : [])],
       why,
       collect:
@@ -93,9 +96,11 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
           ? {
               // Made for this reading, as the website makes one when it draws its button: the same number sent twice is one collection.
               id: randomUUID(),
-              words: would.own
-                ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
-                : collectWords({ ready: formatMoney(shown.readyCents), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad }),
+              // (A host who changed her country and has earnings ready in two places reads one more sentence: which place this collection takes.)
+              words:
+                (would.own
+                  ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(takenCents), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+                  : collectWords({ ready: formatMoney(takenCents), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })) + (onePlace ? ` ${onePlace}` : ""),
               button: W.collectButton,
               no: W.no,
               notKnown: W.notConfirmedApp,
@@ -108,7 +113,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
             { bold: `${W.lastHead} ` },
             when(collection.last.acceptedAt),
             `: ${lastCollectionWords(collection.last, formatMoney)}`,
-            ...(collection.last.startedAs === "helper" ? [` ${profile && payWayOf(profile.country) === "host" ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}`] : []),
+            ...(collection.last.startedAs === "helper" ? [` ${collection.last.ownAccount ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}`] : []),
             ...(tooSoon && !would ? [" ", ...again] : []),
           ]
         : null,
@@ -116,8 +121,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       owed: await owedListFor(person),
       // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c).
       disputes: await disputeListFor(person),
-      // (A second paragraph of her own means she is paid in her own name: plans/78.)
-      after: secondRule === W.rulesOwnAccount ? W.afterOwnAccount : abroad ? W.afterAbroad : W.afterHome,
+      // (By the place a press takes; with nothing ready, by where she is today. Her own Stripe account: plans/78.)
+      after: ownAccount ? W.afterOwnAccount : abroad ? W.afterAbroad : W.afterHome,
     },
     statement: profile ? W.statement : null,
   };
