@@ -842,16 +842,18 @@ export type AppNow = {
   intro: string;
   /** Why she cannot switch on at all (her profile, her payout account); null when she can. The switch is then not shown. */
   cannot: string | null;
-  /** For a host who has not passed the identity check: the choices of `off` are drawn greyed out, with this under them. Null otherwise. */
+  /** For a host who has not passed the identity check: the slide is drawn greyed out, with this under it. Null otherwise. */
   idNeeded: AppIdNeeded | null;
+  /** What the slide is called, for a screen reader. It is one switch, on or off, with no time to choose (plans/84-available-now-slide.md). */
+  slide: string;
   /**
-   * While a period runs: until when, its name, and whether this phone started it (`mine`). Only the place that
+   * While a period runs: its name, and whether this phone started it (`mine`). Only the place that
    * started a period keeps it alive and ends it by leaving; any other place shows it and can switch it off on
-   * purpose. `line` is what stands under the switch, for the one case or the other. Null while off.
+   * purpose. `line` is what stands under the slide, for the one case or the other. Null while off.
    */
-  on: { until: string; period: string | null; mine: boolean; heading: string; line: string; off: string } | null;
-  /** For while it is off: the heading, the words, and for how long she can switch on. */
-  off: { heading: string; words: string; choices: Array<{ minutes: number; label: string }> };
+  on: { period: string | null; mine: boolean; heading: string; line: string } | null;
+  /** For while it is off: the heading and the words. */
+  off: { heading: string; words: string };
   /** Said when this phone's own period has ended without her switching it off. */
   lapsed: string;
   requests: { heading: string; empty: string; list: AppNowRequest[] };

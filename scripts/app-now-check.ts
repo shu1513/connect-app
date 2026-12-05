@@ -126,7 +126,7 @@ async function main() {
 
   const B = await import("../src/lib/booking/bookings");
   const N = await import("../src/lib/booking/now");
-  const { NOW } = await import("../src/lib/booking/now-rules");
+  const { NOW, NO_END } = await import("../src/lib/booking/now-rules");
   const { NOW_WORDS } = await import("../src/lib/booking/now-words");
   const { STOPPED_IN_APP, STOPPED_WHILE_OPEN } = await import("../src/lib/disputes/paying");
   const { setSwitches } = await import("../src/lib/safety/switches");
@@ -214,7 +214,7 @@ async function main() {
     await beat;
   };
   /** Switches a host off and ends whatever waits for her, by the website's own function, so the next case starts clean. */
-  const offClean = (hostId: string) => N.setAvailableNow({ hostId, minutes: null, now: new Date() });
+  const offClean = (hostId: string) => N.setAvailableNow({ hostId, on: false, now: new Date() });
 
   // The names the two phones and the browser tab made up for themselves, as the app and the page send them.
   const PHONE = `phone-one-${RUN}`;
@@ -268,33 +268,32 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n1. The host's switch: on, still here, silence, off");
     {
-      check("nobody signed in, and a browser, get nothing", refusal((await nowOf()).reply) === "not_signed_in" && refusal(await asBrowser(`/api/app/now?place=${PHONE}`, { jar: hana.jar })) === "not_the_app" && refusal((await nowStep("on", undefined, { minutes: 60 })).reply) === "not_signed_in");
+      check("nobody signed in, and a browser, get nothing", refusal((await nowOf()).reply) === "not_signed_in" && refusal(await asBrowser(`/api/app/now?place=${PHONE}`, { jar: hana.jar })) === "not_the_app" && refusal((await nowStep("on", undefined)).reply) === "not_signed_in");
       const off = await nowOf(hana.jar);
-      check("off to begin with: the words for switching on, and the three lengths of time", off.reply.status === 200 && off.body?.on === null && off.body.cannot === null && off.body.off.heading === NOW_WORDS.offHeading && off.body.off.choices.map((choice) => choice.minutes).join() === NOW.durations.join() && off.body.off.choices[1].label === "Available for 1 hour" && off.body.requests.list.length === 0 && off.body.requests.empty === NOW_WORDS.switchOnFirst, off.reply.text.slice(0, 200));
-      check("the answer has exactly the parts the app knows, is not kept on the way, and carries the server's own clock", keys(off.body) === "arrived,cannot,hereSeconds,idNeeded,intro,lapsed,off,on,refreshSeconds,requests,serverNow,title,words" && String(off.reply.headers["cache-control"]).includes("no-store") && Math.abs(Date.parse(off.body?.serverNow ?? "") - Date.now()) < 10_000 && off.body?.hereSeconds === NOW.heartbeatSeconds, keys(off.body));
-      // A host who has not passed the identity check (plans/82, part 2): the three choices are still sent, to be
+      check("off to begin with: the words for sliding it on, the slide's name, and no time to choose (plan 84)", off.reply.status === 200 && off.body?.on === null && off.body.cannot === null && off.body.off.heading === NOW_WORDS.offHeading && off.body.off.words === NOW_WORDS.offWords && keys(off.body.off) === "heading,words" && off.body.slide === NOW_WORDS.slide && off.body.requests.list.length === 0 && off.body.requests.empty === NOW_WORDS.switchOnFirst, off.reply.text.slice(0, 200));
+      check("the answer has exactly the parts the app knows, is not kept on the way, and carries the server's own clock", keys(off.body) === "arrived,cannot,hereSeconds,idNeeded,intro,lapsed,off,on,refreshSeconds,requests,serverNow,slide,title,words" && String(off.reply.headers["cache-control"]).includes("no-store") && Math.abs(Date.parse(off.body?.serverNow ?? "") - Date.now()) < 10_000 && off.body?.hereSeconds === NOW.heartbeatSeconds, keys(off.body));
+      // A host who has not passed the identity check (plans/82, part 2): the slide's words are still sent, to be
       // drawn greyed out, with the line and the button; a press is refused. Her check is taken away and put back.
       await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, hana.id));
       const noId = await nowOf(hana.jar);
-      check("a host who has not passed the identity check is sent the line and the button, beside the choices", noId.body?.cannot === null && noId.body.idNeeded?.line === HOST_ID_WORDS.toUse && noId.body.idNeeded.button === HOST_ID_WORDS.button && noId.body.off.choices.length === 3, JSON.stringify(noId.body?.idNeeded));
+      check("a host who has not passed the identity check is sent the line and the button, beside the slide's words", noId.body?.cannot === null && noId.body.idNeeded?.line === HOST_ID_WORDS.toUse && noId.body.idNeeded.button === HOST_ID_WORDS.button && noId.body.off.heading === NOW_WORDS.offHeading, JSON.stringify(noId.body?.idNeeded));
       // In the website's order: the identity check comes before payouts. (She charges for this one line, with no payout account.)
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 2000 }).where(eq(schema.hostProfiles.userId, hana.id));
       const neither = await nowOf(hana.jar);
       check("a host who has finished neither the check nor her payouts is shown the way to the check, not the sentence about payouts", neither.body?.cannot === null && neither.body.idNeeded?.line === HOST_ID_WORDS.toUse, JSON.stringify([neither.body?.cannot, neither.body?.idNeeded]));
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, hana.id));
-      const pressed = await nowStep("on", hana.jar, { minutes: 60 });
+      const pressed = await nowStep("on", hana.jar);
       check("a press all the same is refused in the server's sentence, and she is not available", (pressed.reply.json as Refusal | null)?.error?.message === HOST_ID_WORDS.refusedNow && !(await calendarOf(hana.id))?.availableUntil, pressed.reply.text.slice(0, 160));
       await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_host_${hana.id}`, status: "verified" as const, adult: true, verifiedName: "Check Host", checkedAt: new Date() });
-      check("once she has passed, nothing stands beside the choices", (await nowOf(hana.jar)).body?.idNeeded === null);
+      check("once she has passed, nothing stands beside the slide", (await nowOf(hana.jar)).body?.idNeeded === null);
       const notHost = await nowOf(cust.jar);
-      check("someone who is no host is shown why, and no switch works for them", notHost.body?.cannot === NOW_WORDS.notApproved && refusal((await nowStep("on", cust.jar, { minutes: 60 })).reply) === "not_valid" && (await calendarOf(cust.id)) === undefined);
-      check("without the phone's own name nothing is done", refusal((await nowStep("on", hana.jar, { minutes: 60 }, null)).reply) === "not_valid" && refusal((await nowStep("on", hana.jar, { minutes: 60 }, "x y")).reply) === "not_valid" && (await calendarOf(hana.id)).availableUntil === null);
-      const wrong = await nowStep("on", hana.jar, { minutes: 45 });
-      check("only the offered lengths of time", refusal(wrong.reply) === "not_valid" && sentence(wrong.reply) === "Choose one of the offered durations." && refusal(await asApp("/api/app/now/somewhere", { jar: hana.jar, body: { place: PHONE } })) === "not_found");
+      check("someone who is no host is shown why, and no switch works for them", notHost.body?.cannot === NOW_WORDS.notApproved && refusal((await nowStep("on", cust.jar)).reply) === "not_valid" && (await calendarOf(cust.id)) === undefined);
+      check("without the phone's own name nothing is done", refusal((await nowStep("on", hana.jar, {}, null)).reply) === "not_valid" && refusal((await nowStep("on", hana.jar, {}, "x y")).reply) === "not_valid" && (await calendarOf(hana.id)).availableUntil === null);
+      check("a step that does not exist is not found", refusal(await asApp("/api/app/now/somewhere", { jar: hana.jar, body: { place: PHONE } })) === "not_found");
 
-      const on = await nowStep("on", hana.jar, { minutes: 60 });
+      const on = await nowStep("on", hana.jar);
       const calendar = await calendarOf(hana.id);
-      check("switched on from the phone: on, this phone's own, with the line that says what keeps it on", on.reply.status === 200 && on.body?.on?.mine === true && isUuid(on.body.on.period) && on.body.on.heading === NOW_WORDS.onHeading && on.body.on.line === NOW_WORDS.keepOpen("app") && on.body.on.line.includes("only while") && Math.abs(Date.parse(on.body.on.until) - (Date.now() + 60 * MINUTE)) < 15_000, on.reply.text.slice(0, 200));
+      check("switched on from the phone: on, this phone's own, with the line that says what keeps it on", on.reply.status === 200 && on.body?.on?.mine === true && isUuid(on.body.on.period) && on.body.on.heading === NOW_WORDS.onHeading && on.body.on.line === NOW_WORDS.keepOpen("app") && on.body.on.line.includes("only while") && keys(on.body.on) === "heading,line,mine,period" && calendar.availableUntil?.getTime() === NO_END.getTime(), on.reply.text.slice(0, 200));
       check("the period is written down with its name and this phone as its place", calendar.availablePeriod === on.body?.on?.period && calendar.availablePlace === `app:${PHONE}`);
       const page = (await asApp(`/api/app/hosts/${hana.handle}`, { jar: cust.jar })).json as AppHostPage;
       check("her page says \"available now\" to a customer, with the lengths that fit", page.now !== null && page.now.lengths.map((one) => one.minutes).join() === "15,30");
@@ -308,8 +307,8 @@ async function main() {
       const silent = await nowOf(hana.jar);
       check("after 15 seconds of silence it is off, whatever the phone remembers", silent.body?.on === null && ((await asApp(`/api/app/hosts/${hana.handle}`, { jar: cust.jar })).json as AppHostPage).now === null);
       const late = await nowStep("here", hana.jar);
-      check("a \"still here\" that comes too late does not bring it back, and the row is cleared", late.body?.on === null && (await calendarOf(hana.id)).availableUntil === null && (await calendarOf(hana.id)).availablePeriod === null && typeof late.body.lapsed === "string" && late.body.lapsed === NOW_WORDS.lapsed);
-      const again = await nowStep("on", hana.jar, { minutes: 30 });
+      check("a \"still here\" that comes too late does not bring it back, and the row is cleared", late.body?.on === null && (await calendarOf(hana.id)).availableUntil === null && (await calendarOf(hana.id)).availablePeriod === null && typeof late.body.lapsed === "string" && late.body.lapsed === NOW_WORDS.lapsed("app"));
+      const again = await nowStep("on", hana.jar);
       check("switched on again it is a new period", again.body?.on?.mine === true && isUuid(again.body.on.period) && again.body.on.period !== on.body?.on?.period);
       const offNow = await nowStep("off", hana.jar);
       check("switched off on purpose", offNow.reply.status === 200 && offNow.body?.on === null && (await calendarOf(hana.id)).availableUntil === null);
@@ -318,7 +317,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n2. Only the place that started a period keeps it alive, or ends it by leaving");
     {
-      const on = await nowStep("on", hana.jar, { minutes: 60 });
+      const on = await nowStep("on", hana.jar);
       const period = on.body?.on?.period ?? "";
       const elsewhere = await nowOf(hana.jar, PHONE2);
       check("another phone shows the period, and is told it is not its own", elsewhere.body?.on?.mine === false && elsewhere.body.on.period === period && elsewhere.body.on.line === NOW_WORDS.elsewhere("app"));
@@ -343,7 +342,7 @@ async function main() {
       check("the other phone can switch it off on purpose", offOnPurpose.body?.on === null && (await calendarOf(hana.id)).availableUntil === null);
 
       // The other way round: started on the website, the phone looks on.
-      const tabOn = await asBrowser("/api/host/now", { jar: hana.jar, body: { minutes: 60, place: TAB } });
+      const tabOn = await asBrowser("/api/host/now", { jar: hana.jar, body: { on: true, place: TAB } });
       const tabPeriod = (tabOn.json as { period?: string | null; mine?: boolean } | null)?.period ?? "";
       check("switched on in a browser tab: the tab's own period", tabOn.status === 200 && (tabOn.json as { mine?: boolean } | null)?.mine === true && isUuid(tabPeriod) && (await calendarOf(hana.id)).availablePlace === `web:${TAB}`);
       const phoneLooks = await nowOf(hana.jar);
@@ -353,14 +352,21 @@ async function main() {
       const phoneLeft = await nowStep("off", hana.jar, { period: tabPeriod });
       check("the phone's \"still here\" does not keep the website's period alive, and the app leaving the front does not end it", (await calendarOf(hana.id)).availableSeenAt?.getTime() === webPinned.getTime() && phoneLeft.body?.on?.period === tabPeriod);
       const tabGone = await asBrowser("/api/host/now", { jar: hana.jar, body: { minutes: null, period: tabPeriod, place: TAB } });
-      check("the tab that started it ends it by closing", tabGone.status === 200 && (tabGone.json as { on?: boolean } | null)?.on === false && (await calendarOf(hana.id)).availableUntil === null);
+      check("the tab that started it ends it by closing (said the old way, with minutes, which is still understood)", tabGone.status === 200 && (tabGone.json as { on?: boolean } | null)?.on === false && (await calendarOf(hana.id)).availableUntil === null);
+      // A page that was open before the slide came still speaks the old way (plans/84-available-now-slide.md, decision 7).
+      const oldOn = await asBrowser("/api/host/now", { jar: hana.jar, body: { minutes: 30, place: TAB } });
+      check("the old form of \"on\" (a number of minutes) is read as on, with no end time", oldOn.status === 200 && (oldOn.json as { on?: boolean } | null)?.on === true && (await calendarOf(hana.id)).availableUntil?.getTime() === NO_END.getTime());
+      const oldOff = await asBrowser("/api/host/now", { jar: hana.jar, body: { minutes: null, place: TAB } });
+      check("and the old form of \"off\" as off", oldOff.status === 200 && (oldOff.json as { on?: boolean } | null)?.on === false && (await calendarOf(hana.id)).availableUntil === null);
+      const neitherForm = await asBrowser("/api/host/now", { jar: hana.jar, body: { place: TAB } });
+      check("a press that says neither on nor off changes nothing", neitherForm.status === 400 && (await calendarOf(hana.id)).availableUntil === null);
     }
 
     // ----------------------------------------------------------------------
     console.log("\n3. A customer asks for a call now, from the app");
     let waitingId = "";
     {
-      await nowStep("on", hana.jar, { minutes: 60 });
+      await nowStep("on", hana.jar);
       staying.add(hana.id);
       const period = (await calendarOf(hana.id)).availablePeriod;
       check("nobody signed in, and a browser, get nothing", refusal((await nowSummary(hana.handle, 15)).reply) === "not_signed_in" && refusal(await asBrowser(`/api/app/hosts/${hana.handle}/now?length=15`, { jar: cust.jar })) === "not_the_app");
@@ -474,7 +480,7 @@ async function main() {
       check("a customer whose account is paused cannot ask, and is told they are paused", refusal(pausedLook.reply) === "paused" && refusal(pausedSend) === "paused");
 
       // A paid call now: the box, the price that was shown, and an open bank dispute.
-      await N.setAvailableNow({ hostId: paid.id, minutes: 60, now: new Date() });
+      await N.setAvailableNow({ hostId: paid.id, on: true, now: new Date() });
       staying.add(paid.id);
       const paidLook = await okNow(paid.handle, cust.jar);
       check("a paid call now: the price, the words beside the box with their version, and the money points", paidLook.price === "$20.00 at most ($20.00 per 15 minutes)" && paidLook.button === "Save my card and ask now" && (paidLook.cardTerms ?? "").startsWith("I agree that Connect keeps my card for this call, holds up to $20.00 on it") && typeof paidLook.cardTermsVersion === "string" && paidLook.seen.price === 2000 && JSON.stringify(paidLook.points).includes("Nothing is held or charged now."));
@@ -500,7 +506,7 @@ async function main() {
     console.log("\n5. The host answers: decline, decline and block, accept");
     {
       await offClean(hana.id);
-      await nowStep("on", hana.jar, { minutes: 60 });
+      await nowStep("on", hana.jar);
       const toDecline = await askByFunction(ann, hana.id);
       const declined = await nowStep("decline", hana.jar, { id: toDecline.id });
       check("Decline: the request ends, and the answer is the screen as it stands, with what was done", declined.reply.status === 200 && keys(declined.answered) === "blockAgain,callId,notice,now" && declined.answered?.callId === null && declined.answered.notice === NOW_WORDS.declined && declined.answered.blockAgain === null && declined.answered.now.requests.list.length === 0 && declined.answered.now.on?.mine === true && (await row(toDecline.id)).stage === "declined");
@@ -526,7 +532,7 @@ async function main() {
       await offClean(hana.id);
 
       // Accept: the call is made, the period ends, and the customer's screen has the call to open.
-      await nowStep("on", hana.jar, { minutes: 60 });
+      await nowStep("on", hana.jar);
       staying.add(hana.id);
       const mine = (await sendNow(hana.handle, await okNow(hana.handle, cust.jar), cust.jar)).json as AppBookSent;
       const watching = await requestPage(mine.id, cust.jar);
@@ -546,10 +552,10 @@ async function main() {
     console.log("\n6. A pause, before its tidying-up has run");
     {
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hana.id));
-      check("a host whose account is paused cannot switch on, and is told she is paused", refusal((await nowStep("on", hana.jar, { minutes: 60 })).reply) === "paused" && refusal((await nowOf(hana.jar)).reply) === "paused" && (await calendarOf(hana.id)).availableUntil === null);
+      check("a host whose account is paused cannot switch on, and is told she is paused", refusal((await nowStep("on", hana.jar)).reply) === "paused" && refusal((await nowOf(hana.jar)).reply) === "paused" && (await calendarOf(hana.id)).availableUntil === null);
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, hana.id));
 
-      await nowStep("on", hana.jar, { minutes: 60 });
+      await nowStep("on", hana.jar);
       const instant = await askByFunction(dee, hana.id);
       const times = await B.openTimes((await B.offerOf(hana.id))!, 30, new Date());
       const booked = (await B.askForCall({ customer: eve, hostId: hana.id, startsAt: times[10], lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: false, seen: { pricePer15Cents: 0, freeCancelMinutes: 0 }, now: new Date() })).booking;
@@ -591,14 +597,14 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n7. \"Available now\" switched off for the apps");
     {
-      await N.setAvailableNow({ hostId: hana.id, minutes: 60, now: new Date(), place: `app:${PHONE}` });
+      await N.setAvailableNow({ hostId: hana.id, on: true, now: new Date(), place: `app:${PHONE}` });
       const usable = await okNow(hana.handle, cust.jar);
       const asked = async () => (await db.select().from(schema.bookings).where(and(eq(schema.bookings.customerId, cust.id), eq(schema.bookings.source, "now")))).length;
       const before = await asked();
       await setSwitches({ appAvailableNow: false });
       const start = (await asApp("/api/app/start", { jar: hana.jar })).json as AppStart;
       check("the app is told so when it opens", start.switches.availableNow === false);
-      check("the host's switch refuses: reading, switching on, \"still here\", switching off, answering", [await nowOf(hana.jar).then((got) => got.reply), (await nowStep("on", hana.jar, { minutes: 60 })).reply, (await nowStep("here", hana.jar)).reply, (await nowStep("off", hana.jar)).reply, (await nowStep("accept", hana.jar, { id: randomUUID() })).reply].every((reply) => refusal(reply) === "switched_off"));
+      check("the host's switch refuses: reading, switching on, \"still here\", switching off, answering", [await nowOf(hana.jar).then((got) => got.reply), (await nowStep("on", hana.jar)).reply, (await nowStep("here", hana.jar)).reply, (await nowStep("off", hana.jar)).reply, (await nowStep("accept", hana.jar, { id: randomUUID() })).reply].every((reply) => refusal(reply) === "switched_off"));
       check("the customer's button refuses: reading and sending", refusal((await nowSummary(hana.handle, 15, cust.jar)).reply) === "switched_off" && refusal(await sendNow(hana.handle, usable, cust.jar)) === "switched_off" && (await asked()) === before);
       const page = (await asApp(`/api/app/hosts/${hana.handle}`, { jar: cust.jar })).json as AppHostPage;
       check("and her page in the app does not say \"available now\", though she is", page.now === null && (await B.instantOffer(hana.id, new Date())) !== null);

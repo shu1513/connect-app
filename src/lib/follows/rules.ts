@@ -86,6 +86,8 @@ export function inListOrder<T extends { name: string; available: boolean; nextCa
 export const EMAILS = {
   /** A host who switches "Available now" on is announced this long after. Switched off again before that: nothing is sent. */
   announceAfterSeconds: 60,
+  /** An "available now" email that could not be sent within this long is dropped: by then it is old news. */
+  onlineUseMinutes: 30,
   /** One follower gets at most one email of each kind about one host in this many hours. */
   perHostHours: 20,
   /** One follower gets at most this many of these emails in 24 hours, whatever the host and the kind. */

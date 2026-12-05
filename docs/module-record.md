@@ -13542,3 +13542,64 @@ points for a host who moves, all taken: the question before a hold is asked agai
 was switched between its two looks; extra minutes from a member's month go by the month's
 own place; and the fill-in for old rows is repeated in piece 3c's database change, for rows
 written by an old copy of the app during a deploy.
+
+## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
+
+**What it is.** Anna is a host. Until now she pressed "Available for 30 minutes", "1 hour" or
+"2 hours". Now there is one slide, on the website and in both phone apps. She slides it on and
+her page shows "Available now". She slides it off, closes the page or leaves the app, and it
+does not. The founder asked for exactly this. The plan is `plans/84-available-now-slide.md`.
+
+**The safety net (the builder's, told to the founder before building).** With no time limit, a
+page forgotten open on a computer would keep Anna "available" all day. So the first request for
+a call now that she does not answer in her 2 minutes slides her off. Anyone else waiting for
+her at that moment is told she is no longer available; nothing was held or charged. "Decline"
+leaves her on.
+
+**What changed.**
+
+- The rules (`src/lib/booking/now-rules.ts`, `now.ts`, `bookings.ts`): `setAvailableNow` takes
+  on or off; the three durations are gone. The column `available_until` stays and holds a far
+  date (`NO_END`) while she is on, so no database change. Every length of hers is offered that
+  fits before her next booked call. `endUnanswered` clears her row under the calendar lock when
+  a request of the period that runs was left unanswered, and ends her other waiting requests.
+- The website (`src/app/host/now/`, `src/components/slide-switch.tsx`, `/api/host/now`): the
+  slide, no countdown, and one sentence when it went off without her (a request not answered,
+  the connection, a hidden page, switched off somewhere else). A page that was open at the
+  deploy and still sends "30 minutes" is read as "on".
+- The phone apps (`src/lib/app-door/now.ts`, `/api/app/now/on`, `mobile/src/app/now.tsx`,
+  `mobile/src/lib/now.tsx`, `now-rules.ts`): the phone's own switch in place of the three
+  buttons and "off"; "Until 3:00" is gone.
+- The email to followers says "can take a call right away" without "until about 3:00", and one
+  that could not be sent within 30 minutes is dropped.
+
+**How it was checked (private test database `influencer_app_p84_check`).**
+
+- All unit tests: 1,892 for the website, 370 for the apps. Type check and style check pass.
+- `scripts/now-check.ts` (131 lines) with new parts: on without an end; every length offered;
+  an unanswered request slides her off and ends the other request waiting for her; a declined
+  request leaves her on; a request left from an earlier period does not switch a newer one off.
+- `scripts/app-now-check.ts` (94 lines): the new answer for the apps, and the old form of "on"
+  and "off" still understood by the website's door.
+- Run again because they switch "Available now" on: `follow-emails-check` (104),
+  `id-before-call-check` (24), `extend-check` (143), `verified-check` (39), `kept-time-check`
+  (174), `booking-check` (153), `app-notices-check` (91). All pass.
+- In a browser at computer and phone width: the greyed slide for a host without the identity
+  check, off, on, a waiting request, the sentence after an unanswered request, and no sentence
+  after she slides it off herself.
+- On the iPhone simulator with the test build: off, on, and the sentence after an unanswered
+  request. The app's bundle builds (`npx expo export`).
+- After Astra's fixes: the unit tests, `now-check`, `app-now-check`, the browser and the iPhone
+  look were done again.
+
+**Astra's review (5 December 2026).** Of the plan: five points, two taken (say exactly when
+she is switched off; bring the check scripts up to date), two not (keeping the old time limits
+for pages open at the deploy; a version gate for apps that are in no store), one a wording
+kept. Of the code: two points, both taken (see the plan). No way to a double booking, a wrong
+hold or a wrong charge was found.
+
+**What the checks cannot test.** Two real phones and a real forgotten tab over a real
+connection. The Android phone was not looked at; it uses the same switch and the same code.
+
+**Not built, and open for the founder** (in the plan): a call now with no length chosen,
+charged by the minute until someone hangs up; a 15-minute wait after an unanswered request.
