@@ -11,7 +11,8 @@ import { formatMoney } from "@/lib/payments/access";
 import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
-import { feeWordsViewFor, payWayOf, signUpFeeNotes } from "@/lib/payments/pay-way";
+import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
+import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
@@ -346,7 +347,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 Where are you based?
                 {/* Her own country is shown first, as far as it can be guessed (profiles/country-guess.ts). She can choose another. */}
                 {/* A country with a fee of its own (the six of plans/78) shows that fee as soon as it is picked. */}
-                <CountryField countries={hostCountries(sixOpen)} start={guessedCountry ?? ""} fees={sixOpen ? signUpFeeNotes() : {}} className={field} />
+                <CountryField countries={hostCountries(sixOpen)} start={guessedCountry ?? ""} fees={signUpCountryNotes(sixOpen)} className={field} />
                 {guessedCountry && (
                   <span className="mt-1 block" data-country-guessed>
                     {HOSTING_WORDS.countryGuessed}
@@ -500,6 +501,12 @@ export default async function HostPage(props: PageProps<"/host">) {
                 <span className="mt-1 block opacity-70" data-fee-example>
                   {feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
                 </span>
+                {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
+                {ownCurrencyWords(profile.country) && (
+                  <span className="mt-1 block opacity-70" data-own-currency>
+                    {ownCurrencyWords(profile.country)}
+                  </span>
+                )}
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
                   <span className="mt-1 block text-sm" data-top-price>
