@@ -25,7 +25,7 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, callNowPayAfterAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
@@ -663,6 +663,22 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </label>
         <button type="submit" className={button}>
           Save the phone apps&apos; switches
+        </button>
+      </form>
+
+      <h2 className="mt-10 text-lg font-semibold">A call now, paid for after the call</h2>
+      <p className="mt-1 text-sm opacity-70">
+        On: a customer who asks an &quot;Available now&quot; host for a call picks no length, nothing is held on the card beforehand, and the
+        card is charged by the minute after the call (plan 85). The host carries the loss when a card fails. Off: a call now has a length
+        and its price is held before the call, as before. Keep this off until every part of plan 85 is built. A request that was made
+        before you change this keeps its own rules.
+      </p>
+      <form action={callNowPayAfterAction} className="mt-2 space-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="callNowPayAfter" defaultChecked={current.callNowPayAfter} /> A call now has no length and is paid for afterwards
+        </label>
+        <button type="submit" className={button}>
+          Save
         </button>
       </form>
 

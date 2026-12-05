@@ -1,6 +1,7 @@
 # Plan 85: a call now has no length, and is paid for afterwards
 
-**Status:** written 5 December 2026, from the founder's decisions of that day. Not built.
+**Status:** written 5 December 2026, from the founder's decisions of that day. Being built:
+piece 1a of part 1 is in (see "How part 1 is built"); the switch is off.
 Astra checked the plan against the code the same day; what changed is in "Astra's check of the
 plan" at the end. After that the founder set when the bank is asked (decision 6) and who pays
 the fixed card fee (decision 18), said yes to decision 10, asked for the reason beside the
@@ -295,6 +296,38 @@ is reserved), the Payment Terms and the Host Agreement, and the lawyer's file.
 
 Each part is a pull request of its own, with Astra's check and CodeRabbit's, as always. Parts 1
 to 3 go live together behind one switch, so that no customer meets half of it.
+
+### How part 1 is built: three pieces (the builder's)
+
+Part 1 is too much for one pull request. It is built in three pieces. Each sits behind the
+founder's switch, which is off, so nothing changes for anyone until every part is in.
+
+- **Piece 1a, asking and accepting (built, 5 December 2026).** The founder's switch ("A call now,
+  paid for after the call", on the admin's page; off). While it is on: a call now with a host who
+  charges has no length; the request, the call and its payment carry the mark "paid for
+  afterwards", and a request keeps the rules it was made under if the switch is turned while its
+  card is being entered; nothing is held when she accepts, and the four places that expect a hold
+  leave such a call alone; a prepaid card, or one whose kind Stripe cannot tell, is refused at
+  the card step, and the card's kind and Stripe's mark of it are written down; "Available now"
+  goes off 10 minutes before anything she is taken for and cannot be slid on then; the call ends
+  2 minutes before the next thing of either person, and is not started if it could not run 5
+  minutes; her break is not added after it. A host who does not charge keeps her lengths: there
+  is nothing to pay for afterwards. With only this piece the switch must stay off: nothing asks
+  the bank yet.
+- **Piece 1b, the bank steps and the money (not built yet).** The checks during the call, the
+  step after the call, taking the money, refunds for a call with several payments.
+- **Piece 1c, the customer who owes (not built yet).** The stop on new calls, the page to pay
+  what is owed, a card that owes refused on every account, the notices.
+
+Two small rules came out of building 1a, both the builder's:
+
+- **The customer needs 10 free minutes too.** Ben cannot ask for a call now while something of
+  his own is running or starts within 10 minutes. It is the same rule as Anna's, and without it
+  the call would have to end almost as soon as it began.
+- **No call shorter than 5 minutes is started.** If a booked call of hers was fixed while Ben's
+  request waited, and less than 5 minutes would be left, her "Accept" is refused with a sentence
+  that says why. Asked 10 minutes before, answered within 2, started a minute later and ended 2
+  minutes before, a call has at least 5 minutes.
 
 ## How it is tried
 

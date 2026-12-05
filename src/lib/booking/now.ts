@@ -10,7 +10,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { accept, BookingError, bookingFor, decline, endInstantRequestsOfAbsentHosts, lockCalendars, offerOf } from "./bookings";
+import { accept, BookingError, bookingFor, decline, endInstantRequestsOfAbsentHosts, lockCalendars, offerOf, takenAsHost } from "./bookings";
 import { tryHoldForAcceptedBooking } from "./jobs";
 import { hostNotesAbout } from "@/lib/people/contacts";
 import { photosForHost } from "@/lib/profiles/photo";
@@ -20,7 +20,8 @@ import { identityState, verifiedAmong } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { block } from "@/lib/safety/blocks";
 import { mayActWith } from "@/lib/safety/may-act";
-import { isAvailableNow, NO_END, NOW, startedHere } from "./now-rules";
+import { bookedSoon, isAvailableNow, NO_END, NOW, startedHere } from "./now-rules";
+import { switches } from "@/lib/safety/switches";
 import { NOW_WORDS } from "./now-words";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
 
@@ -29,7 +30,16 @@ import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
  * (null while off). `mine`: this place started it, so this place keeps it alive and its closing ends it; any other
  * place only shows it, and can switch it off on purpose (plans/45-phone-apps/11-available-now.md, decision 2).
  */
-export type AvailabilityState = { on: boolean; period: string | null; mine: boolean };
+export type AvailabilityState = {
+  on: boolean;
+  period: string | null;
+  mine: boolean;
+  /**
+   * Only on the answer that found her slid off because something of hers starts within 10 minutes
+   * (plans/85-call-now-pay-after.md, decision 12): the start of that thing, so her screen can say why.
+   */
+  bookedAt?: string;
+};
 
 type Calendar = { availableUntil: Date | null; availableSeenAt: Date | null; availablePeriod: string | null; availablePlace: string | null };
 
@@ -49,6 +59,16 @@ async function callUnderWay(reader: Pick<typeof db, "select">, hostId: string, n
     .where(and(or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), isNull(schema.calls.closedAt), lte(schema.calls.startsAt, now), gt(schema.calls.endsAt, now)))
     .limit(1);
   return Boolean(underWay);
+}
+
+/**
+ * The start of the next thing she is taken for (a call as host, a call or request of her own as a customer, a time
+ * she keeps for someone) when it starts within 10 minutes, or null: then "available now" goes off and cannot be
+ * slid on (plans/85-call-now-pay-after.md, decision 12). Only while the founder's switch for plan 85 is on.
+ */
+async function startsSoon(reader: Pick<typeof db, "select">, hostId: string, now: Date): Promise<Date | null> {
+  if (!(await switches(reader)).callNowPayAfter) return null;
+  return bookedSoon(await takenAsHost(reader, hostId, now), now);
 }
 
 /**
@@ -75,6 +95,9 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
     // would be offered "Call now" (plans/61-walk-findings.md). A call whose room is written down as closed is over,
     // also before its booked end (both left early): it does not stand in the way.
     if (await callUnderWay(db, hostId, now)) throw new BookingError(NOW_WORDS.callUnderWay);
+    // Nor in the 10 minutes before something she is taken for (plans/85, decision 12). The time is said by her calendar's clock.
+    const soon = await startsSoon(db, hostId, now);
+    if (soon) throw new BookingError(NOW_WORDS.bookedSoon(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: offer.timeZone }).format(soon)));
   }
   // On: the date far ahead that stands for "no end" (plans/84-available-now-slide.md, decision 6). Off: nothing.
   const until = input.on ? NO_END : null;
@@ -128,7 +151,7 @@ export async function stillHere(hostId: string, now: Date, place: string | null 
   const recent = new Date(now.getTime() - NOW.presenceSeconds * 1000);
   // Renewing, or finding it lapsed and clearing it, is one step under the host's calendar lock:
   // a switch-on that lands in between is either seen (and renewed) or comes wholly after.
-  const { calendar, lapsed } = await db.transaction(async (tx) => {
+  const { calendar, lapsed, bookedAt } = await db.transaction(async (tx): Promise<{ calendar: Calendar | undefined; lapsed: boolean; bookedAt?: Date }> => {
     await lockCalendars(tx, [hostId]);
     // A call of hers has started, booked or not (plans/84-available-now-slide.md, decision 9): "available now" is
     // over, whichever place switched it on, and it stays off after the call until she slides it on again. The
@@ -136,6 +159,13 @@ export async function stillHere(hostId: string, now: Date, place: string | null 
     if (await callUnderWay(tx, hostId, now)) {
       const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
       return { calendar: cleared, lapsed: true };
+    }
+    // Something she is taken for starts within 10 minutes (plans/85-call-now-pay-after.md, decision 12): "available
+    // now" is over, whichever place switched it on, and stays off until she slides it on again after it.
+    const soon = await startsSoon(tx, hostId, now);
+    if (soon) {
+      const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
+      return { calendar: cleared, lapsed: true, bookedAt: soon };
     }
     const [renewed] = await tx
       .update(schema.hostCalendars)
@@ -159,7 +189,7 @@ export async function stillHere(hostId: string, now: Date, place: string | null 
     return { calendar: cleared, lapsed: true };
   });
   if (lapsed) await endInstantRequestsOfAbsentHosts(now, hostId);
-  return stateOf(calendar, now, place);
+  return { ...stateOf(calendar, now, place), ...(bookedAt ? { bookedAt: bookedAt.toISOString() } : {}) };
 }
 
 /**
@@ -262,6 +292,8 @@ export async function answerNow(input: { hostId: string; bookingId: string; answ
     return { kind: "declined" };
   }
   const { callId } = await accept({ bookingId, hostId, now, live: true });
+  // A call that is paid for after the call (plans/85-call-now-pay-after.md, decision 4): nothing is held when she accepts.
+  if (found.booking.payAfter) return { kind: "accepted", callId, hold: "nothing_to_hold" };
   // The customer is waiting: the saved card is tried right away, not at the helper's next pass.
   // By the clock of this moment: accepting may have waited its turn, and the card is tried after the host accepted.
   const hold = await tryHoldForAcceptedBooking(bookingId, new Date()).catch((error) => {

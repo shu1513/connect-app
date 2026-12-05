@@ -22,6 +22,8 @@ export const NOW_WORDS = {
   notApproved: "To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).",
   /** Said to a host who presses the switch while a call of hers is under way: nobody could be offered "Call now" then (plans/61-walk-findings.md). */
   callUnderWay: "You have a call under way. You can be available now when it is over.",
+  /** In the 10 minutes before something she is taken for (plans/85-call-now-pay-after.md, decision 12). `time`: its start, as "2:00 PM". */
+  bookedSoon: (time: string) => `You have a booked call at ${time}. You can be available now after it.`,
   noPayout: (where: Where) => (where === "app" ? "Finish your payout setup before you can be available now." : "Finish your payout setup on the Hosting page first."),
   onHeading: "You are available now",
   /** The line under the switch while this place's own period runs: what keeps it on. */

@@ -9,6 +9,7 @@ import { bookedTotalCents } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { instantOffer, isHostToo, type Offer } from "./bookings";
+import { PAY_AFTER } from "./now-rules";
 
 export type NowPage =
   /** The host cannot be asked for this length right now: not available, the length does not fit, or a block either way. They all look the same. */
@@ -26,17 +27,22 @@ export type NowPage =
       idConfirmed: boolean;
       /** The person asking is a host too: the call takes time out of their own calendar. */
       hostToo: boolean;
+      /**
+       * A call without a length that is paid for after the call (plans/85-call-now-pay-after.md). `minutes` and
+       * `totalCents` then only stand for its first stretch, and are not a price to show anyone.
+       */
+      payAfter: boolean;
     };
 
 export async function gatherNowPage(person: { id: string }, host: { userId: string }, length: unknown, now: Date): Promise<NowPage> {
-  const minutes = Number(length);
   const open = await instantOffer(host.userId, now);
+  const minutes = open?.payAfter ? PAY_AFTER.firstMinutes : Number(length);
   // A block either way looks, from here, exactly like a host who is not available.
-  if (!open || !open.lengths.includes(minutes) || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone" };
+  if (!open || (!open.payAfter && !open.lengths.includes(minutes)) || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone" };
   if (person.id === host.userId) return { kind: "own" };
   const totalCents = bookedTotalCents(open.offer.pricePer15Cents, minutes * 60);
   const paid = totalCents > 0;
   const idConfirmed = (await identityState(person.id)).passed;
   if ((!paid || open.offer.verifiedOnly) && !idConfirmed) return { kind: "confirm_id", reason: paid ? "host" : "free" };
-  return { kind: "ok", offer: open.offer, minutes, totalCents, paid, idConfirmed, hostToo: await isHostToo(person.id) };
+  return { kind: "ok", offer: open.offer, minutes, totalCents, paid, idConfirmed, hostToo: await isHostToo(person.id), payAfter: open.payAfter };
 }

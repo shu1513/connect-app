@@ -96,3 +96,73 @@ export function instantStart(acceptedAt: Date): Date {
 export function instantPayBy(acceptedAt: Date): Date {
   return new Date(acceptedAt.getTime() + NOW.payMinutes * MINUTE);
 }
+
+// ---------------------------------------------------------------------------
+// A call now with no length, paid for after the call (plans/85-call-now-pay-after.md)
+// ---------------------------------------------------------------------------
+
+export const PAY_AFTER = {
+  /** The call's first stretch. Just before it is over the bank is asked for the first time (decision 6). */
+  firstMinutes: 15,
+  /** Every further stretch, given when the bank has said yes. */
+  moreMinutes: 60,
+  /**
+   * "Available now" goes off this long before anything the host is taken for, and cannot be slid on then
+   * (decision 12). The same for the one who asks: with something of their own this soon, they cannot ask.
+   */
+  offBeforeMinutes: 10,
+  /** A call now ends this long before the next thing either of the two is taken for (decision 13). */
+  gapMinutes: 2,
+  /** The longest a call now runs: the longest call the app allows anywhere (decision 15; `MAX_LENGTH_MINUTES`, which a test holds it to). */
+  longestMinutes: 360,
+  /**
+   * No call now is fixed that could not run this long before the next thing. (Asked 10 minutes before, answered
+   * within 2, started a minute later and ended 2 minutes before, a call has 5 minutes.)
+   */
+  shortestMinutes: 5,
+} as const;
+
+/** The start of the soonest thing in this list that has not begun and begins within `offBeforeMinutes`, or null. */
+export function bookedSoon(busy: Interval[], now: Date): Date | null {
+  const limit = now.getTime() + PAY_AFTER.offBeforeMinutes * MINUTE;
+  const starts = busy.filter((b) => b.start > now && b.start.getTime() <= limit).map((b) => b.start.getTime());
+  return starts.length > 0 ? new Date(Math.min(...starts)) : null;
+}
+
+/** Whether something in this list is running at this moment (a call, or the time kept free after one). */
+export function takenNow(busy: Interval[], now: Date): boolean {
+  return busy.some((b) => b.start <= now && b.end > now);
+}
+
+export type StoppedBy = "host_next" | "customer_next" | "longest";
+
+/**
+ * Where a "paid for afterwards" call's time ends when `minutes` are added at `from`: never later than
+ * `gapMinutes` before the next thing either of the two is taken for, and never past the longest call.
+ * `stoppedBy` says what cut the minutes short, or null when they fit whole.
+ */
+export function payAfterEnd(input: { startsAt: Date; from: Date; minutes: number; hostNextAt: Date | null; customerNextAt: Date | null }): { endsAt: Date; stoppedBy: StoppedBy | null } {
+  const whole = input.from.getTime() + input.minutes * MINUTE;
+  const stops: Array<[StoppedBy, number | null]> = [
+    ["host_next", input.hostNextAt ? input.hostNextAt.getTime() - PAY_AFTER.gapMinutes * MINUTE : null],
+    ["customer_next", input.customerNextAt ? input.customerNextAt.getTime() - PAY_AFTER.gapMinutes * MINUTE : null],
+    ["longest", input.startsAt.getTime() + PAY_AFTER.longestMinutes * MINUTE],
+  ];
+  let endsAt = whole;
+  let stoppedBy: StoppedBy | null = null;
+  for (const [why, at] of stops) {
+    if (at !== null && at < endsAt) {
+      endsAt = at;
+      stoppedBy = why;
+    }
+  }
+  return { endsAt: new Date(endsAt), stoppedBy };
+}
+
+/**
+ * Which cards may pay for a call that is paid for afterwards (decision 9): a credit or a debit card. A prepaid
+ * card is refused, and so is one whose kind Stripe cannot tell: letting it through would leave a hole in the guard.
+ */
+export function cardAllowedForPayAfter(funding: string | null | undefined): boolean {
+  return funding === "credit" || funding === "debit";
+}
