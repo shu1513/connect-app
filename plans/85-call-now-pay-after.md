@@ -1,0 +1,354 @@
+# Plan 85: a call now has no length, and is paid for afterwards
+
+**Status:** written 5 December 2026, from the founder's decisions of that day. Not built.
+Astra checked the plan against the code the same day; what changed is in "Astra's check of the
+plan" at the end. After that the founder set when the bank is asked (decision 6) and who pays
+the fixed card fee (decision 18).
+
+**Plan 84 must be merged first** (`plans/84-available-now-slide.md`, pull request 271, which
+made "Available now" a slide and waits for the founder's word). This plan counts on its rules:
+the slide with no time, the 15-minute wait after an unanswered request, a call starting slides
+her off.
+
+## For the founder: what this is
+
+Today Ben, a customer, sees that Anna is "Available now" and picks a length from Anna's own
+list (15 minutes, 30 minutes, …). When Anna accepts, the full price of that length is reserved
+on Ben's card before the call starts. Afterwards he is charged for the minutes both were there.
+
+After this plan Ben picks nothing. He presses "Call now", Anna accepts, and they talk until one
+of them hangs up. Ben pays by the minute, after the call. Nothing is reserved on his card
+beforehand.
+
+That is simpler for Ben. The price of it is a risk for Anna: if Ben's card refuses the charge
+afterwards, Anna is not paid for that call. The founder decided that the host carries this
+risk, that hosts are told so plainly beforehand, and chose three guards that keep the risk
+small (decisions 5 to 9).
+
+## The founder's words (5 December 2026)
+
+- "I thought that the customer just request a call with the online now hosts without having to
+  make a set time such as 15 minutes or 30 minutes, and the customer just get charged by the
+  minute."
+- "this shortest or longest call length don't apply to the 'online now' it only applies to the
+  booked ones"
+- On a $0 check of the card when Ben asks, with nothing reserved: "yes on this."
+- "at the end of the call, we calculate the total charge and charge that to the customer, if
+  the customer's card can't be charged, then we inform the customer and pause his account so he
+  can't do this to other hosts."
+- Asked whether he wanted the three guards (paused until he pays; a charge along the way on
+  long calls; no prepaid cards): "all three guards".
+- "Who loses the money when the card fails? the host, and we should be clear with host about
+  that upfront. including if that happens, we pause the customer's account"
+- On the slide going off before a booked call: "so we will end the 'online now' status
+  automatically for a host 10 minutes before her booked call then?" and "she can't slide it on
+  10 minutes before a booked call yes? that seems reasonable yes?"
+- "how about the automatic end call 2 minutes before her booked call and the count down of that
+  2 minutes?" and, on the line that is on screen for the whole call with a countdown for the
+  last 2 minutes: "I like [this] idea."
+- On when the bank is asked, after the plan was written: "instead of each 30 minutes we charge,
+  how about only the first 15 minutes, this way we essentially just find out/probe if the
+  customer has the money". The builder answered that one check leaves a long call open (a card
+  with a little money passes it) and proposed a check every hour after it. The founder:
+  "15-minute check plus one every hour."
+- "regarding the 30 cents, hosts pay for that and we need to be upfront with the hosts about
+  those for the 'online now' calls"
+
+## Decisions
+
+Each one says whose it is. "The builder's" means: chosen by the builder to make the founder's
+rule work, and open to change.
+
+### What Ben sees and pays
+
+1. **No length to choose (the founder's).** On Anna's page Ben sees "Available now", her price,
+   and one button. Her shortest call, her longest call and her break are for booked calls only.
+
+2. **The price is shown by the minute (the builder's).** Anna's price stays the one she set,
+   "per 15 minutes". For a call now Ben also sees it by the minute: "$20.00 per 15 minutes
+   ($1.33 a minute). You pay for the minutes you talk."
+
+3. **When Ben asks: his card is checked, nothing is reserved (the founder's).** This is the step
+   the app already has: Ben's card is saved with Stripe, which checks with his bank that the
+   card is real. Nothing is reserved or charged. If Anna declines or does not answer, his card
+   was never touched.
+
+4. **When Anna accepts: nothing is reserved either (the founder's).** The call starts a minute
+   later, as today.
+
+5. **Ben is charged after the call, for the minutes both were in it (the founder's).** The
+   minutes are counted the way the app counts them today, from the video service's record.
+   The money is then taken the way it is for every call today: about a day later, or when a
+   refund request has been answered. A report, a refund request and the automatic refund for a
+   bad connection all work as they do today.
+
+   *How (the builder's):* about two minutes after the call has really ended, when the record of
+   who was there is complete, the app asks Ben's bank for what is not yet covered: the whole
+   call if it was short, otherwise the minutes since the last time it asked (decision 6). Ben's
+   saved card is kept until that has been tried. If the final count comes to less than the bank
+   already agreed to, the difference is never taken.
+
+6. **The app asks the bank after the first 15 minutes, and then every hour (the founder's
+   guard).** The first check comes early, to find out whether Ben's card has money at all: most
+   bad cards fail the first time. A call now gets 15 minutes to begin with. At about minute 13
+   the app asks Ben's bank for the minutes both were in the call so far. If the bank says yes,
+   the call gets its next hour, until minute 75. At about minute 73 the app asks for the
+   minutes since the last time, and so on, once an hour. Nobody presses anything, and neither
+   notices.
+
+   *How (the builder's, changed after Astra's check):* this is a step of its own that the app
+   does by itself. It is not built on "more time": that needs the host's yes, reserves money
+   for time still to come, and allows five requests at most. The call is never longer than the
+   bank has agreed to: the next hour is given only when the bank's yes has arrived. An
+   answer that is late or unclear counts as a no. The app asks 2 minutes early so that the
+   countdown of decision 7 fits before the stretch is over. A call shorter than about 13
+   minutes has no check during the call: it is paid for afterwards, in one payment.
+
+7. **If the bank says no during the call (the founder's).** Both see a countdown for the 2
+   minutes that are left, with the sentence "This call ends in 2 minutes: the payment did not
+   go through." Then the call ends. What follows is decision 8.
+
+8. **If the card cannot be charged: Ben is told, and his account is paused (the founder's).**
+   - Ben gets an email and a notice that say what he owes and for which call, and that his
+     account is paused until it is paid.
+   - *What "paused" means (the builder's, changed after Astra's check):* while he owes, Ben
+     cannot ask for or book any new call with any host: not a call now, not a booked call, not
+     a free call, not a call from a membership. He can still sign in, see the call and pay what
+     he owes, with the same card again or another one. Calls he had already booked stay: their
+     money is reserved beforehand, so no host is at risk from them. His memberships run on.
+   - When he pays, Anna gets her money for that call and his account opens again by itself,
+     with no person at Connect involved (the founder's guard).
+   - Anna is told at once that the payment for this call did not go through, that the customer
+     has been paused, and that she is paid if he pays.
+
+   This is a stop of its own, read from what he owes each time he asks. It is not the app's
+   safety pause (the one for reports): that one ends his booked calls, pauses his memberships,
+   blocks him from paying, and only a person at Connect can lift it.
+
+9. **No prepaid cards for a call now (the founder's guard).** A throwaway prepaid card is the
+   easy way to cheat a "pay afterwards" call. Stripe says of nearly every card whether it is
+   prepaid. A prepaid card is refused at the moment Ben asks, with a sentence that says so and
+   offers a booked call instead (a booked call reserves the money beforehand, so any card will
+   do). *(The builder's, changed after Astra's check:)* the few cards whose kind Stripe cannot
+   tell are refused the same way. Letting them through would leave a hole in the guard.
+
+10. **A card that owes money cannot be used on another account (the builder's, proposed to the
+    founder on 5 December 2026, not yet answered).** Stripe gives every card number a mark that
+    is the same on every account. A card that still owes for a call now is refused for a call
+    now on any account. Without this, pausing Ben's account is undone by a new email address.
+    It is a useful block, not a wall: the same card inside a phone's wallet (Apple Pay, Google
+    Pay) can show a different number, and so a different mark.
+
+11. **The host carries the loss, and is told so beforehand (the founder's).** Connect does not
+    pay Anna for a call whose payment failed. She is told in three places: in a sentence that
+    is always on her "Available now" screen, in the Host Agreement, and in the email of
+    decision 8. The sentence on her screen *(the builder's wording)*: "A call now is paid for
+    after the call. If the customer's card does not work, you are not paid for that call, and
+    the customer's account is paused until they pay. The card is checked after 15 minutes and
+    then every hour, so the most you can lose is about an hour."
+
+### When a booked call is near
+
+12. **"Available now" ends by itself 10 minutes before a booked call of hers, and cannot be
+    slid on in those 10 minutes (the founder's).** Anna has a booked call at 2:00. At 1:50 her
+    slide goes off and she is told why. If she tries to slide it on at 1:53 she is told: "You
+    have a booked call at 2:00. You can be available now after it." It stays off after the
+    booked call until she slides it on again (plan 84, decision 9).
+    *(The builder's:)* "a booked call of hers" is anything she is taken for: a call as host, a
+    call she booked herself as a customer, and a time she keeps for someone.
+
+13. **A call now ends by itself 2 minutes before her next booked call (the founder's).** Ben
+    asks at 1:40, Anna accepts, the call starts at 1:42. It ends at 1:58.
+    *(The builder's:)* the same holds for Ben's own next booked call, if he has one.
+
+14. **No surprise at the end (the founder's).** From the first second both see, on the call
+    screen, "This call ends at 1:58 because Anna has another call at 2:00." For the last 2
+    minutes the big countdown runs. (Today's countdown is 60 seconds; for a call now it becomes
+    2 minutes.)
+
+15. **The longest call now is 6 hours (the builder's).** That is the longest call the app
+    allows anywhere. After 6 hours the call ends with the same countdown.
+
+### What goes
+
+16. **"More time" is not asked for in a call now (the builder's).** The call goes on by itself,
+    so there is nothing to ask. For booked calls "more time" stays as it is.
+
+17. **Plan 84's rule "every length of hers is offered that fits" goes (the builder's),**
+    because there are no lengths. In its place: a call now can be asked for as long as her
+    slide is on, which decision 12 ends 10 minutes before a booked call.
+
+### The fixed card fee
+
+18. **The host pays the fixed card fee on every payment of a call now, and is told so
+    beforehand (the founder's).** Each time the bank is asked is a payment of its own, and
+    Stripe takes a fixed amount for every payment on top of its percentage: 30 cents for a host
+    in the United States, another amount in some countries (none in Japan). It comes out of the
+    host's share, as it does today for "more time". A call now of up to about 13 minutes is one
+    payment. A longer one is two. A call of more than about 73 minutes is three, and one more
+    for each further hour. So for a 2-hour call now Anna gets 60 cents less than for a 2-hour
+    booked call.
+    *Where she is told (the builder's):* on her "Available now" screen, next to the sentence of
+    decision 11, with her own country's amount; and in the Host Agreement. The sentence on her screen *(the builder's
+    wording)*: "A call now is paid in parts: one when the card is checked after 15 minutes, one
+    for each further hour, and one at the end. The card fee's fixed part, 30 cents, comes out
+    of your share for each part."
+
+## What stays as it is
+
+- Two minutes to answer; the call starts a minute after she accepts; accepting slides her off.
+- Silence slides her off; "Decline" does not. The 15-minute wait after a decline and after an
+  unanswered request. 3 requests to one host in 24 hours, 10 a day.
+- A host's price, and Connect's fee on it.
+- Booked calls, in every respect: lengths, the reserve two days before, "more time".
+- A call that is too short to be charged (under Stripe's smallest charge, 50 cents) costs
+  nothing, as today.
+- A customer with an open bank dispute cannot ask for a paid call, as today.
+- Members pay for a call now by card, like everyone else. That is how it is today: a member's
+  included time is for booked calls only. This plan does not change it.
+- Hosts in the six countries whose customers are charged in the host's own name (plan 78): the
+  same rules, through the same account as their other payments.
+
+## What can go wrong, said plainly
+
+- **Anna can lose up to about an hour of pay** when a card fails later in a long call (the
+  time since the last "yes" from the bank, plus the 2 minutes of countdown). In the first 15
+  minutes she can lose at most those 15 minutes.
+- **A bank can say no to a good customer.** Some banks refuse a charge made when the customer
+  is not on a payment page, or want the customer to approve it first. The app treats that as
+  "the card did not work": the call ends after the countdown and Ben is paused until he pays on
+  the call's page, where he can approve it. This will sometimes hit an honest customer.
+- **More fixed card fees for the host.** Every call now longer than about 13 minutes has at
+  least two payments, so at least one fixed fee more than a booked call of the same length
+  (decision 18). The host pays it and is told beforehand.
+- **A determined cheat can still come back** with a new email address and another card that is
+  not prepaid, or with the same card inside a phone's wallet. A card with no money costs one
+  host at most 15 minutes; a card with a little money can cost her up to about an hour. Plan 86 (one ID, one account) is what closes this properly.
+
+## What gets built
+
+**Part 1, the rules and the money (server).**
+- A mark on the call that says "paid for afterwards". Four places in today's app expect money
+  to be reserved before a call and would stop this one: `answerNow` in `src/lib/booking/now.ts`
+  (it reserves right after accepting), `placeHolds` and `cancelUnpaidAtCutoff` in
+  `src/lib/booking/jobs.ts`, and `paymentBlocksJoin` in `src/lib/payments/rules.ts` (no
+  reserve, no joining). All four read the mark. A call accepted before the switch keeps the old
+  rules.
+- Asking for a call now without a length (`askNow`). The card's kind is looked at in
+  `finishCardStep` in `src/lib/booking/bookings.ts`, the first moment the app knows the card:
+  prepaid and unknown are refused, and so is a card that owes (decision 10).
+- Accepting: the call gets its first 15 minutes, or less when a booked call of either person is
+  nearer, ending 2 minutes before it. Today's checks would refuse a call that fits until 1:58
+  (`sendToHost` keeps the customer's calendar free for a whole length, `acceptInStep` adds the
+  host's break), so both use the 2-minute gap for a call now. The 10-minute rule of decision 12
+  is looked at again at the moment she accepts.
+- The helper's new job, a step of its own (decision 6): 2 minutes before a stretch is over, ask
+  the bank for the minutes both were in the call since the last ask, counted from the video
+  service's record up to that moment (today's count, `src/lib/attendance/calc.ts`, gives no
+  number while someone is still connected, so it learns to count "so far"). One payment for
+  each stretch; a second try uses the same payment and never makes a second one. On a
+  confirmed yes the call gets its next stretch; on anything else the call ends at the end of
+  the stretch it has. If Stripe did not answer, the app finds out what happened to that payment
+  before Ben is ever asked to pay it again.
+- After the call (decision 5): wait for the complete record after the call's real end, ask the
+  bank for exactly what is not yet covered, and let the usual taking a day later take no more
+  than the final count. Today `holdIntentFor` in `src/lib/payments/hold.ts` refuses a call that
+  has ended, `settleOne` in `src/lib/payments/jobs.ts` closes a payment that was not reserved,
+  and `settleOrdinaryCharges` in `src/lib/payments/take.ts` takes only reserved money: each
+  learns the new kind of call.
+- Refunds for a call with several payments. A report, a refund request and the automatic refund
+  for a bad connection must reach every payment of the call. Today's automatic refund
+  (`automaticAnswer` in `src/lib/quality-member/auto-answer.ts`) leaves a call alone as soon as
+  one of its payments has been taken.
+- The stop for a customer who owes (decision 8), built like the stop after a bank dispute
+  (`whyNoNewPayment` in `src/lib/disputes/paying.ts`): read each time he asks for or books any
+  call, nothing stored on the person, gone by itself when the last debt is paid. It lifts
+  nothing else: a safety pause or a dispute stop he also has stays. The page to pay what is
+  owed.
+- "Available now" off 10 minutes before a booked call, and not on in those 10 minutes
+  (`stillHere`, `setAvailableNow`, `instantOffer`).
+- `scripts/now-check.ts` and a new `scripts/pay-after-check.ts`, in Stripe's test mode, with
+  Stripe's test cards for "refused", "wants approval" and "prepaid".
+
+**Part 2, the website.** Ben's "Call now" page without lengths and with the price by the
+minute; the call screen's line and the 2-minute countdown; Anna's sentence of decision 11;
+the pages and emails of decision 8. The call screen today only follows an end that moves later
+(`followEnd` in `call-room.tsx`); it learns to follow an end that comes sooner, with its reason
+(a booked call is near, or the payment did not go through). The same in the apps
+(`mobile/app/room/[id].tsx`).
+
+**Part 3, the phone apps.** The same, on both phones (the founder's standing rule: everything
+is in the apps too).
+
+**Part 4, the words.** The card agreement beside Ben's tick box (today it says a fixed amount
+is reserved), the Payment Terms and the Host Agreement, and the lawyer's file.
+
+Each part is a pull request of its own, with Astra's check and CodeRabbit's, as always. Parts 1
+to 3 go live together behind one switch, so that no customer meets half of it.
+
+## How it is tried
+
+- Unit tests for every rule (when the bank is asked, how far a call may run, when the slide
+  goes off, who is refused).
+- `scripts/pay-after-check.ts` on a private test database with Stripe's test mode: a short
+  call paid after; a long call with two "yes" and then a "no"; a prepaid card; a card that
+  owes, tried from a second account; paying what is owed lifts the pause and pays the host;
+  a booked call 20 minutes away.
+- The website in a browser and the apps on the test phones.
+- Not possible on this computer: a real call's record of who was there (the video service's
+  messages do not reach it), so the minutes are written by hand in the checks, as in the
+  checks of today's calls.
+
+## What is not in this plan, and why
+
+- **One ID, one account.** The founder asked whether a passed ID check stops a second account.
+  Not today: customers are only asked for an ID for a free call or by a host who wants verified
+  customers, and the app keeps no ID number, birth date or picture, so it cannot tell that two
+  accounts showed the same ID. The founder's answer (5 December 2026): "that is not good. we
+  should have a way to make sure one ID is only linked to one account." That is decided and
+  gets a plan of its own (plan 86), because it changes the ID check for everyone, hosts too,
+  and what the app keeps about a person. In short: Stripe's result holds the ID's number, kind
+  and country; the app would read the number once, keep only a scrambled mark made from it,
+  and refuse a check whose mark another account already has. Open there, and asked of the
+  founder: whether a customer must pass the ID check before a first call now. Until plan 86 is
+  built, decision 10 here (the card's mark) is what keeps a paused customer from coming back.
+- **Reserving money before or during the call.** The builder proposed it twice (a reserve for
+  the first 15 minutes when the host accepts; reserving ahead in steps). The founder chose
+  charging afterwards with the three guards.
+
+## Astra's check of the plan (5 December 2026)
+
+Astra read the plan against the code and made ten points. All ten were right about the code,
+and all were taken. None changes a decision of the founder's; they change how it is built, and
+three choices of the builder's.
+
+1. **Asking the bank at minute 30 is too late, and "more time" is the wrong tool.** By then the
+   call's time is up and the room may already close. "More time" also needs the host's yes and
+   reserves time still to come. *Taken:* a step of its own, 2 minutes before each stretch is
+   over (decision 6).
+2. **Thirty minutes on the clock can be fewer than thirty minutes together.** *Taken:* the
+   bank is asked for the minutes both were there, and the final count decides what is taken.
+3. **The step after the call does not exist yet.** Today's code waits for a planned end,
+   refuses to ask the bank for an ended call, and takes only reserved money. *Taken:* written
+   into part 1, with the refunds for a call that has several payments.
+4. **Leaving out the reserve is not enough.** Four places would still stop a call without one.
+   *Taken:* the mark on the call (part 1).
+5. **The app's safety pause is the wrong pause for a debt.** It ends booked calls, pauses
+   memberships, blocks paying and needs a person to lift it. *Taken:* a stop of its own on new
+   calls, which lifts itself (decision 8). The builder added: calls already booked stay.
+6. **The "2 minutes before a booked call" rule must reach both calendars and both screens.**
+   *Taken:* parts 1 and 2.
+7. **A member's included time does not pay for a call now today.** The plan had left that to be
+   read later. *Taken:* said plainly in "What stays".
+8. **This branch does not have plan 84 yet.** *Taken:* plan 84 comes first (the top of this
+   file).
+9. **The card guard promised more than it does.** A card of unknown kind got through, and the
+   card's mark does not catch a phone wallet. *Taken:* unknown is refused (decision 9), and the
+   mark is called what it is (decision 10).
+10. **The extra fixed fees would come out of the host's share,** not Connect's, as the plan had
+    said. *Taken:* corrected, and asked of the founder, who decided: the host pays, and is told
+    beforehand (decision 18).
+
+When Astra read the plan, the bank was asked every 30 minutes. The founder changed that
+afterwards to a check after 15 minutes and then every hour. Astra's points 1 and 2 hold for it
+in the same way.
