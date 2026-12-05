@@ -63,6 +63,24 @@ safety net proposed in decision 2, and answered: "you can build the plan".
    sends "30 minutes" or "off" in the old form. The server reads any number of minutes as "on"
    and the old "off" as "off".
 
+8. **The 15-minute wait also follows a request she did not answer (the founder's, 5 December
+   2026: "I think the 15 minute wait should also apply after an ignore request").** Ben asks
+   Anna for a call now and she does not answer in her 2 minutes. Ben cannot ask her again for 15
+   minutes, the same as after a "Decline". He is told: "This host did not answer your last
+   request. You can ask again 15 minutes after it ended." Only his own unanswered request
+   counts: someone who was waiting too, and lost her place because Anna was slid off, can ask
+   again as soon as Anna is back.
+
+9. **A call of hers starting slides her off, and it stays off (the founder's, 5 December 2026:
+   "the 'online now' shouldn't automatically turn on. make the app match the website
+   always").** Anna slides it on, and five minutes later her booked call starts. On the website
+   she was switched off anyway, because going to the call leaves the page. The phone app stays
+   open, so there the slide stayed on underneath and she showed as available again after the
+   call. Now the server does it, the same for both: at the first "still here" after a call of
+   hers has started (booked or not, as host or as customer), "Available now" is switched off,
+   and after the call she slides it on again herself. The sentence of decision 4 names this way
+   too ("when a call of yours starts").
+
 ## What stays as it is
 
 - 2 minutes to answer; the call starts a minute after she accepts; accepting switches her off.
@@ -70,7 +88,12 @@ safety net proposed in decision 2, and answered: "you can build the plan".
   silence does the same when the page could not say goodbye.
 - Only the tab or phone that switched it on keeps it alive; any other can switch it off.
 - A customer can ask the same host at most 3 times in 24 hours and 10 times a day in all, and
-  has to wait 15 minutes after a "Decline". "Decline and block" ends it for good.
+  has to wait 15 minutes after a "Decline" (and now after an unanswered request, decision 8).
+  "Decline and block" ends it for good.
+- A call now is only offered when it would be over, with her break, before her next booked call.
+  Anna has a booked call at 2:00: at 1:30 a 15-minute call is offered and a 30-minute one is
+  not; from about 1:47 none is, and her page does not show "Available now". So no call now is
+  cut short for a booked call. More time during a call is only offered as far as it fits.
 - Who may switch on: an approved page, payouts set up, the identity check passed, no call under
   way.
 
@@ -145,6 +168,20 @@ waiting request holds and charges nothing, the website's slide has a name, a sta
 from the keyboard, the phone's switch settles on what the server says and cannot send twice,
 and nothing left in the code uses the removed times or shows the far date.
 
+## CodeRabbit's review (5 December 2026)
+
+Three small points:
+
+1. *After a "slide off" that never reached the server, a later switch-off was not announced.*
+   Taken: once the page sees that she is still on, a later "off" is news again.
+2. *The search for "who is available now" reads every row that is switched on, also rows left
+   behind by a page that went without saying goodbye; with no end time these pile up.* Taken:
+   the search now asks the database only for rows whose page said "still here" a moment ago.
+   Who is shown does not change.
+3. *A host who is on at the moment this goes live still has her old end time and is switched
+   off then.* Not taken: her page was opened before the change and shows a countdown to that
+   very time, so this is what she expects. The next time she slides it on, there is no end.
+
 ## What is not built, and why (kept up to date)
 
 - **Call now with no length chosen, charged by the minute until someone hangs up.** The founder
@@ -156,11 +193,9 @@ and nothing left in the code uses the removed times or shows the far date.
   amount and then more and more in the background, and a new rule for a booked call coming up.
   The founder was given both ways and has not chosen; nothing of it is built.
 
-- **A 15-minute wait after an unanswered request.** Today that wait follows only a "Decline".
-  The founder asked what stops a customer from asking again and again; the answer given was the
-  cap of 3 requests to one host in 24 hours, plus decision 2 (an ignored request switches the
-  host off, so there is nobody to ask). The founder was told the 15 minutes could be added there
-  too and has not asked for it.
+- **A line in the call that says "your next call is at 2:00".** The founder asked whether the
+  host sees this. She does not need it for the call to end in time (see "What stays"); it was
+  offered and not asked for.
 - **Staying on while the phone is locked** (plan 45, part 11, the second step of its decision 1)
   is not built and not touched. When it is, its "until its time is up" rule needs a new end,
   since there is no time any more; decision 2 here is already the rule that part wanted.

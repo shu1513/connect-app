@@ -20,7 +20,7 @@ export const NOW = {
   /** After accepting: the call starts this many seconds later, and the money must be held within `payMinutes`. */
   startAfterSeconds: 60,
   payMinutes: 2,
-  /** After a host declines an instant request, that customer cannot ask them for an instant call for this long. */
+  /** After a host declines an instant request, or does not answer it in time, that customer cannot ask them for an instant call for this long. */
   cooldownMinutes: 15,
   /** Instant requests one host can have waiting at a time, and a customer may have outstanding (card step or waiting). */
   waitingPerHost: 5,

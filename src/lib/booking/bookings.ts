@@ -34,6 +34,8 @@ export class BookingError extends Error {}
 
 const DAY = 24 * 3_600_000;
 const DECLINED_BY_HOST = "declined by the host";
+/** Why a request ended that the host did not answer in her time. Also read back: the wait after an unanswered request for a call now. */
+const NOT_ANSWERED = "not answered in time";
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
 const TAKEN_NOW = `You already have a request or a call at this time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
@@ -505,15 +507,14 @@ async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; cust
   if ((await count(mine, instant, gt(schema.bookings.createdAt, new Date(now.getTime() - DAY)), notThis)) >= LIMITS.sentPerDay) {
     throw new BookingError("You have asked for a lot of calls today. Please try again tomorrow.");
   }
-  const declined = await count(
-    mine,
-    instant,
-    eq(schema.bookings.hostId, offer.hostId),
-    eq(schema.bookings.stage, "declined"),
-    eq(schema.bookings.endedReason, DECLINED_BY_HOST),
-    gt(schema.bookings.endedAt, new Date(now.getTime() - NOW.cooldownMinutes * 60_000)),
-  );
+  const toThisHost = eq(schema.bookings.hostId, offer.hostId);
+  const lately = gt(schema.bookings.endedAt, new Date(now.getTime() - NOW.cooldownMinutes * 60_000));
+  const declined = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "declined"), eq(schema.bookings.endedReason, DECLINED_BY_HOST), lately);
   if (declined > 0) throw new BookingError(`This host is not taking calls from you right now. You can ask again ${NOW.cooldownMinutes} minutes after they declined.`);
+  // The same wait after a request of theirs that she did not answer (plans/84-available-now-slide.md, decision 8).
+  // Only their own unanswered request counts, not one that ended because she was slid off by someone else's.
+  const unanswered = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "ran_out"), eq(schema.bookings.endedReason, NOT_ANSWERED), lately);
+  if (unanswered > 0) throw new BookingError(`This host did not answer your last request. You can ask again ${NOW.cooldownMinutes} minutes after it ended.`);
   // "In a row" means the last few calls that were accepted, whatever became of them: one that went
   // ahead in between breaks the run.
   const lastTries = await tx
@@ -1292,7 +1293,7 @@ export async function endUnanswered(now: Date, /** For the check scripts: only t
   for (const { hostId } of hosts) {
     ended += await db.transaction(async (tx) => {
       await lockCalendars(tx, [hostId]);
-      const ranOut = await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), overdue), "ran_out", "not answered in time", now);
+      const ranOut = await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), overdue), "ran_out", NOT_ANSWERED, now);
       const instant = ranOut.filter((booking) => booking.source === "now");
       if (instant.length === 0) return ranOut.length;
       const [calendar] = await tx.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));

@@ -39,6 +39,19 @@ function stateOf(calendar: Calendar | undefined, now: Date, place: string | null
 }
 
 /**
+ * Whether a call of hers is under way at this moment, as host or as customer. A call whose room is written down as
+ * closed is over, also before its booked end (both left early).
+ */
+async function callUnderWay(reader: Pick<typeof db, "select">, hostId: string, now: Date): Promise<boolean> {
+  const [underWay] = await reader
+    .select({ id: schema.calls.id })
+    .from(schema.calls)
+    .where(and(or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), isNull(schema.calls.closedAt), lte(schema.calls.startsAt, now), gt(schema.calls.endsAt, now)))
+    .limit(1);
+  return Boolean(underWay);
+}
+
+/**
  * Switches "available now" on, or off. Only a host who can be booked at all can switch it on.
  *
  * `place`: the browser tab or the phone that asks (`placeFrom`). Switching on starts a period with a name of its
@@ -61,12 +74,7 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
     // Not while a call of hers is under way, as host or as customer: she would be told she is available, and nobody
     // would be offered "Call now" (plans/61-walk-findings.md). A call whose room is written down as closed is over,
     // also before its booked end (both left early): it does not stand in the way.
-    const [underWay] = await db
-      .select({ id: schema.calls.id })
-      .from(schema.calls)
-      .where(and(or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), isNull(schema.calls.closedAt), lte(schema.calls.startsAt, now), gt(schema.calls.endsAt, now)))
-      .limit(1);
-    if (underWay) throw new BookingError(NOW_WORDS.callUnderWay);
+    if (await callUnderWay(db, hostId, now)) throw new BookingError(NOW_WORDS.callUnderWay);
   }
   // On: the date far ahead that stands for "no end" (plans/84-available-now-slide.md, decision 6). Off: nothing.
   const until = input.on ? NO_END : null;
@@ -122,6 +130,13 @@ export async function stillHere(hostId: string, now: Date, place: string | null 
   // a switch-on that lands in between is either seen (and renewed) or comes wholly after.
   const { calendar, lapsed } = await db.transaction(async (tx) => {
     await lockCalendars(tx, [hostId]);
+    // A call of hers has started, booked or not (plans/84-available-now-slide.md, decision 9): "available now" is
+    // over, whichever place switched it on, and it stays off after the call until she slides it on again. The
+    // website's page ends it anyway when she goes to her call; this makes the phone apps, which stay open, the same.
+    if (await callUnderWay(tx, hostId, now)) {
+      const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
+      return { calendar: cleared, lapsed: true };
+    }
     const [renewed] = await tx
       .update(schema.hostCalendars)
       // Never moved back: this sign of life may have waited for the lock behind a newer one (or a switch-on).

@@ -159,6 +159,16 @@ async function main() {
       check("with a call under way, switching on is refused in a plain sentence", await refusedWith(N.setAvailableNow({ hostId: host.id, on: true, now }), "call under way"));
       await db.update(schema.calls).set({ closedAt: now }).where(eq(schema.calls.id, callId));
       check("once that call's room is closed, before its booked end, she can switch on", (await N.setAvailableNow({ hostId: host.id, on: true, now })).on === true);
+      // Plan 84, decision 9: she is on, and a call of hers starts (here: the same call, its room open again). The
+      // next "still here" slides her off, and she stays off when the call is over.
+      await db.update(schema.calls).set({ closedAt: null }).where(eq(schema.calls.id, callId));
+      const duringCall = await N.stillHere(host.id, new Date(now.getTime() + 2000));
+      const rowDuring = (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, host.id)))[0];
+      check("a call of hers starting slides her off at the next sign of life", !duringCall.on && rowDuring.availableUntil === null && rowDuring.availablePeriod === null);
+      await db.update(schema.calls).set({ closedAt: new Date(now.getTime() + 3000) }).where(eq(schema.calls.id, callId));
+      await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, testBooking.id));
+      const afterCall = await N.stillHere(host.id, new Date(now.getTime() + 4000));
+      check("and when the call is over she is still off: it does not come back by itself", !afterCall.on && (await B.instantOffer(host.id, new Date(now.getTime() + 4000))) === null);
       await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, testBooking.id));
       await db.delete(schema.bookings).where(eq(schema.bookings.id, testBooking.id));
       await db.delete(schema.calls).where(eq(schema.calls.id, callId));
@@ -256,8 +266,15 @@ async function main() {
 
       const later = new Date(now.getTime() + 5 * MINUTE);
       await N.setAvailableNow({ hostId: host.id, on: true, now: later }); // she comes back and slides it on again
+      // Plan 84, decision 8: the one she did not answer waits 15 minutes, as after a "Decline".
+      check("the customer she did not answer cannot ask her again for 15 minutes", await refusedWith(askNow(bea, host.id, 15, later), "did not answer your last request"));
+      const { booking: deeAgain } = await askNow(dee, host.id, 15, later);
+      check("but the one who only lost her place because the host was slid off can ask at once", deeAgain.stage === "waiting");
+      await B.takeBack({ bookingId: deeAgain.id, customerId: dee.id, now: later });
+      await db.update(schema.bookings).set({ endedAt: new Date(later.getTime() - 16 * MINUTE) }).where(eq(schema.bookings.id, unanswered.id));
       const { booking: declined } = await askNow(bea, host.id, 15, later);
       await B.decline({ bookingId: declined.id, hostId: host.id, now: later });
+      check("after the 15 minutes she can be asked again by that customer", declined.stage === "waiting");
       check("declining leaves her on: a \"no\" to one person is not a \"no\" to everyone", (await B.instantOffer(host.id, later)) !== null);
       check("declined: ended, customer free, told once", (await reload(declined.id)).stage === "declined" && (await busyOf(bea.id)).length === 0 && (await emailsTo(bea.email, "could not take your call now")).length === 2);
       check("that customer cannot ask this host for a call now for 15 minutes", await refusedWith(askNow(bea, host.id, 15, later), "not taking calls from you"));

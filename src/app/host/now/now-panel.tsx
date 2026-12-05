@@ -83,8 +83,9 @@ export function NowPanel(props: { initial: Live }) {
   // The period this tab is keeping alive, as the page last showed it; null: none.
   const on = useRef<string | null>(null);
   // She has just slid it off herself, here. A look at the server that sees "off" before her own press has come back
-  // (or whose answer got lost) is then no news to her.
-  const slidOff = useRef(false);
+  // (or whose answer got lost) is then no news to her. "sending": her press is on its way. "sent": it is over, with
+  // or without an answer; a look that then still finds her on means it never arrived, and a later "off" is news again.
+  const slidOff = useRef<"no" | "sending" | "sent">("no");
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -94,7 +95,8 @@ export function NowPanel(props: { initial: Live }) {
       if (!response.ok || asked !== switches.current) return;
       const next = (await response.json()) as Live;
       if (asked !== switches.current) return;
-      if (on.current && !next.on && !slidOff.current) setLapsed(true);
+      if (next.on && slidOff.current === "sent") slidOff.current = "no";
+      if (on.current && !next.on && slidOff.current === "no") setLapsed(true);
       setLive(next);
     } catch {
       // The next poll tries again.
@@ -147,7 +149,7 @@ export function NowPanel(props: { initial: Live }) {
         // The server says it is over (a request ran out unanswered, or the signs of life stopped for too long), or
         // that the period that runs now is another place's.
         else {
-          if (!state.on && !slidOff.current) setLapsed(true);
+          if (!state.on && slidOff.current === "no") setLapsed(true);
           setLive((current) => ({ ...current, on: state.on, period: state.period, mine: state.mine }));
         }
       } catch {
@@ -184,13 +186,13 @@ export function NowPanel(props: { initial: Live }) {
   async function setAvailability(to: boolean) {
     setBusy("availability");
     setProblem(null);
-    slidOff.current = !to;
+    slidOff.current = to ? "no" : "sending";
     try {
       const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: to, place }) });
       const body = (await response.json()) as Partial<Live> & { error?: string };
       if (!response.ok) {
         // The server refused: nothing was slid off.
-        slidOff.current = false;
+        slidOff.current = "no";
         setProblem(body.error ?? "Something went wrong.");
       } else {
         switches.current++;
@@ -201,6 +203,7 @@ export function NowPanel(props: { initial: Live }) {
     } catch {
       setProblem("Could not reach Connect. Please try again.");
     } finally {
+      if (slidOff.current === "sending") slidOff.current = "sent";
       setBusy(null);
     }
   }

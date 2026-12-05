@@ -13,8 +13,8 @@ describe("the website's own sentences about \"available now\"", () => {
     expect(NOW_WORDS.offWords).toBe('Slide this on when you can take a call right away. Your page then shows "Available now".');
     expect(NOW_WORDS.slide).toBe("Available now");
     // Why it went off without her sliding it: one sentence for the website and one for the app, each naming a request left unanswered first.
-    expect(NOW_WORDS.lapsed("website")).toBe("Available now has switched off. That happens when a request is not answered in time, when the connection drops, when this page stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.");
-    expect(NOW_WORDS.lapsed("app")).toBe("Available now has switched off. That happens when a request is not answered in time, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again.");
+    expect(NOW_WORDS.lapsed("website")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this page stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.");
+    expect(NOW_WORDS.lapsed("app")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again.");
     expect(NOW_WORDS.requestsHeading(2)).toBe("Asking for a call now (2)");
     expect(`${NOW_WORDS.answerWithinBefore}${clockOf(65)}${NOW_WORDS.answerWithinAfter}${NOW_WORDS.acceptHint}`).toBe("Answer within 1:05. Accepting starts the call in about a minute and takes you to it.");
     expect(NOW_WORDS.blockSure("Sam", "website")).toBe("Decline this call and block Sam? They will not be able to ask you for a call again. You can undo a block on your account page.");

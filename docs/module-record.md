@@ -13598,8 +13598,27 @@ for pages open at the deploy; a version gate for apps that are in no store), one
 kept. Of the code: two points, both taken (see the plan). No way to a double booking, a wrong
 hold or a wrong charge was found.
 
+**CodeRabbit's review (5 December 2026).** Three small points, two taken (a later switch-off
+is announced again after a "slide off" that never arrived; the search for who is available asks
+the database only for rows that said "still here" a moment ago), one not (a host who is on at
+the moment of the deploy keeps the end time her open page still shows). The unit tests,
+`now-check`, `app-now-check` and `search-check` were run again afterwards.
+
+**Two rules the founder added the same day (decisions 8 and 9 of the plan).**
+
+- A customer whose request for a call now was not answered waits 15 minutes before asking that
+  host again, as after a "Decline" (`checkInstantLimits` in `bookings.ts`). Someone who only lost
+  her place because the host was slid off does not wait.
+- A call of hers starting slides the host off, and it stays off after the call (`stillHere` in
+  `now.ts`, for the website and the phone apps alike). Before, the phone app stayed "on"
+  underneath and she showed as available again after a booked call.
+
+Both have new lines in `scripts/now-check.ts`. All nine check scripts named above, the unit
+tests and the app's bundle were run again afterwards.
+
 **What the checks cannot test.** Two real phones and a real forgotten tab over a real
 connection. The Android phone was not looked at; it uses the same switch and the same code.
 
 **Not built, and open for the founder** (in the plan): a call now with no length chosen,
-charged by the minute until someone hangs up; a 15-minute wait after an unanswered request.
+charged by the minute until someone hangs up; a line in the call that names the host's next
+booked call.

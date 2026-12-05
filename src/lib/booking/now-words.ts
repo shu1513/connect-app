@@ -44,8 +44,8 @@ export const NOW_WORDS = {
    */
   lapsed: (where: Where) =>
     where === "app"
-      ? "Available now has switched off. That happens when a request is not answered in time, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again."
-      : "Available now has switched off. That happens when a request is not answered in time, when the connection drops, when this page stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.",
+      ? "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again."
+      : "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this page stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.",
   requestsHeading: (count: number) => `Asking for a call now (${count})`,
   nobodyYet: "Nobody yet. This page updates by itself.",
   switchOnFirst: "Switch on availability to receive requests.",

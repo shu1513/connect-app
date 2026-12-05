@@ -9,10 +9,10 @@
  * (plans/75-easier-to-use.md, part 7), is read here too, by the same rule for
  * who can be found.
  */
-import { and, eq, gt, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, gte, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { instantOffer } from "@/lib/booking/bookings";
-import { isAvailableNow } from "@/lib/booking/now-rules";
+import { isAvailableNow, NOW } from "@/lib/booking/now-rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { photosOf } from "./photo";
@@ -192,7 +192,9 @@ export async function hostsToExplore(viewerId: string | null, now: Date, opts: {
     const on = await db
       .select({ userId: schema.hostCalendars.userId, availableUntil: schema.hostCalendars.availableUntil, availableSeenAt: schema.hostCalendars.availableSeenAt })
       .from(schema.hostCalendars)
-      .where(gt(schema.hostCalendars.availableUntil, now));
+      // Only those whose page said "still here" a moment ago: a page that went without saying goodbye leaves its row
+      // switched on, and with no end time (plan 84) such rows would pile up here.
+      .where(and(gt(schema.hostCalendars.availableUntil, now), gte(schema.hostCalendars.availableSeenAt, new Date(now.getTime() - NOW.presenceSeconds * 1000))));
     const saysSo = new Set(on.filter((calendar) => isAvailableNow(calendar, now)).map((calendar) => calendar.userId));
     const maybe = drawn.filter((id) => saysSo.has(id));
     for (let i = 0; i < maybe.length && available.length < SEARCH.explore; i += 5) {
