@@ -13467,3 +13467,45 @@ countries (plan 78) has finished. The builder's answer was yes: part 3 changes t
 code. A first draft of its short plan, with nine holes Astra found in it, is in
 `plans/83-a-host-changes-her-country/03-the-six-new-countries.md`. It is not ready to build
 from.
+
+## A host moves into or out of the six countries (plan 83, part 3, from 4 December 2026)
+
+The six countries were finished (plan 78) and the founder said: build part 3 now. Astra read
+the short plan twice and found nine holes each time. The builder asked the founder between a
+small way (a host first lets her old side run empty, then moves) and the large way. **The
+founder chose the large way: everything keeps running through the move.** The plan, with
+both sets of nine points and what is done with each, is
+`plans/83-a-host-changes-her-country/03-the-six-new-countries.md` (#268). It is built in four
+pieces; the move itself (3c) is merged last, so until then the app goes on saying "not yet"
+to such a move and nothing changes for any host.
+
+The founder also said, for this part only: if CodeRabbit is at its limit, wait for it.
+
+### Piece 3a: a payment keeps the account it was made for
+
+**What it is.** Mia is a host in Sydney. Ana books a call with her, and the payment is written
+down for Mia's Australian Stripe account. Until now the app looked up "Mia's account" again
+at the moment Ana's card was held. After a move to London that would be the wrong account.
+Now the payment itself says which account it is for, and every later step uses that.
+
+**What changed.**
+
+- A new column `seller_account_id` beside `seller_country` on `payments`,
+  `membership_months` and `contribution_payments` (`drizzle/0108_seller_account.sql`). The
+  database change fills it for the payments that exist, from the account each host is linked
+  to.
+- Every place that writes such a payment writes the account too, read in the same look as
+  the country: a call's payment and a member's extra minutes by card (`paymentTermsOfCall`),
+  a member's month (`writeDownMonth`) and its payment in the books (`writeOwnPayment`), a tip
+  (`tipTermsOfHost`, now read inside the tip's locked step) and its share, and extra minutes
+  on a call paid by card (copied from the call's payment). A month that replaces one whose
+  hold was lost copies the old month's country, terms and account.
+- The hold names the payment's own account (`hostWayHold`).
+- "Can she be paid?" before a hold is asked about the payment's own account
+  (`canBePaidNow`): for a call two days before it and at once for an instant call
+  (`booking/jobs.ts`), for a member's month and for a tip. For a host who never moved it is
+  exactly the question asked before.
+
+**Only the builder's.** No account is written on a payment made Connect's way. Extra minutes
+do not ask Stripe again. A tip's total is not checked a second time (the card step shows it).
+These are in the plan under "3a as built".

@@ -30,6 +30,8 @@ import { releasePayment } from "@/lib/payments/actions";
 import { paymentTermsOfCall, placeHoldWithSavedCard } from "@/lib/payments/hold";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { ownPaymentOf } from "@/lib/payments/own";
+import { madeForHerPlaceNow } from "@/lib/payments/pay-way";
+import { placeOf } from "@/lib/payments/place";
 import { holdCoversCall } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -345,8 +347,14 @@ export async function askForMoreTime(
       if (paid) {
         // Checked again under the lock: the money for the call itself must be in place, and the host must still be payable.
         own = await ownPaymentOf(call.id, tx);
-        const [host] = await tx.select({ payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, call.hostId));
-        if (!own || own.status !== "held" || !host?.payoutsReady) throw new ExtendError(NO_LONGER);
+        // ("Payable" is what was last known about the account linked to her. The added minutes of a call paid by card
+        // are paid the way of the call's own payment, into the same account. After a move to another country that is
+        // no longer the linked account (plan 83, part 3): Stripe was asked about it before the call's own hold, and
+        // refuses this one if it cannot take it. A member's call is different: its added minutes by card are a new
+        // payment for where she is now.)
+        const host = await placeOf(tx, call.hostId);
+        const hereNow = own !== null && (own.kind === "member_call" || madeForHerPlaceNow(own, host));
+        if (!own || own.status !== "held" || (hereNow && !host.payoutsReady)) throw new ExtendError(NO_LONGER);
       }
       // Added time paid by card is a new payment: a customer with a chargeback cannot start one (plans/47, decision 9).
       // Time taken from a membership they have is not.
@@ -431,6 +439,7 @@ export async function askForMoreTime(
           feeForeignCardBps: own.feeForeignCardBps,
           // Made the same way as the call's own payment, with the same rate for a card from nearby (plans/78, piece 2a).
           sellerCountry: own.sellerCountry,
+          sellerAccountId: own.sellerAccountId,
           feeNearCardBps: own.feeNearCardBps,
         })
         .returning();

@@ -118,6 +118,32 @@ export function paymentTermsFor(hostCountry: string): PaymentTerms {
   };
 }
 
+/**
+ * What is written on a payment about its way (plan 83, part 3, piece 3a): the host's country, and the Stripe
+ * account of hers the payment is made into, for a payment made in the host's name; nothing for Connect's way.
+ * A payment keeps the account it was made for, also after the host has moved to another country.
+ */
+export type MadeFor = { sellerCountry: string | null; sellerAccountId: string | null };
+
+/**
+ * Whether a payment written this way is paid in the place where the host is today: then what is known about her
+ * linked account (`payoutsReady`) is also what is known about this payment's account.
+ */
+export function madeForHerPlaceNow(payment: MadeFor, place: { country: string | null; accountId: string | null }): boolean {
+  if (payment.sellerCountry === null) return place.country === null || payWayOf(place.country) === "connect";
+  return payment.sellerCountry === place.country && (payment.sellerAccountId === null || payment.sellerAccountId === place.accountId);
+}
+
+/**
+ * The account a payment in the host's name is made into: the one written on it. A payment from before the account
+ * was written down has none; it is the linked account, as long as that is still in the payment's country.
+ * Null when there is none (and for a payment made Connect's way).
+ */
+export function accountOf(payment: MadeFor, place: { country: string | null; accountId: string | null }): string | null {
+  if (payment.sellerCountry === null) return null;
+  return payment.sellerAccountId ?? (place.country === payment.sellerCountry ? place.accountId : null);
+}
+
 /** The country whose cards carry no extra percentage on this payment: the host's own for the host's way, the United States for Connect's. */
 export function homeCardCountry(terms: Pick<PaymentTerms, "sellerCountry">): string {
   return terms.sellerCountry ?? "US";

@@ -2979,3 +2979,13 @@ The questions:
    and not where he was "based"? (c) At the switch Tom is told in writing that his UK account
    stays open, and his Hosting page offers a button to keep its bank details right. Is that
    enough notice for question 5?
+10. **A card charged in the name of an account in a country she has left** (added 4 December
+    2026, part 3 of the plan; it happens only once the move between the two ways is switched
+    on). Mia is a host in Sydney. Ana books a call with her for next week, and the payment is
+    written down for Mia's Australian Stripe account. Before the call Mia moves to London and
+    her new account is checked by Stripe. Ana's card is still charged in the name of Mia's
+    Australian account, the money lands there, and Mia collects it from there (the founder's
+    rule: a payment keeps the account it was made for). So for some days Mia is the seller of
+    record through an account in a country she no longer lives in. Is that allowed, and for
+    how long? The same holds for a member's month that was already written down, and for
+    extra minutes on such a call.

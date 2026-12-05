@@ -1375,6 +1375,12 @@ export const payments = pgTable(
      * It also says whose cards are "from home" for the fee: that country's, or the United States'.
      */
     sellerCountry: text("seller_country"),
+    /**
+     * The host's own Stripe account this payment is made into, written with `sellerCountry` (plan 83, part 3,
+     * piece 3a): a payment keeps the account it was made for, also after the host has moved to another country
+     * and another account is linked to her. Nothing for Connect's own way.
+     */
+    sellerAccountId: text("seller_account_id"),
     /** In place of `feeForeignCardBps` for a card from the European Economic Area (a host in Gibraltar); nothing where there is no such rate. */
     feeNearCardBps: integer("fee_near_card_bps"),
     /**
@@ -2362,6 +2368,8 @@ export const membershipMonths = pgTable(
      * nothing for Connect's own way. Such a month has one payment of its own in `payments` ("member_month").
      */
     sellerCountry: text("seller_country"),
+    /** The host's own Stripe account this month is paid into, written with `sellerCountry`. As `sellerAccountId` on a call's payment. */
+    sellerAccountId: text("seller_account_id"),
     /** In place of `feeForeignCardBps` for a card from the European Economic Area (a host in Gibraltar); nothing where there is no such rate. */
     feeNearCardBps: integer("fee_near_card_bps"),
     status: text("status").notNull().default("to_pay"),
@@ -2791,6 +2799,8 @@ export const contributionPayments = pgTable(
      * one of the six countries); null for every other payment. As `sellerCountry` on a call's payment.
      */
     sellerCountry: text("seller_country"),
+    /** The host's own Stripe account this payment is made into, written with `sellerCountry`. As `sellerAccountId` on a call's payment. */
+    sellerAccountId: text("seller_account_id"),
 
     /** The claim for its one PaymentIntent: when it was asked for, and the exact request. Never reset. */
     intentRequestedAt: timestamp("intent_requested_at", { withTimezone: true }),

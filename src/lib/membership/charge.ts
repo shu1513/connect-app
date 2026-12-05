@@ -20,9 +20,10 @@ import type { Membership, MembershipMonth } from "@/db/schema";
 import { captureAtStripe } from "@/lib/payments/actions";
 import { cardToApprove, stripeCustomerFor } from "@/lib/payments/hold";
 import { hostWayHold } from "@/lib/payments/host-side";
-import { refreshPayoutsReady } from "@/lib/payments/hosts";
+import { canBePaidNow } from "@/lib/payments/hosts";
 import { MoneyError, OutcomeUnknownError, runOwnedOperation, type Tx } from "@/lib/payments/operations";
-import { hostWayFeeCents, paymentTermsFor } from "@/lib/payments/pay-way";
+import { hostWayFeeCents } from "@/lib/payments/pay-way";
+import { paymentTermsOfHost } from "@/lib/payments/place";
 import { APPROVE_NOTE, holdExpiry, onlyApprovalMissing, saysApprovalMissing } from "@/lib/payments/rules";
 import { stripe } from "@/lib/payments/stripe";
 import { membershipsOnFor } from "@/lib/safety/switches";
@@ -66,15 +67,25 @@ const IN_THE_BOOKS = ["running", "closed", "finished"];
 export async function writeDownMonth(
   tx: Tx,
   membership: Membership,
-  input: { originKey: string; agreementId: string; pricePer15Cents: number; includedMinutes: number; cardStepExpiresAt?: Date | null; firstFailedAt?: Date | null; tryNow?: boolean },
+  input: {
+    originKey: string;
+    agreementId: string;
+    pricePer15Cents: number;
+    includedMinutes: number;
+    cardStepExpiresAt?: Date | null;
+    firstFailedAt?: Date | null;
+    tryNow?: boolean;
+    /** A month that takes the place of this one (its hold was lost) is paid the same way, on the same terms, into the same account. */
+    inPlaceOf?: MembershipMonth;
+  },
   now: Date,
 ): Promise<MembershipMonth> {
   const [existing] = await tx.select().from(months).where(eq(months.originKey, input.originKey));
   if (existing) return existing;
   const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membership.id));
-  // The way the month is paid and its fee terms follow from the host's country, and are fixed here (pay-way.ts).
-  const [page] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-  const terms = paymentTermsFor(page?.country ?? "US");
+  // The way the month is paid and its fee terms follow from the host's country, and are fixed here (pay-way.ts),
+  // with the account a month in the host's name is paid into (place.ts).
+  const terms = input.inPlaceOf ?? (await paymentTermsOfHost(tx, membership.hostId));
   const [month] = await tx
     .insert(months)
     .values({
@@ -91,6 +102,7 @@ export async function writeDownMonth(
       feeForeignCardBps: terms.feeForeignCardBps,
       feeNearCardBps: terms.feeNearCardBps,
       sellerCountry: terms.sellerCountry,
+      sellerAccountId: terms.sellerAccountId,
       cardStepExpiresAt: input.cardStepExpiresAt ?? null,
       firstFailedAt: input.firstFailedAt ?? null,
       giveUpAt: input.firstFailedAt ? giveUpAt(input.firstFailedAt) : null,
@@ -146,9 +158,9 @@ export async function intentFor(monthId: string, now: Date = new Date()): Promis
       .innerJoin(schema.user, eq(schema.user.id, schema.memberships.customerId))
       .where(eq(schema.memberships.id, seen.membershipId));
     // A month paid in the host's name (plans/78, part 5) goes straight into the host's own Stripe account: Stripe is
-    // asked afresh whether the host can be paid, as before a paid call. If not, no payment is made now; the month
-    // stays as it is and is tried again.
-    if (seen.sellerCountry && !(await refreshPayoutsReady(who.hostId).catch(() => false))) {
+    // asked afresh whether the host can be paid there, as before a paid call. If not, no payment is made now; the
+    // month stays as it is and is tried again.
+    if (seen.sellerCountry && !(await canBePaidNow(who.hostId, seen).catch(() => false))) {
       // A try in the background (a renewal) is looked at again in an hour, not on every round of the helper:
       // months that cannot be tried must never fill the round and keep other members' months waiting.
       // (Counted from this moment, not from the start of a helper's round that may have begun long before. And only
@@ -416,7 +428,7 @@ export async function recordIntent(seen: MembershipMonth, intent: Stripe.Payment
           await settleAfterGivenUp(tx, locked, "hold_lost", now);
         } else {
           // A new month with the same terms, tried as a failed payment. Written in this same step, once.
-          const replacement = await writeDownMonth(tx, membership, { originKey: `replacement:${month.id}`, agreementId: month.agreementId, pricePer15Cents: month.pricePer15Cents, includedMinutes: month.includedMinutes, firstFailedAt: now, tryNow: true }, now);
+          const replacement = await writeDownMonth(tx, membership, { originKey: `replacement:${month.id}`, agreementId: month.agreementId, pricePer15Cents: month.pricePer15Cents, includedMinutes: month.includedMinutes, firstFailedAt: now, tryNow: true, inPlaceOf: month }, now);
           await tx.update(schema.memberships).set({ status: "unpaid", updatedAt: now }).where(eq(schema.memberships.id, membership.id));
           await queuePaymentFailedEmail(tx, membership, replacement, { failedTry: "lost", needsAction: false, giveUpAt: replacement.giveUpAt! });
         }

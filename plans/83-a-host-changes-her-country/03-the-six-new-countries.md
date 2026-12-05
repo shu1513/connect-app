@@ -93,11 +93,33 @@ running through the move. The points that are only the builder's are listed near
 - Extra minutes copy the account with the terms of the call's payment (Astra 6). A month
   that replaces one whose hold was lost copies the old month's country, terms and account;
   only a genuinely new month takes the host's country of that day (Astra 6).
-- A tip reads the host's country, account and fee in one go inside its locked step. If the
-  total differs from the one the customer saw (the host switched in that minute), the tip is
-  not started and the page shows the new total (Astra 6).
+- A tip reads the host's country, account and fee in one go inside its locked step (Astra 6).
 - For a host who never moved every answer is the same as today. The check scripts of plan 78
   (`scripts/host-way-*.ts`) and the other money checks must pass unchanged.
+
+**3a as built (4 December 2026).** As above, with these differences, all the builder's:
+
+- The account is written only on a payment made in a host's name. A payment made Connect's
+  way writes down no account: Connect takes that money itself, and where the host's share is
+  sent is decided when she collects (3b).
+- The rules are in two small places: `src/lib/payments/pay-way.ts` (which account a payment
+  is for, and whether that is where the host is today; no database) and
+  `src/lib/payments/place.ts` (what a new payment is written with: the country and the
+  account read in one look). The question to Stripe is `canBePaidNow` in
+  `src/lib/payments/hosts.ts`.
+- Extra minutes during a call do not ask Stripe again: the call is running. Where the call's
+  payment is for an account she has left, the remembered "ready" of her new account is not
+  used for it; Stripe was asked about the old account before the call's own hold, and refuses
+  the new hold if that account cannot take it.
+- **Not built: showing a tip's total again when the host switched in that very minute.** The
+  customer types the tip; the fee is added by the server, and the next page (the card step)
+  shows the tip, the fee and the total before any card is entered. So she sees the real total
+  before she pays. A second check of the total would need a new field in the form for a case
+  that lasts a minute.
+- A payment in a host's name from before this column has the linked account written in by
+  the database change. Should one ever have none, the linked account is used only while it is
+  still in the payment's country; otherwise the payment is refused rather than sent to the
+  wrong account.
 
 ### 3b. "Collect earnings" from one place at a time
 

@@ -25,7 +25,7 @@ import { payOpensAt } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
-import { refreshPayoutsReady } from "@/lib/payments/hosts";
+import { canBePaidNow } from "@/lib/payments/hosts";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { endUnanswered, endUnfinishedCardSteps, lockCalendars, endInstantRequestsOfAbsentHosts } from "./bookings";
 import { queueBookingEmails, whenFor } from "./emails";
@@ -181,8 +181,11 @@ async function placeHolds(now: Date): Promise<void> {
     // Do not hold a customer's money for a host who can no longer be paid. The try is not used up:
     // if the host sorts it out before the cut-off the hold is placed then; if not, the booking is
     // cancelled for free at the cut-off.
-    if (!payoutsReady.has(call.hostId)) payoutsReady.set(call.hostId, await refreshPayoutsReady(call.hostId).catch(() => false));
-    if (!payoutsReady.get(call.hostId)) {
+    // (Asked about the account this payment was made for, once for each in a round: after a move to another country
+    // a host has payments for more than one, plan 83, part 3.)
+    const place = `${call.hostId}:${payment.sellerCountry ?? ""}:${payment.sellerAccountId ?? ""}`;
+    if (!payoutsReady.has(place)) payoutsReady.set(place, await canBePaidNow(call.hostId, payment).catch(() => false));
+    if (!payoutsReady.get(place)) {
       log(`no hold for booking ${booking.id}: the host's payout account is not ready`);
       continue;
     }
@@ -244,7 +247,7 @@ export async function tryHoldForAcceptedBooking(bookingId: string, now: Date): P
   // Only instant calls are paid for at once; a booked call's one try comes 2 days before it.
   const [found] = await unpaidBookings().where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.source, "now"), isNotNull(schema.bookings.stripePaymentMethodId), gt(schema.bookings.payBy, now)));
   if (!found) return "nothing_to_hold";
-  if (!(await refreshPayoutsReady(found.call.hostId).catch(() => false))) return "nothing_to_hold";
+  if (!(await canBePaidNow(found.call.hostId, found.payment).catch(() => false))) return "nothing_to_hold";
   return tryHoldOnce(found, now);
 }
 
