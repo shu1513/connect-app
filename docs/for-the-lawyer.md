@@ -2995,7 +2995,7 @@ The questions:
 From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
 on the customer's card before the call. A call now will not. Ben presses "Call now", his saved
 card is only checked, he talks to Anna, and he is charged afterwards for the minutes both were
-there. On a long call the app asks his bank every 30 minutes for the 30 minutes just used. If
+there. On a long call the app asks his bank every 30 minutes for the minutes just used. If
 the bank says no, the call ends after a 2-minute countdown.
 
 1. **The host carries the loss.** If the card cannot be charged, Connect does not pay Anna for
@@ -3013,12 +3013,14 @@ the bank says no, the call ends after a 2-minute countdown.
    while he is not on a payment page)? Is a call with no agreed upper price a problem
    anywhere?
 
-3. **Pausing a customer's account for a failed payment.** Ben cannot ask anyone for a call
-   until he has paid what he owes; paying lifts the pause by itself. Is a pause for a debt,
+3. **Pausing a customer's account for a failed payment.** Ben cannot ask for or book any new
+   call (a free one and one from a membership too) until he has paid what he owes; paying lifts
+   the pause by itself. Calls he had already booked stay. Is a pause for a debt,
    decided by the app with no person involved, fair? What must the notice say, and must there
    be a way to object (the debt may be wrong: a call the customer says did not happen)?
 
-4. **Refusing prepaid cards** for a call now, while they are accepted for booked calls. Is
+4. **Refusing prepaid cards** (and the few cards whose kind Stripe cannot tell) for a call
+   now, while they are accepted for booked calls. Is
    refusing one kind of card allowed under the card networks' rules and under the laws on
    payment discrimination?
 
