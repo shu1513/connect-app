@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostPhoto } from "@/components/host-photo";
+import { SlideSwitch } from "@/components/slide-switch";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
 import { moneyText } from "@/lib/format";
 
 type Request = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; respondBy: string };
 /** `period`: the name of the period that runs. `mine`: this tab started it (only then does this page keep it alive, and end it by closing). */
-type State = { on: boolean; availableUntil: string | null; period: string | null; mine: boolean };
+type State = { on: boolean; period: string | null; mine: boolean };
 type Live = State & { requests: Request[] };
 
 const POLL_MS = 3_000;
@@ -23,7 +24,7 @@ const STALE_MS = 15_000;
  * a fresh switch-on, and must not end that new period.
  */
 function sayGone(period: string, place: string) {
-  navigator.sendBeacon("/api/host/now", new Blob([JSON.stringify({ minutes: null, period, place })], { type: "application/json" }));
+  navigator.sendBeacon("/api/host/now", new Blob([JSON.stringify({ on: false, period, place })], { type: "application/json" }));
 }
 
 /**
@@ -44,7 +45,8 @@ function secondsLeft(iso: string, now: number): number {
 }
 
 /**
- * The host's live "Available now" panel. While it is open and availability is
+ * The host's live "Available now" panel: one slide, on or off, with no time to
+ * choose (plans/84-available-now-slide.md). While it is open and availability is
  * on, it tells the server every 5 seconds that the host is still here, and
  * asks every 3 seconds whether anyone is waiting. Closing the tab, reloading
  * or leaving this page ends availability at once (the page says so as it
@@ -57,7 +59,7 @@ function secondsLeft(iso: string, now: number): number {
  * requests and can be switched off here on purpose; this page's being open
  * does not keep it alive, and its closing does not end it.
  */
-export function NowPanel(props: { initial: Live; durations: readonly number[] }) {
+export function NowPanel(props: { initial: Live }) {
   const router = useRouter();
   // A page that has only just been opened has started nothing: whatever runs was switched on somewhere else.
   const [live, setLive] = useState<Live>({ ...props.initial, mine: false });
@@ -75,13 +77,29 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
   // A request the host has pressed "Decline and block" on, waiting for their yes; and one whose block has still to go through.
   const [confirmBlock, setConfirmBlock] = useState<string | null>(null);
   const [retryBlock, setRetryBlock] = useState<string | null>(null);
+  // This tab's own period has ended without the host sliding it off here (a request ran out unanswered, the
+  // connection dropped, the tab was hidden too long, it was switched off somewhere else): said until she slides again.
+  const [lapsed, setLapsed] = useState(false);
+  // The period this tab is keeping alive, as the page last showed it; null: none.
+  const on = useRef<string | null>(null);
+  // She has just slid it off herself, here. A look at the server that sees "off" before her own press has come back
+  // (or whose answer got lost) is then no news to her. "sending": her press is on its way. "sent": it is over, with
+  // or without an answer; a look that then still finds her on means it never arrived, and a later "off" is news again.
+  const slidOff = useRef<"no" | "sending" | "sent">("no");
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     const asked = switches.current;
+    // Only a look begun after her press was over can say that the press never arrived.
+    const pressOver = slidOff.current === "sent";
     try {
       const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store" });
-      if (response.ok && asked === switches.current) setLive((await response.json()) as Live);
+      if (!response.ok || asked !== switches.current) return;
+      const next = (await response.json()) as Live;
+      if (asked !== switches.current) return;
+      if (next.on && pressOver && slidOff.current === "sent") slidOff.current = "no";
+      if (on.current && !next.on && slidOff.current === "no") setLapsed(true);
+      setLive(next);
     } catch {
       // The next poll tries again.
     } finally {
@@ -130,9 +148,12 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
         // (Reading the answer takes a moment too: a switch pressed meanwhile makes it an old answer.)
         if (asked !== switches.current) return;
         if (state.on && state.mine) setConfirmedAt(clock());
-        // The server says it is over (the time ran out, or the signs of life stopped for too long), or that the
-        // period that runs now is another place's.
-        else setLive((current) => ({ ...current, on: state.on, availableUntil: state.availableUntil, period: state.period, mine: state.mine }));
+        // The server says it is over (a request ran out unanswered, or the signs of life stopped for too long), or
+        // that the period that runs now is another place's.
+        else {
+          if (!state.on && slidOff.current === "no") setLapsed(true);
+          setLive((current) => ({ ...current, on: state.on, period: state.period, mine: state.mine }));
+        }
       } catch {
         // No connection: the warning below appears once the last confirmation is old.
       }
@@ -144,7 +165,6 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
 
   // Leaving ends availability at once, if this tab started the period that runs. `pagehide` is the tab closing,
   // reloading or going to another site; the cleanup is moving to another page inside Connect, where the browser fires nothing.
-  const on = useRef(keeping ? live.period : null);
   useEffect(() => {
     on.current = keeping ? live.period : null;
   }, [keeping, live.period]);
@@ -165,21 +185,27 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
     };
   }, [place]);
 
-  async function setAvailability(minutes: number | null) {
+  async function setAvailability(to: boolean) {
     setBusy("availability");
     setProblem(null);
+    slidOff.current = to ? "no" : "sending";
     try {
-      const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ minutes, place }) });
+      const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: to, place }) });
       const body = (await response.json()) as Partial<Live> & { error?: string };
-      if (!response.ok) setProblem(body.error ?? "Something went wrong.");
-      else {
+      if (!response.ok) {
+        // The server refused: nothing was slid off.
+        slidOff.current = "no";
+        setProblem(body.error ?? "Something went wrong.");
+      } else {
         switches.current++;
         setConfirmedAt(clock());
-        setLive((current) => ({ ...current, on: Boolean(body.on), availableUntil: body.availableUntil ?? null, period: body.period ?? null, mine: Boolean(body.mine) }));
+        setLapsed(false);
+        setLive((current) => ({ ...current, on: Boolean(body.on), period: body.period ?? null, mine: Boolean(body.mine) }));
       }
     } catch {
       setProblem("Could not reach Connect. Please try again.");
     } finally {
+      if (slidOff.current === "sending") slidOff.current = "sent";
       setBusy(null);
     }
   }
@@ -209,8 +235,6 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
     }
   }
 
-  const left = live.availableUntil && now !== null ? secondsLeft(live.availableUntil, now) : null;
-
   return (
     <div>
       {problem && (
@@ -225,37 +249,23 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
       )}
 
       <section className="mt-6 rounded border border-neutral-400 p-4">
-        {live.on ? (
-          <>
-            <p className="text-lg font-semibold">
-              <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-              {NOW_WORDS.onHeading}
-            </p>
-            <p className="mt-1 text-sm opacity-80">
-              {left !== null && NOW_WORDS.forAnother(left)}
-              {live.mine ? NOW_WORDS.keepOpen("website") : NOW_WORDS.elsewhere("website")}
-            </p>
-            {live.mine && now !== null && now - confirmedAt > STALE_MS && (
-              <p role="alert" className="mt-2 text-sm text-red-600">
-                Connect has not heard from this page for a while. Check your internet connection: you may no longer be shown as available.
-              </p>
-            )}
-            <button type="button" onClick={() => setAvailability(null)} disabled={busy === "availability"} className="mt-3 rounded border border-neutral-500 px-3 py-1.5 text-sm">
-              {NOW_WORDS.off}
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-lg font-semibold">{NOW_WORDS.offHeading}</p>
-            <p className="mt-1 text-sm opacity-80">{NOW_WORDS.offWords}</p>
-            <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              {props.durations.map((minutes) => (
-                <button key={minutes} type="button" onClick={() => setAvailability(minutes)} disabled={busy === "availability"} className="rounded bg-green-700 px-3 py-1.5 font-medium text-white">
-                  {NOW_WORDS.duration(minutes)}
-                </button>
-              ))}
-            </div>
-          </>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-lg font-semibold" aria-live="polite">
+            {live.on && <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />}
+            {live.on ? NOW_WORDS.onHeading : NOW_WORDS.offHeading}
+          </p>
+          <SlideSwitch on={live.on} label={NOW_WORDS.slide} busy={busy === "availability"} onChange={setAvailability} />
+        </div>
+        {lapsed && !live.on && (
+          <p role="status" className="mt-2 rounded border border-neutral-400 p-3 text-sm">
+            {NOW_WORDS.lapsed("website")}
+          </p>
+        )}
+        <p className="mt-1 text-sm opacity-80">{!live.on ? NOW_WORDS.offWords : live.mine ? NOW_WORDS.keepOpen("website") : NOW_WORDS.elsewhere("website")}</p>
+        {live.on && live.mine && now !== null && now - confirmedAt > STALE_MS && (
+          <p role="alert" className="mt-2 text-sm text-red-600">
+            Connect has not heard from this page for a while. Check your internet connection: you may no longer be shown as available.
+          </p>
         )}
       </section>
 

@@ -15,7 +15,7 @@ const ANSWER = ["accept", "decline", "block"] as const;
  * What a host does with "available now" from the phone app
  * (plans/45-phone-apps/11-available-now.md), on the very functions the website's page uses:
  *
- *   POST /api/app/now/on       { place, minutes }   switch on for 30, 60 or 120 minutes
+ *   POST /api/app/now/on       { place }            slide it on. It has no end time (plans/84-available-now-slide.md)
  *   POST /api/app/now/off      { place, period? }   switch off. With `period`: the app leaving the front, which
  *                                                   ends only that period, and only if this phone started it
  *   POST /api/app/now/here     { place }            "still here": counts only from the phone that started the period
@@ -43,7 +43,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
   if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off");
   const me = asked.person!;
   const sent: unknown = await request.json().catch(() => null);
-  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { place?: unknown; minutes?: unknown; period?: unknown; id?: unknown };
+  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { place?: unknown; period?: unknown; id?: unknown };
   const place = placeFrom("app", given.place);
   if (!place) return refuse("not_valid");
   const now = new Date();
@@ -77,12 +77,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
 
   try {
     if (step === "here") await stillHere(me.id, now, place);
-    else if (step === "on") {
-      if (typeof given.minutes !== "number" || !Number.isInteger(given.minutes)) return refuse("not_valid", "Choose one of the offered durations.");
-      await setAvailableNow({ hostId: me.id, minutes: given.minutes, now, place });
-    } else {
+    else if (step === "on") await setAvailableNow({ hostId: me.id, on: true, now, place });
+    else {
       if (given.period !== undefined && (typeof given.period !== "string" || !isUuid(given.period))) return refuse("not_valid");
-      await setAvailableNow({ hostId: me.id, minutes: null, now, place, closing: typeof given.period === "string" ? { period: given.period } : undefined });
+      await setAvailableNow({ hostId: me.id, on: false, now, place, closing: typeof given.period === "string" ? { period: given.period } : undefined });
     }
   } catch (error) {
     if (!(error instanceof BookingError)) console.error(`[now] the step "${step}" failed for the app`, error);

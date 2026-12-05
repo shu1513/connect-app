@@ -154,7 +154,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n3. Switch on: a call right now");
     {
-      await N.setAvailableNow({ hostId: hana.id, minutes: 120, now });
+      await N.setAvailableNow({ hostId: hana.id, on: true, now });
       check("a customer who has not confirmed their ID is refused, and told why", await refusedWith(askNow(bob, hana.id, 2000), ID_WORDS));
       const { booking } = await askNow(ann, hana.id, 2000);
       const sent = await enterCard(booking.id, ann.id);
@@ -166,7 +166,7 @@ async function main() {
         shown !== undefined && Object.keys(shown).sort().join() === "about,customerName,customerRating,id,idConfirmed,lengthMinutes,photoId,rating,respondBy,totalCents" && !JSON.stringify(live).includes("Legal"),
       );
       await B.takeBack({ bookingId: booking.id, customerId: ann.id, now });
-      await N.setAvailableNow({ hostId: hana.id, minutes: null, now });
+      await N.setAvailableNow({ hostId: hana.id, on: false, now });
     }
 
     // ----------------------------------------------------------------------

@@ -234,7 +234,7 @@ async function main() {
     await beat;
   };
   /** Switches a host off and ends whatever waits for her, by the website's own function, so the next case starts clean. */
-  const offClean = (hostId: string) => N.setAvailableNow({ hostId, minutes: null, now: new Date() });
+  const offClean = (hostId: string) => N.setAvailableNow({ hostId, on: false, now: new Date() });
 
   // The names the two phones and the browser tab made up for themselves, as the app and the page send them.
 
@@ -290,7 +290,7 @@ async function main() {
   /** Every one of at least `least` rows has this state: a check on "all of them" must not pass on none. */
   const allAre = (rows: { status: string }[], status: string, least = 2) => rows.length >= least && rows.every((row) => row.status === status);
   const on = async (host: { id: string }, place: string) => {
-    await N.setAvailableNow({ hostId: host.id, minutes: 60, now: new Date(), place: `app:${place}` });
+    await N.setAvailableNow({ hostId: host.id, on: true, now: new Date(), place: `app:${place}` });
     staying.add(host.id);
   };
   const ask = async (customer: { id: string; name: string; email: string }, hostId: string) => (await B.askNow({ customer, hostId, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 0 }, now: new Date() })).booking;

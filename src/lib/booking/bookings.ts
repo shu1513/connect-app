@@ -34,6 +34,8 @@ export class BookingError extends Error {}
 
 const DAY = 24 * 3_600_000;
 const DECLINED_BY_HOST = "declined by the host";
+/** Why a request ended that the host did not answer in her time. Also read back: the wait after an unanswered request for a call now. */
+const NOT_ANSWERED = "not answered in time";
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
 const TAKEN_NOW = `You already have a request or a call at this time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
@@ -259,7 +261,7 @@ export async function setVerifiedOnly(hostId: string, on: boolean): Promise<void
  * more instant requests, and have a length that fits before whatever they are
  * taken for next (as host or as customer).
  */
-export async function instantOffer(hostId: string, now: Date, reader: Pick<typeof db, "select"> = db): Promise<{ offer: Offer; lengths: number[]; availableUntil: Date; period: string | null } | null> {
+export async function instantOffer(hostId: string, now: Date, reader: Pick<typeof db, "select"> = db): Promise<{ offer: Offer; lengths: number[]; period: string | null } | null> {
   const offer = await offerOf(hostId, reader);
   if (!offer || !offer.canTakePaid || !isAvailableNow(offer, now)) return null;
   const [{ waiting }] = await reader
@@ -267,10 +269,10 @@ export async function instantOffer(hostId: string, now: Date, reader: Pick<typeo
     .from(schema.bookings)
     .where(and(eq(schema.bookings.hostId, hostId), eq(schema.bookings.source, "now"), eq(schema.bookings.stage, "waiting")));
   if (waiting >= NOW.waitingPerHost) return null;
-  const lengths = fittingLengths({ lengths: offer.lengths, breakMinutes: offer.breakMinutes, busy: await takenAsHost(reader, hostId, now), now, availableUntil: offer.availableUntil! });
+  const lengths = fittingLengths({ lengths: offer.lengths, breakMinutes: offer.breakMinutes, busy: await takenAsHost(reader, hostId, now), now });
   if (lengths.length === 0) return null;
   // `period`: the period she is available in right now. A request asked now belongs to it.
-  return { offer, lengths, availableUntil: offer.availableUntil!, period: offer.availablePeriod };
+  return { offer, lengths, period: offer.availablePeriod };
 }
 
 /**
@@ -505,15 +507,14 @@ async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; cust
   if ((await count(mine, instant, gt(schema.bookings.createdAt, new Date(now.getTime() - DAY)), notThis)) >= LIMITS.sentPerDay) {
     throw new BookingError("You have asked for a lot of calls today. Please try again tomorrow.");
   }
-  const declined = await count(
-    mine,
-    instant,
-    eq(schema.bookings.hostId, offer.hostId),
-    eq(schema.bookings.stage, "declined"),
-    eq(schema.bookings.endedReason, DECLINED_BY_HOST),
-    gt(schema.bookings.endedAt, new Date(now.getTime() - NOW.cooldownMinutes * 60_000)),
-  );
+  const toThisHost = eq(schema.bookings.hostId, offer.hostId);
+  const lately = gt(schema.bookings.endedAt, new Date(now.getTime() - NOW.cooldownMinutes * 60_000));
+  const declined = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "declined"), eq(schema.bookings.endedReason, DECLINED_BY_HOST), lately);
   if (declined > 0) throw new BookingError(`This host is not taking calls from you right now. You can ask again ${NOW.cooldownMinutes} minutes after they declined.`);
+  // The same wait after a request of theirs that she did not answer (plans/84-available-now-slide.md, decision 8).
+  // Only their own unanswered request counts, not one that ended because she was slid off by someone else's.
+  const unanswered = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "ran_out"), eq(schema.bookings.endedReason, NOT_ANSWERED), lately);
+  if (unanswered > 0) throw new BookingError(`This host did not answer your last request. You can ask again ${NOW.cooldownMinutes} minutes after it ended.`);
   // "In a row" means the last few calls that were accepted, whatever became of them: one that went
   // ahead in between breaks the run.
   const lastTries = await tx
@@ -1275,7 +1276,15 @@ export async function endWaitingRequestsOf(userId: string, roles: { asHost: bool
   });
 }
 
-/** Requests the host did not answer in time end by themselves. */
+/**
+ * Requests the host did not answer in time end by themselves.
+ *
+ * A request for a call now that runs out this way also switches the host's "available now" off, if it belongs to
+ * the period that is running (plans/84-available-now-slide.md, decision 2): she is not there to answer, and since
+ * "available now" has no end time nothing else would keep the next customer from waiting two minutes for nobody.
+ * Whoever else is waiting for her is told at once. (A request left over from an earlier period switches nothing
+ * off: the period that runs now is not the one she left unanswered.)
+ */
 export async function endUnanswered(now: Date, /** For the check scripts: only this host's requests. */ onlyHostId?: string): Promise<number> {
   const overdue = sql`${schema.bookings.respondBy} <= ${now.toISOString()}::timestamptz`;
   const hosts = await db.selectDistinct({ hostId: schema.bookings.hostId }).from(schema.bookings).where(and(eq(schema.bookings.stage, "waiting"), overdue, onlyHostId ? eq(schema.bookings.hostId, onlyHostId) : undefined));
@@ -1284,7 +1293,14 @@ export async function endUnanswered(now: Date, /** For the check scripts: only t
   for (const { hostId } of hosts) {
     ended += await db.transaction(async (tx) => {
       await lockCalendars(tx, [hostId]);
-      return (await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), overdue), "ran_out", "not answered in time", now)).length;
+      const ranOut = await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), overdue), "ran_out", NOT_ANSWERED, now);
+      const instant = ranOut.filter((booking) => booking.source === "now");
+      if (instant.length === 0) return ranOut.length;
+      const [calendar] = await tx.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+      if (!calendar || !isAvailableNow(calendar, now) || !instant.some((booking) => (booking.nowPeriod ?? null) === (calendar.availablePeriod ?? null))) return ranOut.length;
+      await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null, updatedAt: now }).where(eq(schema.hostCalendars.userId, hostId));
+      const others = await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), eq(schema.bookings.source, "now")), "ran_out", "the host is no longer available", now);
+      return ranOut.length + others.length;
     });
   }
   return ended;

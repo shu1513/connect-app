@@ -115,7 +115,7 @@ async function main() {
    * whenever it is used without its owner there.
    */
   async function instantCall(host: Person, customer: Person, at: Date, price: number, card = "pm_card_visa", swapTo?: string) {
-    await N.setAvailableNow({ hostId: host.id, minutes: 60, now: at });
+    await N.setAvailableNow({ hostId: host.id, on: true, now: at });
     const { booking } = await B.askNow({ customer, hostId: host.id, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price }, now: at });
     if (price > 0) {
       const [fresh] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));

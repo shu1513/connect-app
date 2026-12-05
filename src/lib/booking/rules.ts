@@ -300,8 +300,12 @@ export function lengthRange(shortest: number, longest: number): number[] | null 
   return LENGTH_CHOICES_MINUTES.filter((n) => n >= shortest && n <= longest);
 }
 
-/** The lengths a new calendar starts with: 30 minutes to 2 hours. */
-export const DEFAULT_LENGTHS: readonly number[] = lengthRange(30, 120)!;
+/**
+ * The lengths a new calendar starts with: 15 minutes to 2 hours. (The founder's, 5 December 2026; 30 minutes before.
+ * A call now uses the same lengths, and a shortest call of 30 minutes kept customers from asking for one in the
+ * half hour before a host's booked call: plans/84-available-now-slide.md, decision 10.)
+ */
+export const DEFAULT_LENGTHS: readonly number[] = lengthRange(15, 120)!;
 
 /** The length shown first: the offered one closest to 30 minutes, the shorter one when two are equally close. */
 export function firstLength(lengths: readonly number[]): number | null {
