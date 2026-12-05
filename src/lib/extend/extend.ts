@@ -31,7 +31,7 @@ import { paymentTermsOfCall, placeHoldWithSavedCard } from "@/lib/payments/hold"
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { ownPaymentOf } from "@/lib/payments/own";
 import { madeForHerPlaceNow } from "@/lib/payments/pay-way";
-import { placeOf } from "@/lib/payments/place";
+import { placeOf, type HostPlace } from "@/lib/payments/place";
 import { holdCoversCall } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -344,16 +344,16 @@ export async function askForMoreTime(
       const newEndsAt = new Date(call.endsAt.getTime() + input.minutes * 60_000);
       const priceCents = extensionPriceCents(call.pricePer15Cents, input.minutes);
       let own: Payment | null = null;
+      let host: HostPlace | null = null;
       if (paid) {
         // Checked again under the lock: the money for the call itself must be in place, and the host must still be payable.
         own = await ownPaymentOf(call.id, tx);
         // ("Payable" is what was last known about the account linked to her. The added minutes of a call paid by card
         // are paid the way of the call's own payment, into the same account. After a move to another country that is
         // no longer the linked account (plan 83, part 3): Stripe was asked about it before the call's own hold, and
-        // refuses this one if it cannot take it. A member's call is different: its added minutes by card are a new
-        // payment for where she is now.)
-        const host = await placeOf(tx, call.hostId);
-        const hereNow = own !== null && (own.kind === "member_call" || madeForHerPlaceNow(own, host));
+        // refuses this one if it cannot take it. For a member's call it is decided below, once it is known what pays.)
+        host = await placeOf(tx, call.hostId);
+        const hereNow = own !== null && own.kind !== "member_call" && madeForHerPlaceNow(own, host);
         if (!own || own.status !== "held" || (hereNow && !host.payoutsReady)) throw new ExtendError(NO_LONGER);
       }
       // Added time paid by card is a new payment: a customer with a chargeback cannot start one (plans/47, decision 9).
@@ -367,6 +367,10 @@ export async function askForMoreTime(
         const member = await membershipForMoreTime(tx, call, now);
         if (!member) throw new ExtendError(NO_LONGER);
         const way = wayFor(member, call, input.minutes);
+        // The host must still be payable where this request's money is: minutes by card are a new payment for where
+        // she is now; minutes from the membership are part of a month that was paid for the place written on it.
+        const hereNow = way.paidFrom === "card" || madeForHerPlaceNow(member.locked.month, host!);
+        if (hereNow && !host!.payoutsReady) throw new ExtendError(NO_LONGER);
         if (!asShown(way, input.shown) || (way.paidFrom === "card") !== (cardId !== null)) throw new WayChanged(way);
         const [extension] = await tx
           .insert(schema.callExtensions)

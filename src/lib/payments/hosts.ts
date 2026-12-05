@@ -225,9 +225,16 @@ export async function accountReadyFor(accountId: string, country: string, option
  * another one: the account written on a payment in her name, or, for a payment made Connect's way by a host who
  * is now in one of the six countries, the account Connect sends her share to. Nothing is written down then.
  */
-export async function canBePaidNow(hostId: string, payment: MadeFor): Promise<boolean> {
+export async function canBePaidNow(hostId: string, payment: MadeFor, again = true): Promise<boolean> {
   const place = await placeOf(db, hostId);
-  if (madeForHerPlaceNow(payment, place)) return refreshPayoutsReady(hostId);
+  if (madeForHerPlaceNow(payment, place)) {
+    const ready = await refreshPayoutsReady(hostId);
+    // That function reads her linked account itself. If she was switched to another country between the two looks,
+    // its answer is about the new account, not this payment's: asked once more, for where she is now.
+    const after = await placeOf(db, hostId);
+    if (after.accountId === place.accountId && after.country === place.country) return ready;
+    return again && canBePaidNow(hostId, payment, false);
+  }
   if (payment.sellerCountry) {
     const account = accountOf(payment, place);
     return account !== null && (await accountReadyFor(account, payment.sellerCountry, { set: true }));

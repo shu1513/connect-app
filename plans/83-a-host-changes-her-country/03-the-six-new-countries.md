@@ -116,6 +116,14 @@ running through the move. The points that are only the builder's are listed near
   shows the tip, the fee and the total before any card is entered. So she sees the real total
   before she pays. A second check of the total would need a new field in the form for a case
   that lasts a minute.
+- **Astra's review of 3a (4 December 2026)** found nothing that changes for a host who has not
+  moved, and three points for a host who moves, all taken. (1) The question to Stripe before
+  a hold could be answered about her new account if she was switched in that very moment:
+  it is now asked again when her place changed between the two looks. (2) Extra minutes paid
+  from a member's month were refused when the host's new account was not ready, although
+  the month's money is in the old one: now the month's own place decides. (3) A payment
+  written by an old copy of the app in the minutes of a deploy has no account: **3c's
+  database change repeats the fill-in for rows that have none**, before any move is possible.
 - A payment in a host's name from before this column has the linked account written in by
   the database change. Should one ever have none, the linked account is used only while it is
   still in the payment's country; otherwise the payment is refused rather than sent to the

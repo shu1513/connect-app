@@ -13509,3 +13509,36 @@ Now the payment itself says which account it is for, and every later step uses t
 **Only the builder's.** No account is written on a payment made Connect's way. Extra minutes
 do not ask Stripe again. A tip's total is not checked a second time (the card step shows it).
 These are in the plan under "3a as built".
+
+**How it was checked (private test database, Stripe's test mode).**
+
+- `scripts/host-way-call-check.ts` (Australia and Japan), with a new part: a call is booked
+  and its payment written down; then the host is moved away by hand (her profile says United
+  Kingdom, another account is linked); only then is the card held. The hold names the
+  account the payment was made for, Stripe is asked about that account, the call is charged
+  and what arrived is written down in the earlier account's money; a new payment after the
+  move is written Connect's way. All lines pass.
+- `scripts/host-way-member-check.ts` passes. (A first run failed six lines because it ran
+  across midnight UTC, when a draft agreement dated 5 December became "current" and hid the
+  script's own made-up agreement. Not this change; the second run passed whole.)
+- `scripts/country-change-check.ts` passes. All unit tests pass.
+- `scripts/tip-check.ts`: 89 lines pass, every tip flow among them. Two lines fail and the
+  script stops in its last part, all in the place where its test host starts a project
+  through the website. This piece does not touch the project pages, and the script has not
+  run to its end since projects were switched off; it was not tried on the main code.
+
+- `scripts/member-calls-check.ts` passes (it tries extra minutes on a member's call, from the
+  month and by card). `scripts/extend-check.ts` was **not run**: it needs the seeded test host
+  with a payout account made by hand on Stripe's form, which the private database does not
+  have. Extra minutes on a call paid by card are covered by the unit tests of the rule and by
+  the type checker only.
+- After Astra's fixes every check above was run again and passes. One line of the calls
+  check failed once in between (Australia: a lost tip dispute was taken back one pass later
+  than the script expects; Japan passed, and so did Australia in the runs before and after).
+  That is the take-back code, which this piece does not touch.
+
+**Astra's review (4 December 2026).** Nothing changes for a host who has not moved. Three
+points for a host who moves, all taken: the question before a hold is asked again when she
+was switched between its two looks; extra minutes from a member's month go by the month's
+own place; and the fill-in for old rows is repeated in piece 3c's database change, for rows
+written by an old copy of the app during a deploy.
