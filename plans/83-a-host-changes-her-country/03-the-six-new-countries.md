@@ -231,7 +231,17 @@ she has one place, and every answer is the one she got before.
   in no place and is not collected. There is none today, and 3c's database change fills the
   account in before any move is possible.
 
-**Astra's review of 3b (5 December 2026):** (to follow in this same change)
+**Astra's review of 3b (5 December 2026).** Nothing changes for a host who has not moved.
+Three points for a host who has, all taken:
+
+- An account she left that Stripe cannot be asked about (closed since, say) stopped the whole
+  press. Now that place is passed over, like any place that cannot be paid, and her other
+  place is collected.
+- The Earnings page chose the place before asking whether its account is ready, and could
+  show "payouts are not ready" although a press would have collected the other place. The
+  page now passes over a place whose account is not ready, as the press does.
+- A payment a bank sends back: the account and its host's country are now read in one look,
+  so a move that lands between two looks cannot make the message be thrown away.
 
 ### 3c. The move itself
 

@@ -13600,12 +13600,16 @@ collections mean two 25-cent charges; no choice of account) is point 11 of secti
     own account's money from the account she left and does not touch what Connect holds;
     for a silent host it sends only what Connect holds, to her UK account, and leaves her
     own account alone although its money is ready and older.
+  - A broken old account: when the account Tom left cannot be asked about at Stripe, the
+    page shows his own account here instead (Astra's point).
 - The checks that prove nothing changed for a host who has not moved, all passing:
   `host-way-call-check.ts` (its older parts), `host-way-member-check.ts`, `abroad-check.ts`
   (whole), `country-change-check.ts`, `member-calls-check.ts`, `payments-check.ts` (the test
   host of the private database got a test payout account for it, made by script),
-  `payout-came-back-check.ts`, and `app-earnings-check.ts --payouts` (the phone apps' two
-  earnings addresses, against the app running on the private database).
+  `payout-came-back-check.ts`, `extend-check.ts`, `refunds-check.ts`, `membership-check.ts`,
+  `last-active-check.ts`, and, against the app running on the private database,
+  `app-earnings-check.ts --payouts` (the phone apps' two earnings addresses) and
+  `app-delete-check.ts --payouts` (the words before deleting an account).
 - `earnings-reminder-check.ts` and `waiting-earnings-check.ts` were brought in line with the
   rule: their host in Japan now has a payment written in her name (before, only her country
   said so). The reminder check got one more person: a host who moved to Japan is reminded of
@@ -13615,6 +13619,21 @@ collections mean two 25-cent charges; no choice of account) is point 11 of secti
 - **Not checked:** the sentence on the Earnings page was checked through the function that
   feeds the page (website and phone apps), not by eye in a browser or on a phone: a host
   with money in two places cannot be made by clicking until piece 3c exists.
-  `scripts/extend-check.ts` and `scripts/tip-check.ts` were not run (as in 3a).
+  `scripts/tip-check.ts` was not run: it refuses to start while the founder's projects
+  switch is off. An account she left whose payouts Stripe has switched off could not be
+  made in test mode; an account Stripe does not know at all stands in for it in one line.
 
-**Astra's review and CodeRabbit's.** (To follow in this same change.)
+- One fix came out of the checking itself: a payment a bank took back completely still
+  counted as "money that has waited 75 days in her own account", which made that send look
+  due for ever and would have kept the silent send from its turn for a host who moved. It
+  no longer counts.
+- After Astra's fixes the checks above were run again.
+
+**Astra's review (5 December 2026).** Nothing changes for a host who has not moved. Three
+points for a host who has, all taken: an account she left that Stripe cannot be asked about
+no longer stops the press (that place is passed over); the Earnings page passes over a place
+whose account is not ready, as the press does, so it never hides a collection the press
+would make; and the handler for a payment a bank sends back reads the account and its
+host's country in one look.
+
+**CodeRabbit.** (To follow in this same change.)

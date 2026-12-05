@@ -571,8 +571,19 @@ async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place:
 async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here: HostPlace, closed: boolean, now: Date): Promise<{ destination: string | null; ready: boolean; refusal: string | null; payable: boolean }> {
   const country = place.shares[0].payment.sellerCountry;
   const account = await accountOfPlace(db, input.hostId, place.key, country);
+  const more = collectionAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed }) !== null;
+  const waited = !input.onlyWithWaited || place.shares.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now));
+  // An account she left when she moved (never the case for a host who has not moved): one that Stripe cannot be
+  // asked about (closed since, say) is not ready. Then the place is passed over, and it does not stand in the way
+  // of her other place.
+  const left = account !== null && !account.linked;
   // (The linked account was asked about a moment ago, and the answer written down. An account she left is asked about now.)
-  const ready = await placeAccountReady(account, here.payoutsReady, { set: place.key !== AT_CONNECT });
+  const ready = await placeAccountReady(account, here.payoutsReady, { set: place.key !== AT_CONNECT }).catch((error) => {
+    if (!left) throw error;
+    console.error(`[payments] could not ask Stripe about an earlier payout account of host ${input.hostId}; that place is passed over`, error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
+    return false;
+  });
+  if (left && !ready) return { destination: account.accountId, ready: false, refusal: null, payable: false };
   let refusal: string | null = null;
   const inOwnAccount = place.key === AT_CONNECT ? [] : place.shares.filter((share) => share.own !== null);
   if (inOwnAccount.length > 0) {
@@ -584,8 +595,6 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
     const balance = await lookAtOwnAccount({ hostId: input.hostId, account: place.key, currency: inOwnAccount[0].own!.currency, country, own: total, charge: total - paid });
     refusal = balance.no === "not_available" ? COLLECT_REFUSALS.notAvailable : balance.no === "below_minimum" ? COLLECT_REFUSALS.belowBankMinimum : balance.no === "not_settled" ? COLLECT_REFUSALS.notSettled : null;
   }
-  const more = collectionAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed }) !== null;
-  const waited = !input.onlyWithWaited || place.shares.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now));
   return { destination: account?.accountId ?? null, ready, refusal, payable: more && ready && refusal === null && waited };
 }
 
@@ -729,9 +738,11 @@ export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: n
  * charge, or with less than the smallest amount Stripe pays to a bank in its country, is passed over, as a press
  * passes it over. (A press also asks Stripe; the page only reads.) Null with nothing ready.
  */
-export function placeToCollect(ready: Earning[]): { key: string; shares: Earning[]; places: number } | null {
+export function placeToCollect(ready: Earning[], notReady: readonly string[] = []): { key: string; shares: Earning[]; places: number } | null {
   const places = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt);
   const chosen = choosePlace(places, (place) => {
+    // (A place whose account the page has found not ready: a press passes it over too.)
+    if (notReady.includes(place.key)) return false;
     const would = wouldCollect(place.shares);
     const country = place.shares[0].payment.sellerCountry;
     return would !== null && !(would.own !== null && country !== null && would.own.paid.amount < smallestPayoutOf(country));

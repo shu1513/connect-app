@@ -38,23 +38,33 @@ export type CollectPreview = {
  * nothing ready, it is what is shown.
  */
 export async function previewOfCollection(hostId: string, ready: Earning[], linked: { payoutsReady: boolean; abroad: boolean; ownAccount: boolean }): Promise<CollectPreview> {
-  const choice = placeToCollect(ready);
-  if (!choice) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null };
-  const ownAccount = choice.key !== AT_CONNECT;
-  const account = await accountOfPlace(db, hostId, choice.key, choice.shares[0].payment.sellerCountry);
-  // The linked account: what the page knows. An account she left when she moved: Stripe is asked, and only asked.
-  const payoutsReady = await placeAccountReady(account, linked.payoutsReady).catch((error) => {
-    console.error("[payments] could not ask Stripe about an earlier payout account for the earnings page", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
-    return false;
-  });
-  return {
-    shares: choice.shares,
-    would: wouldCollect(choice.shares),
-    payoutsReady,
-    ownAccount,
-    abroad: account ? account.country !== HOME_COUNTRY : linked.abroad,
-    onePlace: choice.places > 1 ? onePlaceWords(ownAccount && account ? hostCountryName(account.country) : null) : null,
-  };
+  const first = placeToCollect(ready);
+  if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null };
+  // As a press does: a place whose account is not ready is passed over for the next one. When none is ready, it is
+  // the first one, so that she reads why that one cannot be collected.
+  const notReady: string[] = [];
+  let shown: CollectPreview | null = null;
+  for (let choice: typeof first | null = first; choice && !notReady.includes(choice.key); choice = placeToCollect(ready, notReady)) {
+    const ownAccount = choice.key !== AT_CONNECT;
+    const account = await accountOfPlace(db, hostId, choice.key, choice.shares[0].payment.sellerCountry);
+    // The linked account: what the page knows. An account she left when she moved: Stripe is asked, and only asked.
+    const payoutsReady = await placeAccountReady(account, linked.payoutsReady).catch((error) => {
+      console.error("[payments] could not ask Stripe about an earlier payout account for the earnings page", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
+      return false;
+    });
+    const preview: CollectPreview = {
+      shares: choice.shares,
+      would: wouldCollect(choice.shares),
+      payoutsReady,
+      ownAccount,
+      abroad: account ? account.country !== HOME_COUNTRY : linked.abroad,
+      onePlace: choice.places > 1 ? onePlaceWords(ownAccount && account ? hostCountryName(account.country) : null) : null,
+    };
+    if (payoutsReady || choice.places === 1) return preview;
+    shown ??= preview;
+    notReady.push(choice.key);
+  }
+  return shown!;
 }
 
 /**

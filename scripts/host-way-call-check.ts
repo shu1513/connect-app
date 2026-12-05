@@ -1097,6 +1097,18 @@ async function main() {
           pageTom.onePlace === onePlaceWords(null) && !pageTom.ownAccount && pageTom.payoutsReady && pageTom.abroad && pageTom.would?.own === null && pageTom.shares.map((share) => share.payment.id).join() === c2,
           { sentence: pageTom.onePlace, own: pageTom.ownAccount, ready: pageTom.payoutsReady, shares: pageTom.shares.map((share) => share.place) },
         );
+        // (An account he left that Stripe cannot be asked about is passed over: it does not hide his other place.
+        // Pretended for one look: the line about his move names an account Stripe does not know.)
+        const noSuch = "acct_1NoSuchAccountOfCheck";
+        await db.update(schema.hostCountryChanges).set({ fromAccountId: noSuch }).where(and(eq(schema.hostCountryChanges.userId, host.id), eq(schema.hostCountryChanges.fromAccountId, uk.id)));
+        const pageBroken = await previewOfCollection(host.id, readyTom, { payoutsReady: true, abroad: true, ownAccount: true }).finally(() =>
+          db.update(schema.hostCountryChanges).set({ fromAccountId: uk.id }).where(and(eq(schema.hostCountryChanges.userId, host.id), eq(schema.hostCountryChanges.fromAccountId, noSuch))),
+        );
+        check(
+          `${country}, moved here from London: when the account he left cannot be asked about, the page shows his own account here instead, which a press would take`,
+          pageBroken.ownAccount && pageBroken.payoutsReady && pageBroken.shares.map((share) => share.payment.id).join() === a3 && pageBroken.onePlace === onePlaceWords(hostCountryName(country)),
+          { sentence: pageBroken.onePlace, own: pageBroken.ownAccount, ready: pageBroken.payoutsReady, shares: pageBroken.shares.map((share) => share.place) },
+        );
         const press3 = randomUUID();
         const answer3 = await refused(collectEarnings({ collectionId: press3, hostId: host.id, startedBy: host.id, now: t2 }));
         const sent3 = await sentTo(c2);
