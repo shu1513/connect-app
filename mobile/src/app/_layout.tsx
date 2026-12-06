@@ -7,6 +7,7 @@ import { useCardReturns } from "@/lib/card";
 import { PLATFORM, STORE_PAGE } from "@/lib/config";
 import { deletionOn } from "@/lib/delete-rules";
 import { NowProvider } from "@/lib/now";
+import { NowBox } from "@/requests/now-box";
 import { OpeningProvider, useOpening } from "@/lib/opening";
 import { notInStoreYet, storeName } from "@/lib/opening-rules";
 import { makeChannels, useTouchedNotices } from "@/lib/phone-notices";
@@ -118,6 +119,8 @@ function Opened() {
         <Stack.Screen name="dev" />
         <Stack.Screen name="+not-found" />
       </Stack>
+      {/* Someone asking a host for a call right now: a box over whatever screen is in front (plans/89-available-now-everywhere.md). */}
+      <NowBox />
       </NowProvider>
     );
   }

@@ -1,21 +1,19 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import type { AppNowRequest } from "../../../src/lib/app-door/types";
+import { useCallback, useState } from "react";
+import { AppState, StyleSheet, Switch, View } from "react-native";
 import { useWatch } from "@/lib/here";
-import { clockWords } from "@/lib/home-rules";
 import { useNow } from "@/lib/now";
-import { secondsLeft } from "@/lib/now-rules";
-import { Asker } from "@/requests/asker";
 import { IdNeeded } from "@/requests/id-needed";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
-import { type, useColors } from "@/ui/theme";
+import { NowRequests } from "@/requests/now-requests";
+import { BackLink, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { useColors } from "@/ui/theme";
 
 /**
  * "Available now" for a host (plans/45-phone-apps/11-available-now.md, decisions 1, 3 and 6): the
  * slide (one switch, on or off, with no time to choose: plans/84-available-now-slide.md), the line
  * under it that says what keeps it on, and the people asking for a call right now, each with
- * Accept, Decline, and Decline and block.
+ * Accept, Decline, and Decline and block (requests/now-requests.tsx: the same piece as in the box that
+ * comes up over other screens).
  *
  * Everything on it is the server's: the words, whether it is on, whether this phone started the
  * period that runs, and every clock (counted down from the server's own "now"). Keeping the
@@ -26,17 +24,9 @@ import { type, useColors } from "@/ui/theme";
 export default function AvailableNowScreen() {
   const colors = useColors();
   const watch = useWatch();
-  const { read, problem, lapsed, said, blockAgain, look, set, answer } = useNow();
+  const { read, problem, lapsed, said, look, set } = useNow();
   const [busy, setBusy] = useState<string | null>(null);
-  /** Whose private note is unfolded: the notes stay folded until asked for, as on the list of requests. */
-  const [noteOpen, setNoteOpen] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
-  // The phone's own count of the seconds gone by: only ever used for "how long since the server answered".
-  const [tick, setTick] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setTick(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const now = read?.now ?? null;
   // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
@@ -66,33 +56,8 @@ export default function AvailableNowScreen() {
     setBusy(null);
   }
 
-  /** Accept, decline, or decline and block. Accepting leads to the call's page, if this screen is still the one in front. */
-  async function reply(id: string, step: "accept" | "decline" | "block") {
-    const still = watch();
-    setBusy(`${id} ${step}`);
-    const callId = await answer(id, step);
-    setBusy(null);
-    if (callId && still()) router.push({ pathname: "/calls/[id]", params: { id: callId } });
-  }
-
-  /** Blocking is asked about once more, in the server's words. A "yes" only counts while this screen is still in front. */
-  function askBeforeBlocking(request: AppNowRequest, words: { block: string; blockYes: string; blockNo: string }) {
-    const still = watch();
-    Alert.alert(words.block, request.blockSure, [
-      { text: words.blockNo, style: "cancel" },
-      {
-        text: words.blockYes,
-        style: "destructive",
-        onPress: () => {
-          if (still()) void reply(request.id, "block");
-        },
-      },
-    ]);
-  }
-
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (!read || !now) return problem ? <Problem words={problem} onRetry={() => void look()} onBack={back} /> : <Loading />;
-  const sinceRead = tick - read.at;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
@@ -100,7 +65,6 @@ export default function AvailableNowScreen() {
       <Words soft>{now.intro}</Words>
       {problem ? <Notice>{problem}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
-      {blockAgain ? <Button label={now.words.blockAgain} kind="danger" busy={busy === `${blockAgain} block`} disabled={busy !== null} onPress={() => void reply(blockAgain, "block")} /> : null}
 
       {now.cannot ? (
         <Card>
@@ -139,27 +103,8 @@ export default function AvailableNowScreen() {
 
       <Heading>{now.requests.heading}</Heading>
       {now.requests.list.length === 0 ? <Words soft>{now.requests.empty}</Words> : null}
-      {now.requests.list.map((request) => {
-        const left = secondsLeft(request.respondBy, now.serverNow, sinceRead);
-        return (
-          <Card key={request.id}>
-            <Asker name={request.name} photoId={request.photoId} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={request.line} />
-            {request.note ? (
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={`Your private note about ${request.name}`} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
-                <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾ Your note" : "▸ Your note"}</Text>
-                {noteOpen === request.id ? <Text style={[styles.small, { color: colors.soft }]}>{request.note}</Text> : null}
-              </Pressable>
-            ) : null}
-            <Text style={[styles.small, { color: colors.accentDeep }]}>
-              {left > 0 ? `${now.words.answerBefore}${clockWords(left)}${now.words.answerAfter}` : now.words.timeUp}
-              {now.words.hint}
-            </Text>
-            <Button label={now.words.accept} busy={busy === `${request.id} accept`} disabled={busy !== null} onPress={() => void reply(request.id, "accept")} />
-            <Button label={now.words.decline} kind="plain" busy={busy === `${request.id} decline`} disabled={busy !== null} onPress={() => void reply(request.id, "decline")} />
-            <Button label={now.words.block} kind="danger" busy={busy === `${request.id} block`} disabled={busy !== null} onPress={() => askBeforeBlocking(request, now.words)} />
-          </Card>
-        );
-      })}
+      {/* Accepting leads to the call's page, if this screen is still the one in front. */}
+      <NowRequests watch={watch} />
     </Page>
   );
 }
@@ -170,6 +115,4 @@ const styles = StyleSheet.create({
   onWords: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
   heading: { flex: 1 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },
-  small: { fontSize: type.small, lineHeight: 20 },
-  note: { minHeight: 44, justifyContent: "center", gap: 4 },
 });
