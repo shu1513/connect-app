@@ -152,7 +152,16 @@ function OneRoom({ id }: { id: string }) {
    * under the clock says when the call ends and why.
    */
   const anyEnd = useRef(false);
-  const followEnd = useCallback((said: string, exact = false) => {
+  /** When the question was put whose answer gave the end on the screen (the phone's steady counter). */
+  const endAsked = useRef(0);
+  /**
+   * `asked`: when the question was put that this answer belongs to. The room, where the call stands and the entry
+   * pass all say the end, and their answers can arrive out of order. For an end that may move sooner, an answer
+   * to an older question than the one already followed is not used: it would put an end back that is no longer true.
+   */
+  const followEnd = useCallback((said: string, asked: number, exact = false) => {
+    if (exact && asked < endAsked.current) return;
+    endAsked.current = Math.max(endAsked.current, asked);
     const end = exact ? saidEnd(knownEnd.current, said) : laterEnd(knownEnd.current, said);
     if (end === knownEnd.current) return;
     // (Not the first end this screen learns: that one was not added to anything.)
@@ -186,7 +195,7 @@ function OneRoom({ id }: { id: string }) {
       setRoom(answer.data);
       setClock(answer.data.serverNow, performance.now(), askedAt);
       anyEnd.current = roomPayAfter(answer.data) !== null;
-      followEnd(answer.data.endsAt, anyEnd.current);
+      followEnd(answer.data.endsAt, askedAt, anyEnd.current);
       setProblem(null);
       setGone(false);
     } else if (!answer.ok && answer.code === "not_found") {
@@ -244,7 +253,7 @@ function OneRoom({ id }: { id: string }) {
     // A quick answer is also the best reading of the server's clock there is.
     if (receivedAt - sentAt < 1_000) setClock(answer.data.serverNow, receivedAt, sentAt);
     setLive(answer.data);
-    followEnd(answer.data.endsAt, anyEnd.current);
+    followEnd(answer.data.endsAt, sentAt, anyEnd.current);
     return answer.data;
   }, [path, setClock, followEnd]);
 
@@ -380,7 +389,7 @@ function OneRoom({ id }: { id: string }) {
     // if a pass brings one (time was added), so the screen does not take the call for over. Its clock is not
     // taken: it was read before the moment this screen has already reached.
     if (pressedOn !== lobbiesLeft.current) {
-      if (answer.ok && isPass(answer.data, { plain: PLAIN_HTTP_ALLOWED })) followEnd(answer.data.endsAt);
+      if (answer.ok && isPass(answer.data, { plain: PLAIN_HTTP_ALLOWED })) followEnd(answer.data.endsAt, askedAt, anyEnd.current);
       return;
     }
     // A face check is asked first: the sentence, and the button to its page, until the server lets this person in.
@@ -388,7 +397,7 @@ function OneRoom({ id }: { id: string }) {
     if (answer.ok && isPass(answer.data, { plain: PLAIN_HTTP_ALLOWED })) {
       // The pass carries the server's clock and the call's end as they are now (time may have been added since).
       setClock(answer.data.serverNow, receivedAt, askedAt);
-      followEnd(answer.data.endsAt);
+      followEnd(answer.data.endsAt, askedAt, anyEnd.current);
       // (Entered with `choices` as the camera check says them at the moment the call is drawn.)
       entered.current = true;
       setPass(answer.data);

@@ -727,6 +727,34 @@ Astra read part 3 and named five points. All five were taken; none needed a new 
    when an earlier part of the call is held. It now says: "You closed the card form before the
    payment was made. The amount is still owed."
 
+## CodeRabbit's reading of part 3 (6 December 2026)
+
+CodeRabbit read part 3 (pull request 286) and made three points, all about the app's call
+screen (`mobile/src/app/room/[id].tsx`). Two were taken, one not.
+
+Taken:
+
+1. **An old answer could put the end back** (its one "major" point). Three answers say when
+   the call ends: the room, "where the call stands" and the entry pass. For a call that is
+   paid for afterwards the end is taken as said, and the answers can arrive out of order.
+   Example: Ben comes back to the screen, the app asks for the room and for where the call
+   stands; meanwhile the next hour is approved. If the room's answer, asked before that,
+   arrives last, his screen showed the old end, and with a dead connection for half a minute
+   it would have shown the call as over. Now every answer carries the moment its question was
+   put, and for such a call an answer to an older question than the one already followed is
+   not used.
+2. **The entry pass kept a later end for up to 15 seconds.** For such a call the pass's end
+   was only followed when it was later. It is now taken as said, under the same order as
+   point 1. (On the website a like point, point 7 of CodeRabbit's reading of part 2, was
+   left as it is: there it needs a join in the very seconds a new part is given, and it
+   corrects itself 15 seconds later. Here the fix was one line once point 1 was in.)
+
+Not taken:
+
+3. **For one round trip after coming back to the screen, the line under the clock can still
+   give the older reason.** CodeRabbit called it "low value" itself: the next answer, asked at
+   once, corrects it, and a countdown never runs without its reason anyway.
+
 ## How it is tried
 
 - Unit tests for every rule (when the bank is asked, how far a call may run, when the slide
