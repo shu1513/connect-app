@@ -430,6 +430,31 @@ Nine points. *Taken:*
   ended." Someone would have to come back, after more than 2 minutes away, in that same
   fraction of a second.
 
+## CodeRabbit's reading of piece 1b (6 December 2026)
+
+Ten points. *Taken:*
+- When the bank's answer is not known (this helper got none in time, or another helper is
+  asking at that very moment), nothing is written on the call. It keeps its end; a yes that
+  still arrives in time gives it its time, and a no writes the reason. Before, a second helper
+  that was only turned away could write "the bank said no" over a yes that was on its way.
+- The helper looks at the call once more, just before it asks the bank: a call that was ended,
+  cancelled or stopped a moment ago is not asked for, nor one whose time ran out while the
+  helper was busy (that part is asked for after the call, for what was used).
+- If an answer of Stripe's was lost and the record gives another amount at the repeat, the
+  repeat is made as a new request for that amount, where Stripe would have refused it for good.
+
+*Not taken, and why:*
+- "A visit shorter than one second does not count as having come", and "such a visit should
+  restart the 2 minutes": the call then simply runs to its end, as it did before this rule.
+- "Write down why a yes that came too late gave no time": the call ends at its time, and the
+  money for that part is held; no screen needs the reason.
+- "Calls are paused across Connect in the same fraction of a second as time is given": one
+  part more for one call, which is paid for like every part.
+- "Look again at who is in the call after the calendars are locked" (Astra's point too): it
+  needs someone to come back, after more than 2 minutes away, in that fraction of a second.
+- "Two helpers settle the same part after the call at once while the record changes between
+  them": two helpers, and a record that changes after it was final, in the same moment.
+
 ## How it is tried
 
 - Unit tests for every rule (when the bank is asked, how far a call may run, when the slide

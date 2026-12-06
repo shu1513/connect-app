@@ -6,8 +6,8 @@
  * has a payment of its own. Shortly before a stretch is over the helper asks the customer's bank, on the saved
  * card, to hold that stretch's price. Only when the bank's yes has arrived does the call get its next stretch: its
  * end moves, both people's taken time with it, and the next stretch gets its payment, which waits. On anything
- * else (a no, an answer that is late or unclear) the call keeps the end it has, and the reason is written on it,
- * so both screens can say why it ends (decision 7).
+ * else (a no, an answer that is late or unclear) the call keeps the end it has. A no is written on the call, so
+ * both screens can say why it ends (decision 7).
  *
  * What is held is the most the stretch can cost. What is taken, about a day later like for every call, is only the
  * time both were in the call (src/lib/payments/take.ts). The step after the call, for a stretch the bank was never
@@ -125,7 +125,10 @@ async function checkOne(callId: string, now: Date, clock: () => Date): Promise<v
   if (!call || !booking) return;
   // Read again: another helper may have given this call its next part a moment ago. Then its end is far off, and
   // the bank is not asked for that part now.
-  if (call.endsAt <= now || call.endsAt.getTime() > now.getTime() + ASK_BEFORE_END_SECONDS * 1000) return;
+  // Nor for a call that was ended, cancelled or stopped since it was picked, or whose time ran out while this pass
+  // was busy with other calls (that part is then asked for after the call, for what was used).
+  if (call.cancelledAt || call.safetyEndedAt || call.closedAt || call.payAfterStop) return;
+  if (call.endsAt <= clock() || call.endsAt.getTime() > now.getTime() + ASK_BEFORE_END_SECONDS * 1000) return;
   const stretch = await latestStretch(db, callId);
   if (!stretch || stretch.kind !== "card" || stretch.coversUntil.getTime() !== call.endsAt.getTime()) return;
   // Nothing more to give: the next booked thing of one of them is near, or the longest call is reached. The bank
@@ -156,10 +159,16 @@ async function checkOne(callId: string, now: Date, clock: () => Date): Promise<v
       const [customer] = await db.select().from(schema.user).where(eq(schema.user.id, call.customerId));
       held = (await placeHoldWithSavedCard({ payment: stretch, call, customer, paymentMethodId: booking.stripePaymentMethodId, now, inCall: true })) === "held";
     } catch (error) {
-      // An answer that is late or unclear counts as a no for the call's time (decision 6). What became of the money
-      // is found out by the payments helper before the customer is ever asked for it again.
-      if (!(error instanceof OutcomeUnknownError) && !(error instanceof MoneyError)) throw error;
-      log(`the bank's answer for call ${call.id} is not known or was refused by our own rules: ${error.message}`);
+      if (error instanceof OutcomeUnknownError) {
+        // The answer is not known: this helper's own request got none in time, or another helper is asking at this
+        // very moment and this one was turned away. Nothing is written here: the call keeps its end (an answer that
+        // is late or unclear gives no time, decision 6), and the next pass reads what has been written down by then.
+        // A yes that still comes in time gives the call its time; a no writes the reason.
+        log(`the bank's answer for call ${call.id} is not known yet: ${error.message}`);
+        return;
+      }
+      if (!(error instanceof MoneyError)) throw error;
+      log(`asking the bank for call ${call.id} was refused by our own rules: ${error.message}`);
     }
     if (!held) {
       await stopForBank(call.id);

@@ -166,7 +166,10 @@ async function holdIntentFor(input: {
     // the same label that says anything else, so a host who changed the name on her page between a lost answer and
     // the repeat would leave the customer unable to pay. With the name in the label that repeat makes a hold of its
     // own; the first one was never confirmed with a card, so it holds no money.)
-    { idempotencyKey: `hold:${payment.id}:${previousIntentId ?? "first"}${inHostsName ? `:${inHostsName.statement_descriptor_suffix}` : ""}`, ...(input.inCall ? IN_CALL_REQUEST : {}) },
+    // (For a payment of a call that is paid for afterwards the label carries the amount too: what is asked after
+    // the call is what the record gives, and if an answer of Stripe's was lost and the record has changed since,
+    // the repeat asks for another amount. The first one was never confirmed with a card, so it holds no money.)
+    { idempotencyKey: `hold:${payment.id}:${previousIntentId ?? "first"}${inHostsName ? `:${inHostsName.statement_descriptor_suffix}` : ""}${payment.payAfter ? `:${payment.bookedCents}` : ""}`, ...(input.inCall ? IN_CALL_REQUEST : {}) },
   );
   // Save it under the payment's lock. If the call was cancelled or closed while Stripe was
   // answering, cancel what we just made, so no hold is ever left behind unnoticed.
