@@ -24,7 +24,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { eq, inArray, isNotNull, isNull, and, like, not } from "drizzle-orm";
+import { eq, inArray, isNotNull, isNull, and, like, not, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { requireLocalDatabase } from "./local-only";
 
@@ -352,13 +352,21 @@ async function main() {
           await gate;
           await tx.update(schema.hostProfiles).set({ country: "AU" }).where(eq(schema.hostProfiles.userId, zoe.id));
         });
-        await held;
+        // (If that step fails before it holds her calendar, the wait ends with its error, and the clean-up below still runs.)
+        await Promise.race([held, change]);
         let answer: string | null = null;
         const racing = contribute().then((said) => {
           answer = said;
         });
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        check("while her country is being changed, a contribution to her project waits", answer === null, answer);
+        // Waits until the contribution is really waiting for her calendar's lock (named as booking/bookings.ts names
+        // it; nothing else waits for that one): only then are the two in the order this part is about.
+        let waiting = false;
+        for (let i = 0; i < 100 && !waiting; i++) {
+          const [row] = await db.execute<{ n: number }>(sql`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted and objid::bigint = (hashtext(${`calendar:${zoe.id}`})::bigint & 4294967295)`);
+          waiting = row.n > 0;
+          if (!waiting) await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        check("while her country is being changed, a contribution to her project waits for her calendar's lock", waiting && answer === null, { waiting, answer });
         letGo();
         await change;
         await racing;

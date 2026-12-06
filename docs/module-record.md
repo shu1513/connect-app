@@ -13672,9 +13672,10 @@ check (which holds and takes a real test contribution) pass as before.
 
 **Reviews.** Astra (gpt-6.2-astra, effort high, read-only) was asked three things about commit
 74b431a9: does the lock close the gap in both orders, can it make two steps wait for each other
-for ever, and does it change anything else. Its answer to all three: no finding. CodeRabbit's
-outcome is written in the plan (`plans/83-a-host-changes-her-country/03-the-six-new-countries.md`,
-"3d as built").
+for ever, and does it change anything else. Its answer to all three: no finding. CodeRabbit
+had nothing about the lock, and two points about the check script, both taken (the script can
+no longer hang when its set-up fails, and it watches for the contribution really waiting for
+the calendar's lock). The real check was run again after that edit and passes.
 
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 
