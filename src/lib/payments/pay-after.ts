@@ -1,0 +1,89 @@
+/**
+ * A call now that is paid for after the call (plans/85-call-now-pay-after.md, decision 5): what the helper does
+ * with a stretch of such a call that is over and whose price is not held.
+ *
+ * It waits for the call's final record, as every charge does. Then:
+ *   - nothing is owed for the stretch (nobody was there, or under the smallest charge): the payment is closed;
+ *   - the bank was never asked for it (the call ended before this stretch's turn came): it is asked now, on the
+ *     saved card, for exactly what the record gives, and once;
+ *   - the bank was asked and said no: the customer owes it from this moment (`unpaidAt`). The helper then leaves
+ *     the payment alone; it is paid by hand.
+ * A stretch that is held is not this file's: its money is taken like every call's, about a day later (take.ts).
+ */
+import { and, eq, isNull } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { Call, Payment } from "@/db/schema";
+import { NoLongerUnpaidError, releasePayment } from "./actions";
+import { placeHoldWithSavedCard } from "./hold";
+import { OutcomeUnknownError } from "./operations";
+import { owedFor } from "./owed";
+
+function log(message: string) {
+  console.log(`[pay after] ${message}`);
+}
+
+/** Writes down that the customer owes this payment, if it still waits. Once; the first moment stands. */
+async function markUnpaid(paymentId: string, now: Date): Promise<void> {
+  await db
+    .update(schema.payments)
+    .set({ unpaidAt: now, updatedAt: new Date() })
+    .where(and(eq(schema.payments.id, paymentId), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.unpaidAt)));
+}
+
+/** For one waiting payment of a finished "paid for afterwards" call. Safe to run again and again. */
+export async function settleUnheldPayAfter(payment: Payment, call: Call, now: Date): Promise<void> {
+  if (!payment.payAfter || payment.status !== "awaiting_payment" || payment.unpaidAt) return;
+  const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold")));
+  // A try whose answer is not known yet: the helper's first job finds out, and this payment is looked at again.
+  if (tries.some((one) => one.status === "started")) return;
+
+  const owed = await owedFor(call, payment, now);
+  if (owed.is === "not_final") return;
+  if (owed.is === "amount" && owed.cents === 0) {
+    try {
+      await releasePayment({ paymentId: payment.id, note: "Nothing was owed for this part of the call.", unpaidWith: payment.stripePaymentIntentId ?? null });
+      log(`closed payment ${payment.id}: nothing owed`);
+    } catch (error) {
+      if (!(error instanceof NoLongerUnpaidError)) throw error;
+    }
+    return;
+  }
+  if (tries.length > 0) {
+    // The bank was asked (during the call, or by the step below) and no yes is written down.
+    await markUnpaid(payment.id, now);
+    log(`payment ${payment.id} of call ${call.id} is owed by the customer: the bank said no`);
+    return;
+  }
+
+  // The bank was never asked for this stretch. Once, on the saved card.
+  const [booking] = await db.select({ card: schema.bookings.stripePaymentMethodId }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
+  if (!booking?.card) {
+    await markUnpaid(payment.id, now);
+    log(`payment ${payment.id} of call ${call.id} is owed by the customer: no saved card is left to ask`);
+    return;
+  }
+  let asking = payment;
+  if (owed.is === "amount") {
+    // Exactly what the record gives, in place of the whole stretch (only while nothing is made at Stripe for it).
+    // When the record is incomplete, the whole stretch is asked for and the founder decides, as for any call.
+    const [exact] = await db
+      .update(schema.payments)
+      .set({ bookedCents: owed.cents, updatedAt: new Date() })
+      .where(and(eq(schema.payments.id, payment.id), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.stripePaymentIntentId)))
+      .returning();
+    if (!exact) return;
+    asking = exact;
+  }
+  const [customer] = await db.select().from(schema.user).where(eq(schema.user.id, call.customerId));
+  try {
+    const result = await placeHoldWithSavedCard({ payment: asking, call, customer, paymentMethodId: booking.card, now });
+    if (result === "held") log(`the bank said yes to payment ${payment.id} of call ${call.id}, asked after the call`);
+    else {
+      await markUnpaid(payment.id, now);
+      log(`payment ${payment.id} of call ${call.id} is owed by the customer: the bank said no after the call`);
+    }
+  } catch (error) {
+    if (!(error instanceof OutcomeUnknownError)) throw error;
+    log(`the bank's answer for payment ${payment.id} is not known yet; the helper finds out`);
+  }
+}

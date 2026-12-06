@@ -190,7 +190,9 @@ export async function settleOrdinaryCharges(callId: string, now: Date): Promise<
       const totals = owed.totals;
       const byRecord = owed.cents;
       // Never more than was set aside for a member's call (which is rounded down when it is booked).
-      const recordCents = fromMonth ? Math.min(byRecord, payment.bookedCents) : byRecord;
+      // Nor more than the bank agreed to for a stretch of a call that is paid for afterwards (plans/85, decision 5):
+      // if the final count comes to more than was asked for, the difference is never taken.
+      const recordCents = fromMonth || payment.payAfter ? Math.min(byRecord, payment.bookedCents) : byRecord;
       // "In full" is what the record gives now, never the larger amount that was held.
       // "Less" is the most the customer pays: if the record gives less, the lower amount is taken.
       const answer = answers.find((a) => a.paymentId === payment.id);

@@ -113,17 +113,23 @@ async function holdIntentFor(input: {
   if (call.cancelledAt) throw new MoneyError("This call was cancelled.");
   if (payment.status === "held") return { held: true };
   if (payment.status !== "awaiting_payment") throw new MoneyError("This call can no longer be paid for.");
-  if (call.safetyEndedAt) throw new MoneyError("This call was ended, so it can no longer be paid for.");
-  // Both accounts open, neither paused, no block between them (plans/45-phone-apps/09a, decision 6): no money is
-  // held for a call whose other person's account was closed a moment ago either. Refused before anything is asked
-  // of Stripe, and as a refusal of its own kind: it is not a card that failed.
-  if (!(await mayStillAct(call.hostId, call.customerId))) throw new MayNotActError("This call can no longer be paid for.");
-  if (await tooLateToHold(db, payment, now)) {
-    throw new MoneyError(payment.extensionId ? "This request for more time is no longer open." : "The time to pay for this call has passed.");
+  // A call that is paid for afterwards (plans/85-call-now-pay-after.md): the bank is asked for time that has been
+  // used, during the call or after it. So none of the rules below, which are all about money held BEFORE a call, is
+  // asked: not the call's end, not a call ended with its button, not a time to pay by. Nor whether the two may still
+  // act: what was talked is owed whatever became of the accounts afterwards.
+  if (!payment.payAfter) {
+    if (call.safetyEndedAt) throw new MoneyError("This call was ended, so it can no longer be paid for.");
+    // Both accounts open, neither paused, no block between them (plans/45-phone-apps/09a, decision 6): no money is
+    // held for a call whose other person's account was closed a moment ago either. Refused before anything is asked
+    // of Stripe, and as a refusal of its own kind: it is not a card that failed.
+    if (!(await mayStillAct(call.hostId, call.customerId))) throw new MayNotActError("This call can no longer be paid for.");
+    if (await tooLateToHold(db, payment, now)) {
+      throw new MoneyError(payment.extensionId ? "This request for more time is no longer open." : "The time to pay for this call has passed.");
+    }
+    const window = payWindow({ now, startsAt: call.startsAt, endsAt: call.endsAt });
+    if (window === "too_early") throw new MoneyError("This call can be paid for from 2 days before it starts.");
+    if (window === "call_over") throw new MoneyError("This call is over.");
   }
-  const window = payWindow({ now, startsAt: call.startsAt, endsAt: call.endsAt });
-  if (window === "too_early") throw new MoneyError("This call can be paid for from 2 days before it starts.");
-  if (window === "call_over") throw new MoneyError("This call is over.");
 
   let previousIntentId: string | null = null;
   if (payment.stripePaymentIntentId) {
@@ -152,7 +158,7 @@ async function holdIntentFor(input: {
       capture_method: "manual",
       allowed_payment_method_types: ["card"],
       transfer_group: call.id,
-      description: payment.extensionId ? `More time on call ${call.id}` : `Call ${call.id}`,
+      description: payment.extensionId && !payment.payAfter ? `More time on call ${call.id}` : `Call ${call.id}`,
       metadata: { paymentId: payment.id, callId: call.id, ...(payment.extensionId ? { extensionId: payment.extensionId } : {}) },
     },
     // One hold per payment. A new one is only made after the previous one was cancelled.
@@ -322,17 +328,21 @@ async function applyHeld(tx: Tx, payment: Payment, details: HoldDetails, now: Da
   // the latest it can have been.
   const dated = details.authorisedAt !== null;
   const authorisedAt = details.authorisedAt !== null ? new Date(details.authorisedAt * 1000) : now;
-  // The call itself (not for time added to a call, which has its own rule in `tooLateToHold`).
-  const [call] =
-    !payment.extensionId && payment.callId
-      ? await tx.select({ cancelledAt: schema.calls.cancelledAt, safetyEndedAt: schema.calls.safetyEndedAt, endedNowBy: schema.calls.endedNowBy, endsAt: schema.calls.endsAt }).from(schema.calls).where(eq(schema.calls.id, payment.callId))
-      : [];
-  if (!payment.extensionId && payment.callId) {
+  // The call itself (not for time added to a call, which has its own rule in `tooLateToHold`). Every payment of a
+  // call that is paid for afterwards is looked at with its call, its later stretches too.
+  const withCall = payment.callId !== null && (!payment.extensionId || payment.payAfter);
+  const [call] = withCall
+    ? await tx.select({ cancelledAt: schema.calls.cancelledAt, safetyEndedAt: schema.calls.safetyEndedAt, endedNowBy: schema.calls.endedNowBy, endsAt: schema.calls.endsAt }).from(schema.calls).where(eq(schema.calls.id, payment.callId!))
+    : [];
+  if (withCall) {
     // A card authorised for a call that was cancelled does not count: the payment stays unpaid, and the
     // cancellation (or the helper) lets that hold go.
     if (!call || call.cancelledAt) return;
   }
-  if (call?.safetyEndedAt && call.endedNowBy !== null) {
+  if (payment.payAfter) {
+    // Paid for afterwards (plans/85-call-now-pay-after.md): the bank's yes is for time that has been used, so it
+    // counts whenever it comes, after the call's end and after a press of "End call now" too.
+  } else if (call?.safetyEndedAt && call.endedNowBy !== null) {
     // A call ended with "End call now": its money settles by itself, with nobody looking at it first. So only a card
     // that is known to have been approved before the press counts: Stripe must give the moment of the bank's approval
     // (a clock of ours read before the press proves nothing about the bank), and that moment, which Stripe gives to

@@ -10,6 +10,8 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
+import { lockCalendars } from "@/lib/booking/bookings";
+import { endPayAfterAt } from "@/lib/booking/release";
 import { wholeBookingSaid } from "@/lib/booking/rules";
 import { roleOnCall, roomState } from "@/lib/calls";
 import { closeCallIfDue } from "@/lib/video/closing";
@@ -49,6 +51,9 @@ type Pressed = { state: "not_open_yet" } | { state: "over" } | { state: "ended";
 async function press(input: { call: Call; by: string; now: Date }): Promise<Pressed> {
   const { by, now } = input;
   return db.transaction(async (tx) => {
+    // A call that is paid for afterwards frees both calendars at the press (below). Calendars are locked before
+    // the call, the order everything that moves such a call's time keeps (booking/pay-after.ts).
+    if (input.call.payAfter) await lockCalendars(tx, [input.call.hostId, input.call.customerId]);
     const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.call.id)).for("update");
     const role = call ? roleOnCall(call, by) : null;
     if (!call || !role) return { state: "over" as const };
@@ -72,6 +77,9 @@ async function press(input: { call: Call; by: string; now: Date }): Promise<Pres
       .update(schema.calls)
       .set({ safetyEndedAt: now, safetyEndedBy: by, endedNowBy: role === "host" ? "host" : wholeHolds ? "customer" : "customer_untold" })
       .where(eq(schema.calls.id, call.id));
+    // Such a call has no booked length: its time was given a part at a time, up to an hour ahead. It is over at
+    // the press, and neither of them is taken for the rest of that part (plans/85-call-now-pay-after.md).
+    if (call.payAfter) await endPayAfterAt(tx, call, now);
     return { state: "ended" as const, by: role, byMe: true, old: false };
   });
 }

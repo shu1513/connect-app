@@ -6,8 +6,8 @@
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AttendanceEvent, Call } from "@/db/schema";
-import { roomClosesAt, SETTLE_SECONDS } from "@/lib/calls";
-import { calculateAttendance, countedWindow, type AttendanceResult } from "./calc";
+import { roomClosesAt, roomOpensAt, SETTLE_SECONDS } from "@/lib/calls";
+import { calculateAttendance, connectedAt, countedWindow, type AttendanceResult } from "./calc";
 
 const toSeconds = (date: Date) => Math.floor(date.getTime() / 1000);
 
@@ -56,4 +56,40 @@ export async function loadAttendance(call: Call, now: Date = new Date(), stretch
   );
 
   return { result, events, final, bookedSeconds: end - start };
+}
+
+/** A connection that ended this short a while ago still counts as "in the call now" (see `connectedAt`). */
+const THERE_NOW_LEEWAY_SECONDS = 15;
+
+/**
+ * Who is in a running call at this moment, as far as the video service has told us: read from the same log as the
+ * charge, with a connection that is still open counted up to now. Used to decide whether a call that is paid for
+ * afterwards gets its next stretch (plans/85-call-now-pay-after.md): never for a charge.
+ */
+export async function inTheCallNow(
+  call: Pick<Call, "id" | "hostId" | "customerId" | "startsAt" | "endsAt">,
+  now: Date,
+  reader: Pick<typeof db, "select"> = db,
+  /** How long ago a connection may have ended and still count as "there". */
+  leewaySeconds: number = THERE_NOW_LEEWAY_SECONDS,
+): Promise<{ host: boolean; customer: boolean; hostCame: boolean; customerCame: boolean }> {
+  const events = await reader
+    .select()
+    .from(schema.attendanceEvents)
+    .where(eq(schema.attendanceEvents.callId, call.id))
+    .orderBy(asc(schema.attendanceEvents.providerTime), asc(schema.attendanceEvents.id));
+  const at = toSeconds(now);
+  const result = calculateAttendance(
+    // From the moment the room opened: someone who came early and stayed is there.
+    { hostId: call.hostId, customerId: call.customerId, start: toSeconds(roomOpensAt(call)), end: at },
+    events.map((e) => ({ id: `${e.provider}:${e.providerEventId}`, type: e.type, identity: e.participantIdentity, sessionId: e.participantSessionId, time: toSeconds(e.providerTime) })),
+    { final: false, openUntil: at },
+  );
+  return {
+    host: connectedAt(result.hostIntervals, at, leewaySeconds),
+    customer: connectedAt(result.customerIntervals, at, leewaySeconds),
+    // Whether each of them has been in the call at all.
+    hostCame: result.hostIntervals.length > 0,
+    customerCame: result.customerIntervals.length > 0,
+  };
 }
