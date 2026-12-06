@@ -350,6 +350,47 @@ counted).
   failed; without the switch, two test accounts both pass.
 - The ID page on the website, and the ID screen on both phones.
 
+## As built: part 1 (5 December 2026)
+
+Built as planned, with these differences. Each is said here so nobody has to find it in the code.
+
+- **The two reasons from plan 85 are not built yet: owing money for a call now, and a call now
+  whose payment is not settled.** Plan 85 is not merged, so there is no debt and no call now to
+  ask about. The one question "is anything held against this account?" lives in one function
+  (`heldAgainst` in `src/lib/safety/id-claims.ts`), with a note that these two reasons go there
+  and nowhere else. Whoever merges second adds them, with the lines for them in
+  `scripts/one-id-check.ts`. Until then a deleted account's mark is kept for two reasons only:
+  paused, and an open report from a paying customer. The legal drafts already name "while money
+  for a call is still owed", which is true today because nobody can owe any.
+- **The phone apps' door already says the refusal.** The door that builds the app's ID screen
+  (`src/lib/app-door/identity.ts`) puts the refusal sentence first, and the look-again of
+  decision 9 runs there too, because both use the same functions as the website. The apps draw
+  the door's sentences as they are, so an installed app shows the refusal without a new build.
+  Part 2 is what is left: the app's own check script, and a look on both phones.
+- **Someone who has passed since is not looked at again.** If Ben was refused with one ID and
+  then passed with another ID of his, his old refused check is left alone when the first ID
+  becomes free. The look-again is only there to let a refused person pass.
+- **Staff's sentence after "move it to them" names nobody.** The page puts that sentence into
+  its own address, and an email address does not belong there.
+- **The check script gives Stripe's answers itself** instead of asking Stripe's test mode, so
+  it can show two people the same ID, a late answer and a check that is too old. The real
+  thing was tried by hand: see below.
+
+**How it was tried (private test database `influencer_app_p86_check`).**
+
+- Unit tests for the mark, the 48 hours, which checks get a mark, and the words.
+- `scripts/one-id-check.ts`: 40 lines, every case of "How it is tried" above except the
+  unsettled call now.
+- By hand in a browser, with real checks at Stripe's test page and `ID_MARK_TEST_SHARED=yes`:
+  the first test account passed; the second, with the same ID, was refused with the right
+  sentence and "2 of 3 tries left", and the first got the email; staff's page showed the line,
+  and its button moved the ID; the account that lost it tried again and was refused; the other
+  account was deleted, and the refused one passed by itself on the next opening of the page.
+
+**Before live keys, one more line:** `ID_MARK_KEY` must never be changed once real checks
+exist, and must be kept as safely as the Stripe keys: with it, a mark can be tested against a
+guessed number.
+
 ## What is not in this plan, and why
 
 - **An ID check for customers before a paid call.** The founder decided no.

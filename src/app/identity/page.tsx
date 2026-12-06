@@ -10,7 +10,7 @@ import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { readNotice } from "@/lib/notice";
 import { returnPath } from "@/lib/safe-next";
 import { identityState, IDENTITY_TRIES, refreshIdentity } from "@/lib/safety/identity";
-import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
+import { IDENTITY_WORDS, refusalWords } from "@/lib/safety/identity-words";
 import { requireUser } from "@/lib/session";
 import { startIdentity } from "./actions";
 import { SitePage } from "@/components/site-page";
@@ -63,6 +63,11 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
         </>
       ) : (
         <>
+          {refusalWords(state.refused) && (
+            <p role="status" className="mt-4 rounded border border-red-600 p-3 text-sm" data-id-refused={state.refused}>
+              {refusalWords(state.refused)}
+            </p>
+          )}
           <p className="mt-4 text-sm">{IDENTITY_WORDS.what}</p>
           {state.pending && <p className="mt-3 text-sm">{IDENTITY_WORDS.pending} Reload this page to see the result.</p>}
           {state.triesLeft === 0 ? (

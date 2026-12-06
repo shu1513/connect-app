@@ -58,6 +58,7 @@ async function main() {
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
+  const { letGoKeptClaims } = await import("../src/lib/safety/id-claims");
   const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
 
   const closesAt = sql`${schema.calls.endsAt} + make_interval(secs => ${CLOSE_LATE_SECONDS})`;
@@ -314,6 +315,9 @@ async function main() {
     if (Date.now() < nextWipeRoundAt) return;
     try {
       await wipeDeletedAccounts(new Date());
+      // In the same daily round: an ID that was kept when its account was deleted (the account was paused, or a
+      // report from a paying customer was open) is let go once nothing holds it any more (plans/86, decision 11).
+      await letGoKeptClaims(new Date());
       nextWipeRoundAt = nextWipeRoundAfter(new Date()).getTime();
     } catch (error) {
       nextWipeRoundAt = Date.now() + UNCOLLECTED_ROUND_AGAIN_MS;
