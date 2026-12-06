@@ -13719,7 +13719,7 @@ the founder's projects switch unchanged. Four points were taken (a tip taken in 
 a change at once; a monthly contribution of a host with no payout account; the founder's
 switch for the six asked again inside the switch step; the project note also for a change at
 once). The points not taken, each with its reason, are in the plan under "Astra's review of
-3c".
+3c". A second look by Astra at the four fixes found each right and nothing new.
 
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 

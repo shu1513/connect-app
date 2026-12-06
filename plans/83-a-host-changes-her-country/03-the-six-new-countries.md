@@ -406,6 +406,16 @@ with no payout account (calls, members' months). Not needed: a paid booking and 
 both ask for a payout account that is ready, so nothing of that kind can be on its way to
 her. The code says so where the question is asked.
 
+**After the fixes (5 December 2026).** Astra read the four fixes a second time (effort high,
+read-only; the model is the one named in the Codex settings, gpt-6.2-astra): each is right,
+the lock order holds, nothing new. All the check scripts named under "How 3c was checked"
+were run again on the private test database and passed, the phone apps' door among them
+(`scripts/app-hosting-check.ts`, with the app running on that database). The country form was
+looked at once in a browser, as a test host with no payout account: the list has the six,
+Australia shows the sentence about the different fee, Canada the sentence about the
+currency. Not done: nothing was walked on a phone; the screen there is covered by the phone
+apps' own type check and test and by the door's check.
+
 ### 3d. The gap from part 1
 
 A contribution to a project takes the host's calendar lock before it reads her country, so
