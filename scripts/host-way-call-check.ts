@@ -50,7 +50,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
 
@@ -993,9 +993,10 @@ async function main() {
       }
     }
 
-    // Plan 83, part 3, piece 3b: "Collect earnings" from one place at a time. The host gets money in two places,
-    // made by hand as above (the move itself is piece 3c): a second, real test account in the United Kingdom, her
-    // profile and her linked account switched, and the line a finished move writes about the account she left.
+    // Plan 83, part 3, pieces 3b and 3c: the move between the two kinds of country, and "Collect earnings" from one
+    // place at a time. The host moves for real (profiles/move.ts): she starts a move, and the app switches her when
+    // Stripe says the new account is ready. Pretended: Stripe's form for the move's own account; a second, real test
+    // account in the United Kingdom, filled in by this script, stands in for it (and, on the way back, her account here).
     //   First as Mia, who moved from here to London: earnings in her own account here, and one call paid Connect's way.
     //   Then as Tom, who moved from London to here: one call Connect holds for him, and one in his own account here.
     {
@@ -1014,13 +1015,26 @@ async function main() {
       }
       if (!ukReady) throw new Error(`Stripe did not make the second test account (United Kingdom) of the host in ${country} ready within four minutes.`);
 
-      /** A finished move, written by hand: where she is now, the account linked to her, and the account she left, kept open. */
-      const moveTo = (to: { country: string; account: string }, from: { country: string; account: string }) =>
-        db.transaction(async (tx) => {
-          await tx.update(schema.hostProfiles).set({ country: to.country }).where(eq(schema.hostProfiles.userId, host.id));
-          await tx.update(schema.hostSettings).set({ stripeAccountId: to.account, payoutsReady: true }).where(eq(schema.hostSettings.userId, host.id));
-          await tx.insert(schema.hostCountryChanges).values({ userId: host.id, fromCountry: from.country, toCountry: to.country, fromAccountId: from.account, fromAccountKept: true });
-        });
+      const { changeCountryFor, countryWayOf, finishMove } = await import("../src/lib/profiles/move");
+      const { moveSwitched } = await import("../src/lib/profiles/hosting-words");
+      const { payWayOf } = await import("../src/lib/payments/pay-way");
+      /** The app's own move: she starts it, the prepared account stands in for the one of Stripe's form, and the app switches her. */
+      const moveTo = async (to: { country: string; account: string }, from: { country: string; account: string }) => {
+        const offered = await countryWayOf({ id: host.id, paused: false }, from.country);
+        const started = await changeCountryFor(host.id, to.country);
+        const waiting = await finishMove(host.id);
+        const [unchanged] = await db.select({ country: schema.hostProfiles.country, account: schema.hostSettings.stripeAccountId }).from(schema.hostProfiles).innerJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.hostProfiles.userId)).where(eq(schema.hostProfiles.userId, host.id));
+        check(`${country}, a move from ${from.country} to ${to.country}: the page offers it, it starts, and until Stripe is done nothing changes`, offered.is === "move" && started.is === "moving" && waiting === "waiting" && unchanged.country === from.country && unchanged.account === from.account, { offered, started, waiting, unchanged });
+        await db.update(schema.hostMoves).set({ accountId: to.account }).where(and(eq(schema.hostMoves.userId, host.id), isNull(schema.hostMoves.endedAt)));
+        const outcome = await finishMove(host.id);
+        const [now] = await db.select({ country: schema.hostProfiles.country, account: schema.hostSettings.stripeAccountId, ready: schema.hostSettings.payoutsReady }).from(schema.hostProfiles).innerJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.hostProfiles.userId)).where(eq(schema.hostProfiles.userId, host.id));
+        const [kept] = await db.select().from(schema.hostCountryChanges).where(and(eq(schema.hostCountryChanges.userId, host.id), eq(schema.hostCountryChanges.toCountry, to.country))).orderBy(sql`${schema.hostCountryChanges.createdAt} desc`).limit(1);
+        const said = moveSwitched(hostCountryName(to.country), { from: hostCountryName(from.country), fromWay: payWayOf(from.country), toWay: payWayOf(to.country) });
+        const told = await db.select({ body: schema.messages.body }).from(schema.messages).where(and(eq(schema.messages.userId, host.id), eq(schema.messages.body, said)));
+        check(`${country}, a move from ${from.country} to ${to.country}: Stripe says the new account is ready, and she is switched in one step, the account she left kept open`, outcome === "switched" && now.country === to.country && now.account === to.account && now.ready === true && kept?.fromAccountId === from.account && kept.fromAccountKept === true, { outcome, now, kept });
+        check(`${country}, a move from ${from.country} to ${to.country}: she is told in the words for this kind of move`, told.length >= 1, said);
+        if (outcome !== "switched") throw new Error(`The move from ${from.country} to ${to.country} was not switched (${outcome}), so the rest of this part cannot be shown.`);
+      };
       const here = { country, account: accountId };
       const london = { country: "GB", account: uk.id };
       /** A call paid Connect's way (the host must be in one of the 33 countries at this moment), taken. */
@@ -1051,7 +1065,10 @@ async function main() {
         // ---- As Mia: two calls here in her own name, then the move to London, then one call paid Connect's way.
         const a1 = await quickCall();
         const a2 = await quickCall();
+        // (Pretended: the first of them was written by an old copy of the app and carries no account. The switch fills it in.)
+        await db.update(schema.payments).set({ sellerAccountId: null }).where(eq(schema.payments.id, a1));
         await moveTo(london, here);
+        check(`${country}, moved to London: a payment in her name that carried no account got the account she left, in the step that switched her`, (await reload(a1)).sellerAccountId === accountId && (await reload(a2)).sellerAccountId === accountId);
         const c1 = await connectCall();
         const c1Row = await reload(c1);
         check(`${country}, moved to London: a call after the move is paid Connect's way, and the two before it stay in her account here`, c1Row.sellerCountry === null && c1Row.sellerAccountId === null && c1Row.status === "charged" && (await reload(a1)).sellerAccountId === accountId && (await reload(a2)).sellerAccountId === accountId, { way: c1Row.sellerCountry, status: c1Row.status });
@@ -1086,7 +1103,26 @@ async function main() {
 
         // ---- As Tom: one more call paid Connect's way while in London, then the move here, then a call in his own name.
         const c2 = await connectCall();
+        // (While in London he has a project with a monthly contribution, whose second month's card has just failed.
+        // Written straight into the database: no card is asked.)
+        const [project] = await db.insert(schema.projects).values({ hostId: host.id, name: `Host-way check ${RUN} ${country}`, description: "A project of the host-way check.", suggestedMonthly: "500", startedAt: new Date(Date.now() - 60 * DAY) }).returning();
+        const [monthly] = await db
+          .insert(schema.contributions)
+          .values({ projectId: project.id, hostId: host.id, contributorId: customer.id, kind: "monthly", amountCents: 500, status: "running", requestKey: `hostwaycheck-${RUN}-${country}-monthly`, firstHoldAt: new Date(Date.now() - 32 * DAY), lastWrittenMonth: 2 })
+          .returning();
+        tipIds.push(monthly.id);
+        const [failed] = await db
+          .insert(schema.contributionPayments)
+          .values({ contributionId: monthly.id, number: 2, originKey: `hostwaycheck-${RUN}-${country}-month-2`, amountCents: 500, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "to_pay", try: 2, giveUpAt: new Date(Date.now() + 5 * DAY) })
+          .returning();
+        const beforeMove = Date.now();
         await moveTo(here, london);
+        {
+          const [kept] = await db.select().from(schema.contributions).where(eq(schema.contributions.id, monthly.id));
+          const [gone] = await db.select().from(schema.contributionPayments).where(eq(schema.contributionPayments.id, failed.id));
+          check(`${country}, moved here from London: his monthly contribution is kept and marked with the moment of the switch, so no month is charged while he is based here`, kept.status === "running" && kept.switchOffAt !== null && kept.switchOffAt.getTime() >= beforeMove, { status: kept.status, mark: kept.switchOffAt });
+          check(`${country}, moved here from London: the month whose card had failed is given up in the same step, so it cannot end the contribution a week later`, gone.endedHow === "switch" && gone.status === "given_up", { status: gone.status, endedHow: gone.endedHow });
+        }
         const a3 = await quickCall();
         check(`${country}, moved here from London: a call after the move is paid in the host's name, into the account here`, (await reload(a3)).sellerAccountId === accountId && (await reload(c2)).sellerCountry === null);
         const t2 = new Date(t1.getTime() + 50 * 60 * MIN);
@@ -1167,11 +1203,17 @@ async function main() {
         await db.update(schema.hostProfiles).set({ country }).where(eq(schema.hostProfiles.userId, host.id));
         await db.update(schema.hostSettings).set({ stripeAccountId: accountId }).where(eq(schema.hostSettings.userId, host.id));
         await db.delete(schema.hostCountryChanges).where(eq(schema.hostCountryChanges.userId, host.id));
+        await db.delete(schema.hostMoves).where(eq(schema.hostMoves.userId, host.id));
       }
     }
   }
 
+  // The moves below go into the six. Where the founder has them closed, they are opened for this run and closed
+  // again after it (as scripts/abroad-check.ts does for its part 4b).
+  const { setSwitches, switches: foundersSwitches } = await import("../src/lib/safety/switches");
+  const sixWereClosed = (await foundersSwitches()).sixCountriesOff;
   try {
+    if (sixWereClosed) await setSwitches({ sixCountriesOff: false });
     admin = await person("admin", "Admin Check");
     await db.insert(schema.admins).values({ userId: admin.id });
     // Side by side: Stripe takes about a minute to check each test account.
@@ -1180,6 +1222,7 @@ async function main() {
       if (result.status === "rejected") check(`${countries[i]}: the checks could be run to their end`, false, String((result.reason as Error)?.stack ?? result.reason));
     });
   } finally {
+    if (sixWereClosed) await setSwitches({ sixCountriesOff: true }).catch((error) => check("afterwards: the founder's switch for the six could be put back", false, String((error as Error).message)));
     const ids = people.map((one) => one.id);
     // A test account whose id never came back is found by its email address: exactly one of this run's own.
     const emails = new Set(people.map((one) => one.email));
@@ -1228,6 +1271,7 @@ async function main() {
           await tx.delete(schema.contributionAgreements).where(inArray(schema.contributionAgreements.contributionId, tipIds));
           await tx.delete(schema.contributions).where(inArray(schema.contributions.id, tipIds));
         }
+        await tx.delete(schema.projects).where(inArray(schema.projects.hostId, ids));
         if (bookingIds.length > 0) {
           await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
           await tx.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));

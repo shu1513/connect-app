@@ -8,14 +8,17 @@ import { useState } from "react";
  * example in cents, so nobody applies from there without having read it (the founder's point of 4 December 2026).
  * For every country abroad it also names the currency she is paid in.
  * The sentences come from the server (profiles/currency-words.ts, `signUpCountryNotes`); nothing is worked out here.
+ *
+ * The same list is used where a host changes her country or starts a move (plans/83; `name` and `choose` are the
+ * field's name and its first line there), so nobody changes into one of the six without having read its fee either.
  */
-export function CountryField({ countries, start, fees, className }: { countries: readonly { code: string; name: string }[]; start: string; fees: Record<string, string>; className: string }) {
+export function CountryField({ countries, start, fees, className, name = "country", choose = "Choose your country" }: { countries: readonly { code: string; name: string }[]; start: string; fees: Record<string, string>; className: string; name?: string; choose?: string }) {
   const [picked, setPicked] = useState(start);
   return (
     <>
-      <select name="country" required value={picked} onChange={(event) => setPicked(event.target.value)} className={className}>
+      <select name={name} required value={picked} onChange={(event) => setPicked(event.target.value)} className={className}>
         <option value="" disabled>
-          Choose your country
+          {choose}
         </option>
         {countries.map((country) => (
           <option key={country.code} value={country.code}>

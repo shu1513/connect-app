@@ -79,7 +79,9 @@ async function main() {
     check("the form lists 39 countries, the six among them, in the order of their names", listed.length === 39 && six.every((code) => listed.includes(code)) && form.countries.map((one) => one.label).join("|") === [...form.countries.map((one) => one.label)].sort((a, b) => a.localeCompare(b)).join("|"), listed.length);
     check("it starts on Japan for someone whose device is on Tokyo's time", form.countryStart === "JP", form.countryStart);
     const fees = form.countryFees ?? {};
-    check("it carries the fee sentences for exactly the six, the same the website's form shows", Object.keys(fees).sort().join(",") === [...six].sort().join(",") && JSON.stringify(fees) === JSON.stringify(signUpFeeNotes()), Object.keys(fees));
+    // (Since hosts abroad are told which currency they are paid in, a country outside the six has a sentence too: about its currency, never about a fee.)
+    const feeNotes = signUpFeeNotes();
+    check("it carries the fee sentences for exactly the six, the same the website's form shows", Object.keys(feeNotes).sort().join(",") === [...six].sort().join(",") && six.every((code) => (fees[code] ?? "").startsWith(feeNotes[code])) && Object.entries(fees).every(([code, words]) => six.includes(code as (typeof six)[number]) || !/the fee is different/.test(words)), Object.keys(fees));
     check("Japan's says her own fee with an example in cents, before she applies", /^For hosts in Japan the fee is different\./.test(fees.JP ?? "") && (fees.JP ?? "").includes("of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%)") && (fees.JP ?? "").includes("7.6% in total"), fees.JP);
     check("Australia's says both: with an Australian card, and with a card from anywhere else", (fees.AU ?? "").includes("you get $18.67 (93.4%)") && (fees.AU ?? "").includes("With a card from outside Australia") && (fees.AU ?? "").includes("you get $18.30"), fees.AU);
     check("each says whose name is on the customer's card statement and where the earnings wait", six.every((code) => (fees[code] ?? "").includes('your display name stands in short after "CONNECT*"') && (fees[code] ?? "").includes("Your earnings wait in your own Stripe account") && (fees[code] ?? "").includes("75 days")));
@@ -102,21 +104,52 @@ async function main() {
     await changeOwnCountry(wrong.id, "GB");
     check("and one who picked New Zealand by mistake changes to the United Kingdom", (await countryOf(wrong)) === "GB");
 
-    // A host who has had a request (pretended: a declined one, written straight in) and has no payout account: a
-    // change between the 33 and the six is not made at once, because what was paid one way cannot be paid the other.
+    // A host who has had a request (pretended: a declined one, written straight in) and has no payout account: there
+    // is no account to leave and Connect holds nothing for her, so she changes at once, also into one of the six and
+    // out again (plans/83, part 3, piece 3c).
     const ben = await person("ben", "UTC");
     await applyFrom(ben, "US");
     const start = new Date(Date.now() + 24 * 3_600_000);
     await db.insert(schema.bookings).values({ hostId: ben.id, customerId: none.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `six-${RUN}-ben` });
-    check("a host who has had a request cannot change into one of the six, and reads why", (await refusal(changeCountryFor(ben.id, "AU"))) === MOVE_WORDS.notYet && (await countryOf(ben)) === "US");
-    check("she can still change between the 33 (no payout account yet, so at once)", (await changeCountryFor(ben.id, "CA")).is === "changed" && (await countryOf(ben)) === "CA");
-    const offered = (await hostingFor(ben)).profile?.countryChange?.countries.map((one) => one.value) ?? [];
-    check("and the list she is offered has the 33 without her own, none of the six", offered.length === HOST_COUNTRIES.length - 1 && !offered.some((code) => six.includes(code as (typeof six)[number])), offered.length);
+    const offeredTo = async (who: Person) => (await hostingFor(who)).profile?.countryChange?.countries.map((one) => one.value) ?? [];
+    const allButOwn = await offeredTo(ben);
+    check("a host who has had a request and has no payout account is offered every other country, the six among them", allButOwn.length === HOST_COUNTRIES.length + six.length - 1 && six.every((code) => allButOwn.includes(code)), allButOwn.length);
+    check("she changes into Australia at once", (await changeCountryFor(ben.id, "AU")).is === "changed" && (await countryOf(ben)) === "AU");
+    check("and out again, to Canada", (await changeCountryFor(ben.id, "CA")).is === "changed" && (await countryOf(ben)) === "CA");
+
+    // "A tip with nowhere to go": Connect holds a share for her (pretended: a call's payment, written by the app's own
+    // function and marked as taken), and she still has no payout account. Such money is sent to a payout account in
+    // one of the 33 countries, so she cannot change into one of the six before she has one.
+    const { createPaymentForCall } = await import("../src/lib/payments/hold");
+    await db.transaction(async (tx) => {
+      const [call] = await tx.insert(schema.calls).values({ hostId: ben.id, customerId: none.id, startsAt: new Date(Date.now() - 3 * 3_600_000), endsAt: new Date(Date.now() - 2 * 3_600_000), roomName: `sixcheck-${randomUUID()}`, pricePer15Cents: 2000, closedAt: new Date(Date.now() - 3_600_000) }).returning();
+      await createPaymentForCall(tx, call);
+      await tx.update(schema.payments).set({ status: "charged" }).where(eq(schema.payments.callId, call.id));
+    });
+    const bensWay = await countryWayOf(ben, "CA");
+    const offered = await offeredTo(ben);
+    check("with a share that Connect holds for her and no payout account, the list has the 33 without her own, none of the six", bensWay.is === "at_once" && bensWay.anyWay === false && offered.length === HOST_COUNTRIES.length - 1 && !offered.some((code) => six.includes(code as (typeof six)[number])), { bensWay, offered: offered.length });
+    check("and she reads why, in the phone apps too", ((await hostingFor(ben)).profile?.countryChange?.hint ?? "").endsWith(MOVE_WORDS.payoutsFirstHint));
+    check("a press for Australia is refused in words she can read, and nothing is changed", (await refusal(changeCountryFor(ben.id, "AU"))) === MOVE_WORDS.payoutsFirst && (await countryOf(ben)) === "CA");
+    check("she can still change between the 33 (no payout account yet, so at once)", (await changeCountryFor(ben.id, "IE")).is === "changed" && (await countryOf(ben)) === "IE");
+    // The same for a host with no payout account to whom a monthly contribution runs (pretended: written straight
+    // in): its next month would be held for her at Connect, with no account in one of the 33 to send it to.
+    const cora = await person("cora", "UTC");
+    await applyFrom(cora, "US");
+    const [corasProject] = await db.insert(schema.projects).values({ hostId: cora.id, name: `Six check ${RUN}`, description: "A project of the six-countries check.", suggestedMonthly: "500", startedAt: new Date() }).returning({ id: schema.projects.id });
+    await db.insert(schema.contributions).values({ projectId: corasProject.id, hostId: cora.id, contributorId: none.id, kind: "monthly", amountCents: 500, status: "running", requestKey: `sixcheck-${RUN}-monthly`, firstHoldAt: new Date(Date.now() - 10 * 24 * 3_600_000), lastWrittenMonth: 1 });
+    const corasWay = await countryWayOf(cora, "US");
+    check("a host with no payout account and a running monthly contribution is offered the 33 only, and a press for Japan is refused", corasWay.is === "at_once" && corasWay.anyWay === false && (await refusal(changeCountryFor(cora.id, "JP"))) === MOVE_WORDS.payoutsFirst && (await countryOf(cora)) === "US", corasWay);
     const kiri = await person("kiri", "UTC");
     await applyFrom(kiri, "NZ");
     await db.insert(schema.bookings).values({ hostId: kiri.id, customerId: none.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `six-${RUN}-kiri` });
     const kirisWay = await countryWayOf(kiri, "NZ");
-    check("a host in New Zealand who has had a request is offered no change, and reads why", kirisWay.is === "refused" && kirisWay.words === MOVE_WORDS.notYet && (await hostingFor(kiri)).profile?.countryChange === null, kirisWay);
+    const kirisList = await offeredTo(kiri);
+    check("a host in New Zealand who has had a request and has no payout account is offered every other country too", kirisWay.is === "at_once" && kirisWay.anyWay === true && kirisList.length === HOST_COUNTRIES.length + six.length - 1 && kirisList.includes("GB") && kirisList.includes("AU"), { kirisWay, list: kirisList.length });
+    await setSwitches({ sixCountriesOff: true });
+    const closedList = await offeredTo(kiri);
+    check("with the six closed by the founder she is offered the 33 only", closedList.length === HOST_COUNTRIES.length && !closedList.some((code) => six.includes(code as (typeof six)[number])), closedList.length);
+    await setSwitches({ sixCountriesOff: false });
 
     // Projects: a contribution in a host's own name is not built, so no project is offered to a host in the six.
     await setSwitches({ projects: "everyone", projectsHosts: [] });
@@ -128,7 +161,7 @@ async function main() {
     check("the switch says: closed", (await sixCountriesOpen()) === false);
     const tom = await person("tom", "Australia/Sydney");
     const closed = (await hostingFor(tom)).form;
-    check("the form lists the 33 countries of before, none of the six, and no fee sentences", closed.countries.length === HOST_COUNTRIES.length && !closed.countries.some((one) => six.includes(one.value as (typeof six)[number])) && Object.keys(closed.countryFees ?? {}).length === 0, closed.countries.length);
+    check("the form lists the 33 countries of before, none of the six, and no fee sentences", closed.countries.length === HOST_COUNTRIES.length && !closed.countries.some((one) => six.includes(one.value as (typeof six)[number])) && !Object.values(closed.countryFees ?? {}).some((words) => /the fee is different/.test(words)) && !six.some((code) => code in (closed.countryFees ?? {})), closed.countries.length);
     check("it guesses no country for someone on Sydney's time", closed.countryStart === null, closed.countryStart);
     check("Tom cannot apply from Australia: he reads that hosts can only be paid in the countries of the list", /from the list/.test((await refusal(applyFrom(tom, "AU"))) ?? "") && (await countryOf(tom)) === null);
     check("a host cannot change her country to one of the six", (await refusal(changeOwnCountry(wrong.id, "SG"))) === COUNTRY_WORDS.notInList && (await countryOf(wrong)) === "GB");
@@ -150,6 +183,13 @@ async function main() {
     if (ids.length > 0) {
       await db.transaction(async (tx) => {
         await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
+        await tx.delete(schema.contributions).where(inArray(schema.contributions.hostId, ids));
+        await tx.delete(schema.projects).where(inArray(schema.projects.hostId, ids));
+        const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
+        if (calls.length > 0) {
+          await tx.delete(schema.payments).where(inArray(schema.payments.callId, calls));
+          await tx.delete(schema.calls).where(inArray(schema.calls.id, calls));
+        }
         await tx.delete(schema.hostCountryChanges).where(inArray(schema.hostCountryChanges.userId, ids));
         await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
         await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

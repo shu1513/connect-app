@@ -7,10 +7,11 @@
  * Stripe does not let Connect send money that way: the customer's card is charged in the host's
  * name and the money lands in the host's own Stripe account.
  *
- * The way follows from the host's country. A host can change her country herself only while nothing has
- * happened with money (profiles/country-change.ts, plan 83, part 1), so from her first request on a host is
- * paid one way. A payment writes down which way it is made when it is created
- * (`sellerCountry`), with the fee terms of that moment, so every later step knows.
+ * The way follows from the host's country at the moment a payment is created. A payment writes down which way
+ * it is made (`sellerCountry`, and the account beside it: payments/place.ts), with the fee terms of that moment,
+ * so every later step knows, whatever her country is by then. A host can move between the 33 countries and the
+ * six (profiles/move.ts, plan 83, part 3): what was written one way stays that way, and what is written after
+ * the switch goes the way of her new country. So one host can have payments of both ways.
  *
  * This file lists a country here before a host can be based there: that list is
  * `HOST_COUNTRIES` in profiles/countries.ts, and the six are added to it last (part 6).

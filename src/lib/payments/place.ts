@@ -13,7 +13,7 @@
  *
  * Only the database, no network.
  */
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { AT_CONNECT } from "./collect-place";
 import { paymentTermsFor, payWayOf, type MadeFor, type PaymentTerms } from "./pay-way";
@@ -39,6 +39,25 @@ export async function placeOf(reader: Reader, hostId: string): Promise<HostPlace
  * and, for a payment in her own name, the account linked to her at this moment. A host without a profile (a call
  * written by a check script) has the terms every payment has always had.
  */
+/**
+ * For the step that switches a host away from one of the six countries (profiles/move.ts; plan 83, part 3, piece
+ * 3c): a payment in her name that carries no account gets the account she is leaving, in that same step. Every
+ * payment has written its account down since piece 3a, and the ones from before were filled in by that piece's
+ * database change; this is the net behind both (a payment written by an old copy of the app in the minutes of a
+ * deploy), so that no payment of a host who has moved is ever in no place. Nearly always it changes nothing.
+ */
+export async function fillOwnAccount(tx: Pick<typeof db, "select" | "update">, hostId: string, country: string, accountId: string): Promise<void> {
+  const months = tx.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId)).where(eq(schema.memberships.hostId, hostId));
+  const contributionPays = tx.select({ id: schema.contributionPayments.id }).from(schema.contributionPayments).innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId)).where(eq(schema.contributions.hostId, hostId));
+  const calls = tx.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.hostId, hostId));
+  await tx.update(schema.membershipMonths).set({ sellerAccountId: accountId }).where(and(eq(schema.membershipMonths.sellerCountry, country), isNull(schema.membershipMonths.sellerAccountId), inArray(schema.membershipMonths.id, months)));
+  await tx.update(schema.contributionPayments).set({ sellerAccountId: accountId }).where(and(eq(schema.contributionPayments.sellerCountry, country), isNull(schema.contributionPayments.sellerAccountId), inArray(schema.contributionPayments.id, contributionPays)));
+  await tx
+    .update(schema.payments)
+    .set({ sellerAccountId: accountId })
+    .where(and(eq(schema.payments.sellerCountry, country), isNull(schema.payments.sellerAccountId), or(inArray(schema.payments.callId, calls), inArray(schema.payments.monthId, months), inArray(schema.payments.contributionPaymentId, contributionPays))));
+}
+
 export async function paymentTermsOfHost(reader: Reader, hostId: string): Promise<PaymentTerms & MadeFor> {
   const place = await placeOf(reader, hostId);
   const terms = paymentTermsFor(place.country ?? "US");

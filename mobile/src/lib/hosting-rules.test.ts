@@ -103,6 +103,9 @@ describe("the form", () => {
     // (A server older than the change sends neither.)
     expect(isHosting(hosting({ profile }))).toBe(true);
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, countries: "CA" } as never } }))).toBe(false);
+    // (Plan 83, part 3: the sentence for a picked country, by its code; absent from an older server.)
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, notes: { AU: "For hosts in Australia the fee is different." } } } }))).toBe(true);
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, notes: { AU: 7 } } as never } }))).toBe(false);
     expect(isHosting(hosting({ profile: { ...profile, countryFixed: 7 as never } }))).toBe(false);
   });
   it("a host's answer may carry a move that is under way, whole or not at all", () => {

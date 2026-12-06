@@ -18,24 +18,34 @@
  * The old account is never closed by the app: a transfer can only be taken back out of the account it went to
  * (disputes/takeback.ts), and its bank still receives what was on its way.
  *
- * Only between countries whose hosts are paid Connect's way (pay-way.ts). A move into or out of one of the six
- * countries where the customer's card is charged in the host's name is part 3 of the plan; it is refused here.
+ * Between any two countries of the list, also into or out of the six where the customer's card is charged in the
+ * host's own name (pay-way.ts; part 3 of the plan, piece 3c). Nothing else happens at the switch: every payment
+ * keeps the way and the account that were written on it (piece 3a), so a hold in place, a running call, a booked
+ * call and a paid month finish the way they were written down, and what she earned before the switch is collected
+ * from where it is (piece 3b). The switch takes her calendar's lock first, as a change of country at once does, so
+ * a booking or a contribution that is being written in that instant comes wholly before it or wholly after.
  *
  * A host for whom nothing has happened with money does not come here: she changes her country at once
  * (country-change.ts). `changeCountryFor` chooses between the two.
  */
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, schema } from "@/db";
 import { outcomeOf } from "@/lib/disputes/status";
 import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { tell } from "@/lib/messages/messages";
-import { accountReadyIn, openAccountIn, payoutSetupLink } from "@/lib/payments/hosts";
+import { lockSwitchForSaving } from "@/lib/contributions/locks";
+import { letGo } from "@/lib/contributions/charge";
+import { startAgainFor, stopFor } from "@/lib/contributions/switch";
+import { lockCalendar } from "@/lib/membership/locks";
+import { hasShareAtConnect } from "@/lib/payments/collect";
+import { fillOwnAccount } from "@/lib/payments/place";
+import { accountReadyFor, openAccountIn, payoutSetupLink } from "@/lib/payments/hosts";
 import type { HostUser } from "@/lib/payments/host-account";
 import { payWayOf } from "@/lib/payments/pay-way";
-import { sixCountriesOpen } from "@/lib/safety/switches";
+import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
-import { HOST_COUNTRIES, hostCountryName, isHostCountry } from "./countries";
+import { hostCountries, hostCountryName, isHostCountry, SIX_NAMES_OR } from "./countries";
 import { changeOwnCountry, nothingWithMoney } from "./country-change";
 import { ACCOUNT_WORDS, COUNTRY_WORDS, MOVE_WORDS, moveAlready, moveSwitched } from "./hosting-words";
 import { openPersonIn, ProfileError } from "./profiles";
@@ -67,12 +77,71 @@ export async function owesOrDisputed(hostId: string, reader: Reader = db): Promi
   return disputes.some((dispute) => outcomeOf(dispute.status) === null);
 }
 
-/** The countries a host based in `country` can move to: every other country whose hosts are paid Connect's way. */
-export const moveCountries = (country: string) => HOST_COUNTRIES.filter((one) => one.code !== country && payWayOf(one.code) === "connect");
+/** The countries a host based in `country` can move to: every other country of the list (the six of plans/78 only while the founder's switch has them open). */
+export const moveCountries = (country: string, sixOpen: boolean) => hostCountries(sixOpen).filter((one) => one.code !== country);
+
+/**
+ * Whether Connect holds money for this host that she has not collected, or a tip or contribution is on its way to
+ * her, or a monthly contribution to her runs (its next month would be held for her at Connect). Asked of a host
+ * who has no payout account: such money is sent to a payout account in one of the 33 countries, so she cannot
+ * change into one of the six before she has one (plans/83, part 3, "A tip with nowhere to go"). With a payout
+ * account she moves, and that account is kept for it.
+ *
+ * (Nothing else can be on its way to a host without a payout account: a paid booking and a membership ask for one
+ * that is ready.) The payment that is on its way is asked about BEFORE the share: one that is taken between the
+ * two looks is no longer open for the first, and is then seen by the second, as a share.
+ */
+async function waitsAtConnect(hostId: string, reader: Reader): Promise<boolean> {
+  const [open] = await reader
+    .select({ id: schema.contributionPayments.id })
+    .from(schema.contributionPayments)
+    .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+    .where(and(eq(schema.contributions.hostId, hostId), inArray(schema.contributionPayments.status, ["to_pay", "held"]), isNull(schema.contributionPayments.endedHow)))
+    .limit(1);
+  if (open) return true;
+  const [monthly] = await reader
+    .select({ id: schema.contributions.id })
+    .from(schema.contributions)
+    .where(and(eq(schema.contributions.hostId, hostId), eq(schema.contributions.kind, "monthly"), ne(schema.contributions.status, "ended")))
+    .limit(1);
+  if (monthly) return true;
+  return hasShareAtConnect(reader, hostId);
+}
+
+/** The sentence a host reads after the switch from one country to another. */
+const switchedWords = (fromCountry: string, toCountry: string): string =>
+  moveSwitched(hostCountryName(toCountry), { from: hostCountryName(fromCountry), fromWay: payWayOf(fromCountry), toWay: payWayOf(toCountry) });
+
+/** The same sentence for a page shown right after the switch: read from her latest change of country. */
+export async function switchedWordsOf(userId: string, reader: Reader = db): Promise<string | null> {
+  const [last] = await reader
+    .select({ from: schema.hostCountryChanges.fromCountry, to: schema.hostCountryChanges.toCountry })
+    .from(schema.hostCountryChanges)
+    .where(eq(schema.hostCountryChanges.userId, userId))
+    .orderBy(desc(schema.hostCountryChanges.createdAt))
+    .limit(1);
+  return last ? switchedWords(last.from, last.to) : null;
+}
+
+/** On the website only, for a host with a project, before she starts a move (the phone apps say nothing about a project). */
+export const MOVE_PROJECT_NOTE = `Projects are not offered for hosts based in ${SIX_NAMES_OR}. While you are based in one of them, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.`;
+
+/**
+ * Whether the website tells this host, before she changes her country or starts a move, what being based in one of
+ * the six does to her project: she is based in one of the 33 and has a project that is shown now. (Never in the phone apps, which say
+ * nothing about projects.)
+ */
+export async function projectNoteFor(hostId: string, country: string, reader: Reader = db): Promise<boolean> {
+  if (payWayOf(country) !== "connect") return false;
+  const [project] = await reader.select({ id: schema.projects.id }).from(schema.projects).where(and(eq(schema.projects.hostId, hostId), eq(schema.projects.status, "running"))).limit(1);
+  return Boolean(project) && (await projectsOnFor(hostId, reader));
+}
 
 /**
  * What the Hosting page shows a host about changing her country, beside "Based in": one of
- * - `at_once`: nothing has happened with money, or she has no payout account to leave: she changes it at once;
+ * - `at_once`: nothing has happened with money, or she has no payout account to leave: she changes it at once
+ *   (`anyWay`: also between the 33 countries and the six; false for a host without a payout account for whom
+ *   Connect holds money, who is offered the 33 only);
  * - `move`: she can start a move;
  * - `moving`: a move is under way (to which country);
  * - `refused`: she cannot start one now, with the sentence that says why;
@@ -91,13 +160,10 @@ export async function countryWayOf(host: { id: string; paused: boolean }, countr
   if (host.paused) return { is: "none" };
   // Nothing has happened with money: any country of the list, also one that is paid the other way (`anyWay`).
   if (await nothingWithMoney(host.id, reader)) return { is: "at_once", anyWay: true };
-  // Something has happened with money. Between the 33 countries and the six of plans/78 the way of paying is
-  // different, and what was written one way cannot be paid the other (`startMove`): a host in the six cannot
-  // change for now, and a host in the 33 is offered the 33 only.
-  if (payWayOf(country) !== "connect") return { is: "refused", words: MOVE_WORDS.notYet };
-  // Someone has asked her for a call, but she never opened a payout account: there is none to leave (`startMove`).
+  // Something has happened with money. Someone has asked her for a call, but she never opened a payout account:
+  // there is none to leave (`startMove`). Into one of the six only if Connect holds nothing for her.
   const [settings] = await reader.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, host.id));
-  if (!settings?.accountId) return { is: "at_once", anyWay: false };
+  if (!settings?.accountId) return { is: "at_once", anyWay: !(await waitsAtConnect(host.id, reader)) };
   if (await owesOrDisputed(host.id, reader)) return { is: "refused", words: MOVE_WORDS.owes };
   return { is: "move" };
 }
@@ -126,7 +192,10 @@ export async function changeCountryFor(userId: string, toCountry: string): Promi
 export async function startMove(userId: string, toCountry: string): Promise<CountryChange> {
   if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(COUNTRY_WORDS.notInList);
   return db.transaction(async (tx) => {
-    // The order of locks everywhere: the person, then her profile, then her settings.
+    // Her calendar first: this step may change her country at once (a host with no payout account), and every
+    // change of country takes that lock before anything else (country-change.ts). Then the order of locks
+    // everywhere: the person, then her profile, then her settings.
+    await lockCalendar(tx, userId);
     await openPersonIn(tx, userId);
     const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
     if (!profile) throw new ProfileError(ACCOUNT_WORDS.needsProfile);
@@ -137,12 +206,12 @@ export async function startMove(userId: string, toCountry: string): Promise<Coun
       throw new ProfileError(moveAlready(hostCountryName(open.toCountry)));
     }
     if (profile.country === toCountry) throw new ProfileError(COUNTRY_WORDS.same);
-    // A host who comes here has had something with money (changeCountryFor). Between the 33 countries and the six
-    // of plans/78 the way of paying is different, and what was written one way cannot be paid the other (a tip
-    // taken Connect's way cannot be sent to an account in Australia). So this is asked first, also of a host who
-    // has no payout account yet. (Part 3 of plans/83.)
-    if (payWayOf(profile.country) !== "connect" || payWayOf(toCountry) !== "connect") throw new ProfileError(MOVE_WORDS.notYet);
     if (!settings?.accountId) {
+      // A host who comes here has had something with money (changeCountryFor). What Connect holds for her, and a
+      // tip on its way to her, is sent to a payout account in one of the 33 countries: without one she cannot
+      // change into one of the six, where her account would be of the other kind. She sets up payouts where she
+      // is first, and then moves. (Read with her page's line held, which a tip that is being written waits for.)
+      if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(MOVE_WORDS.payoutsFirst);
       const now = new Date();
       await tx.update(schema.hostProfiles).set({ country: toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
       await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: profile.country, toCountry, fromAccountId: null });
@@ -165,7 +234,7 @@ export async function moveAccount(user: HostUser): Promise<string> {
   if (move.accountId) return move.accountId;
   // The ID is written on the move the moment Stripe gives it, also on a move that was cancelled meanwhile: so the
   // account can always be closed, whatever fails next. (An account Stripe then says is in another country stays on
-  // the move and is never switched to: `accountReadyIn` asks for the country again.)
+  // the move and is never switched to: `finishMove` asks for the country again.)
   const accountId = await openAccountIn(user, move.toCountry, `host-move:${move.id}`, (id) => db.update(moves).set({ accountId: id }).where(and(eq(moves.id, move.id), isNull(moves.accountId))));
   const [now] = await db.select({ endedAt: moves.endedAt }).from(moves).where(eq(moves.id, move.id));
   if (now && !now.endedAt) return accountId;
@@ -200,7 +269,9 @@ export type MoveOutcome = "switched" | "waiting" | "none";
 /**
  * Asks Stripe whether the new account of the host's move is ready, and if it is, switches her in one step: the
  * country on her profile, the account her earnings go to, the end of the move, and the row that keeps her earlier
- * account. She is told in writing, once. "waiting" while Stripe is not done (or her account is paused: nothing is
+ * account. "Ready" is what it is for payout setup in the new country: for one of the six, also that the account can
+ * take card payments and pays its bank only when asked, which is set here. A host who comes back into one of the 33
+ * has her monthly contributions started again in the same step. She is told in writing, once. "waiting" while Stripe is not done (or her account is paused: nothing is
  * switched for an account that cannot act); "none" when no move is under way. The move of a closed account is
  * ended: it is going nowhere, and the helper closes its unused account.
  */
@@ -212,9 +283,23 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
     await db.update(moves).set({ outcome: "cancelled", endedAt: new Date() }).where(and(eq(moves.id, move.id), isNull(moves.endedAt)));
     return "none";
   }
-  if (!move.accountId || !(await accountReadyIn(move.accountId, move.toCountry))) return "waiting";
+  // While the founder has the six countries closed, nobody is switched into one: the move waits (she can cancel it).
+  if (!move.accountId || !isHostCountry(move.toCountry, await sixCountriesOpen())) return "waiting";
+  if (!(await accountReadyFor(move.accountId, move.toCountry, { set: true }))) return "waiting";
   const accountId = move.accountId;
-  return db.transaction(async (tx) => {
+  // Projects are not offered in the six. A host who comes back from one of them has her monthly contributions
+  // started again, as when the founder's switch covers a host again (contributions/switch.ts).
+  const projectsBack = payWayOf(move.fromCountry) === "host" && payWayOf(move.toCountry) === "connect";
+  // And one who goes into the six has them stopped in the same step, as when the switch stops covering a host:
+  // what is not taken is given up, and each monthly contribution is marked with the moment of the switch.
+  const projectsStop = payWayOf(move.fromCountry) === "connect" && payWayOf(move.toCountry) === "host";
+  let toLetGo: string[] = [];
+  let at = new Date();
+  const outcome: MoveOutcome = await db.transaction(async (tx) => {
+    // The order of locks: the projects switch before any other (only when contributions are stopped or started
+    // again), then her calendar, which every change of country takes first, then the person, her profile and her settings.
+    if (projectsBack || projectsStop) await lockSwitchForSaving(tx);
+    await lockCalendar(tx, userId);
     const [person] = await tx.select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
     if (!person || person.closedAt || person.pausedAt) return "waiting";
     const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
@@ -222,20 +307,34 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
     const [settings] = await tx.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)).for("update");
     const [still] = await tx.select().from(moves).where(and(eq(moves.id, move.id), isNull(moves.endedAt))).for("update");
     if (!still) return "none";
+    // (Asked once more inside the step: the founder may have closed the six while Stripe was being asked.)
+    if (!isHostCountry(move.toCountry, await sixCountriesOpen(tx))) return "waiting";
     const now = new Date();
     // A move away from a country she is no longer in cannot be finished: it is ended, and its account is closed.
     if (!profile || !settings || profile.country !== move.fromCountry) {
       await tx.update(moves).set({ outcome: "cancelled", endedAt: now }).where(eq(moves.id, move.id));
       return "none";
     }
+    // A payment in her name that carries no account (there should be none: payments/place.ts) gets the one she leaves.
+    if (payWayOf(move.fromCountry) === "host" && settings.accountId) await fillOwnAccount(tx, userId, move.fromCountry, settings.accountId);
     await tx.update(schema.hostProfiles).set({ country: move.toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
     await tx.update(schema.hostSettings).set({ stripeAccountId: accountId, payoutsReady: true, payoutsCheckedAt: now, updatedAt: now }).where(eq(schema.hostSettings.userId, userId));
     await tx.update(moves).set({ outcome: "switched", endedAt: now }).where(eq(moves.id, move.id));
     await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: move.fromCountry, toCountry: move.toCountry, fromAccountId: settings.accountId, fromAccountKept: settings.accountId !== null });
-    const said = moveSwitched(hostCountryName(move.toCountry));
+    if (projectsBack) await startAgainFor(tx, userId, now);
+    if (projectsStop) {
+      toLetGo = await stopFor(tx, userId, now);
+      at = now;
+    }
+    const said = switchedWords(move.fromCountry, move.toCountry);
     await tell(tx, { to: person, key: `host-moved:${move.id}`, subject: MOVE_WORDS.switchedSubject, text: said, path: "/host" });
     return "switched";
   });
+  // The holds of what was given up are let go once the step is saved, as after saving the switch.
+  for (const id of toLetGo) {
+    await letGo(id, at).catch((error) => console.error(`[move] could not let go of contribution payment ${id} after the move of ${userId}; the helper will retry`, error));
+  }
+  return outcome;
 }
 
 /**

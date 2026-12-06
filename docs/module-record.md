@@ -13677,6 +13677,65 @@ had nothing about the lock, and two points about the check script, both taken (t
 no longer hang when its set-up fails, and it watches for the contribution really waiting for
 the calendar's lock). The real check was run again after that edit and passes.
 
+### Piece 3c: the move itself, between any two countries of the list
+
+**What it is.** Tom is a host in London with calls booked and earnings, and he moves to
+Sydney. Mia is a host in Sydney and moves to London. Until now the app told both "not yet",
+because hosts in Australia, Gibraltar, Hong Kong, Japan, New Zealand and Singapore are paid
+another way (the customer's card is charged in the host's own name). Now both move themselves,
+exactly as a host moves between two of the other 33 countries: they start a move, Stripe
+checks the new payout account, and the app switches them in one step. Everything keeps
+running: a hold in place, a running call, a booked call and a paid month finish the way they
+were written down, and what they earned before is collected from where it is (pieces 3a and
+3b).
+
+**What changed.**
+
+- `src/lib/profiles/move.ts`: the list is every other country (the six while the founder has
+  them open); "ready" is what payout setup means in the new country (for the six also card
+  payments, and "pay the bank only when asked", which the move sets); the switch takes the
+  host's calendar lock before every other lock but one (a move between the two ways of paying
+  takes the projects-switch lock before it); a payment in her name with no account written on it gets the
+  account she leaves (`fillOwnAccount`, the net Astra asked for in 3a).
+- `src/lib/contributions/switch.ts`, `startAgainFor`: a host who comes back into one of the 33
+  has her monthly contributions started again in the same step, the months missed skipped.
+  `stopFor`: a host who is switched into one of the six has her project payments that are not
+  taken given up and her monthly contributions marked in that step, as the founder's switch
+  does for a host it stops covering. Saving the founder's switch leaves a host in the six as
+  she is.
+- A host with no payout account for whom Connect holds money cannot change into the six
+  until she has set up payouts where she is, and reads so.
+- Words (`hosting-words.ts`): what she is told at the switch by the kind of move; the fee of
+  the new country and its currency are shown when she picks it (`country-field.tsx`); on the
+  website a host with a project reads what a move into the six does to it.
+- Phone apps: the same lists and sentences through `app-door/hosting.ts`; the screen "Your
+  profile" shows the sentence for the picked country.
+- No database change.
+
+**How it was checked (private test database, Stripe's test mode).** The real move both ways
+with calls before and after and both places collected (`scripts/host-way-call-check.ts`); the
+monthly contribution of a host who comes back (`scripts/abroad-check.ts`, part 4b); the lists
+and the host with no payout account (`scripts/six-countries-sign-up-check.ts`); a move into
+the six started and cancelled (`scripts/country-change-check.ts`); the phone apps' door
+(`scripts/app-hosting-check.ts`). What was not done is in the plan, under "Not built in 3c".
+
+**Reviews.** Astra (gpt-6.2-astra, effort high, read-only) found the lock order right and
+the founder's projects switch unchanged. Four points were taken (a tip taken in the instant of
+a change at once; a monthly contribution of a host with no payout account; the founder's
+switch for the six asked again inside the switch step; the project note also for a change at
+once). The points not taken, each with its reason, are in the plan under "Astra's review of
+3c". A second look by Astra at the four fixes found each right and nothing new. CodeRabbit
+(pull request #282) had six points. Its three larger ones had one root and were taken as one
+fix: at the switch into one of the six, the host's project payments that are not taken are
+given up and her monthly contributions marked with that moment (`stopFor` in
+`contributions/switch.ts`), as the founder's switch does for a host it stops covering; and
+saving the founder's switch leaves a host in the six as she is. One point about a check
+script was taken too. Two small points were not taken; the plan says why, under "CodeRabbit's
+review of 3c". Its second look, at the fix, had seven points: three sentences in the notes
+that were out of date and one check script (`host-way-call-check.ts` opens the six for its
+run) were taken; three cases of "the very same instant" in which no money is lost were not,
+and the plan says why, under "CodeRabbit's second look".
+
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 
 **What it is.** Anna is a host. Until now she pressed "Available for 30 minutes", "1 hour" or

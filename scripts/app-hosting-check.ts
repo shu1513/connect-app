@@ -511,6 +511,10 @@ async function main() {
           .returning({ id: schema.bookings.id });
         const offered = (await read(hana)).profile;
         check("the screen offers a move with the move's own words, to every country but her own", offered?.countryChange?.open === MOVE_WORDS.open && offered.countryChange.button === MOVE_WORDS.button && offered.countryChange.sure === MOVE_WORDS.sure && offered.countryChange.countries.some((one) => one.value === "CA") && !offered.countryChange.countries.some((one) => one.value === "US") && !offered.move, offered?.countryChange?.open);
+        // (plans/83, part 3, piece 3c: a move can also go into one of the six countries where the card is charged in the host's name, while the founder has them open.)
+        const { sixCountriesOpen } = await import("../src/lib/safety/switches");
+        check("the list of a move has the six countries of plans/78 on it exactly while the founder has them open", (offered?.countryChange?.countries.some((one) => one.value === "AU") ?? false) === (await sixCountriesOpen()) && (offered?.countryChange?.countries.length ?? 0) === ((await sixCountriesOpen()) ? 38 : 32), String(offered?.countryChange?.countries.length));
+        check("and it carries the sentence a host reads when she picks a country: the fee of one of the six, the currency elsewhere", (await sixCountriesOpen()) ? /^For hosts in Australia the fee is different\./.test(offered?.countryChange?.notes?.AU ?? "") && Boolean(offered?.countryChange?.notes?.CA) && !/fee is different/.test(offered?.countryChange?.notes?.CA ?? "") : !offered?.countryChange?.notes?.AU, JSON.stringify(offered?.countryChange?.notes ?? {}).slice(0, 200));
         const moved = await step(hana, "country", { country: "CA" });
         const moveUrl = stripeUrl(moved);
         check("\"Start my move\": answered with the move's sentence and Stripe's own page; nothing about her has changed", said(moved) === MOVE_WORDS.started && moveUrl !== "" && (await profileOf(hana)).country === "US" && (await settingsOf(hana)).stripeAccountId === linked.stripeAccountId, `${said(moved)} ${moveUrl.slice(0, 40)}`);

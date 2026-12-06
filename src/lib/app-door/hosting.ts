@@ -132,9 +132,9 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           country: hostCountryName(profile.country),
           countryChange:
             countryWay.is === "at_once"
-              ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)) }
+              ? { open: COUNTRY_WORDS.open, hint: sixOpen && !countryWay.anyWay ? `${COUNTRY_WORDS.hint} ${MOVE_WORDS.payoutsFirstHint}` : COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: signUpCountryNotes(sixOpen && countryWay.anyWay) }
               : countryWay.is === "move"
-                ? { open: MOVE_WORDS.open, hint: MOVE_WORDS.hint, choose: COUNTRY_WORDS.choose, button: MOVE_WORDS.button, sure: MOVE_WORDS.sure, countries: toChoices(moveCountries(profile.country)) }
+                ? { open: MOVE_WORDS.open, hint: MOVE_WORDS.hint, choose: COUNTRY_WORDS.choose, button: MOVE_WORDS.button, sure: MOVE_WORDS.sure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: signUpCountryNotes(sixOpen) }
                 : null,
           countryFixed: countryWay.is === "moving" ? moveUnderWay(hostCountryName(profile.country), hostCountryName(countryWay.toCountry)) : countryWay.is === "refused" ? countryWay.words : COUNTRY_WORDS.fixed,
           move: countryWay.is === "moving" ? { goOn: person.paused ? null : MOVE_WORDS.goOn, cancel: MOVE_WORDS.cancel, cancelSure: MOVE_WORDS.cancelSure } : null,

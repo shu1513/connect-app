@@ -47,7 +47,7 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
 /** What a host who may still change her country is shown; null or absent when she may not. */
 function isCountryChange(value: unknown): boolean {
   if (value === undefined || value === null) return true;
-  return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries);
+  return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes);
 }
 
 /** A host's move to another country that is under way; null or absent when there is none. */

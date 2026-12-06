@@ -3006,6 +3006,28 @@ The questions:
     his Australian bank by itself once it has waited 75 days there. Do the words of section
     7.7 cover a host with two accounts?
 
+12. **A host moves between the two ways of being paid** (added 5 December 2026, part 3 of
+    the plan, piece 3c: this is now built). Tom moves from London to Sydney and starts the
+    move himself; when Stripe has checked his Australian account, the app switches him. Four
+    questions. (a) From the switch on, his customers' cards are charged in his own name and
+    he is the seller of record, with Australia's fee. He accepted the Host Agreement as a
+    host in the United Kingdom. Before he starts the move he is shown Australia's fee
+    sentence, the same one the sign-up form shows; he accepts nothing again. Does the Host
+    Agreement cover both ways for a host who changes from one to the other, or must he accept
+    something at the move? (b) At the switch he is told in writing: "Your earlier payout
+    account (United Kingdom) stays open: what you earned before the move is still sent to it
+    when you press 'Collect earnings', and a refund after collecting is taken back from it."
+    Is that enough notice for points 10 and 11? (c) Tom has a project with monthly
+    contributors. Projects are not offered in the six countries, so from the switch on their
+    monthly payments are not charged, and they start again, the missed months skipped, if he
+    moves back. Tom reads this before he starts (on the website). His contributors are told
+    nothing at the switch, as when the founder switches projects off. Must they be told, and
+    must they agree again before the payments start again after, say, a year? (d) A host who
+    never set up payouts and for whom Connect holds a tip cannot change her country to one of
+    the six until she has set up payouts in the country she is in now. If she has really
+    moved to Sydney, she cannot do that (Stripe checks her address), and the tip waits. Is
+    that acceptable, or must there be another way to pay such a tip out?
+
 ## 48. A call now is paid for after the call, with nothing reserved beforehand; and one ID for one account (new, plan 85, 5 December 2026; decided by the founder, not built)
 
 From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
