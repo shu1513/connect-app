@@ -148,6 +148,8 @@ export default function IdentityScreen() {
       <BackLink onBack={back} />
       <Title>{state.title}</Title>
       {problem ? <Notice>{problem}</Notice> : null}
+      {/* A check refused for its ID (plans/86-one-id-one-account.md): the server's sentence, in a box above the rest. */}
+      {state.refused ? <Notice>{state.refused}</Notice> : null}
       {state.words.map((words, index) => (
         <Words key={index}>{words}</Words>
       ))}

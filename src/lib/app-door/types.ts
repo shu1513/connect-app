@@ -761,6 +761,12 @@ export type AppIdentity = {
   title: string;
   /** What to say, paragraph by paragraph. */
   words: string[];
+  /**
+   * The person's newest check was refused for its ID (plans/86-one-id-one-account.md): the sentence that says why
+   * ("This ID is already linked to another Connect account…", or that the ID's number could not be read). The app
+   * draws it in a box above the rest. Null when there is nothing of the kind to say.
+   */
+  refused: string | null;
   /** The sentence of the box that must be ticked before a check is started ("I am doing this check myself, with my own ID."); null when none can be started. */
   own: string | null;
   /** The label of the button that starts a check; null when none can be started. */

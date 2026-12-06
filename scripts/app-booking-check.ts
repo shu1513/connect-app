@@ -736,7 +736,7 @@ async function main() {
         const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
         check(`a check is not started ${label}: refused in the website's sentence, with no check of this person's and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "These documents have changed since this page was opened. Please read them again." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
       }
-      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "button,notice,own,passed,pending,small,title,tries,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
+      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "button,notice,own,passed,pending,refused,small,title,tries,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
       // The box above the button (plans/62-stand-in-hosts.md, part 2, decision 23): "I am doing this check myself, with my own ID."
       check("it has the sentence of the box that must be ticked first, and the notice in effect holds that sentence", before.body?.own === "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me." && (textOf("identity-check-notice", due.version) ?? "").replace(/\s+/g, " ").includes(before.body.own));
       // A copy of the app from before the box sends no `own` at all, and has no box to tick: it is told to update.
@@ -785,6 +785,35 @@ async function main() {
       const out = await read(spent.jar);
       check("out of tries: it says to write to us, and offers no button", out.body?.passed === false && out.body.button === null && out.body.tries === null && out.body.notice === null && out.body.words.includes("You have used all 3 tries. Please write to us."), JSON.stringify(out.body).slice(0, 200));
       check("and none can be started", sentence(await asApp("/api/app/identity/start", { jar: spent.jar, body: { agreements: agreed, own: true } })) === "You have used all your tries. Please write to us.");
+      // One ID, one account (plans/86-one-id-one-account.md). Pretended: a check of this person's that was refused
+      // because its ID is linked to another account, as the saving step writes it (the mark on the check's line, and
+      // the line that links the mark to the other account).
+      {
+        // (More people sign up here than the app lets one address do in a row: the count of attempts is emptied, as further down.)
+        await db.delete(schema.rateLimit);
+        const twin = await newPerson("twin");
+        const holder = await person("holder");
+        const mark = `test:check-${RUN}-twin`;
+        await db.insert(schema.identityChecks).values({ userId: holder.id, stripeSessionId: `vs_check_${RUN}_holder`, status: "verified", adult: true, idMark: mark, checkedAt: now });
+        await db.insert(schema.idClaims).values({ mark, userId: holder.id });
+        await db.insert(schema.identityChecks).values({ userId: twin.id, stripeSessionId: `vs_check_${RUN}_twin`, status: "same_id", adult: true, idMark: mark, checkedAt: now });
+        const refused = await read(twin.jar);
+        check("a check refused because its ID is linked to another account: the sentence in a field of its own, naming nobody, and the try is used", refused.body?.passed === false && refused.body.refused === "This ID is already linked to another Connect account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us." && !JSON.stringify(refused.body).includes(holder.email) && !JSON.stringify(refused.body).includes(holder.name) && refused.body.tries === "2 of 3 tries left" && refused.body.button === "I agree, continue to Stripe" && !refused.body.words.includes(refused.body.refused), JSON.stringify(refused.body).slice(0, 200));
+        await db.update(schema.user).set({ closedAt: now }).where(eq(schema.user.id, holder.id));
+        const gone = await read(twin.jar);
+        check("when the other account is closed, it says only that the ID cannot be used", gone.body?.refused === "This ID cannot be used for a new Connect account. If you think this is a mistake, write to us.");
+        // The other account lets the ID go (as its deletion does): the refused check passes on the next look, with nothing asked of Stripe.
+        await db.delete(schema.idClaims).where(eq(schema.idClaims.mark, mark));
+        const later = await read(twin.jar);
+        const [claim] = await db.select().from(schema.idClaims).where(eq(schema.idClaims.mark, mark));
+        check("once the ID is free, the next look passes that check by itself and links the ID to this person", later.body?.passed === true && later.body.refused === null && later.body.button === null && claim?.userId === twin.id);
+        await db.delete(schema.rateLimit);
+        const blurry = await newPerson("blurry");
+        await db.insert(schema.identityChecks).values({ userId: blurry.id, stripeSessionId: `vs_check_${RUN}_blurry`, status: "unreadable", checkedAt: now });
+        const unread = await read(blurry.jar);
+        check("a check whose ID number could not be read: it says so, and no try is used", unread.body?.passed === false && unread.body.refused === "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries." && unread.body.tries === "3 of 3 tries left" && unread.body.button !== null);
+        check("someone with nothing refused gets no such sentence", before.body?.refused === null && passed.body?.refused === null);
+      }
       // A paused account (an "under 18" result pauses it) is told so, and is offered no check.
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, spent.id));
       check("a paused account is told that it is paused, not where the check stands", refusal((await read(spent.jar)).reply) === "paused");
@@ -1291,6 +1320,7 @@ async function main() {
     }
     await db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids)));
     await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
+    await db.delete(schema.idClaims).where(inArray(schema.idClaims.userId, ids));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
     // The test customers this run made at Stripe go too (their saved cards with them).
