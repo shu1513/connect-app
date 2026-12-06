@@ -519,6 +519,9 @@ Small, because the rule lives on the server and the apps only show what their do
   confirmed."
 - On the Android test phone, signed in as a second test person with a refused check: the same
   box, in the same place.
+- Astra read the change: one point, not taken. The app accepts an answer without the new
+  field. That is on purpose: a server from before this change sends no such field, and puts
+  the sentence among the screen's sentences, where the app still shows it.
 
 ## What is not in this plan, and why
 
