@@ -27,6 +27,8 @@ const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
 
 export const RESULTS_WORDS = {
   title: "Call results",
+  /** For the customer of a call that was paid for afterwards, while a part of it is owed: the way to the call's page, where it is paid (plans/85, decision 8). */
+  payOwed: "Pay what you owe for this call",
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
   partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Your earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */

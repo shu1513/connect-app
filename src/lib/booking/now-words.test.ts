@@ -42,6 +42,8 @@ describe("the website's own sentences about \"available now\"", () => {
 describe("a call now that is paid for after the call (plans/85-call-now-pay-after.md)", () => {
   it("the price is shown for 15 minutes and by the minute, with no length and no total", () => {
     expect(payAfterPrice("$20.00", "$1.33")).toBe("$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.");
+    // On the host's side of a request, the sentence is about the customer.
+    expect(payAfterPrice("$20.00", "$1.33", "host")).toBe("$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk.");
     expect(payAfterOffer("Maya")).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts a minute after they accept. There is no length to choose: the call goes on until one of you ends it.");
     expect(NOW_WORDS.payAfterRequest("$20.00")).toBe("no fixed length, $20.00 per 15 minutes");
   });
@@ -74,7 +76,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
 
   it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {
     expect(NOW_WORDS.payAfterHost).toBe(
-      "A call now is paid for after the call. If the customer's card does not work, you are not paid for that call, and the customer's account is paused until they pay. The card is checked after 15 minutes and then every hour, so the most you can lose is about an hour.",
+      "A call now is paid for after the call. The customer's card is checked after 15 minutes and then every hour. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; their account is paused until they pay. So the most you can lose is about an hour.",
     );
     expect(NOW_WORDS.payAfterHostFee).toContain("the fixed card fee is taken from your share for every payment");
     expect(NOW_WORDS.payAfterHostFee).toContain("up to 15 minutes is one payment, a call of up to 75 minutes is two");

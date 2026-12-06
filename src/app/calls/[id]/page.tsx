@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AboutCustomer } from "@/components/about-customer";
 import { LocalTime } from "@/components/local-time";
+import { RefreshEvery } from "@/components/refresh-every";
+import { payAfterLive } from "@/lib/booking/pay-after";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { CALL_WORDS, cancelRuleSentence, cancelWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
@@ -92,6 +94,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
       {page.owedSoon && (
         <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-owed="soon">
           {CALL_WORDS.owedSoon}
+          {/* What he owes is written down within minutes: the page then shows the step to pay it, without a reload by hand. */}
+          <RefreshEvery seconds={15} />
         </p>
       )}
 
@@ -187,7 +191,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           heldWords={page.heldWords}
           // "During the call Connect measures…": only while the hidden member's switch is not "off" (plans/77-bad-connection-refund.md, decision 15).
           measuredWords={await connectionLine()}
-          payAfter={page.payAfter && page.pricePer15 ? { per15: page.pricePer15, perMinute: page.payAfter.perMinute } : null}
+          // With how the call stands at this moment, so that the line under the clock is right from the first look, before the screen has asked.
+          payAfter={page.payAfter && page.pricePer15 ? { per15: page.pricePer15, perMinute: page.payAfter.perMinute, first: now < call.endsAt ? await payAfterLive(call, now) : null } : null}
         />
         </>
       )}

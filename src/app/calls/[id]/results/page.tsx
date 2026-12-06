@@ -18,6 +18,7 @@ import { DATED_NOTE } from "@/lib/people/note-rules";
 import { getSignedIn, isAdminSession } from "@/lib/session";
 import { keptFor } from "@/lib/kept-for-case";
 import { requireUser } from "@/lib/session";
+import { owedPaymentOf } from "@/lib/payments/owing";
 import { askAfterCall } from "@/lib/projects/ask";
 import { tipAfterCall } from "@/lib/contributions/tips";
 import { firstLines } from "@/lib/projects/rules";
@@ -65,6 +66,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // phone app (src/lib/call-page/refund.ts).
   const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
   const { result, events } = attendance;
+  // A call that was paid for afterwards, whose card payment did not go through: the customer pays it on the call's page (plans/85, decision 8).
+  const owes = role === "customer" && call.payAfter ? (await owedPaymentOf(call.id))?.status === "awaiting_payment" : false;
   // The host's notes with a date about this customer (plans/69, decision 3), behind the notepad's own check.
   const datedNotes = note?.allowed ? ((await comingDatedNotes(user.id, [call.customerId], now)).get(call.customerId) ?? []) : [];
   // The host's project, for a customer after a call that took place (plans/23, "After a call"). Asked of its own
@@ -99,6 +102,14 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {notice}
+        </p>
+      )}
+
+      {owes && (
+        <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-owed="results">
+          <Link href={`/calls/${call.id}`} className="underline underline-offset-2">
+            {RESULTS_WORDS.payOwed}
+          </Link>
         </p>
       )}
 

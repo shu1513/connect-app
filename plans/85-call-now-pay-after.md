@@ -166,10 +166,12 @@ rule work, and open to change.
 11. **The host carries the loss, and is told so beforehand (the founder's).** Connect does not
     pay Anna for a call whose payment failed. She is told in three places: in a sentence that
     is always on her "Available now" screen, in the Host Agreement, and in the email of
-    decision 8. The sentence on her screen *(the builder's wording)*: "A call now is paid for
-    after the call. If the customer's card does not work, you are not paid for that call, and
-    the customer's account is paused until they pay. The card is checked after 15 minutes and
-    then every hour, so the most you can lose is about an hour."
+    decision 8. The sentence on her screen *(the builder's wording, made exact after Astra's
+    check of part 2: she loses the part the failed check was for, not the whole call)*: "A
+    call now is paid for after the call. The customer's card is checked after 15 minutes and
+    then every hour. If a check fails, the call ends and you are not paid for the part of the
+    call that check was for, unless the customer pays afterwards; their account is paused
+    until they pay. So the most you can lose is about an hour."
 
 ### When a booked call is near
 
@@ -590,6 +592,27 @@ Five points. *Taken:*
   is on the list of questions for the founder. Until then a wrong debt can only be put right
   in the database by a developer.
 
+## Astra's check of part 2 (6 December 2026)
+
+Seven points. *Taken:*
+- The receipt told Ben to pay on the call's page and gave him no way there. The results page
+  now has a link, "Pay what you owe for this call", while a part is owed.
+- "What you owe is worked out within a few minutes" stayed on his screen until he reloaded.
+  The page now asks again by itself every 15 seconds while that sentence stands.
+- "You have paid the $16.00" was said even when less was taken in the end. Once charged, the
+  page names what was taken.
+- After a reload near the end, the countdown stood for a moment without its reason. The page
+  now hands the call screen how the call stands, so the line is right from the first look.
+- Anna's sentence said she is "not paid for that call". When the first check went through and
+  a later one failed, she is paid for the first part. The sentence now says so (decision 11).
+- On her side of a request the price line said "You pay for the minutes you talk". It now
+  says "The customer pays".
+
+*Not taken, and why:*
+- "Anna has 'Available now' open at the very moment the founder turns the switch on, and
+  takes a request without having seen the two sentences." It can happen once, in the minute
+  the switch is turned. The founder can turn it on while few hosts are on.
+
 ## How it is tried
 
 - Unit tests for every rule (when the bank is asked, how far a call may run, when the slide
@@ -617,6 +640,11 @@ Five points. *Taken:*
   5 December 2026: must a customer pass the ID check before a first call now? The founder's
   answer: no. Until plan 86 is
   built, decision 10 here (the card's mark) is what keeps a paused customer from coming back.
+  *Still to add once plan 86, part 1 (pull request 281) is on main:* plan 86 keeps an ID's
+  mark on an account for as long as there is a reason to (`heldAgainst` in
+  `src/lib/safety/id-claims.ts`). Two reasons of this plan belong there: the customer owes for
+  a call now, and a call now of his is not settled yet. That file is not on main while this is
+  written, so it is not built here; it is a small change of its own after 281 is merged.
 - **Reserving money before or during the call.** The builder proposed it twice (a reserve for
   the first 15 minutes when the host accepts; reserving ahead in steps). The founder chose
   charging afterwards with the three guards.

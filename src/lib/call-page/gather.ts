@@ -143,7 +143,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     : owedPayment.status === "awaiting_payment"
       ? { amount: formatMoney(owedPayment.bookedCents), paid: false }
       : owedPayment.status === "held" || owedPayment.status === "charged"
-        ? { amount: formatMoney(owedPayment.bookedCents), paid: true }
+        ? // Once charged, what was taken: it can be less than what was asked for (lowered before the charge).
+          { amount: formatMoney(owedPayment.status === "charged" ? (owedPayment.chargedCents ?? owedPayment.bookedCents) : owedPayment.bookedCents), paid: true }
         : null;
   // The bank said no during the call, and the helper has not yet written down what is owed (it waits for the call's final record).
   const owedSoon = role === "customer" && call.payAfter && call.payAfterStop === "bank_no" && !owedPayment && (await latestStretch(db, call.id))?.status === "awaiting_payment";

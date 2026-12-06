@@ -103,10 +103,10 @@ export function endedWords(booking: Told, role: "host" | "customer"): string | n
 }
 
 /** The label and the words of the price line. */
-export function requestPrice(booking: Told): { label: string; words: string } {
+export function requestPrice(booking: Told, role: "host" | "customer"): { label: string; words: string } {
   const byMember = booking.source === "member";
   // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
-  if (booking.payAfter && booking.pricePer15Cents) return { label: "Price", words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents))) };
+  if (booking.payAfter && booking.pricePer15Cents) return { label: "Price", words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role) };
   return {
     label: byMember ? "Paid from the membership" : "Price",
     words: byMember ? `${booking.lengthMinutes} minutes of membership time (${formatMoney(booking.totalCents)} at most)` : booking.totalCents > 0 ? `${formatMoney(booking.totalCents)} at most` : "Free",

@@ -57,7 +57,7 @@ type Props = {
    * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
    * 2-minute countdown that always has its reason. The price, written out: "$20.00" and "$1.33".
    */
-  payAfter?: { per15: string; perMinute: string } | null;
+  payAfter?: { per15: string; perMinute: string; /** How the call stood when the page was made: shown until the screen's own first answer. */ first?: Live["payAfter"] } | null;
 };
 
 type Connection = { token: string; serverUrl: string };
@@ -509,7 +509,7 @@ export function CallRoom(props: Props) {
             `${PAY_AFTER_ROOM_WORDS.running} ${formatDuration((now - startsAt) / 1000)}`
           : `${ROOM_WORDS.timeLeft} ${formatDuration(secondsLeft)}`;
   // A call that is paid for afterwards: under the clock, when it ends and why, as the server reads it at this moment.
-  const about = props.payAfter ? (live?.payAfter ?? null) : null;
+  const about = props.payAfter ? ((live ? live.payAfter : props.payAfter.first) ?? null) : null;
   const whyWords = !props.payAfter
     ? null
     : lastMinute

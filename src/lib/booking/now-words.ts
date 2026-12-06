@@ -76,7 +76,7 @@ export const NOW_WORDS = {
    * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
    * 11 and 18): always on her "Available now" screen, so that she is told before she takes such a call.
    */
-  payAfterHost: `A call now is paid for after the call. If the customer's card does not work, you are not paid for that call, and the customer's account is paused until they pay. The card is checked after ${PAY_AFTER.firstMinutes} minutes and then every hour, so the most you can lose is about an hour.`,
+  payAfterHost: `A call now is paid for after the call. The customer's card is checked after ${PAY_AFTER.firstMinutes} minutes and then every hour. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; their account is paused until they pay. So the most you can lose is about an hour.`,
   payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two, and each further hour is one more.`,
   /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */
   payAfterRequest: (per15: string) => `no fixed length, ${per15} per 15 minutes`,
@@ -125,9 +125,12 @@ export function nowCardTermsWords(total: string): string {
 // A call now with no length, paid for after the call (plans/85-call-now-pay-after.md)
 // ---------------------------------------------------------------------------
 
-/** The price as the customer reads it wherever such a call is offered (decision 2). Both amounts are handed in written out: "$20.00", "$1.33". */
-export function payAfterPrice(per15: string, perMinute: string): string {
-  return `${per15} per 15 minutes (${perMinute} a minute). You pay for the minutes you talk.`;
+/**
+ * The price wherever such a call is offered (decision 2), as the customer reads it, or as the host reads it on his
+ * request. Both amounts are handed in written out: "$20.00", "$1.33".
+ */
+export function payAfterPrice(per15: string, perMinute: string, role: "host" | "customer" = "customer"): string {
+  return `${per15} per 15 minutes (${perMinute} a minute). ${role === "host" ? "The customer pays" : "You pay"} for the minutes you talk.`;
 }
 
 /** On the host's page, under "Available now", in place of the sentence that asks for a length. */
