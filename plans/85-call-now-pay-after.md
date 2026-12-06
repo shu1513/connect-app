@@ -611,7 +611,9 @@ Seven points. *Taken:*
 *Not taken, and why:*
 - "Anna has 'Available now' open at the very moment the founder turns the switch on, and
   takes a request without having seen the two sentences." It can happen once, in the minute
-  the switch is turned. The founder can turn it on while few hosts are on.
+  the switch is turned. The founder can turn it on while few hosts are on. (Taken after all,
+  when CodeRabbit named it too: a host can keep that page open for hours, and the notice
+  above the request is a few lines. See "CodeRabbit's reading of part 2", point 4.)
 
 ## CodeRabbit's reading of part 2 (6 December 2026)
 
