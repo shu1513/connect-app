@@ -389,7 +389,9 @@ async function main() {
       const past = await page("/calls", other.jar);
       check("and their past calls have none of them", ![cancelledSoon, reported, over].some((c) => past.html.includes(c.id)) && past.words.includes("No past calls yet."));
 
-      const start = Date.now() - 10 * DAY;
+      // One call an hour from nine days ago: the oldest is outside what the calendar loads (seven days and two hours
+      // either side of now, `viewRange`), and the newest, 50 hours later, is inside it.
+      const start = Date.now() - 9 * DAY;
       const many = await db
         .insert(schema.calls)
         .values(
