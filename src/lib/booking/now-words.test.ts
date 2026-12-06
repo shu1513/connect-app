@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clockOf, NOW_WORDS, nowCardTermsWords, nowPoints } from "./now-words";
+import { clockOf, NOW_WORDS, nowCardTermsWords, nowPoints, payAfterCardTermsWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
 
 /** A sentence in parts, written out as plain words. */
 const plain = (parts: ReturnType<typeof nowPoints>[number]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join("");
@@ -36,6 +36,50 @@ describe("the website's own sentences about \"available now\"", () => {
     expect(nowCardTermsWords("$40.00")).toBe(
       "I agree that Connect keeps my card for this call, holds up to $40.00 on it when the host accepts, and charges it after the call for the time we were both in it. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.",
     );
+  });
+});
+
+describe("a call now that is paid for after the call (plans/85-call-now-pay-after.md)", () => {
+  it("the price is shown for 15 minutes and by the minute, with no length and no total", () => {
+    expect(payAfterPrice("$20.00", "$1.33")).toBe("$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.");
+    // On the host's side of a request, the sentence is about the customer.
+    expect(payAfterPrice("$20.00", "$1.33", "host")).toBe("$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk.");
+    expect(payAfterOffer("Maya")).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts a minute after they accept. There is no length to choose: the call goes on until one of you ends it.");
+    expect(NOW_WORDS.payAfterRequest("$20.00")).toBe("no fixed length, $20.00 per 15 minutes");
+  });
+
+  it("the points before asking say that nothing is held, when the bank is asked, and what a no means", () => {
+    const points = payAfterPoints({ hostName: "Maya", per15: "$20.00", perMinute: "$1.33", hostToo: true, where: "website" }).map(plain);
+    expect(points).toEqual([
+      "Maya has 2 minutes to accept. If they do not, the request ends by itself and nothing is charged.",
+      "When they accept, the call starts about a minute later. Keep this tab open: it takes you to the call.",
+      "You can take the request back for free until it is accepted, and cancel for free until the call starts.",
+      "There is no length to choose. The call goes on until one of you ends it, for 6 hours at most. If Maya or you have a booked call coming up, this call ends 2 minutes before it, and the call screen says so from the start.",
+      "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
+      "Nothing is held or charged now, and nothing when Maya accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.",
+      "You pay $20.00 per 15 minutes ($1.33 a minute) for the time you and Maya were both in the call. Time only one of you was in is not charged.",
+      "Your bank is asked during the call: for the first 15 minutes shortly before they are over, and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.",
+      "If your bank says no, the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.",
+    ]);
+    // The app has no tab.
+    expect(payAfterPoints({ hostName: "Maya", per15: "$20.00", perMinute: "$1.33", hostToo: false, where: "app" }).map(plain).join(" ")).not.toMatch(/\btab\b/);
+  });
+
+  it("the words beside the card box say what the customer agrees to: no hold beforehand, asked in parts, owing after a no", () => {
+    const words = payAfterCardTermsWords("$20.00", "$1.33");
+    expect(words).toContain("Nothing is held on it when I ask or when the host accepts.");
+    expect(words).toContain("$20.00 per 15 minutes ($1.33 a minute) for the time we were both in it");
+    expect(words).toContain("the first 15 minutes, then each further hour");
+    expect(words).toContain("If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid.");
+    expect(words).toContain("14-day right to cancel");
+  });
+
+  it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {
+    expect(NOW_WORDS.payAfterHost).toBe(
+      "A call now is paid for after the call. The customer's card is checked shortly before the first 15 minutes are over, and then shortly before each further hour is over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour.",
+    );
+    expect(NOW_WORDS.payAfterHostFee).toContain("the fixed card fee is taken from your share for every payment");
+    expect(NOW_WORDS.payAfterHostFee).toContain("up to 15 minutes is one payment, a call of up to 75 minutes is two");
   });
 });
 

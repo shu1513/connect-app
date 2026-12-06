@@ -3040,6 +3040,17 @@ ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
    Union and the United Kingdom, the bank may ask the customer to approve a payment made
    while he is not on a payment page)? Is a call with no agreed upper price a problem
    anywhere?
+   *The words now exist (plan 85, part 2, 6 December 2026), as a first version to be read:*
+   `payAfterCardTermsWords` in `src/lib/booking/now-words.ts`, shown beside the box on the page
+   where Ben asks, together with the points above it (`payAfterPoints`). They say: the card is
+   kept for this call; nothing is held when he asks or when she accepts; the price for 15
+   minutes and by the minute, for the time both were in the call; that his bank is asked during
+   the call for each part (the first 15 minutes, then each hour) and that the card is charged
+   after the call, also for a part the bank was not asked about; that he owes what does not go
+   through and cannot ask for or book a new call until it is paid; when the card is removed;
+   and the 14-day sentence, "to take place right away". The same holds for the words he reads
+   when he pays what he owes (`owedPoints` in `src/lib/call-page/words.ts`) and the sentences
+   Anna reads beforehand (`payAfterHost` and `payAfterHostFee` in `now-words.ts`).
 
 3. **Pausing a customer's account for a failed payment.** Ben cannot ask for or book any new
    call (a free one and one from a membership too) until he has paid what he owes; paying lifts

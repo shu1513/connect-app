@@ -18,8 +18,10 @@ export function cancelRuleSentence(freeCancelMinutes: number, bookedPrice: strin
 }
 
 /** What follows the booked times in the line under the title: how the call is paid for. */
-export function paidHowWords(input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null }): string {
+export function paidHowWords(input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null }): string {
   if (input.kind === null) return "Free call";
+  // No "up to": such a call has no length (plans/85-call-now-pay-after.md, decisions 1 and 2).
+  if (input.perMinute) return `${input.pricePer15} per 15 minutes (${input.perMinute} a minute), for the time you are both in the call`;
   return input.kind === "member_call" ? `paid from ${input.role === "customer" ? "your" : "the customer's"} membership, up to ${input.upTo}` : `${input.pricePer15} per 15 minutes, up to ${input.upTo}`;
 }
 
@@ -47,6 +49,18 @@ export function payPoints(input: {
         ]),
     [input.cancelRule],
     ...(input.cardKept ? [[CARD_KEPT_RULE] as Part[]] : []),
+  ];
+}
+
+/**
+ * The step at which a customer pays what he owes for a call now that was paid for afterwards and whose card payment
+ * did not go through (plans/85-call-now-pay-after.md, decision 8). `amount`: what he owes, "$16.00".
+ */
+export function owedPoints(input: { amount: string; pricePer15: string; hostName: string }): Part[][] {
+  return [
+    ["Your card payment for this call did not go through. You owe ", { bold: input.amount }, `: the time you and ${input.hostName} were both in the part of the call that is not paid, at ${input.pricePer15} per 15 minutes.`],
+    ["Until it is paid you cannot ask for or book a new call. Calls you have already booked stay as they are."],
+    ["You can pay with the same card again, or with another one. As soon as the payment has gone through, you can ask for and book calls again."],
   ];
 }
 
@@ -133,6 +147,18 @@ export const CALL_WORDS = {
   blocked: "This call cannot go ahead because its payment is no longer in place.",
   /** For the phone app, in place of the step to pay or the way into the room, when the call's two people may no longer act (an account closed or paused, or a block between them). It says no more than that. */
   cannotGoAhead: "This call can no longer go ahead.",
+  /** A call now that is paid for afterwards, in place of "Booked: … to …": it has no booked end. The moment stands after it. */
+  callNowAt: "Call now: ",
+  /** The customer's step to pay what he owes for such a call (decision 8), and what both read about it. */
+  owedTitle: (amount: string) => `You owe ${amount} for this call`,
+  owedButton: (amount: string) => `Pay ${amount}`,
+  owedBusy: "Paying…",
+  owedNotPaid: "Your card could not be charged. Please try another card.",
+  owedNotConfirmed: "The payment could not be confirmed yet.",
+  owedPaid: (amount: string) => `You have paid the ${amount} you owed for this call. Thank you.`,
+  /** For the customer in the minutes after the call, while what he owes is still being worked out from the call's record. */
+  owedSoon: "Your card payment for this call did not go through. What you owe is worked out within a few minutes of the call's end; you can then pay it on this page. Until it is paid you cannot ask for or book a new call.",
+  owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. Connect does not pay it in their place.`,
   payTitle: "Confirm and pay",
   payButton: (bookedPrice: string) => `Hold ${bookedPrice} and confirm the call`,
   payBusy: "Placing the hold…",

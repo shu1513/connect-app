@@ -38,7 +38,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   if (!found) notFound();
   const { booking, role, byMember, paid, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, keptOver } = found;
   const notice = readNotice(`/bookings/${id}`, await props.searchParams);
-  const price = requestPrice(booking);
+  const price = requestPrice(booking, role);
   const ended = endedWords(booking, role);
   // "Write to …" for an agreed call, while messages are switched on (plans/49). Whether the two may write is decided when it is pressed.
   const canWrite = booking.stage === "accepted" && booking.callId !== null && (await conversationsOn());
@@ -90,7 +90,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         <div>
           <dt className="opacity-70">When</dt>
           <dd className="font-medium">
-            <LocalTime iso={booking.startsAt.toISOString()} /> ({booking.lengthMinutes} minutes)
+            <LocalTime iso={booking.startsAt.toISOString()} /> ({booking.payAfter ? REQUEST_WORDS.noLength : `${booking.lengthMinutes} minutes`})
           </dd>
         </div>
         <div>

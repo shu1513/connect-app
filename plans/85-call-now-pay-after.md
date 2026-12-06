@@ -166,10 +166,12 @@ rule work, and open to change.
 11. **The host carries the loss, and is told so beforehand (the founder's).** Connect does not
     pay Anna for a call whose payment failed. She is told in three places: in a sentence that
     is always on her "Available now" screen, in the Host Agreement, and in the email of
-    decision 8. The sentence on her screen *(the builder's wording)*: "A call now is paid for
-    after the call. If the customer's card does not work, you are not paid for that call, and
-    the customer's account is paused until they pay. The card is checked after 15 minutes and
-    then every hour, so the most you can lose is about an hour."
+    decision 8. The sentence on her screen *(the builder's wording, made exact after Astra's
+    check of part 2: she loses the part the failed check was for, not the whole call)*: "A
+    call now is paid for after the call. The customer's card is checked after 15 minutes and
+    then every hour. If a check fails, the call ends and you are not paid for the part of the
+    call that check was for, unless the customer pays afterwards; their account is paused
+    until they pay. So the most you can lose is about an hour."
 
 ### When a booked call is near
 
@@ -296,7 +298,7 @@ rule work, and open to change.
 - `scripts/now-check.ts` and a new `scripts/pay-after-check.ts`, in Stripe's test mode, with
   Stripe's test cards for "refused", "wants approval" and "prepaid".
 
-**Part 2, the website.** Ben's "Call now" page without lengths and with the price by the
+**Part 2, the website (built, see "How part 2 is built" below).** Ben's "Call now" page without lengths and with the price by the
 minute; the call screen's line and the 2-minute countdown; Anna's sentence of decision 11;
 the pages and emails of decision 8. The call screen today only follows an end that moves later
 (`followEnd` in `call-room.tsx`); it learns to follow an end that comes sooner, with its reason
@@ -400,6 +402,63 @@ founder's switch, which is off, so nothing changes for anyone until every part i
   - *Not built in this piece, on purpose:* the screens that show all this (parts 2 and 3); an
     email to Anna at the moment he pays (her earnings show it); a stop on adding time to a
     call he had already booked (decision 8 leaves his booked calls alone).
+
+### How part 2 is built: the website (built, 6 December 2026)
+
+Everything here sits behind the founder's switch, which is off. With the switch off, every page
+looks as it did.
+
+- **Asking.** On Anna's page the "Available now" box has no length to choose: one sentence, the
+  price ("$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.") and the
+  button. Ben's page before asking has no "Length" row, the points of such a call (no length,
+  nothing held when he asks or when she accepts, when his bank is asked, what a no means, no
+  prepaid card) and the tick box with words of its own (`payAfterCardTermsWords` in
+  `src/lib/booking/now-words.ts`); the form says which words the tick was given for, so the
+  website can now make such a request. The request's page and Anna's lists of waiting requests
+  say "no fixed length, $20.00 per 15 minutes" where they showed minutes and a total.
+- **Anna is told beforehand** (decisions 11 and 18): the two sentences are always on her
+  "Available now" page while the switch is on and she charges.
+- **The call screen** (`src/app/calls/[id]/call-room.tsx`). No "time left", because none is
+  fixed: the clock says how long the call has run. Under it, from the first second: "This call
+  ends at 1:58 because Anna has another call at 2:00" when a booked call of either lies ahead,
+  and otherwise that the call has no fixed length and what is paid. For the last 2 minutes the
+  big countdown runs, always with its reason under it. The screen asks the server every 15
+  seconds through the call and every 2 seconds in the last minutes, and follows an end that
+  moves later (the next hour) or sooner (both left) without making news of it. "More time" is
+  never offered. What the screen is told is read in one place for the website and the apps
+  (`payAfterLive` in `src/lib/booking/pay-after.ts`, handed out by `src/lib/call-page/live.ts`).
+- **The reasons a countdown can have** *(the last three are the builder's)*: the bank's no; a
+  booked call of Anna's or of Ben's, with its time; 6 hours reached; and, when the helper has
+  not given the next part by the last 2 minutes: "A call gets more time only while you are both
+  in it" (one of them is not in the call), "Your bank has not answered yet" (the bank's answer
+  is not in), "No more time can be added to this call" (an account was paused or a block was
+  set during the call; the sentence says nothing of whose).
+- **What Ben owes** (decision 8). The call's page is his step to pay: "You owe $16.00 for this
+  call", three points, Stripe's card form, "Pay $16.00". It is the same step a booked call's
+  "confirm and pay" uses. In the minutes after the bank's no, before the amount is worked out,
+  the page says so and offers nothing to pay yet. Anna's page of the call says that his payment
+  did not go through, that he cannot ask for or book a new call until he pays, that she is paid
+  when he does, and that Connect does not pay it in his place. Once he has paid, his page says
+  so. The lists of calls say "$16.00 not paid: the card payment did not go through" for such a
+  call, and "Paid for after the call" while nothing of it is held or charged.
+- **The results page.** Each part of the call has a receipt of its own, named by its place
+  ("Payment for the first 15 minutes", "Payment for the next 60 minutes"). A part that waits
+  is "Not charged yet", never "waiting for the customer to confirm and pay"; a part that is owed
+  says so to each of the two in their own words. The line about the call's time says "A call
+  now, from … to …" and does not speak of minutes "added".
+- *The builder's choices:* the clock counts up; the tick-box words are a first version, which
+  part 4 goes through together with the agreements (their version is `PAY_AFTER_CARD_VERSION`);
+  the sentence about the fixed fee names no amount, because the amount differs by her country
+  (the Host Agreement names them, part 4).
+- *Not built in this part, on purpose:* a banner on Ben's home page while he owes (the email,
+  the notice on his phone, the line on the call in his list and the sentence when he asks all
+  tell him); the same screens in the phone apps (part 3: until then an owed call is, for the
+  apps, a call that has ended, and an app cannot make such a request's screens look right).
+- *How it was tried:* `scripts/pay-after-check.ts` now also reads what the screens and the
+  call's page are told in journeys 6, 7, 9 and 12; the pages were fetched from the local website
+  as a host, a customer and a customer who owes, and their words checked; the call screen was
+  looked at in a browser with the switch on (the line about a booked call, the countdown with
+  "not both in it" and with the bank's no, the end).
 
 Two small rules came out of building 1a, both the builder's:
 
@@ -533,6 +592,70 @@ Five points. *Taken:*
   is on the list of questions for the founder. Until then a wrong debt can only be put right
   in the database by a developer.
 
+## Astra's check of part 2 (6 December 2026)
+
+Seven points. *Taken:*
+- The receipt told Ben to pay on the call's page and gave him no way there. The results page
+  now has a link, "Pay what you owe for this call", while a part is owed.
+- "What you owe is worked out within a few minutes" stayed on his screen until he reloaded.
+  The page now asks again by itself every 15 seconds while that sentence stands.
+- "You have paid the $16.00" was said even when less was taken in the end. Once charged, the
+  page names what was taken.
+- After a reload near the end, the countdown stood for a moment without its reason. The page
+  now hands the call screen how the call stands, so the line is right from the first look.
+- Anna's sentence said she is "not paid for that call". When the first check went through and
+  a later one failed, she is paid for the first part. The sentence now says so (decision 11).
+- On her side of a request the price line said "You pay for the minutes you talk". It now
+  says "The customer pays".
+
+*Not taken, and why:*
+- "Anna has 'Available now' open at the very moment the founder turns the switch on, and
+  takes a request without having seen the two sentences." It can happen once, in the minute
+  the switch is turned. The founder can turn it on while few hosts are on. (Taken after all,
+  when CodeRabbit named it too: a host can keep that page open for hours, and the notice
+  above the request is a few lines. See "CodeRabbit's reading of part 2", point 4.)
+
+## CodeRabbit's reading of part 2 (6 December 2026)
+
+Eight points, all marked minor. Five are taken, one is answered in part 3, two are not taken.
+
+Taken:
+
+1. **Anna's notice said the card is checked "after 15 minutes".** The bank is asked about two
+   minutes before the first 15 minutes are over. The notice now says "shortly before the first
+   15 minutes are over, and then shortly before each further hour is over."
+2. **Anna's notice said "their account is paused until they pay".** Nothing is paused: he
+   cannot ask for or book a new call. The notice now says that.
+3. **Ben's point said "the call ends 2 minutes later".** The call ends when the part it is in
+   is over, which is about two minutes after the bank's no and can be less. The point now
+   says "the call ends when the part it is in is over, about 2 minutes later", as the Payment
+   Terms of part 4 do.
+4. **Anna had her "Available now" page open when the founder switched these calls on.** Her
+   page was made before, so it had no notice, and a request for such a call still came in.
+   The list of requests now shows the notice above such a request when the page itself did
+   not show it.
+5. **Ben stayed in the call until it ended after his bank's no, and saw only "This call has
+   ended."** The step to pay came only after a reload by hand. When the room is over for a
+   call that is paid for afterwards, the page is now read again once; it then shows that the
+   amount is being worked out and, a little later, the step to pay.
+
+Answered in part 3:
+
+6. **A countdown with no reason when the screen could not reach the server.** Part 3 changes
+   this for the website and the apps alike: no countdown is shown before the server has said
+   why the call ends (see "Astra's check of part 3", point 2).
+
+Not taken, and why:
+
+7. **An older answer from joining could put the end back for a moment.** It needs Ben to join
+   in the very seconds in which the call is given its next part, and the screen asks again
+   15 seconds later and has the right end; at that moment the end is more than two minutes
+   away, so nothing wrong is shown.
+8. **Anna's page says only "This call has ended" in the minutes before the amount is written
+   down.** She was told in the call why it ends, and the sentence with the amount is on her
+   page of the call as soon as it is written down. A second notice for those minutes is not
+   built.
+
 ## How it is tried
 
 - Unit tests for every rule (when the bank is asked, how far a call may run, when the slide
@@ -560,6 +683,11 @@ Five points. *Taken:*
   5 December 2026: must a customer pass the ID check before a first call now? The founder's
   answer: no. Until plan 86 is
   built, decision 10 here (the card's mark) is what keeps a paused customer from coming back.
+  *Still to add once plan 86, part 1 (pull request 281) is on main:* plan 86 keeps an ID's
+  mark on an account for as long as there is a reason to (`heldAgainst` in
+  `src/lib/safety/id-claims.ts`). Two reasons of this plan belong there: the customer owes for
+  a call now, and a call now of his is not settled yet. That file is not on main while this is
+  written, so it is not built here; it is a small change of its own after 281 is merged.
 - **Reserving money before or during the call.** The builder proposed it twice (a reserve for
   the first 15 minutes when the host accepts; reserving ahead in steps). The founder chose
   charging afterwards with the three guards.
