@@ -1,6 +1,7 @@
 # Plan 89: "Available now" at the top of every page, and a request that pops out
 
-**Status:** a plan, written 6 December 2026 and checked by Astra the same day (see below).
+**Status:** built, 6 December 2026, website and phone apps. The plan was checked by Astra
+before the build (see below).
 
 ## For the founder: what this is
 
@@ -121,7 +122,8 @@ profile from the call request, yes?" and "of course it should be for both web an
     seconds from the tab that switched it on, and a look for requests every 3 seconds, as her
     "Available now" page did. While she is off: a look every 15 seconds, and at once when she
     comes back to the tab, so a tab notices that she switched on somewhere else (her phone,
-    another tab) and shows that place's requests too. A hidden tab asks nothing.
+    another tab) and shows that place's requests too. A hidden tab that is off asks nothing.
+    A hidden tab that is on goes on looking for requests, for the sound and the tab's title.
 
 ### The phone apps
 
@@ -192,12 +194,14 @@ profile from the call request, yes?" and "of course it should be for both web an
 
 ### Phone apps
 
-- `mobile/src/lib/now.tsx`: the box (`Modal`) in place of `Alert.alert`. It follows the list
-  of people asking as it stands, not the moment one arrived; "seen" only decides the
-  vibration and the sound.
+- The box (new `mobile/src/requests/now-box.tsx`, a `Modal`), drawn once around all screens
+  (`mobile/src/app/_layout.tsx`), in place of the phone's own alert in
+  `mobile/src/lib/now.tsx`. It follows the list of people asking as it stands, not the moment
+  one arrived; "seen" only decides the vibration and the sound.
 - The card of one request (photo, name, rating, note, countdown, three buttons, the "are you
   sure?" for a block, the busy state, going to the call after "Accept") moves out of
-  `mobile/src/app/now.tsx` into a piece both the screen and the box use.
+  `mobile/src/app/now.tsx` into a piece both the screen and the box use
+  (new `mobile/src/requests/now-requests.tsx`).
 
 ### Check scripts
 
@@ -209,16 +213,38 @@ profile from the call request, yes?" and "of course it should be for both web an
 - The app scripts and unit tests that quote the old sentences (`now-words.test.ts`,
   `app-requests-check.ts`, `app-booking-check.ts`).
 
-## How it will be tried
+## How it was tried (6 December 2026)
 
-- Unit tests, type check, style check, website and phone app.
-- By hand in a browser as the test host: slide on at home, go to Messages and Earnings, still
-  on (asked of the server); reload, on again by itself; a test request pops out on a page that is not
-  home, with the sound; "Not now" and the button that brings the box back; "Decline" keeps
-  her on; a second tab shows "on" and gets the box too; signing out switches her off; phone
-  width.
-- On the iPhone simulator: a request arrives while the Messages screen is in front, and the
-  box shows the profile and the buttons.
+- Unit tests, type check and style check, website and phone app: all pass.
+- `scripts/home-check.ts` and `scripts/phone-size-check.ts` against the running website: all
+  pass.
+- By hand in a browser as the test host. The slide stands beside "Hello, Hana" in the bar.
+  Sliding it on opens the lines behind the "i". She stays on through Messages and "Your
+  account" (asked of the server, more than 18 seconds later). A test request pops out on
+  "Your account", in the middle, with the heading holding the keyboard and the tab's title
+  starting with "(1) Call request". "Not now", the button "Call request (1)" and the Escape
+  key work. "Decline" keeps her on and puts the title back. A page loaded anew brings her on
+  again by itself, and she is still on 18 seconds later. At phone width the greeting and the
+  slide are a second line and nothing is wider than the screen. Signing out switches her off
+  on the server at once.
+- On the iPhone simulator as the test host. She slides it on on the home screen and goes to
+  Messages; a test request comes up as the box over Messages, with the profile, the
+  countdown and the three buttons. "Decline and block" asks inside the box; "No" closes the
+  question. "Later" puts the box aside; the card on the home screen leads to the "Available
+  now" screen, where the same person stands with the same buttons.
+
+**Not tried:**
+
+- **A second browser tab** showing "on" and getting the box too. The code path is the same as
+  for a tab that is off and looks every 15 seconds; it was not watched in a second tab.
+- **The sound.** It cannot be heard from where the build runs.
+- **The greyed slide of a host who cannot switch it on yet**, in a browser. `home-check`
+  reads it in the page as the server sends it.
+- **The Android test phone.** Only the iPhone simulator.
+- **`scripts/journey-check.ts`, `app-requests-check.ts`, `app-booking-check.ts`.** Each was
+  changed by a line or two (the address `/host/now` now leads home; two sentences). The
+  first only runs against the website on its usual port, the other two against a database
+  made for checking; neither was set up for this change.
 
 ## Astra's check of the plan (6 December 2026, gpt-6.2-astra, effort high)
 
