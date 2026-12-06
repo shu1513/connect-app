@@ -355,8 +355,9 @@ counted).
 Built as planned, with these differences. Each is said here so nobody has to find it in the code.
 
 - **The two reasons from plan 85 are not built yet: owing money for a call now, and a call now
-  whose payment is not settled.** Plan 85 is not merged, so there is no debt and no call now to
-  ask about. The one question "is anything held against this account?" lives in one function
+  whose payment is not settled.** Only plan 85's first piece is merged (a call now without a
+  length, behind a switch that is off); the charge after the call and the debt are not, so
+  there is nothing to ask about yet. The one question "is anything held against this account?" lives in one function
   (`heldAgainst` in `src/lib/safety/id-claims.ts`), with a note that these two reasons go there
   and nowhere else. Whoever merges second adds them, with the lines for them in
   `scripts/one-id-check.ts`. Until then a deleted account's mark is kept for two reasons only:
@@ -379,13 +380,36 @@ Built as planned, with these differences. Each is said here so nobody has to fin
 **How it was tried (private test database `influencer_app_p86_check`).**
 
 - Unit tests for the mark, the 48 hours, which checks get a mark, and the words.
-- `scripts/one-id-check.ts`: 40 lines, every case of "How it is tried" above except the
+- `scripts/one-id-check.ts`: 46 lines, every case of "How it is tried" above except the
   unsettled call now.
 - By hand in a browser, with real checks at Stripe's test page and `ID_MARK_TEST_SHARED=yes`:
   the first test account passed; the second, with the same ID, was refused with the right
   sentence and "2 of 3 tries left", and the first got the email; staff's page showed the line,
   and its button moved the ID; the account that lost it tried again and was refused; the other
   account was deleted, and the refused one passed by itself on the next opening of the page.
+
+**Astra's check of the code (5 December 2026).** No way for the ID's number to reach the
+database, a log, an email or a page was found. Eight points; seven and a half taken:
+
+1. A check started under the older notice still asked Stripe for the number, and only then
+   skipped the mark. Now such a check asks for the birth date alone.
+2. Without `ID_MARK_KEY` an under-18 result did not pause the account, because the code
+   stopped before reading the age. Now the age is read first; only an adult's pass waits.
+3. Staff's button could act on a page left open: if the ID had changed hands meanwhile, it
+   would have set aside the pass of someone staff never looked at. Now the press carries the
+   holder the page showed, and nothing is done if that is no longer the holder, or if the
+   refused person has passed since.
+4. A report written in the very moment of a deletion could be missed. The deletion now holds
+   the account's line in full first.
+5. The helper's own round could pass a refused check when an ID became free. Now only the
+   person's own opening of the ID page does (as decision 9 says).
+6. The migration's number was taken by plan 85 meanwhile: made again as `0110`.
+7. The table now refuses a kept-for-a-pause line without an end date. Not taken: keeping a
+   paused account's mark beyond 5 years because a report is still open then (too rare to
+   build for).
+8. Three sentences of the legal drafts said more than the code does ("one person", an email
+   "to the other account" even when it is closed, a later pass "when the other account is
+   deleted"). Reworded to what happens.
 
 **Before live keys, one more line:** `ID_MARK_KEY` must never be changed once real checks
 exist, and must be kept as safely as the Stripe keys: with it, a mark can be tested against a

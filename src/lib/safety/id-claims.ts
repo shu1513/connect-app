@@ -141,7 +141,8 @@ async function hasCountingReport(reader: Reader, userId: string): Promise<boolea
  * "Is anything held against this account?" (decision 11), the one question asked at the deletion
  * and once a day afterwards. Paused for safety comes first: it has its own length.
  *
- * Plans/85 (a call now, paid afterwards) is not built yet. When it is, its two reasons belong in
+ * Of plans/85 (a call now, paid afterwards) only the first piece is built: the charge after the
+ * call and the debt are not. When they are, the plan's two reasons belong in
  * this function and nowhere else: the account owes money for a call now, and a call now of
  * theirs is not settled yet.
  */
