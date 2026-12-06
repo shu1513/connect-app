@@ -3061,21 +3061,32 @@ customers.
    needed? The check itself already rests on explicit consent for the selfie comparison.
 
 3. **How long the mark is kept.**
-   - An account deleted by its owner with nothing open: the mark is deleted with the account
-     (from 29 days after). The person can come back.
-   - An account its owner deletes while it is paused for safety or owes money for a call now:
-     the mark is kept alone (no name, no email). The founder chose (5 December 2026): until the debt is paid;
-     5 years after a safety pause. An account closed by Connect is never wiped, so it keeps
-     its mark as long as the account exists. Is that allowed, against the right to
-     erasure (GDPR Article 17(3) and the legitimate-interest balance), and what should the
-     limit be?
+   - An account deleted by its owner with nothing held against it: the mark is let go at the
+     moment of the deletion, on the claim and on the account's own check lines. The person
+     can come back with the same ID.
+   - An account its owner deletes while something is held against it: the mark is kept alone
+     (with the account's number; no name, no email). The founder chose (5 December 2026):
+     5 years after the deletion for an account paused for safety; until the debt is paid or
+     written off for one that owes money for a call now. The builder added: while a call
+     now of theirs is not settled yet; and while a report by someone who had a paid call with
+     them is still open, until staff close it (so that a person cannot shed the reports that
+     count toward the automatic pause by deleting the account and starting again).
+   - An account that still exists (open, paused, or closed by Connect) keeps its mark as long
+     as the account exists.
+   - A refused check keeps the mark of the ID it showed on its own line, on the refused
+     person's account, so that it can pass later without a new photo if the ID becomes free,
+     and so that staff can find the other account. It goes when that account's check lines go.
+   Is that allowed, against the right to erasure (GDPR Article 17(3) and the
+   legitimate-interest balance), and what should the limits be?
 
 4. **Refusing an account because of a match.** A person whose ID is on another account cannot
-   pass the check on a new one, and is told only that the ID is already used. The other
-   account, if still open, is emailed that someone tried. Is an automated refusal like this a decision "based
+   pass the check on a new one, and is told only that the ID is already linked to another
+   account. The other account, if it is not deleted, is emailed that someone tried (the email
+   does not name the new account). Is an automated refusal like this a decision "based
    solely on automated processing" with a significant effect (GDPR Article 22)? It leaves the
    person able to use the old account, and staff can look on request (a stolen ID). Is that
-   enough?
+   enough? Staff can release an ID from an account when it was used by someone else or misread;
+   the refused person's check then passes without a new photo.
 
 5. **What the documents must say.** The Identity Check Notice and the Privacy Policy get new
    draft versions: Stripe now also tells Connect the ID's number; Connect keeps only a
@@ -3088,7 +3099,7 @@ customers.
    data they need and to say in the privacy policy how sensitive results are used.
 
 7. **Two documents are not caught.** A person with a passport and a driving licence can open
-   two accounts. Catching it would mean keeping a mark of the name and birth date, which the
+   two accounts, and so can a person with a renewed passport (a new number). Catching it would mean keeping a mark of the name and birth date, which the
    builder recommended against (more data, wrong matches between different people), and the
    founder accepted the gap (5 December 2026). Is there a duty to do more, or is catching the
    same document enough?
