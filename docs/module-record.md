@@ -13646,6 +13646,9 @@ silent send waiting), three are about the instant between the look and the locke
 (nothing is paid wrongly, and the next press sees the new picture), one rests on a state
 that piece 3a rules out (an account that holds money already pays its bank only when
 asked), and two are wording for rare cases. Each is in the plan with its reason.
+CodeRabbit was at its hourly limit for a second look, so it did not read that last small
+fix; Astra read it instead (read-only, no finding), and the real checks were run again on
+the code as merged with main.
 
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 
