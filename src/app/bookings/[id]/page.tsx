@@ -90,7 +90,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         <div>
           <dt className="opacity-70">When</dt>
           <dd className="font-medium">
-            <LocalTime iso={booking.startsAt.toISOString()} /> ({booking.lengthMinutes} minutes)
+            <LocalTime iso={booking.startsAt.toISOString()} /> ({booking.payAfter ? REQUEST_WORDS.noLength : `${booking.lengthMinutes} minutes`})
           </dd>
         </div>
         <div>

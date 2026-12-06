@@ -245,6 +245,9 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
       photoId: photoIds.get(booking.customerId) ?? null,
       lengthMinutes: booking.lengthMinutes,
       totalCents: booking.totalCents,
+      /** A call that is paid for afterwards (plans/85): it has no length and no total to show, only its price for 15 minutes. */
+      payAfter: booking.payAfter,
+      pricePer15Cents: booking.pricePer15Cents,
       respondBy: booking.respondBy!.toISOString(),
     })),
   };

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { AboutCustomer } from "@/components/about-customer";
 import { LocalTime } from "@/components/local-time";
 import { gatherCallPage } from "@/lib/call-page/gather";
-import { CALL_WORDS, cancelRuleSentence, cancelWords, paidHowWords, payPoints } from "@/lib/call-page/words";
+import { CALL_WORDS, cancelRuleSentence, cancelWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
 import { readNotice } from "@/lib/notice";
 import { payOpensAt } from "@/lib/payments/rules";
@@ -59,8 +59,18 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         </p>
       </header>
       <p className="mt-1 text-sm opacity-70">
-        Booked: <LocalTime iso={call.startsAt.toISOString()} /> to <LocalTime iso={call.endsAt.toISOString()} />
-        {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo })}`}
+        {page.payAfter ? (
+          // A call now that is paid for afterwards has no booked end (plans/85-call-now-pay-after.md).
+          <>
+            {CALL_WORDS.callNowAt}
+            <LocalTime iso={call.startsAt.toISOString()} />
+          </>
+        ) : (
+          <>
+            Booked: <LocalTime iso={call.startsAt.toISOString()} /> to <LocalTime iso={call.endsAt.toISOString()} />
+          </>
+        )}
+        {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute })}`}
       </p>
       {notice && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
@@ -68,7 +78,42 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         </p>
       )}
 
-      {state === "cancelled" || state === "ended" ? (
+      {/* What is owed for a call that was paid for afterwards (plans/85, decision 8): both are told, and the customer pays it here. */}
+      {role === "host" && page.owed && !page.owed.paid && (
+        <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-owed="host">
+          {CALL_WORDS.owedForHost(page.owed.amount, other?.name ?? "The customer")}
+        </p>
+      )}
+      {role === "customer" && page.owed?.paid && (
+        <p className="mt-4 rounded border border-green-700 p-3 text-sm" data-owed="paid">
+          {CALL_WORDS.owedPaid(page.owed.amount)}
+        </p>
+      )}
+      {page.owedSoon && (
+        <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-owed="soon">
+          {CALL_WORDS.owedSoon}
+        </p>
+      )}
+
+      {state === "owes" && page.owed ? (
+        <>
+          <PayPanel
+            callId={call.id}
+            title={CALL_WORDS.owedTitle(page.owed.amount)}
+            points={owedPoints({ amount: page.owed.amount, pricePer15: page.pricePer15 ?? "", hostName: other?.name ?? "the host" })}
+            button={CALL_WORDS.owedButton(page.owed.amount)}
+            busyWords={CALL_WORDS.owedBusy}
+            notHeld={CALL_WORDS.owedNotPaid}
+            notConfirmed={`${CALL_WORDS.owedNotConfirmed} Please reload the page in a moment.`}
+            notStarted={CALL_WORDS.payNotStarted}
+          />
+          <p className="mt-4 text-sm">
+            <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
+              {CALL_WORDS.details}
+            </Link>
+          </p>
+        </>
+      ) : state === "cancelled" || state === "ended" ? (
         <section className="mt-10">
           <p className="text-lg">{state === "cancelled" ? CALL_WORDS.cancelled : CALL_WORDS.ended}</p>
           <p className="mt-2">
@@ -142,6 +187,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           heldWords={page.heldWords}
           // "During the call Connect measures…": only while the hidden member's switch is not "off" (plans/77-bad-connection-refund.md, decision 15).
           measuredWords={await connectionLine()}
+          payAfter={page.payAfter && page.pricePer15 ? { per15: page.pricePer15, perMinute: page.payAfter.perMinute } : null}
         />
         </>
       )}

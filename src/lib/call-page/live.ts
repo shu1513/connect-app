@@ -6,6 +6,7 @@
 import "server-only";
 import type { Call } from "@/db/schema";
 import { addTimeChoices, extensionView } from "@/lib/extend/extend";
+import { payAfterLive, type PayAfterLive } from "@/lib/booking/pay-after";
 import { askWindow, WATCH_SECONDS } from "@/lib/extend/rules";
 import { callForParticipant } from "@/lib/payments/access";
 
@@ -18,6 +19,11 @@ export type CallLive = {
   extension: Awaited<ReturnType<typeof extensionView>>["open"];
   lastExtension: Awaited<ReturnType<typeof extensionView>>["last"];
   addTime: Awaited<ReturnType<typeof addTimeChoices>> | null;
+  /**
+   * For a call now that is paid for after the call (plans/85-call-now-pay-after.md): why it ends where it ends, and
+   * the booked thing it will run into. Null for every other call, and once such a call is over or stopped.
+   */
+  payAfter: PayAfterLive | null;
 };
 
 /** Null for anyone who is not one of the call's two people, whether or not the call exists. */
@@ -39,7 +45,8 @@ export async function liveAndCallFor(userId: string, callId: string): Promise<{ 
   const now = new Date();
   // Requests for more time only exist near the end of a call, so they are only looked up then.
   const running = !call.cancelledAt && !call.safetyEndedAt && now >= call.startsAt;
-  const nearEnd = running && call.endsAt.getTime() - now.getTime() <= (WATCH_SECONDS + 30) * 1000;
+  // (Never for a call that is paid for afterwards: it goes on by itself, and nobody asks for more time in it.)
+  const nearEnd = running && !call.payAfter && call.endsAt.getTime() - now.getTime() <= (WATCH_SECONDS + 30) * 1000;
   const requests = nearEnd ? await extensionView(call.id) : { open: null, last: null };
   // The customer's choices are only sent while this server's clock says asking is open, so the
   // buttons never show on a screen whose own clock runs a little ahead or behind.
@@ -54,6 +61,7 @@ export async function liveAndCallFor(userId: string, callId: string): Promise<{ 
     extension: requests.open,
     lastExtension: requests.last,
     addTime,
+    payAfter: call.payAfter && !call.cancelledAt && !call.safetyEndedAt && now < call.endsAt ? await payAfterLive(call, now) : null,
   };
   return { live, call, role };
 }

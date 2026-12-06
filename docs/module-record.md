@@ -13848,6 +13848,26 @@ call now"; an account paused during the call. The unit tests and the check scrip
   account, another person untouched, paying by hand with another card, the stop gone, the
   money taken a day later.
 
-**Not built yet.** The website (part 2), the phone apps (part 3) and the words of the
-agreements (part 4). The server's rules are complete; no screen shows them yet, so the switch
-stays off.
+**Part 2: the website (6 December 2026).**
+
+- Sentences: `payAfterPrice`, `payAfterOffer`, `payAfterPoints`, `payAfterCardTermsWords` and
+  the host's two sentences in `src/lib/booking/now-words.ts`; the call screen's in
+  `PAY_AFTER_ROOM_WORDS` (`src/lib/call-page/room-words.ts`); what is owed in
+  `src/lib/call-page/words.ts`; the receipts in `results-words.ts`; the lists' money line in
+  `src/lib/home/payment-line.ts`.
+- Asking: `src/app/h/[handle]/page.tsx` (the box without a length), `src/app/h/[handle]/now/`
+  (no length, the tick's own words and their version sent along), the request's page and the
+  host's two lists of waiting requests.
+- The call screen: `payAfterLive` in `src/lib/booking/pay-after.ts` reads why the call ends
+  where it ends and what booked thing lies ahead; `src/lib/call-page/live.ts` hands it to both
+  screens and never offers "more time" for such a call; `call-room.tsx` shows it (clock counts
+  up, the line under it, the 2-minute countdown with its reason, an end that moves either way).
+- What is owed: `gatherCallPage` (`src/lib/call-page/gather.ts`) has the state "owes" and what
+  is owed; the call's page shows the pay step (`PayPanel`, unchanged) to the customer and one
+  line to the host. For the phone apps an owed call is still "ended" (`app-door/calls.ts`).
+- Checked: unit tests for the sentences; journeys 6, 7, 9 and 12 of
+  `scripts/pay-after-check.ts` (now run with `--conditions=react-server`); the served pages and
+  the call screen by hand, with the switch on in a private database.
+
+**Not built yet.** The phone apps (part 3) and the words of the agreements (part 4). The
+switch stays off until they are in.

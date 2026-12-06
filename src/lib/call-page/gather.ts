@@ -7,6 +7,8 @@ import "server-only";
 import { monthIsFrozen } from "@/lib/membership/calls";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { perMinuteCents } from "@/lib/booking/now-rules";
+import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
 import type { Call, Payment } from "@/db/schema";
 import { hostNoteAbout } from "@/lib/people/contacts";
@@ -14,6 +16,7 @@ import { callForParticipant, formatMoney } from "@/lib/payments/access";
 import { cancelOutcomeFor } from "@/lib/payments/cancel";
 import { mayActWith } from "@/lib/safety/may-act";
 import { syncHold } from "@/lib/payments/hold";
+import { owedPaymentOf } from "@/lib/payments/owing";
 import { paymentBlocksJoin, payWindow, type CancellationOutcome } from "@/lib/payments/rules";
 import { CALL_WORDS } from "./words";
 
@@ -31,6 +34,8 @@ export type CallPageState =
   | "host_waits"
   /** The payment is no longer in place (the hold ran out, or the call is over unpaid). */
   | "blocked"
+  /** The customer of a call now that was paid for afterwards, whose card payment did not go through: the step to pay what he owes (plans/85, decision 8). */
+  | "owes"
   /** Nothing stands in the way: the countdown, and then the room. */
   | "room";
 
@@ -72,6 +77,18 @@ export type CallPage = {
    * for a free call and for a member's call. Not after the start: time added during a call is held on its own.
    */
   heldWords: string | null;
+  /**
+   * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no length, and its price is
+   * shown by the minute ("$1.33"). Null for every other call.
+   */
+  payAfter: { perMinute: string } | null;
+  /**
+   * What the customer owes for such a call because a card payment did not go through, written out ("$16.00"), and
+   * whether he has paid it since. Null when nothing is or was owed. Both people are told (decision 8).
+   */
+  owed: { amount: string; paid: boolean } | null;
+  /** For the customer, in the minutes after the bank's no: what he owes is not worked out yet, so there is nothing to pay yet. */
+  owedSoon: boolean;
 };
 
 /**
@@ -119,10 +136,24 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   const cancel = await cancelOutcomeFor(db, { call, by: role, now, held: payment?.status === "held" });
   // The call's own hold against its own stretch (see the join check): the call's end moves when time is added.
   const blocked = paymentBlocksJoin({ payment, callEndsAt: payment?.coversUntil ?? call.endsAt, now });
+  // A call that is paid for afterwards: the part of it whose card payment did not go through, if there is one.
+  const owedPayment = call.payAfter ? await owedPaymentOf(call.id) : null;
+  const owed = !owedPayment
+    ? null
+    : owedPayment.status === "awaiting_payment"
+      ? { amount: formatMoney(owedPayment.bookedCents), paid: false }
+      : owedPayment.status === "held" || owedPayment.status === "charged"
+        ? { amount: formatMoney(owedPayment.bookedCents), paid: true }
+        : null;
+  // The bank said no during the call, and the helper has not yet written down what is owed (it waits for the call's final record).
+  const owedSoon = role === "customer" && call.payAfter && call.payAfterStop === "bank_no" && !owedPayment && (await latestStretch(db, call.id))?.status === "awaiting_payment";
   const unpaid = Boolean(payment) && blocked === "not_paid" && payment?.status === "awaiting_payment";
   const state: CallPageState = call.cancelledAt
     ? "cancelled"
-    : call.safetyEndedAt
+    : // Before "ended": such a call is often ended with its button, and what is owed for it is paid on this page all the same.
+      role === "customer" && owed && !owed.paid
+      ? "owes"
+      : call.safetyEndedAt
       ? "ended"
       : unpaid
         ? role === "host"
@@ -149,6 +180,9 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     memberFrozen: payment?.kind === "member_call" && payment.monthId !== null && (await monthIsFrozen(payment.monthId)),
     state,
     follows: unpaid && (call.billing === "together" || call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS),
+    payAfter: call.payAfter && payment ? { perMinute: formatMoney(perMinuteCents(payment.pricePer15Cents)) } : null,
+    owed,
+    owedSoon,
     heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
   };
 }

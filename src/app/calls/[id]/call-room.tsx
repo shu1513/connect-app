@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { END_WORDS, endCostFor } from "@/lib/call-page/end-words";
-import { ROOM_WORDS } from "@/lib/call-page/room-words";
+import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS, type EndsWhy } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
 import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
 import { MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
@@ -52,6 +52,12 @@ type Props = {
    * (plans/77-bad-connection-refund.md, decision 15).
    */
   measuredWords?: string | null;
+  /**
+   * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no fixed length. Its end
+   * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
+   * 2-minute countdown that always has its reason. The price, written out: "$20.00" and "$1.33".
+   */
+  payAfter?: { per15: string; perMinute: string } | null;
 };
 
 type Connection = { token: string; serverUrl: string };
@@ -67,9 +73,18 @@ type Live = {
   lastExtension: { id: string; minutes: number; status: string } | null;
   /** For the customer, while the server's clock says asking is open: how many more minutes fit. */
   addTime: { fits: number; pricePer15Cents: number; membershipCovers?: number } | null;
+  /** For a call that is paid for afterwards: why it ends where it ends, and the booked thing it will run into. */
+  payAfter?: { ends: { why: EndsWhy; nextAt: string | null } | null; ahead: { at: string; why: "host_next" | "customer_next"; nextAt: string } | null } | null;
 };
 
 const POLL_MS = 2_000;
+/** A call that is paid for afterwards is asked about all through the call, this often: its end and the reason for it can change at any time. */
+const SLOW_POLL_MS = 15_000;
+
+/** A time of day as this browser writes it: "1:58 PM". */
+function timeOfDay(at: number | string): string {
+  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(at));
+}
 
 /**
  * The customer's side of adding time: the choices that fit, each with its
@@ -186,12 +201,21 @@ export function CallRoom(props: Props) {
   const knownEnd = useRef(Date.parse(props.endsAt));
   const [added, setAdded] = useState<string | null>(null);
   /** Takes over a later end from the server. The end never moves back. */
+  const isPayAfter = Boolean(props.payAfter);
   const followEnd = useCallback((serverEnd: number) => {
+    // A call that is paid for afterwards goes on by itself, and is over sooner once both have left: its end is
+    // simply the server's, and no news is made of it (plans/85, decision 6: neither notices).
+    if (isPayAfter) {
+      if (serverEnd === knownEnd.current || Number.isNaN(serverEnd)) return;
+      knownEnd.current = serverEnd;
+      setEndsAt(serverEnd);
+      return;
+    }
     if (!(serverEnd > knownEnd.current)) return;
     setAdded(MORE_TIME_WORDS.added(Math.round((serverEnd - knownEnd.current) / 60_000)));
     knownEnd.current = serverEnd;
     setEndsAt(serverEnd);
-  }, []);
+  }, [isPayAfter]);
   const closesAt = endsAt + CLOSE_LATE_SECONDS * 1000;
 
   // "now" follows the server's clock, not the device's. Null until the page is live in the browser.
@@ -306,6 +330,18 @@ export function CallRoom(props: Props) {
       clearInterval(timer);
     };
   }, [watching, refresh]);
+  // A call that is paid for afterwards: asked about from the moment the room is open, so that both read when it
+  // ends and why from the first second (decision 14), and follow an end that moves.
+  const watchingSlowly = isPayAfter && roomOpen && now < closesAt && !watching;
+  useEffect(() => {
+    if (!watchingSlowly) return;
+    const first = setTimeout(() => void refresh(), 0);
+    const timer = setInterval(() => void refresh(), SLOW_POLL_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [watchingSlowly, refresh]);
 
   // When the clock reaches the end, ask the server once more before ending the call on screen: the
   // host may have added time a moment ago, and a slow connection must not cut anyone off from that.
@@ -462,12 +498,38 @@ export function CallRoom(props: Props) {
   }
 
   const secondsLeft = Math.max(0, (endsAt - now) / 1000);
-  const lastMinute = now >= startsAt && secondsLeft <= COUNTDOWN_SECONDS;
-  const clock = now < startsAt ? `${ROOM_WORDS.startsIn} ${formatDuration((startsAt - now) / 1000)}` : lastMinute ? `${ROOM_WORDS.endsIn} ${formatDuration(secondsLeft)}` : `${ROOM_WORDS.timeLeft} ${formatDuration(secondsLeft)}`;
+  const lastMinute = now >= startsAt && secondsLeft <= (isPayAfter ? PAY_AFTER_COUNTDOWN_SECONDS : COUNTDOWN_SECONDS);
+  const clock =
+    now < startsAt
+      ? `${ROOM_WORDS.startsIn} ${formatDuration((startsAt - now) / 1000)}`
+      : lastMinute
+        ? `${ROOM_WORDS.endsIn} ${formatDuration(secondsLeft)}`
+        : isPayAfter
+          ? // No time left to show: none is fixed. How long the call has run.
+            `${PAY_AFTER_ROOM_WORDS.running} ${formatDuration((now - startsAt) / 1000)}`
+          : `${ROOM_WORDS.timeLeft} ${formatDuration(secondsLeft)}`;
+  // A call that is paid for afterwards: under the clock, when it ends and why, as the server reads it at this moment.
+  const about = props.payAfter ? (live?.payAfter ?? null) : null;
+  const whyWords = !props.payAfter
+    ? null
+    : lastMinute
+      ? about?.ends
+        ? PAY_AFTER_ROOM_WORDS.countdownReason({ why: about.ends.why, role: props.role, other: props.otherName, nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt) : null })
+        : null
+      : ((about?.ends ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ends.why, role: props.role, other: props.otherName, at: timeOfDay(endsAt), nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt) : null }) : null) ??
+        (about?.ahead ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ahead.why, role: props.role, other: props.otherName, at: timeOfDay(about.ahead.at), nextAt: timeOfDay(about.ahead.nextAt) }) : null) ??
+        PAY_AFTER_ROOM_WORDS.goesOn(props.role, props.payAfter.per15, props.payAfter.perMinute));
   const clockLine = (
-    <p className={lastMinute ? "text-2xl font-semibold text-red-600" : "text-lg font-medium"} aria-live={lastMinute ? "off" : "polite"} role={lastMinute ? "timer" : undefined}>
-      {clock}
-    </p>
+    <div>
+      <p className={lastMinute ? "text-2xl font-semibold text-red-600" : "text-lg font-medium"} aria-live={lastMinute ? "off" : "polite"} role={lastMinute ? "timer" : undefined}>
+        {clock}
+      </p>
+      {whyWords && (
+        <p className={lastMinute ? "mt-1 font-semibold text-red-600" : "mt-1 text-sm opacity-80"} role={lastMinute ? "alert" : undefined} data-pay-after-why={lastMinute ? "countdown" : "line"}>
+          {whyWords}
+        </p>
+      )}
+    </div>
   );
 
   // Adding time. The customer may ask from 2 minutes before the end until 15 seconds before it;

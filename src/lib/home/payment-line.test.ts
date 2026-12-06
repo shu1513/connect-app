@@ -3,8 +3,10 @@ import type { Payment } from "@/db/schema";
 import { paymentLine } from "./payment-line";
 
 /** One payment of a call, with only what the line reads. `added`: it pays for time added during the call. */
-const payment = (fields: { status?: string; kind?: string; added?: boolean; booked?: number; charged?: number | null; refunded?: number; needsReview?: boolean }) =>
+const payment = (fields: { status?: string; kind?: string; added?: boolean; booked?: number; charged?: number | null; refunded?: number; needsReview?: boolean; payAfter?: boolean; unpaid?: boolean }) =>
   ({
+    payAfter: fields.payAfter ?? false,
+    unpaidAt: fields.unpaid ? new Date("2026-12-06T10:00:00.000Z") : null,
     extensionId: fields.added ? "an-extension" : null,
     kind: fields.kind ?? "card",
     status: fields.status ?? "charged",
@@ -61,5 +63,15 @@ describe("what a list of calls says about a call's money", () => {
     expect(paymentLine([own, payment({ added: true, charged: 1333 })])).toBe("Paid from the membership: $20.00, Charged $13.33 by card");
     expect(paymentLine([own, payment({ added: true, charged: 1333, refunded: 1333 })])).toBe("Paid from the membership: $20.00, Card charge refunded in full");
     expect(paymentLine([own, payment({ added: true, charged: 0 })])).toBe("Paid from the membership: $20.00, Not charged by card");
+  });
+
+  it("a call now that is paid for after the call (plans/85): never \"not paid yet\"; what is owed when a card payment did not go through", () => {
+    const part = { payAfter: true, booked: 2000 };
+    expect(paymentLine([payment({ ...part, status: "awaiting_payment" })])).toBe("Paid for after the call");
+    // The first part held, the next hour waiting for its turn: what is held is said.
+    expect(paymentLine([payment({ ...part, status: "held" }), payment({ ...part, added: true, booked: 8000, status: "awaiting_payment" })])).toBe("$20.00 held");
+    // The bank said no for the second part: that is what is owed, whatever became of the first.
+    expect(paymentLine([payment({ ...part, charged: 2000 }), payment({ ...part, added: true, booked: 1600, status: "awaiting_payment", unpaid: true })])).toBe("$16.00 not paid: the card payment did not go through");
+    expect(paymentLine([payment({ ...part, charged: 2000 }), payment({ ...part, added: true, charged: 1600 })])).toBe("Charged $36.00");
   });
 });

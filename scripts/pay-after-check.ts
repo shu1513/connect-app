@@ -8,7 +8,8 @@
  * customers, removes the requests it made, and puts the switch back as it found it.
  *
  * Stop the always-on helper first (it would do some of these steps itself).
- * Usage: DATABASE_URL=postgres://…/…_check npx tsx scripts/pay-after-check.ts
+ * (`--conditions=react-server`: it reads what the call's page gathers, and those files are the website's own.)
+ * Usage: DATABASE_URL=postgres://…/…_check npx tsx --conditions=react-server scripts/pay-after-check.ts
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -41,7 +42,9 @@ async function main() {
   const { runBookingJobs, tryHoldForAcceptedBooking } = await import("../src/lib/booking/jobs");
   const { paymentBlocksJoin } = await import("../src/lib/payments/rules");
   const { switches, setSwitches } = await import("../src/lib/safety/switches");
-  const { payAfterChecks, endLeftCalls, ASK_BEFORE_END_SECONDS } = await import("../src/lib/booking/pay-after");
+  const { payAfterChecks, endLeftCalls, payAfterLive, ASK_BEFORE_END_SECONDS } = await import("../src/lib/booking/pay-after");
+  const { liveAndCallFor } = await import("../src/lib/call-page/live");
+  const { gatherCallPage } = await import("../src/lib/call-page/gather");
   const { endCallNow } = await import("../src/lib/safety/calls");
   const { startPaymentFor, syncPaymentFor } = await import("../src/lib/payments/steps");
   const { whyOwes, CARD_OWES } = await import("../src/lib/payments/owing");
@@ -334,6 +337,10 @@ async function main() {
       const firstEnd = call.endsAt;
       await bothJoin(call, call.startsAt);
       check("(the rule under test: the bank is asked from 150 seconds before a part is over)", ASK_BEFORE_END_SECONDS === 150);
+      // What both call screens are told (part 2): why the call ends where it ends, read at each moment.
+      const mid = await payAfterLive(call, plus(call.startsAt, 5));
+      check("5 minutes in, both screens are told that nothing ends the call", mid.ends === null && mid.ahead === null, JSON.stringify(mid));
+      check("near the end of the part, while the bank's yes is not in, the countdown's reason would be the wait for the bank", (await payAfterLive(call, askMoment(firstEnd))).ends?.why === "waiting");
       await lookAt(call, new Date(firstEnd.getTime() - 160_000));
       check("160 seconds before the first 15 minutes are over, nothing is asked yet", (await paymentsOf(call.id))[0].stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === firstEnd.getTime());
       await lookAt(call, askMoment(firstEnd));
@@ -348,6 +355,9 @@ async function main() {
       check("the request carries the longer call", request.endsAt.getTime() === longer.endsAt.getTime() && request.lengthMinutes === 75 && request.totalCents === PRICE * 5);
       const view = await extensionView(call.id);
       check("the stretch is not shown as a request for more time, and no more time can be asked for", view.open === null && view.last === null && (await addTimeChoices(longer, askMoment(firstEnd))).fits === 0);
+      const told = (await liveAndCallFor(ben.id, call.id))?.live;
+      check("the screens are told about such a call, and are never offered \"more time\" in it", Boolean(told?.payAfter) && told?.addTime === null && told?.extension === null && told?.endsAt === longer.endsAt.toISOString(), JSON.stringify(told?.payAfter));
+      check("after the bank's yes nothing ends the call again", (await payAfterLive(longer, askMoment(firstEnd))).ends === null);
       await lookAt(longer, askMoment(firstEnd));
       check("a second look at the same moment changes nothing", (await stretchesOf(call.id)).length === 2 && (await callOf(call.id)).endsAt.getTime() === longer.endsAt.getTime());
       await removeSavedCards(askMoment(firstEnd), bookingId);
@@ -358,6 +368,7 @@ async function main() {
       const left = plus(call.startsAt, 40);
       await bothLeave(call, left);
       await lookAt(longer, askMoment(longer.endsAt));
+      check("with nobody in the call, the reason on a screen still open is that they are not both in it", (await payAfterLive(longer, askMoment(longer.endsAt))).ends?.why === "alone");
       const quiet = (await stretchesOf(call.id))[1];
       check("with nobody in the call, the bank is not asked for the hour and the call gets no more time", quiet.stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === longer.endsAt.getTime() && (await callOf(call.id)).payAfterStop === null);
       await close(longer, new Date(longer.endsAt.getTime() + 1000));
@@ -413,10 +424,13 @@ async function main() {
       const [only, ...more] = await stretchesOf(call.id);
       check("the call gets no more time, and the reason is written on it for both screens", stopped.endsAt.getTime() === call.endsAt.getTime() && stopped.payAfterStop === "bank_no" && more.length === 0, `${stopped.payAfterStop}`);
       check("nothing is held, and the card was tried once", only.status === "awaiting_payment" && (await holdTries(only.id)).length === 1);
+      check("both screens are told why the call ends: the bank's no", (await payAfterLive(stopped, new Date(askMoment(call.endsAt).getTime() + 5_000))).ends?.why === "bank_no");
       await lookAt(stopped, new Date(askMoment(call.endsAt).getTime() + 30_000));
       check("the card is not tried a second time", (await holdTries(only.id)).length === 1);
       await bothLeave(call, call.endsAt);
       await close(call, new Date(call.endsAt.getTime() + 1000));
+      const soon = await gatherCallPage(ben.id, call.id, plus(call.endsAt, 1), { sync: false });
+      check("in the minutes before what he owes is worked out, the call's page tells him so and offers nothing to pay yet", soon?.owedSoon === true && soon.owed === null && soon.state !== "owes", `${soon?.state}`);
       check("from the bank's no he can ask for no new call, also in the minutes before the call's record is final", (await whyOwes(db, ben.id)) !== null && (await stretchesOf(call.id))[0].unpaidAt === null);
       const afterCall = plus(call.endsAt, 5);
       await settleFinishedCalls(afterCall, call.id);
@@ -435,6 +449,10 @@ async function main() {
       const [toAnna, ...moreToAnna] = await mail(anna.email);
       check("he gets one email: what he owes, and that he cannot ask for a new call until it is paid", moreToBen.length === 0 && toBen?.body.includes("You owe $16.00") && toBen.body.includes("cannot ask for or book a new call") && toBen.body.includes(`/calls/${call.id}`));
       check("she gets one email: the payment did not go through, and she is paid if he pays", moreToAnna.length === 0 && toAnna?.body.includes("($16.00)") && toAnna.body.includes("If they pay, you are paid"));
+      const hisPage = await gatherCallPage(ben.id, call.id, afterCall, { sync: false });
+      const herPage = await gatherCallPage(anna.id, call.id, afterCall, { sync: false });
+      check("the call's page is his step to pay the $16.00", hisPage?.state === "owes" && hisPage.owed?.amount === "$16.00" && hisPage.owed.paid === false && hisPage.owedSoon === false, `${hisPage?.state} ${JSON.stringify(hisPage?.owed)}`);
+      check("her page of the call says what was not paid, and offers her nothing to pay", herPage?.owed?.amount === "$16.00" && herPage.owed.paid === false && herPage.state !== "owes", `${herPage?.state}`);
       const later = plus(afterCall, 10);
       const zoe = await host("zoe7");
       const free = await host("free7", 0);
@@ -458,6 +476,9 @@ async function main() {
       await stripe().paymentIntents.confirm(intent.id, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
       const synced = await syncPaymentFor(ben.id, call.id, later);
       check("once his bank has said yes the money is held", "status" in synced && synced.status === "held", JSON.stringify(synced));
+      const paidPage = await gatherCallPage(ben.id, call.id, later, { sync: false });
+      check("his page of the call says that it is paid, and no longer asks for anything", paidPage?.owed?.paid === true && paidPage.state !== "owes", `${paidPage?.state} ${JSON.stringify(paidPage?.owed)}`);
+      check("and her page no longer says that it is owed", (await gatherCallPage(anna.id, call.id, later, { sync: false }))?.owed?.paid === true);
       await keptOpen(zoe.id, plus(later, 1));
       check("and he owes nothing: he can ask for a call again, with no person at Connect involved", (await whyOwes(db, ben.id)) === null && (await ask(ben, zoe.id, plus(later, 1))).booking.stage === "card");
       await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
@@ -532,11 +553,19 @@ async function main() {
       const booked = await takenFor(anna, other, plus(t, 45));
       const { call } = await startCall(anna, ben, t);
       check("the first 15 minutes fit whole", call.endsAt.getTime() - call.startsAt.getTime() === 15 * MINUTE);
+      const ahead = (await payAfterLive(call, call.startsAt)).ahead;
+      check(
+        "from the first second both screens are told when the call ends and why: 2 minutes before her booked call",
+        ahead?.why === "host_next" && ahead.at === new Date(booked.startsAt.getTime() - 2 * MINUTE).toISOString() && ahead.nextAt === booked.startsAt.toISOString(),
+        JSON.stringify(ahead),
+      );
       await bothJoin(call, call.startsAt);
       await lookAt(call, askMoment(call.endsAt));
       const longer = await callOf(call.id);
       const [, second] = await stretchesOf(call.id);
       check("after the bank's yes the call runs until 2 minutes before her booked call, not a whole hour", longer.endsAt.getTime() === booked.startsAt.getTime() - 2 * MINUTE && second.coversUntil.getTime() === longer.endsAt.getTime());
+      const lastMinutes = (await payAfterLive(longer, askMoment(longer.endsAt))).ends;
+      check("the countdown's reason is her booked call, with its time", lastMinutes?.why === "host_next" && lastMinutes.nextAt === booked.startsAt.toISOString(), JSON.stringify(lastMinutes));
       await lookAt(longer, askMoment(longer.endsAt));
       const [, last] = await stretchesOf(call.id);
       check("near that end the bank is not asked during the call: there is no more time to give", last.stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === longer.endsAt.getTime() && (await callOf(call.id)).payAfterStop === null);
@@ -629,6 +658,7 @@ async function main() {
       const { call } = await startCall(anna, ben, t);
       await bothJoin(call, call.startsAt);
       await db.update(schema.user).set({ pausedAt: plus(call.startsAt, 5) }).where(eq(schema.user.id, ben.id));
+      check("the countdown's reason is that no more time can be added, and says nothing of an account", (await payAfterLive(call, askMoment(call.endsAt))).ends?.why === "no_more");
       await lookAt(call, askMoment(call.endsAt));
       const [during] = await stretchesOf(call.id);
       check("the call keeps its end, and the bank is not asked during it", during.stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === call.endsAt.getTime() && (await callOf(call.id)).payAfterStop === null);

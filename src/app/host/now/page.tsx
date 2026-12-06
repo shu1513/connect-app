@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { offerOf } from "@/lib/booking/bookings";
+import { offerOf, payAfterFor } from "@/lib/booking/bookings";
+import { db } from "@/db";
 import { liveForHost } from "@/lib/booking/now";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
@@ -33,6 +34,13 @@ export default async function HostNowPage() {
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{NOW_WORDS.title}</h1>
       <p className="mt-2 text-sm opacity-80">{NOW_WORDS.intro}</p>
+      {/* Always here for a host who charges, while a call now is paid for after the call: she carries the loss of a card that fails, and is told beforehand (plans/85, decisions 11 and 18). */}
+      {offer && (await payAfterFor(db, offer)) && (
+        <div className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-pay-after-host>
+          <p>{NOW_WORDS.payAfterHost}</p>
+          <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
+        </div>
+      )}
       <p className="mt-2 text-sm">
         <Link href="/connection-test" className="underline underline-offset-2">
           Test your connection

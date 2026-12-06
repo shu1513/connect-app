@@ -8,7 +8,7 @@ import { SlideSwitch } from "@/components/slide-switch";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
 import { moneyText } from "@/lib/format";
 
-type Request = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; respondBy: string };
+type Request = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
 /** `period`: the name of the period that runs. `mine`: this tab started it (only then does this page keep it alive, and end it by closing). */
 type State = { on: boolean; period: string | null; mine: boolean };
 type Live = State & { requests: Request[] };
@@ -282,7 +282,7 @@ export function NowPanel(props: { initial: Live }) {
                   <div className="flex items-center gap-3">
                     <HostPhoto photoId={request.photoId} name={request.customerName} small />
                     <p className="text-lg font-semibold">
-                      {request.customerName} — {request.lengthMinutes} minutes{request.totalCents > 0 ? `, ${money(request.totalCents)}` : ", free"}
+                      {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(money(request.pricePer15Cents)) : `${request.lengthMinutes} minutes${request.totalCents > 0 ? `, ${money(request.totalCents)}` : ", free"}`}
                     </p>
                   </div>
                   <p className="mt-1 text-sm">

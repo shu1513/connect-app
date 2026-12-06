@@ -4,6 +4,8 @@
  */
 import { formatMoney } from "@/lib/payments/access";
 import type { Part } from "./book-words";
+import { perMinuteCents } from "./now-rules";
+import { payAfterPrice } from "./now-words";
 import { PASSED_OVER } from "./rules";
 
 const STAGE_FOR_CUSTOMER: Record<string, string> = {
@@ -56,7 +58,18 @@ const KEPT_BOOKED_FOR_HOST = "They booked the time you kept for them. The call i
 const KEPT_OVER_FOR_CUSTOMER = "The host is no longer keeping this time, so this request cannot be completed. Nothing was held or charged.";
 
 /** `keptOver`: said by the request's page for a request at its card step whose kept time is over (request-page.ts). */
-type Told = { stage: string; source: string; endedReason: string | null; totalCents: number; lengthMinutes: number; keptTimeId?: string | null; keptOver?: boolean };
+type Told = {
+  stage: string;
+  source: string;
+  endedReason: string | null;
+  totalCents: number;
+  lengthMinutes: number;
+  keptTimeId?: string | null;
+  keptOver?: boolean;
+  /** A call now that is paid for after the call (plans/85-call-now-pay-after.md): its length and total only stand for its first part, and are shown to nobody. */
+  payAfter?: boolean;
+  pricePer15Cents?: number;
+};
 
 /** The heading of the page. */
 export function requestTitle(booking: Told, role: "host" | "customer", otherName: string | undefined): string {
@@ -92,6 +105,8 @@ export function endedWords(booking: Told, role: "host" | "customer"): string | n
 /** The label and the words of the price line. */
 export function requestPrice(booking: Told): { label: string; words: string } {
   const byMember = booking.source === "member";
+  // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
+  if (booking.payAfter && booking.pricePer15Cents) return { label: "Price", words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents))) };
   return {
     label: byMember ? "Paid from the membership" : "Price",
     words: byMember ? `${booking.lengthMinutes} minutes of membership time (${formatMoney(booking.totalCents)} at most)` : booking.totalCents > 0 ? `${formatMoney(booking.totalCents)} at most` : "Free",
@@ -110,6 +125,8 @@ export const REQUEST_WORDS = {
   cardNotLoaded: "The card form could not be loaded just now. Nothing was sent and nothing is held.",
   cardNotLoadedAfter: "An unfinished request disappears by itself.",
   cardButton: "Save card and send request",
+  /** In place of the length beside the time of a call now that is paid for afterwards. */
+  noLength: "no fixed length",
   /** The same two for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */
   keptCard: "Nothing is held or charged now. Your card is kept by Stripe for this booking only. The call is booked as soon as the card is saved.",
   keptCardButton: "Save card and book the call",

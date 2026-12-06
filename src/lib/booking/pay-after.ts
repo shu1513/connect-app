@@ -20,7 +20,7 @@
  */
 import { and, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { Payment } from "@/db/schema";
+import type { Call, Payment } from "@/db/schema";
 import { inTheCallNow } from "@/lib/attendance/load";
 import { placeHoldWithSavedCard } from "@/lib/payments/hold";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
@@ -30,7 +30,7 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { roomExists } from "@/lib/video/livekit";
 import { endRequestsInTheWay, isOverlap, lockCalendars, nextStartsFor } from "./bookings";
-import { PAY_AFTER, payAfterEnd } from "./now-rules";
+import { PAY_AFTER, payAfterEnd, type StoppedBy } from "./now-rules";
 import { endPayAfterAt } from "./release";
 import { PASSED_OVER, takenUntil } from "./rules";
 
@@ -83,6 +83,61 @@ async function mayGoOn(reader: Reader, call: { hostId: string; customerId: strin
 /** Writes down that this call gets no more time because the bank did not say yes. Once; the first reason stands. */
 async function stopForBank(callId: string): Promise<void> {
   await db.update(schema.calls).set({ payAfterStop: "bank_no" }).where(and(eq(schema.calls.id, callId), isNull(schema.calls.payAfterStop)));
+}
+
+/**
+ * Why a "paid for afterwards" call ends where its time ends now:
+ *   - "bank_no": the bank did not say yes (decision 7);
+ *   - "host_next", "customer_next", "longest": a booked thing of one of the two is near, or the longest call is
+ *     reached (decisions 13 to 15), so there is no more time to give;
+ *   - in the last minutes of a part, while no more time has been given yet: "alone" (the two are not both in the
+ *     call, so the bank is not asked), "no_more" (the call may not be given more time: `mayGoOn`), or "waiting"
+ *     (the bank is being asked, or its answer is not known).
+ */
+export type PayAfterWhy = "bank_no" | StoppedBy | "alone" | "no_more" | "waiting";
+
+/** What both call screens are told about such a call, read at this moment (decisions 7 and 14). */
+export type PayAfterLive = {
+  /** Why the call ends at the end it has, as things stand; null while it simply goes on. `nextAt`: the start of the booked thing that is near. */
+  ends: { why: PayAfterWhy; nextAt: string | null } | null;
+  /**
+   * The booked thing of one of the two that this call will run into, however far ahead: both read from the first
+   * second when the call ends and why (decision 14). Null when nothing is booked within the longest call.
+   */
+  ahead: { at: string; why: "host_next" | "customer_next"; nextAt: string } | null;
+};
+
+/**
+ * Read for the call screens (src/lib/call-page/live.ts), and only read: nothing here decides anything. What the
+ * helper does with the call (`checkOne`, `giveNextStretch`) asks every rule again.
+ */
+export async function payAfterLive(call: Call, now: Date): Promise<PayAfterLive> {
+  const [booking] = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
+  const nexts = await nextStartsFor(db, { hostId: call.hostId, customerId: call.customerId, exceptBookingId: booking?.id, from: now });
+  const nextAtOf = (why: PayAfterWhy) => (why === "host_next" ? nexts.hostNextAt : why === "customer_next" ? nexts.customerNextAt : null)?.toISOString() ?? null;
+
+  // Where the call would end if it were given every hour it can have.
+  const whole = payAfterEnd({ startsAt: call.startsAt, from: call.startsAt, minutes: PAY_AFTER.longestMinutes, ...nexts });
+  const aheadAt = whole.stoppedBy === "host_next" || whole.stoppedBy === "customer_next" ? nextAtOf(whole.stoppedBy) : null;
+  const ahead: PayAfterLive["ahead"] =
+    aheadAt && (whole.stoppedBy === "host_next" || whole.stoppedBy === "customer_next")
+      ? // (Never before the end the call has: time that was given is not taken back.)
+        { at: new Date(Math.max(whole.endsAt.getTime(), call.endsAt.getTime())).toISOString(), why: whole.stoppedBy, nextAt: aheadAt }
+      : null;
+
+  if (call.payAfterStop === "bank_no") return { ends: { why: "bank_no", nextAt: null }, ahead };
+  const next = payAfterEnd({ startsAt: call.startsAt, from: call.endsAt, minutes: PAY_AFTER.moreMinutes, ...nexts });
+  if (next.endsAt.getTime() - call.endsAt.getTime() < SHORTEST_STRETCH_MS) {
+    const why = next.stoppedBy ?? "longest";
+    return { ends: { why, nextAt: nextAtOf(why) }, ahead };
+  }
+  // The helper's moment: until it has given the next part, the end the call has is the end.
+  if (now >= call.startsAt && call.endsAt.getTime() - now.getTime() <= ASK_BEFORE_END_SECONDS * 1000) {
+    if (!(await mayGoOn(db, call))) return { ends: { why: "no_more", nextAt: null }, ahead };
+    const there = await inTheCallNow(call, now);
+    return { ends: { why: there.host && there.customer ? "waiting" : "alone", nextAt: null }, ahead };
+  }
+  return { ends: null, ahead };
 }
 
 /**

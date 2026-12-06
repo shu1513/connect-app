@@ -8,7 +8,8 @@ import { FollowButton } from "@/components/follow-button";
 import { LengthChoice } from "@/components/length-choice";
 import { readNotice } from "@/lib/notice";
 import { timeWords } from "@/lib/membership/rules";
-import { NOW } from "@/lib/booking/now-rules";
+import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
+import { payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { firstLength, lengthWords } from "@/lib/booking/rules";
 import { keptTimePath } from "@/lib/booking/kept-times";
@@ -346,25 +347,42 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
             Available now
           </h2>
-          <p className="mt-1">
-            {profile.displayName} can take a call right away. Choose a length; they answer within {NOW.answerMinutes} minutes and the call starts a minute after they accept.
-            {now.offer.pricePer15Cents > 0 ? " You pay for the time you are both in the call." : ""}
-          </p>
-          <form method="get" action={`/h/${profile.handle}/now`} className="mt-5 flex flex-wrap items-end gap-3 text-sm">
-            <label className="block min-w-0 max-w-full">
-              Length
-              <select name="length" defaultValue={firstLength(now.lengths) ?? undefined} className={lengthList}>
-                {now.lengths.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {lengthChoice(minutes, now.offer.pricePer15Cents)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" className={warm.button}>
-              Call now
-            </button>
-          </form>
+          {now.payAfter ? (
+            // A call now that is paid for after the call (plans/85-call-now-pay-after.md, decisions 1 and 2): no length, the price by the minute, one button.
+            <>
+              <p className="mt-1">{payAfterOffer(profile.displayName)}</p>
+              <p className="mt-2 font-medium" data-now-price="by-the-minute">
+                {payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)))}
+              </p>
+              <form method="get" action={`/h/${profile.handle}/now`} className="mt-5 text-sm">
+                <button type="submit" className={warm.button}>
+                  Call now
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <p className="mt-1">
+                {profile.displayName} can take a call right away. Choose a length; they answer within {NOW.answerMinutes} minutes and the call starts a minute after they accept.
+                {now.offer.pricePer15Cents > 0 ? " You pay for the time you are both in the call." : ""}
+              </p>
+              <form method="get" action={`/h/${profile.handle}/now`} className="mt-5 flex flex-wrap items-end gap-3 text-sm">
+                <label className="block min-w-0 max-w-full">
+                  Length
+                  <select name="length" defaultValue={firstLength(now.lengths) ?? undefined} className={lengthList}>
+                    {now.lengths.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {lengthChoice(minutes, now.offer.pricePer15Cents)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="submit" className={warm.button}>
+                  Call now
+                </button>
+              </form>
+            </>
+          )}
         </section>
       )}
 

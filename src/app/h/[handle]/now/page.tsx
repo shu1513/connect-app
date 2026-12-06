@@ -4,7 +4,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BOOK_WORDS, type Part } from "@/lib/booking/book-words";
 import { gatherNowPage } from "@/lib/booking/now-page";
-import { NOW_WORDS, nowCardTermsWords, nowPoints } from "@/lib/booking/now-words";
+import { perMinuteCents } from "@/lib/booking/now-rules";
+import { NOW_WORDS, nowCardTermsWords, nowPoints, payAfterCardTermsWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
+import { PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { BookingHeading } from "@/components/host-heading";
@@ -61,7 +63,10 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
     );
   }
   if (page.kind === "confirm_id") return <ConfirmIdFirst reason={page.reason} hostName={profile.displayName} next={here} />;
-  const { offer, totalCents: total, paid, idConfirmed } = page;
+  const { offer, totalCents: total, paid, idConfirmed, payAfter } = page;
+  // A call now that is paid for after the call has no length and no total: its price is shown by the minute (plans/85, decisions 1 and 2).
+  const per15 = formatMoney(offer.pricePer15Cents);
+  const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents));
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -80,13 +85,17 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
       )}
 
       <dl className="mt-6 space-y-2 text-sm">
-        <div>
-          <dt className="opacity-70">Length</dt>
-          <dd className="font-medium">{minutes} minutes</dd>
-        </div>
+        {!payAfter && (
+          <div>
+            <dt className="opacity-70">Length</dt>
+            <dd className="font-medium">{minutes} minutes</dd>
+          </div>
+        )}
         <div>
           <dt className="opacity-70">Price</dt>
-          <dd className="font-medium">{BOOK_WORDS.price(total, offer.pricePer15Cents)}</dd>
+          <dd className="font-medium" data-now-price={payAfter ? "by-the-minute" : "total"}>
+            {payAfter ? payAfterPrice(per15, perMinute) : BOOK_WORDS.price(total, offer.pricePer15Cents)}
+          </dd>
         </div>
       </dl>
 
@@ -94,7 +103,10 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
         <h2 className="font-semibold">{NOW_WORDS.pointsTitle}</h2>
         <SellerLine hostId={profile.userId} name={profile.displayName} />
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {nowPoints({ hostName: profile.displayName, total: paid ? formatMoney(total) : null, hostToo: page.hostToo, where: "website" }).map((point, index) => (
+          {(payAfter
+            ? payAfterPoints({ hostName: profile.displayName, per15, perMinute, hostToo: page.hostToo, where: "website" })
+            : nowPoints({ hostName: profile.displayName, total: paid ? formatMoney(total) : null, hostToo: page.hostToo, where: "website" })
+          ).map((point, index) => (
             <li key={index}>
               <Sentence parts={point} />
             </li>
@@ -104,13 +116,14 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
 
       <form action={sendNowRequest} className="mt-6 space-y-4 text-sm">
         <input type="hidden" name="handle" value={profile.handle} />
-        <input type="hidden" name="length" value={minutes} />
+        {/* No length is sent for a call that is paid for afterwards; its tick is given for words of its own, and says which. */}
+        {payAfter ? <input type="hidden" name="cardTermsVersion" value={PAY_AFTER_CARD_VERSION} /> : <input type="hidden" name="length" value={minutes} />}
         <input type="hidden" name="requestKey" value={randomUUID()} />
         <input type="hidden" name="seenPrice" value={offer.pricePer15Cents} />
         {paid && (
           <label className="flex items-start gap-2">
             <input type="checkbox" name="cardTerms" required className="mt-1" />
-            <span>{nowCardTermsWords(formatMoney(total))}</span>
+            <span>{payAfter ? payAfterCardTermsWords(per15, perMinute) : nowCardTermsWords(formatMoney(total))}</span>
           </label>
         )}
         {idConfirmed && <p className="opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}

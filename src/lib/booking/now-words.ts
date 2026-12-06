@@ -10,7 +10,7 @@
  * browser and read this file too. (So an amount of money is handed in already written, "$40.00".)
  */
 import type { Part } from "./book-words";
-import { NOW } from "./now-rules";
+import { NOW, PAY_AFTER } from "./now-rules";
 
 type Where = "website" | "app";
 
@@ -72,6 +72,15 @@ export const NOW_WORDS = {
   notFound: "Request not found.",
   wrong: "Something went wrong. Nothing was changed. Please try again.",
 
+  /**
+   * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
+   * 11 and 18): always on her "Available now" screen, so that she is told before she takes such a call.
+   */
+  payAfterHost: `A call now is paid for after the call. If the customer's card does not work, you are not paid for that call, and the customer's account is paused until they pay. The card is checked after ${PAY_AFTER.firstMinutes} minutes and then every hour, so the most you can lose is about an hour.`,
+  payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two, and each further hour is one more.`,
+  /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */
+  payAfterRequest: (per15: string) => `no fixed length, ${per15} per 15 minutes`,
+
   // --- The customer's side ---
   goneTitle: (hostName: string) => `${hostName} is not available right now`,
   goneBack: "Back to their page",
@@ -110,6 +119,52 @@ export function nowPoints(input: { hostName: string; total: string | null; hostT
 /** The words beside the box a customer must tick before a paid request for a call now is sent. `total`: the most the call can cost, written out. */
 export function nowCardTermsWords(total: string): string {
   return `I agree that Connect keeps my card for this call, holds up to ${total} on it when the host accepts, and charges it after the call for the time we were both in it. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+}
+
+// ---------------------------------------------------------------------------
+// A call now with no length, paid for after the call (plans/85-call-now-pay-after.md)
+// ---------------------------------------------------------------------------
+
+/** The price as the customer reads it wherever such a call is offered (decision 2). Both amounts are handed in written out: "$20.00", "$1.33". */
+export function payAfterPrice(per15: string, perMinute: string): string {
+  return `${per15} per 15 minutes (${perMinute} a minute). You pay for the minutes you talk.`;
+}
+
+/** On the host's page, under "Available now", in place of the sentence that asks for a length. */
+export function payAfterOffer(hostName: string): string {
+  return `${hostName} can take a call right away. They answer within ${NOW.answerMinutes} minutes and the call starts a minute after they accept. There is no length to choose: the call goes on until one of you ends it.`;
+}
+
+/** What a customer reads before asking for such a call: how it goes, and everything about the money. */
+export function payAfterPoints(input: { hostName: string; per15: string; perMinute: string; hostToo: boolean; where: Where }): Part[][] {
+  const { hostName } = input;
+  const points: Part[][] = [
+    [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is charged."],
+    ["When they accept, the call starts ", { bold: "about a minute later" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
+    ["You can take the request back for free until it is accepted, and cancel for free until the call starts."],
+    [
+      { bold: "There is no length to choose." },
+      ` The call goes on until one of you ends it, for ${PAY_AFTER.longestMinutes / 60} hours at most. If ${hostName} or you have a booked call coming up, this call ends ${PAY_AFTER.gapMinutes} minutes before it, and the call screen says so from the start.`,
+    ],
+  ];
+  if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
+  points.push(
+    [{ bold: "Nothing is held or charged now," }, ` and nothing when ${hostName} accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.`],
+    [`You pay ${input.per15} per 15 minutes (${input.perMinute} a minute) for the time `, { bold: `you and ${hostName} were both in the call` }, ". Time only one of you was in is not charged."],
+    [
+      `Your bank is asked during the call: for the first ${PAY_AFTER.firstMinutes} minutes shortly before they are over, and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.`,
+    ],
+    [{ bold: "If your bank says no," }, ` the call ends ${PAY_AFTER.gapMinutes} minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.`],
+  );
+  return points;
+}
+
+/**
+ * The words beside the box a customer must tick before a request for such a call is sent. Their version is
+ * `PAY_AFTER_CARD_VERSION` (rules.ts): change it when these words change.
+ */
+export function payAfterCardTermsWords(per15: string, perMinute: string): string {
+  return `I agree that Connect keeps my card for this call. Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow Connect to ask my bank during the call to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. The card is removed once the call is over and my bank has been asked for all of it. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
 }
 
 /** A countdown as the pages write it: "1:05". */

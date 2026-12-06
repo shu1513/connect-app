@@ -296,7 +296,7 @@ rule work, and open to change.
 - `scripts/now-check.ts` and a new `scripts/pay-after-check.ts`, in Stripe's test mode, with
   Stripe's test cards for "refused", "wants approval" and "prepaid".
 
-**Part 2, the website.** Ben's "Call now" page without lengths and with the price by the
+**Part 2, the website (built, see "How part 2 is built" below).** Ben's "Call now" page without lengths and with the price by the
 minute; the call screen's line and the 2-minute countdown; Anna's sentence of decision 11;
 the pages and emails of decision 8. The call screen today only follows an end that moves later
 (`followEnd` in `call-room.tsx`); it learns to follow an end that comes sooner, with its reason
@@ -400,6 +400,63 @@ founder's switch, which is off, so nothing changes for anyone until every part i
   - *Not built in this piece, on purpose:* the screens that show all this (parts 2 and 3); an
     email to Anna at the moment he pays (her earnings show it); a stop on adding time to a
     call he had already booked (decision 8 leaves his booked calls alone).
+
+### How part 2 is built: the website (built, 6 December 2026)
+
+Everything here sits behind the founder's switch, which is off. With the switch off, every page
+looks as it did.
+
+- **Asking.** On Anna's page the "Available now" box has no length to choose: one sentence, the
+  price ("$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.") and the
+  button. Ben's page before asking has no "Length" row, the points of such a call (no length,
+  nothing held when he asks or when she accepts, when his bank is asked, what a no means, no
+  prepaid card) and the tick box with words of its own (`payAfterCardTermsWords` in
+  `src/lib/booking/now-words.ts`); the form says which words the tick was given for, so the
+  website can now make such a request. The request's page and Anna's lists of waiting requests
+  say "no fixed length, $20.00 per 15 minutes" where they showed minutes and a total.
+- **Anna is told beforehand** (decisions 11 and 18): the two sentences are always on her
+  "Available now" page while the switch is on and she charges.
+- **The call screen** (`src/app/calls/[id]/call-room.tsx`). No "time left", because none is
+  fixed: the clock says how long the call has run. Under it, from the first second: "This call
+  ends at 1:58 because Anna has another call at 2:00" when a booked call of either lies ahead,
+  and otherwise that the call has no fixed length and what is paid. For the last 2 minutes the
+  big countdown runs, always with its reason under it. The screen asks the server every 15
+  seconds through the call and every 2 seconds in the last minutes, and follows an end that
+  moves later (the next hour) or sooner (both left) without making news of it. "More time" is
+  never offered. What the screen is told is read in one place for the website and the apps
+  (`payAfterLive` in `src/lib/booking/pay-after.ts`, handed out by `src/lib/call-page/live.ts`).
+- **The reasons a countdown can have** *(the last three are the builder's)*: the bank's no; a
+  booked call of Anna's or of Ben's, with its time; 6 hours reached; and, when the helper has
+  not given the next part by the last 2 minutes: "A call gets more time only while you are both
+  in it" (one of them is not in the call), "Your bank has not answered yet" (the bank's answer
+  is not in), "No more time can be added to this call" (an account was paused or a block was
+  set during the call; the sentence says nothing of whose).
+- **What Ben owes** (decision 8). The call's page is his step to pay: "You owe $16.00 for this
+  call", three points, Stripe's card form, "Pay $16.00". It is the same step a booked call's
+  "confirm and pay" uses. In the minutes after the bank's no, before the amount is worked out,
+  the page says so and offers nothing to pay yet. Anna's page of the call says that his payment
+  did not go through, that he cannot ask for or book a new call until he pays, that she is paid
+  when he does, and that Connect does not pay it in his place. Once he has paid, his page says
+  so. The lists of calls say "$16.00 not paid: the card payment did not go through" for such a
+  call, and "Paid for after the call" while nothing of it is held or charged.
+- **The results page.** Each part of the call has a receipt of its own, named by its place
+  ("Payment for the first 15 minutes", "Payment for the next 60 minutes"). A part that waits
+  is "Not charged yet", never "waiting for the customer to confirm and pay"; a part that is owed
+  says so to each of the two in their own words. The line about the call's time says "A call
+  now, from … to …" and does not speak of minutes "added".
+- *The builder's choices:* the clock counts up; the tick-box words are a first version, which
+  part 4 goes through together with the agreements (their version is `PAY_AFTER_CARD_VERSION`);
+  the sentence about the fixed fee names no amount, because the amount differs by her country
+  (the Host Agreement names them, part 4).
+- *Not built in this part, on purpose:* a banner on Ben's home page while he owes (the email,
+  the notice on his phone, the line on the call in his list and the sentence when he asks all
+  tell him); the same screens in the phone apps (part 3: until then an owed call is, for the
+  apps, a call that has ended, and an app cannot make such a request's screens look right).
+- *How it was tried:* `scripts/pay-after-check.ts` now also reads what the screens and the
+  call's page are told in journeys 6, 7, 9 and 12; the pages were fetched from the local website
+  as a host, a customer and a customer who owes, and their words checked; the call screen was
+  looked at in a browser with the switch on (the line about a booked call, the countdown with
+  "not both in it" and with the bank's no, the end).
 
 Two small rules came out of building 1a, both the builder's:
 

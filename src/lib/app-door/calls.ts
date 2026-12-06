@@ -67,7 +67,9 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
   const stopped = (page.state === "pay" || page.state === "room" || page.state === "host_waits" || page.state === "too_early") && !(await mayStillAct(call.hostId, call.customerId));
   // A call whose booked end has passed is over, whatever else was open about it (unpaid, or its room simply
   // empty now): the page then says so and offers nothing more. (The website's page finds this out by its own clock.)
-  const state = page.state !== "cancelled" && roomState(call, now) === "closed" ? "ended" : stopped ? "blocked" : page.state;
+  // (The step to pay what is owed for a call that was paid for afterwards is the website's for now; the apps get it
+  // in plans/85-call-now-pay-after.md, part 3. Until then such a call is, for the apps, a call that has ended.)
+  const state = (page.state !== "cancelled" && roomState(call, now) === "closed") || page.state === "owes" ? "ended" : stopped ? "blocked" : page.state;
   const over = state === "cancelled" || state === "ended";
   // The line about the connection being measured: only where a way into the room is offered, and only while the hidden member's switch is not "off".
   const measured = state === "room" ? await connectionLine() : null;
