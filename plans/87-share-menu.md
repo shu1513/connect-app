@@ -121,3 +121,12 @@ Close
 
 Nothing new is collected or kept. One point was added to `docs/for-the-lawyer.md`: Connect
 names four other companies in this menu and links to them, without their logos.
+
+## As built (6 December 2026)
+
+Built as planned, in one part. The tests, both check scripts and the looks by hand are written
+down in `docs/module-record.md` ("'Share your link' opens Connect's own small menu"). In short:
+the check script passes on both pages; real mouse clicks in a hidden Chrome left the link in
+the real clipboard while the new tab opened; a visitor who is not signed in lands on
+Instagram's sign-in page (which leads on to "Edit profile"), on TikTok's front page, and on
+Linktree's sign-in page.
