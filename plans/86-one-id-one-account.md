@@ -522,6 +522,7 @@ Small, because the rule lives on the server and the apps only show what their do
 - Astra read the change: one point, not taken. The app accepts an answer without the new
   field. That is on purpose: a server from before this change sends no such field, and puts
   the sentence among the screen's sentences, where the app still shows it.
+- CodeRabbit read the change (pull request 285, 6 December 2026): no points.
 
 ## What is not in this plan, and why
 
