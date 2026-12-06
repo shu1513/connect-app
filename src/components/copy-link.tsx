@@ -59,12 +59,13 @@ const MENU_GAP = 8;
 
 /**
  * "Share your link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
- * host's own page. The menu is a short list right by the button, and the page around it stays as it is. "Copy link" copies it. Facebook opens Facebook's "write a post" with the link in it. Instagram,
- * TikTok and Linktree take no link from another website, so their lines copy it and open the service, and the
- * sentence beside the button says where to paste. "More…", on a phone or tablet whose browser has a share menu,
- * hands the link to that menu (the rule `shareOrCopy`, which was the whole button in plans/74-share-your-link.md).
- * When copying is refused, the address is written out beside the button. The services and the words are in
- * src/lib/share-link.ts. The pages put the tip line under the button.
+ * host's own page. The menu is a short list right by the button, and the page around it stays as it is. "Copy
+ * link" copies it. Facebook opens Facebook's "write a post" with the link in it. Instagram, TikTok and Linktree take
+ * no link from another website, so their lines copy it and open the service, and the sentence beside the button
+ * says where to paste. "More…", on a phone or tablet whose browser has a share menu, hands the link to that menu
+ * (the rule `shareOrCopy`, which was the whole button in plans/74-share-your-link.md). When copying is refused, the
+ * address is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
+ * the tip line under the button.
  */
 export function ShareLink({ address }: { address: string }) {
   const [open, setOpen] = useState(false);

@@ -156,3 +156,6 @@ the check script passes on both pages; real mouse clicks in a hidden Chrome left
 the real clipboard while the new tab opened; a visitor who is not signed in lands on
 Instagram's sign-in page (which leads on to "Edit profile"), on TikTok's front page, and on
 Linktree's sign-in page.
+
+The second pull request (290) was also tried in Safari on the iPhone simulator: the list opens
+under the button and stays open, a tap beside it closes it, and "Copy link" copies.

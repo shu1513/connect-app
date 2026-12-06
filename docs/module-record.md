@@ -14206,3 +14206,16 @@ for people who steer an iPhone with a switch, who can leave through "Copy link".
 are rare and leave every line reachable; the third was weighed against the founder's wish for
 less on the screen and can be added as a small cross if wanted. After the change:
 `share-link-check` "All checks passed".
+
+**In Safari on an iPhone (the simulator, iPhone 18 Pro).** A hidden Chrome cannot show whether
+Safari closes the list by itself or puts it in the wrong place, so it was tried there, signed in
+as the test host: a tap on "Share your link" opens the list under the button and it stays open,
+pushed left so that it fits the screen, with "More…" as its last line; a tap beside it closes it
+and nothing is copied; "Copy link" writes "Link copied. Paste it in your bio." beside the button.
+Not tried there: the three service lines (they leave Safari) and "More…".
+
+**CodeRabbit** was asked for a full review and answered that its limit was reached ("Next
+included review available in 16 minutes"). The builder read the whole change in its place. One
+thing changed: a comment that had become one very long line. Looked at and left: the list
+listens for the page moving, not for a smaller box inside the page moving; the button does not
+stand in such a box anywhere today.
