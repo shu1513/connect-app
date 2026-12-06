@@ -93,7 +93,8 @@ async function main() {
   /** Pretends the host's page kept sending its sign of life up to this moment. */
   const keptOpen = (hostId: string, at: Date) => db.update(schema.hostCalendars).set({ availableSeenAt: at }).where(eq(schema.hostCalendars.userId, hostId));
   const ask = (customer: { id: string; name: string; email: string }, hostId: string, at: Date, lengthMinutes?: number) =>
-    B.askNow({ customer, hostId, lengthMinutes, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE }, now: at });
+    // (A request without a length says which words about the card it showed: the ones for a call that is paid for afterwards.)
+    B.askNow({ customer, hostId, lengthMinutes, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE, ...(lengthMinutes === undefined ? { cardTermsVersion: PAY_AFTER_CARD_VERSION } : {}) }, now: at });
   const cardFor = async (bookingId: string, testCard: string) => {
     const b = await reload(bookingId);
     await stripe().setupIntents.confirm(b.stripeSetupIntentId!, { payment_method: testCard, return_url: "https://example.com/return" });
@@ -121,6 +122,10 @@ async function main() {
       await setSwitches({ callNowPayAfter: true });
       const open = await B.instantOffer(anna.id, t);
       check("on: a call now has no length", open?.payAfter === true && open.lengths.length === 0);
+      check(
+        "on: a request from a page that does not show the new words about the card (it names none) is refused, not written down as agreed to them",
+        await refusedWith(B.askNow({ customer: ben, hostId: anna.id, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE }, now: t }), "words about your card"),
+      );
       const free = await host("free1", 0);
       await on(free.id, t);
       check("on: a host who does not charge keeps her lengths (there is nothing to pay for afterwards)", await B.instantOffer(free.id, t).then((offer) => offer?.payAfter === false && offer.lengths.join() === "15,30"));
@@ -134,7 +139,7 @@ async function main() {
       // This journey runs on the real clock: her answer from the page is dated by it, whatever time is handed in.
       const t = new Date();
       await on(anna.id, t);
-      const { booking, clientSecret } = await ask(ben, anna.id, t, 30);
+      const { booking, clientSecret } = await B.askNow({ customer: ben, hostId: anna.id, lengthMinutes: 30, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE, cardTermsVersion: PAY_AFTER_CARD_VERSION }, now: t });
       check("the request is made without a length (one that is sent anyway is ignored), and first needs a card", booking.stage === "card" && Boolean(clientSecret) && booking.payAfter && booking.lengthMinutes === PAY_AFTER.firstMinutes && booking.totalCents === PRICE, `${booking.stage} ${booking.lengthMinutes} ${booking.totalCents}`);
       check("it carries the words that stood beside its own card box, and the 2 minutes everyone is kept free in place of her break", booking.cardConsentVersion === PAY_AFTER_CARD_VERSION && booking.breakMinutes === 2);
       await cardFor(booking.id, "pm_card_visa");

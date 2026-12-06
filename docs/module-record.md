@@ -13638,7 +13638,9 @@ hangs up, and pays by the minute after the call. The founder decided the rules o
 **The switch.** "A call now, paid for after the call", on the admin's page
 (`site_switches.call_now_pay_after`). It is off, and stays off until every part is built. A
 request whose card is being entered at the moment the switch is turned ends with a sentence; a
-call that was accepted keeps the rules it was accepted under.
+call that was accepted keeps the rules it was accepted under, and so does a request that is
+already on the host's screen. A request for such a call must name the words about the card it
+showed (`askNow`): a page that does not show the new words cannot make one.
 
 **Piece 1a of part 1: asking and accepting (5 December 2026).**
 

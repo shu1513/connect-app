@@ -136,7 +136,8 @@ export async function keptMessagesAction(_state: KeptState, formData: FormData):
 
 /**
  * A call now without a length, paid for after the call (plans/85-call-now-pay-after.md): born off. A call accepted
- * before the switch was turned keeps the rules it was accepted under; a request whose card is being entered then ends.
+ * before the switch was turned keeps the rules it was accepted under, and so does a request that is already with the
+ * host (for the 2 minutes she has to answer); a request whose card is being entered then ends.
  */
 export async function callNowPayAfterAction(formData: FormData) {
   const admin = await requireAdmin();

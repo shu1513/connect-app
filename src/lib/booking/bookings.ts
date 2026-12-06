@@ -821,8 +821,10 @@ export async function askNow(input: {
   if (paid && !input.agreedToCardTerms) throw new BookingError("Please tick the box about your card to continue.");
   // A tick given for other words is not one for these (as for a booked request). The two kinds of call now have
   // words of their own beside the box.
+  // For a call that is paid for afterwards the sending must say which words it showed: its words are new, and a
+  // page that does not show them yet (and so sends none) cannot have had them agreed to.
   const consentVersion = payAfter ? PAY_AFTER_CARD_VERSION : CARD_CONSENT_VERSION;
-  if (paid && input.seen.cardTermsVersion !== undefined && input.seen.cardTermsVersion !== consentVersion) {
+  if (paid && (payAfter || input.seen.cardTermsVersion !== undefined) && input.seen.cardTermsVersion !== consentVersion) {
     throw new BookingError("The words about your card have changed since you opened this page. Please read them again.");
   }
 

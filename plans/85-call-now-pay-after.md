@@ -308,7 +308,8 @@ founder's switch, which is off, so nothing changes for anyone until every part i
   paid for after the call", on the admin's page; off). While it is on: a call now with a host who
   charges has no length; the request, the call and its payment carry the mark "paid for
   afterwards"; a request whose card is being entered at the moment the switch is turned is not
-  sent on under the other rules: it ends, and the customer asks again; nothing is held when she accepts, and the four places that expect a hold
+  sent on under the other rules: it ends, and the customer asks again (a request that is
+  already on her screen then keeps its rules for the 2 minutes she has to answer); nothing is held when she accepts, and the four places that expect a hold
   leave such a call alone; a prepaid card, or one whose kind Stripe cannot tell, is refused at
   the card step, and the card's kind and Stripe's mark of it are written down; "Available now"
   goes off 10 minutes before anything she is taken for and cannot be slid on then; the call ends
@@ -330,6 +331,27 @@ Two small rules came out of building 1a, both the builder's:
   request waited, and less than 5 minutes would be left, her "Accept" is refused with a sentence
   that says why. Asked 10 minutes before, answered within 2, started a minute later and ended 2
   minutes before, a call has at least 5 minutes.
+
+## CodeRabbit's reading of piece 1a (6 December 2026)
+
+Five points. *Taken:*
+- A request for a call that is paid for afterwards must name the words about the card it
+  showed, and they must be the new ones. Before, a page that named none (the website, which
+  gets its new page in part 2) would have been written down as agreed to words it never
+  showed. Until part 2 the website cannot make such a request; the phone apps name the words.
+- The phone's address answers a sending that is repeated with a request already made before
+  it looks at the length, so a repeat is answered as it was made also when the switch was
+  turned in between.
+- The sentence here about a request sent just before the 10-minute line was wrong, and is
+  corrected above.
+
+*Not taken, and why:*
+- "Save the switch and its note in the admin's record in one database step." Every switch on
+  that page is saved the same way; changing one would make it the odd one out, and changing
+  all of them is not this plan's.
+- "A request already on her screen should end when the switch is turned off." It keeps its
+  rules for the 2 minutes she has to answer. Calls that are running keep theirs for much
+  longer, so ending these would stop almost nothing. The admin's page now says so.
 
 ## How it is tried
 
@@ -422,8 +444,11 @@ slide is still on.
 - "Turning the switch should not end a request whose card is being entered." It ends, with a
   sentence, and the customer asks again. The switch is turned once, and turning it off must
   stop new calls of this kind at once.
-- "Refuse her Accept inside the 10 minutes before a booked call." A request sent just before
-  the 10 minutes began is on her screen for 2 minutes, and she should be able to accept it. The
-  5-minute rule is what guards it.
+- "Refuse her Accept inside the 10 minutes before a booked call." No rule of its own was added
+  for this. What happens (corrected after CodeRabbit's reading): a request sent just before the
+  10 minutes began ends when her slide goes off at the 10-minute line, like every waiting
+  request of a host whose slide goes off, and Ben is told she is no longer available. Her page
+  sends its sign of life every few seconds, so that is almost at once. If her "Accept" arrives
+  before that, the call is started, and the 5-minute rule guards it.
 - "Tell the customer on the page, before he presses, that something of his own starts within 10
   minutes." He is told the moment he presses, before he is asked for a card.
