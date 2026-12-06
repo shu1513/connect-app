@@ -255,10 +255,15 @@ export function notTheMoment(at: { ready: boolean; opensAt: number; now: number;
  * last stretch the countdown (`last`, drawn large). `running` ("This call has run for"): a call that is paid for
  * afterwards has no time left to show, because none is fixed; outside the countdown its clock counts up.
  */
-export function clockLine(words: { startsIn: string; timeLeft: string; endsIn: string }, at: { now: number; startsAt: number; endsAt: number; countdownSeconds: number; running?: string | null }): { text: string; last: boolean } {
+export function clockLine(
+  words: { startsIn: string; timeLeft: string; endsIn: string },
+  at: { now: number; startsAt: number; endsAt: number; countdownSeconds: number; running?: string | null; reasonKnown?: boolean },
+): { text: string; last: boolean } {
   if (at.now < at.startsAt) return { text: `${words.startsIn} ${clockWords((at.startsAt - at.now) / 1000)}`, last: false };
   const left = Math.max(0, (at.endsAt - at.now) / 1000);
-  const last = left <= at.countdownSeconds;
+  // A call that counts up never counts down without the reason beside it (plans/85, decision 7): while the server
+  // has not said why the call ends (its answers are late, say), the clock goes on counting up.
+  const last = left <= at.countdownSeconds && !(at.running && at.reasonKnown === false);
   if (at.running && !last) return { text: `${at.running} ${clockWords((at.now - at.startsAt) / 1000)}`, last: false };
   return { text: `${last ? words.endsIn : words.timeLeft} ${clockWords(left)}`, last };
 }

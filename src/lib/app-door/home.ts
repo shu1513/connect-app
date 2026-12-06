@@ -9,6 +9,7 @@
  */
 import "server-only";
 import type { ListedCall } from "@/components/call-row";
+import { NOW_WORDS } from "@/lib/booking/now-words";
 import { byTime } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
@@ -102,6 +103,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           price: booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free",
           name: customerName,
           respondBy: booking.respondBy ? booking.respondBy.toISOString() : null,
+          // A request without a length (plans/85): the 15 minutes and their price above are only the call's first part.
+          ...(booking.payAfter ? { line: NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) } : {}),
         })),
     },
     // "Your member time" by the apps' own rule (choice X): no line while memberships are off for the apps, and a booking

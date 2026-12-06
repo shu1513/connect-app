@@ -47,7 +47,7 @@ export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toA
             {time.requests.map((request) => (
               <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.asker}>
                 <Text style={[styles.small, { color: colors.text }]}>
-                  <Text style={styles.bold}>{request.name}</Text> · {request.minutes} minutes · {request.price}
+                  <Text style={styles.bold}>{request.name}</Text> · {typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes · ${request.price}`}
                 </Text>
                 {request.respondBy ? (
                   <Text style={[styles.small, { color: colors.accentDeep }]}>

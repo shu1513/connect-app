@@ -582,10 +582,11 @@ function OneRoom({ id }: { id: string }) {
       </Page>
     );
   }
-  const shownClock = clockLine(words, { now, startsAt, endsAt, countdownSeconds: room.countdownSeconds, running: payAfter?.running });
   // Under the clock of a call that is paid for afterwards: when it ends and why, or, beside the countdown, its reason
   // (decisions 7 and 14). From the newest answer about where the call stands; until there is one, from the room's own.
-  const about = payAfter && now >= startsAt ? payAfterLine(live ? live.payAfter : payAfter.first, timeOfDay) : null;
+  // It stands from the moment the room is entered, also in the minute before the start, as on the website.
+  const about = payAfter ? payAfterLine(live ? live.payAfter : payAfter.first, timeOfDay) : null;
+  const shownClock = clockLine(words, { now, startsAt, endsAt, countdownSeconds: room.countdownSeconds, running: payAfter?.running, reasonKnown: payAfter ? Boolean(about?.countdown) : undefined });
   const line = { ...shownClock, why: about ? (shownClock.last ? about.countdown : about.line) : null };
   if (pass) {
     return (

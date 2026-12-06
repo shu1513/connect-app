@@ -58,6 +58,8 @@ async function main() {
   };
   require.cache[navigation] = { id: navigation, filename: navigation, loaded: true, exports: { redirect: notHere, notFound: notHere } } as unknown as NodeJS.Module;
   const { callPageFor } = await import("../src/lib/app-door/calls");
+  const { homeFor } = await import("../src/lib/app-door/home");
+  const { switchesForApps } = await import("../src/lib/app-door/start");
   const { endCallNow } = await import("../src/lib/safety/calls");
   const { startPaymentFor, syncPaymentFor } = await import("../src/lib/payments/steps");
   const { whyOwes, CARD_OWES } = await import("../src/lib/payments/owing");
@@ -209,6 +211,8 @@ async function main() {
       check("in the app her waiting request has no length and no total", Boolean(appWaiting?.line.startsWith("no fixed length")), appWaiting?.line);
       const appListed = (await requestsFor(anna, t)).groups.flatMap((group) => group.requests).find((one) => one.id === booking.id);
       check("and on the app's list of requests it reads the same, with a question to accept that names no length", Boolean(appListed?.line?.startsWith("no fixed length")) && JSON.stringify(appListed?.answer.sure).includes("no fixed length"), JSON.stringify(appListed?.answer.sure));
+      const appHome = (await homeFor({ ...anna, paused: false }, null, switchesForApps(await switches()))).toAnswer.shown.find((one) => one.id === booking.id);
+      check("and on the app's home screen too: not \"15 minutes\" and their price, which are only the call's first part", Boolean(appHome?.line?.startsWith("no fixed length")), JSON.stringify(appHome));
       const benWaiting = await busyOf(ben.id);
       check("while it waits he is taken for the first 15 minutes at their latest, and the 2 minutes after", benWaiting.length === 1 && benWaiting[0].endsAt.getTime() === t.getTime() + (3 + 15 + 2) * MINUTE);
 
@@ -547,10 +551,13 @@ async function main() {
       check("nobody is in the call near its end, so nothing is asked during it", (await stretchesOf(call.id))[0].stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === call.endsAt.getTime());
       await settleFinishedCalls(plus(call.endsAt, 5), call.id);
       check("until the room is known to be closed, nothing is asked on a guess", (await stretchesOf(call.id))[0].stripePaymentIntentId === null);
+      const appWaits = await callPageFor(ben, call.id, plus(call.endsAt, 5));
+      check("meanwhile his app's page of the ended call keeps looking: the bank's answer can still turn it into the step to pay", appWaits?.state === "ended" && appWaits.refreshSeconds === 15, `${appWaits?.state} ${appWaits?.refreshSeconds}`);
       await close(call, new Date(call.endsAt.getTime() + 1000));
       await settleFinishedCalls(plus(call.endsAt, 5), call.id);
       const [paid] = await stretchesOf(call.id);
       check("then the bank is asked for exactly the 400 seconds, in one payment", paid.status === "held" && paid.bookedCents === Math.round((PRICE * 400) / 900), `${paid.status} ${paid.bookedCents}`);
+      check("and once the bank has said yes, the page stops looking", (await callPageFor(ben, call.id, plus(call.endsAt, 6)))?.refreshSeconds === null);
       await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
       const [taken] = await stretchesOf(call.id);
       check("and that is what is taken about a day later", taken.status === "charged" && taken.chargedCents === paid.bookedCents, `${taken.status} ${taken.chargedCents}`);

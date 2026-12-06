@@ -110,7 +110,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
             title: CALL_WORDS.owedTitle(page.owed.amount),
             points: owedPoints({ amount: page.owed.amount, pricePer15: page.pricePer15 ?? "", hostName: page.otherName ?? "the host" }),
             button: CALL_WORDS.owedButton(page.owed.amount),
-            givenUp: CALL_WORDS.payGivenUp,
+            givenUp: CALL_WORDS.owedGivenUp,
             notHeld: CALL_WORDS.owedNotPaid,
             notConfirmed: `${CALL_WORDS.owedNotConfirmed} Please try again in a moment.`,
             checkAgain: CALL_WORDS.payCheckAgain,
@@ -138,8 +138,9 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.
     // Not for someone whose details have been removed: there is nobody left to report or block.
     afterEnd: state === "ended" && !(await detailsRemoved(role === "host" ? call.customerId : call.hostId)) ? { label: END_WORDS.reportOrBlock(page.otherName ?? (role === "host" ? "the customer" : "the host")) } : null,
-    // (While what he owes is being worked out, or waits to be paid, the page can still change by itself.)
-    refreshSeconds: page.owedSoon ? OWED_SOON_SECONDS : owes ? WATCH_SECONDS : over ? null : page.follows ? FOLLOW_SECONDS : WATCH_SECONDS,
+    // (While what he owes is being worked out, or waits to be paid, the page can still change by itself. So can the
+    // page of an ended call now whose last part his bank has not answered yet: a no turns it into the step to pay.)
+    refreshSeconds: page.owedSoon || (over && page.settling) ? OWED_SOON_SECONDS : owes ? WATCH_SECONDS : over ? null : page.follows ? FOLLOW_SECONDS : WATCH_SECONDS,
     notice,
   };
 }

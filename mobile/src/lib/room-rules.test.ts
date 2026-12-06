@@ -177,6 +177,9 @@ describe("the clock line", () => {
     expect(clockLine(clock, { now: startsAt - 250_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "Starts in 4:10", last: false });
     expect(clockLine(clock, { now: startsAt + 754_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "This call has run for 12:34", last: false });
     expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "This call ends in 1:47", last: true });
+    // Never a countdown without its reason: while the server has not said why the call ends, the clock counts up.
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: false })).toEqual({ text: "This call has run for 28:13", last: false });
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: true })).toEqual({ text: "This call ends in 1:47", last: true });
     // Without the word (a booked call, or a server from before this), the clock is the one it always was.
     expect(clockLine(clock, { now: startsAt, startsAt, endsAt, countdownSeconds: 60, running: null })).toEqual({ text: "Time left 30:00", last: false });
   });

@@ -305,8 +305,8 @@ the pages and emails of decision 8. The call screen today only follows an end th
 (a booked call is near, or the payment did not go through). The same in the apps
 (`mobile/app/room/[id].tsx`).
 
-**Part 3, the phone apps (built, see "How part 3 is built" below).** The same, on both phones (the founder's standing rule: everything
-is in the apps too).
+**Part 3, the phone apps (built, see "How part 3 is built" below).** The same, on both phones
+(the founder's standing rule: everything is in the apps too).
 
 **Part 4, the words.** The card agreement beside Ben's tick box (today it says a fixed amount
 is reserved), the Payment Terms and the Host Agreement, and the lawyer's file.
@@ -702,6 +702,30 @@ Not taken, and why:
    down.** She was told in the call why it ends, and the sentence with the amount is on her
    page of the call as soon as it is written down. A second notice for those minutes is not
    built.
+
+## Astra's check of part 3 (6 December 2026)
+
+Astra read part 3 and named five points. All five were taken; none needed a new rule.
+
+1. **After a short call, Ben's page of the call stood still.** Ben talks for 8 minutes. His
+   bank is asked only after the call. If it says no a few minutes later, his page still said
+   "ended" until he reloaded it. Now the page of an ended call now keeps asking every 15
+   seconds until his bank has answered, in the app and on the website (`settling` in
+   `src/lib/call-page/gather.ts`).
+2. **A countdown without its reason.** If the server's answers reached a phone late, the
+   phone's own clock could begin the last 2 minutes before it knew why the call ends. Now the
+   clock goes on counting up until the server has said why. The website's call screen had the
+   same gap and got the same rule (`clockLine` in `mobile/src/lib/room-rules.ts`;
+   `call-room.tsx`).
+3. **Anna's home screen in the app** showed a waiting request as "15 minutes · $20.00", which
+   is only the call's first part. It now reads "no fixed length, $20.00 per 15 minutes", as on
+   her list of requests.
+4. **The line under the clock was hidden in the minute before the start,** although both can
+   already be in the call then. It now stands from the moment the room is entered, as on the
+   website.
+5. **Closing the card form while paying what he owes** said "Nothing is held", which is untrue
+   when an earlier part of the call is held. It now says: "You closed the card form before the
+   payment was made. The amount is still owed."
 
 ## How it is tried
 

@@ -506,7 +506,11 @@ export function CallRoom(props: Props) {
   }
 
   const secondsLeft = Math.max(0, (endsAt - now) / 1000);
-  const lastMinute = now >= startsAt && secondsLeft <= (isPayAfter ? PAY_AFTER_COUNTDOWN_SECONDS : COUNTDOWN_SECONDS);
+  // A call that is paid for afterwards: when it ends and why, as the server reads it at this moment.
+  const about = props.payAfter ? ((live ? live.payAfter : props.payAfter.first) ?? null) : null;
+  // Its countdown never runs without its reason (decision 7): while the server has not said why the call ends (its
+  // answers are late, say), the clock goes on counting up.
+  const lastMinute = now >= startsAt && secondsLeft <= (isPayAfter ? PAY_AFTER_COUNTDOWN_SECONDS : COUNTDOWN_SECONDS) && !(isPayAfter && !about?.ends);
   const clock =
     now < startsAt
       ? `${ROOM_WORDS.startsIn} ${formatDuration((startsAt - now) / 1000)}`
@@ -516,8 +520,7 @@ export function CallRoom(props: Props) {
           ? // No time left to show: none is fixed. How long the call has run.
             `${PAY_AFTER_ROOM_WORDS.running} ${formatDuration((now - startsAt) / 1000)}`
           : `${ROOM_WORDS.timeLeft} ${formatDuration(secondsLeft)}`;
-  // A call that is paid for afterwards: under the clock, when it ends and why, as the server reads it at this moment.
-  const about = props.payAfter ? ((live ? live.payAfter : props.payAfter.first) ?? null) : null;
+  // Under the clock: when the call ends and why, or, beside the countdown, its reason.
   const whyWords = !props.payAfter
     ? null
     : lastMinute

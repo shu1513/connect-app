@@ -294,7 +294,8 @@ export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: st
 export type AppMemberTime = { name: string; handle: string; left: string; until: string; book: boolean };
 
 /** A request waiting for this host's answer, as the home page lists it. What else she may know about the person asking is on the request's own screen. */
-export type AppWaitingRequest = { id: string; startsAt: string; endsAt: string; minutes: number; price: string; name: string; respondBy: string | null };
+/** `line`: for a request without a length (plans/85), what stands in place of "15 minutes · $20.00". */
+export type AppWaitingRequest = { id: string; startsAt: string; endsAt: string; minutes: number; price: string; name: string; respondBy: string | null; line?: string };
 
 /**
  * A host's heading wherever a customer chooses or books (plans/62-stand-in-hosts.md, decision 28): `main` is the

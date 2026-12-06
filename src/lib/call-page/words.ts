@@ -156,6 +156,8 @@ export const CALL_WORDS = {
   owedButton: (amount: string) => `Pay ${amount}`,
   owedBusy: "Paying…",
   owedNotPaid: "Your card could not be charged. Please try another card.",
+  /** He closed the card form of what he owes. (Not "nothing is held": an earlier part of the call may well be.) */
+  owedGivenUp: "You closed the card form before the payment was made. The amount is still owed.",
   owedNotConfirmed: "The payment could not be confirmed yet.",
   owedPaid: (amount: string) => `You have paid the ${amount} you owed for this call. Thank you.`,
   /** For the customer in the minutes after the call, while what he owes is still being worked out from the call's record. */
