@@ -428,6 +428,11 @@ Astra's review of 3d (gpt-6.2-astra, effort high, read-only; asked whether the l
 gap in both orders, whether it can make two steps wait for each other for ever, and whether it
 changes anything else): no finding on any of the three.
 
+CodeRabbit's review of 3d (5 December 2026): nothing about the lock itself. Two points about
+the check script, both taken: its wait can no longer hang if the pretended change fails before
+it holds the calendar, and it now watches for the contribution really waiting for the
+calendar's lock instead of waiting a fixed second and a half.
+
 **Each piece:** its own pull request; unit tests; the check scripts on a private test
 database against Stripe's test mode (plan 78's host-way checks, the move checks of part 2,
 and a new story in `scripts/abroad-check.ts`: Tom from London to Sydney and Mia from Sydney
