@@ -41,6 +41,7 @@ import { lookAtOwnPayouts } from "./own-account-came-back";
 import { sendFromOwnAccount } from "./own-account-collect";
 import { failOperation, failOwnedOperation, finishOperation, lockPayment, MoneyError, OutcomeUnknownError, RECONCILE_AFTER_MS, refusedRecently, SEARCH_WITHIN_MS, SETTLED_AFTER_MS } from "./operations";
 import { owedFor } from "./owed";
+import { settleUnheldPayAfter } from "./pay-after";
 import { countedSeconds } from "./pricing";
 import { formatMoney } from "./access";
 import { repeatFromFreshLook, sayIfRefundNotInBooks, WHY_NOT_REPEATED } from "./refund-tries";
@@ -502,7 +503,7 @@ export async function settleCancelledCalls(now: Date = new Date()): Promise<void
 // 4. Charge finished calls, or queue them for review
 // ---------------------------------------------------------------------------
 
-export async function settleFinishedCalls(now: Date): Promise<void> {
+export async function settleFinishedCalls(now: Date, /** For the check scripts: only this call's payments. */ onlyCallId?: string): Promise<void> {
   const due = await db
     .select({ payment: schema.payments, call: schema.calls })
     .from(schema.payments)
@@ -517,6 +518,10 @@ export async function settleFinishedCalls(now: Date): Promise<void> {
         // A request that was not accepted is never settled here: its hold is only ever let go
         // (see closeFinishedExtensions in src/lib/extend/extend.ts).
         or(isNull(schema.payments.extensionId), eq(schema.callExtensions.status, "accepted")),
+        // Not a payment the customer owes after the bank's no (plans/85-call-now-pay-after.md): it is paid by hand,
+        // and there is nothing for the helper to do with it until it is held.
+        or(isNull(schema.payments.unpaidAt), eq(schema.payments.status, "held")),
+        onlyCallId ? eq(schema.calls.id, onlyCallId) : undefined,
       ),
     );
 
@@ -545,6 +550,10 @@ async function settleOne(found: Payment, call: Call, now: Date): Promise<"ordina
   // If Stripe made a charge we had written off, it is recorded here and there is nothing left to settle.
   const payment = await afterCheckingRefusedCharge(found, now);
   if (payment.status !== "awaiting_payment" && payment.status !== "held") return;
+
+  // A call that is paid for afterwards (plans/85-call-now-pay-after.md): a payment of it that is not held is not
+  // "unpaid" at the call's end. The bank is asked now, or was asked and said no (pay-after.ts).
+  if (payment.status === "awaiting_payment" && payment.payAfter) return settleUnheldPayAfter(payment, call, now);
 
   if (payment.status === "awaiting_payment") {
     // The customer may have paid in the last moments: ask Stripe before closing. (A card still being confirmed at

@@ -29,6 +29,7 @@ import { canBePaidNow } from "@/lib/payments/hosts";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { endUnanswered, endUnfinishedCardSteps, lockCalendars, endInstantRequestsOfAbsentHosts } from "./bookings";
 import { queueBookingEmails, whenFor } from "./emails";
+import { endLeftCalls, payAfterChecks } from "./pay-after";
 import { CARD_KEPT_FOR_THE_CALL, CARD_REMINDER, CARD_REMOVED_AFTER_END_MS, cardReminderDue } from "./rules";
 
 const HOUR = 3_600_000;
@@ -375,8 +376,17 @@ export async function removeSavedCards(now: Date, /** For the check scripts: onl
         or(isNotNull(schema.bookings.stripeSetupIntentId), isNotNull(schema.bookings.stripePaymentMethodId)),
         or(
           inArray(schema.bookings.stage, ["declined", "passed_over", "ran_out", "taken_back", "cancelled"]),
+          // A call that is paid for afterwards (plans/85-call-now-pay-after.md, decision 5): its card is kept until
+          // the call is over and the bank has been asked for every stretch of it (none still waits to be asked).
           and(
             eq(schema.bookings.stage, "accepted"),
+            eq(schema.bookings.payAfter, true),
+            or(isNotNull(schema.calls.safetyEndedAt), isNotNull(schema.calls.closedAt), lte(schema.calls.endsAt, new Date(now.getTime() - CARD_REMOVED_AFTER_END_MS))),
+            sql`not exists (select 1 from ${schema.payments} waiting where waiting.call_id = ${schema.bookings.callId} and waiting.status = 'awaiting_payment' and waiting.unpaid_at is null)`,
+          ),
+          and(
+            eq(schema.bookings.stage, "accepted"),
+            eq(schema.bookings.payAfter, false),
             ne(schema.payments.status, "awaiting_payment"),
             or(
               isNull(schema.bookings.cardConsentVersion),
@@ -432,8 +442,11 @@ export async function runBookingJobs(now: Date): Promise<void> {
     ["unanswered requests", () => endUnanswered(now)],
     ["instant requests for hosts who have gone", () => endInstantRequestsOfAbsentHosts(now)],
     ["telling hosts", () => tellHostsAboutNewRequests(now)],
+    ["calls that are paid for afterwards and that both have left", () => endLeftCalls(now)],
   ];
   if (stripeConfigured()) {
+    // First of all: it has about two minutes, shortly before a stretch of such a call is over (plans/85-call-now-pay-after.md, decision 6).
+    jobs.unshift(["asking the bank during calls that are paid for afterwards", () => payAfterChecks(now)]);
     jobs.push(
       ["placing holds", () => placeHolds(now)],
       ["checking tries", () => noteUnsettledTries(now)],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateAttendance, countedWindow, JOINED, LEFT, type AttendanceInput, type CallWindow } from "./calc";
+import { calculateAttendance, connectedAt, countedWindow, JOINED, LEFT, type AttendanceInput, type CallWindow } from "./calc";
 
 // A 15-minute booked call, from second 1000 to second 1900.
 const START = 1000;
@@ -284,6 +284,36 @@ describe("while the call is still running", () => {
     expect(r.status).toBe("in_progress");
     expect(r.stillConnected).toBe(false);
     expect(r.totals).toEqual({ hostSeconds: 100, customerSeconds: 0, togetherSeconds: 0 });
+  });
+});
+
+describe("a look at who is in a running call right now (plans/85)", () => {
+  const NOW = START + 600;
+  const SO_FAR = { final: false, openUntil: NOW };
+  const soFar: CallWindow = { ...window, end: NOW };
+
+  it("counts a connection that is still open up to the moment of the look", () => {
+    const r = calculateAttendance(soFar, [joined(HOST, "h1", START), joined(CUSTOMER, "c1", START + 60)], SO_FAR);
+    expect(r.hostIntervals).toEqual([{ start: START, end: NOW }]);
+    expect(r.customerIntervals).toEqual([{ start: START + 60, end: NOW }]);
+    expect(r.totals).toEqual({ hostSeconds: 600, customerSeconds: 540, togetherSeconds: 540 });
+    expect(connectedAt(r.hostIntervals, NOW, 15) && connectedAt(r.customerIntervals, NOW, 15)).toBe(true);
+  });
+
+  it("someone who left a while ago is not there; someone whose connection dropped a moment ago still is", () => {
+    const r = calculateAttendance(soFar, [joined(HOST, "h1", START), left(HOST, "h1", NOW - 10), joined(CUSTOMER, "c1", START), left(CUSTOMER, "c1", NOW - 120)], SO_FAR);
+    expect(connectedAt(r.hostIntervals, NOW, 15)).toBe(true);
+    expect(connectedAt(r.customerIntervals, NOW, 15)).toBe(false);
+  });
+
+  it("nobody who never came is there", () => {
+    expect(connectedAt([], NOW, 15)).toBe(false);
+  });
+
+  it("is never used on a final call: an open connection there is still missing data", () => {
+    const r = calculateAttendance(window, [joined(HOST, "h1", START)], { final: true, openUntil: NOW });
+    expect(r.status).toBe("needs_review");
+    expect(r.hostIntervals).toEqual([]);
   });
 });
 
