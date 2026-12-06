@@ -128,6 +128,10 @@ async function mustBeBookable(
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, customer.id));
   if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make bookings at the moment.");
   if ((await switches(tx)).requestsOff) throw new BookingError("Connect is not taking new requests right now. Please try again later.");
+  // A customer who owes for a call that was paid for afterwards books no new call, also not from a membership
+  // (plans/85-call-now-pay-after.md, decision 8).
+  const owes = await whyOwes(tx, customer.id);
+  if (owes) throw new BookingError(owes);
   // A block either way looks, from here, exactly like a time that is no longer open.
   if (await isBlockedEitherWay(customer.id, hostId, tx)) throw new BookingError(NOT_OPEN);
   // The host approved, her account active, her payout account ready: read inside the step. A hidden page does not stand in a member's way.
@@ -391,13 +395,6 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
   if (booking && booking.stage !== "paying") return resultOf(booking);
   // Before anything is looked up for the host this press names: it must be the request that was written down.
   if (booking) mustBeSameTerms(booking, input);
-
-  // A customer who owes for a call that was paid for afterwards books no new call, also not from a membership
-  // (plans/85-call-now-pay-after.md, decision 8). A booking that was written down before is carried on.
-  if (!booking) {
-    const owes = await whyOwes(db, customer.id);
-    if (owes) throw new BookingError(owes);
-  }
 
   const found = await bookableMonth(db, customer.id, input.hostId, now);
   if (!found) {

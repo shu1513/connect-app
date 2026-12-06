@@ -44,6 +44,7 @@ const TAKEN_NOW = `You already have a request or a call at this time, or within 
 const TAKEN_SOON = `You have a request or a call of your own now or in the next ${PAY_AFTER.offBeforeMinutes} minutes, so you cannot ask for a call now.`;
 /** How a request ends whose card may not pay for a call that is paid for afterwards (plans/85, decision 9). Read after "Your request ended:". */
 export const PAY_AFTER_CARD_REFUSED = "a prepaid card cannot be used for a call now, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time";
+const NOT_ACCEPTED_NOW = "This request can no longer be accepted.";
 const TOO_NEAR = "There is not enough time left for this call before the next booked call, so this request can no longer be accepted.";
 /** Said of a time that cannot be asked for (any more), whatever the reason: gone, never offered, a block, a kept time that is not this person's. */
 const NO_LONGER_OPEN = "That time is no longer open. Please choose another.";
@@ -471,6 +472,11 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
   if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make requests at the moment.");
   if ((await switches(tx)).requestsOff) throw new BookingError("Connect is not taking new requests right now. Please try again later.");
+  // A customer who owes for a call that was paid for afterwards asks for no new call, paid or free (plans/85,
+  // decision 8). Asked here, in the check every request passes when it is made and again when its card step is
+  // finished: what he owes may have been written down while a card form was open.
+  const owes = await whyOwes(tx, booking.customerId);
+  if (owes) throw new BookingError(owes);
   // A block either way looks, from here, exactly like a time that is no longer open.
   if (await isBlockedEitherWay(booking.customerId, offer.hostId, tx)) throw new BookingError(instant ? "This host is not available right now." : "That time is no longer open. Please choose another.");
   if (instant) await checkMayAskNow(tx, offer, booking, now);
@@ -721,9 +727,6 @@ export async function askForCall(input: {
       // (In the phone app the sentence names no bank and no dispute: plans/45-phone-apps/09a, decision 5.)
       const stopped = totalCents > 0 ? await whyNoNewPayment(tx, customer.id, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new BookingError(stopped);
-      // A customer who owes for a call that was paid for afterwards asks for no new call, paid or free (plans/85, decision 8).
-      const owes = await whyOwes(tx, customer.id);
-      if (owes) throw new BookingError(owes);
       // Say so now, before a card is entered, if the customer is already taken at that time.
       // (The database still has the last word when the request is finally sent.)
       const endsAt = new Date(startsAt.getTime() + lengthMinutes * 60_000);
@@ -875,9 +878,6 @@ export async function askNow(input: {
       // (As for a booked request: plans/47, decision 9; and in the phone app the sentence names no bank and no dispute.)
       const stopped = totalCents > 0 ? await whyNoNewPayment(tx, customer.id, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new BookingError(stopped);
-      // A customer who owes for a call that was paid for afterwards asks for no new call, paid or free (plans/85, decision 8).
-      const owes = await whyOwes(tx, customer.id);
-      if (owes) throw new BookingError(owes);
       const taken = !payAfter && (await busyOf(tx, customer.id, now)).some((b) => b.start < takenUntil(endsAt) && b.end > now);
       if (taken) throw new BookingError(TAKEN_NOW);
       // The last thing before a request is made: the app's key must still be alive (see `askForCall`).
@@ -1019,9 +1019,10 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
         // is written down with the request: its kind, and Stripe's mark of the card number (decision 10).
         const funding = savedCard?.funding ?? "unknown";
         await tx.update(schema.bookings).set({ cardFunding: funding, cardFingerprint: savedCard?.fingerprint ?? null }).where(eq(schema.bookings.id, booking.id));
-        if (!cardAllowedForPayAfter(funding)) return end(PAY_AFTER_CARD_REFUSED);
+        // (A card without Stripe's mark is refused the same way: it could not be told apart from one that owes.)
+        if (!cardAllowedForPayAfter(funding) || !savedCard?.fingerprint) return end(PAY_AFTER_CARD_REFUSED);
         // A card that still owes for such a call, on this account or any other, is not taken for another (decision 10).
-        if (savedCard?.fingerprint && (await cardOwes(tx, savedCard.fingerprint))) return end(CARD_OWES);
+        if (await cardOwes(tx, savedCard.fingerprint)) return end(CARD_OWES);
       }
       const offer = await offerOf(booking.hostId, tx);
       if (!offer || !offer.canTakePaid) return end("the host can no longer be booked");
@@ -1232,6 +1233,10 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
       const first = payAfterEnd({ startsAt, from: startsAt, minutes: PAY_AFTER.firstMinutes, ...(await nextStartsFor(tx, { hostId: booking.hostId, customerId: booking.customerId, exceptBookingId: booking.id, from: at })) });
       if (first.endsAt.getTime() - startsAt.getTime() < PAY_AFTER.shortestMinutes * 60_000) throw new BookingError(TOO_NEAR);
       endsAt = first.endsAt;
+      // Looked at again too: whether he, or his card on another account, owes for an earlier call (decisions 8 and
+      // 10). That can have been written down in the two minutes his request waited. She is told no more than that
+      // the request is over.
+      if ((await whyOwes(tx, booking.customerId)) || (booking.cardFingerprint && (await cardOwes(tx, booking.cardFingerprint)))) throw new BookingError(NOT_ACCEPTED_NOW);
     }
     await tx.update(schema.busyEntries).set({ startsAt, endsAt: takenUntil(endsAt) }).where(and(eq(schema.busyEntries.bookingId, booking.id), eq(schema.busyEntries.userId, booking.customerId)));
     // One instant call at a time: being available ends with accepting. (And with it an announcement to followers that was still waiting, plans/31.)

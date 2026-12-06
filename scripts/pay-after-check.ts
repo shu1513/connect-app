@@ -417,6 +417,7 @@ async function main() {
       check("the card is not tried a second time", (await holdTries(only.id)).length === 1);
       await bothLeave(call, call.endsAt);
       await close(call, new Date(call.endsAt.getTime() + 1000));
+      check("from the bank's no he can ask for no new call, also in the minutes before the call's record is final", (await whyOwes(db, ben.id)) !== null && (await stretchesOf(call.id))[0].unpaidAt === null);
       const afterCall = plus(call.endsAt, 5);
       await settleFinishedCalls(afterCall, call.id);
       const owed = (await stretchesOf(call.id))[0];
@@ -461,7 +462,9 @@ async function main() {
       check("and he owes nothing: he can ask for a call again, with no person at Connect involved", (await whyOwes(db, ben.id)) === null && (await ask(ben, zoe.id, plus(later, 1))).booking.stage === "card");
       await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
       const [paid] = await stretchesOf(call.id);
-      check("the host's money for that call is taken like any other", paid.status === "charged" && paid.chargedCents === OWED, `${paid.status} ${paid.chargedCents}`);
+      check("the host's money for that call is taken like any other, with her share of it worked out", paid.status === "charged" && paid.chargedCents === OWED && (paid.originalHostShareCents ?? 0) > 0, `${paid.status} ${paid.chargedCents} ${paid.originalHostShareCents}`);
+      const again = await syncPaymentFor(ben.id, call.id, plus(call.startsAt, 24 * 60 + 11));
+      check("asked again later, his page is told of the payment he made, now taken", "status" in again && again.status === "charged", JSON.stringify(again));
     }
 
     // ----------------------------------------------------------------------
@@ -505,7 +508,15 @@ async function main() {
       await bothJoin(call, call.startsAt);
       await bothLeave(call, new Date(call.startsAt.getTime() + 400_000));
       await close(call, new Date(call.endsAt.getTime() + 1000));
+      // Before anything is known of his card, someone else asks another host with the same card: nothing stops that yet.
+      const zoe = await host("zoe8c");
+      const sentAt = plus(call.endsAt, 4);
+      await on(zoe.id, sentAt);
+      const waiting = await askWithCard(await person("eve8c"), zoe.id, sentAt, "pm_card_chargeCustomerFail");
+      check("(a request with the same card, made before the card is known to owe, reaches the host)", waiting.stage === "waiting", `${waiting.stage} ${waiting.endedReason ?? ""}`);
       await settleFinishedCalls(plus(call.endsAt, 5), call.id);
+      await keptOpen(zoe.id, new Date(sentAt.getTime() + 30_000));
+      check("once the card owes, that request can no longer be accepted", await refusedWith(B.accept({ bookingId: waiting.id, hostId: zoe.id, now: new Date(sentAt.getTime() + 30_000) }), "can no longer be accepted"));
       const [refused] = await stretchesOf(call.id);
       check("when the bank says no after a short call, he owes exactly what he talked", refused.status === "awaiting_payment" && refused.unpaidAt !== null && refused.bookedCents === Math.round((PRICE * 400) / 900) && (await holdTries(refused.id)).length === 1, `${refused.status} ${refused.bookedCents}`);
     }
