@@ -4,6 +4,7 @@ import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import { Calendar } from "@/home/calendar";
 import { NextCall } from "@/home/next-call";
+import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
 import { takeHostPage } from "@/lib/after-sign-in";
@@ -55,8 +56,13 @@ export default function HomePlace() {
   // ("Today" and today's own date are the same days.)
   const today = dayOf(new Date(home.serverNow), phoneZone());
   const moving = asking && (day ?? today) !== (home.calendar.day ?? today);
+  const greeting = home.firstName ? `Hello, ${home.firstName}` : "Hello";
+  // The host's slide for calls right away stands beside the greeting (plans/87-available-now-on-home.md). Not shown while
+  // "available now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved.
+  const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused);
   return (
-    <Page title={home.firstName ? `Hello, ${home.firstName}` : "Hello"} refreshing={pulling} onRefresh={() => (void askOpening(), void pull())} place={place}>
+    <Page title={slide ? undefined : greeting} refreshing={pulling} onRefresh={() => (void askOpening(), void pull())} place={place}>
+      {slide ? <GreetingWithNow greeting={greeting} /> : null}
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}
       {sentHere ? <Notice>{sentHere}</Notice> : null}
@@ -77,10 +83,6 @@ export default function HomePlace() {
       {home.hosting?.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: home.hosting!.shareUrl! }).catch(() => {})} /> : null}
       {/* The visits to her page (plans/72-page-visits.md, part 2): the server's own lines, shown as they are. */}
       {home.hosting?.visits?.length ? <Words soft>{home.hosting.visits.join("\n")}</Words> : null}
-      {/* The host's switch for calls right away (plans/45-phone-apps/11-available-now.md). Not shown while "available
-          now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved. */}
-      {start?.switches.availableNow && me?.host?.status === "approved" && !me.paused ? <Button label="Available now" kind="plain" onPress={() => router.push("/now")} /> : null}
-
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* Someone with nothing on the page yet gets the website's welcome line. Search is its own place in the bar below. */}
       {home.noCall ? (

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostPhoto } from "@/components/host-photo";
 import { SlideSwitch } from "@/components/slide-switch";
+import { warm } from "@/components/warm-ui";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
 import { moneyText } from "@/lib/format";
 
@@ -58,8 +60,12 @@ function secondsLeft(iso: string, now: number): number {
  * started in another tab, or on the host's phone, is shown here with its
  * requests and can be switched off here on purpose; this page's being open
  * does not keep it alive, and its closing does not end it.
+ *
+ * `home`: the same panel on the home page (plans/87-available-now-on-home.md). The slide then stands beside the
+ * greeting, the explanation is folded behind a small "i", and the people asking are listed only while someone
+ * asks. Everything else is the same: the home page is then the page to keep open.
  */
-export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean }) {
+export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean; home?: { greeting: string } }) {
   const router = useRouter();
   // A page that has only just been opened has started nothing: whatever runs was switched on somewhere else.
   const [live, setLive] = useState<Live>({ ...props.initial, mine: false });
@@ -235,18 +241,112 @@ export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean }) {
     }
   }
 
+  const problemBox = problem && (
+    <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
+      {problem}
+      {retryBlock && (
+        <button type="button" onClick={() => answer(retryBlock, "block")} disabled={busy !== null} className="ml-3 rounded border border-red-600 px-3 py-1">
+          {NOW_WORDS.blockAgain}
+        </button>
+      )}
+    </p>
+  );
+  const staleWarning = live.on && live.mine && now !== null && now - confirmedAt > STALE_MS && (
+    <p role="alert" className="mt-2 text-sm text-red-600">
+      Connect has not heard from this page for a while. Check your internet connection: you may no longer be shown as available.
+    </p>
+  );
+  // What she is told before she takes a call that is paid for afterwards (plans/85, decisions 11 and 18).
+  const payAfterNote = (
+    <div className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-pay-after-host>
+      <p>{NOW_WORDS.payAfterHost}</p>
+      <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
+    </div>
+  );
+  const requestList = live.requests.length > 0 && (
+    <ul className="mt-3 space-y-3">
+      {live.requests.map((request) => {
+        const seconds = now === null ? null : secondsLeft(request.respondBy, now);
+        return (
+          <li key={request.id} className="rounded border-2 border-green-700 p-4">
+            <div className="flex items-center gap-3">
+              <HostPhoto photoId={request.photoId} name={request.customerName} small />
+              <p className="text-lg font-semibold">
+                {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(money(request.pricePer15Cents)) : `${request.lengthMinutes} minutes${request.totalCents > 0 ? `, ${money(request.totalCents)}` : ", free"}`}
+              </p>
+            </div>
+            <p className="mt-1 text-sm">
+              As a customer: {request.customerRating === "New" ? "New: not enough ratings yet" : `★ ${request.customerRating}`}
+              {request.idConfirmed && <span className="text-green-700"> · ID confirmed</span>}
+            </p>
+            {request.about && <AboutCustomer name={request.customerName} text={request.about} />}
+            <p className="mt-1 text-sm opacity-80">
+              {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.answerWithinBefore}${clockOf(seconds)}${NOW_WORDS.answerWithinAfter}` : NOW_WORDS.timeUp}
+              {NOW_WORDS.acceptHint}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-3 text-sm">
+              <button type="button" onClick={() => answer(request.id, "accept")} disabled={busy !== null} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+                {NOW_WORDS.accept}
+              </button>
+              <button type="button" onClick={() => answer(request.id, "decline")} disabled={busy !== null} className="rounded border border-neutral-500 px-4 py-2">
+                {NOW_WORDS.decline}
+              </button>
+              <button type="button" onClick={() => setConfirmBlock(request.id)} disabled={busy !== null} className="rounded border border-red-600 px-4 py-2 text-red-600">
+                {NOW_WORDS.declineAndBlock}
+              </button>
+            </div>
+            {/* Asked on the page itself: a browser's own "are you sure" box would freeze this page, signs of life included. */}
+            {confirmBlock === request.id && (
+              <p className="mt-3 text-sm">
+                {NOW_WORDS.blockSure(request.customerName, "website")}{" "}
+                <button type="button" onClick={() => answer(request.id, "block")} disabled={busy !== null} className="ml-2 rounded bg-red-600 px-3 py-1 font-medium text-white">
+                  {NOW_WORDS.blockYes}
+                </button>
+                <button type="button" onClick={() => setConfirmBlock(null)} className="ml-3 underline underline-offset-2">
+                  {NOW_WORDS.blockNo}
+                </button>
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  // On the home page (plans/87-available-now-on-home.md): the slide beside the greeting, and under it only what there is to say.
+  if (props.home) {
+    return (
+      <HomeNowRow greeting={props.home.greeting} on={live.on} busy={busy === "availability"} onChange={setAvailability} payAfter={props.toldAboutPayAfter}>
+        {problemBox}
+        {lapsed && !live.on && (
+          <p role="status" className="mt-3 rounded border border-neutral-400 p-3 text-sm">
+            {NOW_WORDS.lapsed("website")}
+          </p>
+        )}
+        {live.on && (
+          <div className="mt-3 rounded border border-green-700 p-3 text-sm" data-home-now-on>
+            <p className="font-semibold">{NOW_WORDS.onHeading}</p>
+            {/* What keeps it on stands on the page while it is on, not behind the "i": leaving this page switches it off. */}
+            <p className="mt-1">{live.mine ? NOW_WORDS.keepOpen("website") : NOW_WORDS.elsewhere("website")}</p>
+            {staleWarning}
+            {/* She is told the moment she slides it on, before anyone can ask (plans/85, decisions 11 and 18). */}
+            {props.toldAboutPayAfter && payAfterNote}
+          </div>
+        )}
+        {live.requests.length > 0 && (
+          <section className="mt-4" aria-live="polite">
+            <h2 className="text-lg font-bold">{NOW_WORDS.requestsHeading(live.requests.length)}</h2>
+            {!props.toldAboutPayAfter && live.requests.some((request) => request.payAfter) && payAfterNote}
+            {requestList}
+          </section>
+        )}
+      </HomeNowRow>
+    );
+  }
+
   return (
     <div>
-      {problem && (
-        <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
-          {problem}
-          {retryBlock && (
-            <button type="button" onClick={() => answer(retryBlock, "block")} disabled={busy !== null} className="ml-3 rounded border border-red-600 px-3 py-1">
-              {NOW_WORDS.blockAgain}
-            </button>
-          )}
-        </p>
-      )}
+      {problemBox}
 
       <section className="mt-6 rounded border border-neutral-400 p-4">
         <div className="flex items-center justify-between gap-4">
@@ -262,74 +362,71 @@ export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean }) {
           </p>
         )}
         <p className="mt-1 text-sm opacity-80">{!live.on ? NOW_WORDS.offWords : live.mine ? NOW_WORDS.keepOpen("website") : NOW_WORDS.elsewhere("website")}</p>
-        {live.on && live.mine && now !== null && now - confirmedAt > STALE_MS && (
-          <p role="alert" className="mt-2 text-sm text-red-600">
-            Connect has not heard from this page for a while. Check your internet connection: you may no longer be shown as available.
-          </p>
-        )}
+        {staleWarning}
       </section>
 
       <section className="mt-6" aria-live="polite">
         <h2 className="text-lg font-semibold">{NOW_WORDS.requestsHeading(live.requests.length)}</h2>
         {/* Calls paid for afterwards were switched on while this page was open: she is told before she accepts one, as the page tells her when it is opened (plans/85, decisions 11 and 18). */}
-        {!props.toldAboutPayAfter && live.requests.some((request) => request.payAfter) && (
-          <div className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-pay-after-host>
-            <p>{NOW_WORDS.payAfterHost}</p>
-            <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
-          </div>
-        )}
-        {live.requests.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">{live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst}</p>
-        ) : (
-          <ul className="mt-3 space-y-3">
-            {live.requests.map((request) => {
-              const seconds = now === null ? null : secondsLeft(request.respondBy, now);
-              return (
-                <li key={request.id} className="rounded border-2 border-green-700 p-4">
-                  <div className="flex items-center gap-3">
-                    <HostPhoto photoId={request.photoId} name={request.customerName} small />
-                    <p className="text-lg font-semibold">
-                      {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(money(request.pricePer15Cents)) : `${request.lengthMinutes} minutes${request.totalCents > 0 ? `, ${money(request.totalCents)}` : ", free"}`}
-                    </p>
-                  </div>
-                  <p className="mt-1 text-sm">
-                    As a customer: {request.customerRating === "New" ? "New: not enough ratings yet" : `★ ${request.customerRating}`}
-                    {request.idConfirmed && <span className="text-green-700"> · ID confirmed</span>}
-                  </p>
-                  {request.about && <AboutCustomer name={request.customerName} text={request.about} />}
-                  <p className="mt-1 text-sm opacity-80">
-                    {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.answerWithinBefore}${clockOf(seconds)}${NOW_WORDS.answerWithinAfter}` : NOW_WORDS.timeUp}
-                    {NOW_WORDS.acceptHint}
-                  </p>
-                  <div className="mt-3 flex gap-3 text-sm">
-                    <button type="button" onClick={() => answer(request.id, "accept")} disabled={busy !== null} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                      {NOW_WORDS.accept}
-                    </button>
-                    <button type="button" onClick={() => answer(request.id, "decline")} disabled={busy !== null} className="rounded border border-neutral-500 px-4 py-2">
-                      {NOW_WORDS.decline}
-                    </button>
-                    <button type="button" onClick={() => setConfirmBlock(request.id)} disabled={busy !== null} className="rounded border border-red-600 px-4 py-2 text-red-600">
-                      {NOW_WORDS.declineAndBlock}
-                    </button>
-                  </div>
-                  {/* Asked on the page itself: a browser's own "are you sure" box would freeze this page, signs of life included. */}
-                  {confirmBlock === request.id && (
-                    <p className="mt-3 text-sm">
-                      {NOW_WORDS.blockSure(request.customerName, "website")}{" "}
-                      <button type="button" onClick={() => answer(request.id, "block")} disabled={busy !== null} className="ml-2 rounded bg-red-600 px-3 py-1 font-medium text-white">
-                        {NOW_WORDS.blockYes}
-                      </button>
-                      <button type="button" onClick={() => setConfirmBlock(null)} className="ml-3 underline underline-offset-2">
-                        {NOW_WORDS.blockNo}
-                      </button>
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        {!props.toldAboutPayAfter && live.requests.some((request) => request.payAfter) && payAfterNote}
+        {requestList || <p className="mt-2 text-sm opacity-70">{live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst}</p>}
       </section>
     </div>
+  );
+}
+
+/**
+ * The top of the home page for a host (plans/87-available-now-on-home.md): her greeting, and beside it the words
+ * "Available now", the slide, and a small "i" that unfolds what it is. `children`: what stands under the row (that
+ * it is on, a waiting request).
+ *
+ * `locked`: she cannot switch it on yet. The slide is then drawn greyed, and `why` (the reason, with the way out)
+ * is in the explanation behind the "i".
+ */
+export function HomeNowRow(props: { greeting: string; on: boolean; busy?: boolean; onChange?: (on: boolean) => void; payAfter: boolean; locked?: boolean; why?: ReactNode; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <h1 className={warm.title}>{props.greeting}</h1>
+        <div className="flex items-center gap-1" data-home-now={props.locked ? "locked" : props.on ? "on" : "off"}>
+          <span className={`mr-1 text-sm font-semibold ${props.locked ? "opacity-50" : ""}`}>
+            {props.on && <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />}
+            {NOW_WORDS.title}
+          </span>
+          <span className={props.locked ? "opacity-40" : ""}>
+            <SlideSwitch on={props.on} label={NOW_WORDS.slide} busy={props.busy} disabled={props.locked} onChange={props.onChange} />
+          </span>
+          <button type="button" aria-label={NOW_WORDS.about} aria-expanded={open} aria-controls="about-available-now" onClick={() => setOpen((was) => !was)} className="inline-flex shrink-0 items-center justify-center">
+            <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-current font-serif text-sm font-semibold italic">
+              i
+            </span>
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div id="about-available-now" className="mt-2 rounded border border-neutral-400 p-3 text-sm" data-about-now>
+          <p>{NOW_WORDS.intro}</p>
+          {props.why && <div className="mt-2 font-medium">{props.why}</div>}
+          {/* While it is on, what keeps it on stands on the page itself, just below. */}
+          {!props.on && !props.locked && <p className="mt-2">{NOW_WORDS.keepOpen("website")}</p>}
+          {!props.on && props.payAfter && (
+            <>
+              <p className="mt-2">{NOW_WORDS.payAfterHost}</p>
+              <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
+            </>
+          )}
+          {!props.on && (
+            <p className="mt-2">
+              <Link href="/connection-test" className="underline underline-offset-2">
+                Test your connection
+              </Link>{" "}
+              <span className="opacity-70">before you switch it on.</span>
+            </p>
+          )}
+        </div>
+      )}
+      {props.children}
+    </>
   );
 }

@@ -12,6 +12,8 @@ describe("the website's own sentences about \"available now\"", () => {
     // One slide, with no time to choose (plans/84-available-now-slide.md).
     expect(NOW_WORDS.offWords).toBe('Slide this on when you can take a call right away. Your page then shows "Available now".');
     expect(NOW_WORDS.slide).toBe("Available now");
+    // The small "i" beside the slide on the home page (plans/87-available-now-on-home.md).
+    expect(NOW_WORDS.about).toBe("What is Available now?");
     // Why it went off without her sliding it: one sentence for the website and one for the app, each naming a request left unanswered first.
     expect(NOW_WORDS.lapsed("website")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this page stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.");
     expect(NOW_WORDS.lapsed("app")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again.");

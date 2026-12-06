@@ -38,6 +38,8 @@ export const NOW_WORDS = {
       : "You switched this on somewhere else: in another tab, or on your phone. Only that place keeps it going. This page shows it, and you can switch it off here.",
   /** What the slide is called, for a screen reader: it has no words of its own beside it. */
   slide: "Available now",
+  /** What the small "i" beside the slide on the home page is called, for a screen reader: it opens the explanation (plans/87-available-now-on-home.md). */
+  about: "What is Available now?",
   offHeading: "You are not available right now",
   offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now".',
   /**
