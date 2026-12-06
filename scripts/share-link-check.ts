@@ -1,24 +1,28 @@
 /**
- * Testing tool: "Share your link" as a real browser runs it (plans/74-share-your-link.md). The button's rule has
- * tests of its own (src/lib/share-link.test.ts); this tool opens the two pages the button stands on, the home page
- * and the hosting settings page, in a hidden Chrome steered over Chrome's own debugging port, presses the button
- * and looks at what happened:
+ * Testing tool: "Share your link" as a real browser runs it (plans/87-share-menu.md; first plans/74-share-your-link.md).
+ * The button's words and rule have tests of their own (src/lib/share-link.test.ts); this tool opens the two pages
+ * the button stands on, the home page and the hosting settings page, in a hidden Chrome steered over Chrome's own
+ * debugging port, presses the button, chooses a line of the menu and looks at what happened:
  *
  *   - the button says "Share your link", the tip about bios is under it, and no "Copy your link" is left;
- *   - where the browser offers no share menu, a press copies the full address and says "Link copied. Paste it in
- *     your bio.", which goes away again;
- *   - where it offers one, the menu gets the full address and nothing else, and nothing is copied or said;
- *   - a share menu that ends with "AbortError" (the host closed it, or there was nowhere to share): nothing is
- *     copied, nothing is said;
- *   - sharing that fails another way: the link is copied;
+ *   - a press opens Connect's own menu and neither shares nor copies; on a computer the menu has no "More…",
+ *     although the browser has a share menu;
+ *   - "Copy link" copies the full address and says "Link copied. Paste it in your bio.", which goes away again;
+ *   - Facebook is a link to Facebook's share address with her address in it, opened apart from this page; nothing
+ *     is copied;
+ *   - Instagram, TikTok and Linktree copy the address, lead to that service, and a sentence that says where to
+ *     paste stays beside the button;
  *   - copying refused: the full address is written out beside the button;
+ *   - "Close" and the Escape key close the menu, and nothing is copied;
+ *   - on a phone whose browser has a share menu the menu has "More…": that menu gets the full address and nothing
+ *     else; ended with "AbortError", nothing happens; failed another way, the link is copied;
  *   - a host whose page is hidden has no button and no tip;
  *   - the Google note's "Copy link" (plans/73) still only copies, although a share menu is there.
  *
- * The share menu and the clipboard are stand-ins that the tool puts into the page before each press, and they
- * write down what they were handed. So it does not matter what the Chrome on this computer offers by itself:
- * sharing is switched off in the page for the copy checks, and no real menu ever opens. A real share menu on a
- * real phone is a look by hand.
+ * The share menu, the clipboard, "is this a phone" and the following of a link to another site are stand-ins that
+ * the tool puts into the page before each press, and they write down what they were handed. So it does not matter
+ * what the Chrome on this computer offers by itself, no real menu ever opens, and nothing is asked of Facebook,
+ * Instagram, TikTok or Linktree. A real share menu on a real phone, and the real new tabs, are a look by hand.
  *
  * It makes one host (a real sign-up; the profile written straight to the database), needs no Stripe, and removes
  * what it made and nothing else: the counters that slow down repeated sign-ups are left alone, so more than ten
@@ -51,6 +55,12 @@ const BUTTON = "Share your link";
 const COPIED = "Link copied. Paste it in your bio.";
 const NOT_COPIED = "Could not copy. Your link:";
 const TIP = "For your Instagram, TikTok or Linktree bio, copy your link and paste it there.";
+/** The three services that take no link: where their line leads, and the sentence that stays beside the button. */
+const PASTE_PLACES = [
+  ["instagram", "https://www.instagram.com/accounts/edit/", "Link copied. In the Instagram app, open Edit profile, then Links, and paste it."],
+  ["tiktok", "https://www.tiktok.com/profile", "Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio."],
+  ["linktree", "https://linktr.ee/admin", "Link copied. In Linktree, press Add and paste it."],
+] as const;
 /** For how long "Link copied…" stays (choice D). */
 const COPIED_MS = 4000;
 const INSTAGRAM = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 356.0.0.31.90 (iPhone15,2; iOS 18_1; en_US; en; scale=3.00; 1179x2556; 664279115)";
@@ -82,18 +92,30 @@ async function send(path: string, options: { body?: unknown; jar?: Jar } = {}) {
 type Sharing = "none" | "takes" | "closed" | "fails";
 
 /**
- * Puts the stand-ins into the page: a share menu (or none at all, whatever this Chrome offers by itself) and a
- * clipboard. Each writes down what it was handed, in `window.__shared` and `window.__copied`.
+ * Puts the stand-ins into the page: a share menu (or none at all, whatever this Chrome offers by itself), a
+ * clipboard, and the answer to "is a finger the main way of pointing". Each writes down what it was handed, in
+ * `window.__shared` and `window.__copied`. A line of the menu that is a link to another site is not followed:
+ * where it leads, and how it would be opened, is written down in `window.__opened`.
  */
-const standIns = (sharing: Sharing, copying: "takes" | "refuses") => {
+const standIns = (sharing: Sharing, copying: "takes" | "refuses", phone: boolean) => {
   const failed = (name: string) => `Promise.reject(new DOMException("stand-in", "${name}"))`;
   const answer = sharing === "takes" ? "Promise.resolve()" : failed(sharing === "closed" ? "AbortError" : "NotAllowedError");
   const share = sharing === "none" ? "undefined" : `(data) => { window.__shared.push(data); return ${answer}; }`;
   return `(() => {
     window.__shared = [];
     window.__copied = [];
+    window.__opened = [];
     Object.defineProperty(navigator, "share", { configurable: true, value: ${share} });
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text) => { window.__copied.push(text); return ${copying === "takes" ? "Promise.resolve()" : failed("NotAllowedError")}; } } });
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) => (query === "(pointer: coarse)" ? { matches: ${phone} } : real(query));
+    // After the page's own code has had the click: a line whose press the page stopped leads nowhere, and is not written down.
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("a[data-share-choice]");
+      if (!link || event.defaultPrevented) return;
+      event.preventDefault();
+      window.__opened.push({ href: link.href, target: link.target, rel: link.rel });
+    });
     return true;
   })()`;
 };
@@ -181,13 +203,39 @@ async function main() {
       }
       throw new Error(`"${waitFor}" never became ready on ${path}.`);
     };
-    /** What the stand-ins were handed, and what stands beside the button. */
-    const seen = async () => JSON.parse(await inPage<string>(`JSON.stringify({ shared: window.__shared, copied: window.__copied, said: document.querySelector("[data-share-link-said]").textContent.replace(/\\s+/g, " ").trim() })`)) as { shared: unknown[]; copied: string[]; said: string };
-    /** Opens the page afresh, puts the stand-ins in, presses "Share your link" once, and says what happened. */
-    const press = async (path: string, sharing: Sharing, copying: "takes" | "refuses" = "takes") => {
-      await open(path, "[data-share-link]");
-      await inPage(standIns(sharing, copying));
+    type Seen = { shared: unknown[]; copied: string[]; opened: { href: string; target: string; rel: string }[]; said: string; menu: number; lines: string[]; words: string; focus: string; fits: boolean };
+    /** What the stand-ins were handed, what stands beside the button, and the menu: open or not, its lines, its words, where the keyboard stands, and whether it lies wholly on the screen. */
+    const seen = async () =>
+      JSON.parse(
+        await inPage<string>(`JSON.stringify((() => {
+          const menu = document.querySelector("dialog[data-share-menu][open]");
+          const box = menu?.getBoundingClientRect();
+          const on = document.activeElement;
+          return {
+            shared: window.__shared,
+            copied: window.__copied,
+            opened: window.__opened,
+            said: document.querySelector("[data-share-link-said]").textContent.replace(/\\s+/g, " ").trim(),
+            menu: document.querySelectorAll("dialog[data-share-menu]").length,
+            lines: menu ? [...menu.querySelectorAll("[data-share-choice]")].map((one) => one.dataset.shareChoice) : [],
+            words: menu ? menu.innerText.replace(/\\s+/g, " ").trim() : "",
+            focus: on?.dataset?.shareChoice ?? (on?.hasAttribute("data-share-link") ? "the button" : on?.tagName ?? ""),
+            fits: !!box && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
+          };
+        })())`),
+      ) as Seen;
+    /** Opens the page afresh, puts the stand-ins in, presses "Share your link" once, and says what is there. */
+    const menu = async (path: string, sharing: Sharing, copying: "takes" | "refuses" = "takes", phone = false) => {
+      await open(path, "[data-share-link]", phone ? 390 : 1280);
+      await inPage(standIns(sharing, copying, phone));
+      // A press from code leaves the keyboard where it was, as a click with the mouse does in Safari: the button has to take it itself.
       await inPage(`document.querySelector("[data-share-link]").click()`);
+      await pause(400);
+      return seen();
+    };
+    /** Presses one line of the open menu, and says what happened. */
+    const choose = async (line: string) => {
+      await inPage(`document.querySelector('dialog[data-share-menu][open] [data-share-choice="${line}"]').click()`);
       await pause(600);
       return seen();
     };
@@ -226,25 +274,75 @@ async function main() {
 
     // ----------------------------------------------------------------------
     for (const [path, name] of [["/host", "the settings page"], ["/", "the home page"]] as const) {
-      console.log(`\n${path === "/host" ? 2 : 3}. A press on ${name}`);
-      const copied = await press(path, "none");
-      check("no share menu: the full address is copied, and it says so", copied.copied.length === 1 && copied.copied[0] === address && copied.said === COPIED, copied);
+      console.log(`\n${path === "/host" ? 2 : 3}. The menu on ${name}`);
+      const first = await menu(path, "takes");
+      check(
+        'a press opens the menu with her address in it, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
+        first.menu === 1 && first.lines.join(" ") === "copy facebook instagram tiktok linktree close" && first.words.startsWith(`${BUTTON} ${address} Copy link Facebook`) && first.focus === "copy" && first.fits && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
+        first,
+      );
+      const copied = await choose("copy");
+      check('"Copy link": the full address is copied, it says so, the menu is gone and the keyboard is back on the button', copied.copied.length === 1 && copied.copied[0] === address && copied.said === COPIED && copied.menu === 0 && copied.focus === "the button" && copied.shared.length === 0 && copied.opened.length === 0, copied);
       await pause(COPIED_MS + 600);
       check("and the sentence goes away again", (await seen()).said === "", await seen());
 
-      const shared = await press(path, "takes");
-      check("a share menu: it gets the full address and nothing else; nothing is copied and nothing is said", JSON.stringify(shared.shared) === JSON.stringify([{ url: address }]) && shared.copied.length === 0 && shared.said === "", shared);
+      await menu(path, "none");
+      const facebook = await choose("facebook");
+      check(
+        "Facebook: a link to Facebook's share address with her address in it, opened apart from this page; nothing is copied or said, and the menu is gone",
+        facebook.opened.length === 1 && facebook.opened[0].href === `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(address)}` && facebook.opened[0].target === "_blank" && facebook.opened[0].rel === "noopener noreferrer" && facebook.copied.length === 0 && facebook.said === "" && facebook.menu === 0,
+        facebook,
+      );
 
-      const closed = await press(path, "closed");
-      check('the share menu ends with "AbortError": nothing is copied and nothing is said', closed.shared.length === 1 && closed.copied.length === 0 && closed.said === "", closed);
+      for (const [line, leads, sentence] of PASTE_PLACES) {
+        await menu(path, "none");
+        const pasted = await choose(line);
+        check(
+          `${line}: the full address is copied, the line leads to ${leads}, opened apart from this page, and it says where to paste`,
+          pasted.copied.length === 1 && pasted.copied[0] === address && pasted.opened.length === 1 && pasted.opened[0].href === leads && pasted.opened[0].target === "_blank" && pasted.opened[0].rel === "noopener noreferrer" && pasted.said === sentence && pasted.menu === 0,
+          pasted,
+        );
+        if (line === "instagram") {
+          await pause(COPIED_MS + 600);
+          check("that sentence stays, to be read when she comes back", (await seen()).said === sentence, await seen());
+          await inPage(`document.querySelector("[data-share-link]").click()`);
+          await pause(400);
+          check("and the next press on the button takes it away", (await seen()).said === "" && (await seen()).menu === 1, await seen());
+        }
+      }
 
-      const failed = await press(path, "fails");
+      await menu(path, "none", "refuses");
+      const refused = await choose("copy");
+      check('copying refused at "Copy link": the full address is written out beside the button', refused.said === `${NOT_COPIED} ${address}` && refused.menu === 0, refused);
+      await menu(path, "none", "refuses");
+      const refusedPlace = await choose("linktree");
+      check("copying refused at a service's line: the same, and the line still leads to the service", refusedPlace.said === `${NOT_COPIED} ${address}` && refusedPlace.opened.length === 1, refusedPlace);
+
+      await menu(path, "takes");
+      const closed = await choose("close");
+      check('"Close": the menu is gone, the keyboard is back on the button, and nothing was shared, copied or said', closed.menu === 0 && closed.focus === "the button" && closed.shared.length === 0 && closed.copied.length === 0 && closed.opened.length === 0 && closed.said === "", closed);
+      await menu(path, "takes");
+      await chromeDo("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await chromeDo("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await pause(400);
+      const escaped = await seen();
+      check("the Escape key: the same", escaped.menu === 0 && escaped.focus === "the button" && escaped.shared.length === 0 && escaped.copied.length === 0 && escaped.said === "", escaped);
+
+      const phone = await menu(path, "takes", "takes", true);
+      check('on a phone whose browser has a share menu: "More…" stands before "Close", and the menu lies wholly on the screen', phone.lines.join(" ") === "copy facebook instagram tiktok linktree more close" && phone.fits && phone.shared.length === 0, phone);
+      const shared = await choose("more");
+      check('"More…": the share menu gets the full address and nothing else; nothing is copied and nothing is said', JSON.stringify(shared.shared) === JSON.stringify([{ url: address }]) && shared.copied.length === 0 && shared.said === "" && shared.menu === 0, shared);
+      await menu(path, "closed", "takes", true);
+      const ended = await choose("more");
+      check('the share menu ends with "AbortError": nothing is copied and nothing is said', ended.shared.length === 1 && ended.copied.length === 0 && ended.said === "", ended);
+      await menu(path, "fails", "takes", true);
+      const failed = await choose("more");
       check("sharing fails another way: the full address is copied, and it says so", failed.shared.length === 1 && failed.copied.length === 1 && failed.copied[0] === address && failed.said === COPIED, failed);
-
-      const refused = await press(path, "none", "refuses");
-      check("copying refused: the full address is written out beside the button", refused.said === `${NOT_COPIED} ${address}`, refused);
-      const both = await press(path, "fails", "refuses");
-      check("sharing fails and copying is refused: the same", both.shared.length === 1 && both.said === `${NOT_COPIED} ${address}`, both);
+      await menu(path, "fails", "refuses", true);
+      const both = await choose("more");
+      check("sharing fails and copying is refused: the full address is written out beside the button", both.shared.length === 1 && both.said === `${NOT_COPIED} ${address}`, both);
+      const bare = await menu(path, "none", "takes", true);
+      check('on a phone whose browser has no share menu there is no "More…"', bare.lines.join(" ") === "copy facebook instagram tiktok linktree close" && bare.fits, bare);
     }
 
     // ----------------------------------------------------------------------
@@ -273,7 +371,7 @@ async function main() {
       // Without the button there is nothing to press: the line above has already failed.
       if (there) {
         await open("/signup", "[data-copy-link]", 390);
-        await inPage(standIns("takes", "takes"));
+        await inPage(standIns("takes", "takes", false));
         await inPage(`document.querySelector("[data-copy-link]").click()`);
         await pause(600);
         const note = JSON.parse(await inPage<string>(`JSON.stringify({ shared: window.__shared, copied: window.__copied, here: location.href, button: document.querySelector("[data-copy-link]").textContent.trim() })`)) as { shared: unknown[]; copied: string[]; here: string; button: string };

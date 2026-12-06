@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SHARE_LINK_WORDS, shareOrCopy } from "./share-link";
+import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy } from "./share-link";
 
 const LINK = "https://connect.example/h/maya";
 
@@ -28,7 +28,31 @@ function tools(share: "none" | "takes" | "closed" | "open already" | "fails", co
   };
 }
 
-describe("one press of \"Share your link\"", () => {
+describe("the four services of the menu (plans/87-share-menu.md)", () => {
+  const place = (key: string) => SHARE_PLACES.find((one) => one.key === key)!;
+
+  it("are Facebook, Instagram, TikTok and Linktree, in that order", () => {
+    expect(SHARE_PLACES.map((one) => one.name)).toEqual(["Facebook", "Instagram", "TikTok", "Linktree"]);
+  });
+
+  it("Facebook gets the link in its own share address, written so that nothing in it can break the address, and copies nothing", () => {
+    expect(place("facebook").opens(LINK)).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2Fh%2Fmaya");
+    expect(place("facebook").opens("https://connect.example/h/a&b=c#d")).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2Fh%2Fa%26b%3Dc%23d");
+    expect(place("facebook").said).toBeNull();
+  });
+
+  it("the other three take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
+    expect(place("instagram").opens(LINK)).toBe("https://www.instagram.com/accounts/edit/");
+    expect(place("tiktok").opens(LINK)).toBe("https://www.tiktok.com/profile");
+    expect(place("linktree").opens(LINK)).toBe("https://linktr.ee/admin");
+    for (const key of ["instagram", "tiktok", "linktree"]) {
+      expect(place(key).said).toMatch(/^Link copied\. In .+ paste it/);
+      expect(place(key).note).toBe(`Copies your link, then opens ${place(key).name}`);
+    }
+  });
+});
+
+describe("one press of \"More…\", which was the whole button before the menu", () => {
   it("hands the link, and nothing but the link, to the share menu where there is one, and copies nothing", async () => {
     const given = tools("takes", "takes");
     expect(await shareOrCopy(LINK, given)).toBe("shared");
@@ -92,6 +116,19 @@ describe("where the button stands", () => {
     const copyOnly = read("../components/copy-link.tsx").split("export function ShareLink")[0];
     expect(copyOnly).toContain("export function CopyLink");
     expect(copyOnly).not.toContain("navigator.share");
+  });
+
+  it("opens the menu at a press, and reaches for the share menu only from \"More…\", on a phone or tablet", () => {
+    const button = read("../components/copy-link.tsx").split("export function ShareLink")[1];
+    // The press itself neither shares nor copies.
+    const press = button.split("function press(")[1].split("\n  }")[0];
+    expect(press).toContain("setOpen(true)");
+    expect(press).not.toContain("navigator.share(");
+    expect(press).not.toContain("clipboard");
+    expect(press).toContain('typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches');
+    expect(button.match(/navigator\.share\(/g)).toHaveLength(1);
+    // The services are links the browser follows itself, opened apart from this page.
+    expect(button).toContain('target="_blank" rel="noopener noreferrer"');
   });
 
   it("says the words the founder accepted", () => {
