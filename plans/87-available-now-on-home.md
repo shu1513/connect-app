@@ -39,8 +39,8 @@ circle and 'I', you know what I want to achieve with it.)"
    the home screen has a button "Show it" that leads to the screen where it is answered.
 
 4. **A host who cannot switch it on yet sees the slide greyed (the builder's).** That is a
-   host who has not passed the ID check, has no calendar yet, or has not finished her payout
-   setup. The reason, with the way to fix it, is in the lines behind the "i". (Plan 82 already
+   host who has not passed the ID check, has no calendar yet, has hidden her page, or has not
+   finished her payout setup. The reason, with the way to fix it, is in the lines behind the "i". (Plan 82 already
    drew the slide greyed for the ID check.)
 
 5. **Who sees the slide (the builder's).** A host whose profile is approved and whose account
@@ -77,6 +77,33 @@ circle and 'I', you know what I want to achieve with it.)"
   with its countdown, and "Decline" left her on; moving the calendar by a week kept her on;
   going to Messages switched her off on the server at once; the row at phone width (the slide
   moves under the greeting); the greyed slide with the ID line behind the "i".
+
+- On the iPhone simulator as the test host: the row on the home screen, sliding on and off,
+  "You are available now" under it, and the lines behind the "i". Not looked at on the Android
+  test phone.
+
+## Astra's check of the code (6 December 2026, gpt-6.2-astra, effort high)
+
+Four points, all small, all taken:
+
+1. In the phone apps, a period that another place keeps alive (a browser tab) could end while
+   the home screen went on showing "on". The home screen now asks again as often as the server
+   says, as the "Available now" screen does, whenever this phone is not the one keeping it on.
+2. In the phone apps, before the server has answered (or when it cannot be reached), the "i"
+   opened onto nothing. It now says "One moment…", or why nothing can be shown.
+3. On the website, a screen reader could miss the arrival of a request, and would have been
+   read the countdown every second. A line that is always on the page now says "Asking for a
+   call now (1)" when someone asks.
+4. A host who has hidden her own page was told to get approved and set up her calendar. She
+   is now told that her page is hidden, and which button on the Hosting page shows it again.
+
+Astra also confirmed that the "Available now" page itself behaves as before, that the home
+page's refresh every minute and a move of the calendar do not switch a host off, and that no
+request can be missing from both lists.
+
+From the look on the phone (the builder's): the green dot beside the words was taken out of
+the phone row. With it, the row grew too wide the moment she slid on and jumped under the
+greeting. The green slide says the same.
 
 ## What is not built, and why
 

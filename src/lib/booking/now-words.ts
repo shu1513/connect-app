@@ -20,6 +20,8 @@ export const NOW_WORDS = {
   intro: `For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts a minute after you accept. You have ${NOW.answerMinutes} minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.`,
   /** In place of the switch, for a host who cannot be booked at all yet, or cannot be paid yet. */
   notApproved: "To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).",
+  /** The same place on the home page, for a host who has hidden her page herself (plans/87-available-now-on-home.md): the button's name is the Hosting page's. */
+  pageHidden: 'Your page is hidden, so nobody can ask you for a call. To be available now, press "Stop hiding my profile" on the Hosting page.',
   /** Said to a host who presses the switch while a call of hers is under way: nobody could be offered "Call now" then (plans/61-walk-findings.md). */
   callUnderWay: "You have a call under way. You can be available now when it is over.",
   /** In the 10 minutes before something she is taken for (plans/85-call-now-pay-after.md, decision 12). `time`: its start, as "2:00 PM". */

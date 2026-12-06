@@ -123,11 +123,12 @@ async function FrontPage() {
  * questions her "Available now" page asks. `locked`: she cannot switch it on yet, because of the identity check
  * ("id", which has its own line and link) or for a reason said in `words`; null when she can.
  */
-async function nowSlideFor(userId: string) {
+async function nowSlideFor(userId: string, hidden: boolean) {
   const offer = await offerOf(userId);
   const idStand = hostIdStand(await identityState(userId));
   const payAfter = Boolean(offer && (await payAfterFor(db, offer)));
-  if (!offer) return { locked: "words", words: NOW_WORDS.notApproved, payAfter } as const;
+  // (A page she has hidden herself can take no call either: the way out is another one.)
+  if (!offer) return { locked: "words", words: hidden ? NOW_WORDS.pageHidden : NOW_WORDS.notApproved, payAfter } as const;
   if (idStand !== "passed") return { locked: "id", idStand, payAfter } as const;
   if (!offer.canTakePaid) return { locked: "words", words: NOW_WORDS.noPayout("website"), payAfter } as const;
   return { locked: null, payAfter, initial: await liveForHost(userId, new Date()) } as const;
@@ -168,7 +169,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const greeting = firstName ? `Hello, ${firstName}` : "Hello";
   // "Available now" is a slide beside the greeting (plans/87-available-now-on-home.md), for a host whose profile is
   // approved and whose account is not paused. What it needs is what her "Available now" page asks for.
-  const nowSlide = ownProfile?.status === "approved" && !user.paused ? await nowSlideFor(user.id) : null;
+  const nowSlide = ownProfile?.status === "approved" && !user.paused ? await nowSlideFor(user.id, ownProfile.hidden) : null;
   // A request for a call right now is answered in that panel, with its countdown: the list of requests below does not show it a second time.
   const toList = nowSlide && !nowSlide.locked ? toAnswer.filter(({ booking }) => booking.source !== "now") : toAnswer;
   const requestTimes = timesAskedFor(toList);

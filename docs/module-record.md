@@ -14068,5 +14068,14 @@ in place of the plain greeting and no longer has the link. In the phone apps,
 calendar, absent for a customer and for a host waiting for approval); by hand in a browser as
 the test host (see the plan, "How it was tried").
 
+**Astra's review of the code (6 December 2026, gpt-6.2-astra, effort high).** Four small
+points, all taken; they are listed in the plan. The one worth remembering: a screen that only
+shows something another place keeps alive must ask again by itself, or it goes on showing it
+after it has ended.
+
+**The look on a phone.** iPhone simulator, as the test host: the row, sliding on and off, the
+lines behind the "i". The green dot was taken out of the phone row, which jumped to a second
+line with it. Not looked at on the Android test phone.
+
 **What is not built.** Staying available while moving around the website, as the phone apps
 allow. See the plan, "What is not built, and why".

@@ -333,8 +333,12 @@ export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean; hom
             {props.toldAboutPayAfter && payAfterNote}
           </div>
         )}
+        {/* Always on the page, and empty until someone asks: a screen reader then says that someone is asking, and is not read the countdown every second. */}
+        <p role="status" className="sr-only">
+          {live.requests.length > 0 ? NOW_WORDS.requestsHeading(live.requests.length) : ""}
+        </p>
         {live.requests.length > 0 && (
-          <section className="mt-4" aria-live="polite">
+          <section className="mt-4">
             <h2 className="text-lg font-bold">{NOW_WORDS.requestsHeading(live.requests.length)}</h2>
             {!props.toldAboutPayAfter && live.requests.some((request) => request.payAfter) && payAfterNote}
             {requestList}

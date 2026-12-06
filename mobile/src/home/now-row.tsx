@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useNow } from "@/lib/now";
 import { IdNeeded } from "@/requests/id-needed";
 import { Button, Card, Heading, Notice, Title, Words } from "@/ui/pieces";
@@ -16,20 +16,27 @@ import { type, useColors } from "@/ui/theme";
  */
 export function GreetingWithNow({ greeting }: { greeting: string }) {
   const colors = useColors();
-  const { read, lapsed, said, look, set } = useNow();
+  const { read, problem, lapsed, said, look, set } = useNow();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   // What the server answered to a press of the slide made here. (What was said on another screen is that screen's.)
   const [pressedHere, setPressedHere] = useState(false);
-  // Asked each time home comes to the front: it may have been switched on or off on another screen, or somewhere else.
+  const now = read?.now ?? null;
+  // While this phone keeps its own period alive, each "still here" already brings how things stand. Otherwise home
+  // asks when it comes to the front and then as often as the server says, as the "Available now" screen does: it
+  // may have been switched on or off somewhere else.
+  const refreshSeconds = now && !now.on?.mine ? now.refreshSeconds : null;
   useFocusEffect(
     useCallback(() => {
       void look();
-      return () => setPressedHere(false);
-    }, [look]),
+      const timer = refreshSeconds ? setInterval(() => (AppState.currentState === "active" ? void look() : undefined), refreshSeconds * 1000) : null;
+      return () => {
+        if (timer) clearInterval(timer);
+        setPressedHere(false);
+      };
+    }, [look, refreshSeconds]),
   );
 
-  const now = read?.now ?? null;
   const on = now?.on ?? null;
   // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
   const payAfter = Array.isArray(now?.payAfter) ? now.payAfter.filter((words): words is string => typeof words === "string" && words !== "") : [];
@@ -49,7 +56,6 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
       <View style={styles.row}>
         <Title>{greeting}</Title>
         <View style={styles.slide}>
-          {on ? <View style={styles.dot} /> : null}
           <Text maxFontSizeMultiplier={1.5} style={[styles.label, { color: locked ? colors.soft : colors.text }]}>
             {now?.title ?? "Available now"}
           </Text>
@@ -61,6 +67,12 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
           </Pressable>
         </View>
       </View>
+      {/* Nothing heard from the server (yet): said in the place of the explanation, so the "i" never opens onto nothing. */}
+      {open && !now ? (
+        <Card tight>
+          <Words soft>{problem ?? "One moment…"}</Words>
+        </Card>
+      ) : null}
       {open && now ? (
         <Card tight>
           <Words>{now.intro}</Words>
@@ -102,7 +114,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16, rowGap: 4 },
   slide: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
   label: { fontSize: type.small, fontWeight: "600" },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },
   // The size of a finger; the circle inside it is smaller.
   about: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   circle: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
