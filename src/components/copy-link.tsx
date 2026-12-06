@@ -83,7 +83,8 @@ export function ShareLink({ address }: { address: string }) {
 
   // The browser's own window: it lies over the whole page, keeps the keyboard inside, and closes on Escape.
   useEffect(() => {
-    if (open) menu.current?.showModal();
+    // Not a second time while it is open: browsers answer that with an error.
+    if (open && !menu.current?.open) menu.current?.showModal();
   }, [open]);
 
   function press(event: React.MouseEvent<HTMLButtonElement>) {

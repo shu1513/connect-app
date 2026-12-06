@@ -14102,6 +14102,13 @@ TikTok's page "her own profile",* which was not seen. It now says "opens TikTok"
 fixes: 14 tests, `share-link-check` "All checks passed", the two button checks of
 `home-browser-check` pass, and a real click on Instagram again left the link in the clipboard.
 
+**CodeRabbit.** Asked on pull request 289 and answered "Review limit reached", next review in
+53 minutes. By the standing rule the builder (Fable 5.2) read the whole change line by line in
+its place. One small point, taken: the window is not asked to open a second time while it is
+already open, which browsers answer with an error. Looked at and left as they are: a browser
+too old to have the window (`<dialog>`, in every browser since early 2022) gets a button that
+does nothing; the page behind the window can still be scrolled.
+
 **What cannot be tested here.** Signed in at the four services (only their sign-in pages were
 seen: Instagram's leads on to "Edit profile" after sign-in; TikTok's `/profile` showed the
 front page to a visitor). Safari on a Mac and real phones: whether a tap opens the service's
