@@ -52,8 +52,8 @@ async function coveredAgain(tx: Tx, contribution: Contribution, now: Date): Prom
 
 /**
  * A host comes back into one of the 33 countries by a move (profiles/move.ts; plans/83, part 3, piece 3c). While
- * she was based in one of the six, projects counted as off for her, and the helper marked her monthly
- * contributions as it does while the founder's switch does not cover a host. In the step that switches her, this
+ * she was based in one of the six, projects counted as off for her, and the step that switched her there marked
+ * her monthly contributions (stopFor, below; the helper is the net behind it). In the step that switches her back, this
  * does for her what saving the switch does for a host it covers again: the months missed are skipped and the
  * contributions go on. Nothing while the founder's switch does not cover her: the marks stay until it does.
  *

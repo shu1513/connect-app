@@ -457,6 +457,19 @@ Not taken, and why:
   payment on its way to her, and this sentence is shown in the phone apps too, which name no
   contribution. Left as it is.
 
+Astra read this fix as well (6 December; effort high, read-only): the founder's save and the
+letting go after the step are right. Two cases of "the very same instant" it named are not
+taken, because the app already has both in the same form and neither loses money:
+
+- *The host gives a contribution back in the very instant she is switched.* The two steps
+  can wait for each other; the database then stops one of them. She presses again, or the
+  helper finishes the move on its next round. The way back (`startAgainFor`) has been like
+  this since it was built.
+- *The helper's "seven days without a card" step reads a month in the very instant the
+  switch gives it up*, and then still ends that one contribution. The same can happen in the
+  instant the founder saves the projects switch. It needs the seventh day's round and the
+  switch to meet within a few thousandths of a second; the contributor can start again.
+
 ### 3d. The gap from part 1
 
 A contribution to a project takes the host's calendar lock before it reads her country, so
