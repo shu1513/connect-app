@@ -469,9 +469,20 @@ Not taken, and why:
 - *The check script could leave one email behind if one of two looks fails.* Only in a private
   test database, on a run that has failed anyway.
 
+**Tried again for real after these changes (6 December 2026),** in a browser with Stripe's
+test page: Cory passed; Sam, with the same ID on a second account, was refused, and Cory got
+the email. Then the new "owes" rule: Cory was given a call now that had not ended, and his
+account was deleted. Sam was still refused ("This ID cannot be used for a new Connect
+account"), and the daily look kept the link. Once the call was closed, the daily look let the
+link go, and Sam's check passed by itself when he opened the ID page. The deletion was done
+with the app's own function, because the "delete my account" page is behind a switch that is
+off on the test server. Staff's list and button were not pressed a third time: they did not
+change, and `one-id-check` (journey 8) and `stand-in-check` cover them.
+
 **Before live keys, one more line:** `ID_MARK_KEY` must never be changed once real checks
-exist, and must be kept as safely as the Stripe keys: with it, a mark can be tested against a
-guessed number.
+exist, and neither may the way a mark is put together (what goes into it, in which order):
+the old marks would no longer match. The key must be kept as safely as the Stripe keys: with
+it, a mark can be tested against a guessed number.
 
 ## What is not in this plan, and why
 
