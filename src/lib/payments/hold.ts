@@ -32,10 +32,12 @@ export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<Paymen
 }
 
 /** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms and its way at this moment. */
-export async function createPaymentForCall(tx: Tx, call: Pick<Call, "id" | "startsAt" | "endsAt" | "pricePer15Cents">): Promise<void> {
+export async function createPaymentForCall(tx: Tx, call: Pick<Call, "id" | "startsAt" | "endsAt" | "pricePer15Cents"> & { payAfter?: boolean }): Promise<void> {
   const bookedSeconds = Math.floor((call.endsAt.getTime() - call.startsAt.getTime()) / 1000);
   await tx.insert(schema.payments).values({
     callId: call.id,
+    // For a call that is paid for afterwards (plans/85) this is the payment of its first stretch, and nothing is held for it before the call.
+    payAfter: call.payAfter ?? false,
     coversFrom: call.startsAt,
     coversUntil: call.endsAt,
     pricePer15Cents: call.pricePer15Cents,
@@ -249,6 +251,8 @@ export async function startHold(input: {
   customer: Payer;
   now: Date;
 }): Promise<{ clientSecret: string; approve?: { paymentMethodId: string; brand: string; last4: string } } | { alreadyHeld: true }> {
+  // A call that is paid for afterwards (plans/85-call-now-pay-after.md): nothing is held for it by hand. Refused before anything is made at Stripe.
+  if (input.payment.payAfter) throw new MoneyError("This call is paid for after the call. There is nothing to pay now.");
   const found = await holdIntentFor(input);
   if (found.held) return { alreadyHeld: true };
   const step = await byHandStepOf(input.payment);

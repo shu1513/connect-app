@@ -142,11 +142,13 @@ export function decisionDeadline(input: { callEndsAt: Date; holdExpiresAt: Date 
 /** Why a paid call cannot be joined right now, or null if payment is in order. */
 export function paymentBlocksJoin(input: {
   /** Null for a free call. */
-  payment: { status: string; holdExpiresAt: Date | null; kind?: string } | null;
+  payment: { status: string; holdExpiresAt: Date | null; kind?: string; payAfter?: boolean } | null;
   callEndsAt: Date;
   now: Date;
 }): "not_paid" | "hold_ended" | null {
   if (!input.payment) return null;
+  // A call that is paid for after the call (plans/85-call-now-pay-after.md, decision 4): nothing is held before it, so nothing can be missing.
+  if (input.payment.payAfter) return null;
   if (input.payment.status !== "held") return "not_paid";
   // A call paid from a membership: its money is set aside in the month, which counts as paid. There is no hold that could end.
   if (input.payment.kind === "member_call") return null;

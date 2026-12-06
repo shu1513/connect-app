@@ -19,7 +19,8 @@ export async function sendNowRequest(formData: FormData) {
     const { booking } = await askNow({
       customer: user,
       hostId: profile.userId,
-      lengthMinutes: length,
+      // No length is sent for a call that is paid for afterwards (plans/85); `askNow` ignores one then.
+      lengthMinutes: Number.isInteger(length) && length > 0 ? length : undefined,
       requestKey: String(formData.get("requestKey") ?? ""),
       agreedToCardTerms: formData.get("cardTerms") === "on",
       seen: { pricePer15Cents: Number(formData.get("seenPrice")) },
