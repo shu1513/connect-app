@@ -192,9 +192,9 @@ async function main() {
      * taken it over: a button pressed before that does nothing. (React writes a field of its own onto every piece
      * of the page it has taken over.) The page before is marked, so it is never taken for the new one.
      */
-    const open = async (path: string, waitFor: string, width = 1280) => {
+    const open = async (path: string, waitFor: string, width = 1280, height = 1600) => {
       await inPage("window.__before = true");
-      await chromeDo("Emulation.setDeviceMetricsOverride", { width, height: 1600, deviceScaleFactor: 1, mobile: width < 500 });
+      await chromeDo("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
       await chromeDo("Page.navigate", { url: `${BASE}${path}` });
       for (let i = 0; i < 80; i++) {
         await pause(250);
@@ -203,7 +203,7 @@ async function main() {
       }
       throw new Error(`"${waitFor}" never became ready on ${path}.`);
     };
-    type Seen = { shared: unknown[]; copied: string[]; opened: { href: string; target: string; rel: string }[]; said: string; menu: number; lines: string[]; words: string; focus: string; fits: boolean; by: boolean; under: boolean; dimmed: string; scrolled: number };
+    type Seen = { shared: unknown[]; copied: string[]; opened: { href: string; target: string; rel: string }[]; said: string; menu: number; lines: string[]; words: string; focus: string; fits: boolean; by: boolean; under: boolean; covers: boolean; cut: boolean; dimmed: string; scrolled: number };
     /** What the stand-ins were handed, what stands beside the button, and the menu: open or not, its lines, its words, where the keyboard stands, and whether it lies wholly on the screen. */
     const seen = async () =>
       JSON.parse(
@@ -225,14 +225,17 @@ async function main() {
             by: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); const gap = Math.min(Math.abs(box.top - button.bottom), Math.abs(button.top - box.bottom)); return gap <= 12 && box.left <= button.right && box.right >= button.left; })(),
             // Just under the button, its left edge on the button's, or as near to that as the screen's right edge lets it be.
             under: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); return Math.abs(box.top - button.bottom - 8) <= 1 && Math.abs(box.left - Math.max(8, Math.min(button.left, window.innerWidth - box.width - 8))) <= 1; })(),
+            // Lying over its own button; and cut short, so that its lines scroll.
+            covers: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); return box.top < button.bottom && box.bottom > button.top && box.left < button.right && box.right > button.left; })(),
+            cut: !!menu && menu.scrollHeight > menu.clientHeight + 1,
             dimmed: menu ? getComputedStyle(menu, "::backdrop").backgroundColor : "",
             scrolled: window.scrollY,
           };
         })())`),
       ) as Seen;
     /** Opens the page afresh, puts the stand-ins in, presses "Share your link" once, and says what is there. */
-    const menu = async (path: string, sharing: Sharing, copying: "takes" | "refuses" = "takes", phone = false) => {
-      await open(path, "[data-share-link]", phone ? 390 : 1280);
+    const menu = async (path: string, sharing: Sharing, copying: "takes" | "refuses" = "takes", phone = false, height = 1600) => {
+      await open(path, "[data-share-link]", phone ? 390 : 1280, height);
       await inPage(standIns(sharing, copying, phone));
       // The button in sight, as it is for a person who presses it; and the page at rest again, since moving it closes the menu.
       await inPage(`document.querySelector("[data-share-link]").scrollIntoView({ block: "center" })`);
@@ -345,6 +348,23 @@ async function main() {
       await pause(400);
       const moved = await seen();
       check("the page behind it is moved: the same", still.menu === 1 && moved.scrolled !== still.scrolled && moved.menu === 0 && moved.shared.length === 0 && moved.copied.length === 0 && moved.said === "", moved);
+
+      // A low window, the button in its middle: the whole list has room neither under the button nor over it.
+      const low = await menu(path, "takes", "takes", false, 480);
+      check("in a low window the list is cut to the room by the button and does not lie over the button", low.lines.join(" ") === "copy facebook instagram tiktok linktree" && low.fits && low.by && low.cut && !low.covers, low);
+      const last = JSON.parse(
+        await inPage<string>(`JSON.stringify((() => {
+          const menu = document.querySelector("dialog[data-share-menu][open]");
+          const line = menu.querySelector('[data-share-choice="linktree"]');
+          line.scrollIntoView({ block: "nearest" });
+          const box = menu.getBoundingClientRect();
+          const at = line.getBoundingClientRect();
+          return { reached: at.top >= box.top - 1 && at.bottom <= box.bottom + 1, moved: menu.scrollTop };
+        })())`),
+      ) as { reached: boolean; moved: number };
+      await pause(400);
+      const lowStill = await seen();
+      check("and its last line is reached by moving the list, which stays open", last.reached && last.moved > 0 && lowStill.menu === 1, { last, menu: lowStill.menu });
 
       const phone = await menu(path, "takes", "takes", true);
       check('on a phone whose browser has a share menu: "More…" is the last line, and the menu lies wholly on the screen, by the button', phone.lines.join(" ") === "copy facebook instagram tiktok linktree more" && phone.fits && phone.by && phone.shared.length === 0, phone);

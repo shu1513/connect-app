@@ -56,6 +56,8 @@ export function CopyLink({ address, label, notCopied }: { address?: string; labe
 const MENU_LINE = "warm-focus flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-lg px-3 py-1.5 text-left hover:bg-[#fff7ed]";
 /** How far the share menu keeps from its button and from the edges of the screen, in pixels. */
 const MENU_GAP = 8;
+/** The least height the share menu is cut to, in pixels: two of its lines. */
+const MENU_LEAST = 88;
 
 /**
  * "Share your link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
@@ -85,8 +87,10 @@ export function ShareLink({ address }: { address: string }) {
   }, [state]);
 
   // The browser's own window: it is never cut off by what the button stands in, keeps the keyboard inside, and
-  // closes on Escape. It is put right under the button, or above it where there is no room under it, and never
-  // off the screen. It stays where it was put, so it closes when the page behind it is moved or changes its size.
+  // closes on Escape. It is put right under the button where the whole list has room there, and otherwise on the
+  // side of the button with more room. In a low window, where it has room on neither side, it is cut to the room
+  // there is and its lines scroll, so it never lies over its own button. It stays where it was put, so it closes
+  // when the page behind it is moved or changes its size.
   useEffect(() => {
     const list = menu.current;
     const by = button.current?.getBoundingClientRect();
@@ -94,10 +98,12 @@ export function ShareLink({ address }: { address: string }) {
     // Not a second time while it is open: browsers answer that with an error.
     if (!list.open) list.showModal();
     const box = list.getBoundingClientRect();
-    const under = by.bottom + MENU_GAP;
-    const over = by.top - box.height - MENU_GAP;
-    const lowest = window.innerHeight - box.height - MENU_GAP;
-    list.style.top = `${under <= lowest ? under : Math.max(MENU_GAP, Math.min(over, lowest))}px`;
+    const roomUnder = window.innerHeight - by.bottom - 2 * MENU_GAP;
+    const roomOver = by.top - 2 * MENU_GAP;
+    const under = box.height <= roomUnder || roomUnder >= roomOver;
+    const height = Math.min(box.height, Math.max(under ? roomUnder : roomOver, MENU_LEAST));
+    list.style.maxHeight = `${height}px`;
+    list.style.top = `${under ? by.bottom + MENU_GAP : Math.max(MENU_GAP, by.top - MENU_GAP - height)}px`;
     list.style.left = `${Math.max(MENU_GAP, Math.min(by.left, window.innerWidth - box.width - MENU_GAP))}px`;
     const shut = () => list.close();
     window.addEventListener("scroll", shut, { passive: true });
@@ -176,7 +182,7 @@ export function ShareLink({ address }: { address: string }) {
             onClick={(event) => {
               if (event.target === event.currentTarget) close();
             }}
-            className="inset-auto m-0 w-[min(20rem,calc(100vw-1rem))] rounded-xl border border-[#d6d3d1] bg-white p-0 text-left text-base text-[#1c1917] shadow-lg backdrop:bg-transparent"
+            className="inset-auto m-0 w-[min(20rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[#d6d3d1] bg-white p-0 text-left text-base text-[#1c1917] shadow-lg backdrop:bg-transparent"
             data-share-menu
           >
             <div className="p-1.5">

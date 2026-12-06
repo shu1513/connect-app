@@ -14219,3 +14219,16 @@ included review available in 16 minutes"). The builder read the whole change in 
 thing changed: a comment that had become one very long line. Looked at and left: the list
 listens for the page moving, not for a smaller box inside the page moving; the button does not
 stand in such a box anywhere today.
+
+**A low window: the list lay over its own button, and was fixed.** Before merging, the builder
+opened the list in a small browser window (about 420 by 490 pixels). The whole list had room
+neither under the button nor over it, so it was put at the top of the window, over the button.
+This is Astra's point 2 above, which had been left out as "a phone held sideways, rare"; a small
+window on a computer is not rare. Now the list goes under the button where it has room, and
+otherwise to the side with more room; where it has room on neither side it is cut to the room
+there is and its lines scroll (and moving the list to its end does not move the page, which
+would close it). The check script never saw this because it always opened a window 1600 pixels
+high; it now also opens one 480 high and asserts that the list is cut, does not lie over the
+button, and that its last line is reached while the list stays open. `share-link-check` after
+the change: "All checks passed". Lesson: a check of where something is placed needs a small
+window as well as a large one.
