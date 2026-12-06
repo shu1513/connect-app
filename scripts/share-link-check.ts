@@ -109,12 +109,13 @@ const standIns = (sharing: Sharing, copying: "takes" | "refuses", phone: boolean
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text) => { window.__copied.push(text); return ${copying === "takes" ? "Promise.resolve()" : failed("NotAllowedError")}; } } });
     const real = window.matchMedia.bind(window);
     window.matchMedia = (query) => (query === "(pointer: coarse)" ? { matches: ${phone} } : real(query));
+    // After the page's own code has had the click: a line whose press the page stopped leads nowhere, and is not written down.
     document.addEventListener("click", (event) => {
       const link = event.target.closest("a[data-share-choice]");
-      if (!link) return;
+      if (!link || event.defaultPrevented) return;
       event.preventDefault();
       window.__opened.push({ href: link.href, target: link.target, rel: link.rel });
-    }, true);
+    });
     return true;
   })()`;
 };
@@ -227,8 +228,8 @@ async function main() {
     const menu = async (path: string, sharing: Sharing, copying: "takes" | "refuses" = "takes", phone = false) => {
       await open(path, "[data-share-link]", phone ? 390 : 1280);
       await inPage(standIns(sharing, copying, phone));
-      // With the keyboard on the button, as when it is pressed with Enter: a press from code alone leaves the keyboard where it was.
-      await inPage(`(() => { const button = document.querySelector("[data-share-link]"); button.focus(); button.click(); return true; })()`);
+      // A press from code leaves the keyboard where it was, as a click with the mouse does in Safari: the button has to take it itself.
+      await inPage(`document.querySelector("[data-share-link]").click()`);
       await pause(400);
       return seen();
     };

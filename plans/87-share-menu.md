@@ -59,7 +59,8 @@ Close
   enough to find the right line.
 - C. **Where each line leads.** Facebook: its share address, `facebook.com/sharer/sharer.php`,
   with the link. Instagram: `instagram.com/accounts/edit/`, its "Edit profile" page. TikTok:
-  `tiktok.com/profile`, her own profile, where "Edit profile" is. Linktree: `linktr.ee/admin`,
+  `tiktok.com/profile`, which opens TikTok (a visitor who is not signed in gets its front page;
+  where a signed-in host lands could not be seen here). Linktree: `linktr.ee/admin`,
   where "Add" is. On a phone that has the service's app, the phone may open the app instead of
   the website; that is the phone's doing, not Connect's.
 - D. **What Instagram and TikTok do not allow, said honestly.** Instagram's website shows the

@@ -458,7 +458,7 @@ async function main() {
     // First the button at the top of the page, whose exact address scripts/share-link-check.ts proves; then the one in the box, which must copy the very same.
     /** "Copy link" in the menu a press on the button opens (plans/87-share-menu.md). The menu is drawn at the end of the page, not inside the box. */
     const copyLink = async () => {
-      await until(async () => (await count('dialog[data-share-menu][open] [data-share-choice="copy"]')) === 1);
+      if (!(await until(async () => (await count('dialog[data-share-menu][open] [data-share-choice="copy"]')) === 1))) throw new Error('A press on "Share your link" did not open the menu.');
       await inPage(`document.querySelector('dialog[data-share-menu][open] [data-share-choice="copy"]').click()`);
     };
     await inPage(`[...document.querySelectorAll("[data-share-link]")].find((one) => !one.closest("[data-calendar-empty]")).click()`);

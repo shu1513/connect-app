@@ -86,7 +86,10 @@ export function ShareLink({ address }: { address: string }) {
     if (open) menu.current?.showModal();
   }, [open]);
 
-  function press() {
+  function press(event: React.MouseEvent<HTMLButtonElement>) {
+    // Safari on a Mac does not put the keyboard on a button that is clicked with the mouse. The window hands the
+    // keyboard back, when it closes, to whatever had it before: so the button takes it first.
+    event.currentTarget.focus({ preventScroll: true });
     // "More…" only where the browser has a share menu and a finger is the main way of pointing (choice E): a
     // computer's share menu is the list the founder did not want.
     setMore(typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches);
@@ -109,6 +112,9 @@ export function ShareLink({ address }: { address: string }) {
       setState({ said: "refused" });
     }
   }
+
+  /** A press on a service's line, also with the middle button of a mouse, which opens the link without a "click". */
+  const choose = (said: string | null) => (said ? void copy(said) : close());
 
   async function shareMore() {
     close();
@@ -161,7 +167,7 @@ export function ShareLink({ address }: { address: string }) {
               {SHARE_PLACES.map((place) => (
                 // A real link, followed by the browser itself: a new tab opened from code after the copy would be
                 // stopped as a pop-up. Without "opener" and "referrer", the service learns nothing of this page.
-                <a key={place.key} href={place.opens(address)} target="_blank" rel="noopener noreferrer" onClick={() => (place.said ? void copy(place.said) : close())} className={MENU_LINE} data-share-choice={place.key}>
+                <a key={place.key} href={place.opens(address)} target="_blank" rel="noopener noreferrer" onClick={() => choose(place.said)} onAuxClick={(event) => event.button === 1 && choose(place.said)} className={MENU_LINE} data-share-choice={place.key}>
                   <span className="font-semibold">{place.name}</span>
                   <span className="text-sm text-[#57534e]">{place.note}</span>
                 </a>

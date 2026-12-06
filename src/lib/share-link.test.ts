@@ -121,7 +121,7 @@ describe("where the button stands", () => {
   it("opens the menu at a press, and reaches for the share menu only from \"More…\", on a phone or tablet", () => {
     const button = read("../components/copy-link.tsx").split("export function ShareLink")[1];
     // The press itself neither shares nor copies.
-    const press = button.split("function press()")[1].split("\n  }")[0];
+    const press = button.split("function press(")[1].split("\n  }")[0];
     expect(press).toContain("setOpen(true)");
     expect(press).not.toContain("navigator.share(");
     expect(press).not.toContain("clipboard");

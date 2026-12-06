@@ -14089,6 +14089,19 @@ clicks in a hidden Chrome with its real clipboard, where each of Instagram, TikT
 Linktree left the address in the clipboard while the new tab opened, and Facebook's tab opened
 with the address in it.
 
+**Astra's check of the code (gpt-6.2-astra, effort high; one round), and what was taken.** Five
+points, all taken. *1. A click with the middle button of a mouse opened the service but copied
+nothing,* because that is not a "click" to the browser. The lines now handle it too. *2. In
+Safari on a Mac a button clicked with the mouse does not get the keyboard,* so after the window
+closed, the keyboard was not back on the button. The button now takes the keyboard itself
+before the window opens; the check script no longer helps it. *3. The check would still pass
+if the page stopped a service's line from opening.* Its stand-in now looks after the page's own
+code and leaves a stopped press out. *4. The home page check would pass if the top button
+copied at once without a menu.* It now stops when the menu does not open. *5. The plan called
+TikTok's page "her own profile",* which was not seen. It now says "opens TikTok". After the
+fixes: 14 tests, `share-link-check` "All checks passed", the two button checks of
+`home-browser-check` pass, and a real click on Instagram again left the link in the clipboard.
+
 **What cannot be tested here.** Signed in at the four services (only their sign-in pages were
 seen: Instagram's leads on to "Edit profile" after sign-in; TikTok's `/profile` showed the
 front page to a visitor). Safari on a Mac and real phones: whether a tap opens the service's
