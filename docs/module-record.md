@@ -14204,6 +14204,15 @@ another time" needs since plan 82: one is now pretended, as in `home-check`. One
 Sunday: the week then begins on the day after the midnight call, the hours end at 6 PM, and the
 window cannot bring a 1:00 PM call to its upper edge; that call is now at 10:00 AM.
 
+**CodeRabbit.** Asked twice on pull request 291 and answered "Review limit reached", next
+review in 57 minutes. By the standing rule the builder (Fable 5.2) read the whole change line
+by line in its place, and ran the home page's own check for real (`home-check`). That found one
+thing: its check "the calendar is handed the past calls of the days around today, and not older
+ones" was made for nine days (calls from ten days ago, one an hour) and failed with seven. Its
+calls now begin nine days ago; "All checks passed". Nothing else was found. Not run:
+`app-home-check`, which needs a database of its own; it asks the same server code, with calls
+within six days of today.
+
 **What was not seen.** The phone apps on a phone or a simulator: the change there is the same
 rule (`numberOfLines`, the room at the sides, the day's name), type-checked and not walked. The
 founder's own test week with the three grey blocks: signing in as the test host from this copy
