@@ -13890,6 +13890,23 @@ try, the reason on the call, owed after it); a short call (889 asked after it); 
 call now"; an account paused during the call. The unit tests and the check scripts for
 "Available now", bookings, added time, kept times and "End call now" pass as before.
 
-**Not built yet.** The customer who owes (piece 1c), the website (part 2), the phone apps
-(part 3) and the words of the agreements (part 4). With the switch on and only these pieces, a
-customer whose bank said no could not pay what he owes: the switch stays off.
+**Piece 1c of part 1: the customer who owes (6 December 2026).**
+
+- `src/lib/payments/owing.ts`: `whyOwes` (the stop, read from his payments each time),
+  `cardOwes` (Stripe's mark of the card number, on any account) and `owedPaymentOf`.
+- The stop is asked in `askForCall` and `askNow` (`booking/bookings.ts`) and in `bookAsMember`
+  (`membership/book.ts`); the card's mark in `finishCardStep`.
+- `markUnpaid` (`payments/pay-after.ts`) sets what he owes to what the record gives, cancels
+  what was made at Stripe for a larger amount, and writes the two emails in the same step
+  (`queueOwedEmails` in `booking/emails.ts`).
+- Paying by hand: `startPaymentFor` and `syncPaymentFor` (`payments/steps.ts`) pick the owed
+  part; `startHold` (`payments/hold.ts`) takes a "paid for afterwards" payment only when it is
+  owed. A held payment is taken by the helper like any other.
+- Checked in journey 7 of `scripts/pay-after-check.ts`: owed $16.00 where the bank was asked
+  for $20.00, both emails, the stop with a paying and a free host, the same card on another
+  account, another person untouched, paying by hand with another card, the stop gone, the
+  money taken a day later.
+
+**Not built yet.** The website (part 2), the phone apps (part 3) and the words of the
+agreements (part 4). The server's rules are complete; no screen shows them yet, so the switch
+stays off.

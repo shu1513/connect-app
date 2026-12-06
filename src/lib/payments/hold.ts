@@ -223,8 +223,9 @@ export class CardTriedFirstError extends MoneyError {}
  * saved card did not work (which the helper also does, after two minutes, for a try that never got as far as
  * Stripe). Once it is over, no second try ever comes (`tryHoldOnce` in src/lib/booking/jobs.ts).
  */
-async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionId">): Promise<{ keepsCard: boolean; triedFirst: boolean; savedCard?: string | null }> {
-  if (!payment.callId || payment.extensionId) return { keepsCard: false, triedFirst: false };
+async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionId" | "payAfter">): Promise<{ keepsCard: boolean; triedFirst: boolean; savedCard?: string | null }> {
+  // (What is owed for a call that was paid for afterwards: the saved card had its one try, and a card typed in for it is not kept.)
+  if (!payment.callId || payment.extensionId || payment.payAfter) return { keepsCard: false, triedFirst: false };
   const [booking] = await db
     .select({ cardConsentVersion: schema.bookings.cardConsentVersion, source: schema.bookings.source, card: schema.bookings.stripePaymentMethodId, holdTriedAt: schema.bookings.holdTriedAt, holdFailedAt: schema.bookings.holdFailedAt })
     .from(schema.bookings)
@@ -261,7 +262,8 @@ export async function startHold(input: {
   now: Date;
 }): Promise<{ clientSecret: string; approve?: { paymentMethodId: string; brand: string; last4: string } } | { alreadyHeld: true }> {
   // A call that is paid for afterwards (plans/85-call-now-pay-after.md): nothing is held for it by hand. Refused before anything is made at Stripe.
-  if (input.payment.payAfter) throw new MoneyError("This call is paid for after the call. There is nothing to pay now.");
+  // Only what he owes after the bank's no is paid by hand (`unpaidAt`, plans/85, decision 8).
+  if (input.payment.payAfter && !input.payment.unpaidAt) throw new MoneyError("This call is paid for after the call. There is nothing to pay now.");
   const found = await holdIntentFor(input);
   if (found.held) return { alreadyHeld: true };
   const step = await byHandStepOf(input.payment);

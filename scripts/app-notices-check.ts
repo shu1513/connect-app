@@ -588,6 +588,26 @@ async function main() {
       await deliver();
       check("an alert about a card is not sent for a booked call that was cancelled meanwhile (one that is sent needs a real failed hold, and is not played here)", card.length === 1 && (await noticeOf(card[0].id)).status === "not_wanted");
 
+      // What a customer owes for a call now that was paid for afterwards (plans/85-call-now-pay-after.md, decision 8):
+      // the same kind of alert, his for as long as the debt is not paid, though the call is over. (Pretended: the
+      // request is marked as such a call, and a payment the bank refused is written by hand.)
+      await db.update(schema.bookings).set({ payAfter: true }).where(eq(schema.bookings.id, third.id));
+      const [debt] = await db
+        .insert(schema.payments)
+        .values({ callId, coversFrom: call.startsAt, coversUntil: new Date(call.startsAt.getTime() + 15 * MINUTE), pricePer15Cents: 2000, bookedCents: 1600, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "awaiting_payment", payAfter: true, unpaidAt: new Date() })
+        .returning();
+      await P.queueNotice(db, { to: lee.id, kind: "card_failed", key: `owed:${third.id}:customer`, aboutId: third.id });
+      const owedRow = (await rowsOf(lee.id, "card_failed")).find((row) => row.id !== card[0].id);
+      const owedOut = await deliver();
+      check("an alert about what is owed for a call now is sent, though the call is over, and names nothing", Boolean(owedRow) && bodies(owedOut.handed).includes("Your card needs your attention for one of your calls.") && !JSON.stringify(owedOut.handed).includes(callId));
+      const owedTouched = owedRow ? await touch(lee.jar, owedRow.id, leesPhone) : null;
+      check("touched, it leads to the call's page, where the debt is paid", JSON.stringify(owedTouched?.json) === JSON.stringify({ screen: "call", id: callId }), JSON.stringify(owedTouched?.json));
+      await db.update(schema.payments).set({ status: "held" }).where(eq(schema.payments.id, debt.id));
+      check("once the debt is paid, the alert leads nowhere", Boolean(owedRow) && refusal(await touch(lee.jar, owedRow!.id, leesPhone)) === "not_found");
+      // (Put back, so that what follows meets the call as it was.)
+      await db.delete(schema.payments).where(eq(schema.payments.id, debt.id));
+      await db.update(schema.bookings).set({ payAfter: false }).where(eq(schema.bookings.id, third.id));
+
       // ------------------------------------------------------------------
       console.log("\n8. A refund asked for, and answered");
       // (The emails' own writers are called as the refund steps call them; the money itself is app-refunds-check's.)

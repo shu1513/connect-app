@@ -370,8 +370,36 @@ founder's switch, which is off, so nothing changes for anyone until every part i
     closed, one has blocked the other, or calls are paused across Connect, the call keeps its
     end and the bank is not asked during it (the same three rules as for adding time to a
     booked call). What was used is asked for after the call.
-- **Piece 1c, the customer who owes (not built yet).** The stop on new calls, the page to pay
-  what is owed, a card that owes refused on every account, the notices.
+- **Piece 1c, the customer who owes (built, 6 December 2026).**
+  - *What he owes* is what the call's record gives for the part the bank said no to, not the
+    whole part the bank was asked for. Ben came 3 minutes late to a 15-minute part at $20.00:
+    the bank was asked for $20.00 during the call and said no; he owes $16.00
+    (`markUnpaid` in `src/lib/payments/pay-after.ts`).
+  - *The two emails* are queued in the same step that marks the payment as owed
+    (`queueOwedEmails` in `src/lib/booking/emails.ts`): Ben is told what he owes, for which
+    call, and that he cannot ask for or book a new call until it is paid; Anna is told that
+    the payment did not go through, that he is stopped, and that she is paid if he pays and
+    not paid if he does not. Ben's phones get the notification "Your card needs your
+    attention…", the one for a card that failed before a booked call.
+  - *The stop* (`whyOwes` in `src/lib/payments/owing.ts`): while he owes, a request for a
+    booked call, a request for a call now and a booking from a membership are all refused,
+    paid or free. It is asked in the check every request passes, when it is made and again
+    when its card step is finished; in a member's booking under its locks; and once more when
+    a host accepts a call now. It holds from the bank's no during a call, not only from the
+    few minutes later when the call's record is final. The sentence: "You still owe for a call you had. Until it is paid, you cannot ask
+    for or book a new call. You can pay on that call's page, under Calls." Nothing is stored
+    on the person: it is read from his payments each time.
+  - *The card on another account* (`cardOwes`): at the card step of a call now, a card whose
+    mark at Stripe is the same as one that still owes ends the request, with a sentence that
+    says why.
+  - *Paying by hand* uses the steps a booked call's payment uses (`startPaymentFor` and
+    `syncPaymentFor` in `src/lib/payments/steps.ts`, for the website and the phone apps): they
+    pick the part he owes. Once his bank has said yes the payment is on hold like any other,
+    the stop is gone in that same moment, and the helper takes the money and pays Anna as for
+    any call.
+  - *Not built in this piece, on purpose:* the screens that show all this (parts 2 and 3); an
+    email to Anna at the moment he pays (her earnings show it); a stop on adding time to a
+    call he had already booked (decision 8 leaves his booked calls alone).
 
 Two small rules came out of building 1a, both the builder's:
 
@@ -454,6 +482,56 @@ Ten points. *Taken:*
   needs someone to come back, after more than 2 minutes away, in that fraction of a second.
 - "Two helpers settle the same part after the call at once while the record changes between
   them": two helpers, and a record that changes after it was final, in the same moment.
+
+## Astra's check of piece 1c (6 December 2026)
+
+Seven points. *Taken:*
+- A request whose card form was open when the debt was written down, a kept time, and a
+  member's booking that was carried on could still become a call. The stop is now asked in
+  the shared check and under the member booking's locks, and a call now is looked at again
+  when the host accepts.
+- A card without Stripe's mark could not be told apart from one that owes: it is refused for
+  a call now, like a card whose kind Stripe cannot tell.
+- After he paid, his page could be told about another part of the call. It is now told about
+  the payment he made, also once that is held or taken.
+- The check of the host's money now also looks at her share of it.
+
+*Not taken, and why:*
+- "A record that was incomplete, then a refused card, then a late message that shows nothing
+  was talked: he stays stopped for a debt of zero." Three rare things in a row. He can write
+  to Connect. *(Corrected after CodeRabbit's reading: the founder's page has no button that
+  closes such a payment. See "CodeRabbit's reading of piece 1c".)*
+- "Journey 7 would also pass with the old rule that a call that is over cannot be paid for."
+  The script's calls lie in a made-up future, and moving one into the real past would mean
+  moving its whole record too.
+
+The commit security check added one point, taken: from the bank's no during a call until the
+call's record is final (a few minutes), he was not stopped yet. The stop now holds from the no.
+
+## CodeRabbit's reading of piece 1c (6 December 2026)
+
+Five points. *Taken:*
+- The notification on Ben's phone about what he owes was written down and then never sent:
+  the check before sending only knew a card that failed before a booked call. It now knows
+  the debt of a call now too, stays his until the debt is paid, and leads to the call's
+  page, where it is paid. Its sentence fits both: "Your card needs your attention for one of
+  your calls."
+- If Ben pressed "pay" in the very moment the helper wrote down what he owes, the amount
+  written down and the amount made at Stripe could differ. The helper now writes nothing down
+  in that moment and looks again on its next round.
+- The lawyer's file said every part of a call is held in full during the call. The last part
+  is not: when the call can get no more time anyway, the bank is asked once after the call,
+  for the minutes used. The file now says so.
+- "The two emails go out" is now "are queued": they are sent by the helper a moment later.
+
+*Corrected, not built:*
+- The plan said "the founder can close that payment" for the rare case of a debt that should
+  not stand. That is not so: the founder's page lists only payments that are held, and has no
+  button for a debt. **Not built, and why:** a button that lets Connect close a customer's
+  debt means the host is not paid for that part either, and the founder's rule so far is that
+  nothing is settled by hand. Whether such a button is wanted is the founder's to decide; it
+  is on the list of questions for the founder. Until then a wrong debt can only be put right
+  in the database by a developer.
 
 ## How it is tried
 
