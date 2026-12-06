@@ -12,6 +12,7 @@ import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { db, schema } from "@/db";
 import type { Contribution, ContributionPayment, Project } from "@/db/schema";
 import { lockPeople } from "@/lib/membership/join";
+import { lockCalendar } from "@/lib/membership/locks";
 import { CARD_STEP_MS } from "@/lib/membership/rules";
 import { payWayOf } from "@/lib/payments/pay-way";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
@@ -87,8 +88,13 @@ export async function startContribution(input: { contributorId: string; projectI
       await lockSwitchForWriting(tx);
       const [found] = await tx.select({ hostId: schema.projects.hostId }).from(schema.projects).where(eq(schema.projects.id, projectId));
       if (!found) throw new ContributionError(NOT_TAKING);
+      // Her calendar first, the lock a change of her country takes before anything else (profiles/country-change.ts,
+      // and the switch of a move: plan 83, part 3, piece 3d). So a contribution and a change of country in the same
+      // instant go one after the other: either this contribution is there when the change asks whether anything has
+      // happened with money, or the country read below is already the new one.
+      await lockCalendar(tx, found.hostId);
       // A host in one of the six countries where the card is charged in the host's own name (plans/78): nothing
-      // is built for a contribution there, so none can start. (A host's country changes only while nothing has happened with money: plan 83, part 1.)
+      // is built for a contribution there, so none can start.
       const [hostPage] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, found.hostId));
       if (hostPage && payWayOf(hostPage.country) === "host") throw new ContributionError(NOT_TAKING);
       // The two people's lines first, and read again below: closing or pausing an account cannot miss a contribution that starts at the same moment.
