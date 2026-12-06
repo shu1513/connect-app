@@ -3070,17 +3070,25 @@ ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
 
 6. **One ID for one account.** Written as plan 86; the questions are in section 49.
 
-## 49. One ID, one account: a scrambled mark of the ID's number (new, plan 86, 5 December 2026; decided by the founder, not built)
+## 49. One ID, one account: a scrambled mark of the ID's number (new, plan 86, 5 December 2026; decided by the founder; part 1 built)
 
 From `plans/86-one-id-one-account.md`. The founder decided that one ID may be linked to only
 one Connect account. Today the app keeps from an ID check only "passed", "18 or older" and the
 name, so it cannot tell that two accounts showed the same ID. After plan 86, at the moment a
 check passes, the app reads from Stripe the ID's number, its kind (passport, driving licence,
-ID card) and its issuing country, and keeps only a mark made from the three with a secret key
+ID card) and its issuing country (for a driving licence also the state or province on it), and
+keeps only a mark made from these with a secret key
 (a keyed hash). The number itself is never stored. A check whose mark another account already
 has does not pass. The ID check is asked of the same people as today: every host before her
 first call, and a customer only before a free call or for a host who takes only verified
 customers.
+
+**Built on 5 December 2026 (part 1). The words to read** are two new drafts: the Identity Check
+Notice of 5 December 2026 (sections 2, 3, 5 and 7) and the Privacy Policy of 7 December 2026
+(the short version, section 2.3, the table of legal grounds, "Steps taken without a person",
+and the table of how long things are kept). The legal ground we name is our legitimate
+interest in a safe service; the refusal is listed as a step taken without a person. A mark is
+made only for a check started under the new notice.
 
 1. **Is the mark personal data, and is it a "national identification number"?** It is made
    from a passport, licence or ID-card number and is used to recognise the person again. Under

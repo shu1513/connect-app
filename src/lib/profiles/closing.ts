@@ -15,6 +15,7 @@ import { deletePhotoInStep, stopTriesInStep } from "./photo-steps";
 import { ProfileError } from "./profiles";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { deletedEmail } from "./delete-words";
+import { settleClaimsAtDeletion } from "@/lib/safety/id-claims";
 
 /** The reason stored on an account its owner deleted. A fixed sentence: nothing a person typed. */
 export const DELETED_BY_OWNER = "Deleted by its owner.";
@@ -50,12 +51,21 @@ export async function closeAccount(input: {
   await db.transaction(async (tx) => {
     const [admin] = await tx.select().from(schema.admins).where(eq(schema.admins.userId, input.userId));
     if (admin) throw new ProfileError("An admin account cannot be closed here.");
+    // An owner's deletion decides what happens to the account's ID by what is held against it (plans/86). So the
+    // account's line is held in full first: a report about this person that is being written at this very moment
+    // then comes wholly before the deletion, or wholly after it.
+    if (input.byOwner) await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, input.userId)).for("update");
     const closed = await tx
       .update(schema.user)
       .set({ closedAt: now, closedReason: reason ?? null, ...(input.byOwner ? { deletedByOwnerAt: now } : {}), updatedAt: now })
       .where(and(eq(schema.user.id, input.userId), isNull(schema.user.closedAt)))
-      .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email });
+      .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email, pausedAt: schema.user.pausedAt });
     if (closed.length === 0) throw new ProfileError("That account was not found, or is already closed.");
+    // One ID, one account (plans/86, decisions 10 and 11): an account its owner deletes lets its ID go at once,
+    // unless something is held against it. In this step, which holds the account's line: a check result that
+    // arrives from Stripe a moment later finds the account deleted and claims nothing. (An account the founder
+    // closes still exists, and keeps its ID.)
+    if (input.byOwner) await settleClaimsAtDeletion(tx, input.userId, closed[0], now);
     // Written straight to the person's address: the usual wrappers do not write to a closed account, and this is the one email about the closing.
     // (The email of a deletion by the owner is written at the end of this step, once it is known whether a photo was deleted.)
     if (!input.byOwner && input.reason) {

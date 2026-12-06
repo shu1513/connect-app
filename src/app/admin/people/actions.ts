@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { MAX_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
 import { confirmSocialName, decideProfile, ProfileError, rejectSocialName, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
 import { recordAdminAction } from "@/lib/safety/audit";
+import { moveIdClaim } from "@/lib/safety/id-claims";
 import { identityState, setIdentityAside } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 
@@ -82,6 +83,27 @@ export async function takeAccountOffAction(formData: FormData) {
     notice = `${account} was taken off the profile, and the host was emailed.${hidden ? " The page has no automatically confirmed account left, so it is hidden. It goes live again by itself as soon as an Instagram, YouTube or TikTok account is confirmed automatically: if it must stay down, suspend the page now." : ""}`;
   } catch (error) {
     notice = problem(error);
+  }
+  back(notice);
+}
+
+/**
+ * "This ID belongs to this person: move it to them" (plans/86-one-id-one-account.md, decision 13), for the rare
+ * wrong match: a check was refused because its ID is linked to another account, and staff found that the ID is
+ * the refused person's own. Behind a tick box. It suspends nothing; for a host who used someone else's ID, staff
+ * press "The ID check was done by someone else" on her line first.
+ */
+export async function idMoveAction(formData: FormData) {
+  const admin = await requireAdmin();
+  if (formData.get("sure") !== "on") back("Tick the box to move an ID. Nothing was changed.");
+  let notice: string;
+  try {
+    // The holder the page showed goes with the press: if the ID has changed hands since, nothing is done.
+    notice = await moveIdClaim({ refusedCheckId: String(formData.get("checkId") ?? ""), adminId: admin.id, holderId: String(formData.get("holderId") ?? "") || null });
+  } catch (error) {
+    // Never the error itself: a database error carries the statement's values, and here one of them is the ID's mark.
+    console.error(`[admin] moving an ID failed (${error instanceof Error ? error.name : "unknown error"})`);
+    notice = "Something went wrong. Nothing was changed. Please try again.";
   }
   back(notice);
 }

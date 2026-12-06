@@ -13,7 +13,7 @@ import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { publicAppUrl } from "@/lib/payments/hosts";
 import { IdentityError, identityState, refreshIdentity, startIdentityCheck } from "@/lib/safety/identity";
 import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
-import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
+import { IDENTITY_WORDS, refusalWords } from "@/lib/safety/identity-words";
 import type { AppIdentity } from "./types";
 
 /**
@@ -34,6 +34,7 @@ export async function identityFor(person: { id: string }): Promise<AppIdentity |
   const [now] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, person.id));
   if (now?.pausedAt) return null;
   const canStart = !state.passed && state.triesLeft > 0;
+  const refusal = refusalWords(state.refused);
   // The Identity Check Notice in effect, in full, as the website's page shows it above its button
   // (plans/46-agreements-live.md, decision 9). Only where a check can be started: that button is the agreement.
   const current = canStart ? currentVersion("identity-check-notice", new Date()) : null;
@@ -41,7 +42,8 @@ export async function identityFor(person: { id: string }): Promise<AppIdentity |
     passed: state.passed,
     pending: state.pending,
     title: IDENTITY_WORDS.title,
-    words: state.passed ? [IDENTITY_WORDS.passed] : [IDENTITY_WORDS.what, ...(state.pending ? [IDENTITY_WORDS.pending] : []), ...(state.triesLeft === 0 ? [IDENTITY_WORDS.noTries] : [])],
+    // A check refused for its ID comes first (plans/86): the app draws these sentences as they are.
+    words: state.passed ? [IDENTITY_WORDS.passed] : [...(refusal ? [refusal] : []), IDENTITY_WORDS.what, ...(state.pending ? [IDENTITY_WORDS.pending] : []), ...(state.triesLeft === 0 ? [IDENTITY_WORDS.noTries] : [])],
     own: canStart ? IDENTITY_WORDS.own : null,
     button: canStart ? IDENTITY_WORDS.button(state.pending) : null,
     tries: canStart ? IDENTITY_WORDS.tries(state.triesLeft) : null,

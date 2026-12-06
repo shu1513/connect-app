@@ -13871,3 +13871,79 @@ call now"; an account paused during the call. The unit tests and the check scrip
 
 **Not built yet.** The phone apps (part 3) and the words of the agreements (part 4). The
 switch stays off until they are in.
+
+## One ID, one account (plan 86, part 1, 5 December 2026)
+
+The founder's rule: one ID is linked to one account. Plan: `plans/86-one-id-one-account.md`.
+Part 1 is the server, the website, staff's page, the words and the legal drafts. Part 2 is the
+check and the look on the phone apps.
+
+**What it does, with Anna and Ben.** Anna passes the ID check with her passport. The app reads
+the passport's number from Stripe for one moment, makes a scrambled mark from it with a secret
+key, and keeps only the mark. Ben opens a second account and shows the same passport: Stripe
+passes him, but the app finds the mark on Anna's account and refuses the check. Ben is told
+"This ID is already linked to another Connect account", and Anna gets a short email that names
+nobody. If Anna deletes her account, Ben's refused check passes by itself the next time he
+opens the ID page.
+
+**Where it lives.**
+
+- `src/lib/safety/id-mark.ts`: the mark (a keyed scramble of country, kind and tidied number;
+  for an American, Canadian or Australian driving licence also the state on it).
+  No database, no network. Marks made with Stripe's test keys start with `test:`.
+- `src/lib/safety/id-claims.ts`: the table `id_claims` (one line for each mark, saying whose it
+  is), the refused check that passes later, what a deletion does, the helper's daily look, and
+  staff's button.
+- `src/lib/safety/identity.ts`: `refreshIdentity` reads the number together with the birth
+  date; `saveAdultResult` writes the pass and the link in one database step. Two new final
+  answers for a check: `same_id` (a used try) and `unreadable` (not a used try).
+- `src/lib/profiles/closing.ts`: an account its owner deletes lets its ID go at once, unless it
+  was paused (kept 5 years) or a report from a paying customer is open (kept until closed).
+  `worker/closer.ts` runs the daily look at the kept ones.
+- `/identity` and `/identity/return`: the refusal's sentence. `/admin/people`, section "ID
+  checks refused": the list, and the button "This ID belongs to this person: move it to them".
+- Legal drafts: Identity Check Notice of 5 December 2026, Privacy Policy of 7 December 2026.
+  Only a check started under that notice gets a mark (`ID_MARK_NOTICE`).
+- Migration `0111_id_claims.sql`. Settings: `ID_MARK_KEY` (needed), `ID_MARK_TEST_SHARED`.
+
+**Rules that are easy to break.**
+
+- Every change of a link holds the account's own line in the database first (the pass, the
+  later pass, the deletion, staff's buttons). That is what stops a late answer from Stripe from
+  putting an ID back on a deleted account.
+- `identityState` only reads. Looking again at a refused check happens in `refreshIdentity`,
+  which only the person's own ID page calls.
+- The number is never written: not to the database, not to a log, not into an error message.
+  Errors from reading a check are logged by name only.
+- "Is anything held against this account?" is one function, `heldAgainst`: paused, "owes"
+  (a call that is paid for afterwards is not closed yet, or a part of one still waits for its
+  money: plan 85's two reasons in one) and an open report from a paying customer. A new reason
+  goes there, into the table's check `id_claims_kept_reason`, and into `KEPT_WORDS`.
+
+**How it was checked (private test database `influencer_app_p86_check`).**
+
+- Unit tests, type check and style check.
+- `scripts/one-id-check.ts` (50 lines). It gives Stripe's answers itself.
+- Run again because they touch the ID check or deleting: `id-before-call-check`,
+  `retention-check`, `keep-while-open-check`, `stand-in-check`, `app-delete-check`,
+  `safety-check`.
+- By hand in a browser with real checks at Stripe's test page: pass, refusal with the email,
+  staff's list and button, and the later pass after the other account was deleted.
+
+**Astra's review of the code (5 December 2026).** Eight points, seven and a half taken; they
+are listed in the plan ("As built: part 1"). The ones worth remembering: a check from under
+the older notice no longer even asks Stripe for the number; an under-18 result pauses the
+account even when `ID_MARK_KEY` is missing; staff's button does nothing when the ID has
+changed hands since the page was loaded; the helper never passes a refused check, only the
+person's own opening of the ID page does.
+
+**CodeRabbit's review (6 December 2026).** Eighteen points, five taken; all are listed in the
+plan ("As built: part 1"). The one worth remembering: the state on a driving licence from
+the United States, Canada or Australia is part of its mark, because two states can give out
+the same number (Astra narrowed it to these three: elsewhere a move can change the address
+on the same licence). Also on 6 December, after plan
+85's piece 1c was merged: a deleted account keeps its ID while it owes for a call ("owes").
+
+**What the checks cannot test.** A real document. Stripe's test mode gives every check the
+same passport number, so "two real IDs of one person", a misread number and the state on a
+real driving licence were not seen.

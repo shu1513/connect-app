@@ -64,6 +64,13 @@ The identity check (Stripe Identity) needs a restricted Stripe key with the "sen
 results" permission in `STRIPE_IDENTITY_KEY`, so the app can read "18 or older". Without it the check
 runs but nobody passes. `SUPPORT_EMAIL` is the address people are told to write to.
 
+One ID, one account (`plans/86`): the same key also reads the ID's number, and `ID_MARK_KEY` (a random
+secret of 32 characters or more, for example `openssl rand -hex 32`) turns it into the scrambled mark
+that is kept. Without `ID_MARK_KEY` nobody passes a new check. Never change it once real checks exist:
+old marks would no longer match. With Stripe's test keys every check carries the same ID number, so
+the account is mixed into a test mark and test accounts do not collide; `ID_MARK_TEST_SHARED=yes`
+switches that off, to try a real refusal by hand. `npx tsx scripts/one-id-check.ts` plays the rules out.
+
 The face check before a call (a host with an open report "Someone else took my call", `plans/62`,
 part 4) is switched on, and needs Amazon keys to work: `FACE_CHECK_AWS_REGION`,
 `FACE_CHECK_AWS_ACCESS_KEY_ID`, `FACE_CHECK_AWS_SECRET_ACCESS_KEY`, `FACE_CHECK_IDENTITY_POOL_ID`
