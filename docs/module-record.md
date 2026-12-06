@@ -13855,6 +13855,37 @@ a call 12 minutes before a booked call that ends 2 minutes before it, the slide 
 the check scripts for "Available now", bookings, added time, kept times, the ID check and the
 follower emails, were run with the switch off and pass as before.
 
-**Not built yet.** Asking the bank (piece 1b), the customer who owes (piece 1c), the website
-(part 2), the phone apps (part 3) and the words of the agreements (part 4). With the switch on
-and only this piece, a call would never be paid for: the switch stays off.
+**Piece 1b of part 1: the bank steps and the money (6 December 2026).**
+
+- The call's time comes in parts: the first 15 minutes, then an hour at a time. Each part has a
+  payment of its own. The later ones are rows of `call_extensions` with `kind = "stretch"` and
+  status "accepted", so everything that handles a call with several payments handles them.
+- During the call, `payAfterChecks` in `src/lib/booking/pay-after.ts` (the first job of
+  `runBookingJobs`): 150 seconds before a part is over, only while both are in the call
+  (`inTheCallNow` in `src/lib/attendance/load.ts`) and only if more time could be given, the
+  saved card is asked once for that part's full price. On a yes, `giveNextStretch` moves the
+  call's end, both taken times and the booking, and writes the next part's payment, under both
+  calendars' locks and the call's. On anything else `calls.pay_after_stop = "bank_no"`.
+- After the call, `settleUnheldPayAfter` in `src/lib/payments/pay-after.ts` (from `settleOne`
+  in `payments/jobs.ts`): a part never asked for is asked once, for exactly what the record
+  gives; nothing owed closes it; a no sets `payments.unpaid_at` and the helper leaves it.
+- What is taken is never more than what was held for the part (`take.ts`, `call-page/results.ts`).
+- A call that is over early: `endPayAfterAt` in `src/lib/booking/release.ts` moves its end and
+  shortens both taken times, at a press of "End call now" (`safety/calls.ts`) and when both
+  have left for 2 minutes and the room is empty at the video service (`endLeftCalls`).
+- The saved card is kept until no part waits to be asked for (`removeSavedCards`).
+- "More time" is refused for such a call (`extend.ts`).
+- Database: `drizzle/0110_pay_after_steps.sql` (three columns: `calls.pay_after_stop`,
+  `payments.unpaid_at`, `call_extensions.kind`).
+
+**How 1b was checked.** `scripts/pay-after-check.ts`, journeys 6 to 12, with Stripe's test
+cards and the video service's messages written by hand: the bank says yes and the call goes on
+(held 2000, then exactly 3333 after the call, both taken a day later); the bank says no (one
+try, the reason on the call, owed after it); a short call (889 asked after it); nobody came
+(closed, nothing asked); a booked call 45 minutes ahead; both leave without the button; "End
+call now"; an account paused during the call. The unit tests and the check scripts for
+"Available now", bookings, added time, kept times and "End call now" pass as before.
+
+**Not built yet.** The customer who owes (piece 1c), the website (part 2), the phone apps
+(part 3) and the words of the agreements (part 4). With the switch on and only these pieces, a
+customer whose bank said no could not pay what he owes: the switch stays off.

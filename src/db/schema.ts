@@ -1002,6 +1002,13 @@ export const calls = pgTable(
      * before a call lets it be.
      */
     payAfter: boolean("pay_after").notNull().default(false),
+    /**
+     * For a "paid for afterwards" call: why it will get no more time although nothing booked is near. "bank_no": the
+     * bank was asked during the call and did not say yes in time (plan 85, decisions 6 and 7). Empty while the call
+     * can still be given its next stretch. (An end that is fixed by the next booked thing, or by the longest call, is
+     * not written down: it is read from the calendars each time.)
+     */
+    payAfterStop: text("pay_after_stop"),
     /** The host's cancelling rule when the call was created: minutes before the start that cancelling is free. */
     freeCancelMinutes: integer("free_cancel_minutes").notNull().default(0),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
@@ -1048,6 +1055,12 @@ export const callExtensions = pgTable(
       .notNull()
       .references(() => calls.id),
     minutes: integer("minutes").notNull(),
+    /**
+     * "asked": more time the customer asked for and the host answered. "stretch": the next stretch of a call that is
+     * paid for afterwards (plans/85-call-now-pay-after.md), which the app gives by itself when the bank has said yes
+     * to the stretch before it. A stretch is written down as accepted, and is never shown as a request.
+     */
+    kind: text("kind").notNull().default("asked"),
     /** The call's end when the request was made. Accepting needs it to be unchanged. */
     oldEndsAt: timestamp("old_ends_at", { withTimezone: true }).notNull(),
     newEndsAt: timestamp("new_ends_at", { withTimezone: true }).notNull(),
@@ -1429,6 +1442,12 @@ export const payments = pgTable(
 
     /** A payment of a call that is paid for after the call (plans/85-call-now-pay-after.md): the bank is asked during or after the call, never before it. Fixed at creation. */
     payAfter: boolean("pay_after").notNull().default(false),
+    /**
+     * Only for such a payment that is still waiting: the bank was asked for it and said no, and the call's record says
+     * something is owed for its time. From this moment the customer owes it (plan 85, decision 8). The helper leaves
+     * it alone; it is paid by hand.
+     */
+    unpaidAt: timestamp("unpaid_at", { withTimezone: true }),
 
     /** awaiting_payment, held, charged or closed_uncharged. */
     status: text("status").notNull().default("awaiting_payment"),

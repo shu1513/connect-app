@@ -75,6 +75,8 @@ function isSecondOpenRequest(error: unknown): boolean {
 async function whyNot(reader: Reader, call: Call, now: Date): Promise<string | null> {
   if (call.cancelledAt) return "This call was cancelled.";
   if (call.safetyEndedAt || call.closedAt || now >= call.endsAt) return "This call has ended.";
+  // A call that is paid for afterwards goes on by itself (plans/85-call-now-pay-after.md, decision 16).
+  if (call.payAfter) return "This call goes on by itself, so there is no time to add.";
   const [people] = await reader
     .select({ out: sql<number>`count(*) filter (where ${schema.user.pausedAt} is not null or ${schema.user.closedAt} is not null)::int` })
     .from(schema.user)
@@ -132,7 +134,8 @@ export type AddTimeChoices = {
 
 /** The customer's choices right now: how many minutes fit, the call's price, and for a member's call how each choice would be paid. */
 export async function addTimeChoices(call: Call, now: Date = new Date()): Promise<AddTimeChoices> {
-  const choices = { fits: await minutesFitting(db, call, now), pricePer15Cents: call.pricePer15Cents };
+  // (A call that is paid for afterwards goes on by itself: there is nothing to choose, plans/85, decision 16.)
+  const choices = { fits: call.payAfter ? 0 : await minutesFitting(db, call, now), pricePer15Cents: call.pricePer15Cents };
   const member = await membershipForMoreTime(db, call, now);
   return member ? { ...choices, membershipCovers: member.coversMinutes } : choices;
 }
@@ -187,7 +190,8 @@ export async function extensionView(callId: string): Promise<ExtensionView> {
     .select({ extension: schema.callExtensions, paymentStatus: schema.payments.status })
     .from(schema.callExtensions)
     .leftJoin(schema.payments, eq(schema.payments.extensionId, schema.callExtensions.id))
-    .where(eq(schema.callExtensions.callId, callId))
+    // (Only what a customer asked for: the stretches a "paid for afterwards" call is given by itself are no requests.)
+    .where(and(eq(schema.callExtensions.callId, callId), eq(schema.callExtensions.kind, "asked")))
     .orderBy(desc(schema.callExtensions.createdAt));
   const open = rows.find((row) => row.extension.status === "open");
   const last = rows.find((row) => row.extension.status !== "open");

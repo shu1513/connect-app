@@ -85,27 +85,41 @@ rule work, and open to change.
    refund request has been answered. A report, a refund request and the automatic refund for a
    bad connection all work as they do today.
 
-   *How (the builder's):* about two minutes after the call has really ended, when the record of
-   who was there is complete, the app asks Ben's bank for what is not yet covered: the whole
-   call if it was short, otherwise the minutes since the last time it asked (decision 6). Ben's
-   saved card is kept until that has been tried. If the final count comes to less than the bank
-   already agreed to, the difference is never taken.
+   *How (the builder's):* when the call's time is over and the record of who was there is
+   complete, the app asks Ben's bank for the part of the call it has not asked about yet
+   (decision 6), and for exactly the minutes they talked in it. Ben's saved card is kept until
+   that has been tried. If the final count comes to less than the bank already agreed to, the
+   difference is never taken; if it comes to more, only what the bank agreed to is taken.
 
 6. **The app asks the bank after the first 15 minutes, and then every hour (the founder's
    guard).** The first check comes early, to find out whether Ben's card has money at all: most
    bad cards fail the first time. A call now gets 15 minutes to begin with. At about minute 13
-   the app asks Ben's bank for the minutes both were in the call so far. If the bank says yes,
-   the call gets its next hour, until minute 75. At about minute 73 the app asks for the
-   minutes since the last time, and so on, once an hour. Nobody presses anything, and neither
-   notices.
+   the app asks Ben's bank for those first 15 minutes. If the bank says yes, the call gets its
+   next hour, until minute 75. At about minute 73 the app asks for that hour, and so on, once
+   an hour. Nobody presses anything, and neither notices.
+
+   *What the bank is asked for (the builder's, changed while building):* the plan first said
+   "the minutes both were in the call so far". It is now the part of the call that is about to
+   end: the first 15 minutes at about minute 13, then each hour near its end. That is the most
+   the part can cost. What is TAKEN, about a day later, is still only the minutes both were in
+   the call, so Ben never pays for more than he talked. Two reasons. The video service's
+   messages can arrive late; counted "so far", those minutes would be missing from what the
+   bank agreed to, and Anna would lose them. And it is how the app already works for a booked
+   call: the bank agrees to the most, the app takes what was used. What Ben can notice: his
+   bank may show the whole 15 minutes (or the whole hour) as pending for a day when he talked a
+   little less. The bank is only asked while both are in the call: a call both have left gets
+   no more time and nothing is asked for it then.
 
    *How (the builder's, changed after Astra's check):* this is a step of its own that the app
    does by itself. It is not built on "more time": that needs the host's yes, reserves money
    for time still to come, and allows five requests at most. The call is never longer than the
    bank has agreed to: the next hour is given only when the bank's yes has arrived. An
    answer that is late or unclear counts as a no. The app asks 2 minutes early so that the
-   countdown of decision 7 fits before the stretch is over. A call shorter than about 13
-   minutes has no check during the call: it is paid for afterwards, in one payment.
+   countdown of decision 7 fits before the stretch is over (built: two and a half minutes
+   early, so that a yes moves the end before any countdown shows). A call shorter than about 13
+   minutes has no check during the call: it is paid for afterwards, in one payment. Nor is the
+   bank asked during the call when no more time can be given anyway (her next booked call is
+   near, or the 6 hours are reached): that last part is asked for after the call.
 
 7. **If the bank says no during the call (the founder's).** Both see a countdown for the 2
    minutes that are left, and the reason stands with it for the whole 2 minutes (the founder's:
@@ -195,15 +209,14 @@ rule work, and open to change.
     beforehand (the founder's).** Each time the bank is asked is a payment of its own, and
     Stripe takes a fixed amount for every payment on top of its percentage: 30 cents for a host
     in the United States, another amount in some countries (none in Japan). It comes out of the
-    host's share, as it does today for "more time". A call now of up to about 13 minutes is one
-    payment. A longer one is two. A call of more than about 73 minutes is three, and one more
+    host's share, as it does today for "more time". A call now of up to 15 minutes is one
+    payment. Up to 75 minutes it is two. Up to 2 hours and 15 minutes it is three, and one more
     for each further hour. So for a 2-hour call now Anna gets 60 cents less than for a 2-hour
     booked call.
     *Where she is told (the builder's):* on her "Available now" screen, next to the sentence of
     decision 11, with her own country's amount; and in the Host Agreement. The sentence on her screen *(the builder's
-    wording)*: "A call now is paid in parts: one when the card is checked after 15 minutes, one
-    for each further hour, and one at the end. The card fee's fixed part, 30 cents, comes out
-    of your share for each part."
+    wording)*: "A call now is paid in parts: the first 15 minutes, then each further hour. The
+    card fee's fixed part, 30 cents, comes out of your share for each part."
 
 ## What stays as it is
 
@@ -317,8 +330,46 @@ founder's switch, which is off, so nothing changes for anyone until every part i
   minutes; her break is not added after it. A host who does not charge keeps her lengths: there
   is nothing to pay for afterwards. With only this piece the switch must stay off: nothing asks
   the bank yet.
-- **Piece 1b, the bank steps and the money (not built yet).** The checks during the call, the
-  step after the call, taking the money, refunds for a call with several payments.
+- **Piece 1b, the bank steps and the money (built, 6 December 2026).**
+  - *The call's time comes in parts:* the first 15 minutes, then an hour at a time. Each part
+    has a payment of its own (the later ones are written down like time added to a booked
+    call, marked as a "stretch", so that everything that already handles a call with several
+    payments handles these: taking the money, refund requests, the automatic refund for a bad
+    connection, the host's earnings).
+  - *During the call* (`src/lib/booking/pay-after.ts`, the helper's first job in every pass):
+    two and a half minutes before a part is over, and only while both are in the call, the
+    saved card is asked for that part, once. On the bank's yes the call's end moves, both
+    people's taken time with it, and the next part gets its payment, which waits. On a no, or
+    an answer that is late or unclear, the call keeps its end and "bank_no" is written on it
+    (`calls.pay_after_stop`) for the screens of decision 7.
+  - *After the call* (`src/lib/payments/pay-after.ts`): with the final record, a part the bank
+    was never asked about is asked for now, for exactly what was talked in it. A part nobody
+    talked in is closed and costs nothing. A part the bank said no to is marked as owed by the
+    customer (`payments.unpaid_at`); the helper then leaves it alone until it is paid by hand,
+    which is piece 1c.
+  - *The saved card* is kept until the call is over and no part still waits to be asked for.
+  - *"More time"* cannot be asked for in such a call, and its parts are not shown as requests.
+  - *Not changed, on purpose:* the automatic refund for a bad connection. It leaves a call to
+    the host as soon as one of its payments is no longer simply on hold. For a call now that
+    is the case only when a part is owed after the bank's no; the host then decides, as today.
+  - *When the call is over before its part is (the builder's):* such a call has no booked
+    length, and its time is given up to an hour ahead. Without a rule, Anna would stay taken
+    for the rest of that hour after a 20-minute call, and could not take the next caller. So
+    the call's end is moved to the moment it is over, and both are free again 2 minutes later
+    (the time everyone is kept free after a call):
+    - at once, when one of them presses "End call now" (`endPayAfterAt` in
+      `src/lib/booking/release.ts`, called from the press in `src/lib/safety/calls.ts`);
+    - when both simply close the page or the app: once neither of them has been in the call
+      for 2 minutes and the video service says the room is empty (`endLeftCalls` in
+      `src/lib/booking/pay-after.ts`, a job of the helper). The second condition is there so
+      that a message of the video service that arrives late never ends a call that is going on.
+    A call only one of them has left goes on: the other may be waiting, and can end it with the
+    button. A call one of them has not come to yet runs its first 15 minutes, as a call now
+    does today. The room is closed and the money settled from the new end, not an hour later.
+  - *No more time when it would not be allowed anyway:* if one of the two accounts is paused or
+    closed, one has blocked the other, or calls are paused across Connect, the call keeps its
+    end and the bank is not asked during it (the same three rules as for adding time to a
+    booked call). What was used is asked for after the call.
 - **Piece 1c, the customer who owes (not built yet).** The stop on new calls, the page to pay
   what is owed, a card that owes refused on every account, the notices.
 
@@ -352,6 +403,57 @@ Five points. *Taken:*
 - "A request already on her screen should end when the switch is turned off." It keeps its
   rules for the 2 minutes she has to answer. Calls that are running keep theirs for much
   longer, so ending these would stop almost nothing. The admin's page now says so.
+
+## Astra's check of piece 1b (6 December 2026)
+
+Nine points. *Taken:*
+- Two helpers running at once could have asked the bank for the next hour right after the first
+  15 minutes were held. The helper now looks at the call's end again before it asks.
+- One helper could have written "the bank said no" while another was still waiting for the
+  bank's yes. A try that is under way is now left alone.
+- A helper that stopped between making the payment at Stripe and trying the card left a short
+  call unpaid for good. The step after the call now goes on from there.
+- A host could have answered a refund request in the few minutes in which the call's last part
+  still waited to be asked for; that part would then have been charged in full. Her answer now
+  waits until every part has been asked for ("Please answer in a few minutes").
+- Two checks of the script were sharpened: a customer who comes 5 minutes late (held $20.00,
+  taken $13.33), and fixed moments around the 150 seconds.
+
+*Not taken, and why:*
+- "When the call's record is incomplete, do not ask for the whole part." It stays: the bank is
+  asked for the most the part can cost, as during the call, and the founder decides what is
+  taken, as for any call with an incomplete record. Never more than the record gives.
+- "Someone who left 5 seconds before the bank's check still counts as there." The 15 seconds
+  are there for a connection that drops and comes back. If both really left, the call is ended
+  2 minutes later and only the time they talked is taken.
+- "Look again at who is in the call after the calendars are locked, before a left call is
+  ended." Someone would have to come back, after more than 2 minutes away, in that same
+  fraction of a second.
+
+## CodeRabbit's reading of piece 1b (6 December 2026)
+
+Ten points. *Taken:*
+- When the bank's answer is not known (this helper got none in time, or another helper is
+  asking at that very moment), nothing is written on the call. It keeps its end; a yes that
+  still arrives in time gives it its time, and a no writes the reason. Before, a second helper
+  that was only turned away could write "the bank said no" over a yes that was on its way.
+- The helper looks at the call once more, just before it asks the bank: a call that was ended,
+  cancelled or stopped a moment ago is not asked for, nor one whose time ran out while the
+  helper was busy (that part is asked for after the call, for what was used).
+- If an answer of Stripe's was lost and the record gives another amount at the repeat, the
+  repeat is made as a new request for that amount, where Stripe would have refused it for good.
+
+*Not taken, and why:*
+- "A visit shorter than one second does not count as having come", and "such a visit should
+  restart the 2 minutes": the call then simply runs to its end, as it did before this rule.
+- "Write down why a yes that came too late gave no time": the call ends at its time, and the
+  money for that part is held; no screen needs the reason.
+- "Calls are paused across Connect in the same fraction of a second as time is given": one
+  part more for one call, which is paid for like every part.
+- "Look again at who is in the call after the calendars are locked" (Astra's point too): it
+  needs someone to come back, after more than 2 minutes away, in that fraction of a second.
+- "Two helpers settle the same part after the call at once while the record changes between
+  them": two helpers, and a record that changes after it was final, in the same moment.
 
 ## How it is tried
 

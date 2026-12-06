@@ -62,6 +62,11 @@ export type CalcOptions = {
    * A connection that is still open on a final call is treated as missing data.
    */
   final: boolean;
+  /**
+   * Only for a look at a call that is still running: a connection that has started and not ended is counted up to
+   * this second, as far as it is known. Never for a charge, and ignored on a final call.
+   */
+  openUntil?: number;
 };
 
 export function calculateAttendance(
@@ -132,7 +137,10 @@ export function calculateAttendance(
       // the person is (as far as we know) still connected: we wait, and never
       // guess where the period ends.
       if (options.final) reasons.add(`${label} has a "connected" message with no matching "disconnected".`);
-      else anyOpen = true;
+      else if (options.openUntil !== undefined) {
+        // A look at the call so far: the person is taken to be there up to the moment of the look.
+        if (options.openUntil > start) (who === "host" ? hostRaw : customerRaw).push({ start, end: options.openUntil });
+      } else anyOpen = true;
       continue;
     }
     const end = s.lefts[0];
@@ -185,6 +193,17 @@ export function countedWindow(
   const start = seconds(stretch && stretch.from > call.startsAt ? stretch.from : call.startsAt);
   const end = seconds(stretch && stretch.until < stoppedAt ? stretch.until : stoppedAt);
   return { start, end: Math.max(start, end) };
+}
+
+/**
+ * Whether a person was connected at this second, going by their connected periods up to it: the latest one reaches
+ * the second, or ended at most `leewaySeconds` before it (a connection that dropped a moment ago and is coming back,
+ * or the video service's clock and ours differing by a second).
+ */
+export function connectedAt(intervals: Interval[], atSeconds: number, leewaySeconds: number): boolean {
+  let latest = Number.NEGATIVE_INFINITY;
+  for (const interval of intervals) latest = Math.max(latest, interval.end);
+  return latest >= atSeconds - leewaySeconds;
 }
 
 /** Cut every period down to the part inside [start, end). Empty ones are dropped. */

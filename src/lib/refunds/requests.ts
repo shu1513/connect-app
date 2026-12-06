@@ -12,7 +12,7 @@
  * was written down first, the answer or the automatic charge, is what happens.
  */
 import { createHash } from "node:crypto";
-import { and, asc, eq, gt, inArray, like, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
@@ -301,6 +301,13 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
   const message = clean(input.message, MESSAGE_MAX) || null;
   await db.transaction(async (tx) => {
     const { call, request } = await lockedForDeciding(tx, input);
+    // A call that is paid for afterwards (plans/85-call-now-pay-after.md): for a few minutes after it, its last
+    // part still waits for the bank to be asked. An answer now would leave that part out, and it would be charged
+    // in full. So the answer waits until every part has been asked for.
+    const [waiting] = call.payAfter
+      ? await tx.select({ id: schema.payments.id }).from(schema.payments).where(and(eq(schema.payments.callId, call.id), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.unpaidAt))).limit(1)
+      : [];
+    if (waiting) throw new RequestError("The charge for this call is still being worked out. Please answer in a few minutes.");
     const open = await openCharges(tx, call.id);
     if (open.length === 0) {
       throw new RequestError(

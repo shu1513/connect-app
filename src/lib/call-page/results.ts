@@ -95,7 +95,8 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     const owed = await owedFor(call, held, now);
     const byRecord = owed.is === "amount" ? owed.cents : null;
     // Never more than was set aside for a call paid from a membership.
-    const record = byRecord !== null && held.kind === "member_call" ? Math.min(byRecord, held.bookedCents) : byRecord;
+    // (Nor more than the bank agreed to for a stretch of a call that is paid for afterwards: plans/85.)
+    const record = byRecord !== null && (held.kind === "member_call" || held.payAfter) ? Math.min(byRecord, held.bookedCents) : byRecord;
     // With an answer already saved for this charge, what will be taken is what the answer allows, not what the record gives.
     const answer = request?.request.status === "answered" ? request.answers.find((a) => a.paymentId === held.id) : undefined;
     const cents = record === null || !answer || answer.choice === "full" ? record : answer.choice === "less" ? Math.min(answer.maxCents ?? 0, record) : 0;
