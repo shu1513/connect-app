@@ -370,8 +370,33 @@ founder's switch, which is off, so nothing changes for anyone until every part i
     closed, one has blocked the other, or calls are paused across Connect, the call keeps its
     end and the bank is not asked during it (the same three rules as for adding time to a
     booked call). What was used is asked for after the call.
-- **Piece 1c, the customer who owes (not built yet).** The stop on new calls, the page to pay
-  what is owed, a card that owes refused on every account, the notices.
+- **Piece 1c, the customer who owes (built, 6 December 2026).**
+  - *What he owes* is what the call's record gives for the part the bank said no to, not the
+    whole part the bank was asked for. Ben came 3 minutes late to a 15-minute part at $20.00:
+    the bank was asked for $20.00 during the call and said no; he owes $16.00
+    (`markUnpaid` in `src/lib/payments/pay-after.ts`).
+  - *The two emails* go out in the same step that marks the payment as owed
+    (`queueOwedEmails` in `src/lib/booking/emails.ts`): Ben is told what he owes, for which
+    call, and that he cannot ask for or book a new call until it is paid; Anna is told that
+    the payment did not go through, that he is stopped, and that she is paid if he pays and
+    not paid if he does not. Ben's phones get the notification "Your card needs your
+    attention…", the one for a card that failed before a booked call.
+  - *The stop* (`whyOwes` in `src/lib/payments/owing.ts`): while he owes, a request for a
+    booked call, a request for a call now and a booking from a membership are all refused,
+    paid or free, with: "You still owe for a call you had. Until it is paid, you cannot ask
+    for or book a new call. You can pay on that call's page, under Calls." Nothing is stored
+    on the person: it is read from his payments each time.
+  - *The card on another account* (`cardOwes`): at the card step of a call now, a card whose
+    mark at Stripe is the same as one that still owes ends the request, with a sentence that
+    says why.
+  - *Paying by hand* uses the steps a booked call's payment uses (`startPaymentFor` and
+    `syncPaymentFor` in `src/lib/payments/steps.ts`, for the website and the phone apps): they
+    pick the part he owes. Once his bank has said yes the payment is on hold like any other,
+    the stop is gone in that same moment, and the helper takes the money and pays Anna as for
+    any call.
+  - *Not built in this piece, on purpose:* the screens that show all this (parts 2 and 3); an
+    email to Anna at the moment he pays (her earnings show it); a stop on adding time to a
+    call he had already booked (decision 8 leaves his booked calls alone).
 
 Two small rules came out of building 1a, both the builder's:
 

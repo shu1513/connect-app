@@ -13,21 +13,48 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment } from "@/db/schema";
+import { queueOwedEmails } from "@/lib/booking/emails";
 import { NoLongerUnpaidError, releasePayment } from "./actions";
 import { placeHoldWithSavedCard } from "./hold";
 import { OutcomeUnknownError } from "./operations";
 import { owedFor } from "./owed";
+import { stripe } from "./stripe";
 
 function log(message: string) {
   console.log(`[pay after] ${message}`);
 }
 
-/** Writes down that the customer owes this payment, if it still waits. Once; the first moment stands. */
-async function markUnpaid(paymentId: string, now: Date): Promise<void> {
-  await db
-    .update(schema.payments)
-    .set({ unpaidAt: now, updatedAt: new Date() })
-    .where(and(eq(schema.payments.id, paymentId), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.unpaidAt)));
+/**
+ * Writes down that the customer owes this payment, if it still waits, and tells him and the host. Once; the first
+ * moment stands.
+ *
+ * `owedCents`: what the record gives for this part, when it gives an amount. That is what he owes, and what he is
+ * asked for when he pays by hand: if the bank was asked for more (the whole part, during the call), what was made
+ * at Stripe for it is cancelled first, so that a new one is made for the right amount.
+ */
+async function markUnpaid(payment: Payment, call: Call, now: Date, owedCents: number | null): Promise<void> {
+  let cents = payment.bookedCents;
+  if (owedCents !== null && owedCents !== payment.bookedCents) {
+    let free = !payment.stripePaymentIntentId;
+    if (payment.stripePaymentIntentId) {
+      const intent = await stripe().paymentIntents.retrieve(payment.stripePaymentIntentId);
+      // The bank has it after all (an answer that came late): not owed. The helper's own step writes that down.
+      if (["requires_capture", "processing", "succeeded"].includes(intent.status)) return;
+      if (intent.status !== "canceled") await stripe().paymentIntents.cancel(intent.id);
+      free = true;
+    }
+    if (free) cents = owedCents;
+  }
+  await db.transaction(async (tx) => {
+    const [marked] = await tx
+      .update(schema.payments)
+      .set({ unpaidAt: now, bookedCents: cents, updatedAt: new Date() })
+      .where(and(eq(schema.payments.id, payment.id), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.unpaidAt)))
+      .returning({ id: schema.payments.id });
+    if (!marked) return;
+    const [booking] = await tx.select().from(schema.bookings).where(eq(schema.bookings.callId, call.id));
+    if (booking) await queueOwedEmails(tx, booking, cents);
+  });
 }
 
 /** For one waiting payment of a finished "paid for afterwards" call. Safe to run again and again. */
@@ -50,7 +77,7 @@ export async function settleUnheldPayAfter(payment: Payment, call: Call, now: Da
   }
   if (tries.length > 0) {
     // The bank was asked (during the call, or by the step below) and no yes is written down.
-    await markUnpaid(payment.id, now);
+    await markUnpaid(payment, call, now, owed.is === "amount" ? owed.cents : null);
     log(`payment ${payment.id} of call ${call.id} is owed by the customer: the bank said no`);
     return;
   }
@@ -58,7 +85,7 @@ export async function settleUnheldPayAfter(payment: Payment, call: Call, now: Da
   // The bank was never asked for this stretch. Once, on the saved card.
   const [booking] = await db.select({ card: schema.bookings.stripePaymentMethodId }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
   if (!booking?.card) {
-    await markUnpaid(payment.id, now);
+    await markUnpaid(payment, call, now, owed.is === "amount" ? owed.cents : null);
     log(`payment ${payment.id} of call ${call.id} is owed by the customer: no saved card is left to ask`);
     return;
   }
@@ -81,7 +108,7 @@ export async function settleUnheldPayAfter(payment: Payment, call: Call, now: Da
     const result = await placeHoldWithSavedCard({ payment: asking, call, customer, paymentMethodId: booking.card, now });
     if (result === "held") log(`the bank said yes to payment ${payment.id} of call ${call.id}, asked after the call`);
     else {
-      await markUnpaid(payment.id, now);
+      await markUnpaid(asking, call, now, owed.is === "amount" ? owed.cents : null);
       log(`payment ${payment.id} of call ${call.id} is owed by the customer: the bank said no after the call`);
     }
   } catch (error) {

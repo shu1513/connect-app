@@ -75,6 +75,56 @@ export type BookingEvent =
  */
 export type MemberMoney = "free" | "card" | "used" | "kept";
 
+/**
+ * A part of a call that was paid for afterwards could not be charged (plans/85-call-now-pay-after.md, decision 8):
+ * the customer is told what he owes, for which call, and that he can ask for no new call until it is paid; the host
+ * is told that the payment did not go through, and that she is paid if he pays. Written once, in the step that
+ * marks the payment as owed.
+ */
+export async function queueOwedEmails(tx: Writer, booking: Booking, owedCents: number): Promise<void> {
+  if (!booking.callId) return;
+  const found = await people(tx, [booking.hostId, booking.customerId]);
+  const host = found.get(booking.hostId);
+  const customer = found.get(booking.customerId);
+  if (!host || !customer) return;
+  const hostShown = await hostName(tx, host.id, host.name);
+  const page = `${appUrl()}/calls/${booking.callId}`;
+  const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
+  const amount = moneyText(owedCents);
+  const told = await queueEmail(tx, {
+    to: customer.email,
+    subject: "Your payment for a call did not go through",
+    text: [
+      `Hi ${customer.name},`,
+      "",
+      `Your card could not be charged for your call with ${hostShown} on ${whenFor(customer, booking.startsAt)}. You owe ${amount} for it.`,
+      "Until it is paid, you cannot ask for or book a new call on Connect. Please open the call's page and pay there, with the same card or another one. As soon as it is paid, you can ask for calls again.",
+      "",
+      page,
+      "",
+      footer,
+    ].join("\n"),
+    key: `owed:${booking.id}:customer`,
+  });
+  // (The same notification as for a card that failed before a booked call: it leads to the same place.)
+  if (told) await queueNotice(tx, { to: customer.id, kind: "card_failed", key: `owed:${booking.id}:customer`, aboutId: booking.id });
+  await queueEmail(tx, {
+    to: host.email,
+    subject: "The payment for your call did not go through",
+    text: [
+      `Hi ${host.name},`,
+      "",
+      `The customer's card could not be charged for your call on ${whenFor(host, booking.startsAt)} (${amount}).`,
+      "They cannot ask for or book a new call on Connect until they have paid. If they pay, you are paid for this call as for any other. If they do not, you are not paid for it: a call now is paid for after the call, and Connect does not pay in the customer's place.",
+      "",
+      page,
+      "",
+      footer,
+    ].join("\n"),
+    key: `owed:${booking.id}:host`,
+  });
+}
+
 /** Writes the emails for one thing that happened to a booking. */
 export async function queueBookingEmails(tx: Writer, booking: Booking, event: BookingEvent, memberMoney?: MemberMoney | null): Promise<void> {
   const found = await people(tx, [booking.hostId, booking.customerId]);

@@ -43,6 +43,8 @@ async function main() {
   const { switches, setSwitches } = await import("../src/lib/safety/switches");
   const { payAfterChecks, endLeftCalls, ASK_BEFORE_END_SECONDS } = await import("../src/lib/booking/pay-after");
   const { endCallNow } = await import("../src/lib/safety/calls");
+  const { startPaymentFor, syncPaymentFor } = await import("../src/lib/payments/steps");
+  const { whyOwes, CARD_OWES } = await import("../src/lib/payments/owing");
   const { removeSavedCards } = await import("../src/lib/booking/jobs");
   const { settleFinishedCalls } = await import("../src/lib/payments/jobs");
   const { addTimeChoices, extensionView } = await import("../src/lib/extend/extend");
@@ -403,7 +405,9 @@ async function main() {
       const t = nextHour();
       // A card that can be saved, and is refused when money is asked of it.
       const { bookingId, call } = await startCall(anna, ben, t, "pm_card_chargeCustomerFail");
-      await bothJoin(call, call.startsAt);
+      // Ben comes 3 minutes late: 12 of the 15 minutes are talked.
+      await said(call, anna.id, "participant_joined", call.startsAt);
+      await said(call, ben.id, "participant_joined", plus(call.startsAt, 3));
       await lookAt(call, askMoment(call.endsAt));
       const stopped = await callOf(call.id);
       const [only, ...more] = await stretchesOf(call.id);
@@ -421,6 +425,43 @@ async function main() {
       check("the helper then leaves it alone", (await holdTries(only.id)).length === 1 && (await stretchesOf(call.id))[0].unpaidAt?.getTime() === owed.unpaidAt?.getTime());
       await removeSavedCards(afterCall, bookingId);
       check("the card that failed is removed", (await reload(bookingId)).stripePaymentMethodId === null);
+
+      // What follows for the customer who owes (decisions 8 and 10).
+      const OWED = Math.round((PRICE * 720) / 900);
+      check("what he owes is the 12 minutes they talked ($16.00), not the 15 the bank was asked for", owed.bookedCents === OWED, `${owed.bookedCents}`);
+      const mail = async (to: string) => db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, "%did not go through%")));
+      const [toBen, ...moreToBen] = await mail(ben.email);
+      const [toAnna, ...moreToAnna] = await mail(anna.email);
+      check("he gets one email: what he owes, and that he cannot ask for a new call until it is paid", moreToBen.length === 0 && toBen?.body.includes("You owe $16.00") && toBen.body.includes("cannot ask for or book a new call") && toBen.body.includes(`/calls/${call.id}`));
+      check("she gets one email: the payment did not go through, and she is paid if he pays", moreToAnna.length === 0 && toAnna?.body.includes("($16.00)") && toAnna.body.includes("If they pay, you are paid"));
+      const later = plus(afterCall, 10);
+      const zoe = await host("zoe7");
+      const free = await host("free7", 0);
+      await on(zoe.id, later);
+      await on(free.id, later);
+      check("he cannot ask another host for a call now", await refusedWith(ask(ben, zoe.id, later), "You still owe for a call"));
+      check("nor a host who does not charge", await refusedWith(B.askNow({ customer: ben, hostId: free.id, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 0 }, now: later }), "You still owe for a call"));
+      const cal = await person("cal7");
+      const sameCard = await askWithCard(cal, zoe.id, later, "pm_card_chargeCustomerFail");
+      check("the card that owes is refused on another account too, at the card step", sameCard.stage === "ran_out" && sameCard.endedReason === CARD_OWES, `${sameCard.stage} ${sameCard.endedReason ?? ""}`);
+      const otherCard = await askWithCard(await person("dee7"), zoe.id, later, "pm_card_visa");
+      check("another person with another card is not touched by it", otherCard.stage === "waiting", `${otherCard.stage} ${otherCard.endedReason ?? ""}`);
+      await B.decline({ bookingId: otherCard.id, hostId: zoe.id, now: later }).catch(() => undefined);
+
+      // He pays by hand, with another card.
+      const started = await startPaymentFor(ben, call.id, later);
+      check("the call's page lets him pay what he owes", "clientSecret" in started, JSON.stringify("refused" in started ? started.refused : {}));
+      const toPay = (await stretchesOf(call.id))[0];
+      const intent = await stripe().paymentIntents.retrieve(toPay.stripePaymentIntentId!);
+      check("for exactly what he owes", intent.amount === OWED && intent.status !== "canceled", `${intent.amount} ${intent.status}`);
+      await stripe().paymentIntents.confirm(intent.id, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      const synced = await syncPaymentFor(ben.id, call.id, later);
+      check("once his bank has said yes the money is held", "status" in synced && synced.status === "held", JSON.stringify(synced));
+      await keptOpen(zoe.id, plus(later, 1));
+      check("and he owes nothing: he can ask for a call again, with no person at Connect involved", (await whyOwes(db, ben.id)) === null && (await ask(ben, zoe.id, plus(later, 1))).booking.stage === "card");
+      await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
+      const [paid] = await stretchesOf(call.id);
+      check("the host's money for that call is taken like any other", paid.status === "charged" && paid.chargedCents === OWED, `${paid.status} ${paid.chargedCents}`);
     }
 
     // ----------------------------------------------------------------------

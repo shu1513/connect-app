@@ -21,6 +21,7 @@ import { queueBookingEmails } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { memberStarts } from "@/lib/booking/slots";
 import type { Tx } from "@/lib/payments/operations";
+import { whyOwes } from "@/lib/payments/owing";
 import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
@@ -390,6 +391,13 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
   if (booking && booking.stage !== "paying") return resultOf(booking);
   // Before anything is looked up for the host this press names: it must be the request that was written down.
   if (booking) mustBeSameTerms(booking, input);
+
+  // A customer who owes for a call that was paid for afterwards books no new call, also not from a membership
+  // (plans/85-call-now-pay-after.md, decision 8). A booking that was written down before is carried on.
+  if (!booking) {
+    const owes = await whyOwes(db, customer.id);
+    if (owes) throw new BookingError(owes);
+  }
 
   const found = await bookableMonth(db, customer.id, input.hostId, now);
   if (!found) {

@@ -10,6 +10,7 @@
 import { queueNotice } from "@/lib/notifications/phone-notices";
 import { randomUUID } from "node:crypto";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
+import { CARD_OWES, cardOwes, whyOwes } from "@/lib/payments/owing";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, KeptTime } from "@/db/schema";
@@ -720,6 +721,9 @@ export async function askForCall(input: {
       // (In the phone app the sentence names no bank and no dispute: plans/45-phone-apps/09a, decision 5.)
       const stopped = totalCents > 0 ? await whyNoNewPayment(tx, customer.id, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new BookingError(stopped);
+      // A customer who owes for a call that was paid for afterwards asks for no new call, paid or free (plans/85, decision 8).
+      const owes = await whyOwes(tx, customer.id);
+      if (owes) throw new BookingError(owes);
       // Say so now, before a card is entered, if the customer is already taken at that time.
       // (The database still has the last word when the request is finally sent.)
       const endsAt = new Date(startsAt.getTime() + lengthMinutes * 60_000);
@@ -871,6 +875,9 @@ export async function askNow(input: {
       // (As for a booked request: plans/47, decision 9; and in the phone app the sentence names no bank and no dispute.)
       const stopped = totalCents > 0 ? await whyNoNewPayment(tx, customer.id, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new BookingError(stopped);
+      // A customer who owes for a call that was paid for afterwards asks for no new call, paid or free (plans/85, decision 8).
+      const owes = await whyOwes(tx, customer.id);
+      if (owes) throw new BookingError(owes);
       const taken = !payAfter && (await busyOf(tx, customer.id, now)).some((b) => b.start < takenUntil(endsAt) && b.end > now);
       if (taken) throw new BookingError(TAKEN_NOW);
       // The last thing before a request is made: the app's key must still be alive (see `askForCall`).
@@ -1013,6 +1020,8 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
         const funding = savedCard?.funding ?? "unknown";
         await tx.update(schema.bookings).set({ cardFunding: funding, cardFingerprint: savedCard?.fingerprint ?? null }).where(eq(schema.bookings.id, booking.id));
         if (!cardAllowedForPayAfter(funding)) return end(PAY_AFTER_CARD_REFUSED);
+        // A card that still owes for such a call, on this account or any other, is not taken for another (decision 10).
+        if (savedCard?.fingerprint && (await cardOwes(tx, savedCard.fingerprint))) return end(CARD_OWES);
       }
       const offer = await offerOf(booking.hostId, tx);
       if (!offer || !offer.canTakePaid) return end("the host can no longer be booked");
