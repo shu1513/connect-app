@@ -58,7 +58,7 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
 ## The builder's choices (the founder can change any of them)
 
 - A. **Where the list hangs.** Right under the button, its left edge on the button's. Where
-  there is no room under the button, right over it; and never off the screen. It has no title,
+  there is no room under the button, right over it; and always inside the browser's window. It has no title,
   no copy of the address and no "Close" line, to stay small: only the lines to choose from. The
   button also stands in the small box of an empty calendar week, where an ordinary hanging list
   would be cut off; this one is drawn over the whole page, so nothing cuts it. It does not
@@ -128,6 +128,14 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
   Messages). An own menu there needs a new building block for copying (`expo-clipboard`), and
   with it a newly built app on both test phones. It can be built; it waits for the founder's
   word, because the apps do not have the problem the founder saw on the Mac.
+- **Three points from Astra's check of the list by the button, left out on purpose.** A page
+  that was enlarged with two fingers on a phone: the list can lie partly outside the enlarged
+  part, and is reached by moving the page with two fingers, like everything else on an enlarged
+  page. A phone held sideways: where the list fits neither under nor over the button, it lies
+  over the button; all its lines are still there. And a "Close" line for people who steer an
+  iPhone with a switch and cannot tap beside the list: they can leave through "Copy link",
+  which changes nothing but the clipboard. A small cross can be added if the founder wants it;
+  it was left out because the founder asked for less on the screen.
 - **Logos** (choice B).
 - **A ready-made picture of the host's page for Stories and Reels** (an idea from plan 74).
 

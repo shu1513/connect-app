@@ -14194,3 +14194,15 @@ as before, with and without this work). By hand, pictures from a hidden Chrome w
 clicks: under the button on a computer and phone-sized; over the button from the empty week's
 box near the bottom of the screen; "Copy link" and Instagram still leave the link in the real
 clipboard.
+
+**Astra's check of the list by the button (gpt-6.2-astra, effort high; one round), and what was
+taken.** Four points. *Taken, 4: the check script could pass with the list in the wrong place
+or not closing.* It now asserts that the list is just under the button with its left edge on
+the button's, closes it with a real click of the mouse in the corner of the page, and with a
+page that really moves. *Not taken, 1 to 3* (written into the plan, "What is not built, and
+why"): a page enlarged with two fingers, where the list can lie partly outside the enlarged
+part; a phone held sideways, where the list can lie over its own button; and a "Close" control
+for people who steer an iPhone with a switch, who can leave through "Copy link". The first two
+are rare and leave every line reachable; the third was weighed against the founder's wish for
+less on the screen and can be added as a small cross if wanted. After the change:
+`share-link-check` "All checks passed".

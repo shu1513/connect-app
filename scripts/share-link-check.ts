@@ -203,7 +203,7 @@ async function main() {
       }
       throw new Error(`"${waitFor}" never became ready on ${path}.`);
     };
-    type Seen = { shared: unknown[]; copied: string[]; opened: { href: string; target: string; rel: string }[]; said: string; menu: number; lines: string[]; words: string; focus: string; fits: boolean; by: boolean; dimmed: string };
+    type Seen = { shared: unknown[]; copied: string[]; opened: { href: string; target: string; rel: string }[]; said: string; menu: number; lines: string[]; words: string; focus: string; fits: boolean; by: boolean; under: boolean; dimmed: string; scrolled: number };
     /** What the stand-ins were handed, what stands beside the button, and the menu: open or not, its lines, its words, where the keyboard stands, and whether it lies wholly on the screen. */
     const seen = async () =>
       JSON.parse(
@@ -223,7 +223,10 @@ async function main() {
             fits: !!box && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
             // Right by the button: just under it or just over it, and not beside it.
             by: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); const gap = Math.min(Math.abs(box.top - button.bottom), Math.abs(button.top - box.bottom)); return gap <= 12 && box.left <= button.right && box.right >= button.left; })(),
+            // Just under the button, its left edge on the button's, or as near to that as the screen's right edge lets it be.
+            under: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); return Math.abs(box.top - button.bottom - 8) <= 1 && Math.abs(box.left - Math.max(8, Math.min(button.left, window.innerWidth - box.width - 8))) <= 1; })(),
             dimmed: menu ? getComputedStyle(menu, "::backdrop").backgroundColor : "",
+            scrolled: window.scrollY,
           };
         })())`),
       ) as Seen;
@@ -284,7 +287,7 @@ async function main() {
       const first = await menu(path, "takes");
       check(
         'a press opens the menu right by the button, the page around it not dimmed, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
-        first.menu === 1 && first.lines.join(" ") === "copy facebook instagram tiktok linktree" && first.words.startsWith("Copy link Facebook Write a post with your link Instagram") && first.focus === "copy" && first.fits && first.by && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
+        first.menu === 1 && first.lines.join(" ") === "copy facebook instagram tiktok linktree" && first.words.startsWith("Copy link Facebook Write a post with your link Instagram") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
         first,
       );
       const copied = await choose("copy");
@@ -325,8 +328,8 @@ async function main() {
       check("copying refused at a service's line: the same, and the line still leads to the service", refusedPlace.said === `${NOT_COPIED} ${address}` && refusedPlace.opened.length === 1, refusedPlace);
 
       await menu(path, "takes");
-      // A click that lands on the window itself and on none of its lines is a click on the page beside the list.
-      await inPage(`document.querySelector("dialog[data-share-menu][open]").click()`);
+      // A real click of the mouse in the corner of the page, where the list never is.
+      for (const type of ["mousePressed", "mouseReleased"]) await chromeDo("Input.dispatchMouseEvent", { type, x: 4, y: 4, button: "left", clickCount: 1 });
       await pause(400);
       const closed = await seen();
       check("a click beside the menu: the menu is gone, the keyboard is back on the button, and nothing was shared, copied or said", closed.menu === 0 && closed.focus === "the button" && closed.shared.length === 0 && closed.copied.length === 0 && closed.opened.length === 0 && closed.said === "", closed);
@@ -336,11 +339,12 @@ async function main() {
       await pause(400);
       const escaped = await seen();
       check("the Escape key: the same", escaped.menu === 0 && escaped.focus === "the button" && escaped.shared.length === 0 && escaped.copied.length === 0 && escaped.said === "", escaped);
-      await menu(path, "takes");
-      await inPage(`window.dispatchEvent(new Event("scroll"))`);
+      const still = await menu(path, "takes");
+      // The page made long enough to move, and then really moved.
+      await inPage(`(() => { document.body.style.minHeight = "4000px"; window.scrollBy(0, 60); return true; })()`);
       await pause(400);
       const moved = await seen();
-      check("the page behind it is moved: the same", moved.menu === 0 && moved.shared.length === 0 && moved.copied.length === 0 && moved.said === "", moved);
+      check("the page behind it is moved: the same", still.menu === 1 && moved.scrolled !== still.scrolled && moved.menu === 0 && moved.shared.length === 0 && moved.copied.length === 0 && moved.said === "", moved);
 
       const phone = await menu(path, "takes", "takes", true);
       check('on a phone whose browser has a share menu: "More…" is the last line, and the menu lies wholly on the screen, by the button', phone.lines.join(" ") === "copy facebook instagram tiktok linktree more" && phone.fits && phone.by && phone.shared.length === 0, phone);
