@@ -1,9 +1,12 @@
 # Plan 86: one ID, one account
 
-**Status:** written 5 December 2026, from the founder's decision of that day. A plan only: not
-built. Astra checked it against the code the same day; what was done with each point is in
-"Astra's check of the plan" at the end. The founder answered the plan's three questions the
-same day; see "The founder's answers".
+**Status:** the final plan, 5 December 2026. Not built.
+
+How it came about: a first draft was written and checked by Astra (pull request 275), and the
+founder answered its three questions (pull request 276). The founder then asked for the same
+plan to be made a second time, on its own, and for the two to be compared and joined. This
+file is the joined plan. What the second draft added is in "The two drafts, compared" near the
+end, and Astra's two checks are at the very end.
 
 ## For the founder: what this is
 
@@ -17,19 +20,23 @@ After this plan the app reads the number on the ID once, at the moment the check
 does not keep the number. It keeps only a scrambled mark made from the number, the kind of ID
 (passport, driving licence, ID card) and the country that issued it. The scrambling uses a
 secret key, so the mark cannot be turned back into the number. If another account already has
-the same mark, the check does not pass, and the person is told that this ID is already used on
-another Connect account.
+the same mark, the check does not pass, and the person is told that this ID is already linked
+to another Connect account.
 
 An example. Ben, a customer, did the ID check on his account to get a free call. Later his
 account is paused because a card payment failed and he did not pay (plan 85). He makes a new
 account with a new email address and tries the ID check there with the same driving licence.
-It is refused: "This ID is already used on another Connect account."
+It is refused.
 
-**What this plan does not do, said plainly.** It only catches people who do the ID check. Ben
-can still make a new account and book paid calls without ever doing the check, because the
-founder decided that customers are not asked for an ID before a paid call (see the founder's
-words). For those customers the card's mark of plan 85 is the guard. For hosts this plan is a
-real wall: every host must pass the check before her first call (plan 82).
+**What this plan does not do, said plainly.**
+- It only catches people who do the ID check. Ben can still make a new account and book paid
+  calls without ever doing the check, because the founder decided that customers are not asked
+  for an ID before a paid call. For those customers the card's mark of plan 85 is the guard.
+  For hosts this plan is a real wall: every host must pass the check before her first call
+  (plan 82).
+- "One ID" means one document. A person with a passport and a driving licence has two (the
+  founder accepted this gap). And a renewed passport has a new number, so after a renewal the
+  same person could pass on a second account. Driving licences usually keep their number.
 
 ## The founder's words (5 December 2026)
 
@@ -38,42 +45,52 @@ real wall: every host must pass the check before her first call (plan 82).
 - "the whole point of the ID check is to make sure that a real person only has one real
   account"
 - Asked whether a customer must pass the ID check before a first "call now": **no.**
-- A card that still owes money is refused on every account (plan 85, decision 10).
+- A card that still owes money is refused on every account (plan 85, decision 10): yes.
+- On the first draft's three questions: "1 yes, 2 no need to ask, we haven't even launched the
+  app yet, 3 accept the gap" (decisions 11, 14 and 16).
 
 ## What is true today (read in the code)
 
 - The check is started in `startIdentityCheck` and its result is read from Stripe in
-  `refreshIdentity` (`src/lib/safety/identity.ts`), when the person comes back from Stripe's
-  page, when they open the ID page, and by the helper for checks still waiting. Nothing comes
-  from Stripe by itself: the app always asks.
+  `refreshIdentity` (`src/lib/safety/identity.ts`): when the person comes back from Stripe's
+  page, when they open the ID page, and by the helper for checks still waiting
+  (`worker/closer.ts`, every 12th round). Nothing comes from Stripe by itself: the app asks.
+- A pass is written in one place only, `saveAdultResult`.
 - One line per check in `identity_checks` (`src/db/schema.ts`): who, Stripe's number for the
   check, the status, "18 or older", the name, the version of the notice. No ID number, no birth
   date, no picture.
 - The birth date is already read once, to work out "18 or older", and then dropped. Reading it
-  needs a second, restricted Stripe key (`STRIPE_IDENTITY_KEY`) with permission to see
-  sensitive results.
+  needs a second, restricted Stripe key (`STRIPE_IDENTITY_KEY`).
 - Hosts must pass the check before they accept a call (plan 82). Customers are asked only for a
   free call or by a host who takes only verified customers (`now-page.ts`, `book-page.ts`).
-- When a person deletes their account, the wipe asks Stripe to delete the check's pictures and
-  then deletes the app's own lines for the check (`src/lib/profiles/wiping.ts`).
+- When a person deletes their account, the wipe removes the check's lines at the earliest 29
+  days later, and later still while a case is open or Stripe has not confirmed
+  (`src/lib/profiles/wiping.ts`). Deleting cannot be undone. A paused account can delete
+  itself (`deleting.ts` asks only for the password). An account closed by Connect cannot sign
+  in, so it cannot delete itself, and it is never wiped.
 - One account has one host page (`host_profiles` is keyed by the account).
+- The phone apps' ID screen draws the sentences the server sends
+  (`src/lib/app-door/identity.ts`, `mobile/src/app/identity.tsx`).
+- Staff's "The ID check was done by someone else" button (plan 62) exists only on a host's
+  line and suspends her page (`src/app/admin/people/actions.ts`).
 
-## What Stripe allows (read in Stripe's documentation, 5 December 2026)
+## What Stripe does (read in its documentation, and tried in test mode on 5 December 2026)
 
-- Stripe's result of a check holds the ID's number, its kind and its country
+- Stripe's result holds the ID's number, its kind and its country
   (`last_verification_report.document`: `number`, `type`, `issuing_country`).
-- The kind and the country can be read with the app's normal key. **The number is a sensitive
-  field:** it is only given to a restricted key, and only when the app asks for it by name
-  (`expand: ["last_verification_report.document.number"]`), the same way the birth date is
-  asked for today.
-- The restricted key needs two permissions set to "Read": "Identity Verification Results" and
-  "Recent Detailed Verification Results". The app's key already reads the birth date; whether
-  it has the second permission must be looked at in Stripe's dashboard before part 1 is tried.
-- **A restricted key can read sensitive results only for checks from the last 48 hours.** Only
-  a key that is also tied to the server's internet address can read older ones. The app reads
-  the result within minutes of a check, so 48 hours is enough for new checks. It means old
-  checks cannot be read again later.
+- **The number is a sensitive field.** It is given only to a restricted key, and only when
+  asked for by name. *Tried:* the app's restricted test key can already read it; no permission
+  is missing. One request gives the birth date, the number, the kind and the country together.
+- **48 hours.** A restricted key can read sensitive results only for checks from the last 48
+  hours. *Tried on a test check 118 hours old:* Stripe refuses the whole request with a
+  permission error; it does not just leave the number out. The app reads a result within
+  minutes, so 48 hours is enough, but the code must treat that error as "too late", not as a
+  passing fault.
+- **Test mode gives every passed check the same passport number.** *Tried:* two fresh test
+  checks gave the same number. See decision 14.
 - Stripe has no "this ID was already used" check of its own. The app must do it.
+- The live restricted key, when Connect goes live, needs "Identity Verification Results" and
+  "Recent Detailed Verification Results" set to "Read".
 
 ## Decisions
 
@@ -86,9 +103,7 @@ rule work, and open to change.
    another account does not pass.
 
 2. **No new ID check for customers (the founder's).** The check is asked for exactly where it is
-   asked for today: every host before her first call; a customer before a free call or for a
-   host who takes only verified customers. This plan changes what a check finds, not who must
-   do one.
+   asked for today. This plan changes what a check finds, not who must do one.
 
 ### The mark
 
@@ -97,134 +112,161 @@ rule work, and open to change.
    that already reads the birth date. It tidies the number (capital letters, no spaces or
    dashes), joins the three, and scrambles them with a secret key that is kept with the app's
    other secrets, not in the database (a "keyed hash"). The number itself is never written
-   anywhere, not even in an error message. The kind and the country are part of the mark
-   because two countries can issue the same number.
+   anywhere, and Stripe's answer is never put into an error message or a log. The kind and the
+   country are part of the mark because two countries can issue the same number. Without the
+   secret key nobody passes, as today without the restricted key.
 
-4. **The mark is written in the same database step as the "passed" result, and the database
-   refuses a second copy (the builder's).** So two accounts that pass with the same ID in the
-   same second cannot both win: the second one is refused. Only a check that is still open can
-   claim a mark or send the email of decision 7, so looking at the same result twice never does
-   it twice. The mark lives in a small table of its own (the mark, the account, the check), not
-   on the check's line, because a check's line is deleted when an account is deleted and the
-   mark sometimes must stay (decision 11). The mark belongs to the account: a second passed
-   check of the same account with the same ID changes nothing. *(Made firmer after Astra's
-   check.)*
+4. **The mark is kept in two places (the builder's; the second draft's).**
+   - On the check's own line, for every check that Stripe passed for an adult, also one the
+     app then refused: "this check showed this ID".
+   - In a small table of its own, one line per mark, which the database keeps unique: "this ID
+     belongs to this account".
+   The "passed" result and the line in that table are written in one database step, so two
+   accounts that pass with the same ID in the same second cannot both win. Only a check that
+   is still open can claim an ID or send the email of decision 7, so reading the same result
+   twice never does it twice.
+   Why two places: the claim must outlive the check's line (decision 11). And the mark on the
+   check's line tells staff which account holds the ID, tells "set aside" whether another
+   passed check of the same account still shows it, and lets a refused check pass later
+   without a new photo (decision 9).
 
 5. **Only a passed check by an adult gets a mark (the builder's).** A result of "under 18"
-   already pauses the account. Keeping a mark of a child's ID would add nothing, so none is
-   kept. A check passes only when the number, the kind and the country have all been read.
+   already pauses the account; nothing of a child's ID is kept. A check passes only when the
+   number, the kind and the country have all been read.
 
 ### What the person sees
 
 6. **The refusal (the builder's wording).** On the ID page, on the website and in both phone
-   apps: "This ID is already used on another Connect account. One person can have one account.
-   Sign in to that account instead. If you think this is a mistake, write to us." The page does
-   not say which account or which email address: that would tell a stranger holding someone
-   else's ID where that person's account is.
+   apps: "This ID is already linked to another Connect account. One person can have one
+   account. We have sent an email to that account's address, so you can find it. If you cannot
+   use that account, write to us." No account and no address is shown on the screen.
+   When the ID belongs to a deleted account whose mark was kept (decision 11), there is nobody
+   to email and nothing to sign in to. Then: "This ID cannot be used for a new Connect account.
+   If you think this is a mistake, write to us."
 
 7. **The other account is told (the builder's).** The account that already has the ID gets an
-   email, if it is still open (a deleted account is not written to): "Someone tried to use the ID on your Connect account to confirm a new account. If it
-   was you, you can keep using this account. If it was not you, write to us." It does not say
-   the new account's email address. This helps an honest person who forgot their old account,
-   and warns a person whose ID was stolen.
+   email, if it still exists and is not deleted: "Someone tried to use the ID on your Connect
+   account to confirm a new account. If it was you: one person can have one account, and this
+   is yours. If it was not you, write to us." It does not name the new account. This is also
+   the hint for an honest person who forgot which address they used: the email lands in that
+   inbox.
 
 8. **A refused check counts as one of the three tries (the builder's).** Each check costs
-   Connect a fee at Stripe, so trying the same ID again and again must stop somewhere. Three
-   tries are what everyone has today. The refused check keeps a final answer of its own ("same
-   ID"), so it is never read from Stripe again, and the ID page shows the refusal even after
-   the last try.
+   Connect a fee at Stripe, so trying the same ID again and again must stop somewhere. The
+   refused check has a final answer of its own ("same ID"): it is never read from Stripe
+   again, and the ID page shows the refusal even after the last try.
 
-9. **When the ID really is theirs and the other account is not (the builder's, changed after
-   Astra's check).** For example, someone stole Ben's driving licence and passed the check with
-   it before Ben joined. Ben writes to Connect. Staff look, and on the other account press a new
-   button on the People page, for any account, host or customer: "This ID belongs to someone
-   else: release it". It sets that account's check aside (as plan 62's button does) and removes
-   the mark; it does not suspend anything by itself, because a misread number could also make
-   an innocent account match. If the other account is a host whose calls were taken with a
-   stolen ID, staff use plan 62's button as well, which suspends her page. Ben gets back the
-   try that was refused, and tries again. The mark is removed only when the other account has
-   no other passed check with that ID left. This is the one case that needs a person, and it
-   should be rare.
+9. **A refused check can pass later by itself (the builder's; the second draft's).** Ben signed
+   up twice, once with Google and once with his email address, and wants to keep the new
+   account. He deletes the old one; its mark is let go at that moment (decision 10). The next
+   time he opens the ID page on the new account (on the website or in the app), the app looks
+   at his refused check again, finds the ID free, and passes it. Only his own opening of that
+   page does this, nothing else. No new photo, no new fee at Stripe, and no try that
+   someone has to give back by hand. The same happens after staff release an ID (decision 12).
 
 ### Accounts that end
 
-10. **A person who deletes an account with nothing open: the mark goes with the account (the
-    builder's).** When the wipe deletes the check's lines (from 29 days after the person
-    deleted the account), it deletes the mark too. The person can come back later with a new
-    account and the same ID. That is their right to be forgotten.
+10. **A person who deletes an account with nothing held against it: the mark is let go at once
+    (the builder's; changed by the second draft).** The person can come back with a new
+    account and the same ID the same day. The mark on the deleted account's own check lines is
+    emptied in the same step, because it has done its job. The first draft let the mark go only at the wipe,
+    which comes 29 days later at the earliest; until then an honest person who left and came
+    back would have been told to use an account that no longer opens.
 
-11. **A person who deletes an account while it is paused or owes money: the mark stays (the
-    founder's, 5 December 2026: "yes" to the builder's recommendation).** If, when the owner deletes the account, it
-    is paused for safety, or still owes money for a call now (plan 85, once that is built), the
-    mark is kept on its own, tied to the account's number so a debt can still be found, with
-    nothing else about the person (no name, no email). A new account with that ID is refused,
-    as in decision 6.
-    *The builder's recommendation:* for a debt, the mark is removed when the debt is paid (or
-    Connect writes it off). For a safety pause, it is kept for 5 years, then removed. The
-    lawyer is asked whether 5 years is allowed.
-    *(After Astra's check:)* an account closed by Connect cannot be deleted by its owner and is
-    never wiped, so it keeps its mark under decision 12. "Closed" alone does not tell them
-    apart, because deleting an account also closes it: the rule reads the pause and the debt.
+11. **A person who deletes an account while something is held against it: the mark stays.**
+    - Paused for safety: kept for 5 years after the deletion, then removed (the founder's).
+    - Owing money for a call now (plan 85): kept until the debt is paid or Connect writes it
+      off (the founder's).
+    - A call now of theirs whose payment is not settled yet (the builder's, after Astra's
+      second check): the account can look clear at the moment of deletion although unpaid
+      minutes were already used. Kept until that payment is settled; then it is either let go
+      or held as a debt.
+    - An open report that counts toward the automatic pause, that is, one from a person who
+      had a paid call with them (the builder's, added by the second draft and narrowed after
+      Astra's second check): kept until staff close it. If it is closed without a pause, the
+      mark goes. Without this, a host with four such reports could delete her account and
+      start again with none, just before the app would have paused her. A report by someone
+      who only saw her page holds nothing: anyone can send one, and it must not lock out an
+      honest person who comes back. This point can be cut without harm to the rest.
+    The mark is kept alone, with the account's number so that a debt can still be found, and
+    nothing else about the person (no name, no email). The app asks one question, "is anything
+    held against this account?", at the deletion and then once a day for the marks it kept.
+    The lawyer is asked whether 5 years is allowed.
 
-12. **An account that is closed or paused but not deleted keeps its mark (the builder's).** The
-    account still exists, so the ID still belongs to it.
+12. **An account that still exists keeps its mark (the builder's):** open, paused, or closed by
+    Connect. The ID still belongs to it.
 
-### The cases the founder's task named
+### Staff, for the rare wrong match
 
-13. **Accounts that passed before this is built: not asked again (the founder's: "no need to ask, we haven't even launched the app yet").**
-    Connect has no real users yet (the Stripe keys are test keys), so there is nobody to ask.
-    And Stripe would not give the number of a check older than 48 hours anyway. Test accounts
-    keep working without a mark. Any check started under the new Identity Check Notice gets
-    one; a check started under the old notice, which did not mention the number, is finished
-    the old way. *(After Astra's check:)* before the live keys are switched on, the builder
-    counts the passed checks of real people and confirms there are none; if there are, the
-    founder is asked.
+13. **One button for staff, and the way to find the other account (the builder's).** For
+    example, someone passed the check with Ben's stolen licence before Ben joined, or Stripe
+    misread a number. Ben writes to Connect. On the People page, Ben's account shows "ID check
+    refused: this ID is linked to that account" with a link (or "to a deleted account"), and
+    beside it the button "This ID belongs to this person: release it". The button works on the
+    claim itself, so it is the same for a holder who is a host, a customer, or deleted. It
+    sets aside every passed check of the holder that shows this ID, removes the claim, and is
+    written in the record of staff actions. It suspends nothing by itself, because a match can
+    be a misread number. Ben's refused check then passes on his next look (decision 9).
+    If the holder is a host who used a stolen ID, staff press plan 62's button on her line
+    FIRST (it suspends her page and sets her check aside; it now removes the claim too, when
+    no other passed check of hers shows the ID). After a release that button would be gone,
+    because it is only shown for a host with a passed check. *(Order corrected after Astra's
+    second check.)*
+    Because the check needs a selfie that matches the ID, a match almost always means the same
+    person. This should be rare.
 
-14. **Host and customer are already one account (plan 42).** Nothing needs a second account on
-    purpose. **A manager who lists a creator's channel (plan 62, "stand-in host"):** plan 62's
-    tick before the check says that the person who does the check is the person customers see
-    on the calls. So a manager who looks after two creators does not do the check for either
-    of them: each creator does it on her own account, with her own ID. Nothing collides.
-    *(Corrected after Astra's check: the first draft had the manager doing the check.)*
+### Test accounts, and accounts from before
 
-15. **A person with two documents (a passport and a driving licence) gets two marks. This is
-    not caught (the founder's: "accept the gap").** Anna could open one account with her passport and
-    a second with her driving licence. The only way to catch that would be to keep a mark of
-    her name and birth date too. The builder recommends not doing it:
-    - It would refuse real, different people who share a name and a birthday.
-    - Names are written differently on different documents (a middle name, an accent, a
-      married name), so it would miss many of the people it is meant to catch.
-    - It means keeping something made from the birth date, which the app today promises not to
-      keep, and more personal data for the lawyer to defend.
-    Catching the same ID, which is what the founder asked for, is the strong and simple part.
+14. **Test mode (the builder's; the second draft's).** With Stripe's test keys every passed
+    check carries the same passport number, so every second test account would be refused.
+    With test keys the mark is therefore made from the number and the account together, and
+    test accounts do not collide. One switch, used only by this plan's check script, makes
+    test mode behave like the real thing. With live keys this branch does not exist.
 
-16. **A host who changes her country (plan 83) does not take Connect's ID check again.** Her
-    check stays when she moves; only Stripe's own checks for her payout account are done again,
-    and those are not Connect's ID check. So nothing can be refused. If she ever does take the
-    check again on her own account (for example after a check was set aside), the same mark on
-    her own account is never a refusal: only a mark on *another* account is.
+15. **Accounts that passed before this is built: not asked again (the founder's: "no need to
+    ask, we haven't even launched the app yet").** They keep their pass and have no mark. A
+    check started under the old Identity Check Notice, which did not mention the number, is
+    finished the old way. Before live keys are switched on, the builder counts the passes of
+    real people without a mark and confirms there are none; if there are, the founder is
+    asked.
 
-17. **An ID with no number, or a number Stripe does not give (the builder's).** The check does
-    not pass. The person sees: "We could not read the number on this ID. Please try again with
-    another ID (a passport, a driving licence or an ID card)." This does not count as one of
-    the three tries, because it is not the person's fault. Passports, driving licences and ID
-    cards all carry a number, so this should be rare. It gets a final answer of its own ("no
-    number"), so it is not read again.
-    *(After Astra's check:)* the same holds when the result came too late to read (Stripe's 48
-    hours, for example after an outage): the person gets a fresh try that does not count. A
-    passing error at Stripe is simply tried again later, as today. The helper that finishes
-    waiting checks today stops looking at a started check after 2 days and takes 20 people a
-    round; part 1 makes sure a passed check is read well inside the 48 hours.
+### What is not caught, and the cases the task named
 
-### How it fits plan 85
+16. **Two documents, and a renewed document (the founder's: "accept the gap").** Anna could
+    open one account with her passport and a second with her driving licence. A new passport
+    after a renewal counts as a new ID in the same way. Catching either would need a mark of
+    the name and birth date, which would refuse different people who share a name and a
+    birthday, miss people whose name is written differently on two documents, and mean keeping
+    something made from the birth date.
 
-18. **Two guards, one for cards and one for people.** In plan 85 a card that still owes money
-    for a call now is refused for a call now on every account, by Stripe's mark of the card
-    number (the founder told the planning session so on 5 December 2026; plan 85's own file
-    still calls decision 10 a proposal, and plan 85 is not built yet). That covers every
-    customer of a call now, but a person can use another card. Plan 86 covers only people who
+17. **An ID whose number cannot be read (the builder's).** No number on the document, or
+    Stripe's 48 hours are over (for example after an outage). The check does not pass and gets
+    a final answer of its own. The person sees: "We could not read the number on this ID.
+    Please try again, or use another ID (a passport, a driving licence or an ID card)." It
+    does not count as one of the three tries. A passing fault at Stripe is simply tried again
+    later, as today.
+    *(After Astra's second check:)* "too late" is only said of a check that Stripe reports as
+    passed and that Stripe itself dates as older than 48 hours. A check already recorded as
+    failed stays failed and stays a used try. A permission error on a fresh check means the
+    key is set up wrongly: that is a fault to try again, never a reason to send the person
+    for another photo.
+
+18. **Host and customer are already one account (plan 42).** Nothing needs a second account on
+    purpose. **A manager (plan 62)** never does the check for a creator: plan 62's tick says
+    the person customers see does it, on her own account. And a manager who passes on his own
+    account and then again on a creator's account, against that tick, is now refused by the
+    app itself.
+
+19. **A host who changes her country (plan 83) takes no new Connect ID check.** Only Stripe's
+    own checks for her payout account are done again. And a mark on her own account never
+    refuses her: only a mark on another account does.
+
+20. **How it fits plan 85.** There, a card that still owes money for a call now is refused for
+    a call now on every account, by Stripe's mark of the card number (the founder's). That
+    covers every customer, but a person can use another card. Plan 86 covers only people who
     did the ID check, but it covers the person, whatever card they use. Neither replaces the
-    other. Plan 86 does not change plan 85.
+    other. One thing for plan 85's build: a deleted account cannot sign in, so it cannot pay
+    what it owes; until plan 85 says how, such a debt ends only when Connect writes it off.
 
 ## What stays as it is
 
@@ -232,124 +274,156 @@ rule work, and open to change.
 - Three tries per person; "18 or older"; the pause for an under-18 result.
 - The app keeps no ID number, no birth date and no picture. The only new thing kept is the
   scrambled mark.
-- The wipe of a deleted account, apart from decisions 10 and 11.
-- Staff's "The ID check was done by someone else" button for hosts (it now also removes the
-  mark when no other passed check holds it).
+- The wipe of a deleted account: it removes the check's lines as today. The claim is let go
+  earlier (decision 10) or kept (decision 11).
 
 ## What can go wrong, said plainly
 
-- **A customer who never does the ID check is not caught.** That follows from the founder's
-  decision that customers are not asked for an ID before a paid call. Plan 85's card mark is
-  the guard there.
-- **Two documents, two accounts** (decision 15).
-- **A stolen ID blocks its real owner** until staff set the other check aside (decision 9).
+- **A customer who never does the ID check is not caught.**
+- **A second document, or a renewed one** (decision 16).
+- **A stolen ID, or a misread number, can refuse an honest person** until staff release it
+  (decision 13).
 - **The secret key matters.** ID numbers are short, so a person who had both the database and
   the secret key could try every possible number and find which mark is whose. Without the key
-  the marks are useless. The key is kept like the app's other secrets and must never change:
-  a new key would make every old mark unmatchable.
-- **Stripe's reading of the number can be wrong** (a smudged photo). Then the same ID could get
-  two different marks and slip through. Rare, and it only lets a person through, never refuses
-  an honest one.
+  the marks are useless. The key must never change: with a new key no old mark would match. If
+  it ever leaks, all marks are deleted and the wall starts again from nothing.
+- **Stripe's reading of a number can be wrong** (a smudged photo). Then the same ID could get
+  two different marks and slip through.
 
 ## What gets built
 
-**Part 1, the server, the website and the words.**
-- A table of its own for the marks: the mark (unique), the account, the check, and, for a mark
-  kept after its account was deleted, until when (decision 11). One database migration.
-- `refreshIdentity` in `src/lib/safety/identity.ts`: also asks for
-  `last_verification_report.document.number` (and the report's kind and country) with the
-  restricted key. `saveAdultResult` writes the mark in the same database step as the result,
-  and only when that step really changed the check; when the mark
-  belongs to another account, the check gets a status of its own ("same ID": not passed,
-  counts as a try) and the email of decision 7 is sent. No number: decision 17.
-- A new secret for the scrambling (`ID_MARK_KEY`), on this computer and later on the live
-  server. The app refuses to read a passed check without it, as it already does without the
-  restricted key, so nobody passes without a mark by accident.
-- `setIdentityAside` removes the mark when no other passed check of that account has it
-  (decision 9). The wipe removes it or keeps it
-  (decisions 10 and 11), and a timer removes kept marks when their time is over.
-- Two final answers for a check, "same ID" (counts as a try) and "no number" (does not), and
-  `identityState` tells the pages which one it was, so the website's return page and the
-  phone's screen show it even on the last try.
-- The staff button of decision 9 on the People page, for any account.
-- The words: the refusal and the "no number" sentence in `src/lib/safety/identity-words.ts`
-  and on the website's ID page (`src/app/identity/`).
-- New draft versions of the Identity Check Notice (Stripe also tells Connect the ID's number;
-  Connect keeps only a scrambled mark, to keep one person to one account, and for how long)
-  and of the Privacy Policy (the same, with the lawful reason the lawyer names).
+**Part 1: the server, the website, staff's page, the words.**
+- One database migration: a column for the mark on `identity_checks`, and the table of claims
+  (the mark, unique; the account; for a claim kept after a deletion, why and until when).
+- `refreshIdentity`: asks Stripe for the number, kind and country together with the birth
+  date; treats Stripe's "older than 48 hours" error as "could not be read"; never logs the
+  answer. `saveAdultResult`: writes the pass and the claim in one database step, only when
+  that step really changed the check; on a clash writes "same ID" and queues the email.
+- Two final answers for a check, "same ID" (counts as a try) and "could not be read" (does
+  not). `identityState` only reads, as today (staff's page and booking steps call it): it tells
+  the pages which answer it was. Looking again at a "same ID" check whose ID has become free
+  (decision 9) is done in `refreshIdentity`, which only the website's ID pages and the app's
+  ID door call for the person themselves.
+- The pass, the later pass of decision 9, and the deletion all hold the account's own line in
+  the database while they change a claim, and a deleted account never gets one. So a result
+  from Stripe that arrives just after a deletion cannot put the ID back on the deleted
+  account.
+- The secret `ID_MARK_KEY`; the test-mode rule and its switch (decision 14).
+- Deleting an account lets the claim go (and empties the mark on its check lines) or keeps
+  it; a daily round in the helper lets kept claims go when nothing holds them any more
+  (decisions 10 and 11).
+- Staff's People page: the line with the link, the release button, and plan 62's button
+  removing the claim (decision 13).
+- The words: the two refusals and "could not be read" in `src/lib/safety/identity-words.ts`
+  (its sentence "Stripe tells us ... your date of birth and the name on the ID" gains the
+  number), the website's ID page and its return page.
+- New draft versions of the Identity Check Notice and the Privacy Policy: Stripe also tells
+  Connect the ID's number; Connect keeps only a scrambled mark, to keep one person to one
+  account; when it is let go and when it is kept.
 - The lawyer's file (section 49).
 
-**Part 2, the phone apps.** The app's ID screen (`mobile/src/app/identity.tsx`, through
-`src/lib/app-door/identity.ts`) shows the same two sentences. Everything else is on the server
-and already holds for the apps.
+**Part 2: the phone apps.** The app's ID screen draws the sentences its door on the server
+puts together (`src/lib/app-door/identity.ts`). That door gets its own branches for the two
+refusals and "could not be read", and the look-again of decision 9. Then the app's own check
+script and a look on the iPhone simulator and the Android test phone.
 
 Each part is a pull request of its own, with Astra's check and CodeRabbit's, as always.
 
+**Before live keys (a list for the day Connect goes live):** a live restricted key with both
+permissions; `ID_MARK_KEY` on the live server; the count of decision 15; and no pass or claim
+made with test keys in the live database (a test claim is marked as such, so it can be
+counted).
+
 ## How it is tried
 
-- Unit tests: tidying the number, the mark, "another account" versus "my own account", which
-  deleted accounts keep their mark.
+- Unit tests: tidying the number; the mark; "another account" against "my own account"; what
+  holds a claim after a deletion.
 - A check script, `scripts/one-id-check.ts`, on a private test database (never the shared
-  one), in Stripe's test mode: two accounts pass the check one after the other; the second is
-  refused and the first is emailed; two accounts finishing at the same moment, through the real
-  saving step, give one pass and one refusal; staff release the first and the second passes; a
-  deleted account with nothing open lets the ID go; a paused one keeps it; reading the same
-  result twice sends one email. Stripe's test mode may give every test check the same document
-  number; if it does, that is the real test of the refusal, and if not, the script gives
-  Stripe's answer by hand to the real saving step (never writes the mark itself).
-- The ID page on the website, and the ID screen on the iPhone simulator and the Android test
-  phone.
+  one), with Stripe's test mode and the switch of decision 14, through the real saving step:
+  two accounts pass one after the other, the second is refused and the first is emailed once;
+  two accounts finishing at the same moment give one pass and one refusal; the first account
+  is deleted and the second passes on its next look with no new check; a paused account that
+  is deleted keeps the ID, and so does one with an open report until the report is closed;
+  a deleted account with an unsettled call now keeps it until the payment is settled; a
+  result that arrives just after a deletion claims nothing; staff release an ID; a passed
+  check older than 48 hours gets "could not be read" and uses no try, a failed one stays
+  failed; without the switch, two test accounts both pass.
+- The ID page on the website, and the ID screen on both phones.
 
 ## What is not in this plan, and why
 
 - **An ID check for customers before a paid call.** The founder decided no.
-- **Name plus birth date** (decision 15).
+- **Name plus birth date** (decision 16).
 - **Comparing faces across accounts.** Stripe does not offer it, and keeping face measurements
   would be far more sensitive than a mark.
-- **Reading the numbers of old checks** (decision 13).
-- **A staff page for ID marks.** One small button on the People page (decision 9) covers the
-  one case that needs a person.
+- **Reading the numbers of old checks** (decision 15).
+- **Showing a hint of the other account's address on the screen.** The email of decision 7
+  does the same job without showing anything.
+- **A fix for today's reading of a check whose age was left open.** The app already asks
+  Stripe again for such a check, and after 48 hours that request now fails each time. Part 1
+  gives it the "could not be read" answer; nothing else about it changes.
 
-## The founder's answers (5 December 2026)
+## The two drafts, compared
 
-The plan asked three questions. The founder answered: "1 yes, 2 no need to ask, we haven't even
-launched the app yet, 3 accept the gap".
+The first draft (Opus, with Astra's nine points) and the second (Fable, written on its own
+from the founder's words, the code and a try against Stripe) agree on the heart of it: read
+the number once, keep only a keyed mark of number, kind and country, a unique line per mark,
+refuse a second account, tell the first account by email, no mark for under-18 results, old
+checks left alone, the two-documents gap accepted.
 
-1. **How long the mark is kept when a person deletes an account that is paused for safety or
-   owes money:** yes to the recommendation. Until the debt is paid; 5 years after a safety
-   pause. The lawyer is still asked whether 5 years is allowed (section 49 of the lawyer's
-   file).
-2. **Accounts that passed before this is built:** not asked again. The app has not launched.
-3. **Two documents, two accounts:** the gap is accepted. No mark of the name and birth date.
+**What the second draft added, and was taken into this plan:**
+1. *Tried, not assumed.* The test key already has the permission; a check older than 48 hours
+   makes Stripe refuse the whole request; test mode gives every check the same number. The
+   last one would have broken every test account after the first (decision 14).
+2. *The mark is let go when the account is deleted, not 29 days later* (decision 10).
+3. *The mark on the check's own line.* It lets a refused check pass later without a new photo
+   or fee, shows staff the other account, and makes "set aside" exact (decisions 4, 9, 13).
+   The first draft gave a try back by hand and had no way for staff to find the other account.
+4. *An open report holds the mark* (decision 11).
+5. *Words that fit every case:* the first draft said "sign in to that account instead", which
+   is wrong when that account is closed or deleted (decision 6).
+6. *A renewed passport is a new ID* (decision 16), said plainly.
+7. *A manager passing twice is caught* (decision 18); a deleted account cannot pay a debt
+   (decision 20); the list for going live.
 
-Every other point marked "the builder's" stays the builder's choice.
+**What the first draft had and the second did not, kept:** the reasons against name plus birth
+date; the email's exact wording; the lawyer's seven questions; Astra's points on the one
+database step, the final answers, the count before live keys and the old notice.
 
-## Astra's check of the plan (5 December 2026)
+**Dropped from the first draft:** letting the mark go at the wipe; giving a try back by hand;
+"the mark belongs to the account" as the rule for set aside (the mark on each check's line
+replaces it).
 
-Astra read the plan against the code and made nine points. All nine were right, and all were
-taken. None touches the founder's rule.
+## Astra's checks
 
-1. **The mark and the "passed" result must be one database step, and only an open check may
-   claim a mark.** The first draft said "its own step" in one place. *Taken* (decision 4, part
-   1), with a test of two accounts at the same moment through the real step.
-2. **Both refusals need a final answer of their own,** or the page reads Stripe again and sends
-   a second email; and "no number" would count as a try under today's counting unless it is
-   left out. *Taken* (decisions 8 and 17, part 1).
-3. **The 48 hours need a way back.** A late result leaves both the birth date and the number
-   unreadable. *Taken* (decision 17): a fresh try that does not count, and all three parts of
-   the mark are needed to pass.
-4. **Setting one check aside could free an ID that another passed check of the same account
-   still holds.** *Taken* (decisions 4 and 9).
-5. **Plan 62's button is only for hosts, and it suspends the page.** A customer has no such
-   button, and a misread number can make an innocent account match. *Taken:* a small new
-   button for any account that sets the check aside and removes the mark without suspending,
-   and gives back the refused try (decision 9). The first draft had promised "no new button".
-6. **"Closed" does not tell a person who was put out from a person who left,** because deleting
-   an account also closes it; the mark must outlive the check's line and stay tied to a debt;
-   a deleted account cannot be emailed. *Taken* (decisions 7 and 11).
-7. **Check once that no real person has passed before this is built,** and finish checks
-   started under the old notice the old way. *Taken* (decision 13).
-8. **Plan 85's card guard is narrower than the draft said:** it is for a call now, and plan
-   85's file still calls it a proposal. *Taken* (decision 18).
-9. **Minor: the manager example had plan 62 the wrong way round.** The person on the calls does
-   the check, not the manager. *Taken* (decision 14); the question about it is gone.
+**Of the first draft (5 December 2026): nine points, all taken.** The pass and the claim in
+one database step; final answers for both refusals; a way back after the 48 hours; set aside
+must not free an ID another passed check still shows; a release for customers too, without
+suspending; "closed" does not tell a person who was put out from one who left; count real
+passes before live keys and finish old-notice checks the old way; plan 85's card guard is for
+a call now; the manager example was the wrong way round. All are in the decisions above.
+
+**Of this final plan (5 December 2026): eight points, all right about the code.** Seven were
+taken as they stand, one was taken by narrowing a rule.
+
+1. **A result from Stripe arriving just after a deletion could put the ID back on the deleted
+   account.** *Taken:* the three steps hold the account's line; a deleted account never gets
+   a claim (part 1).
+2. **A call now can turn into a debt after the mark was let go,** because its payment is
+   settled after the call. *Taken:* an unsettled call now holds the mark (decision 11).
+3. **The look-again must not live in `identityState`,** which staff's page and booking steps
+   call: opening staff's page could have decided who gets a freed ID. And the phone's door
+   builds its sentences itself. *Taken:* part 1 and part 2.
+4. **One report from anyone who saw a page would lock out an honest returning host.** *Taken
+   by narrowing:* only reports that count toward the automatic pause hold the mark (decision
+   11). Astra would also accept cutting the point; the plan says it can be cut.
+5. **The two staff buttons could not be pressed in the order the plan gave,** and the release
+   must work for a customer and for a deleted holder. *Taken:* the release works on the claim
+   itself; plan 62's button comes first for a stolen ID (decision 13).
+6. **Treating every 48-hour error as "could not be read" would hand back a try for a check
+   that had failed,** and a wrongly set up key would send people for another photo. *Taken*
+   (decision 17).
+7. **The count before live keys would miss passes made with test keys.** *Taken:* test claims
+   are marked and counted (the list for going live).
+8. **Minor: on a clean deletion the mark stayed on the check's line until the wipe.** *Taken:*
+   emptied at the deletion (decision 10).

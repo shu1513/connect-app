@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW, placeFrom, startedHere } from "./now-rules";
+import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, placeFrom, startedHere, takenNow } from "./now-rules";
+import { MAX_LENGTH_MINUTES } from "./rules";
 
 const MINUTE = 60_000;
 const now = new Date("2026-11-06T20:00:00Z");
@@ -66,5 +67,53 @@ describe("instant deadlines", () => {
     expect(instantAnswerBy(now).getTime()).toBe(at(2).getTime());
     expect(instantStart(now).getTime()).toBe(now.getTime() + 60_000);
     expect(instantPayBy(now).getTime()).toBe(at(2).getTime());
+  });
+});
+
+describe("a call now that is paid for afterwards (plans/85)", () => {
+  const stretch = (from: number, to: number) => ({ start: at(from), end: at(to) });
+
+  it("the longest call now is the longest call the app allows anywhere", () => {
+    expect(PAY_AFTER.longestMinutes).toBe(MAX_LENGTH_MINUTES);
+  });
+
+  it("something that starts within 10 minutes counts as soon, and its start is given", () => {
+    expect(bookedSoon([stretch(10, 40)], now)).toEqual(at(10));
+    expect(bookedSoon([stretch(30, 60), stretch(4, 20)], now)).toEqual(at(4));
+    expect(bookedSoon([stretch(10.5, 40)], now)).toBeNull();
+    expect(bookedSoon([], now)).toBeNull();
+  });
+  it("something that is already running is not \"soon\": that is asked on its own", () => {
+    expect(bookedSoon([stretch(-5, 20)], now)).toBeNull();
+    expect(takenNow([stretch(-5, 20)], now)).toBe(true);
+    expect(takenNow([stretch(0, 20)], now)).toBe(true);
+    expect(takenNow([stretch(-30, 0)], now)).toBe(false);
+    expect(takenNow([stretch(1, 20)], now)).toBe(false);
+  });
+
+  it("with nothing near, the minutes fit whole", () => {
+    expect(payAfterEnd({ startsAt: at(1), from: at(1), minutes: 15, hostNextAt: null, customerNextAt: null })).toEqual({ endsAt: at(16), stoppedBy: null });
+    expect(payAfterEnd({ startsAt: at(1), from: at(16), minutes: 60, hostNextAt: at(200), customerNextAt: at(78) })).toEqual({ endsAt: at(76), stoppedBy: null });
+  });
+  it("the call ends 2 minutes before the host's next thing", () => {
+    // Asked at 1:40, started at 1:42, her booked call at 2:00. The first 15 minutes fit whole (until 1:57); the hour
+    // that follows is cut at 1:58.
+    expect(payAfterEnd({ startsAt: at(2), from: at(2), minutes: 15, hostNextAt: at(20), customerNextAt: null })).toEqual({ endsAt: at(17), stoppedBy: null });
+    expect(payAfterEnd({ startsAt: at(2), from: at(17), minutes: 60, hostNextAt: at(20), customerNextAt: null })).toEqual({ endsAt: at(18), stoppedBy: "host_next" });
+    expect(payAfterEnd({ startsAt: at(2), from: at(2), minutes: 15, hostNextAt: at(12), customerNextAt: null })).toEqual({ endsAt: at(10), stoppedBy: "host_next" });
+  });
+  it("and before the customer's own next thing, whichever comes first", () => {
+    expect(payAfterEnd({ startsAt: at(2), from: at(17), minutes: 60, hostNextAt: at(70), customerNextAt: at(50) })).toEqual({ endsAt: at(48), stoppedBy: "customer_next" });
+    expect(payAfterEnd({ startsAt: at(2), from: at(17), minutes: 60, hostNextAt: at(40), customerNextAt: at(50) })).toEqual({ endsAt: at(38), stoppedBy: "host_next" });
+  });
+  it("and never runs past 6 hours from its start", () => {
+    expect(payAfterEnd({ startsAt: at(0), from: at(315), minutes: 60, hostNextAt: null, customerNextAt: null })).toEqual({ endsAt: at(360), stoppedBy: "longest" });
+    expect(payAfterEnd({ startsAt: at(0), from: at(255), minutes: 60, hostNextAt: null, customerNextAt: null })).toEqual({ endsAt: at(315), stoppedBy: null });
+  });
+
+  it("only a credit or a debit card may pay afterwards: prepaid is refused, and so is a card whose kind is not known", () => {
+    expect(cardAllowedForPayAfter("credit")).toBe(true);
+    expect(cardAllowedForPayAfter("debit")).toBe(true);
+    for (const funding of ["prepaid", "unknown", "", null, undefined, "something new"]) expect(cardAllowedForPayAfter(funding)).toBe(false);
   });
 });

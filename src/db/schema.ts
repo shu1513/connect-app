@@ -645,6 +645,8 @@ export const siteSwitches = pgTable("site_switches", {
    * nobody can apply from these countries or change to one; a host who is there already goes on as before.
    */
   sixCountriesOff: boolean("six_countries_off").notNull().default(false),
+  /** A call now has no length and is paid for after the call (plans/85-call-now-pay-after.md). Born off. */
+  callNowPayAfter: boolean("call_now_pay_after").notNull().default(false),
   /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A). Born off: empty means off, and nothing is
    * counted, no signal is sent and no host sees the line. A moment means on since then. It is written only when
@@ -834,6 +836,19 @@ export const bookings = pgTable(
      * every other request, and for one asked before periods had names.
      */
     nowPeriod: uuid("now_period"),
+    /**
+     * A request for a call now that has no length and is paid for after the call (plans/85-call-now-pay-after.md).
+     * Fixed when the request is made: a request made before the founder's switch was turned keeps the earlier rules.
+     * Its `lengthMinutes` and `totalCents` only stand for the first stretch of the call; nobody is shown them as a price.
+     */
+    payAfter: boolean("pay_after").notNull().default(false),
+    /**
+     * For a "paid for afterwards" request, what Stripe says of the saved card: its kind ("credit", "debit", "prepaid"
+     * or "unknown") and Stripe's mark of the card number, which is the same on every account (plan 85, decisions 9
+     * and 10). Never the number. Empty for every other request.
+     */
+    cardFunding: text("card_funding"),
+    cardFingerprint: text("card_fingerprint"),
     callId: uuid("call_id")
       .unique()
       .references(() => calls.id),
@@ -981,6 +996,12 @@ export const calls = pgTable(
     pricePer15Cents: integer("price_per_15_cents").notNull().default(0),
     /** What time is paid for: "host" (the host's time in the room, booked calls) or "together" (time both were in, instant calls). Fixed at creation. */
     billing: text("billing").notNull().default("host"),
+    /**
+     * A call now that has no length and is paid for after the call (plans/85-call-now-pay-after.md). Fixed at
+     * creation. Nothing is held on the customer's card before such a call: everything that asks "is the money held?"
+     * before a call lets it be.
+     */
+    payAfter: boolean("pay_after").notNull().default(false),
     /** The host's cancelling rule when the call was created: minutes before the start that cancelling is free. */
     freeCancelMinutes: integer("free_cancel_minutes").notNull().default(0),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
@@ -1405,6 +1426,9 @@ export const payments = pgTable(
      * `hostNetAmount` written anew. Less than `refundedCents` (or empty) means the helper still has that to do.
      */
     hostSideRefundedCents: integer("host_side_refunded_cents"),
+
+    /** A payment of a call that is paid for after the call (plans/85-call-now-pay-after.md): the bank is asked during or after the call, never before it. Fixed at creation. */
+    payAfter: boolean("pay_after").notNull().default(false),
 
     /** awaiting_payment, held, charged or closed_uncharged. */
     status: text("status").notNull().default("awaiting_payment"),
