@@ -123,6 +123,9 @@ async function checkOne(callId: string, now: Date, clock: () => Date): Promise<v
   const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
   const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.callId, callId));
   if (!call || !booking) return;
+  // Read again: another helper may have given this call its next part a moment ago. Then its end is far off, and
+  // the bank is not asked for that part now.
+  if (call.endsAt <= now || call.endsAt.getTime() > now.getTime() + ASK_BEFORE_END_SECONDS * 1000) return;
   const stretch = await latestStretch(db, callId);
   if (!stretch || stretch.kind !== "card" || stretch.coversUntil.getTime() !== call.endsAt.getTime()) return;
   // Nothing more to give: the next booked thing of one of them is near, or the longest call is reached. The bank
@@ -131,9 +134,12 @@ async function checkOne(callId: string, now: Date, clock: () => Date): Promise<v
   if (!(await mayGoOn(db, call))) return;
 
   if (stretch.status === "awaiting_payment") {
-    const [tried] = await db.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, stretch.id), eq(schema.moneyOperations.kind, "hold"))).limit(1);
-    if (tried) {
-      // The card was tried for this stretch and no yes is written down (this pass, or one that stopped half way).
+    const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, stretch.id), eq(schema.moneyOperations.kind, "hold")));
+    // A try is under way (another helper's, or one whose answer is being found out): it is left alone. The one
+    // that asked gives the call its time or writes the reason; if nothing comes of it, the call keeps its end.
+    if (tries.some((one) => one.status === "started")) return;
+    if (tries.length > 0) {
+      // The card was tried for this stretch and no yes is written down.
       await stopForBank(call.id);
       return;
     }

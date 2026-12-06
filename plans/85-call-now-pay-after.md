@@ -404,6 +404,32 @@ Five points. *Taken:*
   rules for the 2 minutes she has to answer. Calls that are running keep theirs for much
   longer, so ending these would stop almost nothing. The admin's page now says so.
 
+## Astra's check of piece 1b (6 December 2026)
+
+Nine points. *Taken:*
+- Two helpers running at once could have asked the bank for the next hour right after the first
+  15 minutes were held. The helper now looks at the call's end again before it asks.
+- One helper could have written "the bank said no" while another was still waiting for the
+  bank's yes. A try that is under way is now left alone.
+- A helper that stopped between making the payment at Stripe and trying the card left a short
+  call unpaid for good. The step after the call now goes on from there.
+- A host could have answered a refund request in the few minutes in which the call's last part
+  still waited to be asked for; that part would then have been charged in full. Her answer now
+  waits until every part has been asked for ("Please answer in a few minutes").
+- Two checks of the script were sharpened: a customer who comes 5 minutes late (held $20.00,
+  taken $13.33), and fixed moments around the 150 seconds.
+
+*Not taken, and why:*
+- "When the call's record is incomplete, do not ask for the whole part." It stays: the bank is
+  asked for the most the part can cost, as during the call, and the founder decides what is
+  taken, as for any call with an incomplete record. Never more than the record gives.
+- "Someone who left 5 seconds before the bank's check still counts as there." The 15 seconds
+  are there for a connection that drops and comes back. If both really left, the call is ended
+  2 minutes later and only the time they talked is taken.
+- "Look again at who is in the call after the calendars are locked, before a left call is
+  ended." Someone would have to come back, after more than 2 minutes away, in that same
+  fraction of a second.
+
 ## How it is tried
 
 - Unit tests for every rule (when the bank is asked, how far a call may run, when the slide

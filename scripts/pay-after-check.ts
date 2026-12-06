@@ -133,7 +133,8 @@ async function main() {
   /** The helper's look at this one call during it, at this moment (its own clock too, so the made-up time holds throughout). */
   const lookAt = (call: Call, at: Date) => payAfterChecks(at, { onlyCallId: call.id, clock: () => at });
   /** The moment the helper asks the bank for the stretch that ends then: a little inside the last 150 seconds. */
-  const askMoment = (endsAt: Date) => new Date(endsAt.getTime() - (ASK_BEFORE_END_SECONDS - 10) * 1000);
+  // (Fixed numbers, not worked out from the rule: the bank is asked from 150 seconds before the end.)
+  const askMoment = (endsAt: Date) => new Date(endsAt.getTime() - 140_000);
   const close = (call: Call, at: Date) => db.update(schema.calls).set({ closedAt: at }).where(eq(schema.calls.id, call.id));
   const holdTries = (paymentId: string) => db.select().from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, paymentId), eq(schema.moneyOperations.kind, "hold")));
   const stretchesOf = async (callId: string) => (await paymentsOf(callId)).sort((a, b) => a.coversFrom.getTime() - b.coversFrom.getTime());
@@ -330,8 +331,9 @@ async function main() {
       const { bookingId, call } = await startCall(anna, ben, t);
       const firstEnd = call.endsAt;
       await bothJoin(call, call.startsAt);
-      await lookAt(call, new Date(firstEnd.getTime() - (ASK_BEFORE_END_SECONDS + 30) * 1000));
-      check("3 minutes before the first 15 minutes are over, nothing is asked yet", (await paymentsOf(call.id))[0].stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === firstEnd.getTime());
+      check("(the rule under test: the bank is asked from 150 seconds before a part is over)", ASK_BEFORE_END_SECONDS === 150);
+      await lookAt(call, new Date(firstEnd.getTime() - 160_000));
+      check("160 seconds before the first 15 minutes are over, nothing is asked yet", (await paymentsOf(call.id))[0].stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === firstEnd.getTime());
       await lookAt(call, askMoment(firstEnd));
       const longer = await callOf(call.id);
       const [first, second, ...more] = await stretchesOf(call.id);
@@ -369,6 +371,28 @@ async function main() {
       await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
       const [paidFirst, paidSecond] = await stretchesOf(call.id);
       check("about a day later both are taken: 15 minutes and 25 minutes, no more", paidFirst.status === "charged" && paidFirst.chargedCents === PRICE && paidSecond.status === "charged" && paidSecond.chargedCents === exact.bookedCents, `${paidFirst.status} ${paidFirst.chargedCents} ${paidSecond.status} ${paidSecond.chargedCents}`);
+    }
+
+    {
+      const anna = await host("anna6b");
+      const ben = await person("ben6b");
+      const t = nextHour();
+      const { call } = await startCall(anna, ben, t);
+      // Ben comes 5 minutes late. Both are there at the bank's check, and both leave when the 15 minutes are over.
+      await said(call, anna.id, "participant_joined", call.startsAt);
+      await said(call, ben.id, "participant_joined", plus(call.startsAt, 5));
+      await lookAt(call, askMoment(call.endsAt));
+      const longer = await callOf(call.id);
+      await bothLeave(call, call.endsAt);
+      await close(longer, new Date(longer.endsAt.getTime() + 1000));
+      await settleFinishedCalls(plus(longer.endsAt, 5), call.id);
+      await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
+      const [first, second] = await stretchesOf(call.id);
+      check(
+        "what is held is the whole 15 minutes; what is taken is the 10 minutes both were there, and nothing for the hour nobody used",
+        first.bookedCents === PRICE && first.status === "charged" && first.chargedCents === Math.round((PRICE * 600) / 900) && second.status === "closed_uncharged",
+        `${first.status} ${first.chargedCents} ${second.status}`,
+      );
     }
 
     // ----------------------------------------------------------------------

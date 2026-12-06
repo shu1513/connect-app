@@ -63,7 +63,9 @@ export async function settleUnheldPayAfter(payment: Payment, call: Call, now: Da
     return;
   }
   let asking = payment;
-  if (owed.is === "amount") {
+  // (If something was made at Stripe for it already and no try is written down, a helper stopped in between: the
+  // bank is asked for the amount as it stands. What is taken is what the record gives, never more.)
+  if (owed.is === "amount" && !payment.stripePaymentIntentId) {
     // Exactly what the record gives, in place of the whole stretch (only while nothing is made at Stripe for it).
     // When the record is incomplete, the whole stretch is asked for and the founder decides, as for any call.
     const [exact] = await db
