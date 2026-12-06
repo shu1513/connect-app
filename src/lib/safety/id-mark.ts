@@ -1,6 +1,6 @@
 /**
  * The mark of an ID (plans/86-one-id-one-account.md, decisions 3 and 14): a keyed scramble of the
- * ID's number, its kind and its country (for a driving licence also the state on it). The app keeps the mark and never the number, and the
+ * ID's number, its kind and its country (for an American, Canadian or Australian driving licence also the state on it). The app keeps the mark and never the number, and the
  * mark cannot be turned back into the number without the secret key.
  *
  * No database and no network here. The number only ever lives in the arguments of `idMark`:
@@ -10,13 +10,17 @@ import { createHmac } from "node:crypto";
 
 /**
  * What Stripe read from the document. `region`: the state or province in the address on it. It counts for a
- * driving licence only: the states of one country each give out their own numbers, so two people in two states
- * can hold the same number (a passport's number is the whole country's).
+ * driving licence from the United States, Canada or Australia only: there each state gives out its own
+ * numbers, so two people in two states can hold the same number, and a move to another state means a new
+ * licence. Elsewhere the number is the whole country's and the address is only where the holder lives: in
+ * Japan a move is written onto the same licence, so the region must not change its mark.
  */
 export type DocumentRead = { number: string | null | undefined; kind: string | null | undefined; country: string | null | undefined; region?: string | null };
 
 /** Stripe's word for a driving licence. */
 const LICENCE = "driving_license";
+/** Countries whose states or provinces give out their own licence numbers. */
+const STATE_LICENCES = new Set(["US", "CA", "AU"]);
 
 /** Every mark made with Stripe's test keys starts with this, so a test mark can never be taken for a real one, and can be counted. */
 export const TEST_MARK = "test:";
@@ -50,7 +54,7 @@ export function idMark(read: DocumentRead, key: string, how: { test: boolean; te
   const country = read.country?.trim().toUpperCase() ?? "";
   if (!number || !kind || !country) return null;
   if (!idMarkKeyConfigured(key)) throw new Error("ID_MARK_KEY is not set, or is shorter than 32 characters.");
-  const region = kind === LICENCE && read.region ? tidyNumber(read.region) : "";
+  const region = kind === LICENCE && STATE_LICENCES.has(country) && read.region ? tidyNumber(read.region) : "";
   // A fixed order with a separator that none of the parts can hold (a tidied number or state has no "|"; neither has a kind or a country code).
   const parts = ["v1", country, kind, number, ...(region ? [`region:${region}`] : []), ...(how.testAccount ? [`account:${how.testAccount}`] : [])];
   const scrambled = createHmac("sha256", key).update(parts.join("|")).digest("hex");

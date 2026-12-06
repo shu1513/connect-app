@@ -54,6 +54,9 @@ describe("idMark: the scrambled mark of an ID (plans/86, decisions 3, 5 and 14)"
     expect(texas).not.toBe(idMark({ ...licence, region: "AZ" }, KEY, live));
     expect(texas).toBe(idMark({ ...licence, region: " tx " }, KEY, live));
     expect(idMark({ ...passport, region: "TX" }, KEY, live)).toBe(idMark(passport, KEY, live));
+    // Japan: one number for the whole country, and a move is written onto the same licence.
+    const japanese = { number: "012345678901", kind: "driving_license", country: "JP" };
+    expect(idMark({ ...japanese, region: "Hokkaido" }, KEY, live)).toBe(idMark({ ...japanese, region: "Tokyo" }, KEY, live));
   });
   it("a mark made with test keys says so, and can never be taken for a real one", () => {
     const test = idMark(passport, KEY, { test: true, testAccount: null })!;

@@ -115,8 +115,9 @@ rule work, and open to change.
    other secrets, not in the database (a "keyed hash"). The number itself is never written
    anywhere, and Stripe's answer is never put into an error message or a log. The kind and the
    country are part of the mark because two countries can issue the same number. For a
-   driving licence the state or province in the address on it is part of the mark too, because
-   each state gives out its own numbers (added after CodeRabbit's reading; the builder's).
+   driving licence from the United States, Canada or Australia the state or province in the
+   address on it is part of the mark too, because there each state gives out its own numbers
+   (added after CodeRabbit's reading; the builder's).
    Without the secret key nobody passes, as today without the restricted key.
 
 4. **The mark is kept in two places (the builder's; the second draft's).**
@@ -426,7 +427,10 @@ Taken:
 
 1. **Two driving licences from two states can carry the same number.** Example: Tex in Texas
    and Ari in Arizona both hold licence 12345678. Ari would have been told his ID is linked to
-   another account. Now the state on a driving licence is part of its mark. Not seen with a
+   another account. Now the state on a driving licence is part of its mark, for licences
+   from the United States, Canada and Australia only. Astra read this change and the "owes"
+   rule afterwards and had one point, taken: the state is where the holder lives, and in
+   Japan a move is written onto the same licence, so elsewhere the state stays out. Not seen with a
    real licence: Stripe's test document is a passport. If Stripe one day reads the state of one
    licence in two ways, that person could pass on two accounts; that is the gap the founder
    accepted for two documents, and better than refusing a stranger.
