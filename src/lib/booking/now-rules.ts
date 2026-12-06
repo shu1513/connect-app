@@ -134,6 +134,11 @@ export function takenNow(busy: Interval[], now: Date): boolean {
   return busy.some((b) => b.start <= now && b.end > now);
 }
 
+/** The price by the minute, as it is shown beside the price for 15 minutes (decision 2): "$1.33 a minute" for $20.00. Only shown; what is charged is counted by the second from the price for 15 minutes. */
+export function perMinuteCents(pricePer15Cents: number): number {
+  return Math.round(pricePer15Cents / 15);
+}
+
 export type StoppedBy = "host_next" | "customer_next" | "longest";
 
 /**

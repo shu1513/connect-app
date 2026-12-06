@@ -6,6 +6,7 @@ import { LocalTime } from "@/components/local-time";
 import { Rating } from "@/components/rating";
 import { db, schema } from "@/db";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, type Waiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
@@ -74,7 +75,7 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                 <div className="flex items-center gap-3">
                   <HostPhoto photoId={them.photoId} name={customerName} small />
                   <p>
-                    <strong>{customerName}</strong>, {booking.lengthMinutes} minutes, {booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free"}
+                    <strong>{customerName}</strong>, {booking.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) : `${booking.lengthMinutes} minutes, ${booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free"}`}
                     {them.known && (
                       <>
                         {" "}

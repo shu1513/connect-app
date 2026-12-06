@@ -14,7 +14,14 @@ import { moneyText } from "./money";
 export function paymentLine(all: Payment[]): string {
   const own = all.find((p) => p.extensionId === null);
   if (!own) return "Free";
-  if (own.status === "awaiting_payment") return `${moneyText(own.bookedCents)}, not paid yet`;
+  // A call now that is paid for after the call (plans/85-call-now-pay-after.md): nothing is asked for before it.
+  // While none of its parts is held or charged, the line says that it is paid afterwards, or what is owed for it
+  // when a card payment did not go through. Later, what is held and charged is added up as for every call.
+  if (own.payAfter) {
+    const owed = all.filter((p) => p.status === "awaiting_payment" && p.unpaidAt !== null);
+    if (owed.length > 0) return `${moneyText(owed.reduce((sum, p) => sum + p.bookedCents, 0))} not paid: the card payment did not go through`;
+    if (all.every((p) => p.status === "awaiting_payment")) return "Paid for after the call";
+  } else if (own.status === "awaiting_payment") return `${moneyText(own.bookedCents)}, not paid yet`;
   const charged = all.filter((p) => p.status === "charged");
   const held = all.filter((p) => p.status === "held");
   const parts: string[] = [];

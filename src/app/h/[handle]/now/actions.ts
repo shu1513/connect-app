@@ -23,14 +23,15 @@ export async function sendNowRequest(formData: FormData) {
       lengthMinutes: Number.isInteger(length) && length > 0 ? length : undefined,
       requestKey: String(formData.get("requestKey") ?? ""),
       agreedToCardTerms: formData.get("cardTerms") === "on",
-      seen: { pricePer15Cents: Number(formData.get("seenPrice")) },
+      // The words the tick was given for, when the page names them (a call that is paid for afterwards has its own).
+      seen: { pricePer15Cents: Number(formData.get("seenPrice")), ...(typeof formData.get("cardTermsVersion") === "string" ? { cardTermsVersion: String(formData.get("cardTermsVersion")) } : {}) },
       now: new Date(),
     });
     bookingId = booking.id;
   } catch (error) {
     const message = error instanceof BookingError ? error.message : "Something went wrong. Nothing was sent. Please try again.";
     if (!(error instanceof BookingError)) console.error("[bookings] instant request failed", error);
-    redirect(withNotice(`/h/${profile.handle}/now?length=${length}`, message));
+    redirect(withNotice(`/h/${profile.handle}/now?length=${Number.isInteger(length) && length > 0 ? length : ""}`, message));
   }
   redirect(`/bookings/${bookingId}`);
 }

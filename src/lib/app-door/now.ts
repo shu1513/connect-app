@@ -56,7 +56,7 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
         id: request.id,
         name: request.customerName,
         photoId: request.photoId,
-        line: `${request.lengthMinutes} minutes, ${request.totalCents > 0 ? formatMoney(request.totalCents) : "free"}`,
+        line: request.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, ${request.totalCents > 0 ? formatMoney(request.totalCents) : "free"}`,
         rating: request.rating ? { average: request.rating.average, count: request.rating.count } : null,
         ratingWords: request.rating ? null : WAITING_WORDS.newCustomer,
         idConfirmed: request.idConfirmed,

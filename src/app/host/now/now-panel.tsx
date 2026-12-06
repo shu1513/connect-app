@@ -8,7 +8,7 @@ import { SlideSwitch } from "@/components/slide-switch";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
 import { moneyText } from "@/lib/format";
 
-type Request = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; respondBy: string };
+type Request = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
 /** `period`: the name of the period that runs. `mine`: this tab started it (only then does this page keep it alive, and end it by closing). */
 type State = { on: boolean; period: string | null; mine: boolean };
 type Live = State & { requests: Request[] };
@@ -59,7 +59,7 @@ function secondsLeft(iso: string, now: number): number {
  * requests and can be switched off here on purpose; this page's being open
  * does not keep it alive, and its closing does not end it.
  */
-export function NowPanel(props: { initial: Live }) {
+export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean }) {
   const router = useRouter();
   // A page that has only just been opened has started nothing: whatever runs was switched on somewhere else.
   const [live, setLive] = useState<Live>({ ...props.initial, mine: false });
@@ -271,6 +271,13 @@ export function NowPanel(props: { initial: Live }) {
 
       <section className="mt-6" aria-live="polite">
         <h2 className="text-lg font-semibold">{NOW_WORDS.requestsHeading(live.requests.length)}</h2>
+        {/* Calls paid for afterwards were switched on while this page was open: she is told before she accepts one, as the page tells her when it is opened (plans/85, decisions 11 and 18). */}
+        {!props.toldAboutPayAfter && live.requests.some((request) => request.payAfter) && (
+          <div className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-pay-after-host>
+            <p>{NOW_WORDS.payAfterHost}</p>
+            <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
+          </div>
+        )}
         {live.requests.length === 0 ? (
           <p className="mt-2 text-sm opacity-70">{live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst}</p>
         ) : (
@@ -282,7 +289,7 @@ export function NowPanel(props: { initial: Live }) {
                   <div className="flex items-center gap-3">
                     <HostPhoto photoId={request.photoId} name={request.customerName} small />
                     <p className="text-lg font-semibold">
-                      {request.customerName} — {request.lengthMinutes} minutes{request.totalCents > 0 ? `, ${money(request.totalCents)}` : ", free"}
+                      {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(money(request.pricePer15Cents)) : `${request.lengthMinutes} minutes${request.totalCents > 0 ? `, ${money(request.totalCents)}` : ", free"}`}
                     </p>
                   </div>
                   <p className="mt-1 text-sm">

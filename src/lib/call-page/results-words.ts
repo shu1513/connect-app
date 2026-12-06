@@ -27,16 +27,19 @@ const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
 
 export const RESULTS_WORDS = {
   title: "Call results",
+  /** For the customer of a call that was paid for afterwards, while a part of it is owed: the way to the call's page, where it is paid (plans/85, decision 8). */
+  payOwed: "Pay what you owe for this call",
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
   partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Your earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
-  booked: (call: { startsAt: Date; endsAt: Date }, addedMinutes: number): Part[] => [
-    "Booked ",
+  booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => [
+    // A call now that is paid for afterwards was never booked for a length: its time grew by itself (plans/85).
+    call.payAfter ? "A call now, from " : "Booked ",
     { time: call.startsAt.toISOString() },
     " to ",
     { time: call.endsAt.toISOString() },
     ` (${formatDuration(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 1000))}).`,
-    ...(addedMinutes > 0 ? [` That includes ${addedMinutes} minutes added during the call.`] : []),
+    ...(addedMinutes > 0 && !call.payAfter ? [` That includes ${addedMinutes} minutes added during the call.`] : []),
   ],
 
   /** The rating. */
@@ -167,6 +170,10 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
   const frozenHost = payment.frozenHostSeconds;
   const frozenTogether = payment.frozenTogetherSeconds;
   const extra = input.addedMinutes !== null;
+  // A call now that is paid for afterwards (plans/85-call-now-pay-after.md): its time comes in parts, each with a
+  // payment of its own. None of them is "extra time" anyone asked for, and none waits for anyone to confirm and pay.
+  const part = payment.payAfter;
+  const what = part ? "this part of the call" : extra ? "this extra time" : "this call";
   // Paid from a membership: money set aside in the member's month, never a hold or a charge on a card.
   const fromMembership = payment.kind === "member_call";
   // What was set aside and not used came back: as membership time, or (once the member could no longer book from that month) to their card.
@@ -184,12 +191,20 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
         ? `${formatMoney(payment.bookedCents)} of membership time is set aside. ${standIn !== null ? STAND_IN_WORDS.waiting(role, standIn) : "This call's record needs review, so nothing is used until the review is decided."}`
         : `${formatMoney(payment.bookedCents)} of membership time is set aside for ${extra ? "this extra time" : "this call"}. What is used is worked out after the call.`
       : payment.status === "closed_uncharged"
-        ? `Nothing was used from the membership for ${extra ? "this extra time" : "this call"}. The ${formatMoney(payment.bookedCents)} set aside ${whereBack}.`
+        ? `Nothing was used from the membership for ${what}. The ${formatMoney(payment.bookedCents)} set aside ${whereBack}.`
         : payment.loweredBy && payment.recordCents !== null
           ? `Used ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)} from the membership, lowered by ${payment.loweredBy === "admin" ? "Connect" : "the host"}.`
           : `Used ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} set aside from the membership.`
     : payment.status === "awaiting_payment"
-      ? extra
+      ? part
+        ? payment.unpaidAt
+          ? input.role === "customer"
+            ? `You owe ${formatMoney(payment.bookedCents)} for this part of the call: the card payment did not go through. You can pay it on the call's page.`
+            : `The customer's payment of ${formatMoney(payment.bookedCents)} for this part of the call did not go through. You are paid for it when they pay.`
+          : input.role === "customer"
+            ? "Not charged yet. Your card is charged for the time you were both in this part of the call."
+            : "Not charged yet. The customer's card is charged for the time you were both in this part of the call."
+        : extra
         ? input.role === "customer"
           ? "Your card is being checked."
           : "The customer's card is being checked."
@@ -201,11 +216,11 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
           ? `${formatMoney(payment.bookedCents)} is held. ${standIn !== null ? STAND_IN_WORDS.waiting(role, standIn) : "This call's record needs review, so nothing is charged until the review is decided."}`
           : `${formatMoney(payment.bookedCents)} is held on ${input.role === "customer" ? "your" : "the customer's"} card. The charge is worked out after the call.`
         : payment.status === "closed_uncharged"
-          ? `Nothing was charged for ${extra ? "this extra time" : "this call"}.`
+          ? `Nothing was charged for ${what}.`
           : payment.loweredBy && payment.recordCents !== null
             ? // Never mistaken for what the call's record gave: it says who lowered it.
               `Charged ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)}, lowered by ${payment.loweredBy === "admin" ? "Connect" : "the host"}.`
-            : `Charged ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} ${extra ? "held" : "booked"}.`;
+            : `Charged ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} ${extra || part ? "held" : "booked"}.`;
   const waiting = payment.status === "held" && !payment.needsReview && !input.monthFrozen ? input.waiting : null;
 
   const rows: ReceiptWords["rows"] = [];
@@ -222,7 +237,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
           ? "Decided after a review"
           : payment.chargeReason === "customer_ended"
             ? `${END_WORDS.whyWhole(role)}${extra ? ", for these extra minutes" : ""}`
-            : `${input.billing === "together" ? "The time both people were in the call" : "The time the host was in the call"}${extra ? ", during these extra minutes" : ""}`,
+            : `${input.billing === "together" ? "The time both people were in the call" : "The time the host was in the call"}${part ? ", during this part of the call" : extra ? ", during these extra minutes" : ""}`,
     );
     if (frozenHost !== null && frozenTogether !== null) {
       row("Time together", formatDuration(frozenTogether));
@@ -268,7 +283,10 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
   }
 
   return {
-    title: extra ? `Payment for ${input.addedMinutes} more minutes${input.memberCall ? (fromMembership ? ", from the membership" : ", by card") : ""}` : fromMembership ? "Paid from the membership" : "Payment",
+    title: part
+      ? // "the first 15 minutes", then "the next 60 minutes": the parts of the call, in order.
+        `Payment for the ${extra ? "next" : "first"} ${extra ? input.addedMinutes : Math.round((payment.coversUntil.getTime() - payment.coversFrom.getTime()) / 60_000)} minutes`
+      : extra ? `Payment for ${input.addedMinutes} more minutes${input.memberCall ? (fromMembership ? ", from the membership" : ", by card") : ""}` : fromMembership ? "Paid from the membership" : "Payment",
     headline,
     toBe:
       waiting && waiting.cents !== null

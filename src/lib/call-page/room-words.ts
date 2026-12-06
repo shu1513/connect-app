@@ -4,6 +4,7 @@
  * (src/app/calls/[id]/call-room.tsx) and for the phone app, which is sent them
  * (plans/45-phone-apps/09-the-call.md). Plain words, nothing of the server in them.
  */
+import { PAY_AFTER } from "@/lib/booking/now-rules";
 import { END_WORDS } from "./end-words";
 
 export const ROOM_WORDS = {
@@ -29,6 +30,71 @@ export const ROOM_WORDS = {
   endFailed: "You have left, but the call could not be ended for the other person yet.",
   tryAgain: "Try again",
 } as const;
+
+/** Why a call that is paid for afterwards ends where it ends (`PayAfterWhy` in src/lib/booking/pay-after.ts; written out here because this file has nothing of the server in it). */
+export type EndsWhy = "bank_no" | "host_next" | "customer_next" | "longest" | "alone" | "no_more" | "waiting";
+
+/** The last minutes of such a call that the big countdown runs for (decisions 7 and 14: 2 minutes, where a booked call has one). */
+export const PAY_AFTER_COUNTDOWN_SECONDS = 120;
+
+/**
+ * The call screen of a call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no time
+ * left to show, because none is fixed. It says how long the call has run and, whenever an end is known, when the
+ * call ends and why. The countdown of the last 2 minutes never runs without its reason (decision 7).
+ *
+ * `other`: the other person, as the one reading knows them. `at`, `nextAt`: times of day as the screen writes them
+ * ("1:58 PM"), in the reader's own time zone.
+ */
+export const PAY_AFTER_ROOM_WORDS = {
+  /** The clock while the call goes on: "This call has run for 12:34". */
+  running: "This call has run for",
+  /** Under the clock while nothing ends the call. `per15`, `perMinute`: written out, "$20.00" and "$1.33". */
+  goesOn: (role: "host" | "customer", per15: string, perMinute: string) =>
+    role === "customer"
+      ? `No fixed length: the call goes on until one of you ends it. You pay ${per15} per 15 minutes (${perMinute} a minute) for the time you are both in it.`
+      : `No fixed length: the call goes on until one of you ends it. The customer pays ${per15} per 15 minutes for the time you are both in it.`,
+  /** Under the clock as soon as an end is known, and until the countdown takes over (decision 14). Null for a reason that only the last minutes have. */
+  endsAt: (input: { why: EndsWhy; role: "host" | "customer"; other: string; at: string; nextAt: string | null }): string | null => {
+    const because = endsBecause(input);
+    return because === null || input.why === "alone" || input.why === "no_more" || input.why === "waiting" ? null : `This call ends at ${input.at}${because}`;
+  },
+  /** Beside the countdown, for all of its 2 minutes: "This call ends in 1:47" stands above it. */
+  countdownReason: (input: { why: EndsWhy; role: "host" | "customer"; other: string; nextAt: string | null }): string => {
+    switch (input.why) {
+      case "bank_no":
+        return input.role === "customer" ? "Your card payment did not go through. You can pay after the call." : "The customer's payment did not go through.";
+      case "host_next":
+        return input.role === "host" ? `You have another call${input.nextAt ? ` at ${input.nextAt}` : ""}.` : `${input.other} has another call${input.nextAt ? ` at ${input.nextAt}` : ""}.`;
+      case "customer_next":
+        return input.role === "customer" ? `You have another call${input.nextAt ? ` at ${input.nextAt}` : ""}.` : `${input.other} has another call${input.nextAt ? ` at ${input.nextAt}` : ""}.`;
+      case "longest":
+        return `${PAY_AFTER.longestMinutes / 60} hours is the longest a call can run.`;
+      case "alone":
+        return "A call gets more time only while you are both in it.";
+      case "waiting":
+        return input.role === "customer" ? "Your bank has not answered yet." : "The customer's bank has not answered yet.";
+      default:
+        return "No more time can be added to this call.";
+    }
+  },
+} as const;
+
+/** ": your card payment did not go through. …" or " because Anna has another call at 2:00 PM.": what follows "This call ends at 1:58 PM". */
+function endsBecause(input: { why: EndsWhy; role: "host" | "customer"; other: string; nextAt: string | null }): string | null {
+  const at = input.nextAt ? ` at ${input.nextAt}` : "";
+  switch (input.why) {
+    case "bank_no":
+      return input.role === "customer" ? ": your card payment did not go through. You can pay after the call." : ": the customer's payment did not go through.";
+    case "host_next":
+      return input.role === "host" ? ` because you have another call${at}.` : ` because ${input.other} has another call${at}.`;
+    case "customer_next":
+      return input.role === "customer" ? ` because you have another call${at}.` : ` because ${input.other} has another call${at}.`;
+    case "longest":
+      return `: ${PAY_AFTER.longestMinutes / 60} hours is the longest a call can run.`;
+    default:
+      return null;
+  }
+}
 
 /**
  * What only the phone app says: its call screen is built for a phone from the video kit's parts,

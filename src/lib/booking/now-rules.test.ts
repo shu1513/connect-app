@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, placeFrom, startedHere, takenNow } from "./now-rules";
+import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, perMinuteCents, placeFrom, startedHere, takenNow } from "./now-rules";
 import { MAX_LENGTH_MINUTES } from "./rules";
 
 const MINUTE = 60_000;
@@ -109,6 +109,12 @@ describe("a call now that is paid for afterwards (plans/85)", () => {
   it("and never runs past 6 hours from its start", () => {
     expect(payAfterEnd({ startsAt: at(0), from: at(315), minutes: 60, hostNextAt: null, customerNextAt: null })).toEqual({ endsAt: at(360), stoppedBy: "longest" });
     expect(payAfterEnd({ startsAt: at(0), from: at(255), minutes: 60, hostNextAt: null, customerNextAt: null })).toEqual({ endsAt: at(315), stoppedBy: null });
+  });
+
+  it("the price by the minute, as it is shown beside the price for 15 minutes", () => {
+    expect(perMinuteCents(2000)).toBe(133);
+    expect(perMinuteCents(1500)).toBe(100);
+    expect(perMinuteCents(100)).toBe(7);
   });
 
   it("only a credit or a debit card may pay afterwards: prepaid is refused, and so is a card whose kind is not known", () => {

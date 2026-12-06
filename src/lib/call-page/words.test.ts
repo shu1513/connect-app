@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, payPoints } from "./words";
+import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, owedPoints, paidHowWords, payPoints } from "./words";
 
 describe("the confirm-and-pay step, where a card is typed in by hand", () => {
   const step = { pricePer15: "$20.00", bookedPrice: "$40.00", billing: "host", cancelRule: "You can cancel for free until the call starts." };
@@ -88,5 +88,22 @@ describe("what is said after a call was cancelled", () => {
 describe("what the customer reads once the hold is in place", () => {
   it("one line with the real amount", () => {
     expect(CALL_WORDS.held("$40.00")).toBe("$40.00 is held on your card. You are charged after the call.");
+  });
+});
+
+describe("a call now that is paid for afterwards (plans/85-call-now-pay-after.md)", () => {
+  it("the line under the title names the price by the minute, and no \"up to\"", () => {
+    expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$20.00", perMinute: "$1.33" })).toBe("$20.00 per 15 minutes ($1.33 a minute), for the time you are both in the call");
+    expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$40.00" })).toBe("$20.00 per 15 minutes, up to $40.00");
+  });
+
+  it("what is owed: the customer reads the amount, what stops until it is paid and that it lifts by itself; the host that Connect does not pay it", () => {
+    const points = JSON.stringify(owedPoints({ amount: "$16.00", pricePer15: "$20.00", hostName: "Anna" }));
+    expect(points).toContain("$16.00");
+    expect(points).toContain("you cannot ask for or book a new call");
+    expect(points).toContain("As soon as the payment has gone through, you can ask for and book calls again.");
+    expect(CALL_WORDS.owedTitle("$16.00")).toBe("You owe $16.00 for this call");
+    expect(CALL_WORDS.owedButton("$16.00")).toBe("Pay $16.00");
+    expect(CALL_WORDS.owedForHost("$16.00", "Ben")).toBe("Ben's payment of $16.00 for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. Connect does not pay it in their place.");
   });
 });

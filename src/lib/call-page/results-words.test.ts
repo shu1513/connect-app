@@ -232,3 +232,32 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
     expect(labels(receiptWords(input({ split: { feeCents: 171, hostShareCents: 1829 } }, { ...gib, cardCountry: "GB" })))).toContain("Stripe's part (includes 1.75% for a card from outside Gibraltar)");
   });
 });
+
+describe("the receipts of a call now that is paid for afterwards (plans/85-call-now-pay-after.md)", () => {
+  const first = { payAfter: true, bookedCents: 2000, chargedCents: 1333, coversFrom: new Date("2026-12-06T10:00:00.000Z"), coversUntil: new Date("2026-12-06T10:15:00.000Z"), unpaidAt: null } as Partial<Payment>;
+
+  it("each part of the call has a payment of its own, named by its place in the call", () => {
+    const own = receiptWords(input({ billing: "together" }, first));
+    expect(own.title).toBe("Payment for the first 15 minutes");
+    expect(own.headline).toBe("Charged $13.33 of the $20.00 held.");
+    expect(own.rows.find((row) => row.label === "Why this amount")?.value).toEqual(["The time both people were in the call, during this part of the call"]);
+    expect(receiptWords(input({ billing: "together", addedMinutes: 60 }, { ...first, bookedCents: 8000, chargedCents: 8000 })).title).toBe("Payment for the next 60 minutes");
+  });
+
+  it("a part that waits is not \"waiting for the customer to confirm and pay\"; a part that is owed says so to each of the two", () => {
+    const waiting = { ...first, status: "awaiting_payment", chargedCents: null } as Partial<Payment>;
+    expect(receiptWords(input({ role: "customer" }, waiting)).headline).toBe("Not charged yet. Your card is charged for the time you were both in this part of the call.");
+    const owed = { ...waiting, bookedCents: 1600, unpaidAt: new Date("2026-12-06T10:20:00.000Z") } as Partial<Payment>;
+    expect(receiptWords(input({ role: "customer" }, owed)).headline).toBe("You owe $16.00 for this part of the call: the card payment did not go through. You can pay it on the call's page.");
+    expect(receiptWords(input({ role: "host" }, owed)).headline).toBe("The customer's payment of $16.00 for this part of the call did not go through. You are paid for it when they pay.");
+    expect(receiptWords(input({}, { ...first, status: "closed_uncharged" })).headline).toBe("Nothing was charged for this part of the call.");
+  });
+
+  it("the line about the call's time does not speak of a booking or of minutes added", () => {
+    const call = { startsAt: new Date("2026-12-06T10:00:00.000Z"), endsAt: new Date("2026-12-06T11:15:00.000Z"), payAfter: true };
+    const words = RESULTS_WORDS.booked(call, 60);
+    expect(words[0]).toBe("A call now, from ");
+    expect(words.join("")).not.toContain("added during the call");
+  });
+});
+
