@@ -13650,6 +13650,32 @@ CodeRabbit was at its hourly limit for a second look, so it did not read that la
 fix; Astra read it instead (read-only, no finding), and the real checks were run again on
 the code as merged with main.
 
+### Piece 3d: a contribution and a change of country in the same instant
+
+**What it is.** Zoe is a host with a project and nothing else: nobody has booked or paid. She
+may still change her country herself, because nothing has happened with money. Until now, if
+a contribution to her project started in the very instant she changed her country to
+Australia, it could read "United States", go on, and be written for a host who by then was in
+Australia, where a contribution in the host's name is not built.
+
+**What changed.** One line in `src/lib/contributions/start.ts`: a contribution takes the
+host's calendar lock before it reads her country. A change of country takes that lock first
+(`profiles/country-change.ts`), so the two go one after the other. No other code and no
+database change.
+
+**How it was checked (private test database).** `scripts/country-change-check.ts`, new part
+8, in both orders: while her country is being changed a contribution waits, and is then
+refused with nothing written; a contribution that comes first is written, and she can then no
+longer change her country herself. Run once without the lock, four of these lines fail, so
+the check does catch the gap. The rest of that script, the contributions check and the abroad
+check (which holds and takes a real test contribution) pass as before.
+
+**Reviews.** Astra (gpt-6.2-astra, effort high, read-only) was asked three things about commit
+74b431a9: does the lock close the gap in both orders, can it make two steps wait for each other
+for ever, and does it change anything else. Its answer to all three: no finding. CodeRabbit's
+outcome is written in the plan (`plans/83-a-host-changes-her-country/03-the-six-new-countries.md`,
+"3d as built").
+
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 
 **What it is.** Anna is a host. Until now she pressed "Available for 30 minutes", "1 hour" or
