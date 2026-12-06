@@ -450,12 +450,14 @@ async function main() {
     await open("/calls", "[data-site-menu]");
     const closedBar = await bar();
     check('the bar is one line: "Connect" and "Menu (1)", which counts her unread notice', named(closedBar) === "Connect | Menu (1)" && oneLine(closedBar) && closedBar.every((piece) => piece.bottom - piece.top >= 44) && (await notWider()), `${named(closedBar)}; ${Math.round(await barHeight())} pixels tall`);
+    // She is greeted in a second line under the bar, on every page, with "Menu" closed (plans/89-available-now-everywhere.md).
+    const hello = await drawnIn("[data-site-header] .warm-hello");
+    check('her greeting is drawn in a line of its own under "Connect" and "Menu", with "Menu" closed', hello.length === 1 && hello[0].words === `Hello, ${anna.name.split(" ")[0]}` && hello[0].top >= Math.max(...closedBar.map((piece) => piece.bottom)) - 1, JSON.stringify(hello));
     await press("[data-site-menu] summary");
     const openBar = await bar();
     const inMenu = openBar.slice(2);
     check('"Menu" opens: the six links, then "Sign out"', (await menuOpen()) && named(inMenu) === [...LINKS.map((link) => link.words), "Sign out"].join(" | ") && (await textOf("[data-site-header] nav + p")).replace(/\s+/g, " ") === "Sign out", named(inMenu));
-    // She is greeted in a second line under the bar, on every page, with "Menu" open or closed (plans/89-available-now-everywhere.md).
-    check("and her greeting stands under the bar, not inside the menu", (await textOf("[data-site-header] .warm-hello")) === `Hello, ${anna.name.split(" ")[0]}`, await textOf("[data-site-header] .warm-hello"));
+    check("and her greeting is there with the menu open too, outside it", (await textOf("[data-site-header] .warm-hello")) === `Hello, ${anna.name.split(" ")[0]}`, await textOf("[data-site-header] .warm-hello"));
     check("they stand one under the other, each at least 44 pixels tall and as wide as the bar, and nothing is wider than the screen", inMenu.every((piece, at) => piece.bottom - piece.top >= 44 && (at === 0 || piece.top >= inMenu[at - 1].bottom - 1)) && inMenu.slice(0, LINKS.length).every((piece) => piece.right - piece.left >= PHONE.width - 40) && (await notWider()));
     await press("[data-site-menu] summary");
     check('a second press on "Menu" folds them away again', !(await menuOpen()) && named(await bar()) === "Connect | Menu (1)");

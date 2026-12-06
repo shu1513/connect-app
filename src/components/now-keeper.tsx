@@ -38,6 +38,13 @@ function newPlace(): string {
   return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
+/**
+ * Sent with everything the keeper asks: whom this tab is showing. Someone else may have signed in in another tab
+ * of this browser meanwhile; the server then answers "please sign in" and neither shows nor changes anything of
+ * that other person.
+ */
+const FOR = "x-connect-for";
+
 /** The device's clock, read when something happens (never while drawing). */
 const clock = () => Date.now();
 
@@ -170,6 +177,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   const slidOff = useRef<"no" | "sending" | "sent">("no");
   // The requests that have already sounded.
   const heard = useRef(new Set<string>());
+  // The warning "Connect has not heard from this tab" is showing: it unfolds the lines behind the "i" once.
+  const staleNow = useRef(false);
 
   const forget = useCallback(() => {
     person.current++;
@@ -178,6 +187,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     on.current = null;
     slidOff.current = "no";
     heard.current.clear();
+    staleNow.current = false;
     setWho(null);
     setLive(null);
     setProblem(null);
@@ -189,6 +199,18 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     setAsideIds([]);
   }, []);
 
+  /** "Please sign in": signed out somewhere else, or someone else has signed in in this browser. Nothing of the person before stays, and the page is drawn anew for whoever is there now. */
+  const gone = useCallback(() => {
+    forget();
+    router.refresh();
+  }, [forget, router]);
+
+  /** The server has confirmed that this tab keeps her on. */
+  const heardAgain = useCallback(() => {
+    staleNow.current = false;
+    setStale(false);
+  }, []);
+
   /** Her own period has ended without her doing: said in the lines behind the "i", which unfold. */
   const lapse = useCallback(() => {
     setLapsed(true);
@@ -196,17 +218,18 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!whoRef.current?.hosting || inFlight.current) return;
+    const user = whoRef.current?.hosting ? whoRef.current.userId : null;
+    if (!user || inFlight.current) return;
     inFlight.current = true;
     const forWhom = person.current;
     const asked = switches.current;
     // Only a look begun after her press was over can say that the press never arrived.
     const pressOver = slidOff.current === "sent";
     try {
-      const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store" });
+      const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store", headers: { [FOR]: user } });
       if (forWhom !== person.current) return;
       // Signed out somewhere else: nothing of hers stays on the screen.
-      if (response.status === 401) return forget();
+      if (response.status === 401) return gone();
       if (!response.ok || asked !== switches.current) return;
       const next = (await response.json()) as NowLive;
       if (forWhom !== person.current || asked !== switches.current) return;
@@ -218,19 +241,21 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     } finally {
       inFlight.current = false;
     }
-  }, [place, forget, lapse]);
+  }, [place, gone, lapse]);
 
   const setAvailability = useCallback(
     async (to: boolean, bySelf = false) => {
-      if (!whoRef.current?.hosting) return;
+      const user = whoRef.current?.hosting ? whoRef.current.userId : null;
+      if (!user) return;
       const forWhom = person.current;
       setBusy("availability");
       setProblem(null);
       slidOff.current = to ? "no" : "sending";
       try {
-        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: to, place }) });
+        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json", [FOR]: user }, body: JSON.stringify({ on: to, place }) });
         const body = (await response.json()) as Partial<State> & { error?: string };
         if (forWhom !== person.current) return;
+        if (response.status === 401) return gone();
         if (!response.ok) {
           // The server refused: nothing was slid off. She reads why.
           slidOff.current = "no";
@@ -239,7 +264,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         } else {
           switches.current++;
           confirmedAt.current = clock();
-          setStale(false);
+          heardAgain();
           setLapsed(false);
           setLive((current) => (current ? { ...current, on: Boolean(body.on), period: body.period ?? null, mine: Boolean(body.mine), requests: body.on ? current.requests : [] } : current));
           // What keeps it on, and what she must know beforehand, unfold as she slides it on (decision 7).
@@ -254,7 +279,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         if (forWhom === person.current) setBusy(null);
       }
     },
-    [place],
+    [place, gone, heardAgain],
   );
 
   const see = useCallback<Keeper["see"]>(
@@ -300,6 +325,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
           setProblem(body.error ?? "Something went wrong.");
           if (body.retryBlock) setRetryBlock(id);
           setAbout(true);
+          // (A look that was on its way before her answer counts for nothing: see below.)
+          switches.current++;
           await refresh();
         } else if (what === "accept" && body.callId) {
           // Accepting ends the period: that is her own doing, and no news when the server says "off".
@@ -308,6 +335,11 @@ export function NowKeeper({ children }: { children: ReactNode }) {
           setLive((current) => (current ? { ...current, on: false, period: null, mine: false, requests: [] } : current));
           router.push(`/calls/${body.callId}`);
         } else {
+          // Answered: that person leaves the box at once. A look that was already on its way, begun before her
+          // answer, would bring them back with their buttons: it counts for nothing, and the next look says how
+          // things stand.
+          switches.current++;
+          setLive((current) => (current ? { ...current, requests: current.requests.filter((request) => request.id !== id) } : current));
           await refresh();
         }
       } catch {
@@ -355,28 +387,36 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!keeping) return;
     const forWhom = person.current;
-    const asked = switches.current;
+    const user = whoRef.current?.userId ?? "";
     // (A period this tab finds itself keeping starts its own count of how long the server has been silent.)
     confirmedAt.current = clock();
     const beat = async () => {
-      // No connection, or no answer: said once the last confirmation is old.
-      if (clock() - confirmedAt.current > STALE_MS) setStale(true);
+      // Each sign of life counts against the switches as they stood when it was sent. (Counted once for all of
+      // them, a switch-on whose answer came after the first sign of life would make every later answer look old.)
+      const asked = switches.current;
+      // No connection, or no answer: said once the last confirmation is old, and the lines behind the "i" unfold
+      // once, so the green slide does not stand there alone.
+      if (clock() - confirmedAt.current > STALE_MS && !staleNow.current) {
+        staleNow.current = true;
+        setStale(true);
+        setAbout(true);
+      }
       try {
-        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ heartbeat: true, place }) });
+        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json", [FOR]: user }, body: JSON.stringify({ heartbeat: true, place }) });
         if (forWhom !== person.current) return;
-        if (response.status === 401) return forget();
+        if (response.status === 401) return gone();
         if (!response.ok || asked !== switches.current) return;
         const state = (await response.json()) as State;
         // (Reading the answer takes a moment too: a switch pressed meanwhile makes it an old answer.)
         if (forWhom !== person.current || asked !== switches.current) return;
         if (state.on && state.mine) {
           confirmedAt.current = clock();
-          setStale(false);
+          heardAgain();
         } else {
           // The server says it is over (a request ran out unanswered, a call of hers started, the signs of life
           // stopped for too long), or that the period that runs now is another place's.
           if (!state.on && slidOff.current === "no") lapse();
-          setStale(false);
+          heardAgain();
           setLive((current) => (current ? { ...current, on: state.on, period: state.period, mine: state.mine, requests: state.on ? current.requests : [] } : current));
         }
       } catch {
@@ -386,7 +426,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     void beat();
     const timer = setInterval(beat, HEARTBEAT_MS);
     return () => clearInterval(timer);
-  }, [keeping, place, forget, lapse]);
+  }, [keeping, place, gone, heardAgain, lapse]);
 
   // The tab closing, loading a page anew, or going to another site ends availability at once, if this tab started
   // the period that runs. (Moving to another page inside Connect ends nothing: this frame stays.) The page leaves a
@@ -398,6 +438,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     const leaving = () => {
       if (!on.current || !whoRef.current) return;
       sayGone(on.current, place);
+      // She has just slid it off herself and the answer is not in yet: the page that loads next leaves it off.
+      if (slidOff.current !== "no") return;
       try {
         sessionStorage.setItem(LEFT_KEY, JSON.stringify({ at: clock(), user: whoRef.current.userId }));
       } catch {
@@ -444,8 +486,9 @@ export function NowKeeper({ children }: { children: ReactNode }) {
 
   const leave = useCallback(async () => {
     const ending = on.current;
+    const user = whoRef.current?.userId ?? "";
     forget();
-    if (ending) await fetch("/api/host/now", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ on: false, period: ending, place }) }).catch(() => {});
+    if (ending) await fetch("/api/host/now", { method: "POST", keepalive: true, headers: { "content-type": "application/json", [FOR]: user }, body: JSON.stringify({ on: false, period: ending, place }) }).catch(() => {});
   }, [place, forget]);
 
   const value = useMemo<Keeper>(

@@ -1,6 +1,6 @@
 import { usePathname } from "expo-router";
-import { useState } from "react";
-import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Modal, ScrollView, StyleSheet, View } from "react-native";
 import { useNow } from "@/lib/now";
 import { NowRequests } from "@/requests/now-requests";
 import { Button, Heading, Notice, Words } from "@/ui/pieces";
@@ -21,10 +21,16 @@ const SCREEN = "/now";
  *
  * A decline that went through while its block did not keeps the box up, with what was said and "Try the block
  * again", until she has tried again or put it aside.
+ *
+ * While an answer of hers is on its way the box cannot be put aside: "Accept" leads to the call when the answer is
+ * in. And while the box is up and this phone is not the one keeping her available (a browser tab is), the box asks
+ * the server again as often as the "Available now" screen does: a request whose time is up, or that she answered
+ * somewhere else, then leaves the box by the server's word. (While this phone keeps her available, each "still
+ * here" already brings the list.)
  */
 export function NowBox() {
   const colors = useColors();
-  const { read, said, blockAgain } = useNow();
+  const { read, said, blockAgain, working, look } = useNow();
   const path = usePathname();
   /** The people she has put aside with "Later", and a failed block she has put aside. */
   const [aside, setAside] = useState<string[]>([]);
@@ -33,7 +39,23 @@ export function NowBox() {
   const asking = list.some((request) => !aside.includes(request.id));
   const blockOwed = blockAgain !== null && !aside.includes(blockAgain);
   const open = now !== null && path !== SCREEN && (asking || blockOwed);
-  const later = () => setAside([...list.map((request) => request.id), ...(blockAgain ? [blockAgain] : [])]);
+  const later = () => (working ? undefined : setAside([...list.map((request) => request.id), ...(blockAgain ? [blockAgain] : [])]));
+  // The box stays for as long as the same person is signed in (the app draws it anew for another): so long,
+  // "Accept" leads on to the call.
+  const there = useRef(true);
+  useEffect(() => {
+    there.current = true;
+    return () => {
+      there.current = false;
+    };
+  }, []);
+  const watch = useCallback(() => () => there.current, []);
+  const askEvery = open && now && !now.on?.mine ? now.refreshSeconds : null;
+  useEffect(() => {
+    if (!askEvery) return;
+    const timer = setInterval(() => (AppState.currentState === "active" ? void look() : undefined), askEvery * 1000);
+    return () => clearInterval(timer);
+  }, [askEvery, look]);
   // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
   const payAfter = Array.isArray(now?.payAfter) ? now.payAfter.filter((words): words is string => typeof words === "string" && words !== "") : [];
 
@@ -53,8 +75,8 @@ export function NowBox() {
                     </Words>
                   ))
                 : null}
-              <NowRequests />
-              <Button label={now.arrived.later} kind="plain" onPress={later} />
+              <NowRequests watch={watch} />
+              <Button label={now.arrived.later} kind="plain" disabled={working} onPress={later} />
             </ScrollView>
           ) : null}
         </View>

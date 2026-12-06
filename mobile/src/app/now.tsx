@@ -24,7 +24,7 @@ import { useColors } from "@/ui/theme";
 export default function AvailableNowScreen() {
   const colors = useColors();
   const watch = useWatch();
-  const { read, problem, lapsed, said, look, set } = useNow();
+  const { read, problem, lapsed, said, working, look, set } = useNow();
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
 
@@ -80,7 +80,7 @@ export default function AvailableNowScreen() {
               </View>
             </View>
             {/* The slide. Greyed out for a host who has not passed the identity check, with the way to it below (plans/82, part 2). */}
-            <Switch accessibilityLabel={now.slide} value={now.on !== null} disabled={busy !== null || (now.on === null && now.idNeeded !== null)} onValueChange={(on) => void turn(on)} trackColor={{ false: colors.edge, true: colors.good }} />
+            <Switch accessibilityLabel={now.slide} value={now.on !== null} disabled={busy !== null || working || (now.on === null && now.idNeeded !== null)} onValueChange={(on) => void turn(on)} trackColor={{ false: colors.edge, true: colors.good }} />
           </View>
           {/* This phone's own period has ended without her sliding it off here: said, with the slide to switch on again just above. */}
           {!now.on && lapsed ? <Notice>{now.lapsed}</Notice> : null}

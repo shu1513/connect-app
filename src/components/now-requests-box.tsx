@@ -45,7 +45,12 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
     if (open && !dialog.open) {
       dialog.showModal();
       heading.current?.focus();
-    } else if (!open && dialog.open) dialog.close();
+    } else if (!open && dialog.open) {
+      dialog.close();
+      // The browser gives the keyboard back to where it was before the box. If that was the button "Call request
+      // (1)", which had gone while the box was open and is back now, it goes to that button.
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-now-reopen]")?.focus();
+    }
   }, [open]);
 
   return (

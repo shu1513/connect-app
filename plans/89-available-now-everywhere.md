@@ -283,6 +283,50 @@ Not taken:
   that browser tab is open and shows the box with its sound. The apps' home screen and
   "Available now" screen look as they do today.
 
+## Astra's check of the code (6 December 2026, gpt-6.2-astra, effort high)
+
+Eleven points. Ten were taken:
+
+- **Someone else signs in in another tab of the same browser** while Anna's tab stays open.
+  Her tab could have shown the other host's callers under "Hello, Anna", and her slide could
+  have switched the other host on. Now every question the top bar asks says whom the tab is
+  showing; the server answers "please sign in" when that is no longer the person signed in,
+  and the tab is drawn anew for whoever is.
+- **She slides it off and loads the page anew before the answer is in.** The new page would
+  have slid it on again. Now a tab that has just been told "off" leaves no note.
+- **In the app, "Later" pressed while "Accept" was on its way** could have left her outside
+  the call she had just accepted. "Later" and the back button now wait for the answer, and
+  "Accept" from the box leads to the call also when the box has gone meanwhile.
+- **A request she had just declined could come back for a moment** with its buttons, from a
+  look that was already on its way. It now leaves the box at once, and that look counts for
+  nothing.
+- **A sign of life counted as "old" for good** after an unlucky order of answers at
+  switch-on, which ended in a false warning. Each sign of life is now counted on its own.
+- **In the app, the slide pressed while a decline was on its way was dropped without a
+  word.** The slide and every button now wait for the step that is under way.
+- **In the app, a request whose time was up stayed in the box** when a browser tab, not the
+  phone, kept her available. While the box is up the app now asks the server again, as its
+  "Available now" screen does.
+- **The connection is lost while the lines behind the "i" are closed:** only the green slide
+  was left to see. The lines now unfold once, with the warning.
+- **The keyboard lost its place** after the box was opened from "Call request (1)" and closed
+  with the Escape key. It now goes back to that button.
+- **`phone-size-check` could not tell a greeting under the bar from one hidden in the menu.**
+  It now measures where the greeting is drawn with "Menu" closed.
+
+Not taken:
+
+- **She slides it on and signs out before the answer is in** (within a fraction of a
+  second). The tab then does not know the period to end, and she stays listed until the
+  server's own 15 seconds are over, as after a lost connection. Left to those 15 seconds.
+
+After these changes: all tests and both page checks pass again. By hand in a browser: a
+request pops out, "Call request (1)" pressed with the keyboard and Escape give the keyboard
+back to that button, **"Accept and start" leads to the call's page** and she is off on the
+server; a question that names another person is answered "please sign in" and switches
+nothing on. On the iPhone simulator: a request comes up as the box over Messages, and
+**"Accept and start" in the box leads to the call's screen**.
+
 ## What is not built, and why
 
 - **Staying on through a reload without the short gap**, and **staying on in a tab that is

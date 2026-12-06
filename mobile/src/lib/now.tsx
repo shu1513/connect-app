@@ -61,6 +61,8 @@ type Value = {
   said: string | null;
   /** A request whose decline went through while the block did not: the block can be tried again. */
   blockAgain: string | null;
+  /** A step is under way (switching, answering). Until it is over no other step is taken, so the slide and every button wait for it. */
+  working: boolean;
   /** Asks the server how things stand. */
   look: () => Promise<void>;
   /** Slides it on, or off. It has no time to choose (plans/84-available-now-slide.md). */
@@ -69,7 +71,7 @@ type Value = {
   answer: (id: string, step: "accept" | "decline" | "block") => Promise<string | null>;
 };
 
-const NowContext = createContext<Value>({ read: null, problem: null, lapsed: false, said: null, blockAgain: null, look: async () => {}, set: async () => {}, answer: async () => null });
+const NowContext = createContext<Value>({ read: null, problem: null, lapsed: false, said: null, blockAgain: null, working: false, look: async () => {}, set: async () => {}, answer: async () => null });
 
 /** `hosting`: this person is a host who may use "available now" in the app. Only then does the app ask by itself. */
 export function NowProvider({ hosting, children }: { hosting: boolean; children: ReactNode }) {
@@ -85,6 +87,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   const newest = useRef(0);
   /** A step is under way (switching, answering): nothing else is asked meanwhile, so no older answer overtakes its own. */
   const acting = useRef(false);
+  /** The same, for the screen: what is greyed out meanwhile. */
+  const [working, setWorking] = useState(false);
   /** The period this phone is keeping alive, as the server last said; null: none. */
   const kept = useRef<string | null>(null);
   /**
@@ -192,11 +196,13 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     async (on: boolean) => {
       if (!place || acting.current) return;
       acting.current = true;
+      setWorking(true);
       const mine = ++newest.current;
       setSaid(null);
       if (on) setLapsed(false);
       take(await ask<AppNow>(`/api/app/now/${on ? "on" : "off"}`, { body: { place } }), mine, !on);
       acting.current = false;
+      setWorking(false);
       if (owed.current) {
         owed.current = false;
         void look();
@@ -212,6 +218,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     async (id: string, step: "accept" | "decline" | "block"): Promise<string | null> => {
       if (!place || acting.current) return null;
       acting.current = true;
+      setWorking(true);
       const mine = ++newest.current;
       setSaid(null);
       setBlockAgain(null);
@@ -228,6 +235,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         }
       } else take(done.ok ? { ok: false, code: "unreachable", message: UNREACHABLE } : done, mine);
       acting.current = false;
+      setWorking(false);
       // Refused, or not reached: the screen is read again, so it shows where things really stand.
       if (!done.ok) {
         const again = ++newest.current;
@@ -299,7 +307,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     if (hosting) void look();
   }, [hosting, look]);
 
-  return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, look, set, answer }}>{children}</NowContext.Provider>;
+  return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, working, look, set, answer }}>{children}</NowContext.Provider>;
 }
 
 export function useNow(): Value {

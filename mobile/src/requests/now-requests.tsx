@@ -17,12 +17,16 @@ import { type, useColors } from "@/ui/theme";
  * "now"). "Decline and block" is asked about once more on the card itself, in the server's words: the question
  * belongs to that request, and goes when the request goes. Accepting leads to the call's page.
  *
- * `still`: for a screen, its watch (`useWatch`): accepting only leads on while that screen is still the one in
- * front. The box has none: it stands over whatever is in front.
+ * `watch`: says, when the answer to "Accept" is in, whether to go on to the call. For a screen, its own watch
+ * (`useWatch`): only while that screen is still the one in front. For the box: as long as the same person is signed
+ * in, also when the box itself has gone meanwhile (the request it showed is answered, so it closes).
+ *
+ * While any step is under way (hers here, or the slide on the screen behind), every button waits: the app takes one
+ * step at a time, and a second press would be dropped without a word.
  */
-export function NowRequests({ watch }: { watch?: () => () => boolean }) {
+export function NowRequests({ watch }: { watch: () => () => boolean }) {
   const colors = useColors();
-  const { read, blockAgain, answer } = useNow();
+  const { read, blockAgain, working, answer } = useNow();
   const [busy, setBusy] = useState<string | null>(null);
   /** Whose private note is unfolded: the notes stay folded until asked for, as on the list of requests. */
   const [noteOpen, setNoteOpen] = useState<string | null>(null);
@@ -34,7 +38,7 @@ export function NowRequests({ watch }: { watch?: () => () => boolean }) {
     const timer = setInterval(() => setTick(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  // Still on the phone's screen when an answer comes back (somebody else may have signed in meanwhile).
+  // Still drawn when an answer comes back: only then is there a button left to stop turning.
   const there = useRef(true);
   useEffect(() => {
     there.current = true;
@@ -46,20 +50,21 @@ export function NowRequests({ watch }: { watch?: () => () => boolean }) {
   const now = read?.now ?? null;
   if (!read || !now) return null;
   const sinceRead = tick - read.at;
+  const waiting = working || busy !== null;
 
   /** Accept, decline, or decline and block. Accepting leads to the call's page. */
   async function reply(id: string, step: "accept" | "decline" | "block") {
-    const still = watch?.();
+    const still = watch();
     setSure(null);
     setBusy(`${id} ${step}`);
     const callId = await answer(id, step);
     if (there.current) setBusy(null);
-    if (callId && there.current && (!still || still())) router.push({ pathname: "/calls/[id]", params: { id: callId } });
+    if (callId && still()) router.push({ pathname: "/calls/[id]", params: { id: callId } });
   }
 
   return (
     <>
-      {blockAgain ? <Button label={now.words.blockAgain} kind="danger" busy={busy === `${blockAgain} block`} disabled={busy !== null} onPress={() => void reply(blockAgain, "block")} /> : null}
+      {blockAgain ? <Button label={now.words.blockAgain} kind="danger" busy={busy === `${blockAgain} block`} disabled={waiting} onPress={() => void reply(blockAgain, "block")} /> : null}
       {now.requests.list.map((request) => {
         const left = secondsLeft(request.respondBy, now.serverNow, sinceRead);
         return (
@@ -75,13 +80,13 @@ export function NowRequests({ watch }: { watch?: () => () => boolean }) {
               {left > 0 ? `${now.words.answerBefore}${clockWords(left)}${now.words.answerAfter}` : now.words.timeUp}
               {now.words.hint}
             </Text>
-            <Button label={now.words.accept} busy={busy === `${request.id} accept`} disabled={busy !== null} onPress={() => void reply(request.id, "accept")} />
-            <Button label={now.words.decline} kind="plain" busy={busy === `${request.id} decline`} disabled={busy !== null} onPress={() => void reply(request.id, "decline")} />
-            <Button label={now.words.block} kind="danger" busy={busy === `${request.id} block`} disabled={busy !== null} onPress={() => setSure(request.id)} />
+            <Button label={now.words.accept} busy={busy === `${request.id} accept`} disabled={waiting} onPress={() => void reply(request.id, "accept")} />
+            <Button label={now.words.decline} kind="plain" busy={busy === `${request.id} decline`} disabled={waiting} onPress={() => void reply(request.id, "decline")} />
+            <Button label={now.words.block} kind="danger" busy={busy === `${request.id} block`} disabled={waiting} onPress={() => setSure(request.id)} />
             {sure === request.id ? (
               <View style={styles.sure}>
                 <Words>{request.blockSure}</Words>
-                <Button label={now.words.blockYes} kind="danger" disabled={busy !== null} onPress={() => void reply(request.id, "block")} />
+                <Button label={now.words.blockYes} kind="danger" disabled={waiting} onPress={() => void reply(request.id, "block")} />
                 <Button label={now.words.blockNo} kind="plain" onPress={() => setSure(null)} />
               </View>
             ) : null}

@@ -14200,3 +14200,9 @@ was tried".
 **What is not built.** Staying on through a reload without the short gap; staying on in a tab
 hidden for long; a message from the browser itself while she is in another program; the slide
 on every screen of the phone apps. See the plan, "What is not built, and why".
+
+**Astra's review of the code (6 December 2026, gpt-6.2-astra, effort high).** Eleven points,
+ten taken; they are listed in the plan. The ones worth remembering: a page that keeps
+something going across pages must say whom it is showing with every question, because someone
+else can sign in in another tab of the same browser; and a box that can be closed must not
+be closable while its own "Accept" is on its way.
