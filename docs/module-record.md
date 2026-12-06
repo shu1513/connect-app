@@ -14118,3 +14118,47 @@ app, and where in it.
 which does list Copy and the installed apps; an own menu needs a new building block for
 copying and a newly built app. It waits for the founder's word (the plan, "What is not built,
 and why").
+
+## "Available now" is a slide on the home page (plan 88, 6 December 2026)
+
+**What the founder asked for.** On the home page "Available now" was still a link in the row of
+hosting shortcuts. The founder asked for the slide itself beside "Hello, Hana", with a small
+"i" in a circle that explains what it is. The plan is `plans/88-available-now-on-home.md`.
+
+**What was decided, and by whom.** The slide beside the greeting and the "i" are the
+founder's. The builder's: on the website the home page is then the page to keep open (plan
+84's rule is unchanged: leaving the page switches it off, and the page says so the whole time
+it is on); people asking for a call now appear under the greeting with their countdown, and
+are not listed a second time under "Requests for you"; a host who cannot switch it on yet
+(ID check, no calendar, payout setup) sees the slide greyed, with the reason behind the "i";
+the two sentences of plan 85 about a call paid for afterwards stand behind the "i" and, from
+the moment she slides it on, on the page; the "Available now" page stays.
+
+**What was built.** The panel of the "Available now" page (`src/app/host/now/now-panel.tsx`)
+can be drawn a second way, for the home page, by the same logic; `src/app/page.tsx` shows it
+in place of the plain greeting and no longer has the link. In the phone apps,
+`mobile/src/home/now-row.tsx` is the same row on the home screen, drawn from the app's one
+"available now" (`mobile/src/lib/now.tsx`); the server is asked nothing new.
+
+**How it was checked.** Unit tests, type checks and style checks (website and phone app);
+`scripts/home-check.ts` (the link is gone; the slide is there, greyed for a host with no
+calendar, absent for a customer and for a host waiting for approval); by hand in a browser as
+the test host (see the plan, "How it was tried").
+
+**Astra's review of the code (6 December 2026, gpt-6.2-astra, effort high).** Four small
+points, all taken; they are listed in the plan. The one worth remembering: a screen that only
+shows something another place keeps alive must ask again by itself, or it goes on showing it
+after it has ended.
+
+**CodeRabbit's review (6 December 2026).** It first answered "fewer than 10 stars" and then
+read the whole change all the same. Four small points; three taken (a screen reader is told
+when it goes on or off; one person asking right after another is said; the phone's home screen
+can ask again after a reading that failed), one not taken, with the reason in the plan. The
+builder's own reading found one more small thing in the phone row, put right.
+
+**The look on a phone.** iPhone simulator, as the test host: the row, sliding on and off, the
+lines behind the "i". The green dot was taken out of the phone row, which jumped to a second
+line with it. Not looked at on the Android test phone.
+
+**What is not built.** Staying available while moving around the website, as the phone apps
+allow. See the plan, "What is not built, and why".

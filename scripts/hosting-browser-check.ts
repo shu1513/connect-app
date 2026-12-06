@@ -193,7 +193,7 @@ async function main() {
     check('on the Hosting page, the links to the page of weekly hours are called "Hours and time off": the one at the top and the checklist\'s', fromHosting.length === 2 && fromHosting[0] === "Hours and time off (and call lengths)" && fromHosting[1] === "Hours and time off", fromHosting.join(" | "));
     await open(1280, "/", "[data-host-shortcuts]");
     const shortcuts = await inPage<string[]>(`[...document.querySelectorAll("[data-host-shortcuts] p:first-child a")].map((a) => a.textContent.trim())`);
-    check('the home page\'s shortcuts say "Hours and time off" and "Hosting settings", and no longer "Your calendar" or "Settings"', shortcuts.join() === "Available now,Hours and time off,Earnings,Hosting settings" && (await linksTo("/host/calendar")).join() === "Hours and time off" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
+    check('the home page\'s shortcuts say "Hours and time off" and "Hosting settings", and no longer "Your calendar" or "Settings"', shortcuts.join() === "Hours and time off,Earnings,Hosting settings" && (await linksTo("/host/calendar")).join() === "Hours and time off" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
     await open(1280, "/host/calendar", "[data-kept-times]");
     const named = await inPage<{ title: string; heading: string }>(`({ title: document.title, heading: document.querySelector("h1").textContent.trim() })`);
     check('the page itself is called "Hours and time off", in its heading and in the browser\'s tab', named.heading === "Hours and time off" && named.title.startsWith("Hours and time off"), `${named.heading} / ${named.title}`);

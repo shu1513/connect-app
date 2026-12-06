@@ -8,6 +8,7 @@ import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
 import { HostCard } from "@/components/host-card";
+import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
@@ -15,6 +16,10 @@ import { LEGAL_LINKS, SitePage } from "@/components/site-page";
 import { SuggestedHosts } from "@/components/suggested-hosts";
 import { MakeSuggestions } from "@/components/suggestions-watch";
 import { warm } from "@/components/warm-ui";
+import { db } from "@/db";
+import { offerOf, payAfterFor } from "@/lib/booking/bookings";
+import { liveForHost } from "@/lib/booking/now";
+import { NOW_WORDS } from "@/lib/booking/now-words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
@@ -26,9 +31,12 @@ import { readNotice } from "@/lib/notice";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { SHARE_LINK_WORDS } from "@/lib/share-link";
 import { firstLines } from "@/lib/projects/rules";
+import { hostIdStand, identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
 import { visitLinesFor } from "@/lib/visits/line";
+import { HomeNowRow, NowPanel } from "./host/now/now-panel";
 import { RequestList, timesAskedFor } from "./host/requests/request-list";
 
 /**
@@ -111,6 +119,22 @@ async function FrontPage() {
 }
 
 /**
+ * What the slide for "Available now" on the home page is drawn from (plans/88-available-now-on-home.md): the same
+ * questions her "Available now" page asks. `locked`: she cannot switch it on yet, because of the identity check
+ * ("id", which has its own line and link) or for a reason said in `words`; null when she can.
+ */
+async function nowSlideFor(userId: string, hidden: boolean) {
+  const offer = await offerOf(userId);
+  const idStand = hostIdStand(await identityState(userId));
+  const payAfter = Boolean(offer && (await payAfterFor(db, offer)));
+  // (A page she has hidden herself can take no call either: the way out is another one.)
+  if (!offer) return { locked: "words", words: hidden ? NOW_WORDS.pageHidden : NOW_WORDS.notApproved, payAfter } as const;
+  if (idStand !== "passed") return { locked: "id", idStand, payAfter } as const;
+  if (!offer.canTakePaid) return { locked: "words", words: NOW_WORDS.noPayout("website"), payAfter } as const;
+  return { locked: null, payAfter, initial: await liveForHost(userId, new Date()) } as const;
+}
+
+/**
  * The home page of someone who is logged in, in one order for everyone (plans/69-home-page-in-order.md,
  * decision 1), from top to bottom: the card of the next call with its countdown, only while that call
  * is urgent (it starts within 15 minutes, or is under way); the requests other people sent to this
@@ -138,11 +162,17 @@ export default async function HomePage(props: PageProps<"/">) {
   const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
-  const requestTimes = timesAskedFor(toAnswer);
   // The visits to her page (plans/72-page-visits.md): for the same hosts as "Share your link", and nothing while the founder's switch is off.
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
   const firstName = user.name.trim().split(/\s+/)[0] ?? "";
+  const greeting = firstName ? `Hello, ${firstName}` : "Hello";
+  // "Available now" is a slide beside the greeting (plans/88-available-now-on-home.md), for a host whose profile is
+  // approved and whose account is not paused. What it needs is what her "Available now" page asks for.
+  const nowSlide = ownProfile?.status === "approved" && !user.paused ? await nowSlideFor(user.id, ownProfile.hidden) : null;
+  // A request for a call right now is answered in that panel, with its countdown: the list of requests below does not show it a second time.
+  const toList = nowSlide && !nowSlide.locked ? toAnswer.filter(({ booking }) => booking.source !== "now") : toAnswer;
+  const requestTimes = timesAskedFor(toList);
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -154,15 +184,19 @@ export default async function HomePage(props: PageProps<"/">) {
         a call all appear without a reload: the page asks the server again every minute while it is in front.
       */}
       <RefreshEvery seconds={FOLLOW.refreshSeconds} />
-      <h1 className={warm.title}>{firstName ? `Hello, ${firstName}` : "Hello"}</h1>
+      {!nowSlide ? (
+        <h1 className={warm.title}>{greeting}</h1>
+      ) : nowSlide.locked ? (
+        // She cannot switch it on yet: the slide is drawn greyed, and the explanation says why and where to go.
+        <HomeNowRow greeting={greeting} on={false} payAfter={nowSlide.payAfter} locked why={nowSlide.locked === "id" ? <HostIdNeeded stand={nowSlide.idStand} line={HOST_ID_WORDS.toUse} next="/" /> : <p>{nowSlide.words}</p>} />
+      ) : (
+        <NowPanel home={{ greeting }} initial={nowSlide.initial} toldAboutPayAfter={nowSlide.payAfter} />
+      )}
 
       {hosts && (
         <nav aria-label="Hosting" className="mt-2 text-sm" data-host-shortcuts>
           <p className="flex flex-wrap items-center gap-x-5">
             <span className="font-bold text-[#9a3412]">Hosting</span>
-            <Link href="/host/now" className={plainLink}>
-              Available now
-            </Link>
             <Link href="/host/calendar" className={plainLink}>
               Hours and time off
             </Link>
@@ -264,18 +298,18 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* The requests other people sent to this person as a host (plans/38), newest first (plans/69, choice E): the list of the requests page, its first few times. */}
-      {toAnswer.length > 0 && (
+      {toList.length > 0 && (
         <section className="mt-6 rounded-3xl border border-[#fed7aa] bg-[#fff7ed] p-5 text-sm" data-requests-to-answer>
           <h2 className={sectionTitle}>Requests for you</h2>
           <p className="mt-1">
-            You have {toAnswer.length} {toAnswer.length === 1 ? "request" : "requests"} for a call waiting for your answer.
+            You have {toList.length} {toList.length === 1 ? "request" : "requests"} for a call waiting for your answer.
           </p>
           <div className="mt-3">
-            <RequestList hostId={user.id} waiting={toAnswer} from="home" times={HOME.requestTimesShown} />
+            <RequestList hostId={user.id} waiting={toList} from="home" times={HOME.requestTimesShown} />
           </div>
           <p>
             <Link href="/host/requests" className={plainLink}>
-              {requestTimes > HOME.requestTimesShown ? `See all ${toAnswer.length} requests` : "The requests page"}
+              {requestTimes > HOME.requestTimesShown ? `See all ${toList.length} requests` : "The requests page"}
             </Link>
           </p>
         </section>
