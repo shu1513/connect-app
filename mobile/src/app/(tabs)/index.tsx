@@ -59,7 +59,7 @@ export default function HomePlace() {
   const today = dayOf(new Date(home.serverNow), phoneZone());
   const moving = asking && (day ?? today) !== (home.calendar.day ?? today);
   const greeting = home.firstName ? `Hello, ${home.firstName}` : "Hello";
-  // The host's slide for calls right away stands beside the greeting (plans/87-available-now-on-home.md). Not shown while
+  // The host's slide for calls right away stands beside the greeting (plans/88-available-now-on-home.md). Not shown while
   // "available now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved.
   // (Pulling the page down asks for it again as well: after a reading that failed, that is her way to try again.)
   const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused);

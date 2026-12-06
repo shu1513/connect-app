@@ -484,7 +484,7 @@ async function main() {
       check("the photo of a real customer is asked for beside their call", hers.html.includes(`/host-photos/${regularsPhoto.id}`));
       check("a call she booked as a customer is on the same page, without details", listed(hers.html, sheBooked.id) && detailsOf(hers.html, sheBooked.id) === "" && !hers.text.includes(`Her own words as a customer ${RUN}`));
       check("the shortcuts for a host are there, with her page", hers.html.includes("data-host-shortcuts") && hers.html.includes(`href="/h/${bri.handle}"`) && hers.html.includes('href="/host#paid"'));
-      // "Available now" is a slide beside the greeting, with an "i" that opens what it is, and no longer a link (plans/87-available-now-on-home.md).
+      // "Available now" is a slide beside the greeting, with an "i" that opens what it is, and no longer a link (plans/88-available-now-on-home.md).
       // (She has set up no calendar yet, so she cannot switch it on: the slide is drawn greyed, and the reason is behind the "i".)
       check('"Available now" is a slide beside her greeting, greyed while she has no calendar, with the "i" for what it is, and no link to its page', hers.html.includes('data-home-now="locked"') && hers.html.includes('role="switch"') && hers.html.includes('aria-label="What is Available now?"') && !hers.html.includes('href="/host/now"'));
 

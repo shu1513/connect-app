@@ -14042,11 +14042,88 @@ the refusal as a field of its own, `refused`, and the app's ID screen
 part of `scripts/app-booking-check.ts` and by a look on the phones (see the plan, "As built:
 part 2").
 
-## "Available now" is a slide on the home page (plan 87, 6 December 2026)
+## "Share your link" opens Connect's own small menu (plan 87, 6 December 2026)
+
+The founder pressed "Share your link" on a Mac and got Apple's share list (AirDrop, Mail,
+Notes, Reminders): "I thought [it] would do a copy, and a share for facebook, instagram,
+tiktok, or linktree. not this stuff". Since plan 74 the button handed the link to whatever
+share menu the browser has, and Connect does not choose what is in that menu.
+
+Now a press opens a small window of Connect's own, the same on every computer and phone: the
+host's full address, then "Copy link", Facebook, Instagram, TikTok, Linktree, on a phone
+"More…", and "Close".
+
+- "Copy link" copies and says "Link copied. Paste it in your bio." for four seconds, as before.
+- Facebook is a link to Facebook's share address with her address in it, opened in a new tab.
+- Instagram, TikTok and Linktree take no link from another website. Each line copies her
+  address, opens the service in a new tab, and a sentence beside the button says where to
+  paste ("Link copied. In the Instagram app, open Edit profile, then Links, and paste it.").
+  That sentence stays until the next press on the button.
+- "More…" is only there where the browser has a share menu and a finger is the main way of
+  pointing. It hands the link to the phone's own share menu, by the rule of plan 74.
+- "Close", Escape, or a click beside the window closes it. Copying refused: the full address is
+  written out beside the button, as before.
+
+**What was decided.** The founder's: no computer share list; a copy and a share for the four
+services; "Yes, build it" to the menu with "More…" on phones. The builder's choices (in the
+plan, A to H): a window in the middle of the screen (the button also stands in the small box
+of an empty calendar week, where a hanging list would be cut off); names without logos; where
+each line leads; the honest words about what Instagram and TikTok allow; "More…" only on a
+phone or tablet; the grey tip under the button stays; no new package.
+
+**Where.** `src/lib/share-link.ts` (the four services, the words, and `shareOrCopy` for
+"More…"); `ShareLink` in `src/components/copy-link.tsx` (the browser's own `<dialog>`, drawn
+at the end of the page). The three places that use the button did not change.
+`docs/for-the-lawyer.md`, section 50: naming four other companies' services.
+
+**How it was checked.** `src/lib/share-link.test.ts` (14 tests). `scripts/share-link-check.ts`,
+rewritten for the menu (a hidden Chrome with stand-ins for the clipboard, the share menu, "is
+this a phone" and the following of a link to another site), on a private database
+(`influencer_app_p87_check`): "All checks passed", on the settings page and the home page.
+`scripts/home-browser-check.ts` presses the button and then "Copy link"; its two checks of the
+button pass. **Eight other checks of that script failed on the private database, the same
+eight with and without this change** (all about "Propose another time", and one about where
+the calendar opens); they were not looked into here. By hand: the window on a computer and
+phone-sized, from the top of the home page and from the empty week's box; and real mouse
+clicks in a hidden Chrome with its real clipboard, where each of Instagram, TikTok and
+Linktree left the address in the clipboard while the new tab opened, and Facebook's tab opened
+with the address in it.
+
+**Astra's check of the code (gpt-6.2-astra, effort high; one round), and what was taken.** Five
+points, all taken. *1. A click with the middle button of a mouse opened the service but copied
+nothing,* because that is not a "click" to the browser. The lines now handle it too. *2. In
+Safari on a Mac a button clicked with the mouse does not get the keyboard,* so after the window
+closed, the keyboard was not back on the button. The button now takes the keyboard itself
+before the window opens; the check script no longer helps it. *3. The check would still pass
+if the page stopped a service's line from opening.* Its stand-in now looks after the page's own
+code and leaves a stopped press out. *4. The home page check would pass if the top button
+copied at once without a menu.* It now stops when the menu does not open. *5. The plan called
+TikTok's page "her own profile",* which was not seen. It now says "opens TikTok". After the
+fixes: 14 tests, `share-link-check` "All checks passed", the two button checks of
+`home-browser-check` pass, and a real click on Instagram again left the link in the clipboard.
+
+**CodeRabbit.** Asked on pull request 289 and answered "Review limit reached", next review in
+53 minutes. By the standing rule the builder (Fable 5.2) read the whole change line by line in
+its place. One small point, taken: the window is not asked to open a second time while it is
+already open, which browsers answer with an error. Looked at and left as they are: a browser
+too old to have the window (`<dialog>`, in every browser since early 2022) gets a button that
+does nothing; the page behind the window can still be scrolled.
+
+**What cannot be tested here.** Signed in at the four services (only their sign-in pages were
+seen: Instagram's leads on to "Edit profile" after sign-in; TikTok's `/profile` showed the
+front page to a visitor). Safari on a Mac and real phones: whether a tap opens the service's
+app, and where in it.
+
+**Not built.** The same menu in the phone apps: their button opens the phone's own share menu,
+which does list Copy and the installed apps; an own menu needs a new building block for
+copying and a newly built app. It waits for the founder's word (the plan, "What is not built,
+and why").
+
+## "Available now" is a slide on the home page (plan 88, 6 December 2026)
 
 **What the founder asked for.** On the home page "Available now" was still a link in the row of
 hosting shortcuts. The founder asked for the slide itself beside "Hello, Hana", with a small
-"i" in a circle that explains what it is. The plan is `plans/87-available-now-on-home.md`.
+"i" in a circle that explains what it is. The plan is `plans/88-available-now-on-home.md`.
 
 **What was decided, and by whom.** The slide beside the greeting and the "i" are the
 founder's. The builder's: on the website the home page is then the page to keep open (plan

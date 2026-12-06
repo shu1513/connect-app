@@ -456,12 +456,19 @@ async function main() {
     // A stand-in clipboard, and no share menu, as in scripts/share-link-check.ts: what the press hands over is written down.
     await inPage(`(() => { window.__copied = []; Object.defineProperty(navigator, "share", { configurable: true, value: undefined }); Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text) => { window.__copied.push(text); return Promise.resolve(); } } }); return true; })()`);
     // First the button at the top of the page, whose exact address scripts/share-link-check.ts proves; then the one in the box, which must copy the very same.
+    /** "Copy link" in the menu a press on the button opens (plans/87-share-menu.md). The menu is drawn at the end of the page, not inside the box. */
+    const copyLink = async () => {
+      if (!(await until(async () => (await count('dialog[data-share-menu][open] [data-share-choice="copy"]')) === 1))) throw new Error('A press on "Share your link" did not open the menu.');
+      await inPage(`document.querySelector('dialog[data-share-menu][open] [data-share-choice="copy"]').click()`);
+    };
     await inPage(`[...document.querySelectorAll("[data-share-link]")].find((one) => !one.closest("[data-calendar-empty]")).click()`);
+    await copyLink();
     await until(async () => (await inPage<number>("window.__copied.length")) === 1);
     await tap("[data-calendar-empty] [data-share-link]");
+    await copyLink();
     await until(async () => (await textOf("[data-calendar-empty]")).includes("Link copied."));
     const copied = JSON.parse(await inPage<string>("JSON.stringify(window.__copied)")) as string[];
-    check('a press on it copies her page\'s full address, the very one the button at the top of the page copies, and the box says "Link copied. Paste it in your bio."', copied.length === 2 && copied[1] === copied[0] && new RegExp(`^https?://[^/]+/h/hb${RUN}maria$`).test(copied[1]) && (await textOf("[data-calendar-empty]")) === "Nothing booked this week Share your link Link copied. Paste it in your bio.", `${JSON.stringify(copied)} / ${await textOf("[data-calendar-empty]")}`);
+    check('a press on it and on "Copy link" copies her page\'s full address, the very one the button at the top of the page copies, and the box says "Link copied. Paste it in your bio."', copied.length === 2 && copied[1] === copied[0] && new RegExp(`^https?://[^/]+/h/hb${RUN}maria$`).test(copied[1]) && (await textOf("[data-calendar-empty]")) === "Nothing booked this week Share your link Link copied. Paste it in your bio.", `${JSON.stringify(copied)} / ${await textOf("[data-calendar-empty]")}`);
 
     // Cory, a customer whose one call is over.
     const cory = await signUp("Cory");

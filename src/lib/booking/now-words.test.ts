@@ -13,7 +13,7 @@ describe("the website's own sentences about \"available now\"", () => {
     // One slide, with no time to choose (plans/84-available-now-slide.md).
     expect(NOW_WORDS.offWords).toBe('Slide this on when you can take a call right away. Your page then shows "Available now".');
     expect(NOW_WORDS.slide).toBe("Available now");
-    // The small "i" beside the slide on the home page (plans/87-available-now-on-home.md).
+    // The small "i" beside the slide on the home page (plans/88-available-now-on-home.md).
     expect(NOW_WORDS.about).toBe("What is Available now?");
     // It names the Hosting page's own button.
     expect(NOW_WORDS.pageHidden).toContain(`"${HOSTING_WORDS.stopHiding}"`);

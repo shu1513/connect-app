@@ -119,7 +119,7 @@ async function FrontPage() {
 }
 
 /**
- * What the slide for "Available now" on the home page is drawn from (plans/87-available-now-on-home.md): the same
+ * What the slide for "Available now" on the home page is drawn from (plans/88-available-now-on-home.md): the same
  * questions her "Available now" page asks. `locked`: she cannot switch it on yet, because of the identity check
  * ("id", which has its own line and link) or for a reason said in `words`; null when she can.
  */
@@ -167,7 +167,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
   const firstName = user.name.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hello, ${firstName}` : "Hello";
-  // "Available now" is a slide beside the greeting (plans/87-available-now-on-home.md), for a host whose profile is
+  // "Available now" is a slide beside the greeting (plans/88-available-now-on-home.md), for a host whose profile is
   // approved and whose account is not paused. What it needs is what her "Available now" page asks for.
   const nowSlide = ownProfile?.status === "approved" && !user.paused ? await nowSlideFor(user.id, ownProfile.hidden) : null;
   // A request for a call right now is answered in that panel, with its countdown: the list of requests below does not show it a second time.

@@ -61,7 +61,7 @@ function secondsLeft(iso: string, now: number): number {
  * requests and can be switched off here on purpose; this page's being open
  * does not keep it alive, and its closing does not end it.
  *
- * `home`: the same panel on the home page (plans/87-available-now-on-home.md). The slide then stands beside the
+ * `home`: the same panel on the home page (plans/88-available-now-on-home.md). The slide then stands beside the
  * greeting, the explanation is folded behind a small "i", and the people asking are listed only while someone
  * asks. Everything else is the same: the home page is then the page to keep open.
  */
@@ -313,7 +313,7 @@ export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean; hom
     </ul>
   );
 
-  // On the home page (plans/87-available-now-on-home.md): the slide beside the greeting, and under it only what there is to say.
+  // On the home page (plans/88-available-now-on-home.md): the slide beside the greeting, and under it only what there is to say.
   if (props.home) {
     return (
       <HomeNowRow greeting={props.home.greeting} on={live.on} busy={busy === "availability"} onChange={setAvailability} payAfter={props.toldAboutPayAfter}>
@@ -390,7 +390,7 @@ export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean; hom
 }
 
 /**
- * The top of the home page for a host (plans/87-available-now-on-home.md): her greeting, and beside it the words
+ * The top of the home page for a host (plans/88-available-now-on-home.md): her greeting, and beside it the words
  * "Available now", the slide, and a small "i" that unfolds what it is. `children`: what stands under the row (that
  * it is on, a waiting request).
  *

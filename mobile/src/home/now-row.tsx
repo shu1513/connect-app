@@ -7,7 +7,7 @@ import { Button, Card, Heading, Notice, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
- * The top of the home page for a host (plans/87-available-now-on-home.md): her greeting, and beside it the words
+ * The top of the home page for a host (plans/88-available-now-on-home.md): her greeting, and beside it the words
  * "Available now", the slide, and a small "i" that unfolds what it is. The website's row, on a phone.
  *
  * The slide is the app's one "available now" (lib/now.tsx), the same that the "Available now" screen shows: whether

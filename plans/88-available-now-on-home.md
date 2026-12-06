@@ -1,6 +1,9 @@
-# Plan 87: "Available now" is a slide on the home page
+# Plan 88: "Available now" is a slide on the home page
 
 **Status:** built 6 December 2026. A small change: the founder asked for it that day.
+
+(First written as plan 87. Another change of the same day, the share menu, took that number
+first, so this one became 88. Its commits still say "Plan 87".)
 
 ## For the founder: what this is
 
