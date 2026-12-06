@@ -325,7 +325,10 @@ export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean; hom
         )}
         {live.on && (
           <div className="mt-3 rounded border border-green-700 p-3 text-sm" data-home-now-on>
-            <p className="font-semibold">{NOW_WORDS.onHeading}</p>
+            {/* (Said to a screen reader by the line below, which is always on the page.) */}
+            <p className="font-semibold" aria-hidden>
+              {NOW_WORDS.onHeading}
+            </p>
             {/* What keeps it on stands on the page while it is on, not behind the "i": leaving this page switches it off. */}
             <p className="mt-1">{live.mine ? NOW_WORDS.keepOpen("website") : NOW_WORDS.elsewhere("website")}</p>
             {staleWarning}
@@ -333,9 +336,16 @@ export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean; hom
             {props.toldAboutPayAfter && payAfterNote}
           </div>
         )}
-        {/* Always on the page, and empty until someone asks: a screen reader then says that someone is asking, and is not read the countdown every second. */}
+        {/* Always on the page: a screen reader is told when it goes on or off, also when another tab that kept it on is closed. */}
         <p role="status" className="sr-only">
-          {live.requests.length > 0 ? NOW_WORDS.requestsHeading(live.requests.length) : ""}
+          {live.on ? NOW_WORDS.onHeading : NOW_WORDS.offHeading}
+        </p>
+        {/*
+          Always on the page, and empty until someone asks: a screen reader then says that someone is asking, and is
+          not read the countdown every second. With the names, so that one person asking right after another is said too.
+        */}
+        <p role="status" className="sr-only">
+          {live.requests.length > 0 ? `${NOW_WORDS.requestsHeading(live.requests.length)}: ${live.requests.map((request) => request.customerName).join(", ")}` : ""}
         </p>
         {live.requests.length > 0 && (
           <section className="mt-4">

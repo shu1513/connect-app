@@ -11,6 +11,7 @@ import { takeHostPage } from "@/lib/after-sign-in";
 import { plainWords } from "@/lib/book-rules";
 import { localTime, phoneZone } from "@/lib/home-rules";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
+import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
@@ -39,6 +40,7 @@ export default function HomePlace() {
   // Pulling the page down also asks the opening question again: a pause, its lifting and the switches then show
   // without the app being closed first (plans/61-walk-findings.md).
   const { refresh: askOpening } = useOpening();
+  const { look: lookNow } = useNow();
   // Why the person was sent here, when something was switched off under their finger. Said once: gone when home is left.
   const sentHere = useHomeWord();
   useFocusEffect(useCallback(() => () => forgetHomeWord(), []));
@@ -59,9 +61,10 @@ export default function HomePlace() {
   const greeting = home.firstName ? `Hello, ${home.firstName}` : "Hello";
   // The host's slide for calls right away stands beside the greeting (plans/87-available-now-on-home.md). Not shown while
   // "available now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved.
+  // (Pulling the page down asks for it again as well: after a reading that failed, that is her way to try again.)
   const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused);
   return (
-    <Page title={slide ? undefined : greeting} refreshing={pulling} onRefresh={() => (void askOpening(), void pull())} place={place}>
+    <Page title={slide ? undefined : greeting} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), slide ? void lookNow() : undefined)} place={place}>
       {slide ? <GreetingWithNow greeting={greeting} /> : null}
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}

@@ -14073,6 +14073,12 @@ points, all taken; they are listed in the plan. The one worth remembering: a scr
 shows something another place keeps alive must ask again by itself, or it goes on showing it
 after it has ended.
 
+**CodeRabbit's review (6 December 2026).** It first answered "fewer than 10 stars" and then
+read the whole change all the same. Four small points; three taken (a screen reader is told
+when it goes on or off; one person asking right after another is said; the phone's home screen
+can ask again after a reading that failed), one not taken, with the reason in the plan. The
+builder's own reading found one more small thing in the phone row, put right.
+
 **The look on a phone.** iPhone simulator, as the test host: the row, sliding on and off, the
 lines behind the "i". The green dot was taken out of the phone row, which jumped to a second
 line with it. Not looked at on the Android test phone.

@@ -101,6 +101,29 @@ Astra also confirmed that the "Available now" page itself behaves as before, tha
 page's refresh every minute and a move of the calendar do not switch a host off, and that no
 request can be missing from both lists.
 
+## CodeRabbit's check (6 December 2026)
+
+CodeRabbit first answered that the repository has "fewer than 10 stars", and then read the
+whole change all the same. Four small points. Three taken:
+
+1. On the website, a screen reader was not told when "Available now" went off because another
+   tab that kept it on was closed. A line that is always on the page now says whether it is on
+   or off.
+2. On the website, when one person stopped asking and another asked in the same moment, the
+   line for a screen reader stayed "Asking for a call now (1)" and nothing was said. The line
+   now carries the names, so it changes.
+3. In the phone apps, when the first reading of "available now" failed (no connection), the
+   slide stayed grey until she left the home screen and came back. Pulling the home screen
+   down now asks again, and the lines behind the "i" have a "Try again" button.
+
+One not taken: if the founder switches on "pay after the call" (plan 85) while a host has her
+home page open, she would slide on without the two sentences about it. The home page fetches
+itself anew every minute and then has them, and the sentences also stand above any request
+that is paid afterwards. So the gap is at most one minute, once, on the day of the switch.
+
+The builder's own reading of the change found one more small thing in the phone apps: a
+sentence the server answers to a press of the slide could be taken away too early. Put right.
+
 From the look on the phone (the builder's): the green dot beside the words was taken out of
 the phone row. With it, the row grew too wide the moment she slid on and jumped under the
 greeting. The green slide says the same.

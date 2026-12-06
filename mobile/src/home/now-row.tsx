@@ -32,10 +32,12 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
       const timer = refreshSeconds ? setInterval(() => (AppState.currentState === "active" ? void look() : undefined), refreshSeconds * 1000) : null;
       return () => {
         if (timer) clearInterval(timer);
-        setPressedHere(false);
       };
     }, [look, refreshSeconds]),
   );
+  // Leaving the screen puts away what was said to a press made here. (Its own effect: the one above also starts
+  // anew when the slide changes, and must not take the sentence away with it.)
+  useFocusEffect(useCallback(() => () => setPressedHere(false), []));
 
   const on = now?.on ?? null;
   // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
@@ -71,6 +73,7 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
       {open && !now ? (
         <Card tight>
           <Words soft>{problem ?? "One moment…"}</Words>
+          {problem ? <Button label="Try again" kind="plain" onPress={() => void look()} /> : null}
         </Card>
       ) : null}
       {open && now ? (
