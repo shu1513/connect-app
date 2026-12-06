@@ -355,12 +355,12 @@ counted).
 Built as planned, with these differences. Each is said here so nobody has to find it in the code.
 
 - **The two reasons from plan 85 are not built yet: owing money for a call now, and a call now
-  whose payment is not settled.** Only plan 85's first piece is merged (a call now without a
-  length, behind a switch that is off); the charge after the call and the debt are not, so
-  there is nothing to ask about yet. The one question "is anything held against this account?" lives in one function
+  whose payment is not settled.** Of plan 85, the call now and its bank steps are merged, behind
+  a switch that is off; "the customer who owes" (its piece 1c) is not, so nobody can owe yet
+  and no call now can exist. The one question "is anything held against this account?" lives in one function
   (`heldAgainst` in `src/lib/safety/id-claims.ts`), with a note that these two reasons go there
-  and nowhere else. Whoever merges second adds them, with the lines for them in
-  `scripts/one-id-check.ts`. Until then a deleted account's mark is kept for two reasons only:
+  and nowhere else. Plan 85's piece 1c, which decides what "owes" means, adds them, with the
+  lines for them in `scripts/one-id-check.ts`; the switch for a call now stays off until then. Until then a deleted account's mark is kept for two reasons only:
   paused, and an open report from a paying customer. The legal drafts already name "while money
   for a call is still owed", which is true today because nobody can owe any.
 - **The phone apps' door already says the refusal.** The door that builds the app's ID screen
@@ -403,7 +403,7 @@ database, a log, an email or a page was found. Eight points; seven and a half ta
    the account's line in full first.
 5. The helper's own round could pass a refused check when an ID became free. Now only the
    person's own opening of the ID page does (as decision 9 says).
-6. The migration's number was taken by plan 85 meanwhile: made again as `0110`.
+6. The migration's number was taken by plan 85 meanwhile, twice: it is `0111` now.
 7. The table now refuses a kept-for-a-pause line without an end date. Not taken: keeping a
    paused account's mark beyond 5 years because a report is still open then (too rare to
    build for).
