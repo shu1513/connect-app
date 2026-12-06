@@ -311,7 +311,7 @@ moves to Sydney. Mia is a host in Sydney and moves to London.
 - *"A tip with nowhere to go"* (point 4). A host with no payout account still changes her
   country at once (there is no account to leave), also into one of the six and out again. But
   if Connect holds a share for her that she has not collected, or a payment to her is on its
-  way, the six are not on her list, and she reads why: "set up payouts for the country you
+  way, or a monthly contribution to her runs, the six are not on her list, and she reads why: "set up payouts for the country you
   are in now" first. With a payout account she then moves, and that account is kept for the
   money Connect holds.
 - *A payment with no account written on it.* Astra's point from 3a asked for a database
@@ -364,7 +364,47 @@ is cancelled. `scripts/app-hosting-check.ts`: the phone apps' list and sentences
 - *Not walked on a phone.* The screen change is one sentence; it is covered by the app's unit
   test, its type check and the door's check script.
 
-PLAN_3C_REVIEWS
+**Astra's review of 3c (5 December 2026; gpt-6.2-astra, effort high, read-only).** The lock
+order of the move is right, and saving the founder's projects switch behaves as before. Four
+points taken:
+
+- *A tip taken in the very instant she changes.* The question "does Connect hold anything for
+  her?" asked about the share first and about the payment on its way second; a tip taken
+  between the two looks was seen by neither. Now the payment on its way is asked about first,
+  so one that is taken meanwhile is seen as a share.
+- *A monthly contribution left marked for ever.* A host with a project and no payout account
+  could go into the six and back at once, and her monthly contribution, marked by the helper
+  meanwhile, was never started again. Now a host with no payout account and a running monthly
+  contribution cannot change into the six at once: like a tip, its next month would have
+  nowhere to go.
+- *The founder closes the six while Stripe is being asked.* The switch step now asks once
+  more, inside the step, whether the six are open.
+- *The note about projects* is now also shown to a host who changes her country at once.
+
+Not taken, and why:
+
+- *A monthly payment whose card failed just before a move into the six.* It is not tried
+  again there, and after seven days the helper ends that one contribution, as it does for any
+  card that keeps failing. The founder's switch would give the payment up instead and keep
+  the contribution. Left as it is: it needs a failing card in the very week of a move, the
+  contributor can start again, and giving payments up at the switch would be a second copy of
+  the founder's switch step.
+- *Two points about a payment in her name that carries no account* (two steps could wait for
+  each other; extra minutes asked for in that instant could be refused once). There is no
+  such payment: every payment writes its account down since 3a. The fill-in is only the net
+  Astra asked for; if it ever met the other step, one of the two is tried again.
+- *After two moves in a row inside the six* (London, Sydney, Auckland) the sentence at the
+  switch names the account she just left, not the one before it. True, and not complete; the
+  Earnings page says where each amount is.
+- *The page she comes back to from Stripe* says "Stripe has not finished" also while the
+  founder has the six closed. Only in the hours the founder closes them.
+- *An older version of the phone app* shows the list without the fee sentence. It did so
+  already for a change at once.
+
+The commit's own security check asked for more than contributions to be counted for a host
+with no payout account (calls, members' months). Not needed: a paid booking and a membership
+both ask for a payout account that is ready, so nothing of that kind can be on its way to
+her. The code says so where the question is asked.
 
 ### 3d. The gap from part 1
 

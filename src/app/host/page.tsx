@@ -162,7 +162,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The six countries of plans/78 are on the lists unless the founder closed them (safety/switches.ts).
   const sixOpen = await sixCountriesOpen();
   // A host with a project who could move into one of the six reads what that does to her project (website only).
-  const projectNote = profile && countryWay.is === "move" && sixOpen ? await projectNoteFor(user.id, profile.country) : false;
+  const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
   // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
@@ -452,6 +452,11 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <summary className="cursor-pointer underline underline-offset-2">{COUNTRY_WORDS.open}</summary>
                   <form action={changeCountry} className="mt-2 space-y-2 rounded border border-neutral-300 p-3">
                     <p className="opacity-70">{COUNTRY_WORDS.hint}</p>
+                    {projectNote && (
+                      <p className="opacity-70" data-move-project-note>
+                        {MOVE_PROJECT_NOTE}
+                      </p>
+                    )}
                     {/* Without a payout account, while Connect holds money for her: the six are not on her list, and she reads why. */}
                     {sixOpen && countryWay.is === "at_once" && !countryWay.anyWay && (
                       <p className="opacity-70" data-payouts-first>

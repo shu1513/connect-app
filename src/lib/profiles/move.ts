@@ -28,7 +28,7 @@
  * A host for whom nothing has happened with money does not come here: she changes her country at once
  * (country-change.ts). `changeCountryFor` chooses between the two.
  */
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, schema } from "@/db";
 import { outcomeOf } from "@/lib/disputes/status";
@@ -81,19 +81,30 @@ export const moveCountries = (country: string, sixOpen: boolean) => hostCountrie
 
 /**
  * Whether Connect holds money for this host that she has not collected, or a tip or contribution is on its way to
- * her. Asked of a host who has no payout account: such money is sent to a payout account in one of the 33
- * countries, so she cannot change into one of the six before she has one (plans/83, part 3, "A tip with nowhere
- * to go"). With a payout account she moves, and that account is kept for it.
+ * her, or a monthly contribution to her runs (its next month would be held for her at Connect). Asked of a host
+ * who has no payout account: such money is sent to a payout account in one of the 33 countries, so she cannot
+ * change into one of the six before she has one (plans/83, part 3, "A tip with nowhere to go"). With a payout
+ * account she moves, and that account is kept for it.
+ *
+ * (Nothing else can be on its way to a host without a payout account: a paid booking and a membership ask for one
+ * that is ready.) The payment that is on its way is asked about BEFORE the share: one that is taken between the
+ * two looks is no longer open for the first, and is then seen by the second, as a share.
  */
 async function waitsAtConnect(hostId: string, reader: Reader): Promise<boolean> {
-  if (await hasShareAtConnect(reader, hostId)) return true;
   const [open] = await reader
     .select({ id: schema.contributionPayments.id })
     .from(schema.contributionPayments)
     .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
     .where(and(eq(schema.contributions.hostId, hostId), inArray(schema.contributionPayments.status, ["to_pay", "held"]), isNull(schema.contributionPayments.endedHow)))
     .limit(1);
-  return Boolean(open);
+  if (open) return true;
+  const [monthly] = await reader
+    .select({ id: schema.contributions.id })
+    .from(schema.contributions)
+    .where(and(eq(schema.contributions.hostId, hostId), eq(schema.contributions.kind, "monthly"), ne(schema.contributions.status, "ended")))
+    .limit(1);
+  if (monthly) return true;
+  return hasShareAtConnect(reader, hostId);
 }
 
 /** The sentence a host reads after the switch from one country to another. */
@@ -115,8 +126,8 @@ export async function switchedWordsOf(userId: string, reader: Reader = db): Prom
 export const MOVE_PROJECT_NOTE = `Projects are not offered for hosts based in ${SIX_NAMES_OR}. While you are based in one of them, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.`;
 
 /**
- * Whether the website tells this host, before she starts a move, what a move into one of the six does to her
- * project: she is based in one of the 33 and has a project that is shown now. (Never in the phone apps, which say
+ * Whether the website tells this host, before she changes her country or starts a move, what being based in one of
+ * the six does to her project: she is based in one of the 33 and has a project that is shown now. (Never in the phone apps, which say
  * nothing about projects.)
  */
 export async function projectNoteFor(hostId: string, country: string, reader: Reader = db): Promise<boolean> {
@@ -290,6 +301,8 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
     const [settings] = await tx.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)).for("update");
     const [still] = await tx.select().from(moves).where(and(eq(moves.id, move.id), isNull(moves.endedAt))).for("update");
     if (!still) return "none";
+    // (Asked once more inside the step: the founder may have closed the six while Stripe was being asked.)
+    if (!isHostCountry(move.toCountry, await sixCountriesOpen(tx))) return "waiting";
     const now = new Date();
     // A move away from a country she is no longer in cannot be finished: it is ended, and its account is closed.
     if (!profile || !settings || profile.country !== move.fromCountry) {

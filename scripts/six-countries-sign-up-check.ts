@@ -132,6 +132,14 @@ async function main() {
     check("and she reads why, in the phone apps too", ((await hostingFor(ben)).profile?.countryChange?.hint ?? "").endsWith(MOVE_WORDS.payoutsFirstHint));
     check("a press for Australia is refused in words she can read, and nothing is changed", (await refusal(changeCountryFor(ben.id, "AU"))) === MOVE_WORDS.payoutsFirst && (await countryOf(ben)) === "CA");
     check("she can still change between the 33 (no payout account yet, so at once)", (await changeCountryFor(ben.id, "IE")).is === "changed" && (await countryOf(ben)) === "IE");
+    // The same for a host with no payout account to whom a monthly contribution runs (pretended: written straight
+    // in): its next month would be held for her at Connect, with no account in one of the 33 to send it to.
+    const cora = await person("cora", "UTC");
+    await applyFrom(cora, "US");
+    const [corasProject] = await db.insert(schema.projects).values({ hostId: cora.id, name: `Six check ${RUN}`, description: "A project of the six-countries check.", suggestedMonthly: "500", startedAt: new Date() }).returning({ id: schema.projects.id });
+    await db.insert(schema.contributions).values({ projectId: corasProject.id, hostId: cora.id, contributorId: none.id, kind: "monthly", amountCents: 500, status: "running", requestKey: `sixcheck-${RUN}-monthly`, firstHoldAt: new Date(Date.now() - 10 * 24 * 3_600_000), lastWrittenMonth: 1 });
+    const corasWay = await countryWayOf(cora, "US");
+    check("a host with no payout account and a running monthly contribution is offered the 33 only, and a press for Japan is refused", corasWay.is === "at_once" && corasWay.anyWay === false && (await refusal(changeCountryFor(cora.id, "JP"))) === MOVE_WORDS.payoutsFirst && (await countryOf(cora)) === "US", corasWay);
     const kiri = await person("kiri", "UTC");
     await applyFrom(kiri, "NZ");
     await db.insert(schema.bookings).values({ hostId: kiri.id, customerId: none.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `six-${RUN}-kiri` });
@@ -175,6 +183,8 @@ async function main() {
     if (ids.length > 0) {
       await db.transaction(async (tx) => {
         await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
+        await tx.delete(schema.contributions).where(inArray(schema.contributions.hostId, ids));
+        await tx.delete(schema.projects).where(inArray(schema.projects.hostId, ids));
         const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
         if (calls.length > 0) {
           await tx.delete(schema.payments).where(inArray(schema.payments.callId, calls));
