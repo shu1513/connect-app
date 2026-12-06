@@ -308,8 +308,9 @@ the pages and emails of decision 8. The call screen today only follows an end th
 **Part 3, the phone apps (built, see "How part 3 is built" below).** The same, on both phones
 (the founder's standing rule: everything is in the apps too).
 
-**Part 4, the words.** The card agreement beside Ben's tick box (today it says a fixed amount
-is reserved), the Payment Terms and the Host Agreement, and the lawyer's file.
+**Part 4, the words (built, see "How part 4 is built" below).** The card agreement beside
+Ben's tick box (today it says a fixed amount is reserved), the Payment Terms and the Host
+Agreement, and the lawyer's file.
 
 Each part is a pull request of its own, with Astra's check and CodeRabbit's, as always. Parts 1
 to 3 go live together behind one switch, so that no customer meets half of it.
@@ -516,6 +517,54 @@ the website's own sentences, and the screens in `mobile/src/app` learn to show i
   minutes before, his step to pay, her page, and after he has paid); the app's bundle was
   built (`npx expo export`), since the type check does not catch a file the bundler cannot
   reach.
+
+### How part 4 is built: the words of the agreements (built, 6 December 2026)
+
+A version of an agreement that has been shown is never changed; a change is a new version. So
+part 4 is three new drafts, each a file of its own under `src/legal/documents`, named in
+`src/legal/versions.ts` and `registry.ts`:
+
+- **Payment Terms, draft of 6 December 2026.** A new section 4a, "A call now with no fixed
+  length": what it is (until one of the two ends it, 6 hours at most, 2 minutes before a booked
+  call), that nothing is held beforehand, which cards can be used (no prepaid card; a card that
+  still owes is refused on every account), what Ben pays (by the time both were connected, with
+  no upper amount he chose, said in bold), when his bank is asked (the first 15 minutes, then
+  each hour, and once after the call for the last part), what happens when the bank says no,
+  and that he cannot ask for or book a new call until he has paid. Sections 1.4, 2.2, 3.2,
+  3.4, 4.2, 5 and 8.2 say where such a call differs from the others.
+- **Host Agreement, draft of 10 December 2026** (its last draft took 9 December). The short
+  version, a new section 4.12 (what such a call is), section 6.2 (each part is a card charge of
+  its own, so the fixed part of the fee is taken for each: decision 18; the amounts for the six
+  countries are in section 21.3, which points to 6.2) and a new section 8.7: Anna carries the
+  risk, Connect does not pay in Ben's place (decision 11).
+- **Terms of Service, draft of 8 December 2026.** One sentence of the short version: it said of
+  every call that the card is held before it.
+- **The words beside Ben's tick box** (`payAfterCardTermsWords`, part 2) were read against the
+  new section 4a and say the same; they are unchanged, and so is their version.
+- *The builder's choices:* the Host Agreement says "about an hour" as a description of how the
+  Service works, not as a promise; it says that Anna accepts the risk each time she switches
+  "available now" on, and that Connect is not obliged to collect what Ben owes in any other
+  way. The Payment Terms give Ben a person to write to if he thinks the amount is wrong.
+- *Not built, and why:* **the Privacy Policy does not yet name the card's mark** (decision 10).
+  Plan 86 (pull request 281) holds the Privacy Policy's next draft, of 7 December; a draft of
+  mine beside it would leave out its changes. The sentence goes into the draft after it, once
+  281 is on main. It is noted in the lawyer's file (section 48, point 7).
+- *How it was tried:* the tests of the agreements (`src/legal`): every version has its text, no
+  two versions of a document share a day, and the tests that name each document's newest
+  version were brought up to these three. The three pages were read on the website.
+- *Astra's check of the words (6 December 2026):* eight points, about sentences that were not
+  exact. Taken, in the Payment Terms: the top of the document no longer says that every page
+  shows "the exact amount" (for such a call it shows the price, since the amount depends on how
+  long the two talk); the call ends "when the part it is in is over, about 2 minutes later",
+  not "2 minutes later"; "if your bank refuses a payment", not "if a payment does not go
+  through" (a hold that runs out is let go, and nothing is owed for it); where the call's
+  record is incomplete, the bank is asked for the whole part and a person decides; the stop on
+  new calls begins when the bank refuses and ends when the bank has agreed to his payment; a
+  refund can be asked for only when at least one part was paid; a card without Stripe's mark is
+  refused too. In the Host Agreement: "at most two" charges, since a part under 50 cents is
+  not charged. *Not taken:* the sentence "You are charged nothing" on Anna's "Available now"
+  screen. It is older than this plan and means that she pays nothing to take calls; the fee
+  out of her share is said right under it and in the Host Agreement.
 
 ## CodeRabbit's reading of piece 1a (6 December 2026)
 

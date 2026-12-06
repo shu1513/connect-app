@@ -3092,6 +3092,29 @@ ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
 
 6. **One ID for one account.** Written as plan 86; the questions are in section 49.
 
+7. **The words in the agreements (plan 85, part 4, 6 December 2026), as first drafts to be
+   read.** Three new drafts say what the points above describe:
+   - **Payment Terms, draft of 6 December 2026:** a new section 4a (what such a call is,
+     nothing held beforehand, which cards, what is paid, when the bank is asked, what happens
+     when the bank says no, the stop on new calls until the amount is paid), and sections 1.4,
+     2.2, 3.2, 3.4, 4.2, 5 and 8.2 where such a call differs. Section 4a.4 says in bold that
+     the customer chooses no upper amount. Section 4a.3 names the card's mark (point 5).
+   - **Host Agreement, draft of 10 December 2026:** the short version, section 4.12 (what such
+     a call is), section 6.2 (each part is a card charge of its own, so the fixed part of the
+     fee is taken for each) and section 8.7 (the host carries the risk; Connect does not pay in
+     the customer's place and is not obliged to collect; "about an hour" is said to be a
+     description, not a promise; she accepts it each time she switches "available now" on).
+   - **Terms of Service, draft of 8 December 2026:** one sentence in the short version, which
+     said of every call that the card is held before it.
+
+   Questions on top of the ones above: Is "you accept it each time you switch 'available now'
+   on" enough, or must a host who accepted an earlier Host Agreement agree to section 8.7 by a
+   step of her own before her first such call? Does section 4a.7 (no new call until the amount
+   is paid, decided by the Service, with a person to write to) meet what the law asks where a
+   customer disputes the amount? **Still open:** the Privacy Policy does not yet name the
+   card's mark. It gets its sentence in its next draft, after plan 86's draft of 7 December is
+   in (two drafts of one document cannot be written side by side).
+
 ## 49. One ID, one account: a scrambled mark of the ID's number (new, plan 86, 5 December 2026; decided by the founder; part 1 built)
 
 From `plans/86-one-id-one-account.md`. The founder decided that one ID may be linked to only

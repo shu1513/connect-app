@@ -53,10 +53,11 @@ describe("the list of legal documents", () => {
   // 4 December said "without the collection charge" for both, the one of 5 December still for a closed account.
   // The draft of 6 December said it first; the one of 7 December, plans/82, changed only the identity check's sentences,
   // the one of 8 December, plans/83, only section 2.2 on the host's country, and the one of 9 December, plans/78,
-  // added section 21 for hosts in six more countries.)
+  // added section 21 for hosts in six more countries; the one of 10 December, plans/85, a call now with no fixed
+  // length: sections 4.12, 6.2 and 8.7.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-09");
+    expect(newest.version).toBe("2026-12-10");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -167,12 +168,14 @@ describe("which version is in effect", () => {
     expect(comingVersion("terms-of-service", at("2026-12-05T23:59:59Z"))?.version).toBe("2026-12-06");
     // (On 6 December the draft of 7 December was coming: plans/82-id-check-before-the-first-call.md.)
     expect(comingVersion("terms-of-service", at("2026-12-06T00:00:00Z"))?.version).toBe("2026-12-07");
-    expect(comingVersion("terms-of-service", at("2026-12-07T00:00:00Z"))).toBeNull();
+    // (On 7 December the draft of 8 December was coming: plans/85-call-now-pay-after.md, part 4.)
+    expect(comingVersion("terms-of-service", at("2026-12-07T00:00:00Z"))?.version).toBe("2026-12-08");
+    expect(comingVersion("terms-of-service", at("2026-12-08T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-07");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-08");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -190,13 +193,16 @@ describe("which version is in effect", () => {
     // (The Terms have a draft of 4 December 2026: plans/80-report-picture-six-months.md.)
     expect(generalStamp(at("2026-12-04T00:00:00Z"))).toBe("terms-of-service@2026-12-04|payment-terms@2026-12-03|community-rules@2026-12-03");
     // (And one of 6 December 2026: plans/81-do-not-delete-yet.md, part 4.)
-    expect(generalStamp(at("2026-12-06T00:00:00Z"))).toBe("terms-of-service@2026-12-06|payment-terms@2026-12-03|community-rules@2026-12-03");
+    // (The Payment Terms have a draft of the same day: plans/85-call-now-pay-after.md, part 4.)
+    expect(generalStamp(at("2026-12-06T00:00:00Z"))).toBe("terms-of-service@2026-12-06|payment-terms@2026-12-06|community-rules@2026-12-03");
     // (And one of 7 December 2026: plans/82-id-check-before-the-first-call.md.)
-    const latest = generalStamp(at("2026-12-07T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-07|payment-terms@2026-12-03|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-07T00:00:00Z"))).toBe("terms-of-service@2026-12-07|payment-terms@2026-12-06|community-rules@2026-12-03");
+    // (And one of 8 December 2026: plans/85, part 4, the short version's sentence about the card.)
+    const latest = generalStamp(at("2026-12-08T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-08|payment-terms@2026-12-06|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-03|community-rules@2026-12-03");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-06|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));

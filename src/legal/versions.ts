@@ -278,6 +278,39 @@ const SIX_COUNTRIES_HOST_AGREEMENT: DocumentVersion = {
     "A new section 21, for hosts in Australia, Gibraltar, Hong Kong, Japan, New Zealand and Singapore: the customer's card is charged in the host's own name, the fee is Stripe's price in the host's country plus Connect's 2%, the host's share waits in the host's own Stripe account, a member's month is collected once the month is over, and money that goes back comes out of that account. Nothing changes for hosts in other countries.",
 };
 
+/**
+ * A call now with no fixed length, paid for after the call (plans/85-call-now-pay-after.md, part 4; the founder's
+ * decisions of 5 December 2026). The Payment Terms get a section 4a for it; the Host Agreement says that the host
+ * carries the loss of a payment that fails (8.7, decision 11) and pays the fixed card fee for every part (6.2,
+ * decision 18); the Terms' short version no longer says of every call that the card is held before it. These words
+ * are in before the switch `callNowPayAfter` is turned on. A document cannot have two versions that take effect on
+ * one day, so each is named for, and takes effect on, the day after that document's last one (the Payment Terms'
+ * last was 3 December, so theirs is the day they were added). A draft follows a draft: nothing was in force.
+ */
+const PAY_AFTER_PAYMENT_TERMS: DocumentVersion = {
+  version: "2026-12-06",
+  effectiveFrom: "2026-12-06",
+  addedOn: "2026-12-06",
+  draft: true,
+  summary:
+    "A new section 4a, for a call now with no fixed length: nothing is held on your card before it, your bank is asked during the call (for the first 15 minutes, then for each further hour), and you are charged after it for the time you and the host were both connected. If a payment does not go through you owe the amount, and you cannot ask for or book a new call until it is paid. A prepaid card cannot be used for such a call. Sections 1.4, 2.2, 3.2, 3.4, 4.2, 5 and 8.2 say where such a call differs.",
+};
+const PAY_AFTER_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-10",
+  effectiveFrom: "2026-12-10",
+  addedOn: "2026-12-06",
+  draft: true,
+  summary:
+    "A call now with no fixed length (new sections 4.12 and 8.7, and the short version): nothing is held on the customer's card before such a call, and if the customer's bank says no you are not paid for that part of the call unless the customer pays afterwards; Connect does not pay in their place. Section 6.2: such a call is charged in parts (the first 15 minutes, then each further hour), and the fixed part of the fee is taken for each part.",
+};
+const PAY_AFTER_TERMS: DocumentVersion = {
+  version: "2026-12-08",
+  effectiveFrom: "2026-12-08",
+  addedOn: "2026-12-06",
+  draft: true,
+  summary: "The short version: a call now with no fixed length is not held on your card before the call; you pay after it for the time you talked (the Payment Terms, section 4a).",
+};
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
   "terms-of-service": {
     title: "Terms of Service",
@@ -288,11 +321,12 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       sixMonths("Section 7.2: a picture sent to us with a report is now deleted 6 months after the report is closed. It was 30 days."),
       OPEN_CASE_TERMS,
       ID_BEFORE_CALL_TERMS,
+      PAY_AFTER_TERMS,
     ],
   },
-  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"])] },
+  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT] },
   "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE] },
