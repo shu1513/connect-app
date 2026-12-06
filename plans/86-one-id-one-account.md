@@ -114,8 +114,10 @@ rule work, and open to change.
    dashes), joins the three, and scrambles them with a secret key that is kept with the app's
    other secrets, not in the database (a "keyed hash"). The number itself is never written
    anywhere, and Stripe's answer is never put into an error message or a log. The kind and the
-   country are part of the mark because two countries can issue the same number. Without the
-   secret key nobody passes, as today without the restricted key.
+   country are part of the mark because two countries can issue the same number. For a
+   driving licence the state or province in the address on it is part of the mark too, because
+   each state gives out its own numbers (added after CodeRabbit's reading; the builder's).
+   Without the secret key nobody passes, as today without the restricted key.
 
 4. **The mark is kept in two places (the builder's; the second draft's).**
    - On the check's own line, for every check that Stripe passed for an adult, also one the
@@ -416,6 +418,56 @@ database, a log, an email or a page was found. Eight points; seven and a half ta
 8. Three sentences of the legal drafts said more than the code does ("one person", an email
    "to the other account" even when it is closed, a later pass "when the other account is
    deleted"). Reworded to what happens.
+
+**CodeRabbit's reading (6 December 2026).** Eighteen points, five taken. Most of the others
+are true only when several rare things happen in a row, and the app has not started yet.
+
+Taken:
+
+1. **Two driving licences from two states can carry the same number.** Example: Tex in Texas
+   and Ari in Arizona both hold licence 12345678. Ari would have been told his ID is linked to
+   another account. Now the state on a driving licence is part of its mark. Not seen with a
+   real licence: Stripe's test document is a passport. If Stripe one day reads the state of one
+   licence in two ways, that person could pass on two accounts; that is the gap the founder
+   accepted for two documents, and better than refusing a stranger.
+2. A database error in staff's "move it to them" would have written the ID's mark into the
+   server's log. Now only the error's name is logged, as everywhere else in this plan.
+3. The Identity Check Notice now says that the three "kept longer" reasons are looked at once
+   a day, so a mark can stay up to a day longer.
+4. The Privacy Policy said a refused check passes once the ID is no longer linked "to that
+   account". It is "to any account": a third account can have taken it meanwhile.
+5. A unit test read this machine's own `ID_MARK_KEY`.
+
+Not taken, and why:
+
+- *Staff's button and a page left open, when the ID went away and came back to the same holder
+  meanwhile.* That needs two moves by staff in opposite directions while the page stays open.
+- *Plan 62's button sets aside a host's newest passed check, which may be for another ID than
+  the disputed one.* Only for a host with two passed checks for two IDs; plan 62's button is
+  not this plan's.
+- *Staff's move passes the refused check at once.* That is what the button is for and what the
+  page says. "Only the person's own look" is a rule for the helper.
+- *The notice says a host's page is hidden when her check is set aside, and the move does not
+  hide it.* That sentence is plan 62's (in the notice since 30 November) and is about its own
+  button, which does hide the page.
+- *A paused account's mark is let go after 5 years although a report is still open then.*
+  Astra's point 7 again: too rare.
+- *A bank dispute about the only paid call ends a report's hold before staff close the report.*
+  Too rare.
+- *The refusal says an email was sent, which is not true if the holder was closed then and
+  opened again later.* Needs Connect to reopen a closed account.
+- *A host deleting her account in the very moment a member books with her can make the
+  database stop one of the two.* Nothing is damaged: one of them sees "try again". The lock
+  that causes it is the one that keeps a report from being missed (Astra's point 4).
+- *An older refused check can pass again after staff set the passed one aside.* Needs two
+  refusals for one ID, then the ID freed, then staff's "done by someone else". CodeRabbit
+  itself could not confirm it.
+- *"The next visit passes" may fail once if another check of the person errors at Stripe.* It
+  passes on the visit after.
+- *The check script leaves a staff alert in the email queue.* Looked: it leaves none (the
+  alert's key holds the test person's name, which the clean-up matches).
+- *The check script could leave one email behind if one of two looks fails.* Only in a private
+  test database, on a run that has failed anyway.
 
 **Before live keys, one more line:** `ID_MARK_KEY` must never be changed once real checks
 exist, and must be kept as safely as the Stripe keys: with it, a mark can be tested against a

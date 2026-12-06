@@ -101,7 +101,9 @@ export async function idMoveAction(formData: FormData) {
     // The holder the page showed goes with the press: if the ID has changed hands since, nothing is done.
     notice = await moveIdClaim({ refusedCheckId: String(formData.get("checkId") ?? ""), adminId: admin.id, holderId: String(formData.get("holderId") ?? "") || null });
   } catch (error) {
-    notice = problem(error);
+    // Never the error itself: a database error carries the statement's values, and here one of them is the ID's mark.
+    console.error(`[admin] moving an ID failed (${error instanceof Error ? error.name : "unknown error"})`);
+    notice = "Something went wrong. Nothing was changed. Please try again.";
   }
   back(notice);
 }

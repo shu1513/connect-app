@@ -13868,7 +13868,8 @@ opens the ID page.
 
 **Where it lives.**
 
-- `src/lib/safety/id-mark.ts`: the mark (a keyed scramble of country, kind and tidied number).
+- `src/lib/safety/id-mark.ts`: the mark (a keyed scramble of country, kind and tidied number;
+  for a driving licence also the state on it).
   No database, no network. Marks made with Stripe's test keys start with `test:`.
 - `src/lib/safety/id-claims.ts`: the table `id_claims` (one line for each mark, saying whose it
   is), the refused check that passes later, what a deletion does, the helper's daily look, and
@@ -13916,5 +13917,11 @@ account even when `ID_MARK_KEY` is missing; staff's button does nothing when the
 changed hands since the page was loaded; the helper never passes a refused check, only the
 person's own opening of the ID page does.
 
+**CodeRabbit's review (6 December 2026).** Eighteen points, five taken; all are listed in the
+plan ("As built: part 1"). The one worth remembering: the state on a driving licence is part
+of its mark, because two states can give out the same number. Also on 6 December, after plan
+85's piece 1c was merged: a deleted account keeps its ID while it owes for a call ("owes").
+
 **What the checks cannot test.** A real document. Stripe's test mode gives every check the
-same passport number, so "two real IDs of one person" and a misread number were not seen.
+same passport number, so "two real IDs of one person", a misread number and the state on a
+real driving licence were not seen.

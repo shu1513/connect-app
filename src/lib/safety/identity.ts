@@ -150,6 +150,8 @@ export type Looked = {
   processedAt: Date | null;
   kind: string | null;
   country: string | null;
+  /** The state or province in the address on the document. Part of a driving licence's mark (id-mark.ts). */
+  region: string | null;
   firstName: string | null;
   lastName: string | null;
 };
@@ -175,6 +177,7 @@ const atStripe: IdentityOutside = {
       processedAt: report ? new Date(report.created * 1000) : null,
       kind: report?.document?.type ?? null,
       country: report?.document?.issuing_country ?? null,
+      region: report?.document?.address?.state ?? null,
       firstName: session.verified_outputs?.first_name ?? null,
       lastName: session.verified_outputs?.last_name ?? null,
     };
@@ -260,7 +263,7 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
       await saveIdentityResult(db, check.id, open1);
     } else {
       const how = markSettings();
-      const mark = idMark({ number: secret.number, kind: seen.kind, country: seen.country }, process.env.ID_MARK_KEY!, { test: how.test, testAccount: how.mixAccount ? userId : null });
+      const mark = idMark({ number: secret.number, kind: seen.kind, country: seen.country, region: seen.region }, process.env.ID_MARK_KEY!, { test: how.test, testAccount: how.mixAccount ? userId : null });
       // No number, kind or country to make a mark from: "could not be read", and not a used try.
       if (mark === null) await saveIdentityResult(db, check.id, { status: UNREADABLE, adult: null, verifiedName: null, checkedAt });
       else await saveAdultResult(userId, check.id, result, mark);

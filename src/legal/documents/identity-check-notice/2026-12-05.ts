@@ -33,7 +33,8 @@ how you will behave.
 ## 3. What Connect gets, and what it never gets
 
 Stripe tells Connect: whether the check passed, your date of birth, the name on your
-document, and the number of your document with its kind and the country that issued it.
+document, and the number of your document with its kind and the country that issued it (for a
+driving licence, also the state or province on it).
 
 - We use your date of birth only to check whether you are 18 or older. We do not keep it.
 - We keep the result (passed or not), "18 or older" (yes or no), and the name on the document,
@@ -110,7 +111,8 @@ you agree or the law requires it.
   later. It is kept longer in three cases only: for 5 years if the account was paused when you
   deleted it; while money for a call is still owed; and while a report about the account, from
   a person who had a paid call with it, is open. In those cases we keep the mark alone, with
-  nothing else about you but the number of the deleted account.
+  nothing else about you but the number of the deleted account. We look once a day whether
+  the reason has ended, so the mark can stay up to a day longer.
 
 Face data is protected at least as carefully as the other confidential information we handle.
 

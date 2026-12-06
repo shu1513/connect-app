@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { idMark, idMarkKeyConfigured, markSettings, TEST_MARK, tidyNumber } from "./id-mark";
 
 const KEY = "a-secret-that-is-long-enough-for-the-mark";
@@ -41,9 +41,19 @@ describe("idMark: the scrambled mark of an ID (plans/86, decisions 3, 5 and 14)"
   });
   it("refuses a secret that is missing or too short", () => {
     expect(() => idMark(passport, "short", live)).toThrow();
+    // "Missing" is asked of the settings, so this machine's own secret must not answer for it.
+    vi.stubEnv("ID_MARK_KEY", "");
     expect(idMarkKeyConfigured(undefined)).toBe(false);
+    vi.unstubAllEnvs();
     expect(idMarkKeyConfigured("x".repeat(31))).toBe(false);
     expect(idMarkKeyConfigured("x".repeat(32))).toBe(true);
+  });
+  it("two driving licences with one number from two states are two IDs; a passport has no state", () => {
+    const licence = { number: "12345678", kind: "driving_license", country: "US" };
+    const texas = idMark({ ...licence, region: "TX" }, KEY, live);
+    expect(texas).not.toBe(idMark({ ...licence, region: "AZ" }, KEY, live));
+    expect(texas).toBe(idMark({ ...licence, region: " tx " }, KEY, live));
+    expect(idMark({ ...passport, region: "TX" }, KEY, live)).toBe(idMark(passport, KEY, live));
   });
   it("a mark made with test keys says so, and can never be taken for a real one", () => {
     const test = idMark(passport, KEY, { test: true, testAccount: null })!;

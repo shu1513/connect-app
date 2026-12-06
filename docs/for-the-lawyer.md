@@ -3065,7 +3065,8 @@ From `plans/86-one-id-one-account.md`. The founder decided that one ID may be li
 one Connect account. Today the app keeps from an ID check only "passed", "18 or older" and the
 name, so it cannot tell that two accounts showed the same ID. After plan 86, at the moment a
 check passes, the app reads from Stripe the ID's number, its kind (passport, driving licence,
-ID card) and its issuing country, and keeps only a mark made from the three with a secret key
+ID card) and its issuing country (for a driving licence also the state or province on it), and
+keeps only a mark made from these with a secret key
 (a keyed hash). The number itself is never stored. A check whose mark another account already
 has does not pass. The ID check is asked of the same people as today: every host before her
 first call, and a customer only before a free call or for a host who takes only verified

@@ -115,7 +115,7 @@ call and in their own notes (section 6).
 
 - **From Stripe, about the identity check:** that the check passed or failed, your date of
   birth, the name on your document, and the number of your document with its kind and the
-  country that issued it. We use your date of birth only to check whether you are
+  country that issued it (for a driving licence, also the state or province on it). We use your date of birth only to check whether you are
   18 or older. We do not keep it. We keep the result, "18 or older" (yes or no), and the name on
   the document, which only our own staff can see. We do not keep the number of your document:
   our server makes a scrambled mark from it with a secret key, and forgets the number. We keep
@@ -191,7 +191,7 @@ taken:
 - **Under 18:** an account is paused when an identity check gives an age under 18.
 - **One ID, one account:** an identity check is refused when the ID is already linked to
   another account. You are told so, and the other account, if it is open, gets a short email
-  that names nobody. Once the ID is no longer linked to that account, your check passes by
+  that names nobody. Once the ID is no longer linked to any account, your check passes by
   itself the next time you open the ID page.
 - **Reports:** an account is paused when several different people, each of whom had a paid
   call with it, report it within a set time, and they are more than a small share of the people

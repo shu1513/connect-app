@@ -76,7 +76,7 @@ async function main() {
     },
   };
   /** A check this person started, and what Stripe will say about it. By default: passed, a US passport, an adult, under the notice that names the number. */
-  async function started(p: Person, number: string | null, how: { country?: string; kind?: string; born?: number; notice?: string; status?: string; failed?: boolean; processedHoursAgo?: number; refuse?: boolean; recorded?: string } = {}) {
+  async function started(p: Person, number: string | null, how: { country?: string; kind?: string; region?: string; born?: number; notice?: string; status?: string; failed?: boolean; processedHoursAgo?: number; refuse?: boolean; recorded?: string } = {}) {
     const sessionId = `vs_oneid_${randomUUID()}`;
     const [row] = await db
       .insert(schema.identityChecks)
@@ -84,7 +84,7 @@ async function main() {
       .returning();
     answers.set(sessionId, {
       userId: p.id,
-      looked: { status: how.status ?? "verified", failed: how.failed ?? false, processedAt: new Date(Date.now() - (how.processedHoursAgo ?? 0.01) * HOUR), kind: how.kind ?? "passport", country: how.country ?? "US", firstName: "Legal", lastName: p.name.split(" ")[1] },
+      looked: { status: how.status ?? "verified", failed: how.failed ?? false, processedAt: new Date(Date.now() - (how.processedHoursAgo ?? 0.01) * HOUR), kind: how.kind ?? "passport", country: how.country ?? "US", region: how.region ?? null, firstName: "Legal", lastName: p.name.split(" ")[1] },
       number,
       born: how.born ?? 1990,
       refuse: how.refuse ?? false,
@@ -140,6 +140,19 @@ async function main() {
       const cora = await person("cora");
       await started(cora, P(1), { country: "CA" });
       check("the same number on another country's document is another ID: Cora passes", (await look(cora)).passed && (await claimsOf(cora)).length === 1);
+
+      console.log("\n1b. Two driving licences with one number, from two states");
+      {
+        const tex = await person("tex");
+        const ari = await person("ari");
+        const tia = await person("tia");
+        const licence = { kind: "driving_license" };
+        await started(tex, P(17), { ...licence, region: "TX" });
+        await started(ari, P(17), { ...licence, region: "AZ" });
+        await started(tia, P(17), { ...licence, region: "tx" });
+        check("Tex (Texas) and Ari (Arizona) hold the same licence number: two IDs, both pass", (await look(tex)).passed && (await look(ari)).passed);
+        check("Tia shows Tex's own Texas licence on another account: refused", (await look(tia)).refused === "same_id");
+      }
 
       console.log("\n2. The first account is deleted");
       await deleteOwn(anna);
