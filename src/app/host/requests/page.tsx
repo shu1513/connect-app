@@ -24,13 +24,7 @@ export default async function HostRequestsPage(props: PageProps<"/host/requests"
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{WAITING_WORDS.title(waiting.length)}</h1>
       <p className="mt-2 text-sm opacity-70">{WAITING_WORDS.intro}</p>
-      <p className="mt-2 text-sm opacity-70">
-        {WAITING_WORDS.nowBefore}
-        <Link href="/host/now" className="underline underline-offset-2">
-          {WAITING_WORDS.nowPage}
-        </Link>
-        {WAITING_WORDS.nowAfter}
-      </p>
+      <p className="mt-2 text-sm opacity-70">{WAITING_WORDS.nowLine}</p>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">

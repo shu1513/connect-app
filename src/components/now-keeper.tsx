@@ -1,0 +1,478 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { NOW_WORDS } from "@/lib/booking/now-words";
+import { NowRequestsBox } from "./now-requests-box";
+
+/** One person asking for a call right now, as the server hands her to the host's browser. */
+export type NowRequest = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
+/** `period`: the name of the period that runs. `mine`: this tab started it (only then does this tab keep it alive, and end it by closing). */
+type State = { on: boolean; period: string | null; mine: boolean };
+export type NowLive = State & { requests: NowRequest[] };
+
+/** While she is on: a look for people asking this often. While she is off: this often, and only while the tab is in view. */
+const POLL_MS = 3_000;
+const IDLE_MS = 15_000;
+const HEARTBEAT_MS = 5_000;
+/** With no confirmation from the server for this long, the page warns that availability may be over (the server's own limit). */
+const STALE_MS = 15_000;
+/** A tab that comes back to Connect within this long after it left (a reload) slides on again by itself (plans/89, decision 5). */
+const BACK_MS = 10_000;
+const LEFT_KEY = "connect.now-left";
+
+/**
+ * Says "I am gone" in a way the browser still delivers while the page is closing. It names the
+ * availability period it is ending, and this tab: the message can arrive late, after a reload and
+ * a fresh switch-on, and must not end that new period.
+ */
+function sayGone(period: string, place: string) {
+  navigator.sendBeacon("/api/host/now", new Blob([JSON.stringify({ on: false, period, place })], { type: "application/json" }));
+}
+
+/**
+ * A name this page makes up for its tab, new each time a page is loaded. It is no secret: it only tells this
+ * tab from the host's other tabs and from her phone, so the server knows which place started a period.
+ */
+function newPlace(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** The device's clock, read when something happens (never while drawing). */
+const clock = () => Date.now();
+
+/**
+ * The note a page leaves in its tab as it goes while it keeps her available: when, and for whom. Read once by the
+ * next page loaded in that tab, and taken away. True: this tab left Connect a moment ago, for this same person.
+ */
+function cameStraightBack(userId: string): boolean {
+  try {
+    const raw = sessionStorage.getItem(LEFT_KEY);
+    sessionStorage.removeItem(LEFT_KEY);
+    if (!raw) return false;
+    const note = JSON.parse(raw) as { at?: unknown; user?: unknown };
+    const since = typeof note.at === "number" ? clock() - note.at : -1;
+    return note.user === userId && since >= 0 && since < BACK_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** A short two-tone sound, made by the browser. A browser may refuse it on a page she has not clicked on yet: then there is none. */
+function sound() {
+  try {
+    const Maker = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Maker) return;
+    const audio = new Maker();
+    const tone = (hertz: number, from: number) => {
+      const voice = audio.createOscillator();
+      const loudness = audio.createGain();
+      voice.frequency.value = hertz;
+      loudness.gain.setValueAtTime(0.0001, audio.currentTime + from);
+      loudness.gain.exponentialRampToValueAtTime(0.2, audio.currentTime + from + 0.02);
+      loudness.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + from + 0.3);
+      voice.connect(loudness).connect(audio.destination);
+      voice.start(audio.currentTime + from);
+      voice.stop(audio.currentTime + from + 0.32);
+    };
+    tone(660, 0);
+    tone(880, 0.35);
+    setTimeout(() => void audio.close().catch(() => {}), 1500);
+  } catch {
+    // No sound, then. The box and the tab's title still show.
+  }
+}
+
+type Who = { userId: string; hosting: boolean; payAfter: boolean };
+type Keeper = {
+  /** Whose "available now" this is; null: nobody the top bar has told about. */
+  who: Who | null;
+  /** How things stand; null for anyone but a host who can switch it on. */
+  live: NowLive | null;
+  /** A press of the slide is on its way. */
+  switching: boolean;
+  problem: string | null;
+  /** A request whose decline went through while the block did not: the block can be tried again. */
+  retryBlock: string | null;
+  /** This tab's own period has ended without her sliding it off here: said until she slides again. */
+  lapsed: boolean;
+  /** This tab keeps her on, and the server has not confirmed it for a while. */
+  stale: boolean;
+  /** The lines behind the "i" are unfolded. */
+  about: boolean;
+  setAbout: (open: boolean) => void;
+  /** How many people are asking whose box she has put aside with "Not now". */
+  aside: number;
+  /** Brings the box back. */
+  reopen: () => void;
+  /** The top bar says who is looking, with each page: a host who can switch it on (with how things stand), or anyone else. */
+  see: (userId: string | null, slide: { payAfter: boolean; initial: NowLive } | null) => void;
+  setAvailability: (on: boolean) => void;
+  tryBlockAgain: () => void;
+  /** Before signing out: says "gone" for this tab's own period while she is still signed in, and forgets everything. */
+  leave: () => Promise<void>;
+};
+
+const idle: Keeper = { who: null, live: null, switching: false, problem: null, retryBlock: null, lapsed: false, stale: false, about: false, setAbout: () => {}, aside: 0, reopen: () => {}, see: () => {}, setAvailability: () => {}, tryBlockAgain: () => {}, leave: async () => {} };
+const KeeperContext = createContext<Keeper>(idle);
+
+export function useNowKeeper(): Keeper {
+  return useContext(KeeperContext);
+}
+
+/**
+ * A host's "Available now" on the website, kept in the frame around all pages (plans/89-available-now-everywhere.md).
+ *
+ * The frame is not drawn again when she moves between pages, so this is where the signs of life and the look for
+ * people asking live: she slides it on once, on any page, and stays available wherever she goes on Connect in this
+ * tab. A request pops out in a box over whatever page is in front (`NowRequestsBox`).
+ *
+ * It does nothing until the top bar, which is drawn with every page, says that a host is looking (`see`). What the
+ * bar hands over is the server's view without this tab's name: it starts things off, and afterwards it is only a
+ * reason to ask the server again. It never overwrites "this tab keeps it on". Another person, nobody, or "please
+ * sign in" from the server drops everything, and a late answer for the person before counts for nothing.
+ *
+ * While availability is on and this tab switched it on, it tells the server every 5 seconds that the host is still
+ * here. Closing the tab or loading a page anew says "gone" at once; if it cannot say so (a crash, a lost
+ * connection), the missing sign of life ends it within 15 seconds. A tab that loads Connect again within 10 seconds
+ * slides it on again by itself. A period started in another tab, or on the host's phone, is shown with its
+ * requests and can be switched off here on purpose; this tab neither keeps it alive nor ends it by closing
+ * (plans/45-phone-apps/11-available-now.md, decision 2).
+ */
+export function NowKeeper({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [place] = useState(newPlace);
+  const [who, setWho] = useState<Who | null>(null);
+  const whoRef = useRef<Who | null>(null);
+  const [live, setLive] = useState<NowLive | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [retryBlock, setRetryBlock] = useState<string | null>(null);
+  const [lapsed, setLapsed] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [about, setAbout] = useState(false);
+  // The people asking whose box she has put aside ("Not now"): the box stays closed for them.
+  const [asideIds, setAsideIds] = useState<string[]>([]);
+  // Counts the people this keeper has been for. An answer to a question asked for the one before is dropped.
+  const person = useRef(0);
+  const inFlight = useRef(false);
+  // Counts the host's own switches on and off. An answer to a question asked before the latest one is out of date.
+  const switches = useRef(0);
+  // When the server last confirmed "still here" (or the switch-on).
+  const confirmedAt = useRef(0);
+  // The period this tab is keeping alive, as the page last showed it; null: none.
+  const on = useRef<string | null>(null);
+  // She has just slid it off herself, here (or accepted a call, which ends it). A look at the server that sees
+  // "off" before her own press has come back (or whose answer got lost) is then no news to her. "sending": her press
+  // is on its way. "sent": it is over, with or without an answer; a look that then still finds her on means it never
+  // arrived, and a later "off" is news again.
+  const slidOff = useRef<"no" | "sending" | "sent">("no");
+  // The requests that have already sounded.
+  const heard = useRef(new Set<string>());
+
+  const forget = useCallback(() => {
+    person.current++;
+    switches.current++;
+    whoRef.current = null;
+    on.current = null;
+    slidOff.current = "no";
+    heard.current.clear();
+    setWho(null);
+    setLive(null);
+    setProblem(null);
+    setBusy(null);
+    setRetryBlock(null);
+    setLapsed(false);
+    setStale(false);
+    setAbout(false);
+    setAsideIds([]);
+  }, []);
+
+  /** Her own period has ended without her doing: said in the lines behind the "i", which unfold. */
+  const lapse = useCallback(() => {
+    setLapsed(true);
+    setAbout(true);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!whoRef.current?.hosting || inFlight.current) return;
+    inFlight.current = true;
+    const forWhom = person.current;
+    const asked = switches.current;
+    // Only a look begun after her press was over can say that the press never arrived.
+    const pressOver = slidOff.current === "sent";
+    try {
+      const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store" });
+      if (forWhom !== person.current) return;
+      // Signed out somewhere else: nothing of hers stays on the screen.
+      if (response.status === 401) return forget();
+      if (!response.ok || asked !== switches.current) return;
+      const next = (await response.json()) as NowLive;
+      if (forWhom !== person.current || asked !== switches.current) return;
+      if (next.on && pressOver && slidOff.current === "sent") slidOff.current = "no";
+      if (on.current && !next.on && slidOff.current === "no") lapse();
+      setLive(next);
+    } catch {
+      // The next look tries again.
+    } finally {
+      inFlight.current = false;
+    }
+  }, [place, forget, lapse]);
+
+  const setAvailability = useCallback(
+    async (to: boolean, bySelf = false) => {
+      if (!whoRef.current?.hosting) return;
+      const forWhom = person.current;
+      setBusy("availability");
+      setProblem(null);
+      slidOff.current = to ? "no" : "sending";
+      try {
+        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: to, place }) });
+        const body = (await response.json()) as Partial<State> & { error?: string };
+        if (forWhom !== person.current) return;
+        if (!response.ok) {
+          // The server refused: nothing was slid off. She reads why.
+          slidOff.current = "no";
+          setProblem(body.error ?? "Something went wrong.");
+          setAbout(true);
+        } else {
+          switches.current++;
+          confirmedAt.current = clock();
+          setStale(false);
+          setLapsed(false);
+          setLive((current) => (current ? { ...current, on: Boolean(body.on), period: body.period ?? null, mine: Boolean(body.mine), requests: body.on ? current.requests : [] } : current));
+          // What keeps it on, and what she must know beforehand, unfold as she slides it on (decision 7).
+          if (to && !bySelf) setAbout(true);
+        }
+      } catch {
+        if (forWhom !== person.current) return;
+        setProblem("Could not reach Connect. Please try again.");
+        setAbout(true);
+      } finally {
+        if (slidOff.current === "sending") slidOff.current = "sent";
+        if (forWhom === person.current) setBusy(null);
+      }
+    },
+    [place],
+  );
+
+  const see = useCallback<Keeper["see"]>(
+    (userId, slide) => {
+      const before = whoRef.current;
+      if (!userId) {
+        if (before) forget();
+        return;
+      }
+      if (before?.userId === userId && before.hosting === Boolean(slide)) {
+        if (!slide) return;
+        // The same host on another page, or the same page fetched anew: a reason to ask again, with this tab's name.
+        if (before.payAfter !== slide.payAfter) {
+          whoRef.current = { ...before, payAfter: slide.payAfter };
+          setWho(whoRef.current);
+        }
+        void refresh();
+        return;
+      }
+      forget();
+      whoRef.current = { userId, hosting: Boolean(slide), payAfter: slide?.payAfter ?? false };
+      setWho(whoRef.current);
+      if (!slide) return;
+      // A page that has only just been loaded has started nothing: whatever runs was switched on somewhere else.
+      setLive({ ...slide.initial, mine: false });
+      // This tab kept her on and left Connect a moment ago (a reload): on again, by the rules of any switch-on.
+      if (cameStraightBack(userId)) void setAvailability(true, true);
+    },
+    [forget, refresh, setAvailability],
+  );
+
+  const answer = useCallback(
+    async (id: string, what: "accept" | "decline" | "block") => {
+      const forWhom = person.current;
+      setBusy(id);
+      setProblem(null);
+      setRetryBlock(null);
+      try {
+        const response = await fetch(`/api/bookings/${id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answer: what }) });
+        const body = (await response.json()) as { callId?: string; error?: string; retryBlock?: boolean };
+        if (forWhom !== person.current) return;
+        if (!response.ok) {
+          setProblem(body.error ?? "Something went wrong.");
+          if (body.retryBlock) setRetryBlock(id);
+          setAbout(true);
+          await refresh();
+        } else if (what === "accept" && body.callId) {
+          // Accepting ends the period: that is her own doing, and no news when the server says "off".
+          switches.current++;
+          slidOff.current = "sent";
+          setLive((current) => (current ? { ...current, on: false, period: null, mine: false, requests: [] } : current));
+          router.push(`/calls/${body.callId}`);
+        } else {
+          await refresh();
+        }
+      } catch {
+        if (forWhom !== person.current) return;
+        setProblem("Could not reach Connect. Please try again.");
+        setAbout(true);
+      } finally {
+        if (forWhom === person.current) setBusy(null);
+      }
+    },
+    [refresh, router],
+  );
+
+  const hosting = Boolean(who?.hosting);
+  const isOn = Boolean(live?.on);
+  const keeping = Boolean(live?.on && live.mine);
+  const period = live?.period ?? null;
+
+  // The look for people asking, with a little jitter so many hosts do not all ask at once, and at once when the tab
+  // comes back into view. While she is off, a tab that is not in view asks nothing.
+  useEffect(() => {
+    if (!hosting) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const wait = () => (isOn ? POLL_MS : IDLE_MS) + Math.random() * 500;
+    const tick = async () => {
+      if (isOn || document.visibilityState === "visible") await refresh();
+      if (!stopped) timer = setTimeout(tick, wait());
+    };
+    timer = setTimeout(tick, wait());
+    const onFocus = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [hosting, isOn, refresh]);
+
+  // The sign of life, only while a period this tab started is on.
+  useEffect(() => {
+    if (!keeping) return;
+    const forWhom = person.current;
+    const asked = switches.current;
+    // (A period this tab finds itself keeping starts its own count of how long the server has been silent.)
+    confirmedAt.current = clock();
+    const beat = async () => {
+      // No connection, or no answer: said once the last confirmation is old.
+      if (clock() - confirmedAt.current > STALE_MS) setStale(true);
+      try {
+        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ heartbeat: true, place }) });
+        if (forWhom !== person.current) return;
+        if (response.status === 401) return forget();
+        if (!response.ok || asked !== switches.current) return;
+        const state = (await response.json()) as State;
+        // (Reading the answer takes a moment too: a switch pressed meanwhile makes it an old answer.)
+        if (forWhom !== person.current || asked !== switches.current) return;
+        if (state.on && state.mine) {
+          confirmedAt.current = clock();
+          setStale(false);
+        } else {
+          // The server says it is over (a request ran out unanswered, a call of hers started, the signs of life
+          // stopped for too long), or that the period that runs now is another place's.
+          if (!state.on && slidOff.current === "no") lapse();
+          setStale(false);
+          setLive((current) => (current ? { ...current, on: state.on, period: state.period, mine: state.mine, requests: state.on ? current.requests : [] } : current));
+        }
+      } catch {
+        // The next sign of life tries again.
+      }
+    };
+    void beat();
+    const timer = setInterval(beat, HEARTBEAT_MS);
+    return () => clearInterval(timer);
+  }, [keeping, place, forget, lapse]);
+
+  // The tab closing, loading a page anew, or going to another site ends availability at once, if this tab started
+  // the period that runs. (Moving to another page inside Connect ends nothing: this frame stays.) The page leaves a
+  // note for the one that may load in this tab next.
+  useEffect(() => {
+    on.current = keeping ? period : null;
+  }, [keeping, period]);
+  useEffect(() => {
+    const leaving = () => {
+      if (!on.current || !whoRef.current) return;
+      sayGone(on.current, place);
+      try {
+        sessionStorage.setItem(LEFT_KEY, JSON.stringify({ at: clock(), user: whoRef.current.userId }));
+      } catch {
+        // A browser that keeps nothing for the tab: she slides it on again herself.
+      }
+    };
+    // The browser brought this very page back as it was (the back button): to the server she has been gone since.
+    const shownAgain = (event: PageTransitionEvent) => {
+      if (!event.persisted || !whoRef.current?.hosting) return;
+      if (cameStraightBack(whoRef.current.userId)) void setAvailability(true, true);
+      else void refresh();
+    };
+    window.addEventListener("pagehide", leaving);
+    window.addEventListener("pageshow", shownAgain);
+    return () => {
+      window.removeEventListener("pagehide", leaving);
+      window.removeEventListener("pageshow", shownAgain);
+    };
+  }, [place, refresh, setAvailability]);
+
+  // A new person asking: a sound, once each; and the box comes up again if she had put it aside.
+  const requests = live?.requests;
+  useEffect(() => {
+    const ids = new Set((requests ?? []).map((request) => request.id));
+    const fresh = [...ids].filter((id) => !heard.current.has(id));
+    heard.current = ids;
+    if (fresh.length > 0) sound();
+  }, [requests]);
+  const waiting = requests ?? [];
+  const asideNow = waiting.filter((request) => asideIds.includes(request.id)).length;
+  const boxOpen = waiting.length > 0 && asideNow < waiting.length;
+
+  // The tab's title says so too, for a tab she is not looking at. (Set again on each page: a page brings its own title.)
+  const asking = waiting.length;
+  useEffect(() => {
+    if (asking === 0) return;
+    const base = document.title;
+    const noted = `(${asking}) ${NOW_WORDS.titleNote} · ${base}`;
+    document.title = noted;
+    return () => {
+      if (document.title === noted) document.title = base;
+    };
+  }, [asking, pathname]);
+
+  const leave = useCallback(async () => {
+    const ending = on.current;
+    forget();
+    if (ending) await fetch("/api/host/now", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ on: false, period: ending, place }) }).catch(() => {});
+  }, [place, forget]);
+
+  const value = useMemo<Keeper>(
+    () => ({
+      who,
+      live,
+      switching: busy === "availability",
+      problem,
+      retryBlock,
+      lapsed,
+      stale: keeping && stale,
+      about,
+      setAbout,
+      aside: asideNow,
+      reopen: () => setAsideIds([]),
+      see,
+      setAvailability: (to) => void setAvailability(to),
+      tryBlockAgain: () => (retryBlock ? void answer(retryBlock, "block") : undefined),
+      leave,
+    }),
+    [who, live, busy, problem, retryBlock, lapsed, keeping, stale, about, asideNow, see, setAvailability, answer, leave],
+  );
+
+  return (
+    <KeeperContext.Provider value={value}>
+      {children}
+      <NowRequestsBox open={boxOpen} requests={waiting} busy={busy} problem={problem} retryBlock={retryBlock} onAnswer={(id, what) => void answer(id, what)} onAside={() => setAsideIds(waiting.map((request) => request.id))} />
+    </KeeperContext.Provider>
+  );
+}

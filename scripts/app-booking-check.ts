@@ -1222,7 +1222,7 @@ async function main() {
         .values({ hostId: pia.id, customerId: sana.id, startsAt: new Date(Date.now() + 3 * MINUTE), endsAt: new Date(Date.now() + 33 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", source: "now", requestKey: randomUUID(), requestedAt: new Date(), respondBy: new Date(Date.now() + 2 * MINUTE) })
         .returning();
       const instantAnswer = (await waitingList()).groups.flatMap((one) => one.requests).find((one) => one.id === instant.id)?.answer;
-      const instantWrong = await refusedAlike(instant.id, wall(offered), ZONE, "A request for a call right now cannot be given another time. Answer it on your Available now page.");
+      const instantWrong = await refusedAlike(instant.id, wall(offered), ZONE, "A request for a call right now cannot be given another time. Accept or decline it.");
       check("a request for a call right now has no such form, and a press is refused in the website's sentence", instantAnswer?.kind === "now" && instantAnswer.propose === null && instantWrong === "" && (await row(instant.id))?.stage === "waiting", instantWrong);
       await db.delete(schema.bookings).where(eq(schema.bookings.id, instant.id));
 
