@@ -40,7 +40,7 @@ const WORDS: Record<NoticeKind, Words> = {
   // Whether the answer is a yes is said in the app, not on a locked screen.
   request_answered: { title: "Connect", body: "Your request for a call has an answer.", urgent: false },
   reminder: { title: "Connect", body: "You have a call coming up.", urgent: false },
-  card_failed: { title: "Connect", body: "Your card needs your attention for a call you booked.", urgent: false },
+  card_failed: { title: "Connect", body: "Your card needs your attention for one of your calls.", urgent: false },
   refund_asked: { title: "Connect", body: "A refund was asked for after one of your calls.", urgent: false },
   refund_answered: { title: "Connect", body: "Your refund request has an answer.", urgent: false },
   // The app answered a request by itself (plans/77-bad-connection-refund.md): the host is told, though nothing waits for her.

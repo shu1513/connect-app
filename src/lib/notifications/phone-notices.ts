@@ -20,6 +20,7 @@ import { NAMED_KINDS } from "@/lib/app-door/earnings-shown";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
+import { owedPaymentOf } from "@/lib/payments/owing";
 import { isAnswered, moneyAtStake } from "@/lib/refunds/requests";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { mayStillAct } from "@/lib/safety/may-act";
@@ -200,7 +201,11 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
     case "card_failed": {
       // The booked call's own payment still waits for a card, the call stands, and there is still time to pay.
       const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, row.aboutId));
-      if (!booking || booking.customerId !== row.userId || booking.stage !== "accepted" || booking.source !== "customer" || !booking.callId) return false;
+      if (!booking || booking.customerId !== row.userId || booking.stage !== "accepted" || !booking.callId) return false;
+      // Or: what he owes for a call now that was paid for afterwards (plans/85-call-now-pay-after.md, decision 8). That
+      // call is over, and often ended with its button: the notice is his for as long as the debt is not paid.
+      if (booking.payAfter) return (await owedPaymentOf(booking.callId))?.status === "awaiting_payment";
+      if (booking.source !== "customer") return false;
       if (!booking.payBy || booking.payBy <= now) return false;
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, booking.callId));
       if (!call || call.cancelledAt || call.safetyEndedAt) return false;
@@ -643,8 +648,12 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
     case "request_expiring":
       return { screen: "requests" };
     case "request_answered":
-    case "card_failed":
       return { screen: "booking", id: found.notice.aboutId! };
+    case "card_failed": {
+      // What is owed for a call now is paid on the call's page (plans/85, decision 8); a card for a booked call is put right on the request's.
+      const [booking] = await db.select({ payAfter: schema.bookings.payAfter, callId: schema.bookings.callId }).from(schema.bookings).where(eq(schema.bookings.id, found.notice.aboutId!));
+      return booking?.payAfter && booking.callId ? { screen: "call", id: booking.callId } : { screen: "booking", id: found.notice.aboutId! };
+    }
     case "reminder":
       return { screen: "call", id: found.notice.aboutId! };
     case "refund_asked":
