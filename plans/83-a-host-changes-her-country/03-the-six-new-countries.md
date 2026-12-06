@@ -1,6 +1,6 @@
 # Plan 83, part 3: a host moves into or out of the six new countries
 
-**Status:** a plan, second version, with the founder's go-ahead of 4 December 2026 ("everything keeps running"). Pieces 3a (#270), 3b (#273) and 3d (the contribution lock) are built; the move itself (3c) is not, so the app still says "not yet" to such a move. Written 4 December 2026 by
+**Status:** a plan, second version, with the founder's go-ahead of 4 December 2026 ("everything keeps running"). Pieces 3a (#270), 3b (#273), 3d (#280) and 3c (the move itself) are built: a host can now move between any two countries of the list, also into and out of the six. Written 4 December 2026 by
 the builder (Fable) from the code on `main` after pull request 267: plan 78 is fully built,
 and the six countries (Australia, Singapore, New Zealand, Japan, Hong Kong, Gibraltar) are on
 the sign-up list. The main plan is `plans/83-a-host-changes-her-country.md`. The first
@@ -285,6 +285,86 @@ point), it no longer stops the press. Not taken, and why:
   who has one and moves into the six.
 - The comments that say a host is paid one way for good (`pay-way.ts`, `host-account.ts`,
   `switches.ts`) are corrected.
+
+**3c as built (5 December 2026).** Tom is a host in London with calls booked and earnings; he
+moves to Sydney. Mia is a host in Sydney and moves to London.
+
+- *The move.* `profiles/move.ts` no longer says "not yet". The list a host is offered is every
+  other country, the six among them while the founder's switch has them open
+  (`moveCountries`). A move into one of the six that is under way when the founder closes
+  them waits until they are open again (she can cancel it); that is the builder's choice.
+- *"Ready"* is asked the way payout setup asks it for the new country (`accountReadyFor` with
+  `set`): for one of the six the account must also be able to take card payments, and "pay
+  the bank only when asked" is set on it by the move (point 9 of the second nine). The older
+  question that only knew the 33 (`accountReadyIn`) is gone.
+- *The switch* takes the host's calendar lock first, the lock a change of country at once and
+  a contribution take (3d). So a booking or a contribution that is being written in that
+  instant comes wholly before the switch or wholly after it. Nothing else happens at the
+  switch: every payment keeps the way and the account written on it (3a), and what she earned
+  before is collected from where it is (3b).
+- *Monthly contributions on the way back* (point 3). When Mia is switched from Sydney into
+  London, the same step does for her what saving the founder's projects switch does for a
+  host it covers again (`startAgainFor` in `contributions/switch.ts`): the months whose day
+  passed while she was based in Sydney are skipped, never charged afterwards, and the
+  contributions go on. For this the step takes the projects-switch lock before every other
+  lock, as saving the switch does. Nothing while the founder's switch does not cover her.
+- *"A tip with nowhere to go"* (point 4). A host with no payout account still changes her
+  country at once (there is no account to leave), also into one of the six and out again. But
+  if Connect holds a share for her that she has not collected, or a payment to her is on its
+  way, the six are not on her list, and she reads why: "set up payouts for the country you
+  are in now" first. With a payout account she then moves, and that account is kept for the
+  money Connect holds.
+- *A payment with no account written on it.* Astra's point from 3a asked for a database
+  change that fills the account in once more. It is done in the switch step instead
+  (`fillOwnAccount` in `payments/place.ts`): when a host leaves one of the six, a payment in
+  her name that carries no account gets the account she leaves, in the same step. That covers
+  every such payment whenever it was written, and needs no numbered database change (two
+  other pieces of work hold the next number at this moment).
+- *Words.* What she is told at the switch depends on the kind of move (`moveSwitched`): into
+  the six, "your customers' cards are charged in your name" from now on, and what she earned
+  before is still sent to the account she left; out of the six, Connect holds her earnings
+  from now on, and what she earned before is still in the Stripe account she left. While a
+  move is under way she reads that the account she has stays open. When she picks a country,
+  the list shows that country's own fee (for the six) and the currency she is paid in, the
+  same sentence the sign-up form shows: nobody moves into one of the six without having read
+  its fee. A host with a project who could move into the six reads, on the website, that
+  projects are not offered there and that everything is back if she returns.
+- *Phone apps.* The same lists and sentences come through the app's door
+  (`app-door/hosting.ts`). One small change on the screen "Your profile": the sentence for
+  the picked country is shown under the list and in the question before the press. The note
+  about projects is not in the apps, which say nothing about a project.
+- *Comments.* `pay-way.ts` said a host is paid one way from her first request on; corrected.
+  `host-account.ts` and `switches.ts` said nothing that is wrong now.
+
+**How 3c was checked** (private test database, Stripe's test mode). The real move, in
+`scripts/host-way-call-check.ts`: Mia from Sydney to London, Tom from London to Sydney and
+Mia again, each started with the app's own step and switched by the app when Stripe said the
+new account is ready, with calls before and after and both places collected (the story this
+plan asked for; it lives there and not in `abroad-check.ts`, because that script has the
+tools for accounts in the six). `scripts/abroad-check.ts`, new part 4b: a host who comes
+back from Australia has her monthly contribution started again, two months skipped.
+`scripts/six-countries-sign-up-check.ts`: the lists, and the host with no payout account for
+whom Connect holds a share. `scripts/country-change-check.ts`: a move into the six starts and
+is cancelled. `scripts/app-hosting-check.ts`: the phone apps' list and sentences.
+
+**Not built in 3c, and why.**
+
+- *Nothing is marked or given up at the switch into the six.* The helper already stops a
+  host's project payments there, as it does while the founder's switch does not cover a host
+  (point 2). One small difference to the founder's switch: the mark is set when the next
+  month's day comes, not at the switch, so if she comes back within the helper's 7 days for a
+  late month, that one month is still charged.
+- *No new tick at a move.* The fee of the new country is shown before she starts; nothing is
+  accepted again. Whether the Host Agreement she accepted covers both ways of being paid is a
+  question for the lawyer (docs/for-the-lawyer.md, section 47, point 12).
+- *The project note is on the website only*, by the rule for the apps.
+- *Stripe's own form for an account in one of the six was not filled in by hand in this
+  piece.* The check script fills the test account in through Stripe's interface, as
+  `host-way-account-check.ts` does; the form itself was walked for plan 78.
+- *Not walked on a phone.* The screen change is one sentence; it is covered by the app's unit
+  test, its type check and the door's check script.
+
+PLAN_3C_REVIEWS
 
 ### 3d. The gap from part 1
 

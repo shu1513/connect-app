@@ -13676,6 +13676,45 @@ for ever, and does it change anything else. Its answer to all three: no finding.
 outcome is written in the plan (`plans/83-a-host-changes-her-country/03-the-six-new-countries.md`,
 "3d as built").
 
+### Piece 3c: the move itself, between any two countries of the list
+
+**What it is.** Tom is a host in London with calls booked and earnings, and he moves to
+Sydney. Mia is a host in Sydney and moves to London. Until now the app told both "not yet",
+because hosts in Australia, Gibraltar, Hong Kong, Japan, New Zealand and Singapore are paid
+another way (the customer's card is charged in the host's own name). Now both move themselves,
+exactly as a host moves between two of the other 33 countries: they start a move, Stripe
+checks the new payout account, and the app switches them in one step. Everything keeps
+running: a hold in place, a running call, a booked call and a paid month finish the way they
+were written down, and what they earned before is collected from where it is (pieces 3a and
+3b).
+
+**What changed.**
+
+- `src/lib/profiles/move.ts`: the list is every other country (the six while the founder has
+  them open); "ready" is what payout setup means in the new country (for the six also card
+  payments, and "pay the bank only when asked", which the move sets); the switch takes the
+  host's calendar lock first; a payment in her name with no account written on it gets the
+  account she leaves (`fillOwnAccount`, the net Astra asked for in 3a).
+- `src/lib/contributions/switch.ts`, `startAgainFor`: a host who comes back into one of the 33
+  has her monthly contributions started again in the same step, the months missed skipped.
+- A host with no payout account for whom Connect holds money cannot change into the six
+  until she has set up payouts where she is, and reads so.
+- Words (`hosting-words.ts`): what she is told at the switch by the kind of move; the fee of
+  the new country and its currency are shown when she picks it (`country-field.tsx`); on the
+  website a host with a project reads what a move into the six does to it.
+- Phone apps: the same lists and sentences through `app-door/hosting.ts`; the screen "Your
+  profile" shows the sentence for the picked country.
+- No database change.
+
+**How it was checked (private test database, Stripe's test mode).** The real move both ways
+with calls before and after and both places collected (`scripts/host-way-call-check.ts`); the
+monthly contribution of a host who comes back (`scripts/abroad-check.ts`, part 4b); the lists
+and the host with no payout account (`scripts/six-countries-sign-up-check.ts`); a move into
+the six started and cancelled (`scripts/country-change-check.ts`); the phone apps' door
+(`scripts/app-hosting-check.ts`). What was not done is in the plan, under "Not built in 3c".
+
+RECORD_3C_REVIEWS
+
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 
 **What it is.** Anna is a host. Until now she pressed "Available for 30 minutes", "1 hour" or
