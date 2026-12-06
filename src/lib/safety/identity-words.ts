@@ -7,7 +7,7 @@ import { IDENTITY_TRIES, type HostIdStand } from "./identity-rules";
 export const IDENTITY_WORDS = {
   title: "Confirm who you are",
   passed: "Done. Your identity is confirmed.",
-  what: "This confirms that you are a real adult. Hosts need it, and some hosts only take calls from people who have done it. You take a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. Stripe tells us that you are a real person, your date of birth and the name on the ID. We use your date of birth only to check whether you are 18 or older. We do not keep it. If you host and a customer reports that someone else took one of your calls, our team may look at your ID picture at Stripe, and until we have looked you are asked for a quick face check before each call, which compares you with that picture.",
+  what: "This confirms that you are a real adult. Hosts need it, and some hosts only take calls from people who have done it. You take a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. Stripe tells us that you are a real person, your date of birth, the name on the ID and the ID's number. We use your date of birth only to check whether you are 18 or older. We do not keep it. We do not keep the ID's number either: we keep only a scrambled mark made from it, so that one ID can be linked to one account only. If you host and a customer reports that someone else took one of your calls, our team may look at your ID picture at Stripe, and until we have looked you are asked for a quick face check before each call, which compares you with that picture.",
   pending: "Your last check is still being looked at. This usually takes a minute or two.",
   noTries: `You have used all ${IDENTITY_TRIES} tries. Please write to us.`,
   /** Above the button, under the Identity Check Notice (plans/46-agreements-live.md, decision 9): pressing the button is the agreement. */
@@ -26,7 +26,23 @@ export const IDENTITY_WORDS = {
   tries: (left: number) => `${left} of ${IDENTITY_TRIES} tries left`,
   small: "Hosts you ask for a call can see that your ID is confirmed. They never see your ID, your photos or the name on it.",
   notStarted: "The check could not be started. Please try again.",
+  // One ID, one account (plans/86-one-id-one-account.md).
+  /** The ID is linked to another account that can still be used (decision 6). No account and no address is shown. */
+  sameId: "This ID is already linked to another Connect account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.",
+  /** The same, when the other account is closed or deleted: there is nobody to email and nothing to sign in to. */
+  sameIdGone: "This ID cannot be used for a new Connect account. If you think this is a mistake, write to us.",
+  /** The ID's number could not be read (decision 17). */
+  unreadable: "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries.",
+  /** The email to the account that already has the ID (decision 7). It names nobody. */
+  holderSubject: "Someone tried to use your ID for another Connect account",
+  holderEmail:
+    "Someone tried to use the ID on your Connect account to confirm a new account. That check was refused: one ID can be linked to one account only.\n\nIf it was you: one person can have one account, and this is yours. Sign in with this email address.\n\nIf it was not you, write to us.",
 } as const;
+
+/** What the ID page says about a check that was refused under plans/86, or nothing. */
+export type IdRefusal = "same_id" | "same_id_gone" | "unreadable";
+export const refusalWords = (refused: IdRefusal | null): string | null =>
+  refused === "same_id" ? IDENTITY_WORDS.sameId : refused === "same_id_gone" ? IDENTITY_WORDS.sameIdGone : refused === "unreadable" ? IDENTITY_WORDS.unreadable : null;
 
 /**
  * For a host who has not passed the check yet (plans/82-id-check-before-the-first-call.md). Her page may be live

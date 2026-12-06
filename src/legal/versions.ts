@@ -223,6 +223,30 @@ const ID_BEFORE_CALL_NOTICE: DocumentVersion = {
 };
 
 /**
+ * One ID, one account (plans/86-one-id-one-account.md; the founder's decision of 5 December 2026). Stripe now also
+ * tells Connect the number of the document, and Connect keeps a scrambled mark of it. The Identity Check Notice is
+ * what a person agrees to right before the check, so only a check started under this version of it gets a mark
+ * (ID_MARK_NOTICE in src/lib/safety/identity-rules.ts is this version's day: change the two together). Each is
+ * named for the day after that document's last draft. A draft follows a draft: nothing was in force.
+ */
+const ONE_ID_NOTICE: DocumentVersion = {
+  version: "2026-12-05",
+  effectiveFrom: "2026-12-05",
+  addedOn: "2026-12-05",
+  draft: true,
+  summary:
+    "Sections 2 and 3: the check now also makes sure that the same ID is not used for more than one account. Stripe tells us the number of your document; we keep only a scrambled mark of it, never the number, and a check with an ID that is already linked to another account is refused. Section 5: how long the mark is kept. Section 7: what to do if such a refusal is wrong.",
+};
+const ONE_ID_PRIVACY: DocumentVersion = {
+  version: "2026-12-07",
+  effectiveFrom: "2026-12-07",
+  addedOn: "2026-12-05",
+  draft: true,
+  summary:
+    "Section 2.3: Stripe also tells us the number of your identity document. We keep only a scrambled mark of it, never the number, so that one ID is linked to one account. Section 3: an identity check with an ID that is already linked to another account is refused by the Service itself. Section 7: how long the mark is kept.",
+};
+
+/**
  * A host can change the country on her profile herself until her first request or booking
  * (plans/83-a-host-changes-her-country.md, part 1; the founder's decision of 4 December 2026). Section 2.2 of the
  * Host Agreement said "It cannot be changed later by you". The new one says how it is changed, that a host must
@@ -269,9 +293,9 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"])] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
-  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE] },
+  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */
   "face-check-notice": { title: "Face Check Notice", path: "/face-check-notice", versions: [{ version: "2026-11-30", effectiveFrom: "2026-11-30", addedOn: "2026-11-30", draft: true, summary: "" }, review(REVIEW["face-check-notice"])] },
 };

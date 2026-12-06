@@ -24,11 +24,15 @@ export default async function IdentityReturnPage(props: PageProps<"/identity/ret
       ? "Thank you. Your identity is confirmed."
       : state.pending
         ? "Thank you. Stripe is still checking; this usually takes a minute or two. Reload this page in a moment."
-        : "The check did not go through. You can try again.";
+        : // Refused for its ID (plans/86): the ID page says why, in its own box, so nothing is said twice here.
+          state.refused
+          ? ""
+          : "The check did not go through. You can try again.";
   } catch (error) {
-    console.error("[identity] could not read the result", error);
+    // Never the error itself: nothing Stripe answered about a check may reach a log (plans/86).
+    console.error(`[identity] could not read the result (${error instanceof Error ? error.name : "unknown error"})`);
     notice = "We could not read the result from Stripe just now. Please reload this page in a minute.";
   }
   if (pausedNow) redirect("/paused");
-  redirect(withNotice(`/identity${carry}`, notice));
+  redirect(notice ? withNotice(`/identity${carry}`, notice) : `/identity${carry}`);
 }

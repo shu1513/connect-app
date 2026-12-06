@@ -1,6 +1,7 @@
 # Plan 86: one ID, one account
 
-**Status:** the final plan, 5 December 2026. Not built.
+**Status:** the final plan, 5 December 2026. Part 1 (server, website, staff's page, words,
+legal drafts) is built: see "As built: part 1" below. Part 2 (the phone apps) is not built yet.
 
 How it came about: a first draft was written and checked by Astra (pull request 275), and the
 founder answered its three questions (pull request 276). The founder then asked for the same
@@ -113,8 +114,11 @@ rule work, and open to change.
    dashes), joins the three, and scrambles them with a secret key that is kept with the app's
    other secrets, not in the database (a "keyed hash"). The number itself is never written
    anywhere, and Stripe's answer is never put into an error message or a log. The kind and the
-   country are part of the mark because two countries can issue the same number. Without the
-   secret key nobody passes, as today without the restricted key.
+   country are part of the mark because two countries can issue the same number. For a
+   driving licence from the United States, Canada or Australia the state or province in the
+   address on it is part of the mark too, because there each state gives out its own numbers
+   (added after CodeRabbit's reading; the builder's).
+   Without the secret key nobody passes, as today without the restricted key.
 
 4. **The mark is kept in two places (the builder's; the second draft's).**
    - On the check's own line, for every check that Stripe passed for an adult, also one the
@@ -349,6 +353,140 @@ counted).
   check older than 48 hours gets "could not be read" and uses no try, a failed one stays
   failed; without the switch, two test accounts both pass.
 - The ID page on the website, and the ID screen on both phones.
+
+## As built: part 1 (5 December 2026)
+
+Built as planned, with these differences. Each is said here so nobody has to find it in the code.
+
+- **The two reasons from plan 85 are one reason in the code: "owes".** They were left out at
+  first, because plan 85's piece "the customer who owes" (1c) was not built. It was merged on
+  6 December 2026 (#283), before this part, so they were added here, on the same day. A deleted
+  account keeps its ID while, as a customer, a call of theirs that is paid for afterwards has
+  not been closed yet, or a part of such a call still waits for its money (owed, or asked and
+  not held yet). Example: Oto deletes his account in the middle of a call now; his ID stays
+  linked; the bank then says no and he owes; the link stays; once the money is held, the next
+  daily look lets it go. This is wider than plan 85's own "owes" (`whyOwes`) on purpose, for
+  the minutes nobody has asked the bank for yet. It lives in `heldAgainst`
+  (`src/lib/safety/id-claims.ts`), the one function that answers "is anything held against
+  this account?", and the table's allowed reasons are now `paused`, `owes` and `report`.
+  Not built, and plan 85's to decide: how a deleted account, which cannot sign in, pays what
+  it owes (decision 20). Until then such a debt ends only when Connect writes it off, and the
+  ID stays linked until then. The switch for a call now is off.
+- **The phone apps' door already says the refusal.** The door that builds the app's ID screen
+  (`src/lib/app-door/identity.ts`) puts the refusal sentence first, and the look-again of
+  decision 9 runs there too, because both use the same functions as the website. The apps draw
+  the door's sentences as they are, so an installed app shows the refusal without a new build.
+  Part 2 is what is left: the app's own check script, and a look on both phones.
+- **Someone who has passed since is not looked at again.** If Ben was refused with one ID and
+  then passed with another ID of his, his old refused check is left alone when the first ID
+  becomes free. The look-again is only there to let a refused person pass.
+- **Staff's sentence after "move it to them" names nobody.** The page puts that sentence into
+  its own address, and an email address does not belong there.
+- **The check script gives Stripe's answers itself** instead of asking Stripe's test mode, so
+  it can show two people the same ID, a late answer and a check that is too old. The real
+  thing was tried by hand: see below.
+
+**How it was tried (private test database `influencer_app_p86_check`).**
+
+- Unit tests for the mark, the 48 hours, which checks get a mark, and the words.
+- `scripts/one-id-check.ts`: 50 lines, every case of "How it is tried" above, the unsettled
+  call now and the debt included (journey 6b, with the call and its payment written by hand).
+- By hand in a browser, with real checks at Stripe's test page and `ID_MARK_TEST_SHARED=yes`:
+  the first test account passed; the second, with the same ID, was refused with the right
+  sentence and "2 of 3 tries left", and the first got the email; staff's page showed the line,
+  and its button moved the ID; the account that lost it tried again and was refused; the other
+  account was deleted, and the refused one passed by itself on the next opening of the page.
+
+**Astra's check of the code (5 December 2026).** No way for the ID's number to reach the
+database, a log, an email or a page was found. Eight points; seven and a half taken:
+
+1. A check started under the older notice still asked Stripe for the number, and only then
+   skipped the mark. Now such a check asks for the birth date alone.
+2. Without `ID_MARK_KEY` an under-18 result did not pause the account, because the code
+   stopped before reading the age. Now the age is read first; only an adult's pass waits.
+3. Staff's button could act on a page left open: if the ID had changed hands meanwhile, it
+   would have set aside the pass of someone staff never looked at. Now the press carries the
+   holder the page showed, and nothing is done if that is no longer the holder, or if the
+   refused person has passed since.
+4. A report written in the very moment of a deletion could be missed. The deletion now holds
+   the account's line in full first.
+5. The helper's own round could pass a refused check when an ID became free. Now only the
+   person's own opening of the ID page does (as decision 9 says).
+6. The migration's number was taken by plan 85 meanwhile, twice: it is `0111` now.
+7. The table now refuses a kept-for-a-pause line without an end date. Not taken: keeping a
+   paused account's mark beyond 5 years because a report is still open then (too rare to
+   build for).
+8. Three sentences of the legal drafts said more than the code does ("one person", an email
+   "to the other account" even when it is closed, a later pass "when the other account is
+   deleted"). Reworded to what happens.
+
+**CodeRabbit's reading (6 December 2026).** Eighteen points, five taken. Most of the others
+are true only when several rare things happen in a row, and the app has not started yet.
+
+Taken:
+
+1. **Two driving licences from two states can carry the same number.** Example: Tex in Texas
+   and Ari in Arizona both hold licence 12345678. Ari would have been told his ID is linked to
+   another account. Now the state on a driving licence is part of its mark, for licences
+   from the United States, Canada and Australia only. Astra read this change and the "owes"
+   rule afterwards and had one point, taken: the state is where the holder lives, and in
+   Japan a move is written onto the same licence, so elsewhere the state stays out. Not seen with a
+   real licence: Stripe's test document is a passport. If Stripe one day reads the state of one
+   licence in two ways, that person could pass on two accounts; that is the gap the founder
+   accepted for two documents, and better than refusing a stranger.
+2. A database error in staff's "move it to them" would have written the ID's mark into the
+   server's log. Now only the error's name is logged, as everywhere else in this plan.
+3. The Identity Check Notice now says that the three "kept longer" reasons are looked at once
+   a day, so a mark can stay up to a day longer.
+4. The Privacy Policy said a refused check passes once the ID is no longer linked "to that
+   account". It is "to any account": a third account can have taken it meanwhile.
+5. A unit test read this machine's own `ID_MARK_KEY`.
+
+Not taken, and why:
+
+- *Staff's button and a page left open, when the ID went away and came back to the same holder
+  meanwhile.* That needs two moves by staff in opposite directions while the page stays open.
+- *Plan 62's button sets aside a host's newest passed check, which may be for another ID than
+  the disputed one.* Only for a host with two passed checks for two IDs; plan 62's button is
+  not this plan's.
+- *Staff's move passes the refused check at once.* That is what the button is for and what the
+  page says. "Only the person's own look" is a rule for the helper.
+- *The notice says a host's page is hidden when her check is set aside, and the move does not
+  hide it.* That sentence is plan 62's (in the notice since 30 November) and is about its own
+  button, which does hide the page.
+- *A paused account's mark is let go after 5 years although a report is still open then.*
+  Astra's point 7 again: too rare.
+- *A bank dispute about the only paid call ends a report's hold before staff close the report.*
+  Too rare.
+- *The refusal says an email was sent, which is not true if the holder was closed then and
+  opened again later.* Needs Connect to reopen a closed account.
+- *A host deleting her account in the very moment a member books with her can make the
+  database stop one of the two.* Nothing is damaged: one of them sees "try again". The lock
+  that causes it is the one that keeps a report from being missed (Astra's point 4).
+- *An older refused check can pass again after staff set the passed one aside.* Needs two
+  refusals for one ID, then the ID freed, then staff's "done by someone else". CodeRabbit
+  itself could not confirm it.
+- *"The next visit passes" may fail once if another check of the person errors at Stripe.* It
+  passes on the visit after.
+- *The check script leaves a staff alert in the email queue.* Looked: it leaves none (the
+  alert's key holds the test person's name, which the clean-up matches).
+- *The check script could leave one email behind if one of two looks fails.* Only in a private
+  test database, on a run that has failed anyway.
+
+**Tried again for real after these changes (6 December 2026),** in a browser with Stripe's
+test page: Cory passed; Sam, with the same ID on a second account, was refused, and Cory got
+the email. Then the new "owes" rule: Cory was given a call now that had not ended, and his
+account was deleted. Sam was still refused ("This ID cannot be used for a new Connect
+account"), and the daily look kept the link. Once the call was closed, the daily look let the
+link go, and Sam's check passed by itself when he opened the ID page. The deletion was done
+with the app's own function, because the "delete my account" page is behind a switch that is
+off on the test server. Staff's list and button were not pressed a third time: they did not
+change, and `one-id-check` (journey 8) and `stand-in-check` cover them.
+
+**Before live keys, one more line:** `ID_MARK_KEY` must never be changed once real checks
+exist, and neither may the way a mark is put together (what goes into it, in which order):
+the old marks would no longer match. The key must be kept as safely as the Stripe keys: with
+it, a mark can be tested against a guessed number.
 
 ## What is not in this plan, and why
 

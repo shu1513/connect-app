@@ -11,11 +11,12 @@ import { photosForAdmin } from "@/lib/profiles/photo";
 import { removalState, type RemovalState } from "@/lib/profiles/wiping";
 import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
+import { KEPT_WORDS, refusedForStaff } from "@/lib/safety/id-claims";
 import { identityState } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { HIGHEST_TOP_PRICE_PER_15_CENTS, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { closeAccountAction, decideProfileAction, decideSocialAction, identityAsideAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction } from "./actions";
+import { closeAccountAction, decideProfileAction, decideSocialAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Hosts and accounts" };
@@ -72,6 +73,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   ]);
   const identity = new Map<string, Awaited<ReturnType<typeof identityState>>>();
   for (const { profile } of profiles) identity.set(profile.userId, await identityState(profile.userId));
+  // Checks refused because their ID is linked to another account (plans/86-one-id-one-account.md, decision 13).
+  const idRefused = await refusedForStaff();
   // Automatic checks of a bio that failed because a network did not accept our own key or permission.
   const refused = await refusedBioChecks(new Date());
   // The hosts the founder gave a higher top price than everyone's (plans/48).
@@ -349,6 +352,45 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                   </button>
                 </form>
               )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2 id="one-id" className="mt-10 text-lg font-semibold">ID checks refused: the ID is linked to another account ({idRefused.length})</h2>
+      <p className="mt-1 text-sm opacity-70">
+        One ID can be linked to one account only. A check with an ID that another account already has is refused by the app itself, and nobody has to do anything: the person
+        uses their first account, or deletes it and opens the ID page here again. This list is for the rare wrong match, when someone writes to us: another person passed the check
+        with their ID, or a number was misread. &quot;Move it to them&quot; sets aside the other account&apos;s passed check for this ID, gives the ID to the refused person, and
+        passes their check. It suspends nothing. If the other account is a host who used someone else&apos;s ID, press &quot;The ID check was done by someone else&quot; on her line
+        above first.
+      </p>
+      {idRefused.length === 0 ? (
+        <p className="mt-3 text-sm opacity-70">No check is refused for its ID.</p>
+      ) : (
+        <ul className="mt-3 space-y-3" data-id-refused-list>
+          {idRefused.map((one) => (
+            <li key={one.checkId} className="rounded border border-neutral-400 p-3 text-sm" data-id-refused-person={one.person.id}>
+              <p className="font-medium">
+                {one.person.name}, {one.person.email}
+              </p>
+              <p className="mt-1">
+                {one.holder === null
+                  ? "Nobody holds this ID any more. The check passes by itself the next time this person opens the ID page."
+                  : one.holder.deleted
+                    ? `The ID is linked to a deleted account (${one.holder.id}): ${one.holder.kept && one.holder.kept in KEPT_WORDS ? KEPT_WORDS[one.holder.kept as keyof typeof KEPT_WORDS] : "kept"}.`
+                    : `The ID is linked to the account of ${one.holder.name}, ${one.holder.email}${one.holder.closed ? " (closed by Connect)" : one.holder.paused ? " (paused)" : ""}.`}
+              </p>
+              <form action={idMoveAction} className="mt-2 flex flex-wrap items-center gap-2">
+                <input type="hidden" name="checkId" value={one.checkId} />
+                <input type="hidden" name="holderId" value={one.holder?.id ?? ""} />
+                <label className="flex items-center gap-1">
+                  <input type="checkbox" name="sure" /> I am sure
+                </label>
+                <button type="submit" className="rounded border border-red-600 px-3 py-1.5">
+                  This ID belongs to this person: move it to them
+                </button>
+              </form>
             </li>
           ))}
         </ul>

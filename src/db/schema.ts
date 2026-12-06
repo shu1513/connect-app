@@ -517,7 +517,9 @@ export const reports = pgTable(
 /**
  * An identity check at Stripe: a photo of an ID and a matching selfie. We keep
  * the outcome, "18 or older", and the name on the ID (for the founder only).
- * Never the date of birth, the ID number or any picture.
+ * Never the date of birth, the ID number or any picture. Since plans/86 also a
+ * scrambled mark made from the ID's number, kind and country (src/lib/safety/id-mark.ts),
+ * which cannot be turned back into the number.
  */
 export const identityChecks = pgTable(
   "identity_checks",
@@ -527,16 +529,53 @@ export const identityChecks = pgTable(
       .notNull()
       .references(() => user.id),
     stripeSessionId: text("stripe_session_id").notNull().unique(),
-    /** started, processing, verified, failed, canceled or set_aside (staff found that someone else did a passed check: plans/62-stand-in-hosts.md, decision 22). */
+    /**
+     * started, processing, verified, failed, canceled or set_aside (staff found that someone else did a passed check:
+     * plans/62-stand-in-hosts.md, decision 22). And two final answers of plans/86-one-id-one-account.md for a check
+     * that Stripe passed for an adult: same_id (the ID is linked to another account; it counts as a try, and can pass
+     * later when the ID is free) and unreadable (the ID's number could not be read; it does not count as a try).
+     */
     status: text("status").notNull().default("started"),
     adult: boolean("adult"),
     verifiedName: text("verified_name"),
+    /**
+     * The mark of the ID this check showed (plans/86, decision 4): on a passed check and on one refused as "same_id".
+     * Empty for a check from before, for one finished under an older notice, and once its account is deleted.
+     */
+    idMark: text("id_mark"),
     /** The version of the Identity Check Notice the person agreed to before this check was started (plans/46, decision 9). Empty for a check from before. */
     noticeVersion: text("notice_version"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     checkedAt: timestamp("checked_at", { withTimezone: true }),
   },
   (t) => [index("identity_checks_user_idx").on(t.userId)],
+);
+
+/**
+ * "This ID belongs to this account" (plans/86-one-id-one-account.md, decision 4): one line for each mark, which the
+ * database keeps unique, so a second account can never hold the same ID. Written in the same database step as the
+ * "passed" result. It outlives the check's own line: when an account is deleted while something is held against it
+ * (decision 11), the line stays, alone, with `keptReason` and (for a paused account) `keptUntil`.
+ */
+export const idClaims = pgTable(
+  "id_claims",
+  {
+    mark: text("mark").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Set when the account was deleted by its owner and the claim was kept: "paused", "owes" (a call that is paid for afterwards is not settled or still owed) or "report". Empty while the account exists. */
+    keptReason: text("kept_reason"),
+    keptAt: timestamp("kept_at", { withTimezone: true }),
+    /** For "paused": 5 years after the deletion (the founder's decision of 5 December 2026). */
+    keptUntil: timestamp("kept_until", { withTimezone: true }),
+  },
+  (t) => [
+    index("id_claims_user_idx").on(t.userId),
+    check("id_claims_kept_reason", sql`${t.keptReason} is null or ${t.keptReason} in ('paused', 'owes', 'report')`),
+    check("id_claims_kept_shape", sql`(${t.keptReason} is null) = (${t.keptAt} is null) and (${t.keptUntil} is not null) = (${t.keptReason} is not distinct from 'paused')`),
+  ],
 );
 
 /**
