@@ -14163,6 +14163,61 @@ line with it. Not looked at on the Android test phone.
 **What is not built.** Staying available while moving around the website, as the phone apps
 allow. See the plan, "What is not built, and why".
 
+## The calendar's narrow blocks, its "some are missing" sentence, and seven days loaded (6 December 2026)
+
+No plan and no Astra round: the founder asked whether this needed them, and it is three small
+changes with no rule about money or privacy. The founder saw a drawing first and chose the
+words of a block ("Wed 10:15 PM Check", without "from") and the seven days.
+
+**What the founder saw.** On the test host's calendar, a red sentence, "There are more calls
+around these days than can be shown at once. The 500 nearest to them are here.", and under one
+day three tall blocks side by side that said only "10:…". Both came from test calls: more than
+500 around that week, and three six-hour calls at the same time. A real host would need about
+33 calls a day for the sentence, and cannot be booked three times at once. The words were still
+poor.
+
+**What changed, on the website and in the phone apps.**
+
+- The sentence is now "You have more than 500 calls around these days, so some are not shown
+  here."
+- A block says its words over as many lines as it is tall (`linesIn`), with "…" only where they
+  still do not fit. A block one line tall is as before. Three or more blocks side by side leave
+  less room at their sides, so "10:15" stays whole in a block a third of a day wide.
+- The part of a call that began the day before says which day and when it began: "Wed 10:15 PM
+  Ben". On the day it began a block says "10:15 Ben", as before.
+- The server loads the calls that touch seven days and two hours either side of the day asked
+  for, not nine days (`viewRange`). The days in view are the day asked for and at most the six
+  before or after it; a day begins up to 14 hours before the world's clock says so, and noon is
+  12 hours into it: that is the two hours. A test holds this for the time zones furthest from
+  the world's clock, with the day asked for as the first and as the last day of the week. (The
+  plans of the home page and of the phone apps still say "nine days": they are left as written.)
+
+**Checks.** The calendar's tests (26) and the phone app's (377) pass, with the type checks.
+`home-browser-check`, in a real Chrome: "All checks passed", with a new check (three six-hour
+calls at once: each block a third of its day wide, its words on two lines or more, none cut at
+the side). Seen in pictures of the real page: "Sat / 10:15 / PM / Sam" in each of three blocks.
+The first picture showed "10:1 / 5", which is why the narrow blocks got the room at their sides.
+
+**Two old faults of `home-browser-check`, mended in passing.** Eight of its checks failed
+before this change too. Seven because its test host had no passed ID check, which "Propose
+another time" needs since plan 82: one is now pretended, as in `home-check`. One only on a
+Sunday: the week then begins on the day after the midnight call, the hours end at 6 PM, and the
+window cannot bring a 1:00 PM call to its upper edge; that call is now at 10:00 AM.
+
+**CodeRabbit.** Asked twice on pull request 291 and answered "Review limit reached", next
+review in 57 minutes. By the standing rule the builder (Fable 5.2) read the whole change line
+by line in its place, and ran the home page's own check for real (`home-check`). That found one
+thing: its check "the calendar is handed the past calls of the days around today, and not older
+ones" was made for nine days (calls from ten days ago, one an hour) and failed with seven. Its
+calls now begin nine days ago; "All checks passed". Nothing else was found. Not run:
+`app-home-check`, which needs a database of its own; it asks the same server code, with calls
+within six days of today.
+
+**What was not seen.** The phone apps on a phone or a simulator: the change there is the same
+rule (`numberOfLines`, the room at the sides, the day's name), type-checked and not walked. The
+founder's own test week with the three grey blocks: signing in as the test host from this copy
+was refused by a safety check, so the pictures are of the check's own test people.
+
 ## "Available now" at the top of every page, and a request that pops out (plan 89, 6 December 2026)
 
 **What the founder asked for.** The rule of plan 88, "on the website the home page is the page

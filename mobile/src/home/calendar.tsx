@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { CALENDAR, EMPTY_GRID, dayToMoveTo } from "../../../src/lib/home/calendar";
+import { CALENDAR, EMPTY_GRID, dayToMoveTo, linesIn } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -31,6 +31,10 @@ const NOTE = { fill: "#fafaf9", ink: "#44403c", line: "#a8a29e" } as const;
  * exactly one line of them high. The row under the grid, and the list view, grow all the way.
  */
 const GRID_TEXT = 1.3;
+/** How tall one line of a block's words is (`styles.blockWords`): a block says its words over as many lines as it is tall. */
+const BLOCK_LINE = 14;
+/** A plain day's short name alone: "Wed". */
+const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
 const lookOf = (call: AppCall) => (call.finished ? LOOK.finished : call.hosting ? LOOK.hosting : LOOK.booked);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
@@ -41,8 +45,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * they booked and the calls that are over each have their look, named in words underneath, each only
  * while a call of that kind is in view. Tapping
  * a call shows its row and brings it into view (`onShow`); the row leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
- * never who. A line says what the calls she hosted in these days earned together. A call that began
- * the day before says when it began. (The red line for "now" was taken out, as the founder decided:
+ * never who. A line says what the calls she hosted in these days earned together. The part of a call
+ * that began the day before says which day and when it began ("Wed 10:15 PM Ben"), and a block's words
+ * take as many lines as the block is tall, so a tall, narrow one does not say "10:…". (The red line for "now" was taken out, as the founder decided:
  * plans/75-easier-to-use.md, part 8.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
@@ -232,7 +237,7 @@ export function Calendar({
           <Text style={[styles.small, view === "list" ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>List</Text>
         </Pressable>
       </View>
-      {cut ? <Text style={[styles.small, { color: colors.accentDeep }]}>There are more calls around these days than can be shown at once. The {most} nearest to them are here.</Text> : null}
+      {cut ? <Text style={[styles.small, { color: colors.accentDeep }]}>You have more than {most} calls around these days, so some are not shown here.</Text> : null}
       {/* What the server said about "Remove" on a note. */}
       {noteSaid ? (
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.accentDeep }]}>
@@ -282,6 +287,8 @@ export function Calendar({
                 {pieces
                   .filter((piece) => piece.day === one)
                   .map((piece) => {
+                    // Three or more side by side: less room is left at the sides, so "10:15" stays whole in a block a third of the day wide.
+                    const sides = piece.lanes > 2 ? styles.tight : null;
                     const place = { ...placeOf(piece, hours), left: `${(piece.lane / piece.lanes) * 100}%` as DimensionValue, width: `${100 / piece.lanes}%` as DimensionValue };
                     if (piece.ask) {
                       const words = piece.ask.count === 1 ? "1 request" : `${piece.ask.count} requests`;
@@ -291,9 +298,9 @@ export function Calendar({
                           key={piece.key}
                           accessible
                           accessibilityLabel={`${dayName(dayOf(new Date(piece.ask.startsAt), zone), true)}, ${clock(piece.ask.startsAt)}, ${words} waiting for your answer`}
-                          style={[styles.block, styles.ask, place, { borderColor: colors.soft, backgroundColor: colors.surface }]}
+                          style={[styles.block, styles.ask, place, sides, { borderColor: colors.soft, backgroundColor: colors.surface }]}
                         >
-                          <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: colors.text }]}>
+                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: colors.text }]}>
                             {words}
                           </Text>
                         </View>
@@ -309,9 +316,9 @@ export function Calendar({
                           accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time you are keeping for ${time.name}. Open Hours and time off.`}
                           onPress={() => router.push("/hosting/calendar")}
                           hitSlop={6}
-                          style={[styles.block, styles.kept, place, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
+                          style={[styles.block, styles.kept, place, sides, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
                         >
-                          <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: KEPT.ink }]}>
+                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: KEPT.ink }]}>
                             Kept: {firstNameOf(time.name)}
                           </Text>
                         </Pressable>
@@ -328,9 +335,9 @@ export function Calendar({
                           accessibilityState={{ selected: chosen === ask.id }}
                           onPress={() => choose(ask.id)}
                           hitSlop={6}
-                          style={[styles.block, styles.ask, place, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? { borderWidth: 2, borderStyle: "solid", borderColor: colors.text } : null]}
+                          style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? { borderWidth: 2, borderStyle: "solid", borderColor: colors.text } : null]}
                         >
-                          <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: OWN.ink }]}>
+                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: OWN.ink }]}>
                             Asked: {firstNameOf(ask.name)}
                           </Text>
                         </Pressable>
@@ -346,9 +353,9 @@ export function Calendar({
                         accessibilityState={{ selected: chosen === call.id }}
                         onPress={() => choose(call.id)}
                         hitSlop={6}
-                        style={[styles.block, place, { backgroundColor: look.fill }, chosen === call.id ? { borderWidth: 2, borderColor: colors.text } : null]}
+                        style={[styles.block, place, sides, { backgroundColor: look.fill }, chosen === call.id ? { borderWidth: 2, borderColor: colors.text } : null]}
                       >
-                        <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: look.ink }]}>
+                        <Text numberOfLines={linesIn(place.height, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: look.ink }]}>
                           {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
                           {call.earned ? (
                             <>
@@ -356,8 +363,8 @@ export function Calendar({
                               {call.earned.soFar ? " so far" : ""} {firstNameOf(call.name)}
                             </>
                           ) : (
-                            // When it began, also on the part of a call that began the day before.
-                            `${clock(call.startsAt)} ${firstNameOf(call.name)}`
+                            // When it began; on the part of a call that began the day before, which day too: "Wed 10:15 PM Ben".
+                            `${dayOf(new Date(call.startsAt), zone) === one ? "" : `${weekday(dayOf(new Date(call.startsAt), zone))} `}${clock(call.startsAt)} ${firstNameOf(call.name)}`
                           )}
                         </Text>
                       </Pressable>
@@ -526,6 +533,7 @@ const styles = StyleSheet.create({
   emptyBox: { maxWidth: "100%", borderWidth: 1, borderRadius: 10, padding: 12, gap: 8, alignItems: "center" },
   emptyWords: { textAlign: "center" },
   block: { position: "absolute", borderRadius: 6, paddingHorizontal: 3, overflow: "hidden", justifyContent: "flex-start" },
+  tight: { paddingHorizontal: 1 },
   ask: { borderWidth: 1, borderStyle: "dashed" },
   kept: { borderWidth: 1, borderStyle: "dotted" },
   notes: { flex: 1, borderLeftWidth: 1, paddingHorizontal: 1, paddingVertical: 3, gap: 2 },
@@ -533,7 +541,7 @@ const styles = StyleSheet.create({
   notesInList: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
   noteInList: { minHeight: 44, justifyContent: "center" },
   noteShown: { paddingVertical: 8, gap: 6 },
-  blockWords: { fontSize: 11, lineHeight: 14 },
+  blockWords: { fontSize: 11, lineHeight: BLOCK_LINE },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },
   keyBox: { width: 12, height: 12, borderRadius: 3 },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALENDAR, EMPTY_GRID, addDays, daysInView, dayToMoveTo, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf, viewRange, weekdayOf, weekStartFrom } from "./calendar";
+import { CALENDAR, EMPTY_GRID, addDays, daysInView, dayToMoveTo, hoursToDraw, inLanes, linesIn, minuteOfDay, parseDay, segmentsOf, viewRange, weekdayOf, weekStartFrom } from "./calendar";
 import { dayOf } from "./rules";
 
 const at = (iso: string) => new Date(iso);
@@ -80,6 +80,26 @@ describe("what the server loads", () => {
       }
     }
   });
+  it("holds the whole week when the day asked for is its first or its last day, in the time zones furthest from the world's clock", () => {
+    const day = "2026-11-19";
+    const { from, to } = viewRange(day, at("2026-01-01T00:00:00Z"));
+    // Kiritimati is 14 hours ahead, Baker Island 12 behind ("Etc/GMT+12"): no day begins earlier, none ends later.
+    for (const zone of ["Pacific/Kiritimati", "Etc/GMT+12", "Pacific/Auckland", "UTC", LA]) {
+      // The week's first day is the day asked for, then its last: every start of the week between lies between the two.
+      for (const start of [weekdayOf(day), (weekdayOf(day) + 1) % 7]) {
+        const days = daysInView(day, 7, start);
+        expect([days[0], days[6]].includes(day)).toBe(true);
+        // A moment before the stretch is on a day before the first in view; the stretch's end is not on a day in view.
+        expect(dayOf(new Date(from.getTime() - 1), zone) < days[0]).toBe(true);
+        expect(dayOf(to, zone) > days[6]).toBe(true);
+      }
+    }
+  });
+  it("is seven days and two hours either side, not more", () => {
+    const { from, to } = viewRange("2026-11-19", at("2026-01-01T00:00:00Z"));
+    expect(from.toISOString()).toBe("2026-11-12T10:00:00.000Z");
+    expect(to.toISOString()).toBe("2026-11-26T14:00:00.000Z");
+  });
   it("is around now when no day is asked for, wherever the viewer's today is", () => {
     const now = at("2026-11-19T23:30:00Z");
     const { from, to } = viewRange(null, now);
@@ -88,6 +108,16 @@ describe("what the server loads", () => {
       expect(dayOf(from, zone) < days[0]).toBe(true);
       expect(dayOf(to, zone) > days[6]).toBe(true);
     }
+  });
+});
+
+describe("the lines of words in a block", () => {
+  it("are as many as the block is tall, and one at least", () => {
+    expect(linesIn(14, 14)).toBe(1);
+    expect(linesIn(27, 14)).toBe(1);
+    expect(linesIn(28, 14)).toBe(2);
+    expect(linesIn(359, 14)).toBe(25);
+    expect(linesIn(5, 14)).toBe(1);
   });
 });
 
