@@ -383,7 +383,10 @@ founder's switch, which is off, so nothing changes for anyone until every part i
     attention…", the one for a card that failed before a booked call.
   - *The stop* (`whyOwes` in `src/lib/payments/owing.ts`): while he owes, a request for a
     booked call, a request for a call now and a booking from a membership are all refused,
-    paid or free, with: "You still owe for a call you had. Until it is paid, you cannot ask
+    paid or free. It is asked in the check every request passes, when it is made and again
+    when its card step is finished; in a member's booking under its locks; and once more when
+    a host accepts a call now. It holds from the bank's no during a call, not only from the
+    few minutes later when the call's record is final. The sentence: "You still owe for a call you had. Until it is paid, you cannot ask
     for or book a new call. You can pay on that call's page, under Calls." Nothing is stored
     on the person: it is read from his payments each time.
   - *The card on another account* (`cardOwes`): at the card step of a call now, a card whose
@@ -479,6 +482,30 @@ Ten points. *Taken:*
   needs someone to come back, after more than 2 minutes away, in that fraction of a second.
 - "Two helpers settle the same part after the call at once while the record changes between
   them": two helpers, and a record that changes after it was final, in the same moment.
+
+## Astra's check of piece 1c (6 December 2026)
+
+Seven points. *Taken:*
+- A request whose card form was open when the debt was written down, a kept time, and a
+  member's booking that was carried on could still become a call. The stop is now asked in
+  the shared check and under the member booking's locks, and a call now is looked at again
+  when the host accepts.
+- A card without Stripe's mark could not be told apart from one that owes: it is refused for
+  a call now, like a card whose kind Stripe cannot tell.
+- After he paid, his page could be told about another part of the call. It is now told about
+  the payment he made, also once that is held or taken.
+- The check of the host's money now also looks at her share of it.
+
+*Not taken, and why:*
+- "A record that was incomplete, then a refused card, then a late message that shows nothing
+  was talked: he stays stopped for a debt of zero." Three rare things in a row. He can write
+  to Connect, and the founder can close that payment.
+- "Journey 7 would also pass with the old rule that a call that is over cannot be paid for."
+  The script's calls lie in a made-up future, and moving one into the real past would mean
+  moving its whole record too.
+
+The commit security check added one point, taken: from the bank's no during a call until the
+call's record is final (a few minutes), he was not stopped yet. The stop now holds from the no.
 
 ## How it is tried
 
