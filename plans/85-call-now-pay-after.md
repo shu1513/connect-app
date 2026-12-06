@@ -613,6 +613,47 @@ Seven points. *Taken:*
   takes a request without having seen the two sentences." It can happen once, in the minute
   the switch is turned. The founder can turn it on while few hosts are on.
 
+## CodeRabbit's reading of part 2 (6 December 2026)
+
+Eight points, all marked minor. Five are taken, one is answered in part 3, two are not taken.
+
+Taken:
+
+1. **Anna's notice said the card is checked "after 15 minutes".** The bank is asked about two
+   minutes before the first 15 minutes are over. The notice now says "shortly before the first
+   15 minutes are over, and then shortly before each further hour is over."
+2. **Anna's notice said "their account is paused until they pay".** Nothing is paused: he
+   cannot ask for or book a new call. The notice now says that.
+3. **Ben's point said "the call ends 2 minutes later".** The call ends when the part it is in
+   is over, which is about two minutes after the bank's no and can be less. The point now
+   says "the call ends when the part it is in is over, about 2 minutes later", as the Payment
+   Terms of part 4 do.
+4. **Anna had her "Available now" page open when the founder switched these calls on.** Her
+   page was made before, so it had no notice, and a request for such a call still came in.
+   The list of requests now shows the notice above such a request when the page itself did
+   not show it.
+5. **Ben stayed in the call until it ended after his bank's no, and saw only "This call has
+   ended."** The step to pay came only after a reload by hand. When the room is over for a
+   call that is paid for afterwards, the page is now read again once; it then shows that the
+   amount is being worked out and, a little later, the step to pay.
+
+Answered in part 3:
+
+6. **A countdown with no reason when the screen could not reach the server.** Part 3 changes
+   this for the website and the apps alike: no countdown is shown before the server has said
+   why the call ends (see "Astra's check of part 3", point 2).
+
+Not taken, and why:
+
+7. **An older answer from joining could put the end back for a moment.** It needs Ben to join
+   in the very seconds in which the call is given its next part, and the screen asks again
+   15 seconds later and has the right end; at that moment the end is more than two minutes
+   away, so nothing wrong is shown.
+8. **Anna's page says only "This call has ended" in the minutes before the amount is written
+   down.** She was told in the call why it ends, and the sentence with the amount is on her
+   page of the call as soon as it is written down. A second notice for those minutes is not
+   built.
+
 ## How it is tried
 
 - Unit tests for every rule (when the bank is asked, how far a call may run, when the slide

@@ -453,6 +453,14 @@ export function CallRoom(props: Props) {
     }
   }
 
+  // A call that is paid for afterwards is over on this screen: the page is read again, once. If his bank said no
+  // during the call, it then shows that the amount is being worked out, and after that the step to pay it,
+  // without a reload by hand (plans/85, decision 8).
+  const over = now !== null && ((now >= closesAt && checkedEnd === endsAt) || Boolean(live?.cancelled) || Boolean(live?.safetyEnded));
+  useEffect(() => {
+    if (over && isPayAfter) router.refresh();
+  }, [over, isPayAfter, router]);
+
   if (now === null) return <p className="mt-10 opacity-70">Loading…</p>;
 
   // After "End call now" (by either person) the way on is the screen that says who ended it and offers "Report",

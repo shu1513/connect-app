@@ -21,6 +21,7 @@ export default async function HostNowPage() {
   const user = await requireActiveUser("/host/now");
   const offer = await offerOf(user.id);
   const initial = await liveForHost(user.id, new Date());
+  const toldAboutPayAfter = Boolean(offer && (await payAfterFor(db, offer)));
   // Only a host who has passed the identity check switches it on (plans/82-id-check-before-the-first-call.md): two
   // minutes to answer is too short for the check. For anyone else the switch is drawn greyed, with the way to the check.
   const idStand = hostIdStand(await identityState(user.id));
@@ -35,7 +36,7 @@ export default async function HostNowPage() {
       <h1 className="mt-4 text-2xl font-semibold">{NOW_WORDS.title}</h1>
       <p className="mt-2 text-sm opacity-80">{NOW_WORDS.intro}</p>
       {/* Always here for a host who charges, while a call now is paid for after the call: she carries the loss of a card that fails, and is told beforehand (plans/85, decisions 11 and 18). */}
-      {offer && (await payAfterFor(db, offer)) && (
+      {toldAboutPayAfter && (
         <div className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-pay-after-host>
           <p>{NOW_WORDS.payAfterHost}</p>
           <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
@@ -65,7 +66,7 @@ export default async function HostNowPage() {
       ) : !offer.canTakePaid ? (
         <p className="mt-6 rounded border border-neutral-400 p-3 text-sm">{NOW_WORDS.noPayout("website")}</p>
       ) : (
-        <NowPanel initial={initial} />
+        <NowPanel initial={initial} toldAboutPayAfter={toldAboutPayAfter} />
       )}
     </SitePage>
   );

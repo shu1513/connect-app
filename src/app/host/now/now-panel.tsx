@@ -59,7 +59,7 @@ function secondsLeft(iso: string, now: number): number {
  * requests and can be switched off here on purpose; this page's being open
  * does not keep it alive, and its closing does not end it.
  */
-export function NowPanel(props: { initial: Live }) {
+export function NowPanel(props: { initial: Live; toldAboutPayAfter: boolean }) {
   const router = useRouter();
   // A page that has only just been opened has started nothing: whatever runs was switched on somewhere else.
   const [live, setLive] = useState<Live>({ ...props.initial, mine: false });
@@ -271,6 +271,13 @@ export function NowPanel(props: { initial: Live }) {
 
       <section className="mt-6" aria-live="polite">
         <h2 className="text-lg font-semibold">{NOW_WORDS.requestsHeading(live.requests.length)}</h2>
+        {/* Calls paid for afterwards were switched on while this page was open: she is told before she accepts one, as the page tells her when it is opened (plans/85, decisions 11 and 18). */}
+        {!props.toldAboutPayAfter && live.requests.some((request) => request.payAfter) && (
+          <div className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-pay-after-host>
+            <p>{NOW_WORDS.payAfterHost}</p>
+            <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
+          </div>
+        )}
         {live.requests.length === 0 ? (
           <p className="mt-2 text-sm opacity-70">{live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst}</p>
         ) : (

@@ -59,7 +59,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
       "Nothing is held or charged now, and nothing when Maya accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.",
       "You pay $20.00 per 15 minutes ($1.33 a minute) for the time you and Maya were both in the call. Time only one of you was in is not charged.",
       "Your bank is asked during the call: for the first 15 minutes shortly before they are over, and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.",
-      "If your bank says no, the call ends 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.",
+      "If your bank says no, the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.",
     ]);
     // The app has no tab.
     expect(payAfterPoints({ hostName: "Maya", per15: "$20.00", perMinute: "$1.33", hostToo: false, where: "app" }).map(plain).join(" ")).not.toMatch(/\btab\b/);
@@ -76,7 +76,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
 
   it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {
     expect(NOW_WORDS.payAfterHost).toBe(
-      "A call now is paid for after the call. The customer's card is checked after 15 minutes and then every hour. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; their account is paused until they pay. So the most you can lose is about an hour.",
+      "A call now is paid for after the call. The customer's card is checked shortly before the first 15 minutes are over, and then shortly before each further hour is over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour.",
     );
     expect(NOW_WORDS.payAfterHostFee).toContain("the fixed card fee is taken from your share for every payment");
     expect(NOW_WORDS.payAfterHostFee).toContain("up to 15 minutes is one payment, a call of up to 75 minutes is two");

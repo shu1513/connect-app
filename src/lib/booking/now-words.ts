@@ -76,7 +76,7 @@ export const NOW_WORDS = {
    * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
    * 11 and 18): always on her "Available now" screen, so that she is told before she takes such a call.
    */
-  payAfterHost: `A call now is paid for after the call. The customer's card is checked after ${PAY_AFTER.firstMinutes} minutes and then every hour. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; their account is paused until they pay. So the most you can lose is about an hour.`,
+  payAfterHost: `A call now is paid for after the call. The customer's card is checked shortly before the first ${PAY_AFTER.firstMinutes} minutes are over, and then shortly before each further hour is over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour.`,
   payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two, and each further hour is one more.`,
   /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */
   payAfterRequest: (per15: string) => `no fixed length, ${per15} per 15 minutes`,
@@ -157,7 +157,7 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
     [
       `Your bank is asked during the call: for the first ${PAY_AFTER.firstMinutes} minutes shortly before they are over, and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.`,
     ],
-    [{ bold: "If your bank says no," }, ` the call ends ${PAY_AFTER.gapMinutes} minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.`],
+    [{ bold: "If your bank says no," }, ` the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.`],
   );
   return points;
 }
