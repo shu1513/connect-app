@@ -56,8 +56,6 @@ export function CopyLink({ address, label, notCopied }: { address?: string; labe
 const MENU_LINE = "warm-focus flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-lg px-3 py-1.5 text-left hover:bg-[#fff7ed]";
 /** How far the share menu keeps from its button and from the edges of the screen, in pixels. */
 const MENU_GAP = 8;
-/** The least height the share menu is cut to, in pixels: two of its lines. */
-const MENU_LEAST = 88;
 
 /**
  * "Share your link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
@@ -101,7 +99,7 @@ export function ShareLink({ address }: { address: string }) {
     const roomUnder = window.innerHeight - by.bottom - 2 * MENU_GAP;
     const roomOver = by.top - 2 * MENU_GAP;
     const under = box.height <= roomUnder || roomUnder >= roomOver;
-    const height = Math.min(box.height, Math.max(under ? roomUnder : roomOver, MENU_LEAST));
+    const height = Math.min(box.height, Math.max(under ? roomUnder : roomOver, 0));
     list.style.maxHeight = `${height}px`;
     list.style.top = `${under ? by.bottom + MENU_GAP : Math.max(MENU_GAP, by.top - MENU_GAP - height)}px`;
     list.style.left = `${Math.max(MENU_GAP, Math.min(by.left, window.innerWidth - box.width - MENU_GAP))}px`;

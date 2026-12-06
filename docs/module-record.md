@@ -14232,3 +14232,11 @@ high; it now also opens one 480 high and asserts that the list is cut, does not 
 button, and that its last line is reached while the list stays open. `share-link-check` after
 the change: "All checks passed". Lesson: a check of where something is placed needs a small
 window as well as a large one.
+
+**CodeRabbit's review, after its limit was over** (asked again once the hour had passed; it read
+the whole change). One point, minor: the list was never cut to less than 88 pixels, so in a
+window only about 180 pixels high it could still stick out at the bottom. *Taken:* the list is
+now cut to the room there is, whatever that is. *Not taken:* one more case in the check script
+for a window that low; nobody uses a browser window 180 pixels high, and the case at 480 covers
+the rule. After the change: lint, types, the 14 tests and `share-link-check` on the private
+database ("All checks passed").
