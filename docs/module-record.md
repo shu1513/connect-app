@@ -13831,9 +13831,26 @@ try, the reason on the call, owed after it); a short call (889 asked after it); 
 call now"; an account paused during the call. The unit tests and the check scripts for
 "Available now", bookings, added time, kept times and "End call now" pass as before.
 
-**Not built yet.** The customer who owes (piece 1c), the website (part 2), the phone apps
-(part 3) and the words of the agreements (part 4). With the switch on and only these pieces, a
-customer whose bank said no could not pay what he owes: the switch stays off.
+**Piece 1c of part 1: the customer who owes (6 December 2026).**
+
+- `src/lib/payments/owing.ts`: `whyOwes` (the stop, read from his payments each time),
+  `cardOwes` (Stripe's mark of the card number, on any account) and `owedPaymentOf`.
+- The stop is asked in `askForCall` and `askNow` (`booking/bookings.ts`) and in `bookAsMember`
+  (`membership/book.ts`); the card's mark in `finishCardStep`.
+- `markUnpaid` (`payments/pay-after.ts`) sets what he owes to what the record gives, cancels
+  what was made at Stripe for a larger amount, and writes the two emails in the same step
+  (`queueOwedEmails` in `booking/emails.ts`).
+- Paying by hand: `startPaymentFor` and `syncPaymentFor` (`payments/steps.ts`) pick the owed
+  part; `startHold` (`payments/hold.ts`) takes a "paid for afterwards" payment only when it is
+  owed. A held payment is taken by the helper like any other.
+- Checked in journey 7 of `scripts/pay-after-check.ts`: owed $16.00 where the bank was asked
+  for $20.00, both emails, the stop with a paying and a free host, the same card on another
+  account, another person untouched, paying by hand with another card, the stop gone, the
+  money taken a day later.
+
+**Not built yet.** The website (part 2), the phone apps (part 3) and the words of the
+agreements (part 4). The server's rules are complete; no screen shows them yet, so the switch
+stays off.
 
 ## One ID, one account (plan 86, part 1, 5 December 2026)
 
@@ -13877,13 +13894,15 @@ opens the ID page.
   which only the person's own ID page calls.
 - The number is never written: not to the database, not to a log, not into an error message.
   Errors from reading a check are logged by name only.
-- "Is anything held against this account?" is one function, `heldAgainst`. Plan 85's two
-  reasons (owing for a call now; a call now not settled) are not built and belong there.
+- "Is anything held against this account?" is one function, `heldAgainst`: paused, "owes"
+  (a call that is paid for afterwards is not closed yet, or a part of one still waits for its
+  money: plan 85's two reasons in one) and an open report from a paying customer. A new reason
+  goes there, into the table's check `id_claims_kept_reason`, and into `KEPT_WORDS`.
 
 **How it was checked (private test database `influencer_app_p86_check`).**
 
 - Unit tests, type check and style check.
-- `scripts/one-id-check.ts` (46 lines). It gives Stripe's answers itself.
+- `scripts/one-id-check.ts` (50 lines). It gives Stripe's answers itself.
 - Run again because they touch the ID check or deleting: `id-before-call-check`,
   `retention-check`, `keep-while-open-check`, `stand-in-check`, `app-delete-check`,
   `safety-check`.

@@ -21,6 +21,7 @@ import { queueBookingEmails } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { memberStarts } from "@/lib/booking/slots";
 import type { Tx } from "@/lib/payments/operations";
+import { whyOwes } from "@/lib/payments/owing";
 import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
@@ -127,6 +128,10 @@ async function mustBeBookable(
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, customer.id));
   if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make bookings at the moment.");
   if ((await switches(tx)).requestsOff) throw new BookingError("Connect is not taking new requests right now. Please try again later.");
+  // A customer who owes for a call that was paid for afterwards books no new call, also not from a membership
+  // (plans/85-call-now-pay-after.md, decision 8).
+  const owes = await whyOwes(tx, customer.id);
+  if (owes) throw new BookingError(owes);
   // A block either way looks, from here, exactly like a time that is no longer open.
   if (await isBlockedEitherWay(customer.id, hostId, tx)) throw new BookingError(NOT_OPEN);
   // The host approved, her account active, her payout account ready: read inside the step. A hidden page does not stand in a member's way.

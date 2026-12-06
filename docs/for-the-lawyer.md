@@ -3011,8 +3011,14 @@ The questions:
 From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
 on the customer's card before the call. A call now will not. Ben presses "Call now", his saved
 card is only checked, he talks to Anna, and he is charged afterwards for the minutes both were
-there. The app asks his bank after the first 15 minutes, and then every hour, for the minutes
-just used. If the bank says no, the call ends after a 2-minute countdown.
+there. Shortly before the first 15 minutes are over, and then before every hour is over, the
+app asks his bank to hold the price of that whole part (as built, 6 December 2026: the plan
+first said "the minutes just used"). What is taken, about a day later, is only the minutes
+both were there in that part; the rest of the hold is let go. One exception, the last part of
+a call: when the call can get no more time anyway (a booked call of either person is near,
+6 hours are reached, or one of the two has left), the bank is not asked during that part. It
+is asked once after the call, for exactly the minutes both were there in it. If the bank says no, the call
+ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
 
 1. **The host carries the loss.** If the card cannot be charged, Connect does not pay Anna for
    that call. She is told on her "Available now" screen, in the Host Agreement, and when it
@@ -3026,8 +3032,10 @@ just used. If the bank says no, the call ends after a 2-minute countdown.
 
 2. **Charging a saved card later, for an amount not known beforehand.** Ben ticks a box when
    he saves his card. The words beside it must cover: a price by the minute, no upper limit he
-   chose, a charge after the call, and a charge after the first 15 minutes and then every hour
-   while it runs. What must those
+   chose, a charge after the call, and, while it runs, a hold for the whole first 15 minutes
+   and then for each whole hour, of which only the minutes used are taken (so his bank may
+   show more as pending than he will pay); and for the last part of a call, a payment asked
+   for only after the call, for exactly the minutes used. What must those
    words say for the card networks' rules on stored cards and for consumer law (in the European
    Union and the United Kingdom, the bank may ask the customer to approve a payment made
    while he is not on a payment page)? Is a call with no agreed upper price a problem

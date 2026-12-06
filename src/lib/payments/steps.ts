@@ -11,6 +11,7 @@ import { approveWords, CALL_WORDS } from "@/lib/call-page/words";
 import { callForParticipant } from "./access";
 import { CardTriedFirstError, startHold, syncHold } from "./hold";
 import { MoneyError } from "./operations";
+import { owedPaymentOf } from "./owing";
 import { stripePublishableKey } from "./stripe";
 
 /**
@@ -37,7 +38,9 @@ export async function startPaymentFor(user: { id: string; name: string; email: s
   // A call booked with a membership is paid from the member's month: there is no card step for it.
   if (access.payment.kind === "member_call") return refused(409, CALL_WORDS.payFromMembership);
   try {
-    const started = await startHold({ payment: access.payment, call: access.call, customer: user, now });
+    // For a call that was paid for afterwards, the payment to pay by hand is the part he owes, whichever part it is.
+    const payment = (access.call.payAfter ? await owedPaymentOf(access.call.id) : null) ?? access.payment;
+    const started = await startHold({ payment, call: access.call, customer: user, now });
     if ("alreadyHeld" in started) return { alreadyHeld: true };
     const { approve } = started;
     return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey(), ...(approve ? { approve: approveOffer(approve) } : {}) };
@@ -56,7 +59,8 @@ export async function syncPaymentFor(userId: string, callId: string, now: Date):
   // A call booked with a membership has no hold at Stripe to ask about: its money is set aside in the member's month.
   if (access.payment.kind === "member_call") return { status: access.payment.status };
   try {
-    const payment = await syncHold(access.payment.id, now);
+    const owed = access.call.payAfter ? await owedPaymentOf(access.call.id) : null;
+    const payment = await syncHold((owed ?? access.payment).id, now);
     return { status: payment.status };
   } catch (error) {
     console.error("[payments] could not check a hold", error);
