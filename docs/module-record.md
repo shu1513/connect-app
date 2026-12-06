@@ -13927,3 +13927,10 @@ on the same licence). Also on 6 December, after plan
 **What the checks cannot test.** A real document. Stripe's test mode gives every check the
 same passport number, so "two real IDs of one person", a misread number and the state on a
 real driving licence were not seen.
+
+**Part 2, the phone apps (6 December 2026).** The door (`src/lib/app-door/identity.ts`) sends
+the refusal as a field of its own, `refused`, and the app's ID screen
+(`mobile/src/app/identity.tsx`) draws it in a notice box above the explanation.
+`mobile/src/lib/book-rules.ts` accepts an answer with or without the field. Checked by the ID
+part of `scripts/app-booking-check.ts` and by a look on the phones (see the plan, "As built:
+part 2").

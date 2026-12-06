@@ -1,7 +1,8 @@
 # Plan 86: one ID, one account
 
 **Status:** the final plan, 5 December 2026. Part 1 (server, website, staff's page, words,
-legal drafts) is built: see "As built: part 1" below. Part 2 (the phone apps) is not built yet.
+legal drafts) is built: see "As built: part 1" below. Part 2 (the phone apps) is built: see
+"As built: part 2".
 
 How it came about: a first draft was written and checked by Astra (pull request 275), and the
 founder answered its three questions (pull request 276). The founder then asked for the same
@@ -376,7 +377,8 @@ Built as planned, with these differences. Each is said here so nobody has to fin
   (`src/lib/app-door/identity.ts`) puts the refusal sentence first, and the look-again of
   decision 9 runs there too, because both use the same functions as the website. The apps draw
   the door's sentences as they are, so an installed app shows the refusal without a new build.
-  Part 2 is what is left: the app's own check script, and a look on both phones.
+  Part 2 is what is left: the app's own check script, and a look on both phones. (Part 2 then
+  moved the sentence into a field of its own: see "As built: part 2".)
 - **Someone who has passed since is not looked at again.** If Ben was refused with one ID and
   then passed with another ID of his, his old refused check is left alone when the first ID
   becomes free. The look-again is only there to let a refused person pass.
@@ -487,6 +489,36 @@ change, and `one-id-check` (journey 8) and `stand-in-check` cover them.
 exist, and neither may the way a mark is put together (what goes into it, in which order):
 the old marks would no longer match. The key must be kept as safely as the Stripe keys: with
 it, a mark can be tested against a guessed number.
+
+## As built: part 2, the phone apps (6 December 2026)
+
+Small, because the rule lives on the server and the apps only show what their door says.
+
+- **The refusal is a field of its own, drawn in a box.** In part 1 the door put the refusal
+  sentence first among the screen's sentences. Now the door sends it as `refused` (a text, or
+  nothing), and the app's ID screen (`mobile/src/app/identity.tsx`) draws it in the same box it
+  uses for other notices, above the explanation, as the website does with its red box. Example:
+  Ben opens "Confirm who you are" in the app and sees, in a box at the top, "This ID is
+  already linked to another Connect account…".
+- **An app from before this change would not show the sentence,** because it no longer stands
+  among the screen's sentences. No such app exists: the apps are not in the stores yet.
+- **Nothing else is needed in the apps.** The later pass (decision 9) happens when the person
+  opens the ID screen, in the app as on the website, because the door calls the same function.
+  Staff's page is on the website only, as all of staff's pages are.
+
+**How it was tried.**
+
+- `scripts/app-booking-check.ts`, the ID part: a refused check gives the sentence in its own
+  field and uses a try; when the other account is closed it says only that the ID cannot be
+  used; once the ID is free the next look passes the check and links the ID; a check whose
+  number could not be read says so and uses no try. All lines pass.
+- The app's own tests (370) and type check; the bundle for iPhone and Android builds
+  (`npx expo export --platform ios --platform android`).
+- On the iPhone simulator, signed in as a test host with a refused check: the box shows above
+  the explanation; after the ID was freed, the same screen says "Done. Your identity is
+  confirmed."
+- On the Android test phone, signed in as a second test person with a refused check: the same
+  box, in the same place.
 
 ## What is not in this plan, and why
 

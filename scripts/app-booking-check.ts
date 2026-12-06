@@ -791,8 +791,8 @@ async function main() {
       {
         // (More people sign up here than the app lets one address do in a row: the count of attempts is emptied, as further down.)
         await db.delete(schema.rateLimit);
-        const twin = await newPerson("twin");
-        const holder = await person("holder");
+        const twin = await newPerson("idtwin");
+        const holder = await person("idholder");
         const mark = `test:check-${RUN}-twin`;
         await db.insert(schema.identityChecks).values({ userId: holder.id, stripeSessionId: `vs_check_${RUN}_holder`, status: "verified", adult: true, idMark: mark, checkedAt: now });
         await db.insert(schema.idClaims).values({ mark, userId: holder.id });
@@ -808,7 +808,7 @@ async function main() {
         const [claim] = await db.select().from(schema.idClaims).where(eq(schema.idClaims.mark, mark));
         check("once the ID is free, the next look passes that check by itself and links the ID to this person", later.body?.passed === true && later.body.refused === null && later.body.button === null && claim?.userId === twin.id);
         await db.delete(schema.rateLimit);
-        const blurry = await newPerson("blurry");
+        const blurry = await newPerson("idblurry");
         await db.insert(schema.identityChecks).values({ userId: blurry.id, stripeSessionId: `vs_check_${RUN}_blurry`, status: "unreadable", checkedAt: now });
         const unread = await read(blurry.jar);
         check("a check whose ID number could not be read: it says so, and no try is used", unread.body?.passed === false && unread.body.refused === "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries." && unread.body.tries === "3 of 3 tries left" && unread.body.button !== null);
