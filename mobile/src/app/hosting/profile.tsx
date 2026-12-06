@@ -220,6 +220,8 @@ export default function HostProfileScreen() {
                 {countryChange.open !== countryChange.button ? <Words>{countryChange.open}</Words> : null}
                 <Words soft>{countryChange.hint}</Words>
                 <Words>{newCountry ? labelOf(countryChange.countries, newCountry) : countryChange.choose}</Words>
+                {/* The fee of one of the six countries, and the currency she is paid in, as soon as she picks (the server's sentence). */}
+                {newCountry && countryChange.notes?.[newCountry] ? <Words>{countryChange.notes[newCountry]}</Words> : null}
                 <TextLink label={open === "newCountry" ? "Close the list" : "Choose"} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
                 {open === "newCountry"
                   ? countryChange.countries.map((one) => (
@@ -240,7 +242,7 @@ export default function HostProfileScreen() {
                   kind="plain"
                   disabled={sending || newCountry === ""}
                   onPress={() =>
-                    Alert.alert(countryChange.sure, `Your new country: ${labelOf(countryChange.countries, newCountry)}. ${countryChange.hint}`, [
+                    Alert.alert(countryChange.sure, `Your new country: ${labelOf(countryChange.countries, newCountry)}. ${countryChange.notes?.[newCountry] ? `${countryChange.notes[newCountry]} ` : ""}${countryChange.hint}`, [
                       { text: "Not yet", style: "cancel" },
                       { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
                     ])

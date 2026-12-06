@@ -24,7 +24,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
-import { countryWayOf, earlierAccountsOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
+import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { connectAddress } from "@/lib/profiles/host-page-words";
@@ -79,7 +79,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
   // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
-  if ((await settleMove(user.id)) === "switched") redirect(withNotice("/host", moveSwitched(hostCountryName((await profileCountry(user.id)) ?? ""))));
+  if ((await settleMove(user.id)) === "switched") redirect(withNotice("/host", (await switchedWordsOf(user.id)) ?? moveSwitched(hostCountryName((await profileCountry(user.id)) ?? ""))));
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // The Host Agreement in effect, as the forms below show and send it (plans/46, part 1).
   const hostAgreements = agreementsToAccept("hosting", new Date());
@@ -159,12 +159,14 @@ export default async function HostPage(props: PageProps<"/host">) {
   // a call or paid her (part 1), by a move after that (part 2), or not at the moment.
   const countryWay: CountryWay = profile ? await countryWayOf({ id: user.id, paused: Boolean(user.paused) }, profile.country) : { is: "none" };
   const mayChangeCountry = countryWay.is === "at_once";
+  // The six countries of plans/78 are on the lists unless the founder closed them (safety/switches.ts).
+  const sixOpen = await sixCountriesOpen();
+  // A host with a project who could move into one of the six reads what that does to her project (website only).
+  const projectNote = profile && countryWay.is === "move" && sixOpen ? await projectNoteFor(user.id, profile.country) : false;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
   // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
   // For someone who applies: the country the form shows first, from her time zone or her network.
-  // The six countries of plans/78 are on the list unless the founder closed them (safety/switches.ts).
-  const sixOpen = await sixCountriesOpen();
   const guessedCountry = profile ? null : guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen });
   // A host outside the United States is paid in their own money, which Stripe turns their dollars into.
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
@@ -409,18 +411,15 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <summary className="cursor-pointer underline underline-offset-2">{MOVE_WORDS.open}</summary>
                   <form action={changeCountry} className="mt-2 space-y-2 rounded border border-neutral-300 p-3">
                     <p className="opacity-70">{MOVE_WORDS.hint}</p>
+                    {projectNote && (
+                      <p className="opacity-70" data-move-project-note>
+                        {MOVE_PROJECT_NOTE}
+                      </p>
+                    )}
                     <label className="block">
                       {MOVE_WORDS.label}
-                      <select name="newCountry" required defaultValue="" className={field}>
-                        <option value="" disabled>
-                          {COUNTRY_WORDS.choose}
-                        </option>
-                        {moveCountries(profile.country).map((country) => (
-                          <option key={country.code} value={country.code}>
-                            {country.name}
-                          </option>
-                        ))}
-                      </select>
+                      {/* The fee of one of the six countries, and the currency she is paid in, are shown as soon as she picks. */}
+                      <CountryField name="newCountry" choose={COUNTRY_WORDS.choose} countries={moveCountries(profile.country, sixOpen)} start="" fees={signUpCountryNotes(sixOpen)} className={field} />
                     </label>
                     <button type="submit" className={smallButton}>
                       {MOVE_WORDS.button}
@@ -453,18 +452,22 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <summary className="cursor-pointer underline underline-offset-2">{COUNTRY_WORDS.open}</summary>
                   <form action={changeCountry} className="mt-2 space-y-2 rounded border border-neutral-300 p-3">
                     <p className="opacity-70">{COUNTRY_WORDS.hint}</p>
+                    {/* Without a payout account, while Connect holds money for her: the six are not on her list, and she reads why. */}
+                    {sixOpen && countryWay.is === "at_once" && !countryWay.anyWay && (
+                      <p className="opacity-70" data-payouts-first>
+                        {MOVE_WORDS.payoutsFirstHint}
+                      </p>
+                    )}
                     <label className="block">
                       {COUNTRY_WORDS.label}
-                      <select name="newCountry" required defaultValue="" className={field}>
-                        <option value="" disabled>
-                          {COUNTRY_WORDS.choose}
-                        </option>
-                        {hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country).map((country) => (
-                          <option key={country.code} value={country.code}>
-                            {country.name}
-                          </option>
-                        ))}
-                      </select>
+                      <CountryField
+                        name="newCountry"
+                        choose={COUNTRY_WORDS.choose}
+                        countries={hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country)}
+                        start=""
+                        fees={signUpCountryNotes(sixOpen)}
+                        className={field}
+                      />
                     </label>
                     <button type="submit" className={smallButton}>
                       {COUNTRY_WORDS.button}

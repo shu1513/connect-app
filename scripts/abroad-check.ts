@@ -454,6 +454,49 @@ async function main() {
     check("the year's statement says where he was based, and from when", line === `Based in the United Kingdom until ${move.endedAt!.getUTCDate()} ${MONTH_NAMES[move.endedAt!.getUTCMonth()]}, in Germany from then.` && basedInLine(await movesInYear(tom.id, year - 1)) === null, line);
     const next = await M.countryWayOf({ id: tom.id, paused: false }, "DE");
     check("a later move is offered in the same way", next.is === "move", next);
+
+    // Plan 83, part 3, piece 3c: a host who comes back from one of the six countries into one of the 33 has her
+    // monthly contributions started again, in the step that switches her. As Mia, based in Australia, with a project
+    // and one monthly contributor from before she lived there. (The move between the two kinds of country with calls
+    // before and after, and both collected, is in host-way-call-check.ts, where accounts of the other kind are made.)
+    // Pretended: her account in Australia is only a name, which nothing here asks Stripe about; her project and the
+    // contribution are written straight in, with the mark the helper sets while projects count as off for her; and
+    // Tom's earlier UK account, which is ready and linked to nobody, stands in for the account of her move.
+    console.log("\n4b. A host comes back from one of the six countries: her monthly contributions go on");
+    {
+      const { skippedOf } = await import("../src/lib/contributions/skipped");
+      const DAY = 24 * 60 * MIN;
+      const mia = await person("returning-host");
+      await applyFrom(mia, "AU");
+      const giver = await person("monthly-giver");
+      await db.insert(schema.hostSettings).values({ userId: mia.id }).onConflictDoNothing();
+      await db.update(schema.hostSettings).set({ stripeAccountId: `acct_abroadcheck_${RUN}`, payoutsReady: true }).where(eq(schema.hostSettings.userId, mia.id));
+      const [project] = await db.insert(schema.projects).values({ hostId: mia.id, name: `Abroad check ${RUN}`, description: "A project of the abroad check.", suggestedMonthly: "500", startedAt: new Date(Date.now() - 200 * DAY) }).returning();
+      // The first month was held 100 days ago; the helper marked it 45 days ago. Two months' days have passed since the mark.
+      const [monthly] = await db
+        .insert(schema.contributions)
+        .values({ projectId: project.id, hostId: mia.id, contributorId: giver.id, kind: "monthly", amountCents: 500, status: "running", requestKey: `abroadcheck-${RUN}-monthly`, firstHoldAt: new Date(Date.now() - 100 * DAY), lastWrittenMonth: 1, switchOffAt: new Date(Date.now() - 45 * DAY) })
+        .returning();
+      const switchWas = await switches();
+      try {
+        if (switchWas.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...(switchWas.projects === "named" ? switchWas.projectsHosts : []), mia.id] });
+        check("while she is based in Australia, projects count as off for her, whatever the founder's switch says", (await projectsOnFor(mia.id)) === false);
+        const way = await M.countryWayOf({ id: mia.id, paused: false }, "AU");
+        check("the page offers a host in Australia a move", way.is === "move", way);
+        const started = await M.changeCountryFor(mia.id, "GB");
+        check("she starts her move to the United Kingdom, and nothing changes yet", started.is === "moving" && (await profileCountry(mia)) === "AU" && (await db.select().from(schema.contributions).where(eq(schema.contributions.id, monthly.id)))[0].switchOffAt !== null, started);
+        await db.update(moves).set({ accountId: british }).where(sql`${moves.userId} = ${mia.id} and ${moves.endedAt} is null`);
+        const outcome = await M.finishMove(mia.id);
+        const [after] = await db.select().from(schema.contributions).where(eq(schema.contributions.id, monthly.id));
+        check("Stripe says the account is ready: she is switched to the United Kingdom", outcome === "switched" && (await profileCountry(mia)) === "GB" && (await linkOf(mia)) === british, outcome);
+        check("in the same step her monthly contribution goes on: its mark is gone, and the two months whose day passed meanwhile are skipped, never charged afterwards", after.status === "running" && after.switchOffAt === null && skippedOf(after).length === 2, { status: after.status, mark: after.switchOffAt, skipped: after.skippedMonths });
+        check("projects count as on for her again", (await projectsOnFor(mia.id)) === true);
+        const toldMia = await db.select().from(schema.messages).where(eq(schema.messages.userId, mia.id));
+        check("she is told once, in the words for a host who leaves one of the six: what she earned before is still in her earlier account", toldMia.filter((one) => one.body === moveSwitched("United Kingdom", { from: "Australia", fromWay: "host", toWay: "connect" })).length === 1, toldMia.map((one) => one.body));
+      } finally {
+        await setSwitches({ projects: switchWas.projects, projectsHosts: switchWas.projectsHosts }).catch((error) => check("afterwards: the projects switch could be put back", false, String((error as Error).message)));
+      }
+    }
   }
 
   // The host of --setup-host is looked at before anything is cleaned up, and must be a fresh one of its own.

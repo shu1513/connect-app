@@ -141,18 +141,6 @@ export async function openAccountIn(user: HostUser, country: string, label: stri
   return account.id;
 }
 
-/**
- * Whether Stripe says at this moment that this account is in this country, can receive our transfers and can pay
- * its balance out to a bank: the two rules of `payoutsReadyNow`, for an account that is not linked to anyone yet.
- * Only asks. Only for a country whose hosts are paid Connect's way (pay-way.ts); never ready for another.
- */
-export async function accountReadyIn(accountId: string, country: string): Promise<boolean> {
-  if (payWayOf(country) !== "connect") return false;
-  const account = (await stripe().v2.core.accounts.retrieve(accountId, { include: ["configuration.recipient", "identity"] } as never)) as unknown as AccountView;
-  const balance = account.configuration?.recipient?.capabilities?.stripe_balance;
-  return account.identity?.country?.toUpperCase() === country && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
-}
-
 /** A one-time link to Stripe's own form where the host enters their details. */
 export async function payoutSetupLink(accountId: string, urls: { returnUrl: string; refreshUrl: string }): Promise<string> {
   const link = (await stripe().v2.core.accountLinks.create({

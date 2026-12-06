@@ -8,7 +8,7 @@
  * test. Nothing here is about a project, a contribution, a diary or a tip.
  */
 
-import { inSentence } from "./countries";
+import { inSentence, SIX_NAMES_OR } from "./countries";
 
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
@@ -123,8 +123,12 @@ export const MOVE_WORDS = {
   cancelled: "Your move was cancelled. Nothing was changed.",
   noMove: "No move is under way. Nothing was changed.",
   owes: "You cannot change your country while you owe money back or a customer's bank dispute is open. Once that is settled, you can.",
-  /** A move into or out of a country where the customer's card is charged in the host's name (part 3 of the plan). */
-  notYet: "For now a move into or out of this country cannot be made here. Please write to support.",
+  /**
+   * A host with no payout account for whom Connect holds earnings, or to whom a payment is on its way (part 3 of
+   * the plan, piece 3c): into one of the six countries only once she has a payout account where she is.
+   */
+  payoutsFirstHint: `Connect holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now.`,
+  payoutsFirst: `Connect holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now. Nothing was changed.`,
   waiting: "Stripe has not finished checking your new payout account. Nothing has changed yet. Look at this page again later, or continue at Stripe if it still needs something from you.",
   notChecked: "We could not ask Stripe about your new payout account just now. Nothing has changed. Please try again in a minute.",
   notStarted: "Stripe's form could not be opened just now. Please try again.",
@@ -136,12 +140,29 @@ export const MOVE_WORDS = {
 
 /** While a move is under way. */
 export const moveUnderWay = (from: string, to: string) =>
-  `You are moving to ${inSentence(to)}. Stripe checks your new payout account there. Until Stripe has finished, nothing changes: your page says ${from}, you can be booked as before, and your earnings go to the payout account you have now.`;
+  `You are moving to ${inSentence(to)}. Stripe checks your new payout account there. Until Stripe has finished, nothing changes: your page says ${from}, you can be booked as before, and your earnings go to the payout account you have now. That account stays open after the switch.`;
 /** Said to a host who starts a second move while one is under way. */
 export const moveAlready = (to: string) => `You have already started a move to ${inSentence(to)}. Finish it or cancel it first. Nothing was changed.`;
 /** What she is told, on the page and in writing, when the switch is made. */
-export const moveSwitched = (to: string) =>
-  `Your country is now ${inSentence(to)}. From now on your earnings go to your new payout account. Your earlier payout account stays open: money you collected before is paid to its bank, and a refund after collecting is taken back from it.`;
+/**
+ * `across`: the country she left, and how hosts are paid there and where she is now ("connect": Connect charges the
+ * customer and sends her share; "host": the card is charged in her name, in one of the six countries of plans/78).
+ * Between two countries paid Connect's way (or without `across`) the sentence of part 2. In every other move what
+ * she earned before the switch stays where it was, with the account she left (plan 83, part 3).
+ */
+export const moveSwitched = (to: string, across?: { from: string; fromWay: "connect" | "host"; toWay: "connect" | "host" }) => {
+  if (!across || (across.fromWay === "connect" && across.toWay === "connect"))
+    return `Your country is now ${inSentence(to)}. From now on your earnings go to your new payout account. Your earlier payout account stays open: money you collected before is paid to its bank, and a refund after collecting is taken back from it.`;
+  const fromNowOn =
+    across.toWay === "host"
+      ? "From now on your customers' cards are charged in your name, and your earnings land in your new Stripe account."
+      : "From now on Connect holds your earnings and sends them to your new payout account when you collect them.";
+  const before =
+    across.fromWay === "host"
+      ? `Your earlier Stripe account (${across.from}) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.`
+      : `Your earlier payout account (${across.from}) stays open: what you earned before the move is still sent to it when you press "Collect earnings", and a refund after collecting is taken back from it.`;
+  return `Your country is now ${inSentence(to)}. ${fromNowOn} ${before}`;
+};
 /** Under "Getting paid", for each earlier payout account that is kept open. */
 export const earlierAccountWords = (country: string) =>
   `Your earlier payout account (${country}) stays open. Money you collected before your move is paid to its bank, and a refund after collecting is taken back from it.`;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords, type StartFacts } from "./hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, placeOf, topPriceWords, type StartFacts } from "./hosting-words";
 
 const nobody: StartFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false };
 const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...facts }).find((step) => step.key === "approval")?.note;
@@ -133,6 +133,39 @@ describe("a host's social media accounts, as the website and the app both say th
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {
     const all = [...Object.values(ACCOUNT_WORDS), accountAdded("x", true), ...["waiting", "confirmed", "not_found", "no_account", "unavailable", "busy", "too_soon", "limit", "gone", "taken"].map((one) => accountReadyWords(one, "instagram", "hana"))].join(" ").toLowerCase();
+    for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
+  });
+});
+
+describe("the words of a move to another country (plans/83, parts 2 and 3)", () => {
+  const part2 = "Your country is now Germany. From now on your earnings go to your new payout account. Your earlier payout account stays open: money you collected before is paid to its bank, and a refund after collecting is taken back from it.";
+  it("between two of the 33 countries: the sentence of part 2, to the letter", () => {
+    expect(moveSwitched("Germany")).toBe(part2);
+    expect(moveSwitched("Germany", { from: "United Kingdom", fromWay: "connect", toWay: "connect" })).toBe(part2);
+  });
+  it("into one of the six: cards are charged in her name from now on, and what she earned before is still sent to the account she left", () => {
+    expect(moveSwitched("Australia", { from: "United Kingdom", fromWay: "connect", toWay: "host" })).toBe(
+      'Your country is now Australia. From now on your customers\' cards are charged in your name, and your earnings land in your new Stripe account. Your earlier payout account (United Kingdom) stays open: what you earned before the move is still sent to it when you press "Collect earnings", and a refund after collecting is taken back from it.',
+    );
+  });
+  it("out of one of the six: Connect holds her earnings from now on, and what she earned before is still in the account she left", () => {
+    expect(moveSwitched("United Kingdom", { from: "Australia", fromWay: "host", toWay: "connect" })).toBe(
+      'Your country is now the United Kingdom. From now on Connect holds your earnings and sends them to your new payout account when you collect them. Your earlier Stripe account (Australia) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.',
+    );
+    expect(moveSwitched("New Zealand", { from: "Australia", fromWay: "host", toWay: "host" })).toContain("Your earlier Stripe account (Australia) stays open: what you earned before the move is still in it");
+  });
+  it("while a move is under way she reads that nothing changes, and that the account she has stays open", () => {
+    expect(moveUnderWay("United Kingdom", "Australia")).toBe(
+      "You are moving to Australia. Stripe checks your new payout account there. Until Stripe has finished, nothing changes: your page says United Kingdom, you can be booked as before, and your earnings go to the payout account you have now. That account stays open after the switch.",
+    );
+  });
+  it("a host with no payout account for whom Connect holds money reads which countries have to wait", () => {
+    expect(MOVE_WORDS.payoutsFirstHint).toBe("Connect holds earnings for you, or a payment to you is on its way. Before you can change to Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore, set up payouts for the country you are in now.");
+    expect(MOVE_WORDS.payoutsFirst).toBe(`${MOVE_WORDS.payoutsFirstHint} Nothing was changed.`);
+  });
+  it("says nothing about a project, a contribution, a diary or a tip (the phone apps show these words)", () => {
+    const ways = ["connect", "host"] as const;
+    const all = [...Object.values(MOVE_WORDS), moveUnderWay("a", "b"), moveSwitched("a"), ...ways.flatMap((fromWay) => ways.map((toWay) => moveSwitched("a", { from: "b", fromWay, toWay })))].join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 });

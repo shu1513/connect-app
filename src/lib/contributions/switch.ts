@@ -15,11 +15,13 @@
  * before any other), so a payment that is being written at that very moment cannot slip past.
  * The helper's first job is the net behind this step.
  */
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { setSwitches, switches, type Switches } from "@/lib/safety/switches";
 import { giveUpInStep, letGo } from "./charge";
+import type { Contribution } from "@/db/schema";
+import type { Tx } from "@/lib/payments/operations";
 import { lockContribution, lockForPayment, lockPair, lockSwitchForSaving } from "./locks";
 import { addSkipped } from "./skipped";
 import { monthsBetween } from "./rules";
@@ -33,6 +35,41 @@ function pairsOf(rows: Array<{ contributorId: string; hostId: string }>): Array<
   const seen = new Map<string, { contributorId: string; hostId: string }>();
   for (const row of rows) seen.set(`${row.contributorId}:${row.hostId}`, { contributorId: row.contributorId, hostId: row.hostId });
   return [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, pair]) => pair);
+}
+
+/**
+ * A monthly contribution, locked, whose host is covered again: the months whose day passed since its mark are
+ * skipped, and only those, and the mark is cleared. (A month that fell due before the mark is not touched here:
+ * the helper's own rule for a late month decides about it.) Nothing for one that carries no mark.
+ */
+async function coveredAgain(tx: Tx, contribution: Contribution, now: Date): Promise<void> {
+  if (!contribution.switchOffAt) return;
+  const passed = contribution.firstHoldAt ? monthsBetween(contribution.firstHoldAt, contribution.lastWrittenMonth, contribution.switchOffAt, now) : [];
+  await addSkipped(tx, contribution, passed, now);
+  await tx.update(schema.contributions).set({ switchOffAt: null, updatedAt: now }).where(eq(schema.contributions.id, contribution.id));
+}
+
+/**
+ * A host comes back into one of the 33 countries by a move (profiles/move.ts; plans/83, part 3, piece 3c). While
+ * she was based in one of the six, projects counted as off for her, and the helper marked her monthly
+ * contributions as it does while the founder's switch does not cover a host. In the step that switches her, this
+ * does for her what saving the switch does for a host it covers again: the months missed are skipped and the
+ * contributions go on. Nothing while the founder's switch does not cover her: the marks stay until it does.
+ *
+ * The caller holds the switch's lock for saving, taken before any other lock (so no month is being written in this
+ * instant), and has written her new country in this same step.
+ */
+export async function startAgainFor(tx: Tx, hostId: string, now: Date): Promise<void> {
+  if (!coveredBy(await switches(tx), hostId)) return;
+  const marked = await tx
+    .select({ id: schema.contributions.id, contributorId: schema.contributions.contributorId, hostId: schema.contributions.hostId })
+    .from(schema.contributions)
+    .where(and(eq(schema.contributions.hostId, hostId), eq(schema.contributions.kind, "monthly"), ne(schema.contributions.status, "ended"), isNotNull(schema.contributions.switchOffAt)));
+  for (const pair of pairsOf(marked)) await lockPair(tx, pair.contributorId, pair.hostId);
+  for (const { id } of [...marked].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const contribution = await lockContribution(tx, id);
+    if (contribution.kind === "monthly" && contribution.status === "running") await coveredAgain(tx, contribution, now);
+  }
 }
 
 /**
@@ -84,12 +121,7 @@ export async function saveProjectsSwitch(input: { adminId: string; values: Pick<
         if (!contribution.switchOffAt) await tx.update(schema.contributions).set({ switchOffAt: now, updatedAt: now }).where(eq(schema.contributions.id, id));
         continue;
       }
-      if (!contribution.switchOffAt) continue;
-      // Covered again: the months whose day passed meanwhile are skipped, and only those. (A month that fell
-      // due before the mark is not touched here: the helper's own rule for a late month decides about it.)
-      const passed = contribution.firstHoldAt ? monthsBetween(contribution.firstHoldAt, contribution.lastWrittenMonth, contribution.switchOffAt, now) : [];
-      await addSkipped(tx, contribution, passed, now);
-      await tx.update(schema.contributions).set({ switchOffAt: null, updatedAt: now }).where(eq(schema.contributions.id, id));
+      await coveredAgain(tx, contribution, now);
     }
     return letGoOf;
   });

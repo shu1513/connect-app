@@ -58,6 +58,9 @@ export const SIX_HOST_COUNTRIES = [
   { code: "SG", name: "Singapore" },
 ] as const;
 
+/** The six by name, as they stand at the end of a sentence: "Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore". */
+export const SIX_NAMES_OR = `${SIX_HOST_COUNTRIES.slice(0, -1).map((country) => country.name).join(", ")} or ${SIX_HOST_COUNTRIES[SIX_HOST_COUNTRIES.length - 1].name}`;
+
 export type HostCountry = { readonly code: string; readonly name: string };
 
 const EVERY_HOST_COUNTRY: readonly HostCountry[] = [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
