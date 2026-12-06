@@ -122,8 +122,9 @@ running through the move. The points that are only the builder's are listed near
   it is now asked again when her place changed between the two looks. (2) Extra minutes paid
   from a member's month were refused when the host's new account was not ready, although
   the month's money is in the old one: now the month's own place decides. (3) A payment
-  written by an old copy of the app in the minutes of a deploy has no account: **3c's
-  database change repeats the fill-in for rows that have none**, before any move is possible.
+  written by an old copy of the app in the minutes of a deploy has no account: **3c fills
+  the account in for such a row in the step that switches the host**, so before she has
+  moved (not by a database change for everyone: see "3c as built").
 - A payment in a host's name from before this column has the linked account written in by
   the database change. Should one ever have none, the linked account is used only while it is
   still in the payment's country; otherwise the payment is refused rather than sent to the
@@ -231,8 +232,8 @@ she has one place, and every answer is the one she got before.
 - **A rest below the bank's smallest payment in an account she left** stays there, as it does
   today for any host in the six. It no longer blocks anything.
 - **A payment in her name with no account written on it, of a host who has since moved**, is
-  in no place and is not collected. There is none today, and 3c's database change fills the
-  account in before any move is possible.
+  in no place and is not collected. There is none today, and 3c fills the account in, in the
+  step that switches her (see "3c as built").
 
 **Astra's review of 3b (5 December 2026).** Nothing changes for a host who has not moved.
 Three points for a host who has, all taken:
@@ -297,8 +298,9 @@ moves to Sydney. Mia is a host in Sydney and moves to London.
   `set`): for one of the six the account must also be able to take card payments, and "pay
   the bank only when asked" is set on it by the move (point 9 of the second nine). The older
   question that only knew the 33 (`accountReadyIn`) is gone.
-- *The switch* takes the host's calendar lock first, the lock a change of country at once and
-  a contribution take (3d). So a booking or a contribution that is being written in that
+- *The switch* takes the host's calendar lock, the lock a change of country at once and
+  a contribution take (3d), before every other lock but one: a move between the two ways of
+  paying takes the projects-switch lock before it (see "CodeRabbit's review of 3c"). So a booking or a contribution that is being written in that
   instant comes wholly before the switch or wholly after it. Apart from her project (the
   next two points), nothing else happens at the switch: every payment keeps the way and the
   account written on it (3a), and what she earned before is collected from where it is (3b).
@@ -335,8 +337,9 @@ moves to Sydney. Mia is a host in Sydney and moves to London.
   from now on, and what she earned before is still in the Stripe account she left. While a
   move is under way she reads that the account she has stays open. When she picks a country,
   the list shows that country's own fee (for the six) and the currency she is paid in, the
-  same sentence the sign-up form shows: nobody moves into one of the six without having read
-  its fee. A host with a project who could move into the six reads, on the website, that
+  same sentence the sign-up form shows: on the website and in the phone apps of today nobody
+  moves into one of the six without having been shown its fee (an older version of the phone
+  app shows the list without it: see "Not built in 3c"). A host with a project who could move into the six reads, on the website, that
   projects are not offered there and that everything is back if she returns.
 - *Phone apps.* The same lists and sentences come through the app's door
   (`app-door/hosting.ts`). One small change on the screen "Your profile": the sentence for
@@ -469,6 +472,32 @@ taken, because the app already has both in the same form and neither loses money
   switch gives it up*, and then still ends that one contribution. The same can happen in the
   instant the founder saves the projects switch. It needs the seventh day's round and the
   switch to meet within a few thousandths of a second; the contributor can start again.
+
+**CodeRabbit's second look (6 December 2026, after the fix).** Seven points, one called
+major. Four taken, none of them in the app's own code:
+
+- *Three sentences in these notes were out of date*: the order of locks in the switch (the
+  projects-switch lock comes before the calendar lock for a move between the two ways of
+  paying), "nobody moves without having read the fee" (an older phone app shows no fee
+  sentence), and two places that still promised a database change for a payment with no
+  account. All put right, here and in `docs/module-record.md`.
+- *`scripts/host-way-call-check.ts`* now moves its hosts for real, so it failed on a database
+  where the founder has the six closed. It opens them for its run and closes them again.
+
+Not taken, and why. All three need two things to meet in the very same instant, and in none
+is money lost or sent to the wrong place:
+
+- *The moment used for "which months were missed" is read before the step waits for a
+  contribution's lock* (called major). If a month falls due in that wait, it is not skipped:
+  it is charged on the helper's next round, when she is back in one of the 33 and her project
+  is on again. That is a month she is there for. The founder's projects switch reads its
+  moment the same way.
+- *The helper's "seven days without a card" step in the instant of the switch.* Astra's
+  second case above, named again. The seven days were over, so ending that contribution is
+  what the rule says anyway.
+- *The founder closes the six in the instant a move into them is finished.* The move was
+  started while they were open and Stripe's check is done; closing the six moves nobody out.
+  It is the same as a move that finished a second earlier.
 
 ### 3d. The gap from part 1
 

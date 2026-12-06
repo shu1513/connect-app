@@ -1208,7 +1208,12 @@ async function main() {
     }
   }
 
+  // The moves below go into the six. Where the founder has them closed, they are opened for this run and closed
+  // again after it (as scripts/abroad-check.ts does for its part 4b).
+  const { setSwitches, switches: foundersSwitches } = await import("../src/lib/safety/switches");
+  const sixWereClosed = (await foundersSwitches()).sixCountriesOff;
   try {
+    if (sixWereClosed) await setSwitches({ sixCountriesOff: false });
     admin = await person("admin", "Admin Check");
     await db.insert(schema.admins).values({ userId: admin.id });
     // Side by side: Stripe takes about a minute to check each test account.
@@ -1217,6 +1222,7 @@ async function main() {
       if (result.status === "rejected") check(`${countries[i]}: the checks could be run to their end`, false, String((result.reason as Error)?.stack ?? result.reason));
     });
   } finally {
+    if (sixWereClosed) await setSwitches({ sixCountriesOff: true }).catch((error) => check("afterwards: the founder's switch for the six could be put back", false, String((error as Error).message)));
     const ids = people.map((one) => one.id);
     // A test account whose id never came back is found by its email address: exactly one of this run's own.
     const emails = new Set(people.map((one) => one.email));

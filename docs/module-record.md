@@ -13694,7 +13694,8 @@ were written down, and what they earned before is collected from where it is (pi
 - `src/lib/profiles/move.ts`: the list is every other country (the six while the founder has
   them open); "ready" is what payout setup means in the new country (for the six also card
   payments, and "pay the bank only when asked", which the move sets); the switch takes the
-  host's calendar lock first; a payment in her name with no account written on it gets the
+  host's calendar lock before every other lock but one (a move between the two ways of paying
+  takes the projects-switch lock before it); a payment in her name with no account written on it gets the
   account she leaves (`fillOwnAccount`, the net Astra asked for in 3a).
 - `src/lib/contributions/switch.ts`, `startAgainFor`: a host who comes back into one of the 33
   has her monthly contributions started again in the same step, the months missed skipped.
@@ -13730,7 +13731,10 @@ given up and her monthly contributions marked with that moment (`stopFor` in
 `contributions/switch.ts`), as the founder's switch does for a host it stops covering; and
 saving the founder's switch leaves a host in the six as she is. One point about a check
 script was taken too. Two small points were not taken; the plan says why, under "CodeRabbit's
-review of 3c".
+review of 3c". Its second look, at the fix, had seven points: three sentences in the notes
+that were out of date and one check script (`host-way-call-check.ts` opens the six for its
+run) were taken; three cases of "the very same instant" in which no money is lost were not,
+and the plan says why, under "CodeRabbit's second look".
 
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 
