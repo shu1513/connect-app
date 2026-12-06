@@ -375,7 +375,7 @@ founder's switch, which is off, so nothing changes for anyone until every part i
     whole part the bank was asked for. Ben came 3 minutes late to a 15-minute part at $20.00:
     the bank was asked for $20.00 during the call and said no; he owes $16.00
     (`markUnpaid` in `src/lib/payments/pay-after.ts`).
-  - *The two emails* go out in the same step that marks the payment as owed
+  - *The two emails* are queued in the same step that marks the payment as owed
     (`queueOwedEmails` in `src/lib/booking/emails.ts`): Ben is told what he owes, for which
     call, and that he cannot ask for or book a new call until it is paid; Anna is told that
     the payment did not go through, that he is stopped, and that she is paid if he pays and
@@ -499,13 +499,39 @@ Seven points. *Taken:*
 *Not taken, and why:*
 - "A record that was incomplete, then a refused card, then a late message that shows nothing
   was talked: he stays stopped for a debt of zero." Three rare things in a row. He can write
-  to Connect, and the founder can close that payment.
+  to Connect. *(Corrected after CodeRabbit's reading: the founder's page has no button that
+  closes such a payment. See "CodeRabbit's reading of piece 1c".)*
 - "Journey 7 would also pass with the old rule that a call that is over cannot be paid for."
   The script's calls lie in a made-up future, and moving one into the real past would mean
   moving its whole record too.
 
 The commit security check added one point, taken: from the bank's no during a call until the
 call's record is final (a few minutes), he was not stopped yet. The stop now holds from the no.
+
+## CodeRabbit's reading of piece 1c (6 December 2026)
+
+Five points. *Taken:*
+- The notification on Ben's phone about what he owes was written down and then never sent:
+  the check before sending only knew a card that failed before a booked call. It now knows
+  the debt of a call now too, stays his until the debt is paid, and leads to the call's
+  page, where it is paid. Its sentence fits both: "Your card needs your attention for one of
+  your calls."
+- If Ben pressed "pay" in the very moment the helper wrote down what he owes, the amount
+  written down and the amount made at Stripe could differ. The helper now writes nothing down
+  in that moment and looks again on its next round.
+- The lawyer's file said every part of a call is held in full during the call. The last part
+  is not: when the call can get no more time anyway, the bank is asked once after the call,
+  for the minutes used. The file now says so.
+- "The two emails go out" is now "are queued": they are sent by the helper a moment later.
+
+*Corrected, not built:*
+- The plan said "the founder can close that payment" for the rare case of a debt that should
+  not stand. That is not so: the founder's page lists only payments that are held, and has no
+  button for a debt. **Not built, and why:** a button that lets Connect close a customer's
+  debt means the host is not paid for that part either, and the founder's rule so far is that
+  nothing is settled by hand. Whether such a button is wanted is the founder's to decide; it
+  is on the list of questions for the founder. Until then a wrong debt can only be put right
+  in the database by a developer.
 
 ## How it is tried
 

@@ -3014,7 +3014,10 @@ card is only checked, he talks to Anna, and he is charged afterwards for the min
 there. Shortly before the first 15 minutes are over, and then before every hour is over, the
 app asks his bank to hold the price of that whole part (as built, 6 December 2026: the plan
 first said "the minutes just used"). What is taken, about a day later, is only the minutes
-both were there in that part; the rest of the hold is let go. If the bank says no, the call
+both were there in that part; the rest of the hold is let go. One exception, the last part of
+a call: when the call can get no more time anyway (a booked call of either person is near,
+6 hours are reached, or one of the two has left), the bank is not asked during that part. It
+is asked once after the call, for exactly the minutes both were there in it. If the bank says no, the call
 ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
 
 1. **The host carries the loss.** If the card cannot be charged, Connect does not pay Anna for
@@ -3031,7 +3034,8 @@ ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
    he saves his card. The words beside it must cover: a price by the minute, no upper limit he
    chose, a charge after the call, and, while it runs, a hold for the whole first 15 minutes
    and then for each whole hour, of which only the minutes used are taken (so his bank may
-   show more as pending than he will pay). What must those
+   show more as pending than he will pay); and for the last part of a call, a payment asked
+   for only after the call, for exactly the minutes used. What must those
    words say for the card networks' rules on stored cards and for consumer law (in the European
    Union and the United Kingdom, the bank may ask the customer to approve a payment made
    while he is not on a payment page)? Is a call with no agreed upper price a problem

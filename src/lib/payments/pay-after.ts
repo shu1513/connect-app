@@ -49,7 +49,16 @@ async function markUnpaid(payment: Payment, call: Call, now: Date, owedCents: nu
     const [marked] = await tx
       .update(schema.payments)
       .set({ unpaidAt: now, bookedCents: cents, updatedAt: new Date() })
-      .where(and(eq(schema.payments.id, payment.id), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.unpaidAt)))
+      // Only while what stands at Stripe for it is what this step looked at: if something was made for it meanwhile
+      // (he pressed "pay" in this very moment), nothing is marked now, and the helper's next round reads it afresh.
+      .where(
+        and(
+          eq(schema.payments.id, payment.id),
+          eq(schema.payments.status, "awaiting_payment"),
+          isNull(schema.payments.unpaidAt),
+          payment.stripePaymentIntentId ? eq(schema.payments.stripePaymentIntentId, payment.stripePaymentIntentId) : isNull(schema.payments.stripePaymentIntentId),
+        ),
+      )
       .returning({ id: schema.payments.id });
     if (!marked) return;
     const [booking] = await tx.select().from(schema.bookings).where(eq(schema.bookings.callId, call.id));
@@ -108,7 +117,9 @@ export async function settleUnheldPayAfter(payment: Payment, call: Call, now: Da
     const result = await placeHoldWithSavedCard({ payment: asking, call, customer, paymentMethodId: booking.card, now });
     if (result === "held") log(`the bank said yes to payment ${payment.id} of call ${call.id}, asked after the call`);
     else {
-      await markUnpaid(asking, call, now, owed.is === "amount" ? owed.cents : null);
+      // (Read again: the asking has just made something at Stripe for it, and the marking goes by the payment as it stands.)
+      const [asked] = await db.select().from(schema.payments).where(eq(schema.payments.id, payment.id));
+      await markUnpaid(asked ?? asking, call, now, owed.is === "amount" ? owed.cents : null);
       log(`payment ${payment.id} of call ${call.id} is owed by the customer: the bank said no after the call`);
     }
   } catch (error) {
