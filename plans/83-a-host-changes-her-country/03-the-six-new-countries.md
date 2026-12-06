@@ -1,6 +1,6 @@
 # Plan 83, part 3: a host moves into or out of the six new countries
 
-**Status:** a plan, second version, with the founder's go-ahead of 4 December 2026 ("everything keeps running"). Pieces 3a (#270) and 3b are built; the move itself (3c) and the contribution lock (3d) are not, so the app still says "not yet" to such a move. Written 4 December 2026 by
+**Status:** a plan, second version, with the founder's go-ahead of 4 December 2026 ("everything keeps running"). Pieces 3a (#270), 3b (#273) and 3d (the contribution lock) are built; the move itself (3c) is not, so the app still says "not yet" to such a move. Written 4 December 2026 by
 the builder (Fable) from the code on `main` after pull request 267: plan 78 is fully built,
 and the six countries (Australia, Singapore, New Zealand, Japan, Hong Kong, Gibraltar) are on
 the sign-up list. The main plan is `plans/83-a-host-changes-her-country.md`. The first
@@ -292,6 +292,26 @@ A contribution to a project takes the host's calendar lock before it reads her c
 it cannot slip past "nothing has happened with money", or past a switch, in the same instant
 (Astra 8). A new month of a monthly contribution is already not written for a host in the
 six.
+
+**3d as built (5 December 2026).** One line in `src/lib/contributions/start.ts`: a
+contribution takes the host's calendar lock before it reads her country. A change of country
+takes that same lock as its first step, so the two now go one after the other. Either the
+contribution is already written when the change asks "has anything happened with money?" (and
+the change is refused), or the contribution reads the new country (and is refused for a host
+in the six). The lock comes after the projects-switch lock and before every other lock, which
+is the app's one order. Checked in `scripts/country-change-check.ts`, part 8, in both orders;
+run once without the lock, the same part fails. Not built: nothing for a tip (a tip needs a
+call, so something has happened with money already, and a tip reads her place with her page's
+line held since 3a). The switch of a move must take this lock too: that is piece 3c.
+
+Astra's review of 3d (gpt-6.2-astra, effort high, read-only; asked whether the lock closes the
+gap in both orders, whether it can make two steps wait for each other for ever, and whether it
+changes anything else): no finding on any of the three.
+
+CodeRabbit's review of 3d (5 December 2026): nothing about the lock itself. Two points about
+the check script, both taken: its wait can no longer hang if the pretended change fails before
+it holds the calendar, and it now watches for the contribution really waiting for the
+calendar's lock instead of waiting a fixed second and a half.
 
 **Each piece:** its own pull request; unit tests; the check scripts on a private test
 database against Stripe's test mode (plan 78's host-way checks, the move checks of part 2,

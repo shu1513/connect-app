@@ -24,7 +24,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { eq, inArray, isNotNull, isNull, and, like, not } from "drizzle-orm";
+import { eq, inArray, isNotNull, isNull, and, like, not, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { requireLocalDatabase } from "./local-only";
 
@@ -97,6 +97,14 @@ async function main() {
     const ids = people.map((one) => one.id);
     if (ids.length === 0) return;
     await db.transaction(async (tx) => {
+      // (Part 8: one host's project and the contribution to it.)
+      const given = (await tx.select({ id: schema.contributions.id }).from(schema.contributions).where(inArray(schema.contributions.hostId, ids))).map((row) => row.id);
+      if (given.length > 0) {
+        await tx.delete(schema.contributionPayments).where(inArray(schema.contributionPayments.contributionId, given));
+        await tx.delete(schema.contributionAgreements).where(inArray(schema.contributionAgreements.contributionId, given));
+        await tx.delete(schema.contributions).where(inArray(schema.contributions.id, given));
+      }
+      await tx.delete(schema.projects).where(inArray(schema.projects.hostId, ids));
       await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
       await tx.delete(changes).where(inArray(changes.userId, ids));
       await tx.delete(moves).where(inArray(moves.userId, ids));
@@ -306,6 +314,72 @@ async function main() {
       const [wrong] = await db.insert(changes).values({ userId: ana.id, fromCountry: "GB", toCountry: "IE", fromAccountId: irish }).returning({ id: changes.id });
       check("such a line is left alone", (await closeLeftAccounts()) === 0 && !(await atStripeNow(irish)).closed);
       await db.delete(changes).where(eq(changes.id, wrong.id));
+    }
+
+    console.log("\n8. A contribution to her project and a change of country at the same moment (part 3, piece 3d)");
+    {
+      const { setSwitches, switches } = await import("../src/lib/safety/switches");
+      const { startContribution } = await import("../src/lib/contributions/start");
+      const { ContributionError } = await import("../src/lib/contributions/rules");
+      const { CONTRIBUTION_WORDING_VERSION } = await import("../src/lib/contributions/wording");
+      const { lockCalendar } = await import("../src/lib/membership/locks");
+      const zoe = await person("zoe");
+      await applyFrom(zoe, "US");
+      // (Pretended: the founder's approval, and that the founder's projects switch names her.)
+      await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, zoe.id));
+      const giver = await person("giver");
+      const switchBefore = await switches();
+      try {
+        if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...(switchBefore.projects === "named" ? switchBefore.projectsHosts : []), zoe.id] });
+        // (Pretended too: her project, written straight into the table. Starting one asks for a payout account that is ready.)
+        const [project] = await db.insert(schema.projects).values({ hostId: zoe.id, name: `Country check ${RUN}`, description: "A project of the country check.", suggestedOnce: "2500", startedAt: new Date() }).returning();
+        const contribute = (): Promise<string> =>
+          startContribution({ contributorId: giver.id, projectId: project.id, kind: "once", amount: "25", requestKey: randomUUID(), agreed: true, wordingVersion: CONTRIBUTION_WORDING_VERSION, now: new Date() }).then(
+            () => "started",
+            (error) => (error instanceof ContributionError ? `refused: ${error.message}` : `failed: ${String(error).slice(0, 200)}`),
+          );
+        const contributionsOf = async () => (await db.select({ id: schema.contributions.id }).from(schema.contributions).where(eq(schema.contributions.hostId, zoe.id))).length;
+        // A change of her country holds her calendar from its first step to its last. Pretended here as that step,
+        // held open for a moment: her calendar is taken, then her country becomes Australia (one of the six, where
+        // a contribution in the host's name is not built).
+        let letGo = () => {};
+        const gate = new Promise<void>((resolve) => (letGo = resolve));
+        let isHeld = () => {};
+        const held = new Promise<void>((resolve) => (isHeld = resolve));
+        const change = db.transaction(async (tx) => {
+          await lockCalendar(tx, zoe.id);
+          isHeld();
+          await gate;
+          await tx.update(schema.hostProfiles).set({ country: "AU" }).where(eq(schema.hostProfiles.userId, zoe.id));
+        });
+        // (If that step fails before it holds her calendar, the wait ends with its error, and the clean-up below still runs.)
+        await Promise.race([held, change]);
+        let answer: string | null = null;
+        const racing = contribute().then((said) => {
+          answer = said;
+        });
+        // Waits until the contribution is really waiting for her calendar's lock (named as booking/bookings.ts names
+        // it; nothing else waits for that one): only then are the two in the order this part is about.
+        let waiting = false;
+        for (let i = 0; i < 100 && !waiting; i++) {
+          const [row] = await db.execute<{ n: number }>(sql`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted and objid::bigint = (hashtext(${`calendar:${zoe.id}`})::bigint & 4294967295)`);
+          waiting = row.n > 0;
+          if (!waiting) await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        check("while her country is being changed, a contribution to her project waits for her calendar's lock", waiting && answer === null, { waiting, answer });
+        letGo();
+        await change;
+        await racing;
+        check("once the change is made, the contribution is refused and nothing is written", String(answer).startsWith("refused: ") && (await contributionsOf()) === 0, answer);
+        check("so she could still change her country herself: nothing has happened with money", await nothingWithMoney(zoe.id));
+        // The other way round: the contribution comes first.
+        await db.update(schema.hostProfiles).set({ country: "US" }).where(eq(schema.hostProfiles.userId, zoe.id));
+        const first = await contribute();
+        check("a contribution that comes first is written down", first === "started" && (await contributionsOf()) === 1, first);
+        check("and then she can no longer change her country herself", !(await nothingWithMoney(zoe.id)) && (await refusal(changeOwnCountry(zoe.id, "CA"))) === COUNTRY_WORDS.tooLate && (await countryOf(zoe)) === "US");
+      } finally {
+        await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts });
+      }
     }
   } finally {
     await cleanUp();
