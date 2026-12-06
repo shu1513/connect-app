@@ -310,6 +310,11 @@ describe("where an identity check stands", () => {
     expect(isIdentity({ ...identity, own: " " })).toBe(false);
     expect(isIdentity({ ...identity, button: null, tries: null, notice: null, own: null })).toBe(true);
     expect(isIdentity({ ...identity, button: null, tries: null })).toBe(true);
+    // The sentence of a check refused for its ID (plans/86): a text or nothing; a server from before it sends none.
+    expect(isIdentity({ ...identity, refused: "This ID is already linked to another Connect account." })).toBe(true);
+    expect(isIdentity({ ...identity, refused: null })).toBe(true);
+    expect(isIdentity({ ...identity, refused: 1 })).toBe(false);
+    expect(isIdentity({ ...identity, refused: ["…"] })).toBe(false);
     expect(isIdentity({ ...identity, passed: "yes" })).toBe(false);
     expect(isIdentity({ ...identity, words: "…" })).toBe(false);
   });

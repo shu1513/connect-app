@@ -42,8 +42,9 @@ export async function identityFor(person: { id: string }): Promise<AppIdentity |
     passed: state.passed,
     pending: state.pending,
     title: IDENTITY_WORDS.title,
-    // A check refused for its ID comes first (plans/86): the app draws these sentences as they are.
-    words: state.passed ? [IDENTITY_WORDS.passed] : [...(refusal ? [refusal] : []), IDENTITY_WORDS.what, ...(state.pending ? [IDENTITY_WORDS.pending] : []), ...(state.triesLeft === 0 ? [IDENTITY_WORDS.noTries] : [])],
+    words: state.passed ? [IDENTITY_WORDS.passed] : [IDENTITY_WORDS.what, ...(state.pending ? [IDENTITY_WORDS.pending] : []), ...(state.triesLeft === 0 ? [IDENTITY_WORDS.noTries] : [])],
+    // A check refused for its ID (plans/86): in a field of its own, which the app draws in a box above the rest, as the website's page does.
+    refused: state.passed ? null : refusal,
     own: canStart ? IDENTITY_WORDS.own : null,
     button: canStart ? IDENTITY_WORDS.button(state.pending) : null,
     tries: canStart ? IDENTITY_WORDS.tries(state.triesLeft) : null,
