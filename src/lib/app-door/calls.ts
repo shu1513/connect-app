@@ -13,7 +13,7 @@ import { db, schema } from "@/db";
 import { gatherCallPage, type CallPage } from "@/lib/call-page/gather";
 import { APP_ROOM_WORDS } from "@/lib/call-page/room-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
-import { CALL_WORDS, cancelRuleSentence, cancelWords, paidHowWords, payPoints } from "@/lib/call-page/words";
+import { CALL_WORDS, cancelRuleSentence, cancelWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { payOpensAt } from "@/lib/payments/rules";
@@ -26,6 +26,8 @@ import type { AppCallPage, AppCalls } from "./types";
 /** How often the app asks again while a hold may land any second, and while a page can otherwise change by itself. */
 const FOLLOW_SECONDS = 3;
 const WATCH_SECONDS = 30;
+/** While what is owed for a call is being worked out (a few minutes after its end): as often as the website's page asks. */
+const OWED_SOON_SECONDS = 15;
 
 /**
  * Whether a person's details have been removed after they deleted their account (their name then reads "A deleted
@@ -67,10 +69,25 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
   const stopped = (page.state === "pay" || page.state === "room" || page.state === "host_waits" || page.state === "too_early") && !(await mayStillAct(call.hostId, call.customerId));
   // A call whose booked end has passed is over, whatever else was open about it (unpaid, or its room simply
   // empty now): the page then says so and offers nothing more. (The website's page finds this out by its own clock.)
-  // (The step to pay what is owed for a call that was paid for afterwards is the website's for now; the apps get it
-  // in plans/85-call-now-pay-after.md, part 3. Until then such a call is, for the apps, a call that has ended.)
-  const state = (page.state !== "cancelled" && roomState(call, now) === "closed") || page.state === "owes" ? "ended" : stopped ? "blocked" : page.state;
+  // What is owed for a call that was paid for afterwards (plans/85-call-now-pay-after.md, decision 8) is paid on this
+  // page though the call is over: the customer's step to pay, in its own words. (The state is "pay", which every
+  // copy of the app knows.)
+  const owes = page.state === "owes" && page.owed !== null;
+  const state = owes ? "pay" : (page.state !== "cancelled" && roomState(call, now) === "closed") || page.state === "owes" ? "ended" : stopped ? "blocked" : page.state;
   const over = state === "cancelled" || state === "ended";
+  // The call itself is over also while its customer still owes for it: no note to read while waiting, no cancelling.
+  // (The ways on from a call that is over, `details` and `afterEnd`, come with the states "ended" and "cancelled" and
+  // with no other, which is what every copy of the app checks: while he owes, the page is the step to pay. The call's
+  // results are reached from "Past calls", and lead back here: `payOwed` in results.ts.)
+  const callOver = over || owes;
+  const owedNote =
+    role === "host" && page.owed && !page.owed.paid
+      ? CALL_WORDS.owedForHost(page.owed.amount, page.otherName ?? "The customer")
+      : role === "customer" && page.owed?.paid
+        ? CALL_WORDS.owedPaid(page.owed.amount)
+        : page.owedSoon
+          ? CALL_WORDS.owedSoon
+          : null;
   // The line about the connection being measured: only where a way into the room is offered, and only while the hidden member's switch is not "off".
   const measured = state === "room" ? await connectionLine() : null;
   return {
@@ -80,12 +97,25 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     roleWords: CALL_WORDS.role(role),
     startsAt: call.startsAt.toISOString(),
     endsAt: call.endsAt.toISOString(),
-    paidHow: paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo: page.upTo }),
+    paidHow: paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo: page.upTo, perMinute: page.payAfter?.perMinute }),
+    // A call now that is paid for afterwards has no booked end (plans/85): only its start is shown.
+    ...(page.payAfter ? { noLength: { label: CALL_WORDS.callNowLabel } } : {}),
+    ...(owedNote ? { owedNote } : {}),
     serverNow: now.toISOString(),
     state,
     ...(stopped && state === "blocked" ? { words: [CALL_WORDS.cannotGoAhead], small: null } : stateWords({ ...page, state })),
     pay:
-      state === "pay" && page.bookedPrice && page.pricePer15
+      owes && page.owed
+        ? {
+            title: CALL_WORDS.owedTitle(page.owed.amount),
+            points: owedPoints({ amount: page.owed.amount, pricePer15: page.pricePer15 ?? "", hostName: page.otherName ?? "the host" }),
+            button: CALL_WORDS.owedButton(page.owed.amount),
+            givenUp: CALL_WORDS.owedGivenUp,
+            notHeld: CALL_WORDS.owedNotPaid,
+            notConfirmed: `${CALL_WORDS.owedNotConfirmed} Please try again in a moment.`,
+            checkAgain: CALL_WORDS.payCheckAgain,
+          }
+        : state === "pay" && page.bookedPrice && page.pricePer15
         ? {
             title: CALL_WORDS.payTitle,
             points: payPoints({ pricePer15: page.pricePer15, bookedPrice: page.bookedPrice, billing: call.billing, cancelRule: cancelRuleSentence(call.freeCancelMinutes, page.bookedPrice), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept }),
@@ -98,9 +128,9 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
         : null,
     room: state === "room" ? { opensAt: roomOpensAt(call).toISOString(), open: roomState(call, now) === "open", enter: APP_ROOM_WORDS.goToCall, ...(measured ? { note: measured } : {}) } : null,
     // Only for the host, only when there is a note, and never once the call is over.
-    about: role === "host" && !over && page.about?.text ? { title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
+    about: role === "host" && !callOver && page.about?.text ? { title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
     cancel:
-      !over && page.cancel !== "not_allowed"
+      !callOver && page.cancel !== "not_allowed"
         ? { words: cancelWords({ member: payment?.kind === "member_call", outcome: page.cancel, bookedPrice: page.bookedPrice, frozen: page.memberFrozen }), button: CALL_WORDS.cancelButton, shown: page.cancel, yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo }
         : null,
     // A call that is over, or was cancelled, leads to its results, as the website's page does.
@@ -108,7 +138,9 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.
     // Not for someone whose details have been removed: there is nobody left to report or block.
     afterEnd: state === "ended" && !(await detailsRemoved(role === "host" ? call.customerId : call.hostId)) ? { label: END_WORDS.reportOrBlock(page.otherName ?? (role === "host" ? "the customer" : "the host")) } : null,
-    refreshSeconds: over ? null : page.follows ? FOLLOW_SECONDS : WATCH_SECONDS,
+    // (While what he owes is being worked out, or waits to be paid, the page can still change by itself. So can the
+    // page of an ended call now whose last part his bank has not answered yet: a no turns it into the step to pay.)
+    refreshSeconds: page.owedSoon || (over && page.settling) ? OWED_SOON_SECONDS : owes ? WATCH_SECONDS : over ? null : page.follows ? FOLLOW_SECONDS : WATCH_SECONDS,
     notice,
   };
 }

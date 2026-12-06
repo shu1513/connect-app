@@ -186,6 +186,8 @@ function Results({ id }: { id: string }) {
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
 
   const { rating, follow, block } = page;
+  // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
+  const payOwed = page.payOwed && typeof page.payOwed.label === "string" && page.payOwed.label !== "" ? page.payOwed.label : null;
   const saying = (about: "rate" | "follow" | "block") => (said?.about === about ? <Notice>{said.words}</Notice> : null);
   const followWords = (data: AppFollowDone) => (typeof data.words === "string" ? data.words : null);
   return (
@@ -260,6 +262,9 @@ function Results({ id }: { id: string }) {
           <Sentence parts={page.ended} />
         </Notice>
       ) : null}
+
+      {/* What is owed for a call now that was paid for afterwards is paid on the call's page (plans/85-call-now-pay-after.md, decision 8). */}
+      {payOwed ? <Button label={payOwed} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: page.id } })} /> : null}
 
       {page.bookAgain ? <TextLink label={page.bookAgain.label} onPress={() => router.push(`/h/${page.bookAgain!.handle}`)} /> : null}
 

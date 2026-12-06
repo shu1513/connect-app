@@ -212,6 +212,17 @@ export type AppCallPage = {
   endsAt: string;
   /** How the call is paid for: "Free call", "$20.00 per 15 minutes, up to $40.00", "paid from your membership, up to $40.00". */
   paidHow: string;
+  /**
+   * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no booked end, so only its
+   * start is shown, under this label ("Call now"). `endsAt` is then only where the call's time stands at the moment.
+   */
+  noLength?: { label: string };
+  /**
+   * About what is owed for such a call (decision 8), one line: for the host, that the customer's payment did not go
+   * through; for the customer, that what he owes is still being worked out, or that he has paid it. While he owes,
+   * the step to pay it is `pay` (state "pay"), also though the call is over.
+   */
+  owedNote?: string;
   /** The server's clock when this was put together: what the countdown counts from. */
   serverNow: string;
   /** "blocked": nothing can be done here. Its sentence says why: the payment is no longer in place, or the call's two people may no longer act (an account closed or paused, or a block between them), and then no pay step and no way into the room is offered. */
@@ -283,7 +294,8 @@ export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: st
 export type AppMemberTime = { name: string; handle: string; left: string; until: string; book: boolean };
 
 /** A request waiting for this host's answer, as the home page lists it. What else she may know about the person asking is on the request's own screen. */
-export type AppWaitingRequest = { id: string; startsAt: string; endsAt: string; minutes: number; price: string; name: string; respondBy: string | null };
+/** `line`: for a request without a length (plans/85), what stands in place of "15 minutes · $20.00". */
+export type AppWaitingRequest = { id: string; startsAt: string; endsAt: string; minutes: number; price: string; name: string; respondBy: string | null; line?: string };
 
 /**
  * A host's heading wherever a customer chooses or books (plans/62-stand-in-hosts.md, decision 28): `main` is the
@@ -474,8 +486,10 @@ export type AppHostPage = {
   /**
    * She can take a call right away: the lengths to choose from, and how soon she answers. Null when she
    * cannot. `freshSeconds`: for how long this may be shown without asking again; after that it is not known.
+   * `payAfter`: such a call has no length and is paid for after the call (plans/85-call-now-pay-after.md). `lengths`
+   * is then empty: the box says these words and this price, and has this one button.
    */
-  now: { lengths: AppLength[]; answerMinutes: number; paid: boolean; freshSeconds: number } | null;
+  now: { lengths: AppLength[]; answerMinutes: number; paid: boolean; freshSeconds: number; payAfter?: { words: string; price: string; button: string } } | null;
   /**
    * Asking for a call at a time: the heading, why nothing can be asked (or null), the lengths, the one chosen,
    * and its open times. `titleNotNow` is the heading for when "available now" is no longer believed.
@@ -622,6 +636,12 @@ export type AppBookSummary =
       heading: AppHeading;
       title: string;
       minutes: number;
+      /**
+       * A call without a length that is paid for after the call (plans/85-call-now-pay-after.md): no length is
+       * shown and none is sent with the request. `minutes` then only stands for the call's first part. `price` is
+       * the price by the minute.
+       */
+      payAfter?: true;
       price: string;
       what: string;
       pointsTitle: string;
@@ -656,6 +676,8 @@ export type AppBooking = {
   reason: string | null;
   startsAt: string;
   minutes: number;
+  /** A call now that has no length (plans/85-call-now-pay-after.md): the words that stand in place of the minutes, "no fixed length". */
+  noLength?: string;
   price: { label: string; words: string };
   /** While it waits for the host: by when the answer comes, with its label ("You will hear by", "Answer by"). */
   hearBy: { label: string; at: string } | null;
@@ -798,6 +820,8 @@ export type AppWaitingOne = {
   minutes: number;
   /** "$40.00", or "free". */
   price: string;
+  /** A call now that has no length (plans/85-call-now-pay-after.md): the whole line, in place of the minutes and the price: "no fixed length, $20.00 per 15 minutes". */
+  line?: string;
   respondBy: string | null;
   known: boolean;
   /** How other hosts have rated them; null when there are too few ratings. Only when `known`. */
@@ -860,6 +884,11 @@ export type AppNow = {
   on: { period: string | null; mine: boolean; heading: string; line: string } | null;
   /** For while it is off: the heading and the words. */
   off: { heading: string; words: string };
+  /**
+   * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
+   * 11 and 18): the sentences that always stand on this screen, so that she is told before she takes such a call.
+   */
+  payAfter?: string[];
   /** Said when this phone's own period has ended without her switching it off. */
   lapsed: string;
   requests: { heading: string; empty: string; list: AppNowRequest[] };
@@ -916,6 +945,14 @@ export type AppRoom = {
   askEverySeconds: number;
   /** From this many seconds before the end, the clock counts down in the open. */
   countdownSeconds: number;
+  /**
+   * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no fixed length. Its end
+   * moves by itself, later or sooner, and the screen takes whatever end the server says. Outside the countdown the
+   * clock says how long the call has run (`running`, "This call has run for"), and under it stands when the call
+   * ends and why. `askSeconds`: how often the screen asks where the call stands for all of the call. `first`: how
+   * the call stood when this was put together.
+   */
+  payAfter?: { askSeconds: number; running: string; first: AppPayAfterLine | null };
   /**
    * The pace of the notes about connection quality the call's screen sends in the background, as the website's
    * call screen keeps it (plans/45-phone-apps/09b-during-the-call.md, decision 3): how often "still reporting"
@@ -986,6 +1023,16 @@ export type AppRoom = {
   };
 };
 
+/** A sentence with times of day in it: the app writes each `clock` (a moment) as a time of day in the phone's own zone, "1:58 PM". */
+export type AppClockPart = string | { clock: string };
+
+/**
+ * What stands under the clock of a call that is paid for afterwards (plans/85-call-now-pay-after.md, decisions 7 and
+ * 14). `line`: while the countdown does not run. `countdown`: the reason beside the countdown of the last 2 minutes;
+ * null when the server knows none (the screen then shows the countdown alone and asks again).
+ */
+export type AppPayAfterLine = { line: AppClockPart[]; countdown: AppClockPart[] | null };
+
 /** The entry pass: what the video kit needs to enter this call's room, and the call's end and the server's clock as they are now. */
 export type AppPass = { token: string; serverUrl: string; endsAt: string; serverNow: string };
 
@@ -1038,7 +1085,15 @@ export type AppMoreTime = {
 };
 
 /** Where a call stands, asked near its end and after a lost connection. `moreTime`: null when nothing about more time is to be shown or done at this moment. */
-export type AppCallLive = { endsAt: string; serverNow: string; cancelled: boolean; safetyEnded: boolean; moreTime: AppMoreTime | null };
+export type AppCallLive = {
+  endsAt: string;
+  serverNow: string;
+  cancelled: boolean;
+  safetyEnded: boolean;
+  moreTime: AppMoreTime | null;
+  /** For a call now that is paid for afterwards, while it goes on: what stands under the clock (plans/85-call-now-pay-after.md). */
+  payAfter?: AppPayAfterLine | null;
+};
 
 /** The answer of POST /api/app/calls/[id]/more-time: the request was written. "checking": the bank's answer is not known yet. Where it stands is then read with `live`. */
 export type AppMoreTimeAsked = { state: "waiting" | "checking" };
@@ -1191,6 +1246,11 @@ export type AppResults = {
   write: string | null;
   /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". Null also when the other person's details have been removed. */
   afterEnd: { label: string } | null;
+  /**
+   * For the customer of a call that was paid for afterwards, while a part of it is owed (plans/85-call-now-pay-after.md,
+   * decision 8): the way to the call's page, where it is paid ("Pay what you owe for this call").
+   */
+  payOwed?: { label: string };
   /** For a call that has no such screen (a cancelled one): the report form, and blocking the other person, with the question to ask first. Both null when the other person's details have been removed. */
   report: { label: string } | null;
   block: { label: string; sure: string; yes: string; no: string } | null;

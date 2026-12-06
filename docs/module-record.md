@@ -13928,8 +13928,27 @@ call now"; an account paused during the call. The unit tests and the check scrip
   `scripts/pay-after-check.ts` (now run with `--conditions=react-server`); the served pages and
   the call screen by hand, with the switch on in a private database.
 
-**Not built yet.** The phone apps (part 3) and the words of the agreements (part 4). The
-switch stays off until they are in.
+**Part 3: the phone apps (6 December 2026).**
+
+- What the apps are told (`src/lib/app-door`, all new fields optional in `types.ts`):
+  `host-page.ts` (`now.payAfter`: the sentence, the price, one button), `now.ts` (the summary
+  with `payAfter: true`, the host's two sentences), `requests.ts` and `booking.ts` (a request
+  without a length), `room.ts` and the route `calls/[id]/live` (`payAfter`: how often to ask,
+  the clock's words, the line under the clock), `calls.ts` (an owed call is now the state
+  "pay", with `owedNote` for the host and `noLength`), `results.ts` (`payOwed`).
+- The line under the clock: `pay-after-line.ts` cuts the website's sentence into words and
+  moments (`AppClockPart`), so that the phone writes the times of day in its own time zone.
+- The screens (`mobile/src/app`): `h/[handle].tsx`, `book/[handle].tsx`, `now.tsx`,
+  `requests.tsx`, `bookings/[id].tsx`, `room/[id].tsx` with `mobile/src/room/in-call.tsx`,
+  `calls/[id].tsx`, `results.tsx`. Their rules are in `mobile/src/lib/room-rules.ts`,
+  `host-rules.ts` and `book-rules.ts`.
+- Checked: unit tests (`pay-after-line.test.ts`, the three rules files); journeys 2, 6, 7 and 9
+  of `scripts/pay-after-check.ts` read the apps' answers too (the script stands in for
+  `next/navigation`, which `src/lib/session` loads and a script cannot); the app's bundle was
+  built with `npx expo export`.
+
+**Not built yet.** The words of the agreements (part 4). The switch stays off until they are
+in. Before it is turned on, "oldest app version" is set to the first version with part 3.
 
 ## One ID, one account (plan 86, part 1, 5 December 2026)
 

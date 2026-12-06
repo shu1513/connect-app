@@ -1,4 +1,4 @@
-import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -171,6 +171,43 @@ describe("the clock line", () => {
     expect(clockLine(clock, { now: startsAt, startsAt, endsAt, countdownSeconds: 60 })).toEqual({ text: "Time left 30:00", last: false });
     expect(clockLine(clock, { now: endsAt - 45_000, startsAt, endsAt, countdownSeconds: 60 })).toEqual({ text: "This call ends in 0:45", last: true });
     expect(clockLine(clock, { now: endsAt + 5_000, startsAt, endsAt, countdownSeconds: 60 })).toEqual({ text: "This call ends in 0:00", last: true });
+  });
+  it("a call that is paid for afterwards counts up, and counts down only in its last 2 minutes", () => {
+    const running = "This call has run for";
+    expect(clockLine(clock, { now: startsAt - 250_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "Starts in 4:10", last: false });
+    expect(clockLine(clock, { now: startsAt + 754_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "This call has run for 12:34", last: false });
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "This call ends in 1:47", last: true });
+    // Never a countdown without its reason: while the server has not said why the call ends, the clock counts up.
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: false })).toEqual({ text: "This call has run for 28:13", last: false });
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: true })).toEqual({ text: "This call ends in 1:47", last: true });
+    // Without the word (a booked call, or a server from before this), the clock is the one it always was.
+    expect(clockLine(clock, { now: startsAt, startsAt, endsAt, countdownSeconds: 60, running: null })).toEqual({ text: "Time left 30:00", last: false });
+  });
+});
+
+describe("a call now that is paid for after the call (plans/85)", () => {
+  const when = (iso: string) => `<${iso.slice(11, 16)}>`;
+  it("the room says so, whole or not at all", () => {
+    expect(roomPayAfter(room as never)).toBeNull();
+    expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null } } as never)).toEqual({ askSeconds: 15, running: "This call has run for", first: null });
+    for (const broken of [{}, { askSeconds: 0, running: "x" }, { askSeconds: 15, running: " " }, "yes", null]) expect(roomPayAfter({ ...room, payAfter: broken } as never)).toBeNull();
+  });
+  it("a sentence with times of day is written out, and refused when it is not whole", () => {
+    expect(clockSentence(["This call ends at ", { clock: "2026-11-20T13:58:00.000Z" }, " because Maya has another call at ", { clock: "2026-11-20T14:00:00.000Z" }, "."], when)).toBe("This call ends at <13:58> because Maya has another call at <14:00>.");
+    for (const broken of [undefined, null, [], [" "], ["x", { clock: "never" }], ["x", { time: "2026-11-20T13:58:00.000Z" }], "x"]) expect(clockSentence(broken, when)).toBeNull();
+  });
+  it("the line under the clock: the line, and the reason beside the countdown when there is one", () => {
+    expect(payAfterLine({ line: ["No fixed length."], countdown: null }, when)).toEqual({ line: "No fixed length.", countdown: null });
+    expect(payAfterLine({ line: ["This call ends at ", { clock: "2026-11-20T13:58:00.000Z" }, "."], countdown: ["Your card payment did not go through."] }, when)).toEqual({ line: "This call ends at <13:58>.", countdown: "Your card payment did not go through." });
+    // A reason that is not whole is no reason: the countdown then runs without words under it until the next answer.
+    expect(payAfterLine({ line: ["x"], countdown: [3] }, when)).toEqual({ line: "x", countdown: null });
+    for (const broken of [undefined, null, {}, { line: [] }, { countdown: ["x"] }]) expect(payAfterLine(broken, when)).toBeNull();
+  });
+  it("its end is taken as the server says it, later or sooner", () => {
+    const known = Date.parse(room.endsAt);
+    expect(saidEnd(known, "2026-11-20T12:40:00.000Z")).toBe(Date.parse("2026-11-20T12:40:00.000Z"));
+    expect(saidEnd(known, "2026-11-20T12:20:00.000Z")).toBe(Date.parse("2026-11-20T12:20:00.000Z"));
+    expect(saidEnd(known, "never")).toBe(known);
   });
 });
 

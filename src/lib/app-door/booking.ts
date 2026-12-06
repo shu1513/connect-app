@@ -209,6 +209,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     reason: withheld ? null : endedWords(booking, role),
     startsAt: booking.startsAt.toISOString(),
     minutes: booking.lengthMinutes,
+    // A call now that is paid for after the call has no length (plans/85): said in place of the minutes.
+    ...(booking.payAfter ? { noLength: REQUEST_WORDS.noLength } : {}),
     price: requestPrice(booking, role),
     hearBy: waiting && booking.respondBy ? { label: REQUEST_WORDS.hearBy(role), at: booking.respondBy.toISOString() } : null,
     card: atCard

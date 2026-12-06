@@ -305,8 +305,8 @@ the pages and emails of decision 8. The call screen today only follows an end th
 (a booked call is near, or the payment did not go through). The same in the apps
 (`mobile/app/room/[id].tsx`).
 
-**Part 3, the phone apps.** The same, on both phones (the founder's standing rule: everything
-is in the apps too).
+**Part 3, the phone apps (built, see "How part 3 is built" below).** The same, on both phones
+(the founder's standing rule: everything is in the apps too).
 
 **Part 4, the words.** The card agreement beside Ben's tick box (today it says a fixed amount
 is reserved), the Payment Terms and the Host Agreement, and the lawyer's file.
@@ -469,6 +469,53 @@ Two small rules came out of building 1a, both the builder's:
   request waited, and less than 5 minutes would be left, her "Accept" is refused with a sentence
   that says why. Asked 10 minutes before, answered within 2, started a minute later and ended 2
   minutes before, a call has at least 5 minutes.
+
+### How part 3 is built: the phone apps (built, 6 December 2026)
+
+The apps hold no price and no rule: they show what the server tells them, sentence by
+sentence. So most of this part is what the server answers the apps (`src/lib/app-door`), in
+the website's own sentences, and the screens in `mobile/src/app` learn to show it.
+
+- **Anna's page, in the app.** The box "Available now" has no lengths: the same sentence as
+  on the website, the price by the minute, and one button "Call now".
+- **"Ask for a call", in the app.** No "Length" row. The points, the price by the minute and
+  the words beside the card box are the website's for such a call, and no length is sent.
+- **Anna's "Available now" screen, her list of requests and a request's own page.** Her two
+  sentences of decisions 11 and 18 always stand on the screen. A waiting request reads "no
+  fixed length, $20.00 per 15 minutes", and the question before she accepts is "Accept a call
+  with no fixed length on … at $20.00 per 15 minutes?".
+- **The call screen.** The clock counts up ("This call has run for 12:34"). Under it stands
+  when the call ends and why, from the first second if a booked call lies ahead. The countdown
+  runs for the last 2 minutes, with its reason beside it. The screen asks the server every 15
+  seconds for all of the call (every 2 seconds near the end) and takes whatever end the server
+  says, later or sooner. The times of day in these sentences travel as moments, and the phone
+  writes them in its own time zone (the server does not know a phone's time zone).
+- **The call's page.** "Call now" and the start alone, in place of "Booked … to …". While Ben
+  owes, the page is his step to pay, with Stripe's card sheet as for any call. Anna's page says
+  that the payment did not go through. In the minutes before the amount is known, his page
+  says so and asks again by itself every 15 seconds. Once paid, it says so.
+- **The results.** A button "Pay what you owe for this call" leads to the call's page.
+- **The notification on his phone** about what he owes was built in piece 1c (see
+  "CodeRabbit's reading of piece 1c").
+- *The builder's choices:*
+  - While Ben owes, the app's page of the call shows the step to pay and not the two links
+    "See the details" and "Report or block". Every copy of the app checks that these two come
+    only with a call that reads "ended", and would refuse the whole page otherwise. The
+    results are still reached from "Past calls", and both links are back once he has paid.
+  - **Before the switch is turned on, the founder sets "oldest app version"** (the switch
+    `appOldestVersion`) to the first version that holds this part. A copy of the app from
+    before it shows the box "Available now" without a button, so nobody can ask for such a
+    call from it, which is safe. But a host who accepts on an old copy would get a call
+    screen that says "Time left" for the first 15 minutes only. The apps are not in the
+    stores yet, so today this costs nothing.
+- *Not built in this part, on purpose:* nothing new on the lists of calls (a call now that
+  runs shows its start and its end as they stand, in the app as on the website).
+- *How it was tried:* unit tests of the apps' rules and of the line under the clock;
+  `scripts/pay-after-check.ts` now also reads what the apps are told, in journeys 2 (the
+  summary, Anna's screen, her list), 6 and 9 (the call screen) and 7 (the call's page: the
+  minutes before, his step to pay, her page, and after he has paid); the app's bundle was
+  built (`npx expo export`), since the type check does not catch a file the bundler cannot
+  reach.
 
 ## CodeRabbit's reading of piece 1a (6 December 2026)
 
@@ -655,6 +702,58 @@ Not taken, and why:
    down.** She was told in the call why it ends, and the sentence with the amount is on her
    page of the call as soon as it is written down. A second notice for those minutes is not
    built.
+
+## Astra's check of part 3 (6 December 2026)
+
+Astra read part 3 and named five points. All five were taken; none needed a new rule.
+
+1. **After a short call, Ben's page of the call stood still.** Ben talks for 8 minutes. His
+   bank is asked only after the call. If it says no a few minutes later, his page still said
+   "ended" until he reloaded it. Now the page of an ended call now keeps asking every 15
+   seconds until his bank has answered, in the app and on the website (`settling` in
+   `src/lib/call-page/gather.ts`).
+2. **A countdown without its reason.** If the server's answers reached a phone late, the
+   phone's own clock could begin the last 2 minutes before it knew why the call ends. Now the
+   clock goes on counting up until the server has said why. The website's call screen had the
+   same gap and got the same rule (`clockLine` in `mobile/src/lib/room-rules.ts`;
+   `call-room.tsx`).
+3. **Anna's home screen in the app** showed a waiting request as "15 minutes · $20.00", which
+   is only the call's first part. It now reads "no fixed length, $20.00 per 15 minutes", as on
+   her list of requests.
+4. **The line under the clock was hidden in the minute before the start,** although both can
+   already be in the call then. It now stands from the moment the room is entered, as on the
+   website.
+5. **Closing the card form while paying what he owes** said "Nothing is held", which is untrue
+   when an earlier part of the call is held. It now says: "You closed the card form before the
+   payment was made. The amount is still owed."
+
+## CodeRabbit's reading of part 3 (6 December 2026)
+
+CodeRabbit read part 3 (pull request 286) and made three points, all about the app's call
+screen (`mobile/src/app/room/[id].tsx`). Two were taken, one not.
+
+Taken:
+
+1. **An old answer could put the end back** (its one "major" point). Three answers say when
+   the call ends: the room, "where the call stands" and the entry pass. For a call that is
+   paid for afterwards the end is taken as said, and the answers can arrive out of order.
+   Example: Ben comes back to the screen, the app asks for the room and for where the call
+   stands; meanwhile the next hour is approved. If the room's answer, asked before that,
+   arrives last, his screen showed the old end, and with a dead connection for half a minute
+   it would have shown the call as over. Now every answer carries the moment its question was
+   put, and for such a call an answer to an older question than the one already followed is
+   not used.
+2. **The entry pass kept a later end for up to 15 seconds.** For such a call the pass's end
+   was only followed when it was later. It is now taken as said, under the same order as
+   point 1. (On the website a like point, point 7 of CodeRabbit's reading of part 2, was
+   left as it is: there it needs a join in the very seconds a new part is given, and it
+   corrects itself 15 seconds later. Here the fix was one line once point 1 was in.)
+
+Not taken:
+
+3. **For one round trip after coming back to the screen, the line under the clock can still
+   give the older reason.** CodeRabbit called it "low value" itself: the next answer, asked at
+   once, corrects it, and a countdown never runs without its reason anyway.
 
 ## How it is tried
 

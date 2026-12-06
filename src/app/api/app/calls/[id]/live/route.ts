@@ -1,11 +1,14 @@
 import { db } from "@/db";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { moreTimeFor } from "@/lib/app-door/more-time";
+import { payAfterLineFor } from "@/lib/app-door/pay-after-line";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCallLive } from "@/lib/app-door/types";
 import { otherNameOf } from "@/lib/call-page/gather";
 import { liveAndCallFor } from "@/lib/call-page/live";
+import { perMinuteCents } from "@/lib/booking/now-rules";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
+import { formatMoney } from "@/lib/payments/access";
 
 /**
  * GET /api/app/calls/[id]/live: where a call stands, from our own record: its end (which moves
@@ -36,5 +39,18 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
     moreTime = moreTimeFor({ role, other, live, membershipsOff: switchesForApps(asked.switches).memberships === "off", stopped });
   }
   const body: AppCallLive = { endsAt: live.endsAt, serverNow: live.serverNow, cancelled: live.cancelled, safetyEnded: live.safetyEnded, moreTime };
+  // A call now that is paid for afterwards, while it goes on: what stands under the clock (plans/85-call-now-pay-after.md).
+  if (call.payAfter) {
+    body.payAfter = live.payAfter
+      ? payAfterLineFor({
+          about: live.payAfter,
+          role,
+          other: (await otherNameOf(call, role)) ?? (role === "host" ? "The customer" : "The host"),
+          endsAt: live.endsAt,
+          per15: formatMoney(call.pricePer15Cents),
+          perMinute: formatMoney(perMinuteCents(call.pricePer15Cents)),
+        })
+      : null;
+  }
   return answer(body);
 }

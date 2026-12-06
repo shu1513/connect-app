@@ -360,3 +360,11 @@ describe("addresses the app makes itself", () => {
     expect(chosenTime(undefined, undefined)).toBeNull();
   });
 });
+
+describe("a call now with no length (plans/85)", () => {
+  it("the summary may say so, and only a call right now may", () => {
+    expect(isBookSummary({ ...nowSummary, payAfter: true })).toBe(true);
+    expect(isBookSummary({ ...nowSummary, payAfter: false })).toBe(false);
+    expect(isBookSummary({ ...nowSummary, payAfter: "yes" })).toBe(false);
+  });
+});

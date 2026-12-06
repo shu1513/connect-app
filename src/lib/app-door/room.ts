@@ -8,18 +8,22 @@
  * beyond the name this person already knows them by.
  */
 import "server-only";
+import { payAfterLive } from "@/lib/booking/pay-after";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { END_WORDS, endCostFor } from "@/lib/call-page/end-words";
-import { APP_ROOM_WORDS, ROOM_WORDS } from "@/lib/call-page/room-words";
+import { APP_ROOM_WORDS, PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS } from "@/lib/call-page/room-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { COUNTDOWN_SECONDS, WATCH_SECONDS } from "@/lib/extend/rules";
 import { CONFIRM_EVERY_MS, NOTES_PER_BATCH, SEND_EVERY_MS } from "@/lib/quality/rules";
 import { mayStillAct } from "@/lib/safety/may-act";
+import { payAfterLineFor } from "./pay-after-line";
 import type { AppRoom } from "./types";
 
 /** How often the screen asks where the call stands, near its end (the website's call screen asks as often). */
 const ASK_EVERY_SECONDS = 2;
+/** A call that is paid for afterwards: how often the screen asks for all of the call, since its end can move at any time (the website's call screen asks as often). */
+const PAY_AFTER_ASK_SECONDS = 15;
 
 /** Null for anyone who is not one of the call's two people, whether or not the call exists. Only ever reads. */
 export async function roomFor(person: { id: string }, callId: string, now: Date): Promise<AppRoom | null> {
@@ -27,6 +31,19 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
   if (!page) return null;
   const { call, role } = page;
   const other = page.otherName ?? (role === "host" ? "The customer" : "The host");
+  // A call now that is paid for afterwards (plans/85-call-now-pay-after.md): no fixed length, a 2-minute countdown,
+  // and under the clock when the call ends and why, as it stands at this moment.
+  const payAfter =
+    page.payAfter && page.pricePer15
+      ? {
+          askSeconds: PAY_AFTER_ASK_SECONDS,
+          running: PAY_AFTER_ROOM_WORDS.running,
+          first:
+            !call.cancelledAt && !call.safetyEndedAt && now < call.endsAt
+              ? payAfterLineFor({ about: await payAfterLive(call, now), role, other, endsAt: call.endsAt.toISOString(), per15: page.pricePer15, perMinute: page.payAfter.perMinute })
+              : null,
+        }
+      : null;
   return {
     id: call.id,
     role,
@@ -41,7 +58,8 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
     about: role === "host" && page.about?.text ? { title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
     watchSeconds: WATCH_SECONDS,
     askEverySeconds: ASK_EVERY_SECONDS,
-    countdownSeconds: COUNTDOWN_SECONDS,
+    countdownSeconds: payAfter ? PAY_AFTER_COUNTDOWN_SECONDS : COUNTDOWN_SECONDS,
+    ...(payAfter ? { payAfter } : {}),
     // The pace the website's call screen keeps (src/app/calls/[id]/quality-notes.tsx), from the same numbers.
     quality: { confirmEverySeconds: CONFIRM_EVERY_MS / 1000, sendEverySeconds: SEND_EVERY_MS / 1000, perBatch: NOTES_PER_BATCH },
     words: {

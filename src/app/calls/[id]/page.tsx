@@ -91,6 +91,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           {CALL_WORDS.owedPaid(page.owed.amount)}
         </p>
       )}
+      {/* An ended call now whose last part his bank has not answered yet: a no turns this page into the step to pay. */}
+      {page.settling && !page.owedSoon && now >= call.endsAt && <RefreshEvery seconds={15} />}
       {page.owedSoon && (
         <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-owed="soon">
           {CALL_WORDS.owedSoon}

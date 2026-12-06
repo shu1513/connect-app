@@ -157,6 +157,52 @@ export function receiptOf(data: AppReportSent): NonNullable<AppReportSent["recei
   return { reference: receipt.reference, words: receipt.words, button: receipt.button };
 }
 
+/**
+ * A call now that is paid for after the call (plans/85-call-now-pay-after.md): what the room's answer says about it,
+ * or null for every other call, and when what came is not whole (the screen is then the one of a booked call).
+ * `first` is not looked at here: `payAfterLine` reads it.
+ */
+export function roomPayAfter(room: AppRoom): { askSeconds: number; running: string; first: unknown } | null {
+  const sent: unknown = (room as { payAfter?: unknown }).payAfter;
+  if (!isThing(sent) || !isCount(sent.askSeconds) || !isText(sent.running) || sent.running.trim() === "") return null;
+  return { askSeconds: sent.askSeconds, running: sent.running, first: sent.first ?? null };
+}
+
+/** A sentence that holds times of day as moments (`{ clock }`), written out; null when it is not whole. `when` writes a moment as a time of day. */
+export function clockSentence(parts: unknown, when: (iso: string) => string): string | null {
+  if (!Array.isArray(parts) || parts.length === 0) return null;
+  let out = "";
+  for (const part of parts) {
+    if (isText(part)) out += part;
+    else if (isThing(part) && isMoment(part.clock)) out += when(part.clock);
+    else return null;
+  }
+  return out.trim() === "" ? null : out;
+}
+
+/**
+ * What stands under the clock of such a call, as the server said it (in the room's answer, or in "where the call
+ * stands"): `line` while the countdown does not run, `countdown` beside the countdown. Null when the server said
+ * nothing, or nothing whole.
+ */
+export function payAfterLine(sent: unknown, when: (iso: string) => string): { line: string; countdown: string | null } | null {
+  if (!isThing(sent)) return null;
+  const line = clockSentence(sent.line, when);
+  if (line === null) return null;
+  return { line, countdown: sent.countdown === null || sent.countdown === undefined ? null : clockSentence(sent.countdown, when) };
+}
+
+/** A moment as a time of day in the phone's own zone and language: "1:58 PM". */
+export function timeOfDay(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+/** The end of a call that is paid for afterwards: whatever the server says, later or sooner (such a call's end moves both ways). */
+export function saidEnd(known: number, said: string): number {
+  const end = Date.parse(said);
+  return Number.isFinite(end) ? end : known;
+}
+
 /** The call's end as the screen knows it: a later end said by the server is taken over; the end never moves back. */
 export function laterEnd(known: number, said: string): number {
   const end = Date.parse(said);
@@ -206,12 +252,19 @@ export function notTheMoment(at: { ready: boolean; opensAt: number; now: number;
 
 /**
  * The clock line of a call, by the server's clock: until the start, the time left, and in the
- * last stretch the countdown (`last`, drawn large).
+ * last stretch the countdown (`last`, drawn large). `running` ("This call has run for"): a call that is paid for
+ * afterwards has no time left to show, because none is fixed; outside the countdown its clock counts up.
  */
-export function clockLine(words: { startsIn: string; timeLeft: string; endsIn: string }, at: { now: number; startsAt: number; endsAt: number; countdownSeconds: number }): { text: string; last: boolean } {
+export function clockLine(
+  words: { startsIn: string; timeLeft: string; endsIn: string },
+  at: { now: number; startsAt: number; endsAt: number; countdownSeconds: number; running?: string | null; reasonKnown?: boolean },
+): { text: string; last: boolean } {
   if (at.now < at.startsAt) return { text: `${words.startsIn} ${clockWords((at.startsAt - at.now) / 1000)}`, last: false };
   const left = Math.max(0, (at.endsAt - at.now) / 1000);
-  const last = left <= at.countdownSeconds;
+  // A call that counts up never counts down without the reason beside it (plans/85, decision 7): while the server
+  // has not said why the call ends (its answers are late, say), the clock goes on counting up.
+  const last = left <= at.countdownSeconds && !(at.running && at.reasonKnown === false);
+  if (at.running && !last) return { text: `${at.running} ${clockWords((at.now - at.startsAt) / 1000)}`, last: false };
   return { text: `${last ? words.endsIn : words.timeLeft} ${clockWords(left)}`, last };
 }
 

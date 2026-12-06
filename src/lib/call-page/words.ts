@@ -149,11 +149,15 @@ export const CALL_WORDS = {
   cannotGoAhead: "This call can no longer go ahead.",
   /** A call now that is paid for afterwards, in place of "Booked: … to …": it has no booked end. The moment stands after it. */
   callNowAt: "Call now: ",
+  /** The same, as a label over the moment (the phone app's call page). */
+  callNowLabel: "Call now",
   /** The customer's step to pay what he owes for such a call (decision 8), and what both read about it. */
   owedTitle: (amount: string) => `You owe ${amount} for this call`,
   owedButton: (amount: string) => `Pay ${amount}`,
   owedBusy: "Paying…",
   owedNotPaid: "Your card could not be charged. Please try another card.",
+  /** He closed the card form of what he owes. (Not "nothing is held": an earlier part of the call may well be.) */
+  owedGivenUp: "You closed the card form before the payment was made. The amount is still owed.",
   owedNotConfirmed: "The payment could not be confirmed yet.",
   owedPaid: (amount: string) => `You have paid the ${amount} you owed for this call. Thank you.`,
   /** For the customer in the minutes after the call, while what he owes is still being worked out from the call's record. */

@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localTime, phoneZone, ratingWords } from "@/lib/home-rules";
-import { isHostPage, timesPlace } from "@/lib/host-rules";
+import { isHostPage, nowPayAfter, timesPlace } from "@/lib/host-rules";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
@@ -182,14 +182,17 @@ function OneHostPage({ handle }: { handle: string }) {
     setFollowing(false);
   }
 
-  /** "Call now" with a length: on to what is read before asking for it (the same screen as for a time). Someone only looking signs in first. */
-  function callNow(minutes: number) {
+  /**
+   * "Call now" with a length: on to what is read before asking for it (the same screen as for a time). Someone only
+   * looking signs in first. `null`: a call now that has no length (plans/85-call-now-pay-after.md).
+   */
+  function callNow(minutes: number | null) {
     if (!signedIn) {
       rememberHostPage(handle);
       router.push("/sign-in");
       return;
     }
-    router.push({ pathname: "/book/[handle]", params: { handle, now: "1", length: String(minutes) } });
+    router.push({ pathname: "/book/[handle]", params: minutes === null ? { handle, now: "1" } : { handle, now: "1", length: String(minutes) } });
   }
 
   /** A time was chosen: on to what is read before asking for it. Someone only looking signs in first, and comes back to this page. */
@@ -218,6 +221,8 @@ function OneHostPage({ handle }: { handle: string }) {
   /** The viewer's own membership with this host, on its own screen: the invitation, the card step, paying, cancelling, the receipts. */
   const openMembership = () => (membership ? router.push({ pathname: "/memberships/[id]", params: { id: membership.id } }) : undefined);
   const availableNow = page.now !== null && clock < nowUntil ? page.now : null;
+  // A call now with no length, paid for after the call: the server's own words, its price by the minute, and one button.
+  const payAfter = availableNow ? nowPayAfter(availableNow) : null;
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
   const headingUrl = page.heading.url;
@@ -371,12 +376,21 @@ function OneHostPage({ handle }: { handle: string }) {
               <View style={styles.dot} />
               <Heading>Available now</Heading>
             </View>
-            <Words>
-              {page.name} can take a call right away. They answer within {availableNow.answerMinutes} minutes and the call starts a minute after they accept.
-              {availableNow.paid ? " You pay for the time you are both in the call." : ""}
-            </Words>
-            {/* One button for each length that fits right now, with its price, as the server wrote it. Not on her own page. */}
-            {page.own ? null : availableNow.lengths.map((one) => <Button key={one.minutes} label={`Call now: ${one.words}`} onPress={() => callNow(one.minutes)} />)}
+            {payAfter ? (
+              <>
+                <Words>{payAfter.words}</Words>
+                <Words>
+                  <Text style={styles.bold}>{payAfter.price}</Text>
+                </Words>
+              </>
+            ) : (
+              <Words>
+                {page.name} can take a call right away. They answer within {availableNow.answerMinutes} minutes and the call starts a minute after they accept.
+                {availableNow.paid ? " You pay for the time you are both in the call." : ""}
+              </Words>
+            )}
+            {/* One button for each length that fits right now, with its price, as the server wrote it; or the one button of a call with no length. Not on her own page. */}
+            {page.own ? null : payAfter ? <Button label={payAfter.button} onPress={() => callNow(null)} /> : availableNow.lengths.map((one) => <Button key={one.minutes} label={`Call now: ${one.words}`} onPress={() => callNow(one.minutes)} />)}
           </View>
         ) : null}
 

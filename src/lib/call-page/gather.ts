@@ -89,6 +89,11 @@ export type CallPage = {
   owed: { amount: string; paid: boolean } | null;
   /** For the customer, in the minutes after the bank's no: what he owes is not worked out yet, so there is nothing to pay yet. */
   owedSoon: boolean;
+  /**
+   * For the customer of such a call: its last part has not been put to his bank yet (that happens within minutes of
+   * the call's end). Until it has, the page of the ended call can still turn into the step to pay, so it keeps looking.
+   */
+  settling: boolean;
 };
 
 /**
@@ -147,7 +152,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
           { amount: formatMoney(owedPayment.status === "charged" ? (owedPayment.chargedCents ?? owedPayment.bookedCents) : owedPayment.bookedCents), paid: true }
         : null;
   // The bank said no during the call, and the helper has not yet written down what is owed (it waits for the call's final record).
-  const owedSoon = role === "customer" && call.payAfter && call.payAfterStop === "bank_no" && !owedPayment && (await latestStretch(db, call.id))?.status === "awaiting_payment";
+  const settling = role === "customer" && call.payAfter && !owedPayment && (await latestStretch(db, call.id))?.status === "awaiting_payment";
+  const owedSoon = settling && call.payAfterStop === "bank_no";
   const unpaid = Boolean(payment) && blocked === "not_paid" && payment?.status === "awaiting_payment";
   const state: CallPageState = call.cancelledAt
     ? "cancelled"
@@ -184,6 +190,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     payAfter: call.payAfter && payment ? { perMinute: formatMoney(perMinuteCents(payment.pricePer15Cents)) } : null,
     owed,
     owedSoon,
+    settling,
     heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
   };
 }
