@@ -9,8 +9,10 @@ import { moneyText } from "./money";
 import { dayOf } from "./rules";
 
 export const CALENDAR = {
-  /** The server sends every call that touches this many days before and after the day asked for (see `viewRange`). */
-  daysEitherSide: 9,
+  /** The server sends every call that touches this many days, and `hoursMore` hours, before and after the day asked for (see `viewRange`). */
+  daysEitherSide: 7,
+  /** The hours on top of those days: a day begins up to 14 hours before the world's clock says so, and noon is 12 hours into it. */
+  hoursMore: 2,
   /** The hours always drawn, on the clock: 9 in the morning to 6 in the evening. More when a call in view is earlier or later. */
   firstHour: 9,
   lastHour: 18,
@@ -83,12 +85,14 @@ export function weekStartFrom(firstDay: unknown): number {
  * The stretch of time the server loads calls for, around the day asked for (noon of it, on the
  * world's clock; "now" when no day was asked for). The server cannot know the viewer's time zone,
  * the first day of their week, or whether they see three days or seven. Whatever those are, the
- * days in view lie within a week of the day asked for, and a time zone moves a day by less than
- * one more: nine days either side hold them all.
+ * days in view are the day asked for and at most the six before it or the six after it. A day
+ * begins up to 14 hours before the world's clock says so (Kiritimati) and ends up to 12 hours
+ * after (Baker Island), so the first of those days begins at most 7 days and 2 hours before that
+ * noon and the last ends at most 7 days after it: seven days and two hours either side hold them all.
  */
 export function viewRange(day: string | null, now: Date): { from: Date; to: Date } {
   const middle = day ? new Date(`${day}T12:00:00Z`).getTime() : now.getTime();
-  const reach = CALENDAR.daysEitherSide * 24 * 60 * 60_000;
+  const reach = (CALENDAR.daysEitherSide * 24 + CALENDAR.hoursMore) * 60 * 60_000;
   return { from: new Date(middle - reach), to: new Date(middle + reach) };
 }
 
@@ -132,6 +136,14 @@ export function segmentsOf<T extends { startsAt: Date; endsAt: Date }>(calls: T[
     }
   }
   return segments;
+}
+
+/**
+ * How many lines of words a block so many pixels tall has room for: one at least. A tall, narrow block (three calls
+ * at once, each a third of the day wide) then says its words over several lines, not "10:…".
+ */
+export function linesIn(pixels: number, linePixels: number): number {
+  return Math.max(1, Math.floor(pixels / linePixels));
 }
 
 /** The hours drawn: the usual ones, and earlier or later when a call in view needs it. */

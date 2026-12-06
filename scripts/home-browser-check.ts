@@ -14,7 +14,8 @@
  *   - plans/75-easier-to-use.md, part 8: the hours stand in a window about eight hours tall that scrolls inside itself,
  *     under the day names, which stay where they are; it opens an hour before now in this week and at the first call in
  *     another; a pressed call outside the window is brought into it; there is no red line; a block's words are at its
- *     top; a call that began the day before says when it began, not "…".
+ *     top; the part of a call that began the day before says which day and when it began ("Sat 11:30 PM Ben"), not "…";
+ *     a tall block that is a third of its day wide says its words over several lines.
  *   - plans/76-empty-week-grid.md: days that hold nothing are a short grid (the day names, the hours 9 to 17, about
  *     320 pixels high, today's column shaded) with a box in the middle, "Nothing booked this week" and one button:
  *     "Find a host" for someone whose calls are all over, "Share your link" for a host. The List view of such days
@@ -113,6 +114,8 @@ async function main() {
     };
     const asHost = (userId: string, name: string, displayName: string) => db.insert(schema.hostProfiles).values({ userId, handle: `hb${RUN}${name}`, handleKey: `hb${RUN}${name}`, displayName, pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
     await asHost(maria.id, "maria", "Maria Display");
+    // A host needs a passed ID check to accept a request or propose another time (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: maria.id, stripeSessionId: `vs_homebrowser_${maria.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     const [ben, sam, carla] = await Promise.all(["Ben", "Sam", "Carla"].map(person));
     await asHost(carla, "carla", "Carla Display");
 
@@ -411,17 +414,33 @@ async function main() {
     // A call from 11:30 PM to 12:30 AM: its part in the second day says when it began.
     const lateDay = dayOf(new Date(Date.now() + 90 * DAY), ZONE);
     const over = await callAt(ben, momentIn(ZONE, `${lateDay}T23:30`)!, 60, `Midnight words ${RUN}`);
-    const afterIt = await callAt(sam, momentIn(ZONE, `${addDays(lateDay, 1)}T13:00`)!, 30, `Day after words ${RUN}`);
+    // (At 10:00 AM: when the week begins on the second day, only the usual hours are drawn after midnight's part, and the window can go no lower than 10:00 AM.)
+    const afterIt = await callAt(sam, momentIn(ZONE, `${addDays(lateDay, 1)}T10:00`)!, 30, `Day after words ${RUN}`);
+    // Its part after midnight names the day it began on, as the browser writes it.
+    const began = `${new Date(`${lateDay}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} 11:30 PM Ben`;
     const partsSay = () => inPage<string[]>(`[...document.querySelectorAll('${block(over.id)}')].map((one) => one.textContent.trim())`);
     // Three days from the second day: only the part after midnight is in view.
     await open(390, `/?day=${addDays(lateDay, 1)}`);
     const alone = await partsSay();
-    check('phone-sized, from the day after: the part after midnight says "11:30 Ben", not "…", the window is there, and nothing is wider than the screen', alone.length === 1 && alone[0] === "11:30 Ben" && (await hoursWindow()).from === 0 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")), JSON.stringify(alone));
+    check(`phone-sized, from the day after: the part after midnight says "${began}", not "…", the window is there, and nothing is wider than the screen`, alone.length === 1 && alone[0] === began && (await hoursWindow()).from === 0 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")), JSON.stringify(alone));
     await open(1280, `/?day=${addDays(lateDay, 1)}`);
     const parts = await partsSay();
-    check("in the week view every part of that call says when it began", parts.length >= 1 && parts.every((part) => part === "11:30 Ben") && !(await said("…")), JSON.stringify(parts));
+    // (The week may begin on the second day: then only the part after midnight is in view.)
+    check("in the week view the part after midnight says which day and when it began, and the part before it, when in view, when", parts.length >= 1 && parts.includes(began) && parts.every((part) => part === began || part === "11:30 Ben") && !(await said("…")), JSON.stringify(parts));
     const dayCall = await inWindow(block(afterIt.id));
-    check("the part after midnight does not count as the first call: the window opens at the 1:00 PM call, not at 12:00 AM", (await hoursWindow()).from === 0 && dayCall.under >= 0 && dayCall.under <= 8 && dayCall.inside, `at ${(await hoursWindow()).at}, the call ${dayCall.under} pixels under the edge`);
+    check("the part after midnight does not count as the first call: the window opens at the 10:00 AM call, not at 12:00 AM", (await hoursWindow()).from === 0 && dayCall.under >= 0 && dayCall.under <= 8 && dayCall.inside, `at ${(await hoursWindow()).at}, the call ${dayCall.under} pixels under the edge`);
+
+    // Three six-hour calls at once: each block is a third of its day wide, and says its words over several lines.
+    const crowded = dayOf(new Date(Date.now() + 104 * DAY), ZONE);
+    const three = [await callAt(ben, momentIn(ZONE, `${crowded}T10:00`)!, 360, `Three at once ${RUN}`), await callAt(sam, momentIn(ZONE, `${crowded}T10:00`)!, 360, `Three at once ${RUN}`), await callAt(ben, momentIn(ZONE, `${crowded}T10:05`)!, 360, `Three at once ${RUN}`)];
+    await open(1280, `/?day=${crowded}`);
+    const narrow = await inPage<Array<{ wide: number; column: number; lines: number; fits: boolean }>>(
+      `${JSON.stringify(three.map((one) => block(one.id)))}.map((selector) => { const one = document.querySelector(selector); const words = one.querySelector("span"); return { wide: one.getBoundingClientRect().width, column: one.parentElement.getBoundingClientRect().width, lines: Math.round(words.getBoundingClientRect().height / 14), fits: words.scrollWidth <= words.clientWidth + 1 }; })`,
+    );
+    check("three calls at once: each block is a third of its day wide, and its words are on two lines or more, none cut at the side", narrow.length === 3 && narrow.every((one) => one.wide < one.column / 2.5 && one.lines >= 2 && one.fits), JSON.stringify(narrow));
+    // Taken away again: the weeks far ahead that the next part looks at hold nothing.
+    await db.delete(schema.bookings).where(inArray(schema.bookings.callId, three.map((one) => one.id)));
+    await db.delete(schema.calls).where(inArray(schema.calls.id, three.map((one) => one.id)));
 
     // ----------------------------------------------------------------------
     console.log("\n9. Days that hold nothing: a short grid with a box in the middle (plans/76-empty-week-grid.md)");
@@ -526,6 +545,7 @@ async function main() {
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+    await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `homebrowser-${RUN}-%`));
     await removeTestsOf(ids);
     await db.delete(schema.user).where(inArray(schema.user.id, ids));
