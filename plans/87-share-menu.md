@@ -1,0 +1,123 @@
+# Plan 87: "Share your link" opens Connect's own small menu
+
+**Status:** Built on 6 December 2026 (see "As built" at the end). Written the same day by the
+builder, after the founder pressed the button on a Mac and saw Apple's list (AirDrop, Mail,
+Notes, Reminders). It changes what one button on the website does. Nothing changes in the
+database, and nothing new is collected.
+
+## For the founder: what this is
+
+Until now a press on "Share your link" handed Maya's link to the share menu of her computer or
+phone (plan 74). Connect does not choose what is in that menu. On a Mac it is Apple's list, with
+no Facebook, Instagram, TikTok or Linktree in it.
+
+Now a press opens a small window of Connect's own, the same on every computer and phone:
+
+```
+Share your link
+https://…/h/maya
+
+Copy link
+Facebook      Write a post with your link
+Instagram     Copies your link, then opens Instagram
+TikTok        Copies your link, then opens TikTok
+Linktree      Copies your link, then opens Linktree
+More…         Messages and other apps          (on phones only)
+
+Close
+```
+
+- **Copy link** copies the link. Beside the button it says "Link copied. Paste it in your bio."
+  for four seconds, as before.
+- **Facebook** opens Facebook's own "write a post" window in a new tab, with Maya's link already
+  in it. This is the only one of the four that is a real share: Facebook offers a web address
+  for exactly this.
+- **Instagram, TikTok and Linktree** let no other website put a link into a bio. So each of
+  these copies the link, opens that service in a new tab, and beside the button it says where
+  to paste, for example "Link copied. In the Instagram app, open Edit profile, then Links, and
+  paste it." That sentence stays until she presses the button again, so it is still there when
+  she comes back from the other tab.
+- **More…** is only shown on a phone or tablet whose browser has a share menu. It opens the
+  phone's own menu (Messages, WhatsApp and the rest), as the button did before.
+- **Close**, the Escape key, or a click beside the window closes it. Nothing is copied then.
+- **If copying is blocked,** the full link is written out beside the button, as before.
+
+## What the founder decided (6 December 2026)
+
+1. The button should not open the computer's own share list.
+2. It should offer a copy, and a share for Facebook, Instagram, TikTok and Linktree.
+3. "Yes, build it" to: our own small menu with Copy link, Facebook, Instagram, TikTok and
+   Linktree, and on phones one more line, "More…", for the phone's own menu.
+
+## The builder's choices (the founder can change any of them)
+
+- A. **A small window in the middle of the screen,** not a list hanging under the button. The
+  button also stands in the small box of an empty calendar week, where a hanging list would be
+  cut off. A window in the middle is never cut off, and it is how Instagram and YouTube show
+  their own "Share" on a computer.
+- B. **Names only, no logos.** The four services' logos are their trademarks. Plain names are
+  enough to find the right line.
+- C. **Where each line leads.** Facebook: its share address, `facebook.com/sharer/sharer.php`,
+  with the link. Instagram: `instagram.com/accounts/edit/`, its "Edit profile" page. TikTok:
+  `tiktok.com/profile`, her own profile, where "Edit profile" is. Linktree: `linktr.ee/admin`,
+  where "Add" is. On a phone that has the service's app, the phone may open the app instead of
+  the website; that is the phone's doing, not Connect's.
+- D. **What Instagram and TikTok do not allow, said honestly.** Instagram's website shows the
+  bio's links but lets them be changed only in its phone app. TikTok gives the "Website" line
+  only to some accounts; everybody else can paste the link into the bio text. The sentences
+  beside the button say so ("In the Instagram app…", "…under Website, or in your bio").
+- E. **"More…" only on a phone or tablet.** The page asks the browser two things: does it have
+  a share menu, and is the main way of pointing a finger. A Mac with Safari has a share menu
+  too, but its list is the one the founder did not want, so it gets no "More…".
+- F. **The small grey tip under the button stays** ("For your Instagram, TikTok or Linktree bio,
+  copy your link and paste it there."). It is still true. Say the word and it goes.
+- G. **The Google note's "Copy link" (plan 73) does not change.** It only copies.
+- H. **No new package.** The browser's own window (`<dialog>`), copying and sharing are used.
+
+## The build (one part, one pull request)
+
+- `src/lib/share-link.ts`: the four services (name, small line, where it leads, the sentence
+  after it) and the menu's words, beside the rule from plan 74 (`shareOrCopy`), which "More…"
+  still uses. With tests.
+- `src/components/copy-link.tsx`: "Share your link" opens the window. The three places that
+  use the button (the home page's "Hosting" strip, the empty calendar week's box, the hosting
+  settings page) do not change.
+- `scripts/share-link-check.ts` and `scripts/home-browser-check.ts`: they press the button and
+  then choose a line.
+- `docs/module-record.md`: one section.
+
+## How it is checked
+
+- **Tests** (`src/lib/share-link.test.ts`): Facebook's address carries the link, safely
+  written; the other three lead to the fixed addresses and each has its sentence; the rule
+  behind "More…" as before.
+- **`scripts/share-link-check.ts`** (a hidden Chrome; stand-ins for the clipboard, the share
+  menu, "is this a phone" and for opening a new tab, so nothing really leaves the computer): on
+  the home page and the settings page, a press opens the window and copies or shares nothing
+  yet; each line does what is written above; "More…" is there only on a phone with a share
+  menu; Close and Escape; the window fits a phone-sized screen.
+- **By hand, in a real browser:** the window on a computer and phone-sized, a real copy, and
+  that the new tabs really open while the link is really in the clipboard.
+
+## What cannot be checked on this computer
+
+- Signed in at Facebook, Instagram, TikTok and Linktree: this computer has no accounts there,
+  so only their sign-in pages were seen. Whether each opens the best page for a signed-in host
+  is a look for the founder.
+- A real iPhone and a real Android phone: whether a tap on "Instagram" opens the app, and where
+  in the app.
+
+## What is not built, and why (kept up to date)
+
+- **The same menu in the phone apps.** The apps' "Share your link" opens the phone's own share
+  menu, which on a phone does list Copy and the installed apps (Instagram, Facebook, TikTok,
+  Messages). An own menu there needs a new building block for copying (`expo-clipboard`), and
+  with it a newly built app on both test phones. It can be built; it waits for the founder's
+  word, because the apps do not have the problem the founder saw on the Mac.
+- **Logos** (choice B).
+- **A ready-made picture of the host's page for Stories and Reels** (an idea from plan 74).
+
+## For the lawyer
+
+Nothing new is collected or kept. One point was added to `docs/for-the-lawyer.md`: Connect
+names four other companies in this menu and links to them, without their logos.
