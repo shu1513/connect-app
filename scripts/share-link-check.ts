@@ -5,15 +5,15 @@
  * debugging port, presses the button, chooses a line of the menu and looks at what happened:
  *
  *   - the button says "Share your link", the tip about bios is under it, and no "Copy your link" is left;
- *   - a press opens Connect's own menu and neither shares nor copies; on a computer the menu has no "More…",
- *     although the browser has a share menu;
+ *   - a press opens Connect's own menu, a short list right by the button, with the page around it not dimmed, and
+ *     neither shares nor copies; on a computer the menu has no "More…", although the browser has a share menu;
  *   - "Copy link" copies the full address and says "Link copied. Paste it in your bio.", which goes away again;
  *   - Facebook is a link to Facebook's share address with her address in it, opened apart from this page; nothing
  *     is copied;
  *   - Instagram, TikTok and Linktree copy the address, lead to that service, and a sentence that says where to
  *     paste stays beside the button;
  *   - copying refused: the full address is written out beside the button;
- *   - "Close" and the Escape key close the menu, and nothing is copied;
+ *   - a click beside the menu, the Escape key, and moving the page close the menu, and nothing is copied;
  *   - on a phone whose browser has a share menu the menu has "More…": that menu gets the full address and nothing
  *     else; ended with "AbortError", nothing happens; failed another way, the link is copied;
  *   - a host whose page is hidden has no button and no tip;
@@ -203,7 +203,7 @@ async function main() {
       }
       throw new Error(`"${waitFor}" never became ready on ${path}.`);
     };
-    type Seen = { shared: unknown[]; copied: string[]; opened: { href: string; target: string; rel: string }[]; said: string; menu: number; lines: string[]; words: string; focus: string; fits: boolean };
+    type Seen = { shared: unknown[]; copied: string[]; opened: { href: string; target: string; rel: string }[]; said: string; menu: number; lines: string[]; words: string; focus: string; fits: boolean; by: boolean; dimmed: string };
     /** What the stand-ins were handed, what stands beside the button, and the menu: open or not, its lines, its words, where the keyboard stands, and whether it lies wholly on the screen. */
     const seen = async () =>
       JSON.parse(
@@ -221,6 +221,9 @@ async function main() {
             words: menu ? menu.innerText.replace(/\\s+/g, " ").trim() : "",
             focus: on?.dataset?.shareChoice ?? (on?.hasAttribute("data-share-link") ? "the button" : on?.tagName ?? ""),
             fits: !!box && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
+            // Right by the button: just under it or just over it, and not beside it.
+            by: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); const gap = Math.min(Math.abs(box.top - button.bottom), Math.abs(button.top - box.bottom)); return gap <= 12 && box.left <= button.right && box.right >= button.left; })(),
+            dimmed: menu ? getComputedStyle(menu, "::backdrop").backgroundColor : "",
           };
         })())`),
       ) as Seen;
@@ -228,6 +231,9 @@ async function main() {
     const menu = async (path: string, sharing: Sharing, copying: "takes" | "refuses" = "takes", phone = false) => {
       await open(path, "[data-share-link]", phone ? 390 : 1280);
       await inPage(standIns(sharing, copying, phone));
+      // The button in sight, as it is for a person who presses it; and the page at rest again, since moving it closes the menu.
+      await inPage(`document.querySelector("[data-share-link]").scrollIntoView({ block: "center" })`);
+      await pause(300);
       // A press from code leaves the keyboard where it was, as a click with the mouse does in Safari: the button has to take it itself.
       await inPage(`document.querySelector("[data-share-link]").click()`);
       await pause(400);
@@ -277,8 +283,8 @@ async function main() {
       console.log(`\n${path === "/host" ? 2 : 3}. The menu on ${name}`);
       const first = await menu(path, "takes");
       check(
-        'a press opens the menu with her address in it, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
-        first.menu === 1 && first.lines.join(" ") === "copy facebook instagram tiktok linktree close" && first.words.startsWith(`${BUTTON} ${address} Copy link Facebook`) && first.focus === "copy" && first.fits && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
+        'a press opens the menu right by the button, the page around it not dimmed, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
+        first.menu === 1 && first.lines.join(" ") === "copy facebook instagram tiktok linktree" && first.words.startsWith("Copy link Facebook Write a post with your link Instagram") && first.focus === "copy" && first.fits && first.by && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
         first,
       );
       const copied = await choose("copy");
@@ -319,17 +325,25 @@ async function main() {
       check("copying refused at a service's line: the same, and the line still leads to the service", refusedPlace.said === `${NOT_COPIED} ${address}` && refusedPlace.opened.length === 1, refusedPlace);
 
       await menu(path, "takes");
-      const closed = await choose("close");
-      check('"Close": the menu is gone, the keyboard is back on the button, and nothing was shared, copied or said', closed.menu === 0 && closed.focus === "the button" && closed.shared.length === 0 && closed.copied.length === 0 && closed.opened.length === 0 && closed.said === "", closed);
+      // A click that lands on the window itself and on none of its lines is a click on the page beside the list.
+      await inPage(`document.querySelector("dialog[data-share-menu][open]").click()`);
+      await pause(400);
+      const closed = await seen();
+      check("a click beside the menu: the menu is gone, the keyboard is back on the button, and nothing was shared, copied or said", closed.menu === 0 && closed.focus === "the button" && closed.shared.length === 0 && closed.copied.length === 0 && closed.opened.length === 0 && closed.said === "", closed);
       await menu(path, "takes");
       await chromeDo("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
       await chromeDo("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
       await pause(400);
       const escaped = await seen();
       check("the Escape key: the same", escaped.menu === 0 && escaped.focus === "the button" && escaped.shared.length === 0 && escaped.copied.length === 0 && escaped.said === "", escaped);
+      await menu(path, "takes");
+      await inPage(`window.dispatchEvent(new Event("scroll"))`);
+      await pause(400);
+      const moved = await seen();
+      check("the page behind it is moved: the same", moved.menu === 0 && moved.shared.length === 0 && moved.copied.length === 0 && moved.said === "", moved);
 
       const phone = await menu(path, "takes", "takes", true);
-      check('on a phone whose browser has a share menu: "More…" stands before "Close", and the menu lies wholly on the screen', phone.lines.join(" ") === "copy facebook instagram tiktok linktree more close" && phone.fits && phone.shared.length === 0, phone);
+      check('on a phone whose browser has a share menu: "More…" is the last line, and the menu lies wholly on the screen, by the button', phone.lines.join(" ") === "copy facebook instagram tiktok linktree more" && phone.fits && phone.by && phone.shared.length === 0, phone);
       const shared = await choose("more");
       check('"More…": the share menu gets the full address and nothing else; nothing is copied and nothing is said', JSON.stringify(shared.shared) === JSON.stringify([{ url: address }]) && shared.copied.length === 0 && shared.said === "" && shared.menu === 0, shared);
       await menu(path, "closed", "takes", true);
@@ -342,7 +356,7 @@ async function main() {
       const both = await choose("more");
       check("sharing fails and copying is refused: the full address is written out beside the button", both.shared.length === 1 && both.said === `${NOT_COPIED} ${address}`, both);
       const bare = await menu(path, "none", "takes", true);
-      check('on a phone whose browser has no share menu there is no "More…"', bare.lines.join(" ") === "copy facebook instagram tiktok linktree close" && bare.fits, bare);
+      check('on a phone whose browser has no share menu there is no "More…"', bare.lines.join(" ") === "copy facebook instagram tiktok linktree" && bare.fits, bare);
     }
 
     // ----------------------------------------------------------------------

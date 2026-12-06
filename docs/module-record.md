@@ -14162,3 +14162,35 @@ line with it. Not looked at on the Android test phone.
 
 **What is not built.** Staying available while moving around the website, as the phone apps
 allow. See the plan, "What is not built, and why".
+
+## The share menu is a short list by the button, not a window over a greyed page (plan 87, second pull request, 6 December 2026)
+
+The founder looked at the first build (pull request 289: a window in the middle of the screen,
+the page behind it dimmed) and wrote: "maybe it shouldn't be so intrusive that it takes the
+middle of the screen and greys out the rest. how the share your link button before (the apple
+version) the display wasn't so intrusive".
+
+Now a press opens a short list right under the button, its left edge on the button's; right
+over the button where there is no room under it; never off the screen. The page is not dimmed.
+The list has no title, no copy of the address and no "Close" line: only "Copy link", Facebook,
+Instagram, TikTok, Linktree, and on a phone "More…". A click anywhere beside the list or the
+Escape key closes it, and so does moving the page or changing the window's size (the list does
+not follow the page). Everything a line does is as before.
+
+**The builder's choices.** Where the list hangs and that it closes when the page moves; no
+title, address or "Close"; still the browser's own `<dialog>`, so that the small box of an
+empty calendar week cannot cut it off and the keyboard stays inside it. While it is open, a
+click on the page only closes it and does not also press what is under the pointer, as with
+Apple's list.
+
+**Where.** `ShareLink` in `src/components/copy-link.tsx`; the word "Close" left
+`src/lib/share-link.ts`; `scripts/share-link-check.ts`; the plan.
+
+**How it was checked.** 14 tests; `npm run lint`, `npm run typecheck`. `scripts/share-link-check.ts`
+on a private database: "All checks passed", now also that the list is by the button, that the
+page is not dimmed, and that a click beside it, Escape and a moved page close it.
+`scripts/home-browser-check.ts`: the button's two checks pass (the same eight other checks fail
+as before, with and without this work). By hand, pictures from a hidden Chrome with real mouse
+clicks: under the button on a computer and phone-sized; over the button from the empty week's
+box near the bottom of the screen; "Copy link" and Instagram still leave the link in the real
+clipboard.
