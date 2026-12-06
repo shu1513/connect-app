@@ -13947,8 +13947,17 @@ call now"; an account paused during the call. The unit tests and the check scrip
   `next/navigation`, which `src/lib/session` loads and a script cannot); the app's bundle was
   built with `npx expo export`.
 
-**Not built yet.** The words of the agreements (part 4). The switch stays off until they are
-in. Before it is turned on, "oldest app version" is set to the first version with part 3.
+**Part 4: the words of the agreements (6 December 2026).** Three new drafts, each a file under
+`src/legal/documents` and a line in `src/legal/versions.ts` and `registry.ts`:
+`payment-terms/2026-12-06.ts` (new section 4a, and 1.4, 2.2, 3.2, 3.4, 4.2, 5, 8.2),
+`host-agreement/2026-12-10.ts` (short version, 4.12, 6.2, 8.7) and
+`terms-of-service/2026-12-08.ts` (one sentence of the short version). `registry.test.ts` names
+the new newest versions. The Privacy Policy's
+sentences about the card's mark are in `privacy-policy/2026-12-08.ts` (sections 2.3, 3 and 7),
+written after plan 86's draft of 7 December came onto main.
+
+**All four parts are built.** The switch `callNowPayAfter` stays off until the founder turns it
+on. Before that, "oldest app version" is set to the first version with part 3.
 
 ## One ID, one account (plan 86, part 1, 5 December 2026)
 
