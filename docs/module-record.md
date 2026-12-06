@@ -13952,8 +13952,9 @@ call now"; an account paused during the call. The unit tests and the check scrip
 `payment-terms/2026-12-06.ts` (new section 4a, and 1.4, 2.2, 3.2, 3.4, 4.2, 5, 8.2),
 `host-agreement/2026-12-10.ts` (short version, 4.12, 6.2, 8.7) and
 `terms-of-service/2026-12-08.ts` (one sentence of the short version). `registry.test.ts` names
-the new newest versions. Still open: the Privacy Policy's sentence about the card's mark, after
-plan 86's draft of 7 December.
+the new newest versions. The Privacy Policy's
+sentences about the card's mark are in `privacy-policy/2026-12-08.ts` (sections 2.3, 3 and 7),
+written after plan 86's draft of 7 December came onto main.
 
 **All four parts are built.** The switch `callNowPayAfter` stays off until the founder turns it
 on. Before that, "oldest app version" is set to the first version with part 3.

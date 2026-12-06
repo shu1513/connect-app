@@ -3111,9 +3111,15 @@ ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
    on" enough, or must a host who accepted an earlier Host Agreement agree to section 8.7 by a
    step of her own before her first such call? Does section 4a.7 (no new call until the amount
    is paid, decided by the Service, with a person to write to) meet what the law asks where a
-   customer disputes the amount? **Still open:** the Privacy Policy does not yet name the
-   card's mark. It gets its sentence in its next draft, after plan 86's draft of 7 December is
-   in (two drafts of one document cannot be written side by side).
+   customer disputes the amount?
+   - **Privacy Policy, draft of 8 December 2026** (it follows plan 86's draft of 7 December):
+     section 2.3 says that for such a call Stripe tells us the kind of the card and a mark of
+     the card, never the number; section 3 names the use (a prepaid card is refused, and a
+     card that still owes for such a call on any account) with "our legitimate interest, and
+     the hosts', in hosts being paid" as its ground, and lists it under "Steps taken without a
+     person"; section 7 says the mark is kept with the record of that request. To be read
+     with point 5 above: is that ground the right one, and may the mark stay for as long as
+     the record of the request does, also after the account is deleted?
 
 ## 49. One ID, one account: a scrambled mark of the ID's number (new, plan 86, 5 December 2026; decided by the founder; part 1 built)
 

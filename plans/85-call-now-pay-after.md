@@ -545,10 +545,12 @@ part 4 is three new drafts, each a file of its own under `src/legal/documents`, 
   Service works, not as a promise; it says that Anna accepts the risk each time she switches
   "available now" on, and that Connect is not obliged to collect what Ben owes in any other
   way. The Payment Terms give Ben a person to write to if he thinks the amount is wrong.
-- *Not built, and why:* **the Privacy Policy does not yet name the card's mark** (decision 10).
-  Plan 86 (pull request 281) holds the Privacy Policy's next draft, of 7 December; a draft of
-  mine beside it would leave out its changes. The sentence goes into the draft after it, once
-  281 is on main. It is noted in the lawyer's file (section 48, point 7).
+- **The Privacy Policy names the card's mark** (decision 10), in a draft of 8 December 2026.
+  It had to wait for plan 86's draft of 7 December (pull request 281); that came onto main on
+  6 December, so the sentences were written the same day, on top of it: section 2.3 (for such
+  a call Stripe tells us the kind of the card and a mark of it, never the number), section 3
+  (what it is used for, and that the Service does this by itself) and section 7 (kept with the
+  record of that request). The questions for the lawyer are in section 48, point 7.
 - *How it was tried:* the tests of the agreements (`src/legal`): every version has its text, no
   two versions of a document share a day, and the tests that name each document's newest
   version were brought up to these three. The three pages were read on the website.
@@ -876,11 +878,11 @@ Nothing had to be changed after the walk. Two things seen on the way, not change
   5 December 2026: must a customer pass the ID check before a first call now? The founder's
   answer: no. Until plan 86 is
   built, decision 10 here (the card's mark) is what keeps a paused customer from coming back.
-  *Still to add once plan 86, part 1 (pull request 281) is on main:* plan 86 keeps an ID's
-  mark on an account for as long as there is a reason to (`heldAgainst` in
-  `src/lib/safety/id-claims.ts`). Two reasons of this plan belong there: the customer owes for
-  a call now, and a call now of his is not settled yet. That file is not on main while this is
-  written, so it is not built here; it is a small change of its own after 281 is merged.
+  *Done by plan 86 itself (part 1, pull request 281, on main since 6 December 2026):* plan 86
+  keeps an ID's mark on a deleted account for as long as there is a reason to (`heldAgainst`
+  in `src/lib/safety/id-claims.ts`). The two reasons of this plan are in it as one question,
+  `hasUnsettledPayAfter`: the customer owes for a call now, or a call now of his is not
+  settled yet. Nothing is left to add here.
 - **Reserving money before or during the call.** The builder proposed it twice (a reserve for
   the first 15 minutes when the host accepts; reserving ahead in steps). The founder chose
   charging afterwards with the three guards.
