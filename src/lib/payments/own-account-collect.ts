@@ -29,6 +29,7 @@ import { applyTransferSent, type TransferParams } from "./actions";
 import { failOperation, finishOperation } from "./operations";
 import { inOwnMoney } from "./own-money";
 import { smallestPayoutOf } from "./pay-way";
+import { placeOf } from "./place";
 import { stripe } from "./stripe";
 
 type Share = { operationId: string; payment: Payment; params: TransferParams };
@@ -75,6 +76,7 @@ const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memb
  * is not collected. After a take-back (disputes/takeback.ts) took money out of the account, it holds less, and the
  * next collection fills that first. It is worked out at this moment, from Stripe's balance and the books, and never
  * kept as a number of the app's own: if the account is made whole in another way, nothing is missing any more.
+ * Each account is judged by itself: the balance of this account against the shares that were paid into this account.
  *
  * Null when it cannot be judged at this moment, because the books are behind Stripe for one of these shares: its
  * arrival is not written down yet, or a refund of it is with Stripe, or a refund's part in the host's account is
@@ -86,9 +88,9 @@ const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memb
 async function missingInOwnAccount(hostId: string, account: string, currency: string, alsoThere = 0): Promise<{ missing: number | null; available: number }> {
   // The books are read before and after Stripe is asked: a share that is written down, sent or changed while Stripe
   // answers would be counted against a balance from another moment. Then nothing is judged, and it is asked again.
-  const before = await ownSharesInBooks(hostId);
+  const before = await ownSharesInBooks(hostId, account);
   const balance = await stripe().balance.retrieve({}, { stripeAccount: account, ...HELD });
-  const after = await ownSharesInBooks(hostId);
+  const after = await ownSharesInBooks(hostId, account);
   const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === currency).reduce((sum, line) => sum + line.amount, 0);
   const available = of(balance.available);
   if (before.unknown > 0 || after.unknown > 0 || before.total !== after.total || before.count !== after.count) return { missing: null, available };
@@ -96,8 +98,15 @@ async function missingInOwnAccount(hostId: string, account: string, currency: st
   return { missing: Math.max(0, after.total + alsoThere - available - of(balance.pending)), available };
 }
 
-/** The books' side of that: what the host's uncollected shares come to in the host's money, and how many of them cannot be judged yet. */
-async function ownSharesInBooks(hostId: string): Promise<{ total: number; count: number; unknown: number }> {
+/**
+ * The books' side of that: what the host's uncollected shares in this account come to in the host's money, and how
+ * many of them cannot be judged yet. Counted for one account (plan 83, part 3, piece 3b): a host who moved from
+ * Sydney to Singapore has two accounts of her own, and each holds only the payments that were made for it. A
+ * payment from before its account was written down is in the linked account, while that is in the payment's country.
+ */
+async function ownSharesInBooks(hostId: string, account: string): Promise<{ total: number; count: number; unknown: number }> {
+  const here = await placeOf(db, hostId);
+  const inThisAccount = or(eq(schema.payments.sellerAccountId, account), here.accountId === account && here.country !== null ? and(isNull(schema.payments.sellerAccountId), eq(schema.payments.sellerCountry, here.country)) : undefined);
   // The shares the host has not collected, and besides them every payment whose refund is not set right in the
   // host's account yet (also one that is refunded in full or already collected: its money may be on the move).
   const uncollected = sql`${schema.payments.transferStatus} in ('not_due', 'due')`;
@@ -117,7 +126,7 @@ async function ownSharesInBooks(hostId: string): Promise<{ total: number; count:
     .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
     .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
     .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
-    .where(and(sql`${hostOfPayment} = ${hostId}`, eq(schema.payments.status, "charged"), isNotNull(schema.payments.sellerCountry), or(uncollected, unsettled)));
+    .where(and(sql`${hostOfPayment} = ${hostId}`, eq(schema.payments.status, "charged"), isNotNull(schema.payments.sellerCountry), inThisAccount, or(uncollected, unsettled)));
   return row ?? { total: 0, count: 0, unknown: 0 };
 }
 

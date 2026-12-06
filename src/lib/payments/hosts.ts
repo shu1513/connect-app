@@ -12,7 +12,7 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { payoutAccountRequest } from "./host-account";
 import { accountOf, madeForHerPlaceNow, payWayOf, type MadeFor } from "./pay-way";
-import { connectWayAccountOf, placeOf } from "./place";
+import { connectWayAccountOf, placeOf, type PlaceAccount } from "./place";
 import { stripe } from "./stripe";
 
 import type { HostUser } from "./host-account";
@@ -241,6 +241,16 @@ export async function canBePaidNow(hostId: string, payment: MadeFor, again = tru
   }
   const earlier = await connectWayAccountOf(db, hostId);
   return earlier !== null && (await accountReadyFor(earlier.accountId, earlier.country));
+}
+
+/**
+ * Whether the account behind one of a host's places can be paid (plan 83, part 3, piece 3b). For the account linked
+ * to her it is what the caller knows about that one (`linkedReady`: just asked of Stripe, or as last written down).
+ * For an account she left when she moved, Stripe is asked now: nothing is written down about such an account.
+ */
+export async function placeAccountReady(account: PlaceAccount | null, linkedReady: boolean, options: { set?: boolean } = {}): Promise<boolean> {
+  if (!account) return false;
+  return account.linked ? linkedReady : accountReadyFor(account.accountId, account.country, options);
 }
 
 async function readyFor(accountId: string, country: string | null, set: boolean, whose: string, whichCountry: string): Promise<boolean> {

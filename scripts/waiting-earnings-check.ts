@@ -116,7 +116,10 @@ async function main() {
       await silentFor(dora, 7);
       await db.update(schema.user).set({ closedAt: real, deletedByOwnerAt: real }).where(eq(schema.user.id, dora));
       const jun = await person("jun", true);
-      await earned(jun, maria, 4000, 350);
+      // (Her money: a payment made in her name says so itself, and keeps the account it was made for. The list goes
+      // by that, not by where she lives today: plan 83, part 3, piece 3b.)
+      const inHerName = await earned(jun, maria, 4000, 350);
+      await db.update(schema.payments).set({ sellerCountry: "JP", sellerAccountId: `acct_check${RUN}jun` }).where(eq(schema.payments.id, inHerName));
       await silentFor(jun, 120);
       await db.update(schema.hostProfiles).set({ country: "JP" }).where(eq(schema.hostProfiles.userId, jun));
       const pete = await person("pete", true);

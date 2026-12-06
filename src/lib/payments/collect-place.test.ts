@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace } from "./collect-place";
+
+const day = (n: number) => new Date(Date.UTC(2026, 10, n));
+type Share = { id: string; place: string | null; paidAt: Date | null };
+const inOrder = (shares: Share[]) => placesInOrder(shares, (share) => share.place, (share) => share.paidAt);
+
+describe("the place of a share", () => {
+  const inLondon = { country: "GB", accountId: "acct_uk" };
+  const inSydney = { country: "AU", accountId: "acct_au" };
+
+  it("is with Connect for a payment made Connect's way, wherever the host is now", () => {
+    expect(placeKeyOf({ sellerCountry: null, sellerAccountId: null }, inLondon)).toBe(AT_CONNECT);
+    expect(placeKeyOf({ sellerCountry: null, sellerAccountId: null }, inSydney)).toBe(AT_CONNECT);
+  });
+
+  it("is the account written on a payment made in her name, also after she has moved away", () => {
+    expect(placeKeyOf({ sellerCountry: "AU", sellerAccountId: "acct_au" }, inSydney)).toBe("acct_au");
+    expect(placeKeyOf({ sellerCountry: "AU", sellerAccountId: "acct_au" }, inLondon)).toBe("acct_au");
+  });
+
+  it("is the linked account for a payment from before the account was written down, while she is still in that country", () => {
+    expect(placeKeyOf({ sellerCountry: "AU", sellerAccountId: null }, inSydney)).toBe("acct_au");
+  });
+
+  it("is not known for such a payment once she has moved: it is in no place", () => {
+    expect(placeKeyOf({ sellerCountry: "AU", sellerAccountId: null }, inLondon)).toBeNull();
+  });
+});
+
+describe("a host's places in order", () => {
+  it("is one place for a host who never moved", () => {
+    const places = inOrder([
+      { id: "a", place: AT_CONNECT, paidAt: day(3) },
+      { id: "b", place: AT_CONNECT, paidAt: day(1) },
+    ]);
+    expect(places.map((place) => place.key)).toEqual([AT_CONNECT]);
+    expect(places[0].shares.map((share) => share.id)).toEqual(["a", "b"]);
+  });
+
+  it("puts the place with the oldest money first (Tom: London calls before the move, Sydney calls after)", () => {
+    const places = inOrder([
+      { id: "sydney-1", place: "acct_au", paidAt: day(20) },
+      { id: "london-1", place: AT_CONNECT, paidAt: day(5) },
+      { id: "sydney-2", place: "acct_au", paidAt: day(22) },
+      { id: "london-2", place: AT_CONNECT, paidAt: day(25) },
+    ]);
+    expect(places.map((place) => place.key)).toEqual([AT_CONNECT, "acct_au"]);
+    expect(places[0].shares.map((share) => share.id)).toEqual(["london-1", "london-2"]);
+    expect(places[1].shares.map((share) => share.id)).toEqual(["sydney-1", "sydney-2"]);
+  });
+
+  it("and the other way round for Mia, who moved from Sydney to London", () => {
+    const places = inOrder([
+      { id: "london", place: AT_CONNECT, paidAt: day(20) },
+      { id: "sydney", place: "acct_au", paidAt: day(5) },
+    ]);
+    expect(places.map((place) => place.key)).toEqual(["acct_au", AT_CONNECT]);
+  });
+
+  it("leaves out a share whose place is not known, and orders places of the same age by name", () => {
+    const places = inOrder([
+      { id: "x", place: null, paidAt: day(1) },
+      { id: "b", place: "acct_b", paidAt: day(2) },
+      { id: "a", place: "acct_a", paidAt: day(2) },
+      { id: "undated", place: "acct_0", paidAt: null },
+    ]);
+    expect(places.map((place) => place.key)).toEqual(["acct_a", "acct_b", "acct_0"]);
+  });
+});
+
+describe("the place a collection takes", () => {
+  const places = [{ key: "acct_sg" }, { key: AT_CONNECT }, { key: "acct_au" }];
+
+  it("is nothing for a host with nothing ready", () => {
+    expect(choosePlace([], () => true)).toBeNull();
+  });
+
+  it("is the place with the oldest money when it can be paid", () => {
+    expect(choosePlace(places, () => true)).toEqual({ place: { key: "acct_sg" }, passedOver: [] });
+  });
+
+  it("passes over a place that cannot be paid now (Mia's 60 Singapore cents, under the bank's smallest payment)", () => {
+    expect(choosePlace(places, (place) => place.key !== "acct_sg")).toEqual({ place: { key: AT_CONNECT }, passedOver: ["acct_sg"] });
+    expect(choosePlace(places, (place) => place.key === "acct_au")).toEqual({ place: { key: "acct_au" }, passedOver: ["acct_sg", AT_CONNECT] });
+  });
+
+  it("is the first place when none can be paid, so that she is told why", () => {
+    expect(choosePlace(places, () => false)).toEqual({ place: { key: "acct_sg" }, passedOver: [] });
+  });
+});
+
+describe("the chosen place, looked at again with the shares locked", () => {
+  it("stands when it still comes first", () => {
+    expect(stillThePlace([{ key: AT_CONNECT }, { key: "acct_au" }], { key: AT_CONNECT, passedOver: [] })).toBe(true);
+  });
+
+  it("stands when only places that were passed over come before it", () => {
+    expect(stillThePlace([{ key: "acct_sg" }, { key: AT_CONNECT }], { key: AT_CONNECT, passedOver: ["acct_sg"] })).toBe(true);
+  });
+
+  it("does not stand when an older place has become ready meanwhile", () => {
+    expect(stillThePlace([{ key: "acct_au" }, { key: AT_CONNECT }], { key: AT_CONNECT, passedOver: [] })).toBe(false);
+  });
+
+  it("does not stand when the chosen place has nothing left and another has", () => {
+    expect(stillThePlace([{ key: "acct_au" }], { key: AT_CONNECT, passedOver: [] })).toBe(false);
+    expect(stillThePlace([{ key: "acct_sg" }], { key: AT_CONNECT, passedOver: ["acct_sg"] })).toBe(false);
+  });
+});

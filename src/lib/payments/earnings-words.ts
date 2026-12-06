@@ -136,6 +136,15 @@ export function collectWordsOwnAccount(facts: { ready: string; charge: string; c
   return `${facts.ready}, less the ${facts.charge} collection charge (about ${facts.chargeOwn}): about ${facts.paidOwn} will be paid to your bank from your own Stripe account.`;
 }
 
+/**
+ * For a host who changed her country and has earnings ready in more than one place (plan 83, part 3, piece 3b):
+ * the one sentence beside the button. A collection takes one place. `ownAccountIn` is the country of her own Stripe
+ * account this collection pays from ("Australia"), or null when it sends what Connect holds for her.
+ */
+export function onePlaceWords(ownAccountIn: string | null): string {
+  return `Since you changed your country, your earnings are in more than one place. This collection takes only the earnings ${ownAccountIn ? `in your own Stripe account in ${ownAccountIn}` : "that Connect holds for you"}. You can collect the rest 24 hours later.`;
+}
+
 /** "Not ready yet: $31.16". */
 export const waitingWords = (amount: string): string => `Not ready yet: ${amount}`;
 

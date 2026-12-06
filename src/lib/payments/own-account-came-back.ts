@@ -25,7 +25,7 @@ import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { tell } from "@/lib/messages/messages";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { unansweredCollectionsOf } from "./collect";
+import { accountOfCollection, unansweredCollectionsOf } from "./collect";
 import { cameBackWords } from "./earnings-words";
 import { goneOfReturned, HELD, withTurn } from "./own-account-collect";
 import { ownMoneyText } from "./own-money";
@@ -66,14 +66,16 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
   // Read again now that the turn is this runner's: another runner may have looked a moment ago.
   const [collection] = await db.select().from(collections).where(and(eq(collections.id, collectionId), dueAt(now)));
   if (!collection?.stripePayoutId || collection.ownAmount === null || !collection.ownCurrency) return;
-  const [settings] = await db.select({ account: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, collection.hostId));
+  // The account this collection paid from, as the collection itself wrote it down: not the one linked to her today,
+  // which is another one once she has moved to another country (plan 83, part 3, piece 3b).
+  const paidFrom = await accountOfCollection(db, collectionId);
   const mine = and(eq(collections.id, collectionId), eq(collections.stripePayoutId, collection.stripePayoutId), stillMine);
-  // (An account that is gone: nothing can be asked. Looked at again tomorrow, in case it is only being changed.)
-  if (!settings?.account) {
+  // (Cannot happen while the record is sound: a collection with a payment to a bank was paid from an own account.)
+  if (!paidFrom?.own) {
     await db.update(collections).set({ ownLookedAt: now }).where(mine);
     return;
   }
-  const account = settings.account;
+  const account = paidFrom.accountId;
   const payout = await stripe().payouts.retrieve(collection.stripePayoutId, {}, { stripeAccount: account, ...HELD });
   await inTime();
   if (payout.status === "canceled") {

@@ -2989,6 +2989,22 @@ The questions:
     record through an account in a country she no longer lives in. Is that allowed, and for
     how long? The same holds for a member's month that was already written down, and for
     extra minutes on such a call.
+11. **Collecting from two places, one at a time** (added 5 December 2026, part 3 of the plan,
+    piece 3b; it happens only once the move between the two ways is switched on). Tom moved
+    from London to Sydney. For some weeks he has earnings Connect holds for him (his London
+    calls) and earnings in his own Australian Stripe account (his new calls). One press of
+    "Collect earnings" collects from one of the two, the one with the oldest money, and the
+    other can be collected 24 hours later. Three things follow. (a) Each collection takes the
+    usual 25 cents, so Tom pays it twice where a host who did not move pays it once. The Host
+    Agreement (section 7.7) speaks of the charge "for each collection": is that enough, or
+    must a host who moves be told before she moves? (b) What Connect holds for Tom is sent to
+    the account he left in the United Kingdom, and from there to his UK bank, with no choice
+    offered, although he now lives in Australia. Stripe does not let Connect send money to an
+    Australian account. Is that allowed, and does he have to be told at the move? (c) If Tom
+    gives no sign of life for 90 days, the app sends what Connect holds for him to that UK
+    account by itself, as for any silent host; what is in his Australian account is paid to
+    his Australian bank by itself once it has waited 75 days there. Do the words of section
+    7.7 cover a host with two accounts?
 
 ## 48. A call now is paid for after the call, with nothing reserved beforehand; and one ID for one account (new, plan 85, 5 December 2026; decided by the founder, not built)
 

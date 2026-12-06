@@ -15,6 +15,7 @@
  */
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { AT_CONNECT } from "./collect-place";
 import { paymentTermsFor, payWayOf, type MadeFor, type PaymentTerms } from "./pay-way";
 
 type Reader = Pick<typeof db, "select">;
@@ -65,4 +66,25 @@ export async function connectWayAccountOf(reader: Reader, hostId: string): Promi
   if (place.country === null || payWayOf(place.country) === "connect") return place.accountId ? { accountId: place.accountId, country: place.country ?? "US", linked: true } : null;
   const earlier = (await earlierAccountsOf(hostId, reader)).find((one) => payWayOf(one.country) === "connect");
   return earlier ? { accountId: earlier.accountId, country: earlier.country, linked: false } : null;
+}
+
+/** An account of a host's that money is paid to or from: the country it was opened for, and whether it is the one linked to her today. */
+export type PlaceAccount = { accountId: string; country: string; linked: boolean };
+
+/**
+ * The account behind one of a host's places (collect-place.ts; piece 3b). For the shares Connect holds: the account
+ * Connect sends them to (above). For shares in an own account: that account, in the country written on its payments
+ * (`sellerCountry`). Null when there is none.
+ */
+export async function accountOfPlace(reader: Reader, hostId: string, key: string, sellerCountry: string | null): Promise<PlaceAccount | null> {
+  if (key === AT_CONNECT) return connectWayAccountOf(reader, hostId);
+  if (!sellerCountry) return null;
+  return { accountId: key, country: sellerCountry, linked: key === (await placeOf(reader, hostId)).accountId };
+}
+
+/** The country one of her accounts was opened for: the linked one's is her profile's, an earlier one's is written with her move. Null for an account that is not hers. */
+export async function countryOfAccount(reader: Reader, hostId: string, accountId: string): Promise<string | null> {
+  const here = await placeOf(reader, hostId);
+  if (here.accountId === accountId) return here.country;
+  return (await earlierAccountsOf(hostId, reader)).find((one) => one.accountId === accountId)?.country ?? null;
 }

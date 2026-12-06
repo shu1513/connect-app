@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { feeWordsViewFor } from "./pay-way";
-import { callsPiece, cameBackWords, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
+import { callsPiece, cameBackWords, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, onePlaceWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** A collection in which nothing happened, to be changed case by case. */
@@ -153,6 +153,13 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(EARNINGS_WORDS.notConfirmedApp).not.toContain("if a collection is shown");
     // It does not say what the reason is about.
     expect(EARNINGS_WORDS.notNow.toLowerCase()).not.toMatch(/disput|bank|refund|owe/);
+  });
+
+  it("the one sentence for a host who changed her country and has earnings ready in two places (plan 83, part 3, piece 3b)", () => {
+    // Tom moved from London to Sydney: his London earnings are with Connect, and this collection sends those.
+    expect(onePlaceWords(null)).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that Connect holds for you. You can collect the rest 24 hours later.");
+    // Mia moved from Sydney to London: her Sydney earnings are in her Australian Stripe account, and this collection pays those out.
+    expect(onePlaceWords("Australia")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest 24 hours later.");
   });
 
   it("the file itself holds nothing about a project, a contribution, a diary or a tip: no sentence, no piece, no note", () => {

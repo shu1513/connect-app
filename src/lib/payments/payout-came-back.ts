@@ -34,21 +34,28 @@ export type CameBackOutcome = "written" | "known" | "not_ours" | "not_failed";
  */
 export async function payoutCameBack(accountId: string, payoutId: string, now: Date = new Date()): Promise<CameBackOutcome> {
   if (!accountId.startsWith("acct_") || !payoutId.startsWith("po_")) return "not_ours";
-  const [linked] = await db.select({ hostId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.stripeAccountId, accountId));
+  // (The host this account is linked to and the country she is in, in one look: a move changes both together.)
+  const [linked] = await db
+    .select({ hostId: schema.hostSettings.userId, country: schema.hostProfiles.country })
+    .from(schema.hostSettings)
+    .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.hostSettings.userId))
+    .where(eq(schema.hostSettings.stripeAccountId, accountId));
   // Or the account a host had before she moved to another country (plans/83, part 2): it stays open, and a payment
   // from it to her old bank can still come back.
   const [before] = linked
     ? []
     : await db
-        .select({ hostId: schema.hostCountryChanges.userId })
+        .select({ hostId: schema.hostCountryChanges.userId, country: schema.hostCountryChanges.fromCountry })
         .from(schema.hostCountryChanges)
         .where(and(eq(schema.hostCountryChanges.fromAccountId, accountId), eq(schema.hostCountryChanges.fromAccountKept, true)));
   const settings = linked ?? before;
   const earlier = !linked && Boolean(before);
   if (!settings) return "not_ours";
-  const [profile] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, settings.hostId));
-  // Paid in her own name: the collection's own watch handles a payment that comes back, and pays it again.
-  if (profile && payWayOf(profile.country) === "host") return "not_ours";
+  // An account in one of the six countries, where she is paid in her own name: the collection's own watch handles a
+  // payment that comes back, and pays it again. Judged by the country of THIS account, not by where she is today
+  // (plan 83, part 3, piece 3b): Tom, now in Sydney, is still told about a payment his London bank sent back.
+  const accountCountry = before ? before.country : (linked?.country ?? null);
+  if (accountCountry !== null && payWayOf(accountCountry) === "host") return "not_ours";
   const payout = await stripe()
     .payouts.retrieve(payoutId, {}, { stripeAccount: accountId })
     .catch((error: { code?: string }) => {

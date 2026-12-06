@@ -28,11 +28,13 @@ import { countPair, freshNow, syncPayment } from "@/lib/contributions/charge";
 import { lockContribution, lockContributionPayment, lockPair } from "@/lib/contributions/locks";
 import { applyTransferSent, currentSplit, transferSteps, type TransferParams } from "./actions";
 import { requestHolds } from "@/lib/refunds/requests";
-import { COLLECT_REFUSALS } from "./earnings-words";
+import { AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace, type PlaceOf } from "./collect-place";
+import { COLLECT_REFUSALS, EARNINGS_WORDS } from "./earnings-words";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
-import { refreshPayoutsReady } from "./hosts";
+import { placeAccountReady, refreshPayoutsReady } from "./hosts";
 import { lookAtOwnAccount, sendFromOwnAccount } from "./own-account-collect";
-import { waitedLongEnough } from "./pay-way";
+import { smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { accountOfPlace, connectWayAccountOf, placeOf, type HostPlace } from "./place";
 import {
   completeMoneyOperation,
   failOperation,
@@ -180,9 +182,27 @@ export type CollectionInput = {
    * charge, like every collection (the founder's decision of 4 December 2026; until then this one send was free).
    */
   onlyWithWaited?: boolean;
+  /**
+   * The helper's send to a host who has been silent for 90 days: only the shares Connect holds for her. What is in
+   * an own Stripe account of hers waits for her press, or for its own 75 days.
+   */
+  onlyConnectHeld?: boolean;
+  /** Only `collectEarnings` passes this: the place its look before the press chose (below). */
+  place?: ChosenPlace | null;
   /** Only the check scripts pass this, to pretend it is another day. */
   now?: Date;
 };
+
+/**
+ * What the look before a press hands to the press (plan 83, part 3, piece 3b; collect-place.ts): the place it
+ * chose, the account that place's money goes to (null: she has none for it), whether Stripe said just now that an
+ * account she is no longer linked to can be paid (for the linked one the press reads what was written down), and the
+ * places it passed over.
+ */
+export type ChosenPlace = { key: string; destination: string | null; ready: boolean; passedOver: string[] };
+
+/** The press found another place than the look before it had chosen: the look is taken again. Never shown to anyone. */
+class LookAgain extends Error {}
 
 /**
  * Whose money a payment is: the host of its call; for expired member time, the host of its month's
@@ -309,10 +329,17 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       return { existing: true, started: [] };
     }
 
-    if (!host?.stripeAccountId || !host.payoutsReady) {
+    // Where she is today, read in one look with her settings row held: a change of country writes that row, so it
+    // either is seen here whole or waits until this step ends.
+    const here = await placeOf(tx, input.hostId);
+    // The account must be ready. For every host who never moved it is the one linked to her, as always. Only the
+    // look before this press (collectEarnings) can have found that this collection's money goes to an account she
+    // left when she moved, and it asked Stripe about that one. (Asked once more below, of the place really taken.)
+    const chosen = input.place ?? null;
+    const elsewhere = chosen !== null && chosen.destination !== null && chosen.destination !== host?.stripeAccountId;
+    if (elsewhere ? !chosen.ready : !host?.stripeAccountId || !host.payoutsReady) {
       throw new MoneyError(COLLECT_REFUSALS.payout);
     }
-    const destination = host.stripeAccountId;
 
     const [last] = await tx
       .select({ acceptedAt: schema.collections.acceptedAt })
@@ -379,19 +406,43 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
 
     // (For a closed account, 25 cents or less is sent whole, with a charge of zero. Nobody can sign in to it and no
     // new call adds to it, and a deleted account's wipe waits for every cent.)
-    const amounts = collectionAmounts(ready.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: Boolean(person?.closedAt) });
-    if (!amounts) {
-      throw new MoneyError(ready.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
+    const amountsOf = (shares: typeof ready) => collectionAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: Boolean(person?.closedAt) });
+
+    // One collection takes the ready shares of one place (collect-place.ts): what Connect holds for her, or what is
+    // in one own Stripe account of hers. A host who never moved has one place, and it is all of them.
+    const places = placesInOrder(ready, (share) => placeKeyOf(share.payment, here), (share) => share.payment.chargedAt).filter((place) => !input.onlyConnectHeld || place.key === AT_CONNECT);
+    let key: string | null;
+    if (chosen) {
+      // The look before this press chose the place. Judged again on the shares as they are locked now: if another
+      // place would be taken, nothing is accepted and the look is taken again.
+      if (places.length > 0 && !stillThePlace(places, chosen)) throw new LookAgain();
+      key = chosen.key;
+    } else {
+      // (A collection that was accepted without that look: only the check scripts do that.)
+      key = choosePlace(places, (place) => amountsOf(place.shares) !== null)?.place.key ?? null;
     }
+    const mine = places.find((place) => place.key === key)?.shares ?? [];
+    const amounts = amountsOf(mine);
+    if (!amounts) {
+      throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
+    }
+
+    // Where this place's money goes. What Connect holds goes to the account linked to her while she is in one of
+    // the 33 countries, otherwise to the newest account she left in one of them (place.ts); what is in an own
+    // account is paid from that account. Whether it is ready is asked about the account that is used.
+    const account = key === AT_CONNECT ? await connectWayAccountOf(tx, input.hostId) : { accountId: key!, linked: key === here.accountId };
+    if (chosen && (account?.accountId ?? null) !== chosen.destination) throw new LookAgain();
+    if (!account || !(account.linked ? host?.payoutsReady : chosen?.ready)) throw new MoneyError(COLLECT_REFUSALS.payout);
+    const destination = account.accountId;
 
     // The helper's send because money has waited 75 days in her own Stripe account: such a share must be among those
     // that are sent now. One that is stuck (held back for a refund request, say) does not start a collection of her
     // other earnings, day after day, each with its charge.
-    if (input.onlyWithWaited && !ready.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(NO_WAITED_SHARE);
+    if (input.onlyWithWaited && !mine.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(NO_WAITED_SHARE);
     // From the host's own Stripe account, one collection at a time: while an earlier one has a share without an
     // answer, its payment to the bank may already have left the account without the books saying so, and this one
     // would read that money as missing (own-account-collect.ts) and keep it back.
-    if (ready.some((share) => share.payment.sellerCountry !== null) && (await unansweredCollectionsOf(tx, input.hostId)).length > 0) throw new MoneyError(COLLECT_REFUSALS.earlierUnfinished);
+    if (mine.some((share) => share.payment.sellerCountry !== null) && (await unansweredCollectionsOf(tx, input.hostId)).length > 0) throw new MoneyError(COLLECT_REFUSALS.earlierUnfinished);
 
     // What only this starter asks for, now that it is known that something would be sent: the helper asks here
     // that its try is still open and that she is still a host it sends to (silent for 90 days, or deleted).
@@ -401,7 +452,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // (Who started it is worked out by the database from who pressed: nobody is the helper.)
     await tx.insert(schema.collections).values({ id: input.collectionId, hostId: input.hostId, startedBy: input.startedBy, acceptedAt: now });
     const started: StartedTransfer[] = [];
-    for (const [index, { payment }] of ready.entries()) {
+    for (const [index, { payment }] of mine.entries()) {
       const { amountCents, payoutFeeCents } = amounts[index];
       // Money of a membership's month is grouped under the month, as its charge is; a contribution's share under
       // its contribution's payment; a card payment under its call.
@@ -487,22 +538,70 @@ export async function sendCollection(started: StartedTransfer[], collectionId?: 
 }
 
 /**
- * For a host who is paid in the host's own name: why Stripe could not pay what is ready to her bank right now.
- * Either Stripe has not yet made all of that money available in her own Stripe account, or what would be paid
- * after the charge is less than the smallest amount Stripe pays to a bank in her country. Null for every other
- * host, and when nothing of that kind is ready (the collection itself then says what is the matter).
+ * The look before a press (plan 83, part 3, piece 3b): which of her places this collection takes. Her places are
+ * looked at with the oldest money first, and the first one that can be paid now is chosen (collect-place.ts).
+ * "Can be paid now": there is more in it than the collection charge, the account its money goes to is ready, and,
+ * for money in an own Stripe account of hers, Stripe has made it available there and what would be paid is not less
+ * than the smallest amount Stripe pays to a bank in that country. When no place can be paid, the first one is
+ * chosen, and the host is told why that one cannot.
+ *
+ * `refusal` is said at once, before anything is accepted, so that it costs her nothing and no 24 hours: only what
+ * Stripe's balance says about an own account. Every other reason is the press's own to give, as it always was.
+ * Nothing is chosen when nothing is ready.
  */
-async function refusedAtStripe(hostId: string, now: Date): Promise<string | null> {
-  const ready = (await unsentEarnings(now, hostId)).filter((share) => share.heldBack === null && share.payment.sellerCountry !== null && share.own !== null);
-  if (ready.length === 0) return null;
-  const [host] = await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
-  if (!host?.accountId) return null;
-  const total = ready.reduce((sum, share) => sum + share.own!.amount, 0);
-  const paid = wouldCollect(ready)?.own?.paid.amount ?? total;
-  // The same look the sending takes as its last (own-account-collect.ts), so both judge alike: also what is missing
-  // in the account after a take-back, which these earnings fill first.
-  const look = await lookAtOwnAccount({ hostId, account: host.accountId, currency: ready[0].own!.currency, country: ready[0].payment.sellerCountry, own: total, charge: total - paid });
-  return look.no === "not_available" ? COLLECT_REFUSALS.notAvailable : look.no === "below_minimum" ? COLLECT_REFUSALS.belowBankMinimum : look.no === "not_settled" ? COLLECT_REFUSALS.notSettled : null;
+async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place: ChosenPlace | null; refusal: string | null }> {
+  const ready = (await unsentEarnings(now, input.hostId)).filter((share) => share.heldBack === null);
+  const places = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt).filter((place) => !input.onlyConnectHeld || place.key === AT_CONNECT);
+  if (places.length === 0) return { place: null, refusal: null };
+  const here = await placeOf(db, input.hostId);
+  const [person] = await db.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
+  // Each place is looked at only until one can be paid: the places after it are not asked about.
+  const seen = new Map<string, Awaited<ReturnType<typeof lookAtPlace>>>();
+  for (const place of places) {
+    const look = await lookAtPlace(input, place, here, Boolean(person?.closedAt), now);
+    seen.set(place.key, look);
+    if (look.payable) break;
+  }
+  const { place, passedOver } = choosePlace(places, (one) => seen.get(one.key)?.payable === true)!;
+  const look = seen.get(place.key)!;
+  return { place: { key: place.key, destination: look.destination, ready: look.ready, passedOver }, refusal: look.payable ? null : look.refusal };
+}
+
+/** One place, for that look: where its money goes, whether that account is ready, what Stripe's balance says, and whether it can be paid now. */
+async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here: HostPlace, closed: boolean, now: Date): Promise<{ destination: string | null; ready: boolean; refusal: string | null; payable: boolean }> {
+  const country = place.shares[0].payment.sellerCountry;
+  const account = await accountOfPlace(db, input.hostId, place.key, country);
+  const more = collectionAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed }) !== null;
+  const waited = !input.onlyWithWaited || place.shares.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now));
+  // An account she left when she moved (never the case for a host who has not moved): one that Stripe cannot be
+  // asked about (closed since, say) is not ready. Then the place is passed over, and it does not stand in the way
+  // of her other place.
+  const left = account !== null && !account.linked;
+  // (The linked account was asked about a moment ago, and the answer written down. An account she left is asked about now.)
+  const ready = await placeAccountReady(account, here.payoutsReady, { set: place.key !== AT_CONNECT }).catch((error) => {
+    if (!left) throw error;
+    console.error(`[payments] could not ask Stripe about an earlier payout account of host ${input.hostId}; that place is passed over`, error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
+    return false;
+  });
+  if (left && !ready) return { destination: account.accountId, ready: false, refusal: null, payable: false };
+  let refusal: string | null = null;
+  const inOwnAccount = place.key === AT_CONNECT ? [] : place.shares.filter((share) => share.own !== null);
+  if (inOwnAccount.length > 0) {
+    // Money in an own Stripe account of hers (plans/78, piece 2d): Stripe must have made it available there.
+    const total = inOwnAccount.reduce((sum, share) => sum + share.own!.amount, 0);
+    const paid = wouldCollect(inOwnAccount)?.own?.paid.amount ?? total;
+    // The same look the sending takes as its last (own-account-collect.ts), so both judge alike: also what is missing
+    // in the account after a take-back, which these earnings fill first.
+    const balance = await lookAtOwnAccount({ hostId: input.hostId, account: place.key, currency: inOwnAccount[0].own!.currency, country, own: total, charge: total - paid }).catch((error) => {
+      if (!left) throw error;
+      console.error(`[payments] could not read the balance of an earlier payout account of host ${input.hostId}; that place is passed over`, error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
+      return null;
+    });
+    // (As above for an account she left: passed over, and not taken as the first place either.)
+    if (balance === null) return { destination: place.key, ready: false, refusal: null, payable: false };
+    refusal = balance.no === "not_available" ? COLLECT_REFUSALS.notAvailable : balance.no === "below_minimum" ? COLLECT_REFUSALS.belowBankMinimum : balance.no === "not_settled" ? COLLECT_REFUSALS.notSettled : null;
+  }
+  return { destination: account?.accountId ?? null, ready, refusal, payable: more && ready && refusal === null && waited };
 }
 
 /**
@@ -518,16 +617,29 @@ export async function collectEarnings(input: CollectionInput): Promise<void> {
   const [known] = await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, input.collectionId));
   // Never trust the saved "ready" flag when money is about to move: ask Stripe now.
   if (!known) await refreshPayoutsReady(input.hostId);
-  // A host who is paid in the host's own name (plans/78, piece 2d): Stripe must have made the money available in
-  // her own Stripe account. Asked before anything is accepted, so a "not yet" costs her nothing and no 24 hours.
-  if (!known) {
-    const refusal = await refusedAtStripe(input.hostId, input.now ?? new Date());
-    // (Unless this same press arrived twice and its other copy has made the collection meanwhile: then that one
-    // may already have paid, which is what this look at Stripe's balance saw. The collection stands.)
-    if (refusal && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, input.collectionId))).length === 0) throw new MoneyError(refusal);
+  // Which of her places this collection takes (a host who never moved has one), and, for money in an own Stripe
+  // account (plans/78, piece 2d), whether Stripe has made it available there. Asked before anything is accepted,
+  // so a "not yet" costs her nothing and no 24 hours. The place is handed to the press, which takes only that
+  // place's shares; if it finds another place first once the shares are locked, the look is taken again.
+  for (let look = 1; ; look++) {
+    let place: ChosenPlace | null = null;
+    if (!known) {
+      const seen = await lookForPlace(input, input.now ?? new Date());
+      // (Unless this same press arrived twice and its other copy has made the collection meanwhile: then that one
+      // may already have paid, which is what this look at Stripe's balance saw. The collection stands.)
+      if (seen.refusal && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, input.collectionId))).length === 0) throw new MoneyError(seen.refusal);
+      place = seen.place;
+    }
+    try {
+      const accepted = await acceptCollection({ ...input, place });
+      await sendCollection(accepted.started, input.collectionId);
+      return;
+    } catch (error) {
+      if (!(error instanceof LookAgain)) throw error;
+      // (Her earnings kept changing under three looks in a row: nothing was accepted, and she can press again.)
+      if (look >= 3) throw new MoneyError(EARNINGS_WORDS.notNow);
+    }
   }
-  const accepted = await acceptCollection(input);
-  await sendCollection(accepted.started, input.collectionId);
 }
 
 /**
@@ -557,7 +669,7 @@ export async function collectForClosedHost(input: { collectionId: string; hostId
  * is kept like a contribution's, with no call on its own line: `tip` then names the call the tip was
  * given for. `hostId` is whose money it is.
  */
-export type Earning = { payment: Payment; call: Call | null; month: MembershipMonth | null; project: string | null; tip: { callId: string; callStartsAt: Date | null } | null; hostId: string; shareCents: number; heldBack: HeldBack | null; /** For a payment made in the host's name: the same share in the host's own money, as it stands in the host's Stripe account. */ own: OwnMoney | null };
+export type Earning = { payment: Payment; call: Call | null; month: MembershipMonth | null; project: string | null; tip: { callId: string; callStartsAt: Date | null } | null; hostId: string; shareCents: number; heldBack: HeldBack | null; /** For a payment made in the host's name: the same share in the host's own money, as it stands in the host's Stripe account. */ own: OwnMoney | null; /** Where the share is (collect-place.ts): with Connect, or in one own Stripe account of hers, named by its ID. Null when that account is not known. */ place: string | null };
 
 /** The call a tip was given for: a second look at `calls`, beside the call a payment itself is for. */
 const tipCalls = alias(schema.calls, "tip_calls");
@@ -589,6 +701,12 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
   // A payment made in the host's name whose whole part was taken back out of the host's own Stripe account after a
   // lost dispute (plans/78, parts 3b and 4c): nothing of it is left to wait for, so it is not listed as waiting.
   const stillThere = rows.filter(({ payment }) => !(payment.sellerCountry !== null && payment.hostNetAmount === 0));
+  // Where each share is. Only a payment in a host's name from before its account was written down (piece 3a) needs
+  // to know where that host is today.
+  const linked = new Map<string, HostPlace>();
+  for (const { payment, hostId: owner } of stillThere) {
+    if (payment.sellerCountry !== null && payment.sellerAccountId === null && owner && !linked.has(owner)) linked.set(owner, await placeOf(db, owner));
+  }
   return stillThere.map(({ payment, call, month, project, hostId: owner, kind, tipCallId, tipCallStartsAt }) => ({
     payment,
     call,
@@ -600,6 +718,7 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
     heldBack: judged.get(payment.id) ?? null,
     // (Not while the host's side is still to be set right after a refund: the amount written down is then the one from before it.)
     own: payment.hostNetAmount !== null && payment.hostCurrency !== null && payment.refundedCents <= (payment.hostSideRefundedCents ?? 0) ? { amount: payment.hostNetAmount, currency: payment.hostCurrency } : null,
+    place: placeKeyOf(payment, linked.get(owner) ?? { country: null, accountId: null }),
   }));
 }
 
@@ -617,6 +736,25 @@ export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: n
     feeCents,
     own: total && fee !== null ? { fee: { amount: fee, currency: total.currency }, paid: { amount: total.amount - fee, currency: total.currency } } : null,
   };
+}
+
+/**
+ * For the Earnings page: the place a press would take (collect-place.ts), chosen from the books alone, with its
+ * ready shares, and in how many places she has something ready. A place with no more in it than the collection
+ * charge, or with less than the smallest amount Stripe pays to a bank in its country, is passed over, as a press
+ * passes it over. (A press also asks Stripe; the page only reads.) Null with nothing ready.
+ */
+export function placeToCollect(ready: Earning[], notReady: readonly string[] = []): { key: string; shares: Earning[]; places: number; /** False when no place can be paid: this is then only the first one. */ canBePaid: boolean } | null {
+  const places = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt);
+  const canBePaid = (place: (typeof places)[number]) => {
+    // (A place whose account the page has found not ready: a press passes it over too.)
+    if (notReady.includes(place.key)) return false;
+    const would = wouldCollect(place.shares);
+    const country = place.shares[0].payment.sellerCountry;
+    return would !== null && !(would.own !== null && country !== null && would.own.paid.amount < smallestPayoutOf(country));
+  };
+  const chosen = choosePlace(places, canBePaid);
+  return chosen ? { key: chosen.place.key, shares: chosen.place.shares, places: places.length, canBePaid: canBePaid(chosen.place) } : null;
 }
 
 export type CollectionView = {
@@ -644,18 +782,21 @@ export type CollectionView = {
   nothingToBank: boolean;
   /** For such a collection: the payment came back from the host's bank and is still to be paid again (piece 3c). */
   cameBack: boolean;
+  /** Whether its shares were paid from an own Stripe account of hers, as the collection itself wrote down. (`paidOwn` is only there once Stripe accepted the payment.) */
+  ownAccount: boolean;
 };
 
 /** One collection as it stands now: what was sent, what is being checked, what Stripe refused. */
 export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency" | "ownKeptAmount" | "ownCameBackAt">>, reader: Reader = db): Promise<CollectionView> {
   const items = await reader
-    .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status })
+    .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status, params: schema.moneyOperations.params })
     .from(schema.collectionItems)
     .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
     .where(eq(schema.collectionItems.collectionId, collection.id));
+  const ownAccount = items.some((item) => (JSON.parse(item.params) as TransferParams).fromOwnAccount === true);
   const paidOwn = collection.ownAmount != null && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownAmount, currency: collection.ownCurrency }) : null;
   const keptOwn = collection.ownKeptAmount && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownKeptAmount, currency: collection.ownCurrency }) : null;
-  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn, nothingToBank: collection.ownAmount === 0, cameBack: Boolean(collection.ownCameBackAt) };
+  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn, nothingToBank: collection.ownAmount === 0, cameBack: Boolean(collection.ownCameBackAt), ownAccount };
   for (const item of items) {
     if (item.status === "succeeded") {
       view.sentCents += item.amountCents;
@@ -703,6 +844,15 @@ export async function hostsWithDatedShares(now: Date): Promise<string[]> {
 }
 
 /** The date carried by this host's oldest share that is not sent and whose date has come, or null when she has none. */
+
+/**
+ * A share that is in an own Stripe account of the host. Not a payment whose whole part was taken back out of that
+ * account after a lost dispute: nothing of it is left to wait there (as in `unsentEarnings`), so it must not make
+ * the 75-day send look due for ever. (For a host who moved it would also keep the send to a silent host from ever
+ * getting its turn: plan 83, part 3, piece 3b.)
+ */
+const IN_AN_OWN_ACCOUNT = and(isNotNull(schema.payments.sellerCountry), sql`${schema.payments.hostNetAmount} is distinct from 0`);
+
 /**
  * For a host whose customers are charged in her own name (plans/78): when the customer paid the oldest share that
  * is in her own Stripe account and not collected yet. Null when there is none.
@@ -716,8 +866,40 @@ export async function oldestOwnAccountShare(reader: Reader, hostId: string): Pro
     .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
     .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
     .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
-    .where(and(sql`${hostOfPayment} = ${hostId}`, UNSENT, isNotNull(schema.payments.sellerCountry)));
+    .where(and(sql`${hostOfPayment} = ${hostId}`, UNSENT, IN_AN_OWN_ACCOUNT));
   return row?.oldest ?? null;
+}
+
+/**
+ * The account a collection's money went to, or was paid from: no column holds it, the collection wrote it down
+ * with each of its shares (plan 83, part 3, piece 3b). A collection has one place, so every share names the same.
+ * Null for a collection without shares, which there is none of.
+ */
+export async function accountOfCollection(reader: Reader, collectionId: string): Promise<{ accountId: string; own: boolean } | null> {
+  const [row] = await reader
+    .select({ params: schema.moneyOperations.params })
+    .from(schema.collectionItems)
+    .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
+    .where(eq(schema.collectionItems.collectionId, collectionId))
+    .limit(1);
+  if (!row) return null;
+  const params = JSON.parse(row.params) as TransferParams;
+  return { accountId: params.destination, own: params.fromOwnAccount === true };
+}
+
+/** Whether Connect holds a share for this host that is not sent: one of a payment made Connect's way. */
+export async function hasShareAtConnect(reader: Reader, hostId: string): Promise<boolean> {
+  const [row] = await reader
+    .select({ id: schema.payments.id })
+    .from(schema.payments)
+    .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
+    .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+    .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
+    .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+    .where(and(sql`${hostOfPayment} = ${hostId}`, UNSENT, isNull(schema.payments.sellerCountry)))
+    .limit(1);
+  return Boolean(row);
 }
 
 /** The hosts who have such a share that its customer paid at this moment or before. */
@@ -730,7 +912,7 @@ export async function hostsWithOwnAccountSharesFrom(paidBy: Date): Promise<strin
     .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
     .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
     .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
-    .where(and(UNSENT, isNotNull(schema.payments.sellerCountry), lte(schema.payments.chargedAt, paidBy)));
+    .where(and(UNSENT, IN_AN_OWN_ACCOUNT, lte(schema.payments.chargedAt, paidBy)));
   return rows.map((row) => row.hostId).filter(Boolean);
 }
 

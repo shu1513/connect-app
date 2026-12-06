@@ -6,7 +6,8 @@ import { formatMoney } from "@/lib/payments/access";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { listEntryWords, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { debtsOfHost } from "@/lib/disputes/takeback";
-import { DISPUTE_MESSAGE_WAITING, disputeMessageWaiting, lastCollectionOf, unsentEarnings, wouldCollect, type Earning } from "@/lib/payments/collect";
+import { DISPUTE_MESSAGE_WAITING, disputeMessageWaiting, lastCollectionOf, unsentEarnings, type Earning } from "@/lib/payments/collect";
+import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { callsPiece, collectWords, collectWordsOwnAccount, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
 import { STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT } from "@/lib/payments/uncollected-words";
@@ -15,12 +16,14 @@ import { collectEarningsAction } from "./actions";
 const sum = (earnings: Earning[]) => earnings.reduce((total, e) => total + e.shareCents, 0);
 
 /** What the host has earned and not collected yet, the button to collect it, and what their last collection really did. */
-export async function Earnings({ hostId, payoutsReady, abroad, ownAccount = false, now }: { hostId: string; payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; now: Date }) {
+export async function Earnings({ hostId, now, ...linked }: { hostId: string; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; now: Date }) {
   const earnings = await unsentEarnings(now, hostId);
   const ready = earnings.filter((e) => e.heldBack === null);
   const waiting = earnings.filter((e) => e.heldBack !== null);
   const collection = await lastCollectionOf(hostId);
-  const would = wouldCollect(ready);
+  // A press takes the ready earnings of one place (plan 83, part 3, piece 3b). For a host who never changed her
+  // country that is all of them, and everything below is about the account linked to her, as it always was.
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false });
   const tooSoon = collection !== null && now < collection.againAt;
   // Only what a call earned counts as "a call". What has no call is said in words: tips, contributions to her project, expired member time.
   const calls = new Set(ready.flatMap((e) => (e.call ? [e.call.id] : []))).size;
@@ -63,9 +66,15 @@ export async function Earnings({ hostId, payoutsReady, abroad, ownAccount = fals
           <input type="hidden" name="collectionId" value={randomUUID()} />
           <p>
             {would.own
-              ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(sum(ready)), ownMoneySum(ready)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
-              : collectWords({ ready: formatMoney(sum(ready)), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}
+              ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(sum(taken)), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+              : collectWords({ ready: formatMoney(sum(taken)), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}
           </p>
+          {/* Only a host who changed her country and has earnings ready in two places reads this. */}
+          {onePlace && (
+            <p className="mt-1 opacity-80" data-one-place>
+              {onePlace}
+            </p>
+          )}
           <button type="submit" className="mt-2 rounded bg-blue-600 px-4 py-2 font-medium text-white">
             {EARNINGS_WORDS.collectButton}
           </button>
@@ -157,7 +166,7 @@ export async function Earnings({ hostId, payoutsReady, abroad, ownAccount = fals
           {/* What was sent, what is being checked and what was not sent: every case is in the shared words. */}
           {lastCollectionWords(collection.last, formatMoney)}
           {/* A collection the helper started for her: she had given no sign of life for 90 days (plans/79), or money had waited 75 days in her own Stripe account (plans/78). */}
-          {collection.last.startedAs === "helper" && <span data-started-by-connect> {ownAccount ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}</span>}
+          {collection.last.startedAs === "helper" && <span data-started-by-connect> {collection.last.ownAccount ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}</span>}
           {/* Said once: beside the money that is ready when there is some, otherwise here. */}
           {tooSoon && !would && (
             <>

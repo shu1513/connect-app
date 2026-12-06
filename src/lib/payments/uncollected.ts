@@ -7,11 +7,16 @@
  *     (plans/79-silent-host-is-sent-her-earnings.md; the number is the founder's). Her silence is
  *     counted from the one date src/lib/profiles/last-active.ts keeps. While she uses her account,
  *     her earnings wait until she collects them (plans/59-earnings-wait-for-the-host.md). Left out:
- *     a host who owes Connect money, and a host whose customers are charged in her own name
- *     (plans/78), whose money is not at Connect.
- *   - A host whose customers are charged in her own name (plans/78, piece 2e), silent or not, once
- *     a share of hers has waited 75 days in her own Stripe account: Stripe does not let money wait
- *     there for more than 90 days. What is ready is paid from that account to her bank.
+ *     a host who owes Connect money. Only the shares Connect holds for her are sent this way: what
+ *     is in an own Stripe account of hers (plans/78) is not at Connect.
+ *   - A host with money in an own Stripe account (her customers are, or were, charged in her own
+ *     name: plans/78, piece 2e), silent or not, once a share of hers has waited 75 days there:
+ *     Stripe does not let money wait there for more than 90 days. What is ready in that account is
+ *     paid from it to her bank.
+ *
+ * A host who moved between the 33 countries and the six has money in two places for a while
+ * (plan 83, part 3, piece 3b). Each send takes one place, like every collection: the 75-day send
+ * takes an account that holds such a share, the send to a silent host takes what Connect holds.
  *
  * An account the founder closed is never touched here: the founder's final collection exists for it.
  *
@@ -54,8 +59,10 @@ import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { formatMoney } from "./access";
 import {
+  accountOfCollection,
   collectEarnings,
   disputeMessageWaiting,
+  hasShareAtConnect,
   hostsWithDatedShares,
   hostsWithOwnAccountSharesFrom,
   lastAcceptedAt,
@@ -73,6 +80,7 @@ import { mayWriteAboutCollection, queueConnectWrote } from "@/lib/notifications/
 import { getHostSettings } from "./hosts";
 import { MoneyError, type Tx } from "./operations";
 import { OWN_ACCOUNT_SEND_AFTER_DAYS, payWayOf, waitedLongEnough } from "./pay-way";
+import { connectWayAccountOf, countryOfAccount } from "./place";
 import { canCollectAgainAt } from "./rules";
 import { couldNotSendWords, uncollectedWords } from "./uncollected-words";
 
@@ -131,9 +139,13 @@ export async function whySend(reader: Reader, hostId: string, now: Date): Promis
   if (person.closedAt) return null;
   const [profile] = await reader.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   if (!profile) return null;
-  // Her customers' cards are charged in her own name (plans/78): her money is in her own Stripe account, not here,
-  // and Stripe lets it wait there no more than 90 days. Silent or not: once a share has waited 75 days, it is sent.
-  if (payWayOf(profile.country) === "host") return waitedLongEnough(await oldestOwnAccountShare(reader, hostId), now) ? "waited" : null;
+  // Money in an own Stripe account of hers (her customers' cards are, or were before she moved, charged in her own
+  // name: plans/78) is not here, and Stripe lets it wait there no more than 90 days. Silent or not, and wherever
+  // she is today: once a share has waited 75 days, it is sent.
+  if (waitedLongEnough(await oldestOwnAccountShare(reader, hostId), now)) return "waited";
+  // Her silence is about the money Connect holds for her. A host in one of the six countries has none, unless she
+  // moved there from one of the 33 and has not collected everything from before (plan 83, part 3, piece 3b).
+  if (payWayOf(profile.country) === "host" && !(await hasShareAtConnect(reader, hostId))) return null;
   if (!silentLongEnough(person.lastActiveAt, now)) return null;
   // The send waits while she owes Connect money that is not yet taken, called off or settled (plans/79, the cases).
   const [owed] = await reader.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(and(eq(schema.hostDebts.hostId, hostId), inArray(schema.hostDebts.status, [...RESERVED, "taking"]))).limit(1);
@@ -182,7 +194,8 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
   const now = at ?? new Date();
   // A first look at what is ready, before her lock is taken. (Only a first look: the collection judges every
   // share again when it is accepted.)
-  const worthATry = wouldCollect((await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null)) !== null;
+  // (Asked only for a silent host, and her send takes only what Connect holds for her.)
+  const worthATry = wouldCollect((await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null && earning.payment.sellerCountry === null)) !== null;
   return db.transaction(async (tx) => {
     await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)).for("update");
     // Only for an account its owner deleted, and for a host who has been silent for 90 days. Any other open
@@ -244,6 +257,7 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
       startedBy: null,
       now: at,
       onlyWithWaited: why === "waited",
+      onlyConnectHeld: why === "silent",
       onlyIf: (tx, now) => mayCollect(tx, tried.id, tried.hostId, why, now),
     });
   } catch (error) {
@@ -276,7 +290,8 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
  * charge (a working payout account would not have helped), or when she has given a sign of life meanwhile.
  */
 async function tellCouldNotSend(tryId: string, hostId: string, now: Date): Promise<void> {
-  const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null);
+  // (What Connect holds for her: only that was to be sent.)
+  const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null && earning.payment.sellerCountry === null);
   if (!wouldCollect(ready)) return;
   const readyCents = ready.reduce((sum, earning) => sum + earning.shareCents, 0);
   await db.transaction(async (tx) => {
@@ -287,8 +302,9 @@ async function tellCouldNotSend(tryId: string, hostId: string, now: Date): Promi
     const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId));
     // (The key below must carry the date of THIS silence: a host who signed in a moment ago is not told.)
     if (!host?.lastActiveAt || !silentLongEnough(host.lastActiveAt, now)) return;
-    const [settings] = await tx.select({ account: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
-    const told = couldNotSendWords({ amount: formatMoney(readyCents), reason: settings?.account ? "not_ready" : "no_account" });
+    // (The account that money would have gone to: the one linked to her, or, for a host who has moved to one of the six countries, the one she left.)
+    const account = await connectWayAccountOf(tx, hostId);
+    const told = couldNotSendWords({ amount: formatMoney(readyCents), reason: account ? "not_ready" : "no_account" });
     // (Written once for this key: a second writing is left out by `tell` itself.)
     await tell(tx, { to: host, key: `could-not-send:${hostId}:${host.lastActiveAt.getTime()}`, subject: told.subject, text: told.text, path: "/host" });
   });
@@ -383,10 +399,12 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     // A share that only carries the charge has no cents "being checked", and is unanswered all the same.
     if (view.unanswered > 0 && now.getTime() - collection.acceptedAt.getTime() < TELL_ANYWAY_AFTER_MS) return false;
     const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, tried.hostId));
-    const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, tried.hostId));
     // Paid from her own Stripe account to her bank (plans/78): what was paid is said in her own money, and every
     // amount the books hold in US dollars is named as such ("US$18.72"), since her own money may be dollars too.
-    const ownAccount = view.paidOwn !== null || (Boolean(profile) && payWayOf(profile.country) === "host");
+    // By the place this collection took, not by where she is today (plan 83, part 3, piece 3b).
+    const ownAccount = view.ownAccount;
+    const sentTo = await accountOfCollection(tx, collection.id);
+    const country = sentTo ? await countryOfAccount(tx, tried.hostId, sentTo.accountId) : null;
     const money = (cents: number) => (cents > 0 ? `${ownAccount ? "US" : ""}${formatMoney(cents)}` : null);
     const told = uncollectedWords({
       sent: view.paidOwn ?? money(view.sentCents),
@@ -394,7 +412,7 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
       notSent: money(view.refusedCents),
       checking: money(view.checkingCents),
       checkingCharge: money(view.checkingFeeCents),
-      abroad: Boolean(profile) && profile.country !== HOME_COUNTRY,
+      abroad: country !== null && country !== HOME_COUNTRY,
       deleted: host.deletedAt !== null,
       ownAccount,
     });
