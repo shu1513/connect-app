@@ -67,6 +67,8 @@ export function isBookSummary(data: unknown): data is AppBookSummary {
   const now = data.kind === "now";
   if (!isWhole(data.minutes) || !isText(data.price) || !isText(data.what) || !isText(data.pointsTitle) || !isTextOrNull(data.seller) || !isHeading(data.heading)) return false;
   if (!now && (!isMoment(data.startsAt) || !isText(data.hostTime))) return false;
+  // (`payAfter` came with calls now that have no length, plans/85: only ever `true`, and only on a call right now.)
+  if (data.payAfter !== undefined && !(now && data.payAfter === true)) return false;
   // A time the host keeps for this person carries its id, which goes back with the request; any other time carries none.
   if (!now && !(data.kept === null || isId(data.kept))) return false;
   if (!Array.isArray(data.points) || !data.points.every(isSentence)) return false;

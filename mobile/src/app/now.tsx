@@ -39,6 +39,8 @@ export default function AvailableNowScreen() {
   }, []);
 
   const now = read?.now ?? null;
+  // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
+  const payAfter = Array.isArray(now?.payAfter) ? now.payAfter.filter((words): words is string => typeof words === "string" && words !== "") : [];
   // While this phone keeps its own period alive, each "still here" already brings the screen as it stands.
   const keeping = Boolean(now?.on?.mine);
   const refreshSeconds = now && !keeping ? now.refreshSeconds : null;
@@ -122,6 +124,18 @@ export default function AvailableNowScreen() {
           {!now.on && now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
         </View>
       )}
+
+      {/* A call now that is paid for after the call (plans/85-call-now-pay-after.md, decisions 11 and 18): what she is told
+          beforehand, always on this screen: she carries the loss, and the card fee comes out of her share on every payment. */}
+      {payAfter.length > 0 ? (
+        <Card>
+          {payAfter.map((words, index) => (
+            <Words key={index} soft={index > 0}>
+              {words}
+            </Words>
+          ))}
+        </Card>
+      ) : null}
 
       <Heading>{now.requests.heading}</Heading>
       {now.requests.list.length === 0 ? <Words soft>{now.requests.empty}</Words> : null}

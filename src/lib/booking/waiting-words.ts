@@ -28,6 +28,9 @@ export const WAITING_WORDS = {
   /** The phone app asks once more before it accepts: a touch by mistake would make a commitment. The moment stands between the two. */
   acceptSureBefore: (minutes: number) => `Accept a ${minutes}-minute call on `,
   acceptSureAfter: (price: string) => (price === "free" ? ", for free?" : ` for ${price}?`),
+  /** The same question for a call now that has no length and is paid for after the call (plans/85-call-now-pay-after.md): the moment stands between the two. `per15`: "$20.00". */
+  acceptSurePayAfterBefore: "Accept a call with no fixed length on ",
+  acceptSurePayAfterAfter: (per15: string) => `, at ${per15} per 15 minutes?`,
   acceptYes: "Accept",
   acceptNo: "Not now",
   /** A call asked for right away is answered where such calls arrive. */

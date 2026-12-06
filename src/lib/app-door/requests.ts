@@ -11,6 +11,7 @@ import { db, schema } from "@/db";
 import { waitingForHost } from "@/lib/booking/bookings";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { aboutWaiting, byTime, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
+import { NOW_WORDS } from "@/lib/booking/now-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
@@ -32,14 +33,18 @@ export async function calendarZoneOf(hostId: string): Promise<string | null> {
  * one for a call right now, as on the website. `idNeeded`: for a host who has not passed the identity check
  * (`acceptNeeds`), who is offered neither Accept nor another time, as on the website (plans/82, part 2).
  */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number }, zone: string | null, idNeeded: AppIdNeeded | null): AppAnswer {
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number }, zone: string | null, idNeeded: AppIdNeeded | null): AppAnswer {
   const instant = booking.source === "now";
   const price = booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
+  // A call now that has no length and is paid for after the call (plans/85): the question names no length and no total.
+  const noLength = booking.payAfter && booking.pricePer15Cents ? formatMoney(booking.pricePer15Cents) : null;
   return {
     kind: instant ? "now" : "booked",
     accept: idNeeded ? null : WAITING_WORDS.accept,
     decline: WAITING_WORDS.decline,
-    sure: [WAITING_WORDS.acceptSureBefore(booking.lengthMinutes), { time: booking.startsAt.toISOString() }, WAITING_WORDS.acceptSureAfter(price)],
+    sure: noLength
+      ? [WAITING_WORDS.acceptSurePayAfterBefore, { time: booking.startsAt.toISOString() }, WAITING_WORDS.acceptSurePayAfterAfter(noLength)]
+      : [WAITING_WORDS.acceptSureBefore(booking.lengthMinutes), { time: booking.startsAt.toISOString() }, WAITING_WORDS.acceptSureAfter(price)],
     yes: WAITING_WORDS.acceptYes,
     no: WAITING_WORDS.acceptNo,
     elsewhere: instant ? WAITING_WORDS.nowElsewhere : null,
@@ -62,6 +67,8 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     name: row.customerName,
     minutes: booking.lengthMinutes,
     price: booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free",
+    // No length and no total to name (plans/85): the line the website's list shows for such a request.
+    ...(booking.payAfter ? { line: NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) } : {}),
     respondBy: booking.respondBy ? booking.respondBy.toISOString() : null,
     known: about.known,
     rating: about.rating ? { average: about.rating.average, count: about.rating.count } : null,

@@ -317,6 +317,8 @@ function OneCall({ id }: { id: string }) {
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void look(true)} onBack={back} /> : <Loading />;
   const saying = said && said.state === page.state ? said.words : null;
+  // (Came with calls now that have no length, plans/85: a server from before it sends none.)
+  const noLength = page.noLength && typeof page.noLength.label === "string" && page.noLength.label !== "" ? page.noLength.label : null;
   const mayCheck = unchecked && page.pay !== null;
   const cancelling = page.cancel;
   return (
@@ -332,13 +334,18 @@ function OneCall({ id }: { id: string }) {
 
       <Card>
         <View>
-          <Text style={[styles.small, { color: colors.soft }]}>Booked</Text>
+          {/* A call now that is paid for after the call has no booked end: only its start, under the server's label (plans/85-call-now-pay-after.md). */}
+          <Text style={[styles.small, { color: colors.soft }]}>{noLength ?? "Booked"}</Text>
           <Words>
-            <Text style={styles.bold}>{localTime(page.startsAt)}</Text> to {localTime(page.endsAt)}
+            <Text style={styles.bold}>{localTime(page.startsAt)}</Text>
+            {noLength ? null : ` to ${localTime(page.endsAt)}`}
           </Words>
         </View>
         <Words soft>{page.paidHow}</Words>
       </Card>
+
+      {/* What is owed for such a call (decision 8): for the host, that the payment did not go through; for the customer, that it is being worked out, or paid. */}
+      {typeof page.owedNote === "string" && page.owedNote !== "" ? <Notice>{page.owedNote}</Notice> : null}
 
       {/* With the countdown on the screen, the page's sentence is what is held on the card: the countdown draws it, until the booked start. */}
       {page.words && !page.room ? (

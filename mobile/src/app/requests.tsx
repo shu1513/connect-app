@@ -25,6 +25,11 @@ import { type, useColors } from "@/ui/theme";
  * What is shown about each person is decided on the server. The list asks again by itself while
  * it is in front: a request for a call right now needs its answer within minutes.
  */
+/** The line under the asker's name: the minutes and the price, or, for a call now that has no length (plans/85-call-now-pay-after.md), the server's own line. */
+function lineOf(request: AppWaitingOne): string {
+  return typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes, ${request.price}`;
+}
+
 export default function RequestsScreen() {
   const colors = useColors();
   const watch = useWatch();
@@ -143,8 +148,8 @@ export default function RequestsScreen() {
           {group.proposeFirst ? <Words soft>{group.proposeFirst}</Words> : null}
           {group.requests.map((request) => (
             <View key={request.id} style={[styles.one, { borderTopColor: colors.line }]}>
-              <Pressable accessibilityRole="link" accessibilityLabel={`${request.name}, ${request.minutes} minutes, ${request.price}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.open}>
-                <Asker name={request.name} photoId={request.photoId} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={`${request.minutes} minutes, ${request.price}`} />
+              <Pressable accessibilityRole="link" accessibilityLabel={`${request.name}, ${lineOf(request)}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.open}>
+                <Asker name={request.name} photoId={request.photoId} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request)} />
                 <Text style={[styles.small, { color: colors.accent }]}>›</Text>
               </Pressable>
               {request.words ? <Text style={[styles.small, { color: colors.text }]}>“{request.words}”</Text> : null}

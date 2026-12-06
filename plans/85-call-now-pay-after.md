@@ -305,7 +305,7 @@ the pages and emails of decision 8. The call screen today only follows an end th
 (a booked call is near, or the payment did not go through). The same in the apps
 (`mobile/app/room/[id].tsx`).
 
-**Part 3, the phone apps.** The same, on both phones (the founder's standing rule: everything
+**Part 3, the phone apps (built, see "How part 3 is built" below).** The same, on both phones (the founder's standing rule: everything
 is in the apps too).
 
 **Part 4, the words.** The card agreement beside Ben's tick box (today it says a fixed amount
@@ -469,6 +469,53 @@ Two small rules came out of building 1a, both the builder's:
   request waited, and less than 5 minutes would be left, her "Accept" is refused with a sentence
   that says why. Asked 10 minutes before, answered within 2, started a minute later and ended 2
   minutes before, a call has at least 5 minutes.
+
+### How part 3 is built: the phone apps (built, 6 December 2026)
+
+The apps hold no price and no rule: they show what the server tells them, sentence by
+sentence. So most of this part is what the server answers the apps (`src/lib/app-door`), in
+the website's own sentences, and the screens in `mobile/src/app` learn to show it.
+
+- **Anna's page, in the app.** The box "Available now" has no lengths: the same sentence as
+  on the website, the price by the minute, and one button "Call now".
+- **"Ask for a call", in the app.** No "Length" row. The points, the price by the minute and
+  the words beside the card box are the website's for such a call, and no length is sent.
+- **Anna's "Available now" screen, her list of requests and a request's own page.** Her two
+  sentences of decisions 11 and 18 always stand on the screen. A waiting request reads "no
+  fixed length, $20.00 per 15 minutes", and the question before she accepts is "Accept a call
+  with no fixed length on … at $20.00 per 15 minutes?".
+- **The call screen.** The clock counts up ("This call has run for 12:34"). Under it stands
+  when the call ends and why, from the first second if a booked call lies ahead. The countdown
+  runs for the last 2 minutes, with its reason beside it. The screen asks the server every 15
+  seconds for all of the call (every 2 seconds near the end) and takes whatever end the server
+  says, later or sooner. The times of day in these sentences travel as moments, and the phone
+  writes them in its own time zone (the server does not know a phone's time zone).
+- **The call's page.** "Call now" and the start alone, in place of "Booked … to …". While Ben
+  owes, the page is his step to pay, with Stripe's card sheet as for any call. Anna's page says
+  that the payment did not go through. In the minutes before the amount is known, his page
+  says so and asks again by itself every 15 seconds. Once paid, it says so.
+- **The results.** A button "Pay what you owe for this call" leads to the call's page.
+- **The notification on his phone** about what he owes was built in piece 1c (see
+  "CodeRabbit's reading of piece 1c").
+- *The builder's choices:*
+  - While Ben owes, the app's page of the call shows the step to pay and not the two links
+    "See the details" and "Report or block". Every copy of the app checks that these two come
+    only with a call that reads "ended", and would refuse the whole page otherwise. The
+    results are still reached from "Past calls", and both links are back once he has paid.
+  - **Before the switch is turned on, the founder sets "oldest app version"** (the switch
+    `appOldestVersion`) to the first version that holds this part. A copy of the app from
+    before it shows the box "Available now" without a button, so nobody can ask for such a
+    call from it, which is safe. But a host who accepts on an old copy would get a call
+    screen that says "Time left" for the first 15 minutes only. The apps are not in the
+    stores yet, so today this costs nothing.
+- *Not built in this part, on purpose:* nothing new on the lists of calls (a call now that
+  runs shows its start and its end as they stand, in the app as on the website).
+- *How it was tried:* unit tests of the apps' rules and of the line under the clock;
+  `scripts/pay-after-check.ts` now also reads what the apps are told, in journeys 2 (the
+  summary, Anna's screen, her list), 6 and 9 (the call screen) and 7 (the call's page: the
+  minutes before, his step to pay, her page, and after he has paid); the app's bundle was
+  built (`npx expo export`), since the type check does not catch a file the bundler cannot
+  reach.
 
 ## CodeRabbit's reading of piece 1a (6 December 2026)
 

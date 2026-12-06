@@ -20,6 +20,7 @@ import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
+import { owedPaymentOf } from "@/lib/payments/owing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
@@ -69,6 +70,8 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
     who: CALL_WORDS.title(otherName),
     roleWords: CALL_WORDS.role(role),
     booked: RESULTS_WORDS.booked(call, results.addedMinutes),
+    // The way to the step that pays what is owed for a call that was paid for afterwards (plans/85, decision 8), as on the website's page.
+    ...(role === "customer" && call.payAfter && (await owedPaymentOf(call.id))?.status === "awaiting_payment" ? { payOwed: { label: RESULTS_WORDS.payOwed } } : {}),
     rating:
       !rating
         ? null

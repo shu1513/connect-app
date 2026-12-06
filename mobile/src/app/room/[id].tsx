@@ -9,7 +9,7 @@ import { sameId } from "@/lib/book-rules";
 import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
-import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal } from "@/lib/room-rules";
+import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, payAfterLine, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, roomPayAfter, saidEnd, timeOfDay } from "@/lib/room-rules";
 import { isFaceCheckPage, openWebsite } from "@/lib/website";
 import { InCall } from "@/room/in-call";
 // The video kit's parts must be in place before anything of it is used.
@@ -146,11 +146,17 @@ function OneRoom({ id }: { id: string }) {
   const [endsAt, setEndsAt] = useState<number | null>(null);
   /** The end has just moved later: said for a moment, beside the clock that shows the new time. */
   const [added, setAdded] = useState(false);
-  const followEnd = useCallback((said: string) => {
-    const end = laterEnd(knownEnd.current, said);
+  /**
+   * A call now that is paid for after the call (plans/85-call-now-pay-after.md): its end moves by itself, later or
+   * sooner, so the end the server says is taken as it is (`exact`), and a later end is no news to announce: the line
+   * under the clock says when the call ends and why.
+   */
+  const anyEnd = useRef(false);
+  const followEnd = useCallback((said: string, exact = false) => {
+    const end = exact ? saidEnd(knownEnd.current, said) : laterEnd(knownEnd.current, said);
     if (end === knownEnd.current) return;
     // (Not the first end this screen learns: that one was not added to anything.)
-    if (knownEnd.current !== 0) setAdded(true);
+    if (knownEnd.current !== 0 && !anyEnd.current) setAdded(true);
     knownEnd.current = end;
     setEndsAt(end);
   }, []);
@@ -179,7 +185,8 @@ function OneRoom({ id }: { id: string }) {
     if (answer.ok && isRoom(answer.data) && answer.data.id === id) {
       setRoom(answer.data);
       setClock(answer.data.serverNow, performance.now(), askedAt);
-      followEnd(answer.data.endsAt);
+      anyEnd.current = roomPayAfter(answer.data) !== null;
+      followEnd(answer.data.endsAt, anyEnd.current);
       setProblem(null);
       setGone(false);
     } else if (!answer.ok && answer.code === "not_found") {
@@ -237,7 +244,7 @@ function OneRoom({ id }: { id: string }) {
     // A quick answer is also the best reading of the server's clock there is.
     if (receivedAt - sentAt < 1_000) setClock(answer.data.serverNow, receivedAt, sentAt);
     setLive(answer.data);
-    followEnd(answer.data.endsAt);
+    followEnd(answer.data.endsAt, anyEnd.current);
     return answer.data;
   }, [path, setClock, followEnd]);
 
@@ -255,6 +262,20 @@ function OneRoom({ id }: { id: string }) {
       clearInterval(timer);
     };
   }, [watching, askEvery, refresh]);
+  // A call that is paid for afterwards can get more time, or an earlier end, at any moment: the server is asked
+  // for all of the call, at a slower pace while its end is not near (as the website's call screen does).
+  const payAfter = room ? roomPayAfter(room) : null;
+  const watchingSlowly = payAfter !== null && inFront && now !== null && endsAt !== null && now >= opensAt && now < endsAt && !watching;
+  const askSlowly = payAfter?.askSeconds ?? 15;
+  useEffect(() => {
+    if (!watchingSlowly) return undefined;
+    const first = setTimeout(() => void refresh(), 0);
+    const timer = setInterval(() => void refresh(), askSlowly * 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [watchingSlowly, askSlowly, refresh]);
 
   // When the clock reaches the end, the server is asked once more before the call ends on the screen: time may have
   // been added a moment ago, and a slow connection must not cut anyone off from that. A server that cannot be
@@ -561,7 +582,11 @@ function OneRoom({ id }: { id: string }) {
       </Page>
     );
   }
-  const line = clockLine(words, { now, startsAt, endsAt, countdownSeconds: room.countdownSeconds });
+  const shownClock = clockLine(words, { now, startsAt, endsAt, countdownSeconds: room.countdownSeconds, running: payAfter?.running });
+  // Under the clock of a call that is paid for afterwards: when it ends and why, or, beside the countdown, its reason
+  // (decisions 7 and 14). From the newest answer about where the call stands; until there is one, from the room's own.
+  const about = payAfter && now >= startsAt ? payAfterLine(live ? live.payAfter : payAfter.first, timeOfDay) : null;
+  const line = { ...shownClock, why: about ? (shownClock.last ? about.countdown : about.line) : null };
   if (pass) {
     return (
       <View style={styles.fill}>
@@ -609,6 +634,7 @@ function OneRoom({ id }: { id: string }) {
       <Text accessibilityRole={line.last ? "timer" : "header"} style={[styles.clock, { color: line.last ? colors.danger : colors.text }]}>
         {line.text}
       </Text>
+      {line.why ? <Words soft={!line.last}>{line.why}</Words> : null}
       {problem ? <Notice>{problem}</Notice> : null}
       {notice ? <Notice>{notice}</Notice> : left ? <Words soft>{words.youLeft}</Words> : null}
       {room.about ? (

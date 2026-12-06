@@ -8,13 +8,14 @@
  * down comes with the server's own "now".
  */
 import "server-only";
-import { offerOf } from "@/lib/booking/bookings";
+import { db } from "@/db";
+import { offerOf, payAfterFor } from "@/lib/booking/bookings";
 import { BOOK_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
 import { liveForHost } from "@/lib/booking/now";
 import { gatherNowPage } from "@/lib/booking/now-page";
-import { NOW } from "@/lib/booking/now-rules";
-import { NOW_WORDS, nowCardTermsWords, nowPoints } from "@/lib/booking/now-words";
-import { CARD_CONSENT_VERSION, newRequestKey } from "@/lib/booking/rules";
+import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
+import { NOW_WORDS, nowCardTermsWords, nowPoints, payAfterCardTermsWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
+import { CARD_CONSENT_VERSION, newRequestKey, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
 import { hostHeading } from "@/lib/profiles/host-page-words";
@@ -47,6 +48,8 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
     slide: NOW_WORDS.slide,
     on: live.on ? { period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen("app") : NOW_WORDS.elsewhere("app") } : null,
     off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords },
+    // Always on this screen for a host whose calls now are paid for afterwards, as on the website's page (plans/85, decisions 11 and 18).
+    ...(offer && (await payAfterFor(db, offer)) ? { payAfter: [NOW_WORDS.payAfterHost, NOW_WORDS.payAfterHostFee] } : {}),
     lapsed: NOW_WORDS.lapsed("app"),
     requests: {
       heading: NOW_WORDS.requestsHeading(live.requests.length),
@@ -97,6 +100,30 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
   if (page.kind === "own") return { kind: "own", title: BOOK_WORDS.ownTitle, words: BOOK_WORDS.own };
   if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words(page.reason, name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
   const { offer, paid } = page;
+  if (page.payAfter) {
+    // A call without a length, paid for after the call (plans/85-call-now-pay-after.md): the price by the minute,
+    // and the sentences and the tick-box words of the website's page for such a call.
+    const per15 = formatMoney(offer.pricePer15Cents);
+    const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents));
+    return {
+      kind: "now",
+      heading: hostHeading(name, profile.socials[0]),
+      title: NOW_WORDS.callTitle(name),
+      minutes: page.minutes,
+      payAfter: true,
+      price: payAfterPrice(per15, perMinute),
+      what: whatIsAskedFor(paid, 0),
+      pointsTitle: NOW_WORDS.pointsTitle,
+      seller: await sellerLine(profile.userId, name),
+      points: payAfterPoints({ hostName: name, per15, perMinute, hostToo: page.hostToo, where: "app" }),
+      cardTerms: payAfterCardTermsWords(per15, perMinute),
+      cardTermsVersion: PAY_AFTER_CARD_VERSION,
+      idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
+      button: NOW_WORDS.button(paid),
+      requestKey: newRequestKey(now),
+      seen: { price: offer.pricePer15Cents },
+    };
+  }
   return {
     kind: "now",
     heading: hostHeading(name, profile.socials[0]),

@@ -1,5 +1,5 @@
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
-import { byDay, isHeading, isHostPage, isSearch, timesPlace, weekStartOf } from "./host-rules";
+import { byDay, isHeading, isHostPage, isSearch, nowPayAfter, timesPlace, weekStartOf } from "./host-rules";
 
 const found: AppSearch = {
   typed: "maya",
@@ -163,5 +163,15 @@ describe('where "See open times" leads (plans/75-easier-to-use.md, choice A)', (
   it("nowhere when the host takes no calls right now", () => {
     expect(timesPlace({ ...page, ask: closed })).toBeNull();
     expect(timesPlace({ ...page, ask: closed, membership: memberOf([], []) })).toBeNull();
+  });
+});
+
+describe("a call now with no length (plans/85)", () => {
+  const now = { lengths: [], answerMinutes: 2, paid: true, freshSeconds: 20 };
+  const payAfter = { words: "Maya can take a call right away.", price: "$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.", button: "Call now" };
+  it("the box's words, price and one button come whole or not at all", () => {
+    expect(nowPayAfter(now)).toBeNull();
+    expect(nowPayAfter({ ...now, payAfter })).toEqual(payAfter);
+    for (const broken of [{}, { ...payAfter, button: " " }, { ...payAfter, price: 3 }, "yes", null]) expect(nowPayAfter({ ...now, payAfter: broken } as never)).toBeNull();
   });
 });

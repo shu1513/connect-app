@@ -56,7 +56,7 @@ export function InCall(props: {
   choices: { camera: boolean; microphone: boolean };
   words: Words;
   /** The clock line, by the server's clock. */
-  clock: { text: string; last: boolean };
+  clock: { text: string; last: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null };
   /** The connection ended without the person leaving: why, as the video service says it. */
   onLost: (reason?: DisconnectReason) => void;
   onLeave: () => void;
@@ -126,7 +126,7 @@ export function InCall(props: {
 /** More time, as the call's screen hands it in: the server's word, and what is on its way. */
 export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; notice: string | null; busy: string | null; answering: boolean; onAsk: (choice: MoreTimeChoice) => void; onAnswer: (id: string, accept: boolean) => void };
 
-function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
+function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
   const watch = useWatch();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
@@ -258,6 +258,11 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
             <Text style={styles.reportWords}>{words.endNow}</Text>
           </Pressable>
         </View>
+        {clock.why ? (
+          <Text accessibilityLiveRegion="polite" style={styles.said}>
+            {clock.why}
+          </Text>
+        ) : null}
         {said ? (
           <Text accessibilityLiveRegion="polite" style={styles.said}>
             {said}

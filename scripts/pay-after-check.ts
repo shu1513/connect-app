@@ -45,6 +45,19 @@ async function main() {
   const { payAfterChecks, endLeftCalls, payAfterLive, ASK_BEFORE_END_SECONDS } = await import("../src/lib/booking/pay-after");
   const { liveAndCallFor } = await import("../src/lib/call-page/live");
   const { gatherCallPage } = await import("../src/lib/call-page/gather");
+  // What the phone apps are told (part 3): the same readings, as their answers.
+  const { nowFor, nowSummaryFor } = await import("../src/lib/app-door/now");
+  const { requestsFor } = await import("../src/lib/app-door/requests");
+  const { roomFor } = await import("../src/lib/app-door/room");
+  // The app's page of a call sits behind `src/lib/session`, which loads the website's own
+  // helpers for moving between pages (`next/navigation`). Those only load inside the website.
+  // Nothing checked here uses them, so ones that refuse stand in for them.
+  const navigation = require.resolve("next/navigation");
+  const notHere = () => {
+    throw new Error("next/navigation is not there in a check script");
+  };
+  require.cache[navigation] = { id: navigation, filename: navigation, loaded: true, exports: { redirect: notHere, notFound: notHere } } as unknown as NodeJS.Module;
+  const { callPageFor } = await import("../src/lib/app-door/calls");
   const { endCallNow } = await import("../src/lib/safety/calls");
   const { startPaymentFor, syncPaymentFor } = await import("../src/lib/payments/steps");
   const { whyOwes, CARD_OWES } = await import("../src/lib/payments/owing");
@@ -87,7 +100,7 @@ async function main() {
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true });
     await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
-    return p;
+    return { ...p, handle };
   }
   /** Something a person is taken for: a booked call written by hand, with its entry on their list of taken times. */
   async function takenFor(who: { id: string }, other: { id: string }, startsAt: Date, minutes = 30) {
@@ -177,12 +190,25 @@ async function main() {
       // This journey runs on the real clock: her answer from the page is dated by it, whatever time is handed in.
       const t = new Date();
       await on(anna.id, t);
+      // The phone apps (part 3): what Ben reads before asking, without a length, and what Anna's own screen tells her.
+      const appSummary = await nowSummaryFor(ben, anna.handle, null, t);
+      check(
+        "the app's summary has no length to show, the price by the minute, and the card words of such a call",
+        appSummary?.kind === "now" && appSummary.payAfter === true && appSummary.price.includes("a minute") && appSummary.cardTermsVersion === PAY_AFTER_CARD_VERSION && Boolean(appSummary.cardTerms?.includes("no fixed length")),
+        JSON.stringify(appSummary).slice(0, 200),
+      );
+      const appNow = await nowFor(anna, null, t);
+      check("the app's \"Available now\" screen tells her beforehand that she carries the loss, and about the fee on every payment", appNow.payAfter?.length === 2 && appNow.payAfter[0].includes("you are not paid for the part of the call") && appNow.payAfter[1].includes("fixed card fee"));
       const { booking, clientSecret } = await B.askNow({ customer: ben, hostId: anna.id, lengthMinutes: 30, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE, cardTermsVersion: PAY_AFTER_CARD_VERSION }, now: t });
       check("the request is made without a length (one that is sent anyway is ignored), and first needs a card", booking.stage === "card" && Boolean(clientSecret) && booking.payAfter && booking.lengthMinutes === PAY_AFTER.firstMinutes && booking.totalCents === PRICE, `${booking.stage} ${booking.lengthMinutes} ${booking.totalCents}`);
       check("it carries the words that stood beside its own card box, and the 2 minutes everyone is kept free in place of her break", booking.cardConsentVersion === PAY_AFTER_CARD_VERSION && booking.breakMinutes === 2);
       await cardFor(booking.id, "pm_card_visa");
       const sent = await B.finishCardStep({ bookingId: booking.id, customerId: ben.id, now: t });
       check("with a credit card it goes to the host; the card's kind and Stripe's mark of it are written down", sent.stage === "waiting" && sent.cardFunding === "credit" && Boolean(sent.cardFingerprint), `${sent.stage} ${sent.cardFunding} ${sent.endedReason ?? ""}`);
+      const appWaiting = (await nowFor(anna, null, t)).requests.list.find((one) => one.id === booking.id);
+      check("in the app her waiting request has no length and no total", Boolean(appWaiting?.line.startsWith("no fixed length")), appWaiting?.line);
+      const appListed = (await requestsFor(anna, t)).groups.flatMap((group) => group.requests).find((one) => one.id === booking.id);
+      check("and on the app's list of requests it reads the same, with a question to accept that names no length", Boolean(appListed?.line?.startsWith("no fixed length")) && JSON.stringify(appListed?.answer.sure).includes("no fixed length"), JSON.stringify(appListed?.answer.sure));
       const benWaiting = await busyOf(ben.id);
       check("while it waits he is taken for the first 15 minutes at their latest, and the 2 minutes after", benWaiting.length === 1 && benWaiting[0].endsAt.getTime() === t.getTime() + (3 + 15 + 2) * MINUTE);
 
@@ -340,6 +366,12 @@ async function main() {
       // What both call screens are told (part 2): why the call ends where it ends, read at each moment.
       const mid = await payAfterLive(call, plus(call.startsAt, 5));
       check("5 minutes in, both screens are told that nothing ends the call", mid.ends === null && mid.ahead === null, JSON.stringify(mid));
+      const appRoom = await roomFor(ben, call.id, plus(call.startsAt, 5));
+      check(
+        "the app's call screen is told the same: a clock that counts up, a 2-minute countdown, and \"no fixed length\" under the clock",
+        appRoom?.payAfter?.running === "This call has run for" && appRoom.countdownSeconds === 120 && typeof appRoom.payAfter.first?.line[0] === "string" && appRoom.payAfter.first.line[0].startsWith("No fixed length") && appRoom.payAfter.first.countdown === null,
+        JSON.stringify(appRoom?.payAfter),
+      );
       check("near the end of the part, while the bank's yes is not in, the countdown's reason would be the wait for the bank", (await payAfterLive(call, askMoment(firstEnd))).ends?.why === "waiting");
       await lookAt(call, new Date(firstEnd.getTime() - 160_000));
       check("160 seconds before the first 15 minutes are over, nothing is asked yet", (await paymentsOf(call.id))[0].stripePaymentIntentId === null && (await callOf(call.id)).endsAt.getTime() === firstEnd.getTime());
@@ -431,6 +463,8 @@ async function main() {
       await close(call, new Date(call.endsAt.getTime() + 1000));
       const soon = await gatherCallPage(ben.id, call.id, plus(call.endsAt, 1), { sync: false });
       check("in the minutes before what he owes is worked out, the call's page tells him so and offers nothing to pay yet", soon?.owedSoon === true && soon.owed === null && soon.state !== "owes", `${soon?.state}`);
+      const appSoon = await callPageFor(ben, call.id, plus(call.endsAt, 1));
+      check("the app's page of the call tells him the same, and asks again by itself", appSoon?.state === "ended" && appSoon.pay === null && Boolean(appSoon.owedNote?.includes("worked out within a few minutes")) && appSoon.refreshSeconds === 15, `${appSoon?.state} ${appSoon?.owedNote}`);
       check("from the bank's no he can ask for no new call, also in the minutes before the call's record is final", (await whyOwes(db, ben.id)) !== null && (await stretchesOf(call.id))[0].unpaidAt === null);
       const afterCall = plus(call.endsAt, 5);
       await settleFinishedCalls(afterCall, call.id);
@@ -453,6 +487,14 @@ async function main() {
       const herPage = await gatherCallPage(anna.id, call.id, afterCall, { sync: false });
       check("the call's page is his step to pay the $16.00", hisPage?.state === "owes" && hisPage.owed?.amount === "$16.00" && hisPage.owed.paid === false && hisPage.owedSoon === false, `${hisPage?.state} ${JSON.stringify(hisPage?.owed)}`);
       check("her page of the call says what was not paid, and offers her nothing to pay", herPage?.owed?.amount === "$16.00" && herPage.owed.paid === false && herPage.state !== "owes", `${herPage?.state}`);
+      const hisApp = await callPageFor(ben, call.id, afterCall);
+      const herApp = await callPageFor(anna, call.id, afterCall);
+      check(
+        "in the app the call's page is his step to pay the $16.00, in a shape every copy of the app can read",
+        hisApp?.state === "pay" && hisApp.pay?.title === "You owe $16.00 for this call" && hisApp.pay.button === "Pay $16.00" && hisApp.details === null && hisApp.afterEnd === null && hisApp.cancel === null && hisApp.noLength?.label === "Call now",
+        `${hisApp?.state} ${hisApp?.pay?.title}`,
+      );
+      check("in the app her page says what was not paid, and offers her nothing to pay", herApp?.state === "ended" && herApp.pay === null && Boolean(herApp.owedNote?.includes("payment of $16.00")), `${herApp?.state} ${herApp?.owedNote}`);
       const later = plus(afterCall, 10);
       const zoe = await host("zoe7");
       const free = await host("free7", 0);
@@ -479,6 +521,9 @@ async function main() {
       const paidPage = await gatherCallPage(ben.id, call.id, later, { sync: false });
       check("his page of the call says that it is paid, and no longer asks for anything", paidPage?.owed?.paid === true && paidPage.state !== "owes", `${paidPage?.state} ${JSON.stringify(paidPage?.owed)}`);
       check("and her page no longer says that it is owed", (await gatherCallPage(anna.id, call.id, later, { sync: false }))?.owed?.paid === true);
+      const paidApp = await callPageFor(ben, call.id, later);
+      check("in the app his page says that it is paid, asks for nothing, and leads on to the call's results", paidApp?.state === "ended" && paidApp.pay === null && Boolean(paidApp.owedNote?.includes("You have paid the $16.00")) && paidApp.details !== null, `${paidApp?.state} ${paidApp?.owedNote}`);
+      check("and in the app her page no longer says that it is owed", (await callPageFor(anna, call.id, later))?.owedNote === undefined);
       await keptOpen(zoe.id, plus(later, 1));
       check("and he owes nothing: he can ask for a call again, with no person at Connect involved", (await whyOwes(db, ben.id)) === null && (await ask(ben, zoe.id, plus(later, 1))).booking.stage === "card");
       await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
@@ -558,6 +603,12 @@ async function main() {
         "from the first second both screens are told when the call ends and why: 2 minutes before her booked call",
         ahead?.why === "host_next" && ahead.at === new Date(booked.startsAt.getTime() - 2 * MINUTE).toISOString() && ahead.nextAt === booked.startsAt.toISOString(),
         JSON.stringify(ahead),
+      );
+      const appRoom = await roomFor(ben, call.id, call.startsAt);
+      check(
+        "the app's call screen is told the same from the first second, with both times as moments for the phone to write",
+        JSON.stringify(appRoom?.payAfter?.first?.line) === JSON.stringify(["This call ends at ", { clock: new Date(booked.startsAt.getTime() - 2 * MINUTE).toISOString() }, " because Host anna9 has another call at ", { clock: booked.startsAt.toISOString() }, "."]),
+        JSON.stringify(appRoom?.payAfter?.first?.line),
       );
       await bothJoin(call, call.startsAt);
       await lookAt(call, askMoment(call.endsAt));

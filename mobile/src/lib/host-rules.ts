@@ -60,6 +60,17 @@ export function isHostPage(data: unknown): data is AppHostPage {
 }
 
 /**
+ * A call now that has no length and is paid for after the call (plans/85-call-now-pay-after.md): the words, the
+ * price and the one button of the "Available now" box, or null for a call now with lengths. Null also when what the
+ * server sent is not whole: the box then shows what it always showed.
+ */
+export function nowPayAfter(now: NonNullable<AppHostPage["now"]>): { words: string; price: string; button: string } | null {
+  const sent: unknown = (now as { payAfter?: unknown }).payAfter;
+  if (!isThing(sent) || !isText(sent.words) || !isText(sent.price) || !isText(sent.button) || sent.button.trim() === "") return null;
+  return { words: sent.words, price: sent.price, button: sent.button };
+}
+
+/**
  * Where "See open times" on a host's page leads (plans/75-easier-to-use.md, choice A): to the member's calendar when
  * their membership offers a length to choose, else to the ordinary "Ask for a call" when that offers one, and nowhere
  * (no button) when the host takes no calls right now. By "is there a length to choose", not by "are there times": the

@@ -8,7 +8,8 @@
  * project, a diary or a contribution, which is not read at all.
  */
 import "server-only";
-import { NOW } from "@/lib/booking/now-rules";
+import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
+import { NOW_WORDS, payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { lengthWords } from "@/lib/booking/rules";
@@ -146,7 +147,20 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     callWords: callWords(profile.freeCancelMinutes),
     verifiedOnly: Boolean(offer?.verifiedOnly),
     confirmId: page.offerIdCheck,
-    now: now ? { lengths: now.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, now.offer.pricePer15Cents) })), answerMinutes: NOW.answerMinutes, paid: now.offer.pricePer15Cents > 0, freshSeconds: NOW_FRESH_SECONDS } : null,
+    now: now
+      ? {
+          lengths: now.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, now.offer.pricePer15Cents) })),
+          answerMinutes: NOW.answerMinutes,
+          paid: now.offer.pricePer15Cents > 0,
+          freshSeconds: NOW_FRESH_SECONDS,
+          // A call now that is paid for after the call (plans/85-call-now-pay-after.md, decisions 1 and 2): no length, the
+          // price by the minute, one button, in the website's own sentences. (`lengths` is then empty, so a copy of
+          // the app from before this shows the box without a button.)
+          ...(now.payAfter
+            ? { payAfter: { words: payAfterOffer(profile.displayName), price: payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents))), button: NOW_WORDS.callNow } }
+            : {}),
+        }
+      : null,
     ask: {
       title: askTitle(Boolean(member), Boolean(now)),
       titleNotNow: askTitle(Boolean(member), false),

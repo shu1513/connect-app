@@ -32,21 +32,24 @@ type Sent = { shown: Ready; note: string; ticked: boolean; body: Record<string, 
  * The same screen asks for a call right now, with a host who is available now
  * (plans/45-phone-apps/11-available-now.md, decision 7): an instant request is a request with
  * other clocks. It is opened with `now=1` and a length, reads and sends at the address for calls
- * now, and shows the same things without a time and without a note.
+ * now, and shows the same things without a time and without a note. Where a call now has no length and
+ * is paid for after the call (plans/85-call-now-pay-after.md), it is opened with `now=1` alone: the
+ * server's summary then says so (`payAfter`), no length is shown and none is sent.
  */
 export default function BookScreen() {
   const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; now?: string | string[]; kept?: string | string[] }>();
   // Only a handle of plain letters is asked for; anything else leads to no page.
   const handle = typeof params.handle === "string" && /^[A-Za-z0-9_-]+$/.test(params.handle) ? params.handle : "";
-  const nowLength = params.now === "1" ? chosenLength(params.length) : null;
+  const now = params.now === "1";
+  const nowLength = now ? chosenLength(params.length) : null;
   // A time the host keeps for this person (plans/45-phone-apps/15b): its id alone says when it is and how long.
   const kept = params.now === "1" ? null : chosenKept(params.kept);
   const time = params.now === "1" || kept ? null : chosenTime(params.start, params.length);
   // A screen of its own for each host and each time: nothing typed or ticked for one is left standing for another.
-  return <OneSummary key={`${handle} ${time?.start} ${time?.length} ${nowLength} ${kept}`} handle={handle} time={time} nowLength={nowLength} kept={kept} />;
+  return <OneSummary key={`${handle} ${time?.start} ${time?.length} ${now} ${nowLength} ${kept}`} handle={handle} time={time} now={now} nowLength={nowLength} kept={kept} />;
 }
 
-function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: { start: string; length: number } | null; nowLength: number | null; kept: string | null }) {
+function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; time: { start: string; length: number } | null; now: boolean; nowLength: number | null; kept: string | null }) {
   const colors = useColors();
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
@@ -83,17 +86,17 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
    * unsettled the summary is not read again, and what is sent again is exactly what was sent.
    */
   const key = useRef<string | null>(null);
-  const path = `/api/app/hosts/${handle}/${nowLength ? "now" : "book"}`;
+  const path = `/api/app/hosts/${handle}/${now ? "now" : "book"}`;
 
   const load = useCallback(async () => {
     // While a sending is unsettled, or done, the summary is not read again: what was sent stays on the screen.
     if (frozen.current) return;
     const mine = ++newest.current;
-    if (!handle || (!time && !nowLength && !kept)) {
+    if (!handle || (!time && !now && !kept)) {
       setGone(true);
       return;
     }
-    const answer = await ask<AppBookSummary>(kept ? `${path}?kept=${kept}` : time ? `${path}?length=${time.length}&start=${encodeURIComponent(time.start)}` : `${path}?length=${nowLength}`);
+    const answer = await ask<AppBookSummary>(kept ? `${path}?kept=${kept}` : time ? `${path}?length=${time.length}&start=${encodeURIComponent(time.start)}` : nowLength ? `${path}?length=${nowLength}` : path);
     if (mine !== newest.current || frozen.current) return;
     if (answer.ok && isBookSummary(answer.data)) {
       if (answer.data.kind === "ok" || answer.data.kind === "now") key.current = answer.data.requestKey;
@@ -121,7 +124,7 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
       setGone(false);
       setProblem(answer.ok ? UNREACHABLE : answer.message);
     }
-  }, [handle, time, nowLength, kept, path, askOpening]);
+  }, [handle, time, now, nowLength, kept, path, askOpening]);
 
   // When the screen comes to the front: a request this screen has made is opened (its answer may have come while
   // another screen was in front); otherwise the summary is read, also on coming back from the ID check.
@@ -208,8 +211,9 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
   function fromForm(ready: Ready): Sent | null {
     if (!key.current) return null;
     const tick = ready.cardTerms ? { cardTerms: ticked, cardTermsVersion: ready.cardTermsVersion } : {};
-    // A call right now is sent with its length alone: it has no time yet, and takes no note.
-    const body = ready.kind === "now" ? { length: ready.minutes, requestKey: key.current, ...tick, seen: ready.seen } : { start: ready.startsAt, length: ready.minutes, note, requestKey: key.current, ...tick, seen: ready.seen, ...(ready.kept ? { kept: ready.kept } : {}) };
+    // A call right now is sent with its length alone: it has no time yet, and takes no note. One that is paid for
+    // after the call has no length either, and none is sent (plans/85-call-now-pay-after.md).
+    const body = ready.kind === "now" ? { ...(ready.payAfter ? {} : { length: ready.minutes }), requestKey: key.current, ...tick, seen: ready.seen } : { start: ready.startsAt, length: ready.minutes, note, requestKey: key.current, ...tick, seen: ready.seen, ...(ready.kept ? { kept: ready.kept } : {}) };
     return { shown: ready, note: ready.kind === "now" ? "" : note, ticked, body };
   }
 
@@ -390,6 +394,8 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
 function When({ summary }: { summary: Ready }) {
   const colors = useColors();
   if (summary.kind === "now") {
+    // No length to show: the call goes on until one of the two ends it (plans/85-call-now-pay-after.md).
+    if (summary.payAfter) return null;
     return (
       <View>
         <Text style={[styles.label, { color: colors.soft }]}>Length</Text>

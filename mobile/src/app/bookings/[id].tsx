@@ -364,7 +364,8 @@ function OneRequest({ id }: { id: string }) {
         <View>
           <Text style={[styles.label, { color: colors.soft }]}>When</Text>
           <Words>
-            <Text style={styles.bold}>{localTime(page.startsAt)}</Text> ({page.minutes} minutes)
+            {/* A call now that is paid for after the call has no length: the server's words stand in its place (plans/85-call-now-pay-after.md). */}
+            <Text style={styles.bold}>{localTime(page.startsAt)}</Text> ({typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes} minutes`})
           </Words>
         </View>
         <View>
