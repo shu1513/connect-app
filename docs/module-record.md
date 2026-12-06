@@ -13698,6 +13698,10 @@ were written down, and what they earned before is collected from where it is (pi
   account she leaves (`fillOwnAccount`, the net Astra asked for in 3a).
 - `src/lib/contributions/switch.ts`, `startAgainFor`: a host who comes back into one of the 33
   has her monthly contributions started again in the same step, the months missed skipped.
+  `stopFor`: a host who is switched into one of the six has her project payments that are not
+  taken given up and her monthly contributions marked in that step, as the founder's switch
+  does for a host it stops covering. Saving the founder's switch leaves a host in the six as
+  she is.
 - A host with no payout account for whom Connect holds money cannot change into the six
   until she has set up payouts where she is, and reads so.
 - Words (`hosting-words.ts`): what she is told at the switch by the kind of move; the fee of
@@ -13719,7 +13723,14 @@ the founder's projects switch unchanged. Four points were taken (a tip taken in 
 a change at once; a monthly contribution of a host with no payout account; the founder's
 switch for the six asked again inside the switch step; the project note also for a change at
 once). The points not taken, each with its reason, are in the plan under "Astra's review of
-3c". A second look by Astra at the four fixes found each right and nothing new.
+3c". A second look by Astra at the four fixes found each right and nothing new. CodeRabbit
+(pull request #282) had six points. Its three larger ones had one root and were taken as one
+fix: at the switch into one of the six, the host's project payments that are not taken are
+given up and her monthly contributions marked with that moment (`stopFor` in
+`contributions/switch.ts`), as the founder's switch does for a host it stops covering; and
+saving the founder's switch leaves a host in the six as she is. One point about a check
+script was taken too. Two small points were not taken; the plan says why, under "CodeRabbit's
+review of 3c".
 
 ## "Available now" is a slide, with no time to choose (plan 84, 5 December 2026)
 

@@ -466,19 +466,21 @@ async function main() {
     {
       const { skippedOf } = await import("../src/lib/contributions/skipped");
       const DAY = 24 * 60 * MIN;
-      const mia = await person("returning-host");
-      await applyFrom(mia, "AU");
-      const giver = await person("monthly-giver");
-      await db.insert(schema.hostSettings).values({ userId: mia.id }).onConflictDoNothing();
-      await db.update(schema.hostSettings).set({ stripeAccountId: `acct_abroadcheck_${RUN}`, payoutsReady: true }).where(eq(schema.hostSettings.userId, mia.id));
-      const [project] = await db.insert(schema.projects).values({ hostId: mia.id, name: `Abroad check ${RUN}`, description: "A project of the abroad check.", suggestedMonthly: "500", startedAt: new Date(Date.now() - 200 * DAY) }).returning();
-      // The first month was held 100 days ago; the helper marked it 45 days ago. Two months' days have passed since the mark.
-      const [monthly] = await db
-        .insert(schema.contributions)
-        .values({ projectId: project.id, hostId: mia.id, contributorId: giver.id, kind: "monthly", amountCents: 500, status: "running", requestKey: `abroadcheck-${RUN}-monthly`, firstHoldAt: new Date(Date.now() - 100 * DAY), lastWrittenMonth: 1, switchOffAt: new Date(Date.now() - 45 * DAY) })
-        .returning();
       const switchWas = await switches();
+      // (She starts in Australia, so the founder's switch for the six countries is opened for this part, and put back.)
+      if (switchWas.sixCountriesOff) await setSwitches({ sixCountriesOff: false });
       try {
+        const mia = await person("returning-host");
+        await applyFrom(mia, "AU");
+        const giver = await person("monthly-giver");
+        await db.insert(schema.hostSettings).values({ userId: mia.id }).onConflictDoNothing();
+        await db.update(schema.hostSettings).set({ stripeAccountId: `acct_abroadcheck_${RUN}`, payoutsReady: true }).where(eq(schema.hostSettings.userId, mia.id));
+        const [project] = await db.insert(schema.projects).values({ hostId: mia.id, name: `Abroad check ${RUN}`, description: "A project of the abroad check.", suggestedMonthly: "500", startedAt: new Date(Date.now() - 200 * DAY) }).returning();
+        // The first month was held 100 days ago; the helper marked it 45 days ago. Two months' days have passed since the mark.
+        const [monthly] = await db
+          .insert(schema.contributions)
+          .values({ projectId: project.id, hostId: mia.id, contributorId: giver.id, kind: "monthly", amountCents: 500, status: "running", requestKey: `abroadcheck-${RUN}-monthly`, firstHoldAt: new Date(Date.now() - 100 * DAY), lastWrittenMonth: 1, switchOffAt: new Date(Date.now() - 45 * DAY) })
+          .returning();
         if (switchWas.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...(switchWas.projects === "named" ? switchWas.projectsHosts : []), mia.id] });
         check("while she is based in Australia, projects count as off for her, whatever the founder's switch says", (await projectsOnFor(mia.id)) === false);
         const way = await M.countryWayOf({ id: mia.id, paused: false }, "AU");
@@ -494,7 +496,7 @@ async function main() {
         const toldMia = await db.select().from(schema.messages).where(eq(schema.messages.userId, mia.id));
         check("she is told once, in the words for a host who leaves one of the six: what she earned before is still in her earlier account", toldMia.filter((one) => one.body === moveSwitched("United Kingdom", { from: "Australia", fromWay: "host", toWay: "connect" })).length === 1, toldMia.map((one) => one.body));
       } finally {
-        await setSwitches({ projects: switchWas.projects, projectsHosts: switchWas.projectsHosts }).catch((error) => check("afterwards: the projects switch could be put back", false, String((error as Error).message)));
+        await setSwitches({ projects: switchWas.projects, projectsHosts: switchWas.projectsHosts, sixCountriesOff: switchWas.sixCountriesOff }).catch((error) => check("afterwards: the founder's switches could be put back", false, String((error as Error).message)));
       }
     }
   }

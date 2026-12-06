@@ -35,7 +35,8 @@ import { outcomeOf } from "@/lib/disputes/status";
 import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { tell } from "@/lib/messages/messages";
 import { lockSwitchForSaving } from "@/lib/contributions/locks";
-import { startAgainFor } from "@/lib/contributions/switch";
+import { letGo } from "@/lib/contributions/charge";
+import { startAgainFor, stopFor } from "@/lib/contributions/switch";
 import { lockCalendar } from "@/lib/membership/locks";
 import { hasShareAtConnect } from "@/lib/payments/collect";
 import { fillOwnAccount } from "@/lib/payments/place";
@@ -289,10 +290,15 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
   // Projects are not offered in the six. A host who comes back from one of them has her monthly contributions
   // started again, as when the founder's switch covers a host again (contributions/switch.ts).
   const projectsBack = payWayOf(move.fromCountry) === "host" && payWayOf(move.toCountry) === "connect";
-  return db.transaction(async (tx) => {
-    // The order of locks: the projects switch before any other (only when contributions are started again), then
-    // her calendar, which every change of country takes first, then the person, her profile and her settings.
-    if (projectsBack) await lockSwitchForSaving(tx);
+  // And one who goes into the six has them stopped in the same step, as when the switch stops covering a host:
+  // what is not taken is given up, and each monthly contribution is marked with the moment of the switch.
+  const projectsStop = payWayOf(move.fromCountry) === "connect" && payWayOf(move.toCountry) === "host";
+  let toLetGo: string[] = [];
+  let at = new Date();
+  const outcome: MoveOutcome = await db.transaction(async (tx) => {
+    // The order of locks: the projects switch before any other (only when contributions are stopped or started
+    // again), then her calendar, which every change of country takes first, then the person, her profile and her settings.
+    if (projectsBack || projectsStop) await lockSwitchForSaving(tx);
     await lockCalendar(tx, userId);
     const [person] = await tx.select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
     if (!person || person.closedAt || person.pausedAt) return "waiting";
@@ -316,10 +322,19 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
     await tx.update(moves).set({ outcome: "switched", endedAt: now }).where(eq(moves.id, move.id));
     await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: move.fromCountry, toCountry: move.toCountry, fromAccountId: settings.accountId, fromAccountKept: settings.accountId !== null });
     if (projectsBack) await startAgainFor(tx, userId, now);
+    if (projectsStop) {
+      toLetGo = await stopFor(tx, userId, now);
+      at = now;
+    }
     const said = switchedWords(move.fromCountry, move.toCountry);
     await tell(tx, { to: person, key: `host-moved:${move.id}`, subject: MOVE_WORDS.switchedSubject, text: said, path: "/host" });
     return "switched";
   });
+  // The holds of what was given up are let go once the step is saved, as after saving the switch.
+  for (const id of toLetGo) {
+    await letGo(id, at).catch((error) => console.error(`[move] could not let go of contribution payment ${id} after the move of ${userId}; the helper will retry`, error));
+  }
+  return outcome;
 }
 
 /**

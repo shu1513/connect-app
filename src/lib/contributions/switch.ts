@@ -19,6 +19,7 @@ import { and, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { setSwitches, switches, type Switches } from "@/lib/safety/switches";
+import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { giveUpInStep, letGo } from "./charge";
 import type { Contribution } from "@/db/schema";
 import type { Tx } from "@/lib/payments/operations";
@@ -73,6 +74,37 @@ export async function startAgainFor(tx: Tx, hostId: string, now: Date): Promise<
 }
 
 /**
+ * A host is switched into one of the six countries by a move (profiles/move.ts; plans/83, part 3, piece 3c), where
+ * projects are not offered. In the step that switches her, this does for her what saving the switch does for a
+ * host it stops covering: every payment of a contribution to her that is not taken is given up (not a tip: tips
+ * follow their own switch), and each running monthly contribution is marked with this moment, so that a month
+ * whose day comes while she is based there is skipped and never charged afterwards, and a card that failed just
+ * before does not end the contribution a week later. Returns the payments to let go once the caller's step is
+ * saved (the helper is the net behind that). The caller holds the switch's own lock, taken before every other.
+ */
+export async function stopFor(tx: Tx, hostId: string, now: Date): Promise<string[]> {
+  const open = await tx
+    .select({ id: pays.id, contributorId: schema.contributions.contributorId, hostId: schema.contributions.hostId })
+    .from(pays)
+    .innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId))
+    .where(and(eq(schema.contributions.hostId, hostId), inArray(pays.status, ["to_pay", "held"]), isNull(pays.endedHow), ne(schema.contributions.kind, "tip")));
+  const unmarked = await tx
+    .select({ id: schema.contributions.id, contributorId: schema.contributions.contributorId, hostId: schema.contributions.hostId })
+    .from(schema.contributions)
+    .where(and(eq(schema.contributions.hostId, hostId), eq(schema.contributions.kind, "monthly"), ne(schema.contributions.status, "ended"), isNull(schema.contributions.switchOffAt)));
+  for (const pair of pairsOf([...open, ...unmarked])) await lockPair(tx, pair.contributorId, pair.hostId);
+  const letGoOf: string[] = [];
+  for (const { id } of [...open].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (await giveUpInStep(tx, await lockForPayment(tx, id), "switch", now)) letGoOf.push(id);
+  }
+  for (const { id } of [...unmarked].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const contribution = await lockContribution(tx, id);
+    if (contribution.kind === "monthly" && contribution.status === "running" && !contribution.switchOffAt) await tx.update(schema.contributions).set({ switchOffAt: now, updatedAt: now }).where(eq(schema.contributions.id, id));
+  }
+  return letGoOf;
+}
+
+/**
  * Saves the projects switch for the founder, with its line in the record of the founder's
  * actions, and applies it to contributions, all in one step. Then lets go of what was given up
  * (the helper repeats that until it is done).
@@ -86,6 +118,13 @@ export async function saveProjectsSwitch(input: { adminId: string; values: Pick<
     await setSwitches(input.values, tx);
     await recordAdminAction({ adminId: input.adminId, action: "projects switch set", detail: input.detail }, tx);
     const current = await switches(tx);
+    // A host based in one of the six countries is not covered, whatever the switch says (projectsOnFor): her
+    // contributions were marked when she moved there (stopFor), and stay marked until she moves back (startAgainFor).
+    // (A move between the two kinds of country waits for this step's lock, so nobody changes sides meanwhile.)
+    const inTheSix = new Set(
+      (await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.country, SIX_HOST_COUNTRIES.map((one) => one.code as string)))).map((row) => row.userId),
+    );
+    const covered = (hostId: string) => coveredBy(current, hostId) && !inTheSix.has(hostId);
 
     // Every payment that is not taken, and every monthly contribution whose mark may have to change. One that is
     // still at its card step is looked at too: its first hold may be accepted while this step waits for its lock.
@@ -95,12 +134,12 @@ export async function saveProjectsSwitch(input: { adminId: string; values: Pick<
       .innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId))
       // (Not a tip: tips follow their own switch, plans/44.)
       .where(and(inArray(pays.status, ["to_pay", "held"]), isNull(pays.endedHow), ne(schema.contributions.kind, "tip")));
-    const giveUp = openPayments.filter((row) => !coveredBy(current, row.hostId));
+    const giveUp = openPayments.filter((row) => !covered(row.hostId));
     const monthly = await tx
       .select({ id: schema.contributions.id, contributorId: schema.contributions.contributorId, hostId: schema.contributions.hostId, switchOffAt: schema.contributions.switchOffAt })
       .from(schema.contributions)
       .where(and(eq(schema.contributions.kind, "monthly"), ne(schema.contributions.status, "ended")));
-    const touch = monthly.filter((row) => Boolean(row.switchOffAt) === coveredBy(current, row.hostId));
+    const touch = monthly.filter((row) => Boolean(row.switchOffAt) === covered(row.hostId));
 
     for (const pair of pairsOf([...giveUp, ...touch])) await lockPair(tx, pair.contributorId, pair.hostId);
     // Every lock is held now. This is the moment the switch changes for these contributions: no month's payment
@@ -117,7 +156,7 @@ export async function saveProjectsSwitch(input: { adminId: string; values: Pick<
     for (const { id } of [...touch].sort((a, b) => (a.id < b.id ? -1 : 1))) {
       const contribution = await lockContribution(tx, id);
       if (contribution.kind !== "monthly" || contribution.status !== "running") continue;
-      if (!coveredBy(current, contribution.hostId)) {
+      if (!covered(contribution.hostId)) {
         if (!contribution.switchOffAt) await tx.update(schema.contributions).set({ switchOffAt: now, updatedAt: now }).where(eq(schema.contributions.id, id));
         continue;
       }

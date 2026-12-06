@@ -299,9 +299,18 @@ moves to Sydney. Mia is a host in Sydney and moves to London.
   question that only knew the 33 (`accountReadyIn`) is gone.
 - *The switch* takes the host's calendar lock first, the lock a change of country at once and
   a contribution take (3d). So a booking or a contribution that is being written in that
-  instant comes wholly before the switch or wholly after it. Nothing else happens at the
-  switch: every payment keeps the way and the account written on it (3a), and what she earned
-  before is collected from where it is (3b).
+  instant comes wholly before the switch or wholly after it. Apart from her project (the
+  next two points), nothing else happens at the switch: every payment keeps the way and the
+  account written on it (3a), and what she earned before is collected from where it is (3b).
+- *Monthly contributions on the way into the six* (taken from CodeRabbit's review, see
+  below). When Tom is switched from London into Sydney, the same step does for him what
+  saving the founder's projects switch does for a host it stops covering (`stopFor` in
+  `contributions/switch.ts`): every payment of a contribution to him that is not taken yet is
+  given up and its hold let go, and each monthly contribution is kept and marked with the
+  moment of the switch. So a month whose day comes while he is based in Sydney is skipped and
+  never charged afterwards, also when he is back within a few days; and a month whose card
+  had just failed cannot end the contribution a week later. Tips are not touched. When the
+  founder saves the projects switch while he is based there, his marks stay as they are.
 - *Monthly contributions on the way back* (point 3). When Mia is switched from Sydney into
   London, the same step does for her what saving the founder's projects switch does for a
   host it covers again (`startAgainFor` in `contributions/switch.ts`): the months whose day
@@ -349,11 +358,6 @@ is cancelled. `scripts/app-hosting-check.ts`: the phone apps' list and sentences
 
 **Not built in 3c, and why.**
 
-- *Nothing is marked or given up at the switch into the six.* The helper already stops a
-  host's project payments there, as it does while the founder's switch does not cover a host
-  (point 2). One small difference to the founder's switch: the mark is set when the next
-  month's day comes, not at the switch, so if she comes back within the helper's 7 days for a
-  late month, that one month is still charged.
 - *No new tick at a move.* The fee of the new country is shown before she starts; nothing is
   accepted again. Whether the Host Agreement she accepted covers both ways of being paid is a
   question for the lawyer (docs/for-the-lawyer.md, section 47, point 12).
@@ -388,7 +392,8 @@ Not taken, and why:
   card that keeps failing. The founder's switch would give the payment up instead and keep
   the contribution. Left as it is: it needs a failing card in the very week of a move, the
   contributor can start again, and giving payments up at the switch would be a second copy of
-  the founder's switch step.
+  the founder's switch step. (Taken after all on 6 December, when CodeRabbit raised it
+  together with two points of the same root: see "CodeRabbit's review of 3c".)
 - *Two points about a payment in her name that carries no account* (two steps could wait for
   each other; extra minutes asked for in that instant could be refused once). There is no
   such payment: every payment writes its account down since 3a. The fill-in is only the net
@@ -415,6 +420,42 @@ looked at once in a browser, as a test host with no payout account: the list has
 Australia shows the sentence about the different fee, Canada the sentence about the
 currency. Not done: nothing was walked on a phone; the screen there is covered by the phone
 apps' own type check and test and by the door's check.
+
+**CodeRabbit's review of 3c (6 December 2026, pull request #282).** Six points. Its three
+larger points had one root: nothing was done for a host's project at the moment she is
+switched into one of the six; the helper only marked a monthly contribution when its next
+day came. Taken, as one fix:
+
+- *A month due while she is away could still be charged* (when she came back within the
+  helper's seven days for a late month). *A month whose card had failed just before the move
+  ended the whole contribution a week later*, since nothing tried the card again there. Now
+  the switch into the six gives up what is not taken and marks each monthly contribution with
+  that moment, exactly as the founder's switch does for a host it stops covering (`stopFor`).
+  It reuses that step's own parts; the move takes the projects-switch lock for this direction
+  too, before every other lock.
+- *The founder saves the projects switch while she is based in the six*: that cleared her
+  marks, though projects stay off for her. Now saving the switch leaves a host in the six as
+  she is.
+- *`scripts/abroad-check.ts`, part 4b* starts its host in Australia, so it failed on a
+  database where the founder has the six closed. It now opens them for that part and puts
+  the switch back.
+
+Checked: `scripts/host-way-call-check.ts` (the real move from London to Sydney of a host
+with a monthly contribution and a month whose card failed: the contribution is kept and
+marked, the month given up), `scripts/contribution-check.ts` (the step on real holds at
+Stripe: both let go; the founder's save leaves the mark), and every script named above once
+more.
+
+Not taken, and why:
+
+- *Ask again whether the six are open, for a change at once.* A host with no payout account
+  who presses in the very instant the founder closes the six is in the same place as one who
+  pressed a second earlier: the founder's close does not move anyone out. (In the switch of a
+  move it is asked again because Stripe is asked in between, which takes seconds.)
+- *The sentence "Connect holds earnings for you, or a payment to you is on its way"* is also
+  shown to a host whose only reason is a running monthly contribution. Its next month is a
+  payment on its way to her, and this sentence is shown in the phone apps too, which name no
+  contribution. Left as it is.
 
 ### 3d. The gap from part 1
 

@@ -1276,6 +1276,28 @@ async function main() {
     await rounds(monthlyDue(sFirst, 4));
     const fourth = (await paymentsOf(s.contributionId))[2];
     check("the contribution goes on from its next usual day", fourth?.number === 4 && fourth.status === "held");
+
+    // A host who moves into one of the six countries, where projects are not offered (plans/83, part 3, piece 3c).
+    // The step that switches her does what the switch does when it stops covering a host (the move itself is
+    // shown in host-way-call-check.ts; here its step is run on real holds).
+    const { stopFor } = await import("../src/lib/contributions/switch");
+    const { lockSwitchForSaving } = await import("../src/lib/contributions/locks");
+    const mover = await newHost();
+    const mMonthly = await held(mover, { kind: "monthly", amountCents: 1000 });
+    const mOnce = await held(mover);
+    const movedAt = new Date();
+    const letGoOf = await db.transaction(async (tx) => {
+      await lockSwitchForSaving(tx);
+      await tx.update(schema.hostProfiles).set({ country: "AU" }).where(eq(schema.hostProfiles.userId, mover.id));
+      return stopFor(tx, mover.id, movedAt);
+    });
+    for (const id of letGoOf) await C.letGo(id, movedAt);
+    c = await CO(mMonthly.contributionId);
+    check("a host moves into one of the six: her monthly contribution stays, marked with the moment of the switch", c.status === "running" && c.switchOffAt?.getTime() === movedAt.getTime(), { status: c.status, mark: c.switchOffAt });
+    check("and every payment of hers that is not taken is given up in that step, its hold let go at Stripe", (await PM(mMonthly.paymentId)).endedHow === "switch" && (await intentOf(mMonthly.paymentId)).status === "canceled" && (await PM(mOnce.paymentId)).endedHow === "switch" && (await intentOf(mOnce.paymentId)).status === "canceled");
+    await saveProjectsSwitch({ adminId: admin.id, values: { projects: "everyone" }, detail: "on for everyone, a host in the six (check)", now: new Date(movedAt.getTime() + DAY) });
+    c = await CO(mMonthly.contributionId);
+    check("the founder saves the switch while she is based there: her mark stays as it is, and nothing is skipped yet", c.status === "running" && c.switchOffAt?.getTime() === movedAt.getTime() && (c.skippedMonths ?? "[]") === "[]", { mark: c.switchOffAt, skipped: c.skippedMonths });
   });
 
   // ========================================================================

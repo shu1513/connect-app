@@ -1103,7 +1103,26 @@ async function main() {
 
         // ---- As Tom: one more call paid Connect's way while in London, then the move here, then a call in his own name.
         const c2 = await connectCall();
+        // (While in London he has a project with a monthly contribution, whose second month's card has just failed.
+        // Written straight into the database: no card is asked.)
+        const [project] = await db.insert(schema.projects).values({ hostId: host.id, name: `Host-way check ${RUN} ${country}`, description: "A project of the host-way check.", suggestedMonthly: "500", startedAt: new Date(Date.now() - 60 * DAY) }).returning();
+        const [monthly] = await db
+          .insert(schema.contributions)
+          .values({ projectId: project.id, hostId: host.id, contributorId: customer.id, kind: "monthly", amountCents: 500, status: "running", requestKey: `hostwaycheck-${RUN}-${country}-monthly`, firstHoldAt: new Date(Date.now() - 32 * DAY), lastWrittenMonth: 2 })
+          .returning();
+        tipIds.push(monthly.id);
+        const [failed] = await db
+          .insert(schema.contributionPayments)
+          .values({ contributionId: monthly.id, number: 2, originKey: `hostwaycheck-${RUN}-${country}-month-2`, amountCents: 500, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "to_pay", try: 2, giveUpAt: new Date(Date.now() + 5 * DAY) })
+          .returning();
+        const beforeMove = Date.now();
         await moveTo(here, london);
+        {
+          const [kept] = await db.select().from(schema.contributions).where(eq(schema.contributions.id, monthly.id));
+          const [gone] = await db.select().from(schema.contributionPayments).where(eq(schema.contributionPayments.id, failed.id));
+          check(`${country}, moved here from London: his monthly contribution is kept and marked with the moment of the switch, so no month is charged while he is based here`, kept.status === "running" && kept.switchOffAt !== null && kept.switchOffAt.getTime() >= beforeMove, { status: kept.status, mark: kept.switchOffAt });
+          check(`${country}, moved here from London: the month whose card had failed is given up in the same step, so it cannot end the contribution a week later`, gone.endedHow === "switch" && gone.status === "given_up", { status: gone.status, endedHow: gone.endedHow });
+        }
         const a3 = await quickCall();
         check(`${country}, moved here from London: a call after the move is paid in the host's name, into the account here`, (await reload(a3)).sellerAccountId === accountId && (await reload(c2)).sellerCountry === null);
         const t2 = new Date(t1.getTime() + 50 * 60 * MIN);
@@ -1246,6 +1265,7 @@ async function main() {
           await tx.delete(schema.contributionAgreements).where(inArray(schema.contributionAgreements.contributionId, tipIds));
           await tx.delete(schema.contributions).where(inArray(schema.contributions.id, tipIds));
         }
+        await tx.delete(schema.projects).where(inArray(schema.projects.hostId, ids));
         if (bookingIds.length > 0) {
           await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
           await tx.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
