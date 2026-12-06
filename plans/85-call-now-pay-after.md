@@ -817,6 +817,51 @@ Not taken:
   messages do not reach it), so the minutes are written by hand in the checks, as in the
   checks of today's calls.
 
+### The walk by hand with the switch on (6 December 2026)
+
+All four parts together, on a private test database with Stripe's test mode: the customer
+on the iPhone simulator, the host on the website. The people are Anna (host), Ben and Eve
+(customers).
+
+1. Eve opens Anna's page on the phone. The box "Available now" has no length to choose, the
+   price by the minute, and one button "Call now". The next screen has no "Length" row, the
+   points of a call that is paid for afterwards, and its own tick-box words.
+2. Eve gives Stripe's test card that can be saved and fails when it is charged. The same
+   card still owed for an earlier test call of Ben's, and the request ended at once with
+   "this card still owes for an earlier call now on Connect, so it cannot be used for
+   another one until that is paid." (The rule of the card's mark, seen without planning it.)
+3. Ben opens his call on the phone: "You owe $16.00 for this call", the three points, the
+   button "Pay $16.00". He pays with a working test card: "You have paid the $16.00 you
+   owed for this call. Thank you.", and the links "See the details" and "Report or block"
+   are back.
+4. Eve asks again; now it goes through. Anna's page shows "Look eve — no fixed length,
+   $20.00 per 15 minutes" and she accepts. The phone goes to the call by itself: "The room
+   is open. The call starts in 0:57."
+5. In the call the phone shows "This call has run for 11:36" and the line about no fixed
+   length and the price.
+6. The helper asks the bank shortly before the first 15 minutes are over; the bank says no.
+   Eve's phone: "This call ends at 12:43 AM: your card payment did not go through. You can
+   pay after the call.", and in the last two minutes, in red, "This call ends in 1:55".
+   Anna's page: "This call ends at 12:43 AM: the customer's payment did not go through."
+7. After the call (13 minutes 14 seconds together) Eve's phone: "You owe $17.64 for this
+   call". Anna's page: "Look eve's payment of $17.64 for this call did not go through. They
+   cannot ask for or book a new call until they pay, and you are paid for it when they do.
+   Connect does not pay it in their place."
+8. Eve pays: "You have paid the $17.64 you owed for this call. Thank you." Anna's page has
+   lost the sentence about the payment, and her results page shows the $17.64 as held on
+   the customer's card.
+
+Nothing had to be changed after the walk. Two things seen on the way, not changed:
+
+- With the new drafts in, every signed-in person is asked once to accept the updated terms.
+  That screen showed two boxes that read almost the same, "From 7 December 2026 a new
+  version of the Terms of Service applies" and the same for 8 December, since two plans
+  each added a draft of that document for the coming days. Before launch the lawyer's one
+  version takes their place.
+- The clocks could not be waited out for real: the test call was moved 12 minutes back in
+  the test database (its times, the booking's, the calendar entries' and the payment's
+  "covers from/until"), and the people's coming and going were written by hand.
+
 ## What is not in this plan, and why
 
 - **One ID, one account.** The founder asked whether a passed ID check stops a second account.
