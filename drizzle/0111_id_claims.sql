@@ -5,7 +5,7 @@ CREATE TABLE "id_claims" (
 	"kept_reason" text,
 	"kept_at" timestamp with time zone,
 	"kept_until" timestamp with time zone,
-	CONSTRAINT "id_claims_kept_reason" CHECK ("id_claims"."kept_reason" is null or "id_claims"."kept_reason" in ('paused', 'report')),
+	CONSTRAINT "id_claims_kept_reason" CHECK ("id_claims"."kept_reason" is null or "id_claims"."kept_reason" in ('paused', 'owes', 'report')),
 	CONSTRAINT "id_claims_kept_shape" CHECK (("id_claims"."kept_reason" is null) = ("id_claims"."kept_at" is null) and ("id_claims"."kept_until" is not null) = ("id_claims"."kept_reason" is not distinct from 'paused'))
 );
 --> statement-breakpoint

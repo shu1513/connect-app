@@ -1,6 +1,7 @@
 # Plan 86: one ID, one account
 
-**Status:** the final plan, 5 December 2026. Not built.
+**Status:** the final plan, 5 December 2026. Part 1 (server, website, staff's page, words,
+legal drafts) is built: see "As built: part 1" below. Part 2 (the phone apps) is not built yet.
 
 How it came about: a first draft was written and checked by Astra (pull request 275), and the
 founder answered its three questions (pull request 276). The founder then asked for the same
@@ -354,15 +355,20 @@ counted).
 
 Built as planned, with these differences. Each is said here so nobody has to find it in the code.
 
-- **The two reasons from plan 85 are not built yet: owing money for a call now, and a call now
-  whose payment is not settled.** Of plan 85, the call now and its bank steps are merged, behind
-  a switch that is off; "the customer who owes" (its piece 1c) is not, so nobody can owe yet
-  and no call now can exist. The one question "is anything held against this account?" lives in one function
-  (`heldAgainst` in `src/lib/safety/id-claims.ts`), with a note that these two reasons go there
-  and nowhere else. Plan 85's piece 1c, which decides what "owes" means, adds them, with the
-  lines for them in `scripts/one-id-check.ts`; the switch for a call now stays off until then. Until then a deleted account's mark is kept for two reasons only:
-  paused, and an open report from a paying customer. The legal drafts already name "while money
-  for a call is still owed", which is true today because nobody can owe any.
+- **The two reasons from plan 85 are one reason in the code: "owes".** They were left out at
+  first, because plan 85's piece "the customer who owes" (1c) was not built. It was merged on
+  6 December 2026 (#283), before this part, so they were added here, on the same day. A deleted
+  account keeps its ID while, as a customer, a call of theirs that is paid for afterwards has
+  not been closed yet, or a part of such a call still waits for its money (owed, or asked and
+  not held yet). Example: Oto deletes his account in the middle of a call now; his ID stays
+  linked; the bank then says no and he owes; the link stays; once the money is held, the next
+  daily look lets it go. This is wider than plan 85's own "owes" (`whyOwes`) on purpose, for
+  the minutes nobody has asked the bank for yet. It lives in `heldAgainst`
+  (`src/lib/safety/id-claims.ts`), the one function that answers "is anything held against
+  this account?", and the table's allowed reasons are now `paused`, `owes` and `report`.
+  Not built, and plan 85's to decide: how a deleted account, which cannot sign in, pays what
+  it owes (decision 20). Until then such a debt ends only when Connect writes it off, and the
+  ID stays linked until then. The switch for a call now is off.
 - **The phone apps' door already says the refusal.** The door that builds the app's ID screen
   (`src/lib/app-door/identity.ts`) puts the refusal sentence first, and the look-again of
   decision 9 runs there too, because both use the same functions as the website. The apps draw
@@ -380,8 +386,8 @@ Built as planned, with these differences. Each is said here so nobody has to fin
 **How it was tried (private test database `influencer_app_p86_check`).**
 
 - Unit tests for the mark, the 48 hours, which checks get a mark, and the words.
-- `scripts/one-id-check.ts`: 46 lines, every case of "How it is tried" above except the
-  unsettled call now.
+- `scripts/one-id-check.ts`: 50 lines, every case of "How it is tried" above, the unsettled
+  call now and the debt included (journey 6b, with the call and its payment written by hand).
 - By hand in a browser, with real checks at Stripe's test page and `ID_MARK_TEST_SHARED=yes`:
   the first test account passed; the second, with the same ID, was refused with the right
   sentence and "2 of 3 tries left", and the first got the email; staff's page showed the line,

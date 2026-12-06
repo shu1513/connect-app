@@ -565,7 +565,7 @@ export const idClaims = pgTable(
       .notNull()
       .references(() => user.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    /** Set when the account was deleted by its owner and the claim was kept: "paused" or "report". Empty while the account exists. */
+    /** Set when the account was deleted by its owner and the claim was kept: "paused", "owes" (a call that is paid for afterwards is not settled or still owed) or "report". Empty while the account exists. */
     keptReason: text("kept_reason"),
     keptAt: timestamp("kept_at", { withTimezone: true }),
     /** For "paused": 5 years after the deletion (the founder's decision of 5 December 2026). */
@@ -573,7 +573,7 @@ export const idClaims = pgTable(
   },
   (t) => [
     index("id_claims_user_idx").on(t.userId),
-    check("id_claims_kept_reason", sql`${t.keptReason} is null or ${t.keptReason} in ('paused', 'report')`),
+    check("id_claims_kept_reason", sql`${t.keptReason} is null or ${t.keptReason} in ('paused', 'owes', 'report')`),
     check("id_claims_kept_shape", sql`(${t.keptReason} is null) = (${t.keptAt} is null) and (${t.keptUntil} is not null) = (${t.keptReason} is not distinct from 'paused')`),
   ],
 );

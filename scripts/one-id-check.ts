@@ -224,6 +224,36 @@ async function main() {
       check("a report from someone who never had a paid call with her holds nothing: Lea's link goes at once", (await claimsOf(lea)).length === 0);
     }
 
+    console.log("\n6b. An account deleted while a call that is paid for afterwards is not settled, or still owed (plan 85)");
+    {
+      const host = await person("ned");
+      const oto = await person("oto");
+      const pim = await person("pim");
+      await started(oto, P(16));
+      await look(oto);
+      // Oto is in a call now with Ned that has no end yet: nothing has been asked of his bank.
+      const startsAt = new Date(Math.floor((now.getTime() - 20 * 60_000) / 1000) * 1000);
+      const endsAt = new Date(startsAt.getTime() + 60 * 60_000);
+      const [c] = await db.insert(schema.calls).values({ hostId: host.id, customerId: oto.id, startsAt, endsAt, roomName: `oneid-${randomUUID()}`, pricePer15Cents: 2000, billing: "together", payAfter: true }).returning();
+      calls.push(c.id);
+      await deleteOwn(oto);
+      const [kept] = await claimsOf(oto);
+      check("Oto deletes his account in the middle of a call now: the link is kept, with no end date", kept?.keptReason === "owes" && kept.keptUntil === null && kept.keptAt !== null);
+      await started(pim, P(16));
+      check("so the same ID cannot open a new account meanwhile", (await look(pim)).refused === "same_id_gone");
+      // The call is over, the bank said no: he owes for it.
+      await db.update(schema.calls).set({ closedAt: now, cancelledAt: null }).where(eq(schema.calls.id, c.id));
+      const [owed] = await db
+        .insert(schema.payments)
+        .values({ callId: c.id, coversFrom: startsAt, coversUntil: now, pricePer15Cents: 2000, bookedCents: 2667, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, payAfter: true, unpaidAt: now, status: "awaiting_payment" })
+        .returning();
+      await C.letGoKeptClaims(new Date(now.getTime() + DAY), [oto.id]);
+      check("the call is closed and he owes for it: the daily look keeps the link", (await claimsOf(oto)).length === 1 && (await look(pim)).refused === "same_id_gone");
+      await db.update(schema.payments).set({ status: "held", unpaidAt: null }).where(eq(schema.payments.id, owed.id));
+      await C.letGoKeptClaims(new Date(now.getTime() + 2 * DAY), [oto.id]);
+      check("the money is held: the daily look lets the link go, and Pim passes on her next look", (await claimsOf(oto)).length === 0 && (await look(pim)).passed);
+    }
+
     console.log("\n7. Stripe's answer arrives after the account was deleted");
     {
       const max = await person("max");

@@ -138,16 +138,34 @@ async function hasCountingReport(reader: Reader, userId: string): Promise<boolea
 }
 
 /**
- * "Is anything held against this account?" (decision 11), the one question asked at the deletion
- * and once a day afterwards. Paused for safety comes first: it has its own length.
- *
- * Of plans/85 (a call now, paid afterwards) "the customer who owes" (its piece 1c) is not built,
- * and its switch is off. When it is built, the plan's two reasons belong in
- * this function and nowhere else: the account owes money for a call now, and a call now of
- * theirs is not settled yet.
+ * As a customer, something of a call that is paid for afterwards (plans/85) is open: such a call
+ * of theirs has not been closed yet, or a part of one still waits for its money. That is both of
+ * the plan's reasons in one question: "a call now is not settled yet" and "owes for a call now"
+ * (wider than `whyOwes` in payments/owing.ts on purpose: a person who deletes the account in the
+ * middle of a call has used minutes that nobody has asked the bank for yet).
  */
-export async function heldAgainst(reader: Reader, userId: string, person: { pausedAt: Date | null }): Promise<"paused" | "report" | null> {
+async function hasUnsettledPayAfter(reader: Reader, userId: string): Promise<boolean> {
+  const rows = await reader.execute<{ held: boolean }>(sql`
+    select exists (
+      select 1 from "calls" c
+      where c.customer_id = ${userId} and c.pay_after
+        and ((c.closed_at is null and c.cancelled_at is null)
+          or exists (select 1 from "payments" p where p.call_id = c.id and p.pay_after and p.status = 'awaiting_payment'))
+    ) as held`);
+  return [...rows][0]?.held === true;
+}
+
+/** Why a deleted account's ID is kept. */
+export type Held = "paused" | "owes" | "report";
+
+/**
+ * "Is anything held against this account?" (decision 11), the one question asked at the deletion
+ * and once a day afterwards. Paused for safety comes first: it has its own length. The others
+ * hold for as long as they are true.
+ */
+export async function heldAgainst(reader: Reader, userId: string, person: { pausedAt: Date | null }): Promise<Held | null> {
   if (person.pausedAt) return "paused";
+  if (await hasUnsettledPayAfter(reader, userId)) return "owes";
   return (await hasCountingReport(reader, userId)) ? "report" : null;
 }
 
@@ -168,9 +186,9 @@ export async function settleClaimsAtDeletion(tx: Tx, userId: string, person: { p
 
 /**
  * The helper's daily look at the claims that were kept after a deletion: one kept for a pause
- * goes when its 5 years are over; one kept for a report goes once no such report is open any
- * more, unless the account was paused meanwhile, in which case it is kept as a paused account's
- * is, counted from the day it was first kept. `only`: for check scripts, these accounts alone.
+ * goes when its 5 years are over; one kept for money or for a report goes once nothing is held
+ * against the account any more, unless the account was paused meanwhile, in which case it is
+ * kept as a paused account's is, counted from the day it was first kept. `only`: for check scripts, these accounts alone.
  */
 export async function letGoKeptClaims(now: Date, only?: string[]): Promise<void> {
   const kept = await db
@@ -189,9 +207,9 @@ export async function letGoKeptClaims(now: Date, only?: string[]): Promise<void>
             continue;
           }
           const held = await heldAgainst(tx, userId, person);
-          if (held === "report") continue;
-          if (held === "paused") await tx.update(schema.idClaims).set({ keptReason: "paused", keptUntil: keptUntil(claim.keptAt ?? now) }).where(eq(schema.idClaims.mark, claim.mark));
-          else await tx.delete(schema.idClaims).where(eq(schema.idClaims.mark, claim.mark));
+          if (held === null) await tx.delete(schema.idClaims).where(eq(schema.idClaims.mark, claim.mark));
+          else if (held === "paused") await tx.update(schema.idClaims).set({ keptReason: "paused", keptUntil: keptUntil(claim.keptAt ?? now) }).where(eq(schema.idClaims.mark, claim.mark));
+          else if (held !== claim.keptReason) await tx.update(schema.idClaims).set({ keptReason: held }).where(eq(schema.idClaims.mark, claim.mark));
         }
       })
       // Never the error itself: a database error can carry the statement's values.
@@ -312,4 +330,4 @@ export async function moveIdClaim(input: { refusedCheckId: string; adminId: stri
 }
 
 /** For this file's users that only need the constant (the People page says "5 years"). */
-export const KEPT_WORDS = { paused: `kept for ${KEPT_PAUSED_YEARS} years after the deletion, because the account was paused`, report: "kept while a report from a paying customer is open" } as const;
+export const KEPT_WORDS = { paused: `kept for ${KEPT_PAUSED_YEARS} years after the deletion, because the account was paused`, owes: "kept while a call that is paid for afterwards is not settled or still owed", report: "kept while a report from a paying customer is open" } as const satisfies Record<Held, string>;

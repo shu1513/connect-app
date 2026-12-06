@@ -378,7 +378,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 {one.holder === null
                   ? "Nobody holds this ID any more. The check passes by itself the next time this person opens the ID page."
                   : one.holder.deleted
-                    ? `The ID is linked to a deleted account (${one.holder.id}): ${one.holder.kept === "paused" || one.holder.kept === "report" ? KEPT_WORDS[one.holder.kept] : "kept"}.`
+                    ? `The ID is linked to a deleted account (${one.holder.id}): ${one.holder.kept && one.holder.kept in KEPT_WORDS ? KEPT_WORDS[one.holder.kept as keyof typeof KEPT_WORDS] : "kept"}.`
                     : `The ID is linked to the account of ${one.holder.name}, ${one.holder.email}${one.holder.closed ? " (closed by Connect)" : one.holder.paused ? " (paused)" : ""}.`}
               </p>
               <form action={idMoveAction} className="mt-2 flex flex-wrap items-center gap-2">

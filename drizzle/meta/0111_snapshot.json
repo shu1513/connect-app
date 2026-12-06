@@ -6469,7 +6469,7 @@
       "checkConstraints": {
         "id_claims_kept_reason": {
           "name": "id_claims_kept_reason",
-          "value": "\"id_claims\".\"kept_reason\" is null or \"id_claims\".\"kept_reason\" in ('paused', 'report')"
+          "value": "\"id_claims\".\"kept_reason\" is null or \"id_claims\".\"kept_reason\" in ('paused', 'owes', 'report')"
         },
         "id_claims_kept_shape": {
           "name": "id_claims_kept_shape",
