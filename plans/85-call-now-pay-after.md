@@ -1,6 +1,7 @@
 # Plan 85: a call now has no length, and is paid for afterwards
 
-**Status:** written 5 December 2026, from the founder's decisions of that day. Not built.
+**Status:** written 5 December 2026, from the founder's decisions of that day. Being built:
+piece 1a of part 1 is in (see "How part 1 is built"); the switch is off.
 Astra checked the plan against the code the same day; what changed is in "Astra's check of the
 plan" at the end. After that the founder set when the bank is asked (decision 6) and who pays
 the fixed card fee (decision 18), said yes to decision 10, asked for the reason beside the
@@ -250,8 +251,10 @@ rule work, and open to change.
 - Accepting: the call gets its first 15 minutes, or less when a booked call of either person is
   nearer, ending 2 minutes before it. Today's checks would refuse a call that fits until 1:58
   (`sendToHost` keeps the customer's calendar free for a whole length, `acceptInStep` adds the
-  host's break), so both use the 2-minute gap for a call now. The 10-minute rule of decision 12
-  is looked at again at the moment she accepts.
+  host's break), so both use the 2-minute gap for a call now. At the moment she accepts, the call
+  must still have 5 minutes before the next booked thing of either person (the builder's, see
+  piece 1a below): a request that was sent just before the 10 minutes of decision 12 began can
+  still be accepted.
 - The helper's new job, a step of its own (decision 6): 2 minutes before a stretch is over, ask
   the bank for the minutes both were in the call since the last ask, counted from the video
   service's record up to that moment (today's count, `src/lib/attendance/calc.ts`, gives no
@@ -295,6 +298,60 @@ is reserved), the Payment Terms and the Host Agreement, and the lawyer's file.
 
 Each part is a pull request of its own, with Astra's check and CodeRabbit's, as always. Parts 1
 to 3 go live together behind one switch, so that no customer meets half of it.
+
+### How part 1 is built: three pieces (the builder's)
+
+Part 1 is too much for one pull request. It is built in three pieces. Each sits behind the
+founder's switch, which is off, so nothing changes for anyone until every part is in.
+
+- **Piece 1a, asking and accepting (built, 5 December 2026).** The founder's switch ("A call now,
+  paid for after the call", on the admin's page; off). While it is on: a call now with a host who
+  charges has no length; the request, the call and its payment carry the mark "paid for
+  afterwards"; a request whose card is being entered at the moment the switch is turned is not
+  sent on under the other rules: it ends, and the customer asks again (a request that is
+  already on her screen then keeps its rules for the 2 minutes she has to answer); nothing is held when she accepts, and the four places that expect a hold
+  leave such a call alone; a prepaid card, or one whose kind Stripe cannot tell, is refused at
+  the card step, and the card's kind and Stripe's mark of it are written down; "Available now"
+  goes off 10 minutes before anything she is taken for and cannot be slid on then; the call ends
+  2 minutes before the next thing of either person, and is not started if it could not run 5
+  minutes; her break is not added after it. A host who does not charge keeps her lengths: there
+  is nothing to pay for afterwards. With only this piece the switch must stay off: nothing asks
+  the bank yet.
+- **Piece 1b, the bank steps and the money (not built yet).** The checks during the call, the
+  step after the call, taking the money, refunds for a call with several payments.
+- **Piece 1c, the customer who owes (not built yet).** The stop on new calls, the page to pay
+  what is owed, a card that owes refused on every account, the notices.
+
+Two small rules came out of building 1a, both the builder's:
+
+- **The customer needs 10 free minutes too.** Ben cannot ask for a call now while something of
+  his own is running or starts within 10 minutes. It is the same rule as Anna's, and without it
+  the call would have to end almost as soon as it began.
+- **No call shorter than 5 minutes is started.** If a booked call of hers was fixed while Ben's
+  request waited, and less than 5 minutes would be left, her "Accept" is refused with a sentence
+  that says why. Asked 10 minutes before, answered within 2, started a minute later and ended 2
+  minutes before, a call has at least 5 minutes.
+
+## CodeRabbit's reading of piece 1a (6 December 2026)
+
+Five points. *Taken:*
+- A request for a call that is paid for afterwards must name the words about the card it
+  showed, and they must be the new ones. Before, a page that named none (the website, which
+  gets its new page in part 2) would have been written down as agreed to words it never
+  showed. Until part 2 the website cannot make such a request; the phone apps name the words.
+- The phone's address answers a sending that is repeated with a request already made before
+  it looks at the length, so a repeat is answered as it was made also when the switch was
+  turned in between.
+- The sentence here about a request sent just before the 10-minute line was wrong, and is
+  corrected above.
+
+*Not taken, and why:*
+- "Save the switch and its note in the admin's record in one database step." Every switch on
+  that page is saved the same way; changing one would make it the odd one out, and changing
+  all of them is not this plan's.
+- "A request already on her screen should end when the switch is turned off." It keeps its
+  rules for the 2 minutes she has to answer. Calls that are running keep theirs for much
+  longer, so ending these would stop almost nothing. The admin's page now says so.
 
 ## How it is tried
 
@@ -363,3 +420,35 @@ three choices of the builder's.
 When Astra read the plan, the bank was asked every 30 minutes. The founder changed that
 afterwards to a check after 15 minutes and then every hour. Astra's points 1 and 2 hold for it
 in the same way.
+
+## Astra's check of piece 1a (5 December 2026)
+
+Astra read the code of piece 1a and made twelve points. The builder decided which to take.
+
+*Taken (code):*
+- The phone apps' sending without a length was let through to the request's key while the
+  switch is off. It is refused at once again, as before.
+- "Available now" could be slid on in the same moment a call was accepted. The 10-minute rule
+  is now read under her calendar's lock.
+- The "pay by hand" step on the call's page could still be reached for such a call. It is
+  refused: there is nothing to pay before or during the call. (Paying a debt after the call
+  comes with piece 1c.)
+- The home page called such a call "waiting for its payment". It no longer does.
+
+*Taken (the check script):* one clock for the journey that is answered on the real clock; the
+helper's "leave this call alone" is tried with a time to pay by written in; a length that tells
+rounding from cutting off; the free host's lengths; asking at the 10-minute line while her
+slide is still on.
+
+*Not taken, and why:*
+- "Turning the switch should not end a request whose card is being entered." It ends, with a
+  sentence, and the customer asks again. The switch is turned once, and turning it off must
+  stop new calls of this kind at once.
+- "Refuse her Accept inside the 10 minutes before a booked call." No rule of its own was added
+  for this. What happens (corrected after CodeRabbit's reading): a request sent just before the
+  10 minutes began ends when her slide goes off at the 10-minute line, like every waiting
+  request of a host whose slide goes off, and Ben is told she is no longer available. Her page
+  sends its sign of life every few seconds, so that is almost at once. If her "Accept" arrives
+  before that, the call is started, and the 5-minute rule guards it.
+- "Tell the customer on the page, before he presses, that something of his own starts within 10
+  minutes." He is told the moment he presses, before he is asked for a card.

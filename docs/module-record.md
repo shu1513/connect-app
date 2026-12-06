@@ -13735,6 +13735,48 @@ connection. The Android phone was not looked at; it uses the same switch and the
 charged by the minute until someone hangs up; a line in the call that names the host's next
 booked call.
 
+## A call now has no length and is paid for afterwards (plan 85, being built from 5 December 2026)
+
+**What it is.** Today a customer who sees "Available now" picks a length, and its full price is
+held on the card before the call. After plan 85 he picks nothing, talks until one of the two
+hangs up, and pays by the minute after the call. The founder decided the rules on 5 December
+2026; they are in `plans/85-call-now-pay-after.md`, with the points Astra made about the plan.
+
+**The switch.** "A call now, paid for after the call", on the admin's page
+(`site_switches.call_now_pay_after`). It is off, and stays off until every part is built. A
+request whose card is being entered at the moment the switch is turned ends with a sentence; a
+call that was accepted keeps the rules it was accepted under, and so does a request that is
+already on the host's screen. A request for such a call must name the words about the card it
+showed (`askNow`): a page that does not show the new words cannot make one.
+
+**Piece 1a of part 1: asking and accepting (5 December 2026).**
+
+- `instantOffer`, `askNow`, `checkMayAskNow`, `sendToHost`, `finishCardStep` and `acceptInStep`
+  in `src/lib/booking/bookings.ts`: no length; the first stretch of 15 minutes stands in for
+  one; the mark `pay_after` on the request, the call and its payment; the card's kind and
+  Stripe's mark of the card number are written on the request, and a prepaid or unknown card
+  ends it at the card step.
+- No hold: `answerNow` (`booking/now.ts`) tries no card, the helper's list of unpaid calls
+  (`unpaidBookings` in `booking/jobs.ts`, behind `placeHolds`, `cancelUnpaidAtCutoff` and the
+  reminders) leaves such a call out, and `paymentBlocksJoin` (`payments/rules.ts`) lets both in.
+- Near a booked call: `stillHere` and `setAvailableNow` (`booking/now.ts`) slide her off 10
+  minutes before anything she is taken for and refuse the slide then; the first stretch is cut
+  2 minutes before the next thing of either person (`payAfterEnd`, `nextStartsFor`), and a call
+  that could not run 5 minutes is not accepted.
+- The plain rules are in `src/lib/booking/now-rules.ts` (`PAY_AFTER`), with unit tests.
+- Database: `drizzle/0109_call_now_pay_after.sql` (six columns, nothing changed that exists).
+
+**How it was checked.** A new script, `scripts/pay-after-check.ts`, on a private test database
+with Stripe's test cards (credit, debit, prepaid): 36 checks, among them the switch both ways,
+a call 12 minutes before a booked call that ends 2 minutes before it, the slide going off at
+10 minutes, and a request made under one rule and sent on under the other. The unit tests, and
+the check scripts for "Available now", bookings, added time, kept times, the ID check and the
+follower emails, were run with the switch off and pass as before.
+
+**Not built yet.** Asking the bank (piece 1b), the customer who owes (piece 1c), the website
+(part 2), the phone apps (part 3) and the words of the agreements (part 4). With the switch on
+and only this piece, a call would never be paid for: the switch stays off.
+
 ## One ID, one account (plan 86, part 1, 5 December 2026)
 
 The founder's rule: one ID is linked to one account. Plan: `plans/86-one-id-one-account.md`.

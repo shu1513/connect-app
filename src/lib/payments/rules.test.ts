@@ -377,6 +377,9 @@ describe("whether payment allows joining", () => {
     expect(paymentBlocksJoin({ ...base, payment: { status: "closed_uncharged", holdExpiresAt: null, kind: "member_call" } })).toBe("not_paid");
     // A card payment with no hold end is still refused.
     expect(paymentBlocksJoin({ ...base, payment: { status: "held", holdExpiresAt: null, kind: "card" } })).toBe("hold_ended");
+    // A call that is paid for after the call (plans/85): nothing is held before it, and nothing is missing.
+    expect(paymentBlocksJoin({ ...base, payment: { status: "awaiting_payment", holdExpiresAt: null, kind: "card", payAfter: true } })).toBeNull();
+    expect(paymentBlocksJoin({ ...base, payment: { status: "awaiting_payment", holdExpiresAt: null, kind: "card", payAfter: false } })).toBe("not_paid");
   });
   it("a paid call cannot be joined when the hold has run out or will not last", () => {
     expect(paymentBlocksJoin({ ...base, payment: { status: "held", holdExpiresAt: at("2027-01-13T12:00:00Z") } })).toBe("hold_ended");

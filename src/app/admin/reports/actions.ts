@@ -135,6 +135,19 @@ export async function keptMessagesAction(_state: KeptState, formData: FormData):
 }
 
 /**
+ * A call now without a length, paid for after the call (plans/85-call-now-pay-after.md): born off. A call accepted
+ * before the switch was turned keeps the rules it was accepted under, and so does a request that is already with the
+ * host (for the 2 minutes she has to answer); a request whose card is being entered then ends.
+ */
+export async function callNowPayAfterAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("callNowPayAfter") === "on";
+  await setSwitches({ callNowPayAfter: on });
+  await recordAdminAction({ adminId: admin.id, action: "call now pay-after switch set", detail: on ? "on" : "off" });
+  back(on ? "A call now has no length and is paid for after the call." : "A call now has a length again, and its price is held before the call. Calls already accepted keep their own rules.");
+}
+
+/**
  * "Delete my account", on the website and in the apps (plans/45-phone-apps/19): one switch for both,
  * born off. While it is off nobody sees the button and the server refuses every press.
  */

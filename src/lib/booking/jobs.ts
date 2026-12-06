@@ -126,7 +126,9 @@ function unpaidBookings() {
   return db
     .select({ booking: schema.bookings, call: schema.calls, payment: schema.payments })
     .from(schema.bookings)
-    .innerJoin(schema.calls, eq(schema.calls.id, schema.bookings.callId))
+    // Never a call that is paid for after the call (plans/85-call-now-pay-after.md): its money is not held beforehand,
+    // so it is neither "unpaid" before its start nor cancelled for it. Said in the join, like "its own payment".
+    .innerJoin(schema.calls, and(eq(schema.calls.id, schema.bookings.callId), eq(schema.calls.payAfter, false)))
     .innerJoin(schema.payments, ownPaymentOn(schema.calls.id))
     .where(
       and(

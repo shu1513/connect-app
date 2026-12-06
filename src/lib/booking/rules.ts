@@ -84,6 +84,12 @@ export const LIMITS = {
  */
 export const CARD_CONSENT_VERSION = "2026-11-d";
 /**
+ * The wording version for a call now that is paid for after the call (plans/85-call-now-pay-after.md): the words
+ * beside its card box say that nothing is held beforehand, that the price is by the minute with no length chosen,
+ * and when the card is charged (`payAfterCardTermsWords` in now-words.ts). Change it when those words change.
+ */
+export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-a";
+/**
  * The wording versions that say the card is kept until the call is over, so it
  * can also pay for more time the customer asks for during the call. A booking
  * made under an earlier wording ("for this booking only", removed as soon as
