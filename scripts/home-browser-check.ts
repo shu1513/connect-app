@@ -283,13 +283,60 @@ async function main() {
     const box = (bookingId: string) => `[data-propose="${bookingId}"]`;
     /** Opens the small form of one request, types a day and time, and presses "Propose this time". */
     const proposeInForm = async (bookingId: string, typed: string) => {
-      await inPage(`(() => { const box = document.querySelector('${box(bookingId)}'); box.open = true; box.querySelector('input[name="start"]').value = ${JSON.stringify(typed)}; })()`);
+      await inPage(`(() => { document.querySelector('[data-propose-fold="${bookingId}"]').open = true; document.querySelector('${box(bookingId)} input[name="start"]').value = ${JSON.stringify(typed)}; })()`);
       await tap(`${box(bookingId)} form button`);
     };
     const row = async (id: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.id, id)))[0];
     const keptFor = (customerId: string) => db.select().from(schema.keptTimes).where(and(eq(schema.keptTimes.hostId, maria.id), eq(schema.keptTimes.customerId, customerId)));
     const day = dayOf(new Date(Date.now() + 4 * DAY), ZONE);
 
+    await open(1280);
+    // "Propose another time" is a third button beside Accept and Decline (the founder, 7 December 2026); its form is under the three, shown only once it is pressed.
+    const answers = await inPage<string>(`JSON.stringify((() => {
+      const fold = document.querySelector('[data-propose-fold="${ann.id}"]');
+      const press = fold.querySelector("summary");
+      const form = document.querySelector('${box(ann.id)}');
+      const decline = [...fold.parentElement.querySelectorAll("button")].find((b) => b.textContent.trim() === "Decline");
+      const [mine, theirs] = [press.getBoundingClientRect(), decline.getBoundingClientRect()];
+      const look = (el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.borderTopColor, s.borderTopLeftRadius, s.backgroundColor, s.fontWeight, s.height].join(" "); };
+      const before = form.getBoundingClientRect().height;
+      press.click();
+      const after = form.getBoundingClientRect();
+      const open = { shown: after.height > 0, under: after.top >= press.getBoundingClientRect().bottom, stayed: Math.abs(press.getBoundingClientRect().top - mine.top) < 1 };
+      press.click();
+      return { words: press.textContent.trim(), beside: Math.abs(mine.top - theirs.top) < 1 && mine.left > theirs.right, same: look(press) === look(decline), before, ...open, closed: form.getBoundingClientRect().height };
+    })())`).then((text) => JSON.parse(text) as { words: string; beside: boolean; same: boolean; before: number; shown: boolean; under: boolean; stayed: boolean; closed: number });
+    check('"Propose another time" is a button beside Decline that looks like it; a press shows its form under the three and does not move the button, and a second press hides the form again', answers.words === "Propose another time" && answers.beside && answers.same && answers.before === 0 && answers.shown && answers.under && answers.stayed && answers.closed === 0, JSON.stringify(answers));
+    // The small week at the right of the box (plans/92-shorter-home-boxes.md): one for the time the three asked for.
+    // A call of hers on the same day, well clear of that time, makes one grey bar certain: after the time, or before it late in the evening.
+    const slotHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", hourCycle: "h23" }).format(slot));
+    const beside = await callAt(sam, new Date(slot.getTime() + (slotHour < 20 ? 2 : -3) * 60 * MINUTE), 30, `Beside the slot ${RUN}`);
+    const weekLooks = () =>
+      inPage<string>(`JSON.stringify((() => {
+        const strips = document.querySelectorAll("[data-slot-strip]");
+        const strip = strips[0];
+        const day = strip.querySelector("[data-slot-day]:has([data-slot-ask])");
+        const ask = day?.querySelector("[data-slot-ask]");
+        const at = ask?.getBoundingClientRect();
+        const rects = [...(day?.querySelectorAll("[data-slot-taken]") ?? [])].map((bar) => bar.getBoundingClientRect());
+        const bars = rects.map((rect) => rect.top);
+        const level = (rect) => !!at && rect.top < at.bottom && rect.bottom > at.top;
+        return { strips: strips.length, shown: strip.getBoundingClientRect().width > 0, days: strip.querySelectorAll("[data-slot-day]").length, slivers: ask?.children.length ?? 0, tinted: day ? getComputedStyle(day).backgroundColor : "", after: !!at && bars.some((top) => top > at.bottom), before: !!at && bars.some((top) => top < at.top), covered: rects.some((rect) => level(rect) && rect.left < at.right && rect.right > at.left), besideIt: rects.some((rect) => level(rect) && rect.left >= at.right) };
+      })())`).then((text) => JSON.parse(text) as { strips: number; shown: boolean; days: number; slivers: number; tinted: string; after: boolean; before: boolean; covered: boolean; besideIt: boolean });
+    await open(1280);
+    const week = await weekLooks();
+    check("beside the time the three asked for stands one small week: seven days, three orange slivers on a tinted day, and her other call of that day as a grey bar on the right side of them", week.strips === 1 && week.shown && week.days === 7 && week.slivers === 3 && week.tinted === "rgb(255, 247, 237)" && (slotHour < 20 ? week.after : week.before) && !week.covered, JSON.stringify(week));
+    await open(390);
+    check("phone-sized, the small week is not shown", !(await weekLooks()).shown);
+    // Something she already has at the very time asked for must not be hidden under the orange: the two stand side by side.
+    const atOnce = await callAt(sam, slot, 30, `At the slot ${RUN}`);
+    await open(1280);
+    const shared = await weekLooks();
+    check("a call of hers at the very time asked for stands beside the three slivers, not under them", shared.slivers === 3 && !shared.covered && shared.besideIt, JSON.stringify(shared));
+    for (const extra of [beside, atOnce]) {
+      await db.delete(schema.bookings).where(eq(schema.bookings.callId, extra.id));
+      await db.delete(schema.calls).where(eq(schema.calls.id, extra.id));
+    }
     await open(1280);
     check('each of the three requests has "Propose another time", and the line to propose before accepting is there', (await count("[data-propose]")) === 3 && (await count("[data-propose-first]")) === 1 && plain(await htmlOf(box(ann.id))).includes("Start (America/New York)"));
     // She changes her calendar's time zone in another tab; this page still shows the old one beside the field.

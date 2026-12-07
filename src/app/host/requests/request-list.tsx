@@ -1,11 +1,14 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { Rating } from "@/components/rating";
+import { SlotStrip } from "@/components/slot-strip";
 import { db, schema } from "@/db";
+import { openKeptTimesOf } from "@/lib/booking/bookings";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, type Waiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -13,6 +16,9 @@ import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { acceptAction, declineAction, proposeAction } from "../../bookings/[id]/actions";
+
+/** "Propose another time" drawn as Decline is: the outlined pill the site's style gives a plain button (`warm-secondary`). */
+const answerButton = "warm-secondary inline-flex items-center";
 
 /** How many different times a list of requests asks for: what `times` below counts. */
 export { timesAskedFor } from "@/lib/booking/waiting-list";
@@ -35,7 +41,16 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * block: the host has to know whose request she is declining.
  *
  * "Propose another time" (plans/69-home-page-in-order.md, decision 4) is on every waiting request but one for a call
- * right now: a small folded form with a day and time, read in her calendar's time zone. Proposing ends that
+ * right now: a third button beside Accept and Decline (the founder, 7 December 2026; a link under them before), which
+ * unfolds a small form with a day and time under the three, read in her calendar's time zone.
+ *
+ * Each request is one short row (the founder, 7 December 2026: the boxes were big): the person, their words and the
+ * time to answer by on the left, the three answers on the right. Where the two do not fit side by side (a phone, the
+ * narrower requests page) the answers stand under the person.
+ *
+ * On a wide screen each time asked for has a small picture of its week at its right (`SlotStrip`; the founder,
+ * 7 December 2026): where the time falls, and the calls and kept times she already has that week. People who asked
+ * for one time share one picture. Proposing ends that
  * person's request and keeps the new time for them. Where several people asked for one time, a line says to propose
  * first and accept last, because Accept ends the other requests at once.
  *
@@ -47,7 +62,40 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   const drawn = groups.flatMap(([, rows]) => rows);
   if (drawn.length === 0) return null;
   // What may be shown about each customer: nothing but the name for a closed account or across a block.
-  const about = await aboutWaiting(hostId, drawn, new Date());
+  const now = new Date();
+  const about = await aboutWaiting(hostId, drawn, now);
+  // What she already has in the weeks of the times asked for, for the small week beside each: her calls (as host
+  // or as customer) and the times she keeps for one person. One look for the whole list.
+  const starts = groups.map(([start]) => Date.parse(start));
+  const around = SLOT_STRIP.daysAround * 24 * 60 * 60_000;
+  const [callsNear, keptNear] = await Promise.all([
+    db
+      .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
+      .from(schema.calls)
+      .where(
+        and(
+          or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)),
+          isNull(schema.calls.cancelledAt),
+          // A call that was ended before it began takes none of her time.
+          or(isNull(schema.calls.safetyEndedAt), gt(schema.calls.safetyEndedAt, schema.calls.startsAt)),
+          // Only around the times asked for, not everything between the first and the last of them.
+          or(...starts.map((at) => and(lt(schema.calls.startsAt, new Date(at + around)), gt(schema.calls.endsAt, new Date(at - around))))),
+        ),
+      )
+      // One more than is used, to know whether some are left out.
+      .limit(SLOT_STRIP.most + 1),
+    openKeptTimesOf(db, hostId, now),
+  ]);
+  // With calls left out a small week could show a taken time as free, so then none is drawn.
+  const weekKnown = callsNear.length <= SLOT_STRIP.most;
+  const takenAll = [
+    ...callsNear.map((call) => ({ startsAt: call.startsAt.getTime(), endsAt: call.endsAt.getTime(), kind: "call" as const })),
+    ...keptNear.map((kept) => ({ startsAt: kept.startsAt.getTime(), endsAt: kept.startsAt.getTime() + kept.lengthMinutes * 60_000, kind: "kept" as const })),
+  ];
+  const takenNear = (start: string) => {
+    const at = Date.parse(start);
+    return takenAll.filter((one) => one.startsAt < at + around && one.endsAt > at - around).map((one) => ({ startsAt: new Date(one.startsAt).toISOString(), endsAt: new Date(one.endsAt).toISOString(), kind: one.kind }));
+  };
   // The time zone her proposed day and time are read in: her calendar's.
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
   // A host who has not passed the identity check can be asked, and can decline, but cannot accept or propose yet
@@ -55,9 +103,10 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   const idStand = hostIdStand(await identityState(hostId));
 
   return (
-    <ul className="space-y-6" data-request-list={from}>
+    <ul className="space-y-3" data-request-list={from}>
       {groups.map(([start, rows]) => (
-        <li key={start} className="rounded border border-neutral-400 p-4">
+        <li key={start} className="rounded border border-neutral-400 p-4 md:flex md:gap-5">
+          <div className="min-w-0 md:flex-1">
           <p className="font-medium">
             <LocalTime iso={start} />
             {rows.length > 1 && <span className="ml-2 text-sm font-normal opacity-70">{WAITING_WORDS.many(rows.length)}</span>}
@@ -67,13 +116,15 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
               {WAITING_WORDS.proposeFirst}
             </p>
           )}
-          <ul className="mt-3 space-y-4">
+          <ul className="mt-2 divide-y divide-[#e7e5e4]">
             {rows.map(({ booking, customerName }) => {
               const them = about.get(booking.id)!;
               return (
-              <li key={booking.id} className="text-sm" data-request={booking.id}>
-                <div className="flex items-center gap-3">
+              // The row is told by the page's style that the fold of "Propose another time" is open (`group-has-`), so the form under it needs no script.
+              <li key={booking.id} className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 text-sm first:pt-0 last:pb-0" data-request={booking.id}>
+                <div className="flex min-w-0 flex-1 basis-80 items-center gap-3">
                   <HostPhoto photoId={them.photoId} name={customerName} small />
+                  <div className="min-w-0 flex-1">
                   <p>
                     <strong>{customerName}</strong>, {booking.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) : `${booking.lengthMinutes} minutes, ${booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free"}`}
                     {them.known && (
@@ -84,20 +135,22 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     )}
                     {them.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                   </p>
-                </div>
-                {them.words && <p className="mt-1 opacity-80">&ldquo;{them.words}&rdquo;</p>}
-                {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
-                {booking.respondBy && (
-                  <p className="mt-1 opacity-70">
-                    Answer by <LocalTime iso={booking.respondBy.toISOString()} />
-                  </p>
-                )}
-                {idStand !== "passed" && (
-                  <div className="mt-2">
-                    <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next="/host/requests" />
+                  {them.words && <p className="opacity-80">&ldquo;{them.words}&rdquo;</p>}
+                  {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
+                  {booking.respondBy && (
+                    <p className="opacity-70">
+                      Answer by <LocalTime iso={booking.respondBy.toISOString()} />
+                    </p>
+                  )}
+                  {idStand !== "passed" && (
+                    <div className="mt-2">
+                      <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next="/host/requests" />
+                    </div>
+                  )}
                   </div>
-                )}
-                <div className="mt-2 flex gap-3">
+                </div>
+                {/* The three answers side by side. The third only unfolds its form, which stands under the whole row. */}
+                <div className="flex flex-wrap items-start gap-3" data-answers>
                   <form action={acceptAction}>
                     <input type="hidden" name="id" value={booking.id} />
                     <input type="hidden" name="from" value={from} />
@@ -112,35 +165,47 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                       {WAITING_WORDS.decline}
                     </button>
                   </form>
+                  {calendar && booking.source !== "now" && idStand !== "passed" && (
+                    <p className={`${answerButton} opacity-40`} aria-disabled="true" data-propose-locked={booking.id}>
+                      {WAITING_WORDS.propose}
+                    </p>
+                  )}
+                  {calendar && booking.source !== "now" && idStand === "passed" && (
+                    <details data-propose-fold={booking.id}>
+                      <summary className={`${answerButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{WAITING_WORDS.propose}</summary>
+                    </details>
+                  )}
                 </div>
-                {calendar && booking.source !== "now" && idStand !== "passed" && (
-                  <p className="mt-2 inline-flex min-h-11 items-center opacity-40" aria-disabled="true" data-propose-locked={booking.id}>
-                    {WAITING_WORDS.propose}
-                  </p>
-                )}
+                {/* Not any open fold in the row: her note about the person is a fold too. */}
                 {calendar && booking.source !== "now" && idStand === "passed" && (
-                  <details className="mt-2" data-propose={booking.id}>
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">{WAITING_WORDS.propose}</summary>
-                    <form action={proposeAction} className="mt-1 flex flex-wrap items-end gap-2">
-                      <input type="hidden" name="id" value={booking.id} />
-                      <input type="hidden" name="from" value={from} />
-                      {/* The time zone shown beside the field: the step refuses if her calendar has another one by then. */}
-                      <input type="hidden" name="zone" value={calendar.timeZone} />
-                      <label>
-                        {KEPT_WORDS.start(calendar.timeZone)}
-                        <input name="start" type="datetime-local" required className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" />
-                      </label>
-                      <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
-                        {WAITING_WORDS.proposeSend}
-                      </button>
-                    </form>
-                    <p className="mt-1 opacity-70">{KEPT_WORDS.proposeHint}</p>
-                  </details>
+                      <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>
+                        <form action={proposeAction} className="flex flex-wrap items-end gap-2">
+                          <input type="hidden" name="id" value={booking.id} />
+                          <input type="hidden" name="from" value={from} />
+                          {/* The time zone shown beside the field: the step refuses if her calendar has another one by then. */}
+                          <input type="hidden" name="zone" value={calendar.timeZone} />
+                          <label>
+                            {KEPT_WORDS.start(calendar.timeZone)}
+                            <input name="start" type="datetime-local" required className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" />
+                          </label>
+                          <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
+                            {WAITING_WORDS.proposeSend}
+                          </button>
+                        </form>
+                        <p className="mt-1 opacity-70">{KEPT_WORDS.proposeHint}</p>
+                      </div>
                 )}
               </li>
               );
             })}
           </ul>
+          </div>
+          {/* Only where there is room beside the requests: on a phone the box would only get taller. */}
+          {weekKnown && (
+            <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
+              <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} />
+            </div>
+          )}
         </li>
       ))}
     </ul>
