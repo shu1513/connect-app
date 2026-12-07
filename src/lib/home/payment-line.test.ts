@@ -17,9 +17,9 @@ const payment = (fields: { status?: string; kind?: string; added?: boolean; book
   }) as Payment;
 
 describe("what a list of calls says about a call's money", () => {
-  it("a call without a payment is free, and one not paid yet says so", () => {
+  it("a call without a payment is free, and one whose price is not held yet says so", () => {
     expect(paymentLine([])).toBe("Free");
-    expect(paymentLine([payment({ status: "awaiting_payment" })])).toBe("$40.00, not paid yet");
+    expect(paymentLine([payment({ status: "awaiting_payment" })])).toBe("$40.00, not held yet");
   });
 
   it("nothing charged: the card was never charged anything", () => {
@@ -65,7 +65,7 @@ describe("what a list of calls says about a call's money", () => {
     expect(paymentLine([own, payment({ added: true, charged: 0 })])).toBe("Paid from the membership: $20.00, Not charged by card");
   });
 
-  it("a call now that is paid for after the call (plans/85): never \"not paid yet\"; what is owed when a card payment did not go through", () => {
+  it("a call now that is paid for after the call (plans/85): never \"not held yet\"; what is owed when a card payment did not go through", () => {
     const part = { payAfter: true, booked: 2000 };
     expect(paymentLine([payment({ ...part, status: "awaiting_payment" })])).toBe("Paid for after the call");
     // The first part held, the next hour waiting for its turn: what is held is said.

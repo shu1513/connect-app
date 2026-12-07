@@ -20,7 +20,7 @@ import { roomOpensAt, roomState } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
-import { HOME } from "@/lib/home/rules";
+import { HOME, notHeldWords } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
@@ -219,7 +219,7 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {card && (
         <section className={`${roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={card.call.id}>
-          {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the call is paid is the countdown's to say. */}
+          {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the price is held on the card is the countdown's to say. */}
           <h2 className="text-sm font-bold text-[#9a3412]">{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
           <div className="mt-3 flex items-center gap-3">
             <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
@@ -246,7 +246,7 @@ export default async function HomePage(props: PageProps<"/">) {
             startsAt={card.call.startsAt.toISOString()}
             endsAt={card.call.endsAt.toISOString()}
             open={roomState(card.call, drawn) === "open"}
-            notPaid={notPaidYet(paymentsOf.get(card.call.id) ?? [])}
+            notHeld={notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(card.listed.hosting, card.listed.name) : null}
           />
         </section>
       )}

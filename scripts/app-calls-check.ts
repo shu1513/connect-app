@@ -306,18 +306,18 @@ async function main() {
 
       const tooEarly = (await callPage(early.call.id, cust.jar)).body;
       const opens = payOpensAt(early.call.startsAt).toISOString();
-      check("a paid call more than 2 days ahead: when it can be paid for, as a moment for the phone to write", tooEarly?.state === "too_early" && tooEarly.words?.[0] === "You can confirm and pay for this call from " && typeof tooEarly.words[1] === "object" && "time" in tooEarly.words[1] && tooEarly.words[1].time === opens && tooEarly.small === "That is 2 days before it starts." && tooEarly.pay === null && tooEarly.room === null && tooEarly.paidHow === "$20.00 per 15 minutes, up to $13.33", JSON.stringify(tooEarly?.words));
+      check("a paid call more than 2 days ahead: when it can be paid for, as a moment for the phone to write", tooEarly?.state === "too_early" && tooEarly.words?.[0] === "You can confirm your card for this call from " && typeof tooEarly.words[1] === "object" && "time" in tooEarly.words[1] && tooEarly.words[1].time === opens && tooEarly.small === "That is 2 days before it starts." && tooEarly.pay === null && tooEarly.room === null && tooEarly.paidHow === "$20.00 per 15 minutes, up to $13.33", JSON.stringify(tooEarly?.words));
       const waits = (await callPage(early.call.id, host.jar)).body;
-      check("its host is told she waits for the customer to pay", waits?.state === "host_waits" && waits.words?.[0] === `Waiting for ${cust.name} to confirm and pay.` && waits.small?.startsWith("The call can only start once $13.33 is held on their card.") === true && waits.pay === null);
+      check("its host is told she waits for the customer to pay", waits?.state === "host_waits" && waits.words?.[0] === `Waiting for ${cust.name} to confirm their card.` && waits.small?.startsWith("The call can only start once $13.33 is held on their card.") === true && waits.pay === null);
 
       const toPay = (await callPage(payable.call.id, cust.jar)).body;
-      check("a paid call that can be paid for: the confirm-and-pay step in the website's words", toPay?.state === "pay" && toPay.pay?.title === "Confirm and pay" && toPay.pay.points.length === 5 && toPay.pay.button === "Hold $13.33 and confirm the call" && JSON.stringify(toPay.pay.points).includes("$13.33 is held on your card now. Nothing is charged until after the call") && JSON.stringify(toPay.pay.points).includes("That includes time the host spends waiting if you are late or do not join."), JSON.stringify(toPay?.pay?.points).slice(0, 200));
+      check("a paid call that can be paid for: the confirm-and-pay step in the website's words", toPay?.state === "pay" && toPay.pay?.title === "Confirm your card" && toPay.pay.points.length === 5 && toPay.pay.button === "Hold $13.33 and confirm the call" && JSON.stringify(toPay.pay.points).includes("$13.33 is held on your card now. Nothing is charged until after the call") && JSON.stringify(toPay.pay.points).includes("That includes time the host spends waiting if you are late or do not join."), JSON.stringify(toPay?.pay?.points).slice(0, 200));
       check("with what to say after the card sheet; the page asks again every half minute", keys(toPay?.pay) === "button,checkAgain,givenUp,notConfirmed,notHeld,points,title" && toPay?.refreshSeconds === 30);
       const near = await newCall(host.id, cust.id, { startsIn: 8, price: 2000, minutes: 10 });
       check("within ten minutes of the call the hold may land any second: the page then asks every few seconds", (await callPage(near.call.id, cust.jar)).body?.refreshSeconds === 3 && (await callPage(near.call.id, host.jar)).body?.refreshSeconds === 3);
       const web = await asBrowser(`/calls/${payable.call.id}`, { jar: cust.jar });
       const shown = web.text.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, "").replace(/<!-- -->/g, "");
-      check("the website's page for the same call says the same sentences", web.status === 200 && shown.includes("Confirm and pay") && shown.includes("$13.33 is held on your card now. Nothing is charged until after the call, and you are never charged more than that.") && shown.includes("You can cancel for free at any time before the call starts.") && shown.includes(`Call with ${hostName}`), `${web.status}`);
+      check("the website's page for the same call says the same sentences", web.status === 200 && shown.includes("Confirm your card") && shown.includes("$13.33 is held on your card now. Nothing is charged until after the call, and you are never charged more than that.") && shown.includes("You can cancel for free at any time before the call starts.") && shown.includes(`Call with ${hostName}`), `${web.status}`);
       const past = await newCall(host.id, cust.id, { startsIn: -5, minutes: 30 });
       const running = (await callPage(past.call.id, cust.jar)).body;
       check("a call that has started can no longer be cancelled, and its room is open", running?.state === "room" && running.room?.open === true && running.cancel === null);
@@ -335,12 +335,12 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n3. Confirm and pay: a hold, and only Stripe's word counts");
+    console.log("\n3. Confirm your card: a hold, and only Stripe's word counts");
     {
       const id = payable.call.id;
       check("nobody signed in, a stranger, a browser and the host cannot start it", refusal(await step(id, "pay")) === "not_signed_in" && refusal(await step(id, "pay", stranger.jar)) === "not_found" && refusal(await asBrowser(`/api/app/calls/${id}/pay`, { jar: cust.jar, body: {} })) === "not_the_app" && refusal(await step(id, "pay", host.jar)) === "not_found" && (await paymentOf(id)).stripePaymentIntentId === null);
       check("a free call has nothing to pay, and a step that does not exist is not found", refusal(await step(soon.call.id, "pay", cust.jar)) === "not_found" && refusal(await step(id, "charge", cust.jar)) === "not_found");
-      check("too early is refused in the website's sentence", sentence(await step(early.call.id, "pay", cust.jar)) === "This call can be paid for from 2 days before it starts." && (await paymentOf(early.call.id)).stripePaymentIntentId === null);
+      check("too early is refused in the website's sentence", sentence(await step(early.call.id, "pay", cust.jar)) === "You can confirm your card for this call from 2 days before it starts." && (await paymentOf(early.call.id)).stripePaymentIntentId === null);
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, cust.id));
       check("a paused customer is told so", refusal(await step(id, "pay", cust.jar)) === "paused" && (await paymentOf(id)).stripePaymentIntentId === null);
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));

@@ -46,7 +46,8 @@ const MESSAGES = {
   closed: "This call has ended.",
   /** The call's two people may no longer act (the other account was paused or closed a moment ago): nothing is said about the call's end, which may not have come. */
   not_now: "You cannot join this call right now.",
-  not_paid: "This call has not been paid for yet.",
+  // (Nothing is paid before a call: what is missing is the hold on the customer's card.)
+  not_paid: "The price of this call is not held on the customer's card yet.",
   hold_ended: "The payment hold for this call is no longer valid.",
 } as const;
 

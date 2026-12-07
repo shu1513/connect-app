@@ -124,10 +124,10 @@ async function holdIntentFor(input: {
     // of Stripe, and as a refusal of its own kind: it is not a card that failed.
     if (!(await mayStillAct(call.hostId, call.customerId))) throw new MayNotActError("This call can no longer be paid for.");
     if (await tooLateToHold(db, payment, now)) {
-      throw new MoneyError(payment.extensionId ? "This request for more time is no longer open." : "The time to pay for this call has passed.");
+      throw new MoneyError(payment.extensionId ? "This request for more time is no longer open." : "The time to confirm your card for this call has passed.");
     }
     const window = payWindow({ now, startsAt: call.startsAt, endsAt: call.endsAt });
-    if (window === "too_early") throw new MoneyError("This call can be paid for from 2 days before it starts.");
+    if (window === "too_early") throw new MoneyError("You can confirm your card for this call from 2 days before it starts.");
     if (window === "call_over") throw new MoneyError("This call is over.");
   }
 

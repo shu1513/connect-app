@@ -25,6 +25,7 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
+import { formatMoney } from "@/lib/payments/access";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { named } from "./people";
@@ -231,7 +232,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
       ? { now: now.toISOString(), by: booking.respondBy!.toISOString(), title: NOW_WORDS.asking(found.otherName ?? "the host"), before: NOW_WORDS.theyHaveBefore, after: NOW_WORDS.theyHaveAfter, up: NOW_WORDS.theirTimeUp, words: NOW_WORDS.whileWaiting("app") }
       : null,
     // (A call asked for "now" is not one of several requests for a time: its wait says its own words, above.)
-    waitingWords: mine && waiting && !asking ? REQUEST_WORDS.waiting(paid) : null,
+    waitingWords: mine && waiting && !asking ? REQUEST_WORDS.waiting(paid && !found.byMember ? formatMoney(booking.totalCents) : null) : null,
     takeBack: mine && waiting ? REQUEST_WORDS.takeBack : null,
     takeBackSure: mine && waiting ? { words: REQUEST_WORDS.takeBackSure, yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
     host: mine ? null : withheld ? NOBODY : await hostPart(found, person.paused),

@@ -136,10 +136,12 @@ export const CALL_WORDS = {
   ended: "This call has ended.",
   details: "See the details",
   /** The customer, more than 2 days before the start. The moment stands between the two. */
-  tooEarlyBefore: "You can confirm and pay for this call from ",
+  // Nothing is paid before a call: its price is held on the card and charged after it. So the words of the step
+  // before a call speak of confirming the card and of a hold, never of paying.
+  tooEarlyBefore: "You can confirm your card for this call from ",
   tooEarlyAfter: ".",
   tooEarlySmall: "That is 2 days before it starts.",
-  hostWaits: (customerName: string) => `Waiting for ${customerName} to confirm and pay.`,
+  hostWaits: (customerName: string) => `Waiting for ${customerName} to confirm their card.`,
   hostWaitsSmall: (bookedPrice: string) => `The call can only start once ${bookedPrice} is held on their card.`,
   updatesByItself: " This page updates by itself.",
   /** For the customer, once the hold is in place and until the booked start (plans/63-three-small-decisions.md). */
@@ -163,7 +165,7 @@ export const CALL_WORDS = {
   /** For the customer in the minutes after the call, while what he owes is still being worked out from the call's record. */
   owedSoon: "Your card payment for this call did not go through. What you owe is worked out within a few minutes of the call's end; you can then pay it on this page. Until it is paid you cannot ask for or book a new call.",
   owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. Connect does not pay it in their place.`,
-  payTitle: "Confirm and pay",
+  payTitle: "Confirm your card",
   payButton: (bookedPrice: string) => `Hold ${bookedPrice} and confirm the call`,
   payBusy: "Placing the hold…",
   payNotHeld: "Your card could not be held. Please try another card.",
@@ -171,7 +173,7 @@ export const CALL_WORDS = {
   /** For the phone app, whose card form is a sheet that can be closed. */
   payGivenUp: "You closed the card form before the hold was placed. Nothing is held.",
   payCheckAgain: "Check again",
-  payNotStarted: "Payment could not be started. Please try again.",
+  payNotStarted: "The card step could not be started. Please try again.",
   /** No card form yet: the booking's saved card is tried first (plans/64). The website asks again by itself; in the app the button is pressed again. */
   payCardTriedFirst: "Your saved card is being tried first. If it cannot be held, you can enter a card here in a moment.",
   /** In place of the card form, when the saved card only waits for the cardholder's approval at the bank (plans/65). */
@@ -181,7 +183,8 @@ export const CALL_WORDS = {
   approveNotApproved: "Your bank did not approve the hold. Please try again, or use a different card.",
   /** For the phone app, where the bank's approval can be closed. */
   approveGivenUp: "You closed your bank's approval before the hold was placed. Nothing is held.",
-  payNotChecked: "Could not check the payment. Please try again.",
+  /** (These two are also said at the step where a customer pays what he owes after a call now: they name neither a hold nor a payment.) */
+  payNotChecked: "Could not check your card. Please try again.",
   payOnlyCustomer: "Only the customer can pay for this call.",
   payFromMembership: "This call is paid from your membership. There is nothing to pay by card.",
   notFound: "Call not found.",

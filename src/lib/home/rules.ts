@@ -39,6 +39,20 @@ export function urgent(call: CallMoments, now: Date): boolean {
   return notOver(call, now) && call.startsAt.getTime() - now.getTime() <= HOME.urgentMinutes * 60_000;
 }
 
+/**
+ * What the card of the next call says while the price of the call is not yet held on the customer's card. Nobody can
+ * enter such a call, so these words stand in place of the countdown and of "The room is open". Nothing is paid before
+ * a call (the card is charged after it), so they speak of the card and of a hold, never of paying.
+ *
+ * `hosting`: the one reading is the call's host, and `otherName` is then the customer. Only the customer can do
+ * something about it: `button` is the way to the call's page in words of its own, and null for the host.
+ */
+export function notHeldWords(hosting: boolean, otherName: string): { title: string; small: string; button: string | null } {
+  return hosting
+    ? { title: `Waiting for ${otherName} to confirm their card`, small: "Nobody can enter until the price of the call is held on their card.", button: null }
+    : { title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm your card" };
+}
+
 /** The call the countdown is about: the soonest that is not over. With the same start, the one that ends first. */
 export function nextCall<T extends CallMoments>(calls: T[], now: Date): T | null {
   const open = calls.filter((call) => notOver(call, now));

@@ -209,8 +209,8 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
           ? "Your card is being checked."
           : "The customer's card is being checked."
         : input.role === "customer"
-          ? "Waiting for you to confirm and pay."
-          : "Waiting for the customer to confirm and pay."
+          ? "Waiting for you to confirm your card."
+          : "Waiting for the customer to confirm their card."
       : payment.status === "held"
         ? payment.needsReview
           ? `${formatMoney(payment.bookedCents)} is held. ${standIn !== null ? STAND_IN_WORDS.waiting(role, standIn) : "This call's record needs review, so nothing is charged until the review is decided."}`

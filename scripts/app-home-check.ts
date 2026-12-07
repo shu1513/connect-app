@@ -301,7 +301,7 @@ async function main() {
       check("with the host's photo, by its id", one?.photoId === hostAPhoto);
       check("it is the next call, with when its room opens; half an hour away it is not urgent, so the app shows no card; and no welcome line", body?.next?.id === booked.id && typeof body.next.opensAt === "string" && body.next.urgent === false && Object.keys(body.next).sort().join(",") === "id,notPaid,opensAt,urgent" && body.noCall === null, JSON.stringify(body?.next));
       check("rule 1: nothing about a customer on a call they booked", one !== undefined && !("about" in one));
-      check("rule 3: a call they booked says what they pay, never what a host earned", one?.payment === "$40.00, not paid yet" && !("earned" in one) && !("moneyOpen" in one), one?.payment);
+      check("rule 3: a call they booked says what they pay, never what a host earned", one?.payment === "$40.00, not held yet" && !("earned" in one) && !("moneyOpen" in one), one?.payment);
       check("the calendar is shown, for today", body?.calendar.shown === true && body.calendar.day === null && body.calendar.cut === false);
       const mine = body?.calendar.own.find((r) => r.id === asked.id);
       check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,startsAt,words", JSON.stringify(mine ?? null));

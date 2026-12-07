@@ -8,6 +8,7 @@ import { db, schema } from "@/db";
 import type { Booking } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { HOLD_NOT_CHARGE } from "./request-words";
 import { PASSED_OVER } from "./rules";
 import { moneyText } from "@/lib/format";
 
@@ -230,7 +231,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
           [
             `${hostShown} accepted. Your ${length} call starts at ${whenC}, in about a minute.`,
             booking.totalCents > 0
-              ? `The booked price of ${moneyText(booking.totalCents)} is being held on your card. You are charged after the call, for the time you were both in it.`
+              ? `The booked price of ${moneyText(booking.totalCents)} is being held on your card. ${HOLD_NOT_CHARGE} You are charged after the call, for the time you were both in it.`
               : "This call is free.",
           ],
           `${appUrl()}/calls/${booking.callId}`,
@@ -251,7 +252,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
           "Your card needs your attention",
           [
             `We could not place the hold for your call with ${hostShown}. Your bank may have refused it, or may want you to approve it.`,
-            `Please pay on the call's page before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
+            `Please confirm your card on the call's page before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
           ],
           `${appUrl()}/calls/${booking.callId}`,
           // Dropped by itself if it is not out before that deadline.
@@ -260,7 +261,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         break;
       case "cancelled_unpaid":
         await toCustomer(`Your call with ${hostShown} was cancelled`, ["The hold for your call now could not be placed in time, so the call was cancelled. Nothing was charged."]);
-        await toHost(`Your call with ${customer.name} was cancelled`, ["The customer's payment could not be held in time, so the call was cancelled."]);
+        await toHost(`Your call with ${customer.name} was cancelled`, ["The price of the call could not be held on the customer's card in time, so the call was cancelled."]);
         break;
       case "cancelled_by_host":
         await toCustomer(`${hostShown} cancelled your call`, [`Your call now with ${hostShown} was cancelled by ${hostShown}. You pay nothing.`]);
@@ -294,7 +295,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await toCustomer(kept ? `Your call with ${hostShown} is booked` : `${hostShown} accepted your request`, [
         `Your ${length} call with ${hostShown} is booked for ${whenC}.`,
         booking.totalCents > 0
-          ? `The booked price of ${moneyText(booking.totalCents)} will be held on your card 2 days before the call (or right away if the call is sooner). You are charged after the call, for the time that counted.`
+          ? `The booked price of ${moneyText(booking.totalCents)} will be held on your card 2 days before the call (or right away if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call, for the time that counted.`
           : "This call is free.",
       ]);
       await toHost(kept ? `${customer.name} booked the time you kept for them` : `You accepted a call with ${customer.name}`, [
@@ -331,7 +332,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     case "card_problem":
       await toCustomer("Your card needs your attention", [
         `We could not place the hold for your call with ${hostShown} on ${whenC}. Your bank may have refused it, or may want you to approve it.`,
-        `Please open the call's page and pay there before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
+        `Please open the call's page and confirm your card there before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
       ]);
       break;
     case "card_reminder":
@@ -339,7 +340,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         `Reminder: your call with ${hostShown} still needs your card`,
         [
           `The hold for your call with ${hostShown} on ${whenC} is still not in place.`,
-          `Please open the call's page and pay there before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
+          `Please open the call's page and confirm your card there before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
         ],
         booking.callId ? `${appUrl()}/calls/${booking.callId}` : page,
         // Dropped by itself if it is not out before that deadline.
@@ -351,7 +352,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         `The hold for your call on ${whenC} could not be placed in time, so the call was cancelled. Nothing was charged.`,
       ]);
       await toHost(`Your call with ${customer.name} was cancelled`, [
-        `The customer's payment for the call on ${whenH} could not be held in time, so the call was cancelled. That time is open again.`,
+        `The price of the call on ${whenH} could not be held on the customer's card in time, so the call was cancelled. That time is open again.`,
       ]);
       break;
     case "cancelled_by_host":

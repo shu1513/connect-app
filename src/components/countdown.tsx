@@ -8,6 +8,9 @@ import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { formatDuration } from "@/lib/format";
 import { agoWords, countdownWords } from "@/lib/home/rules";
 
+/** While the hold on the customer's card is missing, the home page asks the server again this often. */
+const NOT_HELD_ASK_AGAIN_MS = 10_000;
+
 /**
  * The countdown on the home page's "Your next call" (plans/36): how long until the room of this
  * call can be entered, and the way in once the server says it is open.
@@ -20,6 +23,9 @@ import { agoWords, countdownWords } from "@/lib/home/rules";
  * It never decides by itself that a room is open. At zero it says "Checking…" and asks the server
  * for the page again; the button "Enter the room" is drawn only from the server's own answer
  * (`open`). And the button is only a link: the call's page decides who may enter.
+ *
+ * A call whose price is not held on the customer's card yet has no countdown and no open room here: nobody can
+ * enter it, so the card says who is waiting for what (`notHeld`).
  */
 export function Countdown(props: {
   callId: string;
@@ -30,8 +36,11 @@ export function Countdown(props: {
   endsAt: string;
   /** The server's answer, when the page was drawn: the room can be entered. */
   open: boolean;
-  /** The call is waiting for its payment: its page asks for that first. */
-  notPaid: boolean;
+  /**
+   * The price of the call is not held on the customer's card yet, so nobody can enter: what the card says in place of
+   * the countdown and of "The room is open" (`notHeldWords`). Null when nothing is missing.
+   */
+  notHeld: { title: string; small: string; button: string | null } | null;
 }) {
   const router = useRouter();
   const drawnAt = Date.parse(props.serverNow);
@@ -62,12 +71,35 @@ export function Countdown(props: {
     router.refresh();
   }, [due, props.callId, props.serverNow, router]);
 
+  // While the hold is missing, the server is asked again every few seconds: the card must not go on saying "waiting"
+  // after the customer has confirmed the card. (It is a short wait: an unpaid call now is cancelled after two minutes.)
+  const waitsForHold = props.notHeld !== null && due !== "ended";
+  useEffect(() => {
+    if (!waitsForHold) return;
+    const timer = setInterval(() => router.refresh(), NOT_HELD_ASK_AGAIN_MS);
+    return () => clearInterval(timer);
+  }, [waitsForHold, router]);
+
   const href = `/calls/${props.callId}`;
   if (due === "ended") {
     return (
       <p className="mt-4 text-[#57534e]" data-countdown="checking" role="status">
         Checking…
       </p>
+    );
+  }
+  if (props.notHeld) {
+    // The host can only wait, so her way to the call's page is a plain button; the customer's is the main one.
+    return (
+      <div className="mt-4" data-countdown="not-held">
+        <p className="text-lg font-bold">{props.notHeld.title}</p>
+        <p className="mt-1 text-sm text-[#57534e]">{props.notHeld.small}</p>
+        <p className="mt-4">
+          <Link href={href} className={props.notHeld.button ? warm.button : warm.secondary} data-enter="not-held">
+            {props.notHeld.button ?? "Open the call"}
+          </Link>
+        </p>
+      </div>
     );
   }
   if (props.open) {
@@ -77,8 +109,8 @@ export function Countdown(props: {
         <p className="text-lg font-bold">The room is open</p>
         <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now."}</p>
         <p className="mt-4">
-          <Link href={href} className={props.notPaid ? warm.secondary : warm.button} data-enter={props.notPaid ? "not-paid" : "open"}>
-            {props.notPaid ? "Open the call" : "Enter the room"}
+          <Link href={href} className={warm.button} data-enter="open">
+            Enter the room
           </Link>
         </p>
       </div>

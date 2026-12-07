@@ -259,5 +259,5 @@ export function startLine(startsAt: number, serverNow: number, now: number): str
 }
 
 // The website's own words for a countdown, for "how long ago", and for the calls before: read as they are.
-export { agoWords, callsBeforeWords, countdownWords } from "../../../src/lib/home/rules";
+export { agoWords, callsBeforeWords, countdownWords, notHeldWords } from "../../../src/lib/home/rules";
 export { dollars } from "../../../src/lib/home/calendar";
