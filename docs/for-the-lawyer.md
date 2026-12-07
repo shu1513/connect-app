@@ -2600,6 +2600,13 @@ is settled.
    names one fee, "we keep 4.9% …", with the same total. Is it right for the pages to call
    2.9% plus 30 cents "Stripe's part" while the agreement says Connect keeps the whole fee, or
    must 6.2 name the two parts first?
+   **Shortened since (6 December 2026, the founder found the paragraph too wordy):** the
+   paragraph under "Getting paid" now reads "The fee is 4.9% plus 30 cents per paid call:
+   Stripe's part is 2.9% plus 30 cents and Connect's part is 2%. A card from outside the United
+   States costs another 1.5%. Each collection costs 25 cents." It **no longer says** that a
+   difference to Stripe's own bill is Connect's; the host still pays exactly the stated rates.
+   It also no longer names the 2 days after a refund request, only "or later if the customer
+   has not paid yet or asks for a refund". Must either sentence come back?
 6. **Tax, for the accountant too.** As seller of record the host sells from Australia,
    Singapore, New Zealand, Japan, Hong Kong or Gibraltar. Does the host owe goods and services
    tax or consumption tax on calls, does Connect owe it on its fee to that host or on the

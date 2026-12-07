@@ -15050,3 +15050,27 @@ a profile still are).
 nine in part 7) fail today on `main` too, run from an untouched copy: they are written as if no
 real version were coming, and three versions of the documents start this week. They pass again
 once those days are over.
+
+## "Getting paid": a shorter paragraph (6 December 2026)
+
+The founder read the paragraph under "Getting paid" on the Hosting page and found it far too
+wordy. It is now about half as long, on the website and in the phone apps (one text for both,
+`src/lib/payments/earnings-words.ts` and `feeRuleWords` in `src/lib/payments/fee-parts.ts`):
+
+> Collect your earnings with the button below, once every 24 hours. The money for a call is
+> ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a
+> refund. The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and
+> Connect's part is 2%. A card from outside the United States costs another 1.5%. Each
+> collection costs 25 cents.
+
+No rule and no amount changed, only the words. The founder asked for "shorter"; what to cut was
+Fable's choice:
+- Kept: the fee in its two parts (plan 78, part 1), now in one sentence with the total first.
+- Cut: "If Stripe's own bill for a payment is a little more or less than its part, that is
+  Connect's, not yours." The host pays exactly the stated rates either way. Noted for the
+  lawyer (point 44.5 of `docs/for-the-lawyer.md`).
+- Cut: the exact wait after a refund request (2 days, and only once she has answered). Each
+  line of the earnings box still says why it is not ready.
+- For a host paid in her own name (the six countries of plan 78) the same shortening; cut there
+  too: that a member's month waits while anything of it is open or owed back, and that a call
+  paid from the membership has no fee of its own.

@@ -12,14 +12,14 @@ import { feeRuleWords, type FeeWordsView } from "./fee-parts";
 
 /** The paragraph of rules up to the fee: when a share is ready, and how often a host can collect. */
 const RULES_HEAD =
-  "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. ";
+  "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. ";
 
 /**
  * The same for a host who is paid in the host's own name (plans/78, piece 2d): the money is in that host's own
  * Stripe account from the moment the call is paid, and Stripe makes it available there some days later.
  */
 const RULES_HEAD_OWN_ACCOUNT =
-  "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through and Stripe has made the money available in your Stripe account. That takes Stripe some days after the payment; the day is shown beside each payment that waits for it. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. The money for a member's month is one earning: it is ready one day after the month ends at the earliest, and not while anything of that month is still open or owed back to the member. The fee is taken once, on the month's payment; a call paid from the membership has no fee of its own. You can collect once every 24 hours. ";
+  "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account. That takes Stripe some days; the day is shown beside each payment that waits for it. The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment. ";
 
 export const EARNINGS_WORDS = {
   title: "Your earnings",

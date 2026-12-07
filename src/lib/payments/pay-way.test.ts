@@ -110,7 +110,7 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("Tom in Australia reads his own rates, and the plan's figures for a $20 call", () => {
     expect(feeRuleWords(feeWordsViewFor("AU"))).toBe(
-      "The fee has two parts. Stripe's part, for the card payment: 3.65% plus 20 cents per paid call, and another 1.85% of the payment when the customer's card is from outside Australia. It includes Stripe's 2% for turning dollars into your own money. Connect's part: 2%. Together that is 5.65% plus 20 cents. If Stripe's own bill for a payment is a little more or less than its part, that is Connect's, not yours. Each time you collect, 25 cents are taken.",
+      "The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and Connect's part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from outside Australia costs another 1.85%. Each collection costs 25 cents.",
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("AU") })).toBe(
       "Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). Stripe's part is $0.93 (3.65% plus 20 cents) and Connect's part is $0.40 (2%): 6.7% in total. With a card from outside Australia, Stripe's part is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.",
@@ -119,7 +119,7 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("a host in Japan reads one rate, with no fixed amount and no dearer card", () => {
     expect(feeRuleWords(feeWordsViewFor("JP"))).toBe(
-      "The fee has two parts. Stripe's part, for the card payment: 5.6% per paid call, whatever card the customer pays with. It includes Stripe's 2% for turning dollars into your own money. Connect's part: 2%. Together that is 7.6%. If Stripe's own bill for a payment is a little more or less than its part, that is Connect's, not yours. Each time you collect, 25 cents are taken.",
+      "The fee is 7.6% per paid call, whatever card the customer pays with: Stripe's part is 5.6% and Connect's part is 2%. Stripe's part includes its 2% for turning dollars into your own money. Each collection costs 25 cents.",
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("JP") })).toBe(
       "Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). Stripe's part is $1.12 (5.6%) and Connect's part is $0.40 (2%): 7.6% in total.",
@@ -128,7 +128,7 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("a host in Gibraltar reads all three rates", () => {
     expect(feeRuleWords(feeWordsViewFor("GI"))).toContain(
-      "Stripe's part, for the card payment: 3.5% plus 26 cents per paid call, and another 1% of the payment when the customer's card is from the European Economic Area, or another 1.75% when it is from anywhere else outside Gibraltar.",
+      "Stripe's part is 3.5% plus 26 cents and Connect's part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from the European Economic Area costs another 1%, and a card from anywhere else outside Gibraltar another 1.75%.",
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("GI") })).toBe(
       "Of a 15-minute call at $20.00, paid with a card from Gibraltar, you get $18.64 (93.2%). Stripe's part is $0.96 (3.5% plus 26 cents) and Connect's part is $0.40 (2%): 6.8% in total. With a card from the European Economic Area, Stripe's part is $1.16 (another 1% of the payment), so 7.8% in total, and you get $18.44. With a card from anywhere else, Stripe's part is $1.31 (another 1.75% of the payment), so 8.6% in total, and you get $18.29.",
