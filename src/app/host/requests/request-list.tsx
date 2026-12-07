@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
@@ -42,10 +43,25 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * `from` names the page the buttons are on, so the answer comes back to it. `times` shows only the
  * first few times asked for; a time several people asked for counts as one.
  */
-export async function RequestList({ hostId, waiting, from, times }: { hostId: string; waiting: Waiting; from: "requests" | "home"; times?: number }) {
+export async function RequestList(props: { hostId: string; waiting: Waiting; from: "requests" | "home"; times?: number }) {
+  const boxes = await requestBoxes(props);
+  if (boxes.length === 0) return null;
+  return (
+    <ul className="space-y-6" data-request-list={props.from}>
+      {boxes.map((one) => one.box)}
+    </ul>
+  );
+}
+
+/**
+ * The same requests as one box for each time asked for, with the time each box is for. The list above is these boxes
+ * one under the other; the calendar on the home page shows the box of one time when its block is pressed
+ * (plans/93-calendar-pop-up.md), naming itself `calendar:<the day in view>` so the answer comes back to those days.
+ */
+export async function requestBoxes({ hostId, waiting, from, times }: { hostId: string; waiting: Waiting; from: "requests" | "home" | `calendar:${string}`; times?: number }): Promise<Array<{ start: string; box: ReactNode }>> {
   const groups = byTime(waiting).slice(0, times);
   const drawn = groups.flatMap(([, rows]) => rows);
-  if (drawn.length === 0) return null;
+  if (drawn.length === 0) return [];
   // What may be shown about each customer: nothing but the name for a closed account or across a block.
   const about = await aboutWaiting(hostId, drawn, new Date());
   // The time zone her proposed day and time are read in: her calendar's.
@@ -54,9 +70,9 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   // (plans/82-id-check-before-the-first-call.md): the line and the way to the check stand where Accept would be.
   const idStand = hostIdStand(await identityState(hostId));
 
-  return (
-    <ul className="space-y-6" data-request-list={from}>
-      {groups.map(([start, rows]) => (
+  return groups.map(([start, rows]) => ({
+    start,
+    box: (
         <li key={start} className="rounded border border-neutral-400 p-4">
           <p className="font-medium">
             <LocalTime iso={start} />
@@ -142,7 +158,6 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
             })}
           </ul>
         </li>
-      ))}
-    </ul>
-  );
+    ),
+  }));
 }

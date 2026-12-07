@@ -40,52 +40,65 @@ export type ListedCall = {
 };
 
 /**
- * A call's row: in the list by day, and under the calendar for the call that was tapped. A call
+ * What a call's row says: when, with whom, how long, its money, how it stands, what it earned, and what a host is
+ * told about the customer. In the row of a list, and in the box the calendar opens for a call (plans/93-calendar-pop-up.md).
+ */
+export function CallWords({ call, timeOnly }: { call: ListedCall; timeOnly: boolean }) {
+  return (
+    <div className="min-w-0 flex-1 text-sm">
+      <p className="text-base font-bold">
+        {timeOnly ? (
+          <time dateTime={call.startsAt}>{new Date(call.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time>
+        ) : (
+          <LocalTime iso={call.startsAt} />
+        )}{" "}
+        · {call.name}
+      </p>
+      <p className="text-[#57534e]">
+        {call.minutes} minutes · {call.payment}
+        {call.hosting && (
+          <>
+            {" "}
+            · <span data-hosting>You host this call</span>
+          </>
+        )}
+        {call.open && !call.finished && (
+          <>
+            {" "}
+            · <strong>Open now</strong>
+          </>
+        )}
+        {call.finished && (
+          <>
+            {" "}
+            · <span data-finished>Finished</span>
+          </>
+        )}
+      </p>
+      {call.earned && (
+        <p className="font-semibold text-[#44403c]" data-earned>
+          You earned {call.earned.text}
+          {call.earned.soFar && " so far"}
+        </p>
+      )}
+      {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} short />}
+    </div>
+  );
+}
+
+/** Where a call leads: its own page (paying, cancelling, the room), or its results once it is over. */
+export const callAddress = (call: ListedCall) => (call.finished ? `/calls/${call.id}/results` : `/calls/${call.id}`);
+
+/**
+ * A call's row, in a list by day. A call
  * that is over says so, says what it earned, and leads to its results instead of its room ("Details").
  */
 export function CallRow({ call, timeOnly }: { call: ListedCall; timeOnly: boolean }) {
   return (
     <li className={`flex ${call.about ? "items-start" : "items-center"} gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0`} data-call={call.id}>
       <HostPhoto photoId={call.photoId} name={call.name} small />
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="text-base font-bold">
-          {timeOnly ? (
-            <time dateTime={call.startsAt}>{new Date(call.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time>
-          ) : (
-            <LocalTime iso={call.startsAt} />
-          )}{" "}
-          · {call.name}
-        </p>
-        <p className="text-[#57534e]">
-          {call.minutes} minutes · {call.payment}
-          {call.hosting && (
-            <>
-              {" "}
-              · <span data-hosting>You host this call</span>
-            </>
-          )}
-          {call.open && !call.finished && (
-            <>
-              {" "}
-              · <strong>Open now</strong>
-            </>
-          )}
-          {call.finished && (
-            <>
-              {" "}
-              · <span data-finished>Finished</span>
-            </>
-          )}
-        </p>
-        {call.earned && (
-          <p className="font-semibold text-[#44403c]" data-earned>
-            You earned {call.earned.text}
-            {call.earned.soFar && " so far"}
-          </p>
-        )}
-        {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} short />}
-      </div>
-      <Link href={call.finished ? `/calls/${call.id}/results` : `/calls/${call.id}`} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
+      <CallWords call={call} timeOnly={timeOnly} />
+      <Link href={callAddress(call)} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
         {call.finished ? "Details" : "Open"}
       </Link>
     </li>
