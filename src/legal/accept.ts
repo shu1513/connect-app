@@ -7,7 +7,7 @@
  *
  * It never writes anything for a request that does not say which versions it showed.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { agreementsToAccept, currentVersion, DOCUMENTS, generalStamp, GENERAL_DOCUMENTS, isDocumentName, versionHref, type AgreementToAccept, type DocumentName, type Occasion } from "./versions";
 import { queueNoticesFor } from "./notices";
@@ -56,18 +56,47 @@ async function writeLines(tx: Tx, userId: string, documents: { name: DocumentNam
   }
 }
 
+/** Whether a person's own line says "18 or older" and holds the three general documents in the versions in effect now. */
+export function holdsGeneral(person: { adultConfirmedAt: Date | null; termsAcceptedAt: Date | null; termsVersion: string | null }, now: Date): boolean {
+  return Boolean(person.adultConfirmedAt && person.termsAcceptedAt && person.termsVersion === generalStamp(now));
+}
+
 /**
- * Finishing sign-up, or accepting a new version of the general documents: the tick for "18 or
- * older", the three documents in the versions shown, and the person's time zone, in one database
- * step with one moment. The time zone is the one the browser or the phone sent as its own; it is
- * saved only for someone who has none yet, and only if it is one we accept (`zoneAtSignUp`).
- * Everything is judged with the person's own line locked:
+ * Whether the person on the `user` line being read is a host who accepted an earlier version of the Host Agreement
+ * and not the one in effect now (plans/91): from that version's day she is asked on the welcome step, the next
+ * time she opens Connect. Written as a part of a question about the `user` table, so that the reading of who is
+ * signed in (src/lib/session.ts) stays one question to the database.
+ *
+ * Not a host with no line for the Host Agreement at all: she is asked in the box on her Hosting page, as before
+ * (plans/46-agreements-live.md, decision 8). Nobody can apply to host without accepting, so only hosts made
+ * directly, by a check script, are in that state.
+ */
+export function owesNewHostAgreement(now: Date) {
+  const due = currentVersion("host-agreement", now).version;
+  // Every column is written with its table's name: inside a question about one table the query builder leaves the
+  // table's name off a column, and a bare "id" in here would be read as the acceptances table's own.
+  return sql<boolean>`(
+    exists (select 1 from host_profiles hp where hp.user_id = "user"."id")
+    and exists (select 1 from agreement_acceptances a where a.user_id = "user"."id" and a.document = 'host-agreement')
+    and not exists (select 1 from agreement_acceptances a where a.user_id = "user"."id" and a.document = 'host-agreement' and a.version = ${due})
+  )`;
+}
+
+/**
+ * What the welcome step writes: finishing sign-up, or accepting a new version of the general
+ * documents (the tick for "18 or older", the three documents in the versions shown, and the
+ * person's time zone), and, for a host who accepted an earlier Host Agreement, the one in effect
+ * (plans/91). Whatever of the two she owes, in one database step with one moment. The time zone is
+ * the one the browser or the phone sent as its own; it is saved only for someone who has none
+ * yet, and only if it is one we accept (`zoneAtSignUp`). Everything is judged with the person's own
+ * line locked:
  *
  *   "gone"     the account is closed, or its email address is not confirmed: nothing is written;
  *   "already"  the person holds the versions in effect (another request did the step a moment ago):
  *              nothing is written a second time, so the first moment and time zone stay;
- *   "changed"  the versions shown are not the ones in effect, or none were named: nothing is written;
- *   "done"     the lines and the stamp are written, together.
+ *   "changed"  the versions shown are not the ones in effect for everything she owes, or none were
+ *              named: nothing is written;
+ *   "done"     the lines, and the stamp if the general documents were owed, are written, together.
  */
 export async function acceptGeneralAgreements(input: { userId: string; shown: Shown; timeZone: string; now?: Date }): Promise<"done" | "already" | "changed" | "gone"> {
   const { userId } = input;
@@ -77,18 +106,24 @@ export async function acceptGeneralAgreements(input: { userId: string; shown: Sh
     // new version takes effect is judged, and stamped, by the moment it writes. (A check script gives its own moment.)
     const now = input.now ?? new Date();
     if (!person || person.closedAt || !person.emailVerified) return "gone";
-    if (person.adultConfirmedAt && person.termsAcceptedAt && person.termsVersion === generalStamp(now)) return "already";
-    if (!shownIsCurrent("sign_up", input.shown, now)) return "changed";
-    // A person who has accepted general documents before is accepting a new version now.
-    const occasion: AcceptanceOccasion = person.termsAcceptedAt ? "new_version" : "sign_up";
-    await writeLines(tx, userId, agreementsToAccept("sign_up", now), occasion, now);
-    await tx
-      .update(schema.user)
-      // The day they first said "18 or older" stays; it is said again with every acceptance, and the first one is the proof.
-      .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: zoneAtSignUp(person.timeZone, input.timeZone), updatedAt: now })
-      .where(eq(schema.user.id, userId));
-    // A version that is coming: this person is written to about it here, in the same step, like everyone who was there before.
-    await queueNoticesFor(tx, userId, "everyone", now);
+    const owesGeneral = !holdsGeneral(person, now);
+    const [{ owesHost }] = await tx.select({ owesHost: owesNewHostAgreement(now) }).from(schema.user).where(eq(schema.user.id, userId));
+    if (!owesGeneral && !owesHost) return "already";
+    if (owesGeneral && !shownIsCurrent("sign_up", input.shown, now)) return "changed";
+    if (owesHost && !shownIsCurrent("hosting", input.shown, now)) return "changed";
+    if (owesGeneral) {
+      // A person who has accepted general documents before is accepting a new version now.
+      const occasion: AcceptanceOccasion = person.termsAcceptedAt ? "new_version" : "sign_up";
+      await writeLines(tx, userId, agreementsToAccept("sign_up", now), occasion, now);
+      await tx
+        .update(schema.user)
+        // The day they first said "18 or older" stays; it is said again with every acceptance, and the first one is the proof.
+        .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: zoneAtSignUp(person.timeZone, input.timeZone), updatedAt: now })
+        .where(eq(schema.user.id, userId));
+      // A version that is coming: this person is written to about it here, in the same step, like everyone who was there before.
+      await queueNoticesFor(tx, userId, "everyone", now);
+    }
+    if (owesHost) await writeLines(tx, userId, agreementsToAccept("hosting", now), "host_new_version", now);
     return "done";
   });
 }

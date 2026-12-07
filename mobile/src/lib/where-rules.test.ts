@@ -29,20 +29,21 @@ describe("the '18 and terms' step, and finding a time zone", () => {
 
   it("takes the server's answer for the step only when it has what the screen reads", () => {
     const agreements = [{ name: "terms-of-service", title: "Terms of Service", version: "2026-11-20", href: "/terms?version=2026-11-20" }];
-    expect(isWelcome({ done: false, returning: false, agreements, coming: [], timeZone: null, timeZones: accepted })).toBe(true);
-    expect(isWelcome({ done: true, returning: true, agreements: [], coming: [], timeZone: "UTC", timeZones: [] })).toBe(true);
-    // The screen no longer reads the time zone or the list of zones, so an answer without them is still a whole answer.
-    expect(isWelcome({ done: false, returning: false, agreements, coming: [] })).toBe(true);
-    // A version that is announced and not yet in effect: its fixed sentence and its link, or the step is not shown.
-    const coming = { name: "payment-terms", title: "Payment Terms", version: "2026-12-10", from: "2027-01-12", accepted: true, words: "From 12 January 2027 a new version of the Payment Terms applies. You will be asked to accept it then.", link: "Read it", href: "/payment-terms?version=2026-12-10" };
-    expect(isWelcome({ done: false, returning: false, agreements, coming: [coming], timeZone: null, timeZones: accepted })).toBe(true);
-    expect(isWelcome({ done: false, returning: false, agreements, timeZone: null, timeZones: accepted })).toBe(false);
-    expect(isWelcome({ done: false, returning: false, agreements, coming: [{ ...coming, words: "" }], timeZone: null, timeZones: accepted })).toBe(false);
-    expect(isWelcome({ done: false, returning: false, agreements, coming: [{ ...coming, href: undefined }], timeZone: null, timeZones: accepted })).toBe(false);
-    expect(isWelcome({ done: false, returning: false, agreements, coming: [{ ...coming, accepted: "yes" }], timeZone: null, timeZones: accepted })).toBe(false);
+    // The step's own words, as the server sends them (plans/91).
+    const said = { title: "One last step", words: "Welcome, Ann. Your email address is confirmed.", sentence: 'By pressing "Finish sign-up" you agree to the', button: "Finish sign-up", adult: true };
+    expect(isWelcome({ done: false, returning: false, ...said, agreements, coming: [], timeZone: null, timeZones: accepted })).toBe(true);
+    expect(isWelcome({ done: true, returning: true, ...said, agreements: [], coming: [], timeZone: "UTC", timeZones: [] })).toBe(true);
+    // The screen does not read the time zone, the list of zones or the place for announcements, so an answer without them is still a whole answer.
+    expect(isWelcome({ done: false, returning: false, ...said, agreements })).toBe(true);
+    // A host who is only asked for a new Host Agreement: no tick.
+    expect(isWelcome({ done: false, returning: true, ...said, title: "We have updated the Host Agreement", button: "Accept the new version", adult: false, agreements: [{ name: "host-agreement", title: "Host Agreement", version: "2026-12-08", href: "/host-agreement?version=2026-12-08" }] })).toBe(true);
+    // Without its words, or without saying whether the tick is asked for, the step is not shown.
+    expect(isWelcome({ done: false, returning: false, agreements })).toBe(false);
+    expect(isWelcome({ done: false, returning: false, ...said, button: "", agreements })).toBe(false);
+    expect(isWelcome({ done: false, returning: false, ...said, adult: "yes", agreements })).toBe(false);
     // Without the documents, or with one that does not say its version, the step could not say what was agreed to.
-    expect(isWelcome({ done: false, returning: false, coming: [], timeZone: null, timeZones: accepted })).toBe(false);
-    expect(isWelcome({ done: false, returning: false, agreements: [{ name: "terms-of-service", title: "Terms of Service", href: "/terms" }], coming: [], timeZone: null, timeZones: accepted })).toBe(false);
+    expect(isWelcome({ done: false, returning: false, ...said, coming: [], timeZone: null, timeZones: accepted })).toBe(false);
+    expect(isWelcome({ done: false, returning: false, ...said, agreements: [{ name: "terms-of-service", title: "Terms of Service", href: "/terms" }], coming: [], timeZone: null, timeZones: accepted })).toBe(false);
     for (const bad of [{}, null, [], { done: false, returning: false, timeZone: null }, { done: false, returning: false, timeZone: 3, timeZones: accepted }, { done: "no", returning: false, timeZone: null, timeZones: accepted }, { done: false, returning: false, timeZone: null, timeZones: ["UTC", 5] }]) {
       expect(isWelcome(bad)).toBe(false);
     }

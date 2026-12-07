@@ -626,7 +626,9 @@ How it is built: a new version of a document is put on the site at least 30 days
 the page of the current version says so; everyone it concerns is sent one email with the day, a
 sentence about what changes, and a link to the new text; from the day on, each person is asked to
 accept at their next visit (hosts on their Hosting page). The app keeps, for each email, when it
-was written and when it was sent. Questions:
+was written and when it was sent. (Changed by plan 91, 6 December 2026: a host is now asked on
+one screen the next time she opens Connect, and a coming version is no longer shown on the
+Hosting page or at sign-up; see point 51.) Questions:
 
 - **Is that enough to change the terms for people who signed up under the old ones**, in each
   country hosts are in? In particular for prices and money rules, and for consumers in the EU and
@@ -3231,3 +3233,46 @@ which line she chose.
 2. **Sending hosts there.** A host who follows a line lands on that company's site under that
    company's terms. Does Connect's Privacy Policy need a sentence about links to other
    companies' sites, beyond what it says today?
+
+## 51. A new Host Agreement is accepted with one button, the next time a host opens Connect (new, plan 91, 6 December 2026; decided by the founder; built)
+
+Until now a new version of the Host Agreement was announced in a box on the host's Hosting page
+before its day, and from its day a box with a tick on that page asked her to accept it. A host
+who never opened that page was never asked, and went on hosting.
+
+The founder asked for it to work as on Uber (`plans/91-accept-new-terms-when-opening-connect.md`):
+
+- From the version's day, a host who accepted an earlier version sees one screen the next time
+  she opens Connect, on the website or in the phone app, before anything else: "We have updated
+  the Host Agreement", a sentence "By pressing "Accept the new version" you agree to the updated
+  Host Agreement" with a link to the exact version, and the button. No tick. She cannot use
+  Connect as a signed-in person until she presses it; she can still sign out, and delete her
+  account. One line is kept as proof: who, which version, when.
+- If several versions have started since she last accepted, she is asked once, for the one in
+  effect.
+- The boxes that announced a coming version are gone: from the Hosting page, from the Hosting
+  screen of the app, and from the last step of signing up (where they also named a coming
+  Privacy Policy or Copyright Policy). The email sent ahead of a new version is now the only
+  announcement. It says: "From (day) we ask you to accept the new version the next time you use
+  Connect."
+- The screen does not say what changed. The email does, and the link leads to the new text.
+
+Questions:
+
+1. **A button instead of a tick.** For a new version of the Host Agreement, is pressing a button
+   that the sentence beside it names enough, as it is for the general terms (point 1 of the
+   review of 3 December 2026)? Her first acceptance, when she applied to host, was a tick.
+2. **Stopped until she accepts.** The Host Agreement (19.2) says a new version applies if she
+   keeps hosting "having been asked to accept it". She is now stopped at the screen instead.
+   What about a call she has already accepted that starts on that day: she must press the
+   button before she can enter it. Is that fair to her and to the customer, or should a booked
+   call be let through?
+3. **No announcement on the site.** Is the email alone enough as notice, also for a person whose
+   email address no longer works, or should the site still say somewhere that a new version is
+   coming? (Point 17 asked whether "the notice on the site" is enough for that person; that
+   notice is now gone.)
+4. **Signing up a day before a new version.** The person accepts today's version, is sent the
+   email about the coming one in the same step, and is asked to accept it on its day. They are
+   no longer shown the coming version on the sign-up page itself. Is that all right?
+5. **Not saying what changed on the screen.** Should the screen itself say in a sentence what
+   is new, or is the link, with the email before it, enough?

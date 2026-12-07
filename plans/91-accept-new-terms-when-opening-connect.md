@@ -1,0 +1,96 @@
+# Plan 91: a new Host Agreement is accepted when she opens Connect, and finished things leave the Hosting page
+
+Asked by the founder on 6 December 2026, looking at the Hosting page of the test host:
+
+- "once a task is done, it shouldn't be continuously shown right?" about the heading "Confirm
+  who you are" with the green line "Done. Your identity is confirmed."
+- About the three boxes "A new version of the Host Agreement takes effect on ...": "I don't
+  think that is the right place. they clutter. shouldn't we just have them sign it when they
+  log in and never see it again? like how Uber does it".
+
+The founder said yes to building it as described below.
+
+## What was there before
+
+- The website's Hosting page always showed the section "Confirm who you are": before the check
+  with a link to start it, after the check with the green line, for ever. The phone app never
+  did: its "Getting started" card goes away when every step is done.
+- Every version of the Host Agreement whose day had not come was announced in a box on the
+  Hosting page (website) and a card on the Hosting screen (app), until its day. The last step
+  of signing up did the same for the documents everyone accepts.
+- On its day a new Host Agreement was asked for in a box with a tick on the Hosting page
+  (plan 46, decision 8). A host who never opened that page was never asked.
+- A new version of the three general documents already works the way the founder asks: the
+  person is sent to one screen, "We have updated our terms", the next time they use Connect,
+  on the website and in the app, and never sees it again after pressing its button (plan 46,
+  decisions 4 and 5).
+
+## What is built
+
+1. **The section "Confirm who you are" is shown only until the check is passed.** Its link in
+   the row "On this page" goes with it. If she ever has to do the check again, the section is
+   back by itself. "Your account" still says "Your ID: Confirmed."
+2. **No announcements on the pages.** The boxes about a coming version are gone from the
+   Hosting page, the Hosting screen of the app, and the last step of signing up (website and
+   app). The email that is sent ahead of a new version stays, and is the announcement.
+3. **A new version of the Host Agreement is asked for on the screen that already asks for new
+   terms.** From the version's day, a host who accepted an earlier version sees that one
+   screen the next time she opens Connect, on any page of the website or in the app:
+   "We have updated the Host Agreement", a link to the exact version, and one button, "Accept
+   the new version". No tick, and no "18 or older" again. After pressing she lands where she
+   was going and is not asked again until a later version starts. If the general terms have a
+   new version on the same day, it is still one screen and one button for all of them.
+4. **Several versions piled up are one screen.** Only the version in effect is asked for; it
+   holds everything of the ones before it.
+5. **One yes counts everywhere.** It is saved on the server beside her account (one line in
+   `agreement_acceptances`, occasion `host_new_version`), so accepting on the website also
+   settles the app, and the other way round.
+6. **The email ahead of a new Host Agreement says the new place:** "From (day) we ask you to
+   accept the new version the next time you use Connect."
+
+## How
+
+- `owesNewHostAgreement` (`src/legal/accept.ts`): she has a host profile, has accepted some
+  version of the Host Agreement, and not the one in effect. It is read in the same one
+  question to the database that already reads who is signed in (`src/lib/session.ts`), so the
+  gate still costs one read. `welcomed` now means "nothing to accept": the general documents
+  and, for such a host, the Host Agreement. Everything that already sends a person to the
+  welcome step (the website's pages, the app's door) follows by itself.
+- The welcome step (`src/lib/welcome.ts`, the website's page, the app's address and screen)
+  shows and accepts what this person owes: the general documents, the Host Agreement, or both.
+  Its words come from one function for the website and the app.
+- `acceptGeneralAgreements` writes both kinds in one database step, judged with the person's
+  line locked, as before.
+
+## Choices that are mine (each can be changed)
+
+- **A host who has no line for the Host Agreement at all is not stopped at the screen.** She
+  is still asked in the box on her Hosting page, as plan 46 decided. No real host is in that
+  state (nobody can apply without accepting); the hosts that about forty check scripts make
+  directly are, and a lock for them would stop every one of those scripts.
+- **The box on the Hosting page stays** for what it still asks: "business or private", the
+  Identity Check Notice of a host who passed the check under an earlier one, and the case
+  above.
+- **No tick for a new version.** The founder asked for one button, as Uber does it. The first
+  acceptance, when applying to host, keeps its tick.
+- **The screen does not say what changed.** It links to the new version; the email sent ahead
+  says what changes. With several versions piled up, one version's summary would mislead.
+- **The announcements at sign-up went too.** A person who signs up a day before a new version
+  accepts today's version, is sent the email about the coming one in the same step (as
+  before), and is asked on its day.
+- **The app's answers keep their place for announcements (`coming`), always empty,** because a
+  copy of the app that is already installed checks that the place is there.
+
+## What this changes in earlier plans
+
+- Plan 46, decision 5 ("a new Host Agreement never sends anyone back to the welcome step") and
+  decision 8 ("existing hosts are asked on their Hosting page, and are not locked out") no
+  longer hold for a host who accepted an earlier version.
+- Plan 45, part 09a, decision 7 (the app's last step of signing up says what is coming) is
+  taken back.
+
+## What is not built, and why (kept up to date)
+
+- Nothing is left out on purpose.
+- Not tried on a real phone: the app's screen was read and its rules are tested, and the
+  server's side is tried by `scripts/agreements-check.ts` and `scripts/app-door-check.ts`.

@@ -8,7 +8,7 @@ import { countsAsAdminLogin } from "./admin-gate";
 import { auth } from "./auth";
 
 export { TERMS_VERSION } from "./terms";
-import { generalStamp } from "@/legal/versions";
+import { holdsGeneral, owesNewHostAgreement } from "@/legal/accept";
 
 export type CurrentUser = {
   id: string;
@@ -22,8 +22,13 @@ export type CurrentUser = {
 /** Anyone with a valid login, including people who have not finished signing up. */
 export type SignedIn = CurrentUser & {
   emailVerified: boolean;
-  /** Ticked "18 or older" and accepted the current terms. */
+  /**
+   * Nothing to accept: ticked "18 or older" and holds the current terms, and, for a host who accepted an earlier
+   * Host Agreement, the one in effect too (plans/91). False sends the person to the welcome step.
+   */
   welcomed: boolean;
+  /** What the welcome step asks this person to accept: the general documents, a new version of the Host Agreement, or both. */
+  owes: { general: boolean; hostAgreement: boolean };
   closed: boolean;
   twoFactorEnabled: boolean;
   sessionCreatedAt: Date;
@@ -45,8 +50,15 @@ export async function signedInFrom(requestHeaders: Headers, options: { renew?: b
   const session = await auth.api.getSession({ headers: requestHeaders, ...(options.renew === false ? { query: { disableRefresh: true } } : {}) });
   if (!session) return null;
   // Read our own fields straight from the database, so they can never come from the browser.
-  const [row] = await db.select().from(schema.user).where(eq(schema.user.id, session.user.id));
-  if (!row) return null;
+  // One question: the person's own line and, with it, whether she is a host who owes a new Host Agreement.
+  // Asked for at this moment, not when the server started: a new version can take effect while it runs, and from
+  // that day people are asked again (plans/46-agreements-live.md, decision 5; plans/91).
+  const now = new Date();
+  const [found] = await db.select({ row: schema.user, owesHost: owesNewHostAgreement(now) }).from(schema.user).where(eq(schema.user.id, session.user.id));
+  if (!found) return null;
+  const { row } = found;
+  // The stamp on the person's line names the versions of the three general documents they hold.
+  const owes = { general: !holdsGeneral(row, now), hostAgreement: Boolean(found.owesHost) };
   return {
     id: row.id,
     name: row.name,
@@ -54,10 +66,8 @@ export async function signedInFrom(requestHeaders: Headers, options: { renew?: b
     timeZone: row.timeZone,
     paused: Boolean(row.pausedAt),
     emailVerified: row.emailVerified,
-    // The stamp on the person's line names the versions of the three general documents they hold. Asked for at
-    // this moment, not when the server started: a new version can take effect while it runs, and from that
-    // day everyone is asked again (plans/46-agreements-live.md, decision 5).
-    welcomed: Boolean(row.adultConfirmedAt && row.termsAcceptedAt && row.termsVersion === generalStamp(new Date())),
+    welcomed: !owes.general && !owes.hostAgreement,
+    owes,
     closed: Boolean(row.closedAt),
     twoFactorEnabled: row.twoFactorEnabled,
     sessionCreatedAt: session.session.createdAt,

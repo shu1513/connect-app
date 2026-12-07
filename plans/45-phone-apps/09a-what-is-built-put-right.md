@@ -127,7 +127,9 @@ those screens on the test phone and puts seven small things right. Nothing new i
    What the paused person may still do with their own things stays as the website has it
    (take a request back, cancel, look at past calls and receipts, "Report", "Block"), and so
    do the steps that only read or tidy up.
-7. **The app's last step of signing up says what is coming, in words of its own.** Its answer
+7. *(Taken back by plan 91, 6 December 2026: nothing is announced on the step any more, on the
+   website or in the app; the email sent ahead is the announcement. The answer's place for it
+   stays, empty.)* **The app's last step of signing up says what is coming, in words of its own.** Its answer
    gains the announced versions: which document, from which day, whether it is one the
    person accepts or one they are only told about, and a link to read it. **Not the
    summary:** on the website that is free text written for each version, and a version that

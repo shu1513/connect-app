@@ -31,8 +31,7 @@ import { connectAddress } from "@/lib/profiles/host-page-words";
 import { SHARE_LINK_WORDS } from "@/lib/share-link";
 import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
-import { comingVersions, dayInWords } from "@/legal/notices";
-import { agreementsToAccept, versionHref } from "@/legal/versions";
+import { agreementsToAccept } from "@/legal/versions";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
@@ -95,9 +94,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Agreement: as "a new version" if she accepted an earlier one (part 2), and as the one thing missing if not.
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
   const boxWords = hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" });
-  // A version of the Host Agreement whose day has not come: said here ahead of its day, as the email says it, also
-  // to someone who is about to apply, beside the form that accepts today's version.
-  const comingAgreements = comingVersions(new Date()).filter((one) => one.name === "host-agreement");
   const sellerChoice = (chosen: string | null) => (
     <fieldset className="text-sm">
       <legend>{HOSTING_WORDS.sellerQuestion}</legend>
@@ -196,7 +192,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const projectsOn = await projectsOnFor(user.id);
   // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
   const jumps = [
-    ["identity", "Who you are"],
+    ...(identity.passed ? [] : [["identity", "Who you are"]]),
     ["profile", "Profile"],
     ...(profile ? [["social", "Social accounts"], ["photo", "Photo"]] : []),
     ["paid", "Getting paid"],
@@ -274,11 +270,10 @@ export default async function HostPage(props: PageProps<"/host">) {
         </section>
       )}
 
-      <section id="identity" className="mt-8 scroll-mt-4">
-        <h2 className="text-lg font-semibold">Confirm who you are</h2>
-        {identity.passed ? (
-          <p className="mt-2 text-sm text-green-700">Done. Your identity is confirmed.</p>
-        ) : (
+      {/* Only while the check is still to do: a finished step does not stay on the page (plans/91). "Your account" says that it is confirmed. */}
+      {!identity.passed && (
+        <section id="identity" className="mt-8 scroll-mt-4">
+          <h2 className="text-lg font-semibold">Confirm who you are</h2>
           <p className="mt-2 text-sm">
             Before you can accept a call, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
             pages. Your page can go live before that.{" "}
@@ -287,18 +282,8 @@ export default async function HostPage(props: PageProps<"/host">) {
             </Link>
             .
           </p>
-        )}
-      </section>
-
-      {comingAgreements.map(({ version }) => (
-        <p key={version.version} role="note" className="mt-8 rounded border border-neutral-400 p-3 text-sm" data-agreement-coming={`host-agreement@${version.version}`}>
-          <strong>A new version of the Host Agreement takes effect on {dayInWords(version.effectiveFrom)}.</strong> {version.summary}{" "}
-          <Link href={versionHref("host-agreement", version.version)} target="_blank" className="underline underline-offset-2">
-            Read the new version
-          </Link>
-          . {profile ? "From that day this page asks you to accept it." : "If you apply before that day you accept today's version, and from that day this page asks you to accept the new one."}
-        </p>
-      ))}
+        </section>
+      )}
 
       {boxNeeded && (
         <section className="mt-8 rounded border border-neutral-500 p-4" data-host-box>

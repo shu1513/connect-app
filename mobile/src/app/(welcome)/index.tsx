@@ -9,7 +9,7 @@ import { useOpening } from "@/lib/opening";
 import { gotThrough } from "@/lib/opening-rules";
 import { openWebsite } from "@/lib/website";
 import { isWelcome } from "@/lib/where-rules";
-import { Button, Card, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
+import { Button, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
 
 /** Said only if the step is done and the app, for once, did not move on by itself. */
 const STILL_HERE = "That is done. Press \"Try again\" to carry on.";
@@ -26,19 +26,18 @@ function phoneTimeZone(): string | null {
 /**
  * The last step of signing up (plans/45-phone-apps/03-signing-in.md): "I am 18 or older", and, by
  * pressing the button, the general documents the server names (plans/46-agreements-live.md,
- * decision 7). Shown once, and again when one of those documents has a new version. The server
- * writes it, with its own clock, exactly as the website's form does. The app sends the tick, and
- * the name and version of each document it showed; if those are no longer the ones in effect the
- * server says so, and the app asks for the step again and shows the new ones.
+ * decision 7). Shown once, and again when one of those documents has a new version; and to a
+ * host when the Host Agreement has one (plans/91): then with no tick, only the button. The words
+ * are the server's, the same as on the website. The server writes it, with its own clock,
+ * exactly as the website's form does. The app sends the tick, and the name and version of each
+ * document it showed; if those are no longer the ones in effect the server says so, and the app
+ * asks for the step again and shows the new ones.
  *
  * Nobody is asked for a time zone here. The app sends the phone's own along; the server keeps a
  * zone the person has saved already, and it can be changed later under "Account".
  *
  * The sentence that names the documents sits right above the button, and each name opens the
- * exact version the button accepts. That is what makes pressing it an acceptance. A version that
- * is announced and not yet in effect is said above that sentence, in fixed words from the server
- * (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 7); pressing the button accepts
- * nothing of it.
+ * exact version the button accepts. That is what makes pressing it an acceptance.
  *
  * Whenever the server says this person does not belong on this screen (the step is done, the
  * sign-in ran out, this copy is too old), the app asks the opening question again, and that
@@ -47,7 +46,6 @@ function phoneTimeZone(): string | null {
  */
 export default function Welcome() {
   const { opening, refresh, leave } = useOpening();
-  const name = opening.kind === "ready" ? (opening.start.me?.name ?? "") : "";
   const toDelete = opening.kind === "ready" ? deleteLink(opening.start) : null;
   const [step, setStep] = useState<AppWelcome | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -97,7 +95,7 @@ export default function Welcome() {
   }, [load]);
 
   async function submit() {
-    if (sending.current || !step || !adult) return;
+    if (sending.current || !step || (step.adult && !adult)) return;
     sending.current = true;
     setBusy(true);
     setProblem(null);
@@ -133,25 +131,17 @@ export default function Welcome() {
   }
   if (!step) return <Loading />;
   return (
-    <Page title={step.returning ? "We have updated our terms" : "One last step"} said={sentHere}>
+    <Page title={step.title} said={sentHere}>
       {/* Why the person is back here, when "Delete my account" was switched off under their finger. Said once. */}
       {sentHere ? <Notice>{sentHere}</Notice> : null}
-      <Words soft>{step.returning ? `${name}, please read the current terms and accept them to carry on.` : `Welcome, ${name}. Your email address is confirmed.`}</Words>
-      <Tick label="I am 18 or older." checked={adult} onChange={setAdult} />
+      <Words soft>{step.words}</Words>
+      {step.adult ? <Tick label="I am 18 or older." checked={adult} onChange={setAdult} /> : null}
       {problem ? <Notice>{problem}</Notice> : null}
-      {/* A version that is announced and not yet in effect, said above the button in the server's fixed words. Its
-          link is one of the step's document links, and opens as they do. What is accepted below is today's version. */}
-      {step.coming.map((coming) => (
-        <Card key={`${coming.name}@${coming.version}`}>
-          <Words>{coming.words}</Words>
-          <TextLink label={coming.link} onPress={() => void openWebsite(coming.href)} />
-        </Card>
-      ))}
-      <Words>{step.returning ? 'By pressing "Accept the updated terms" you agree to the updated:' : 'By pressing "Finish sign-up" you agree to the:'}</Words>
+      <Words>{step.sentence}:</Words>
       {step.agreements.map((agreement) => (
         <TextLink key={agreement.name} label={agreement.title} onPress={() => void openWebsite(agreement.href)} />
       ))}
-      <Button label={step.returning ? "Accept the updated terms" : "Finish sign-up"} busy={busy} disabled={!adult} onPress={() => void submit()} />
+      <Button label={step.button} busy={busy} disabled={step.adult && !adult} onPress={() => void submit()} />
       <Words soft>Our Privacy Policy explains what we do with your information.</Words>
       <TextLink label="Read the Privacy Policy" onPress={() => void openWebsite("/privacy")} />
       <TextLink

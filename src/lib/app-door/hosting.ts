@@ -10,8 +10,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
-import { comingVersions, dayInWords } from "@/legal/notices";
-import { agreementsToAccept, versionHref } from "@/legal/versions";
+import { agreementsToAccept } from "@/legal/versions";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
@@ -27,7 +26,7 @@ import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -96,10 +95,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           onWebsite: HOSTING_WORDS.onWebsite,
         },
     agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href })),
-    // The Hosting page's own filter, in fixed words: the version's summary is free text and stays on the website.
-    coming: comingVersions(now)
-      .filter((one) => one.name === "host-agreement")
-      .map(({ name, version }) => ({ name, version: version.version, words: comingAgreementWords(dayInWords(version.effectiveFrom), Boolean(profile)), link: COMING_AGREEMENT_LINK, href: versionHref(name, version.version) })),
+    // Always empty since plan 91; the place stays for copies of the app that are already installed.
+    coming: [],
     box: boxWords ? { title: boxWords.title, words: boxWords.text } : null,
     seller: {
       question: HOSTING_WORDS.sellerQuestion,

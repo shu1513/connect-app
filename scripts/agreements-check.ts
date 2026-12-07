@@ -142,6 +142,60 @@ async function main() {
       const oldLines = await linesOf(old.id);
       check("answering it writes her line and her answer", oldLines.length === 1 && oldLines[0].occasion === "host_new_version" && (await A.holdsHostAgreement(old.id, new Date())) && (await profileOf(old.id))?.sellerKind === "private");
 
+      // A new version of the Host Agreement is asked for on the welcome step, the next time she opens Connect
+      // (plans/91): of a host who accepted an earlier version, and of nobody else.
+      {
+        const owes = async (id: string, at: Date) => (await db.select({ owes: A.owesNewHostAgreement(at) }).from(schema.user).where(eq(schema.user.id, id)))[0].owes;
+        const hostLines = async (id: string) => (await linesOf(id)).filter((line) => line.document === "host-agreement");
+        const signedUp = async (name: string) => {
+          const one = await person(name);
+          await A.acceptGeneralAgreements({ userId: one.id, shown: shownNow("sign_up"), timeZone: "UTC" });
+          return one;
+        };
+        const dana = await signedUp("newversion-dana");
+        await P.createHostProfile(dana.id, { handle: `ag${RUN}dana`, displayName: "Dana Check", about: "", pricePer15Cents: 2000, country: "US", languages: ["en"], sellerKind: "private", agreements: shownNow("hosting") });
+        // Made directly, with no line for the Host Agreement at all, as a check script makes its hosts.
+        const bare = await signedUp("newversion-bare");
+        await db.insert(schema.hostProfiles).values({ userId: bare.id, handle: `ag${RUN}bare`, handleKey: `ag${RUN}bare`, displayName: "Bare Host", pricePer15Cents: 2000, status: "approved", usConfirmedAt: new Date() });
+        // Both at once: a host whose general documents are an older version too.
+        const eve = await signedUp("newversion-eve");
+        await P.createHostProfile(eve.id, { handle: `ag${RUN}eve`, displayName: "Eve Check", about: "", pricePer15Cents: 2000, country: "US", languages: ["en"], sellerKind: "private", agreements: shownNow("hosting") });
+        const guest = await signedUp("newversion-guest");
+        const before = new Date();
+        const heldBefore = shownNow("hosting", before);
+        check("a host who holds the Host Agreement in effect owes nothing, and the welcome step has nothing to write for her", !(await owes(dana.id, before)) && (await A.acceptGeneralAgreements({ userId: dana.id, shown: shownNow("sign_up"), timeZone: "UTC" })) === "already");
+
+        const versions = R.DOCUMENTS["host-agreement"].versions;
+        const texts = R.TEXTS["host-agreement"];
+        const next = { version: "2099-02-01", effectiveFrom: new Date(before.getTime() + 40 * DAY).toISOString().slice(0, 10), addedOn: before.toISOString().slice(0, 10), draft: true, summary: "A change made up for this check." };
+        versions.push(next);
+        texts[next.version] = "# Host Agreement\n\nA version made up for this check.";
+        try {
+          check("a version whose day has not come asks nothing of her yet", !(await owes(dana.id, before)));
+          next.effectiveFrom = before.toISOString().slice(0, 10);
+          const now = new Date();
+          check("from its day she owes it; a host with no line at all does not (her Hosting page's box asks her), nor does someone who is not a host", (await owes(dana.id, now)) === true && (await owes(bare.id, now)) === false && (await owes(guest.id, now)) === false, `${await owes(dana.id, now)} ${await owes(bare.id, now)} ${await owes(guest.id, now)}`);
+          const stampBefore = (await userNow(dana.id)).termsAcceptedAt?.getTime();
+          check("a step that did not show the Host Agreement, or showed the earlier version, writes nothing", (await A.acceptGeneralAgreements({ userId: dana.id, shown: shownNow("sign_up"), timeZone: "UTC" })) === "changed" && (await A.acceptGeneralAgreements({ userId: dana.id, shown: heldBefore, timeZone: "UTC" })) === "changed" && (await hostLines(dana.id)).length === 1 && (await owes(dana.id, new Date())) === true);
+          const done = await A.acceptGeneralAgreements({ userId: dana.id, shown: shownNow("hosting"), timeZone: "Europe/London" });
+          const lines = await hostLines(dana.id);
+          const added = lines.find((line) => line.version === "2099-02-01");
+          check("pressing the button writes one line for the new version, as a new version, and keeps the earlier line", done === "done" && lines.length === 2 && added?.occasion === "host_new_version" && lines.some((line) => line.version === heldBefore["host-agreement"] && line.occasion === "host_application"), `${done} ${JSON.stringify(lines.map((l) => [l.version, l.occasion]))}`);
+          check("nothing of her general documents is touched: the moment she accepted them and her time zone stay", (await userNow(dana.id)).termsAcceptedAt?.getTime() === stampBefore && (await userNow(dana.id)).timeZone === "UTC" && (await linesOf(dana.id)).length === 5);
+          check("she owes nothing more, holds the version in effect, and a second press writes nothing", (await owes(dana.id, new Date())) === false && (await A.holdsHostAgreement(dana.id, new Date())) && (await A.acceptGeneralAgreements({ userId: dana.id, shown: shownNow("hosting"), timeZone: "UTC" })) === "already" && (await hostLines(dana.id)).length === 2);
+
+          // Both on one screen: her stamp is set back by hand, as if the general documents had a new version too.
+          await db.update(schema.user).set({ termsVersion: "an-older-stamp" }).where(eq(schema.user.id, eve.id));
+          check("a host who owes both is refused when only one of the two was shown, and nothing is written", (await A.acceptGeneralAgreements({ userId: eve.id, shown: shownNow("sign_up"), timeZone: "UTC" })) === "changed" && (await A.acceptGeneralAgreements({ userId: eve.id, shown: shownNow("hosting"), timeZone: "UTC" })) === "changed" && (await hostLines(eve.id)).length === 1 && (await userNow(eve.id)).termsVersion === "an-older-stamp");
+          const both = await A.acceptGeneralAgreements({ userId: eve.id, shown: { ...shownNow("sign_up"), ...shownNow("hosting") }, timeZone: "UTC" });
+          check("one press with both shown writes both: the stamp and the Host Agreement's line", both === "done" && (await userNow(eve.id)).termsVersion === R.generalStamp(new Date()) && (await hostLines(eve.id)).some((line) => line.version === "2099-02-01" && line.occasion === "host_new_version") && (await owes(eve.id, new Date())) === false, both);
+        } finally {
+          versions.pop();
+          delete texts[next.version];
+        }
+        check("(afterwards the list of documents is as it was)", R.registryProblems().length === 0 && JSON.stringify(shownNow("hosting")) === JSON.stringify(heldBefore));
+      }
+
       // A host who passed the identity check under an earlier Identity Check Notice (plans/62-stand-in-hosts.md, part 2,
       // decision 19): the box asks her for the notice in effect too, and one tick accepts both.
       const earlier = await person("earlier");

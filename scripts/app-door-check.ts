@@ -276,43 +276,11 @@ async function main() {
       const agreed = (step?.agreements ?? []).map(({ name, version }) => ({ name, version }));
       check("the step names the three general documents, each with its version and the address of exactly that version", step?.agreements.map((a) => a.name).join() === "terms-of-service,payment-terms,community-rules" && step.agreements.every((a) => a.title.length > 0 && a.href.endsWith(`?version=${a.version}`)), JSON.stringify(step?.agreements));
       check("the step tells the app what to show", shown.status === 200 && step?.done === false && step.returning === false && Array.isArray(step.timeZones) && step.timeZones.includes("America/New_York") && step.timeZones.includes("UTC"), `${shown.status}`);
-      // What is announced and not yet in effect (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 7): the
-      // step's answer has a place for it, filled from the same list as the website's page. (Normally nothing is coming.)
-      const { comingShown } = await import("../src/lib/app-door/shown");
-      check("the step has exactly the parts the app knows, with a place for versions that are announced", Object.keys(step ?? {}).sort().join(",") === "agreements,coming,done,returning,timeZone,timeZones" && Array.isArray(step?.coming), Object.keys(step ?? {}).join(","));
-      check("what it says is coming is what the list of documents says is coming, in the app's fixed words", JSON.stringify(step?.coming) === JSON.stringify(comingShown(new Date())), JSON.stringify(step?.coming).slice(0, 200));
-      {
-        // A new version cannot be announced inside the running app from here (the list of documents is part of its
-        // code). So the announcing is tried in this tool's own copy of that list, as scripts/agreements-check.ts does,
-        // with the very function the address calls: a made-up version of the Payment Terms, whose summary speaks of
-        // contributions and tips, and one of the Privacy Policy, which is told and not accepted.
-        const { DOCUMENTS, agreementsToAccept } = await import("../src/legal/versions");
-        const { comingAtSignUp } = await import("../src/legal/notices");
-        const today = new Date();
-        const day = (offsetDays: number) => new Date(today.getTime() + offsetDays * DAY).toISOString().slice(0, 10);
-        const summary = "Monthly contributions to a host's project and tips after a call are refunded in a new way.";
-        const madeUp = [
-          ["payment-terms", { version: "2099-01-01", effectiveFrom: day(40), addedOn: day(0), draft: true, summary }],
-          ["privacy-policy", { version: "2099-01-02", effectiveFrom: day(41), addedOn: day(0), draft: true, summary }],
-        ] as const;
-        const acceptedBefore = JSON.stringify(agreementsToAccept("sign_up", today));
-        for (const [name, version] of madeUp) DOCUMENTS[name].versions.push({ ...version });
-        try {
-          const sent = comingShown(today).filter((one) => one.version.startsWith("2099-"));
-          const [terms, privacy] = [sent.find((one) => one.name === "payment-terms"), sent.find((one) => one.name === "privacy-policy")];
-          check("a version that is announced is in what the app is sent: which document, from which day, and a link to exactly that version", sent.length === 2 && terms?.title === "Payment Terms" && terms.from === day(40) && terms.href === "/payment-terms?version=2099-01-01" && terms.link === "Read it" && privacy?.href === "/privacy?version=2099-01-02", JSON.stringify(sent).slice(0, 300));
-          check("whether it is one the person accepts, or one they are only told about", terms?.accepted === true && terms.words.endsWith("a new version of the Payment Terms applies. You will be asked to accept it then.") && privacy?.accepted === false && privacy.words.endsWith("a new version of the Privacy Policy applies."), `${terms?.words} | ${privacy?.words}`);
-          check("each notice has exactly the parts the app knows, and none of the summary's words: nothing of a contribution or a tip", sent.every((one) => Object.keys(one).sort().join(",") === "accepted,from,href,link,name,title,version,words") && !/contribution|project|tip|refunded/i.test(JSON.stringify(sent)), JSON.stringify(sent).slice(0, 300));
-          check("the website's page still gets the summary, from the same list", comingAtSignUp(today).filter((one) => one.version.startsWith("2099-")).every((one) => one.summary === summary));
-          check("and what the step accepts is still today's version and nothing else", JSON.stringify(agreementsToAccept("sign_up", today)) === acceptedBefore && !acceptedBefore.includes("2099-"));
-        } finally {
-          for (const [name, version] of madeUp) {
-            const versions = DOCUMENTS[name].versions;
-            versions.splice(versions.findIndex((one) => one.version === version.version), 1);
-          }
-        }
-        check("(afterwards the list of documents is as it was)", !JSON.stringify(comingShown(today)).includes("2099-"));
-      }
+      // The step's own words come from the server, the same as on the website's page (plans/91). Nothing is announced
+      // on the step any more: the place for it stays, empty, for copies of the app that are already installed.
+      check("the step has exactly the parts the app knows", Object.keys(step ?? {}).sort().join(",") === "adult,agreements,button,coming,done,returning,sentence,timeZone,timeZones,title,words", Object.keys(step ?? {}).join(","));
+      check("it says its own words, as for a first sign-up, and asks for the tick", step?.title === "One last step" && step.words.startsWith("Welcome, ") && step.sentence === 'By pressing "Finish sign-up" you agree to the' && step.button === "Finish sign-up" && step.adult === true, JSON.stringify([step?.title, step?.words, step?.sentence, step?.button, step?.adult]));
+      check("and announces nothing", Array.isArray(step?.coming) && step.coming.length === 0, JSON.stringify(step?.coming));
       check("nobody signed in is refused at the step", refusal(await asApp("/api/app/welcome")) === "not_signed_in" && refusal(await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "UTC" } })) === "not_signed_in");
       check("a browser cannot do the step through the app's address", refusal(await asBrowser("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "UTC" }, jar: browser })) === "not_the_app");
       for (const [label, body] of [
@@ -378,6 +346,24 @@ async function main() {
       const acceptedRow = await userByEmail(one.email);
       check("accepting again records the terms now in force", accepted.status === 200 && acceptedRow.termsVersion === TERMS_VERSION && (await start(one.jar)).body?.me?.next === null);
       check("and keeps the time zone she had saved, whatever the phone sent this time", acceptedRow.timeZone === won, String(acceptedRow.timeZone));
+
+      // A host whose Host Agreement has a new version (plans/91): the same step comes back for her, with its own
+      // words and no tick, and one press settles it. Made by hand: a host page, and a line for an earlier version.
+      await db.insert(schema.hostProfiles).values({ userId: row.id, handle: `door${RUN}h`, handleKey: `door${RUN}h`, displayName: "Door Host", pricePer15Cents: 2000, status: "approved", usConfirmedAt: new Date() });
+      await db.insert(schema.agreementAcceptances).values({ userId: row.id, document: "host-agreement", version: "2026-11-20", occasion: "host_application", acceptedAt: new Date() });
+      try {
+        const hostStep = (await asApp("/api/app/welcome", { jar: one.jar })).json as AppWelcome | null;
+        check("a host whose Host Agreement has a new version is asked on the same step: its own words, no tick, and only that document", (await start(one.jar)).body?.me?.next === "welcome" && hostStep?.done === false && hostStep.title === "We have updated the Host Agreement" && hostStep.button === "Accept the new version" && hostStep.adult === false && hostStep.agreements.map((a) => a.name).join() === "host-agreement", JSON.stringify([hostStep?.title, hostStep?.adult, hostStep?.agreements.map((a) => a.name)]));
+        check("the general documents alone are refused for it, and she is still asked", refusal(await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "UTC" }, jar: one.jar })) === "not_valid" && (await start(one.jar)).body?.me?.next === "welcome");
+        const hostAgreed = (hostStep?.agreements ?? []).map(({ name, version }) => ({ name, version }));
+        const hostDone = await asApp("/api/app/welcome", { body: { agreements: hostAgreed, timeZone: "UTC" }, jar: one.jar });
+        const hostLines = await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, row.id), eq(schema.agreementAcceptances.document, "host-agreement"), eq(schema.agreementAcceptances.occasion, "host_new_version")));
+        check("one press, without the tick, writes her line for the version shown, and nothing stands before the home page again", hostDone.status === 200 && hostLines.length === 1 && hostLines[0].version === hostAgreed[0]?.version && (await start(one.jar)).body?.me?.next === null, `${hostDone.status} ${hostLines.length}`);
+      } finally {
+        // What follows is about someone who is not a host.
+        await db.delete(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, row.id), eq(schema.agreementAcceptances.document, "host-agreement")));
+        await db.delete(schema.hostProfiles).where(eq(schema.hostProfiles.userId, row.id));
+      }
 
       // The time zone is never a reason to refuse: nobody is asked for one, the phone sends its own, and one that is
       // missing or is no zone at all is simply not saved. Tried on her own line, set each time as if she had no zone
