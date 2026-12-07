@@ -15325,7 +15325,22 @@ Not taken:
   members-only block she was already allowed until that moment. The older forms read it the
   same way.
 
-**How it was checked.** Lint, the type check, all unit tests (2,002) and the build. A new
+**CodeRabbit's review** of pull request 308: five small points. Four taken:
+- In the week the clocks go forward, a host who closes only for the hour that is skipped has no
+  stop that week. A date open all day on the Sunday after could then hide her last real stop,
+  and her times would be counted from another moment. The look now needs two whole weeks of
+  her usual hours before it concludes that they never stop, as the older rule does. With a test.
+- Whether a date stops her hours is asked of real time, not of the clock: hours to 2:00 and
+  from 3:00 touch on the day the clocks go forward. With a test.
+- Following a long run of dates back no longer works the same days out again and again.
+- The new check script fails when its own clean-up fails.
+
+Not taken:
+- Refusing a save of hours that is under way in the very moment its owner deletes her account.
+  What could be left is a date and its times on a closed account, which nobody can book or
+  see; her weekly hours have the same narrow moment today.
+
+**How it was checked.** Lint, the type check, all unit tests (2,005) and the build. A new
 script, `scripts/hours-set-check.ts`, with 35 checks against a private test database
 (`influencer_app_p94_check`): what a customer is offered on a usual day, on a date with its own
 hours, on a closed date; all-or-nothing saves; a cut that would only take back an invitation;

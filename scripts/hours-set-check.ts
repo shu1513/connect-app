@@ -166,7 +166,12 @@ async function main() {
     check("with her choice to pause the member, the whole set is saved and the member's renewal is stopped", (await tried(saveHours(anna, memberSet, { mark: memberMark, members: [{ membershipId: member.id, choice: "pause" }] }))) === "saved" && (await week(anna)) === "1:540-555" && (await dates(anna)) === `${dayIn(6)}[]` && (await memberNow()).hostStoppedAt !== null);
   } finally {
     // Only what this run made: its own people, and what hangs on them.
-    const quietly = (run: Promise<unknown>) => run.catch((error: unknown) => console.log(`  (clean-up: ${error instanceof Error ? error.message : String(error)})`));
+    // A clean-up that fails is a failure of the run: something this run made is still there.
+    const quietly = (run: Promise<unknown>) =>
+      run.catch((error: unknown) => {
+        failures++;
+        console.log(` FAIL  clean-up: ${error instanceof Error ? error.message : String(error)}`);
+      });
     await quietly(db.delete(schema.membershipInvitations).where(inArray(schema.membershipInvitations.hostId, made)));
     await quietly(db.delete(schema.memberships).where(inArray(schema.memberships.hostId, made)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `hoursset-${RUN}-%`)));

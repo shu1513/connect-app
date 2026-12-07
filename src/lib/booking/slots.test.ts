@@ -1,3 +1,4 @@
+import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { dayBlocks, hasBlockFrom, hoursAsStretches, isOpenStart, memberStarts, openStarts, ownDaysFor, stretchesFor, todayIn, withOwnBreak, type WeeklyRange } from "./slots";
 
@@ -556,6 +557,35 @@ describe("a date with its own hours (plans/94)", () => {
     const stretches = hoursAsStretches({ timeZone: NY, weekly: ALWAYS, dates, now: NOW, days: 7 });
     // The hours running today began after her last stop: midnight on 6 October (summer time, UTC-4). The 12th is no stop, and 2024 is not looked at.
     expect(stretches).toEqual([{ start: at("2026-10-06T04:00:00Z"), end: at("2026-11-09T05:00:00Z") }]);
+  });
+
+  it("a date open all day does not hide her weekly stop in the week the clocks go forward", () => {
+    // Open always, except Sundays 2 to 3 AM. On Sunday 14 March 2027 that hour does not exist in New York, so that
+    // week has no stop. Sunday 21 March has its own hours: open all day. Her last real stop is then Sunday 7 March.
+    const weekly: WeeklyRange[] = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMinute: 0, endMinute: 1440 }));
+    weekly.push({ weekday: 7, startMinute: 0, endMinute: 120 }, { weekday: 7, startMinute: 180, endMinute: 1440 });
+    const dates = [{ day: "2027-03-21", hours: [{ startMinute: 0, endMinute: 1440 }] }];
+    const startOn = (now: Date) => hoursAsStretches({ timeZone: NY, weekly, dates, now, days: 3 })[0].start.toISOString();
+    // 3 AM on 7 March (winter time, UTC-5), on the 21st and on the days after it alike.
+    expect(startOn(at("2027-03-21T16:00:00Z"))).toBe("2027-03-07T08:00:00.000Z");
+    expect(startOn(at("2027-03-22T16:00:00Z"))).toBe("2027-03-07T08:00:00.000Z");
+    expect(startOn(at("2027-03-25T16:00:00Z"))).toBe("2027-03-07T08:00:00.000Z");
+  });
+
+  it("whether a date stops her hours is asked of real time: hours to 2:00 and from 3:00 touch on the day the clocks go forward", () => {
+    // Open always. Closed on 2 February 2027. On 14 March her own hours are midnight to 2:00 and 3:00 to midnight: no stop, that hour does not exist.
+    const dates = [{ day: "2027-02-02", hours: [] }, { day: "2027-03-14", hours: [{ startMinute: 0, endMinute: 120 }, { startMinute: 180, endMinute: 1440 }] }];
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: ALWAYS, dates, now: at("2027-04-05T16:00:00Z"), days: 2 });
+    // Her hours began at midnight after 2 February (winter time, UTC-5), not on 14 March.
+    expect(stretches[0].start.toISOString()).toBe("2027-02-03T05:00:00.000Z");
+  });
+
+  it("a long run of dates open all day is followed back to its beginning", () => {
+    // No weekly hours. Open all day on each of the 120 days up to today. Her hours began on the first of them.
+    const first = Temporal.PlainDate.from("2026-11-02").subtract({ days: 119 });
+    const dates = Array.from({ length: 120 }, (_, i) => ({ day: first.add({ days: i }).toString(), hours: [{ startMinute: 0, endMinute: 1440 }] }));
+    const stretches = hoursAsStretches({ timeZone: "UTC", weekly: [], dates, now: NOW, days: 1 });
+    expect(stretches).toEqual([{ start: at(`${first.toString()}T00:00:00Z`), end: at("2026-11-03T00:00:00Z") }]);
   });
 
   it("an old date does not make the look longer for hours that do stop", () => {
