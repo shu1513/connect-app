@@ -86,6 +86,9 @@ export const CALENDAR_WORDS = {
   hoursRemoved: "Those hours were removed. Calls already booked in them still happen.",
   hoursChanged: "Those hours were changed. Calls already booked in the old hours still happen.",
   hoursGone: 'Those hours could not be changed. Please look at "Hours and time off" again.',
+  // A whole set saved in one step, with dates that have their own hours (plans/94).
+  dayPast: "That date has passed, so its hours cannot be changed. Nothing was saved.",
+  dayTooFar: "A date can be given its own hours up to a year ahead. Nothing was saved.",
   membersNotYetAdd: "Hours for members only can be added once you can offer a membership. Nothing was added.",
   membersNotYetKeep: "Hours for members only can be kept once you can offer a membership. Nothing was changed.",
   offAdded: "Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.",
@@ -112,6 +115,11 @@ export function hoursAddedOn(weekdays: readonly number[], membersOnly: boolean):
 /** Hours that overlap hours she already has. The day is named: with several days ticked, she must know which one. */
 export const hoursOverlap = (weekday: number) => `Those hours overlap hours you already have on ${DAYS[weekday - 1]}. Nothing was saved.`;
 /** A day that already has six separate stretches. Named for the same reason. */
+/** "2026-12-21" → "Monday, December 21". */
+export const dayWords = (day: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(`${day}T12:00:00Z`));
+/** The same two refusals for a date with its own hours (plans/94). */
+export const dayOverlap = (day: string) => `Two of the hours on ${dayWords(day)} overlap. Nothing was saved.`;
+export const dayTooMany = (day: string) => `That is a lot of separate hours for ${dayWords(day)}. Remove some first. Nothing was saved.`;
 export const hoursTooMany = (weekday: number) => `That is a lot of separate hours for ${DAYS[weekday - 1]}. Remove some first. Nothing was saved.`;
 
 export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;

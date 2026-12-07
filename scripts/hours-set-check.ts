@@ -1,0 +1,166 @@
+/**
+ * Testing tool: a whole set of changes to a host's hours, saved in one step, and a date with its
+ * own hours (plans/94-available-hours-calendar.md), through the library's own functions.
+ *
+ * What is real and what is pretended:
+ *   real       saveHours and everything it calls, against the database; what a customer is then
+ *              offered, read back through offerOf and openTimes; "Hosts to explore".
+ *   pretended  the people, the founder's approval and an open invitation: written straight into
+ *              the database, the invitation as invite() writes it.
+ *
+ * It needs no running app and nothing at Stripe. It makes its own people (email
+ * "hoursset-<run>-<name>@example.test") and removes them and what they made at the end; it deletes
+ * nothing else. It only runs against a database made for checking (its name must end in "_check").
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/hours-set-check.ts
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomUUID } from "node:crypto";
+import { Temporal } from "@js-temporal/polyfill";
+import { eq, inArray, like, sql } from "drizzle-orm";
+import { requireLocalDatabase } from "./local-only";
+
+const RUN = randomUUID().slice(0, 8);
+const NY = "America/New_York";
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+
+async function main() {
+  requireLocalDatabase();
+  const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const { saveHours, hasHours, mayKeepMemberHours, CalendarError } = await import("../src/lib/booking/calendar");
+  const { CALENDAR_WORDS } = await import("../src/lib/booking/calendar-words");
+  const { offerOf, openTimes } = await import("../src/lib/booking/bookings");
+  const { ownDaysOf } = await import("../src/lib/booking/own-days");
+  const { todayIn } = await import("../src/lib/booking/slots");
+  const { hostsWhoFit } = await import("../src/lib/profiles/search");
+
+  const now = new Date();
+  const made: string[] = [];
+  async function newPerson(name: string): Promise<string> {
+    const id = `hoursset-${RUN}-${name}`;
+    await db.insert(schema.user).values({ id, name: `Hours ${name} ${RUN}`, email: `hoursset-${RUN}-${name}@example.test`, emailVerified: true, timeZone: NY, adultConfirmedAt: now, termsAcceptedAt: now });
+    made.push(id);
+    return id;
+  }
+  const today = todayIn(NY, now);
+  const dayIn = (days: number) => Temporal.PlainDate.from(today).add({ days }).toString();
+  const weeklyOf = async (id: string) => db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, id)).orderBy(schema.weeklyHours.weekday, schema.weeklyHours.startMinute);
+  const week = async (id: string) => (await weeklyOf(id)).map((h) => `${h.weekday}:${h.startMinute}-${h.endMinute}${h.membersOnly ? "m" : ""}`).join(" ");
+  const dates = async (id: string) => (await ownDaysOf(db, id)).map((d) => `${d.day}[${d.hours.map((b) => `${b.startMinute}-${b.endMinute}${b.membersOnly ? "m" : ""}`).join(",")}]`).join(" ");
+  const empty = { remove: [] as string[], add: [] as Array<{ weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>, dates: [] as Array<{ day: string; hours: Array<{ startMinute: number; endMinute: number; membersOnly: boolean }> | null }> };
+  /** What a save answered: "saved", "ask", or the sentence it was refused with. */
+  const tried = async (run: Promise<{ saved: true } | { ask: unknown }>) =>
+    run.then(
+      (answer) => ("ask" in answer ? "ask" : "saved"),
+      (error: unknown) => (error instanceof CalendarError ? `refused: ${error.message}` : `ERROR: ${error instanceof Error ? error.message : String(error)}`),
+    );
+  /** The open times on one of her dates, as clock times in New York. */
+  const openOn = async (hostId: string, day: string) => {
+    const offer = await offerOf(hostId);
+    if (!offer) return null;
+    const starts = await openTimes(offer, 30, now);
+    return starts.filter((start) => todayIn(NY, start) === day).map((start) => new Intl.DateTimeFormat("en-GB", { timeZone: NY, hour: "2-digit", minute: "2-digit" }).format(start));
+  };
+
+  try {
+    const anna = await newPerson("anna"); // the host
+    const ben = await newPerson("ben"); // is invited by Anna
+    await db.insert(schema.hostCalendars).values({ userId: anna, timeZone: NY });
+    await db.insert(schema.hostProfiles).values({ userId: anna, handle: `hs${RUN}anna`, handleKey: `hs${RUN}anna`, displayName: `Anna Hours ${RUN}`, pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
+
+    // ----------------------------------------------------------------------
+    console.log("\n1. The usual week, saved as a set");
+    check("a host with no hours has none, cannot be booked, and is not among the hosts to explore", !(await hasHours(anna, now)) && (await offerOf(anna)) === null && !(await hostsWhoFit(null)).includes(anna));
+    check("Monday 9 to 12 is added", (await tried(saveHours(anna, { ...empty, add: [{ weekday: 1, startMinute: 540, endMinute: 720, membersOnly: false }] }))) === "saved" && (await week(anna)) === "1:540-720");
+    check("now she has hours, can be booked, and is among the hosts to explore", (await hasHours(anna, now)) && (await offerOf(anna)) !== null && (await hostsWhoFit(null)).includes(anna));
+    const [monday] = await weeklyOf(anna);
+    check("moving Monday's hours to Tuesday is one set: the old stretch out, the new one in", (await tried(saveHours(anna, { ...empty, remove: [monday.id], add: [{ weekday: 2, startMinute: 540, endMinute: 720, membersOnly: false }] }))) === "saved" && (await week(anna)) === "2:540-720");
+    check("a stretch that is no longer hers refuses the whole set: what came with it is not added", (await tried(saveHours(anna, { ...empty, remove: [randomUUID()], add: [{ weekday: 3, startMinute: 540, endMinute: 720, membersOnly: false }] }))).startsWith("refused: Those hours were changed in the meantime") && (await week(anna)) === "2:540-720");
+    check("hours over hours she already has are refused", (await tried(saveHours(anna, { ...empty, add: [{ weekday: 2, startMinute: 600, endMinute: 660, membersOnly: false }] }))).startsWith("refused: Those hours overlap") && (await week(anna)) === "2:540-720");
+    check("a stretch can take the place of one that goes in the same set", (await tried(saveHours(anna, { ...empty, remove: [(await weeklyOf(anna))[0].id], add: [{ weekday: 2, startMinute: 600, endMinute: 780, membersOnly: false }] }))) === "saved" && (await week(anna)) === "2:600-780");
+    check('"Members only" is refused for a host who cannot have members, on a weekly stretch and on a date alike; nothing is saved', !(await mayKeepMemberHours(anna)) && (await tried(saveHours(anna, { ...empty, add: [{ weekday: 4, startMinute: 540, endMinute: 600, membersOnly: true }] }))) === `refused: ${CALENDAR_WORDS.membersNotYetKeep}` && (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(3), hours: [{ startMinute: 540, endMinute: 600, membersOnly: true }] }] }))) === `refused: ${CALENDAR_WORDS.membersNotYetKeep}` && (await week(anna)) === "2:600-780" && (await dates(anna)) === "");
+    check("a set that is not a set is refused", (await tried(saveHours(anna, { ...empty, add: [{ weekday: 2, startMinute: 1.5, endMinute: 2000, membersOnly: false }] }))) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await tried(saveHours(anna, { remove: "x" } as never))) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await tried(saveHours(anna, { ...empty, dates: [{ day: "2026-02-30", hours: [] }] }))) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(3), hours: [] }, { day: dayIn(3), hours: null }] }))) === `refused: ${CALENDAR_WORDS.hoursGone}`);
+
+    // ----------------------------------------------------------------------
+    console.log("\n2. A date with its own hours");
+    // Her usual week is now every day 10 to 13, so that every date below has usual hours to stand in place of.
+    await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, anna));
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: anna, weekday, startMinute: 600, endMinute: 780 })));
+    const usual = await openOn(anna, dayIn(3));
+    check("a usual day offers its usual times", usual !== null && usual[0] === "10:00" && usual.every((time) => time >= "10:00" && time < "13:00"), (usual ?? []).join(" "));
+    check("one date gets its own hours (2 PM to 4 PM) and another is closed, in one set", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(3), hours: [{ startMinute: 840, endMinute: 960, membersOnly: false }] }, { day: dayIn(4), hours: [] }] }))) === "saved" && (await dates(anna)) === `${dayIn(3)}[840-960] ${dayIn(4)}[]`);
+    const own = await openOn(anna, dayIn(3));
+    check("on that date a customer is offered the date's own times and none of the usual ones", own !== null && own.length > 0 && own[0] === "14:00" && own.every((time) => time >= "14:00" && time < "16:00"), (own ?? []).join(" "));
+    check("on the closed date nothing is offered, and the day after is as usual", (await openOn(anna, dayIn(4)))?.length === 0 && (await openOn(anna, dayIn(5)))?.[0] === "10:00");
+    check("a date's list is saved in order, whatever order it came in", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(6), hours: [{ startMinute: 900, endMinute: 960, membersOnly: false }, { startMinute: 480, endMinute: 540, membersOnly: false }] }] }))) === "saved" && (await dates(anna)).endsWith(`${dayIn(6)}[480-540,900-960]`));
+    check("two blocks over each other on a date are refused", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(7), hours: [{ startMinute: 480, endMinute: 600, membersOnly: false }, { startMinute: 540, endMinute: 660, membersOnly: false }] }] }))).startsWith("refused: Two of the hours on"));
+    check("a block that ends before it starts is refused", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(7), hours: [{ startMinute: 600, endMinute: 600, membersOnly: false }] }] }))).startsWith("refused: The end must be later"));
+    check("more than six blocks on a date are refused", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(7), hours: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ startMinute: i * 120, endMinute: i * 120 + 60, membersOnly: false })) }] }))).startsWith("refused: That is a lot of separate hours"));
+    const before = `${await week(anna)} | ${await dates(anna)}`;
+    check("a date that has passed is refused, and nothing of the set it came in is saved: all or nothing", (await tried(saveHours(anna, { ...empty, add: [{ weekday: 1, startMinute: 60, endMinute: 120, membersOnly: false }], dates: [{ day: dayIn(8), hours: [] }, { day: dayIn(-1), hours: [] }] }))) === `refused: ${CALENDAR_WORDS.dayPast}` && `${await week(anna)} | ${await dates(anna)}` === before);
+    check("a date more than a year ahead is refused", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(367), hours: [] }] }))) === `refused: ${CALENDAR_WORDS.dayTooFar}` && (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(366), hours: [] }] }))) === "saved");
+    check("a date is put back to her usual week", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(3), hours: null }, { day: dayIn(366), hours: null }] }))) === "saved" && !(await dates(anna)).includes(dayIn(3)) && (await openOn(anna, dayIn(3)))?.[0] === "10:00");
+
+    // ----------------------------------------------------------------------
+    console.log("\n3. A host with no usual week, only a date");
+    await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, anna));
+    await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, anna));
+    check("a closed date alone is no hours: she cannot be booked", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(2), hours: [] }] }))) === "saved" && !(await hasHours(anna, now)) && (await offerOf(anna)) === null && !(await hostsWhoFit(null)).includes(anna));
+    check("one real block on a date from today on is hours: she can be booked on that date, and is among the hosts to explore", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(2), hours: [{ startMinute: 840, endMinute: 960, membersOnly: false }] }] }))) === "saved" && (await hasHours(anna, now)) && (await openOn(anna, dayIn(2)))?.[0] === "14:00" && (await hostsWhoFit(null)).includes(anna));
+    // A date that has passed, written straight into the database (a save never writes one).
+    await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, anna));
+    await db.insert(schema.dayHours).values({ hostId: anna, day: dayIn(-2), hours: [{ startMinute: 840, endMinute: 960, membersOnly: false }] });
+    check("a block on a date that has passed is no hours", !(await hasHours(anna, now)) && (await offerOf(anna)) === null && !(await hostsWhoFit(null)).includes(anna));
+    await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, anna));
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. A shorter week, and an invitation");
+    // Her week: Monday 9 to 10 (4 hours in four weeks) and Tuesday 9 to 9:30 (2 hours). Ben is invited to 2 hours a month.
+    await db.insert(schema.weeklyHours).values([{ hostId: anna, weekday: 1, startMinute: 540, endMinute: 600 }, { hostId: anna, weekday: 2, startMinute: 540, endMinute: 570 }]);
+    const inviteId = randomUUID();
+    const [invited] = await db.insert(schema.memberships).values({ hostId: anna, customerId: ben, status: "invited", inviteId, invitedAt: now, inviteExpiresAt: new Date(now.getTime() + 7 * 24 * 3_600_000), inviteOfferVersion: 1, inviteMinutes: 120 }).returning();
+    await db.insert(schema.membershipInvitations).values({ hostId: anna, customerId: ben, membershipId: invited.id, inviteId, sentAt: now });
+    const statusOf = async () => (await db.select({ status: schema.memberships.status }).from(schema.memberships).where(eq(schema.memberships.id, invited.id)))[0].status;
+    const [mon, tue] = await weeklyOf(anna);
+    check("a set that moves hours and changes a date never asks about members", (await tried(saveHours(anna, { ...empty, remove: [tue.id], add: [{ weekday: 3, startMinute: 540, endMinute: 570, membersOnly: false }], dates: [{ day: dayIn(3), hours: [] }] }))) === "saved" && (await statusOf()) === "invited");
+    check("choices for members sent with a week that is no shorter are refused, and nothing is saved", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(4), hours: [] }] }, { mark: "x", members: [] }))).startsWith("refused: These hours were changed in the meantime") && !(await dates(anna)).includes(dayIn(4)));
+    const [, wed] = await weeklyOf(anna);
+    check("a shorter week that still has room for the invitation is saved without a question", (await tried(saveHours(anna, { ...empty, remove: [wed.id] }))) === "saved" && (await week(anna)) === "1:540-600" && (await statusOf()) === "invited");
+    // Now the last stretch goes: nothing is left for Ben's invitation. A change of a date travels in the same set.
+    const cutSet = { ...empty, remove: [mon.id], dates: [{ day: dayIn(5), hours: [{ startMinute: 840, endMinute: 960, membersOnly: false }] }] };
+    const asked = await saveHours(anna, cutSet);
+    check("a cut that would only take an invitation back is not saved: she is shown the step first", "ask" in asked && asked.ask.invitationsTakenBack.length === 1 && asked.ask.invitationsTakenBack[0] === invited.id && asked.ask.members.length === 0);
+    check("nothing of that set was saved: the stretch, the date and the invitation are as they were", (await week(anna)) === "1:540-600" && !(await dates(anna)).includes(dayIn(5)) && (await statusOf()) === "invited");
+    check("with the mark of something else, nothing is saved", (await tried(saveHours(anna, cutSet, { mark: "not-the-mark", members: [] }))).startsWith("refused: Something about your members changed") && (await week(anna)) === "1:540-600" && (await statusOf()) === "invited");
+    const mark = "ask" in asked ? asked.ask.mark : "";
+    check("with the mark she was shown, the whole set is saved and the invitation is taken back", (await tried(saveHours(anna, cutSet, { mark, members: [] }))) === "saved" && (await week(anna)) === "" && (await dates(anna)).includes(`${dayIn(5)}[840-960]`) && (await statusOf()) === "ended");
+  } finally {
+    // Only what this run made: its own people, and what hangs on them.
+    const quietly = (run: Promise<unknown>) => run.catch((error: unknown) => console.log(`  (clean-up: ${error instanceof Error ? error.message : String(error)})`));
+    await quietly(db.delete(schema.membershipInvitations).where(inArray(schema.membershipInvitations.hostId, made)));
+    await quietly(db.delete(schema.memberships).where(inArray(schema.memberships.hostId, made)));
+    await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `hoursset-${RUN}-%`)));
+    await quietly(db.delete(schema.dayHours).where(inArray(schema.dayHours.hostId, made)));
+    await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, made)));
+    await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, made)));
+    await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, made)));
+    await quietly(db.delete(schema.user).where(inArray(schema.user.id, made)));
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? `${error.name}: ${error.message}` : "The script stopped on something that is not an error.");
+  process.exit(1);
+});

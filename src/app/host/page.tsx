@@ -5,7 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
-import { hoursAndTimeOff } from "@/lib/booking/calendar";
+import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
@@ -148,7 +148,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   }
 
   // "Getting started": what a new host has to do before anyone can ask for a call, in order. It reads what is already stored.
-  const { hours } = await hoursAndTimeOff(user.id, now);
+  const anyHours = await hasHours(user.id, now);
   const paid = profile ? profile.pricePer15Cents > 0 : false;
   // How she can change her country (plans/83-a-host-changes-her-country.md): at once while nobody has asked her for
   // a call or paid her (part 1), by a move after that (part 2), or not at the moment.
@@ -183,7 +183,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const photoFromTikTok = tiktokOn && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
   // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
-  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
+  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }).map((step) => ({
     ...step,
     href: step.go ? stepHref[step.key] : undefined,
   }));

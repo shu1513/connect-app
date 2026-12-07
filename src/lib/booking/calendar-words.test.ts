@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords, lengthsHintFor } from "./calendar-words";
+import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayOverlap, dayTooMany, dayWords, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords, lengthsHintFor } from "./calendar-words";
 
 /** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
 const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\\"/g, '"').replace(/\s+/g, " ");
@@ -10,7 +10,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
   const cut = read("src/app/host/calendar/cut/page.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
-    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, lengthsHint, ...onThePage } = CALENDAR_WORDS;
+    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, lengthsHint, dayPast, dayTooFar, ...onThePage } = CALENDAR_WORDS;
     for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
     // The note under the call lengths is made here for the host's country (plans/78, piece 2a): the page and the app both ask for it.
     expect(page).toContain("{lengthsHintFor(");
@@ -27,7 +27,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     // (The sentence for hours added is chosen by `hoursAddedOn`, by how many days were ticked.)
     expect(actions).toContain("hoursAddedOn(");
     for (const key of ["choicesSaved", "lengthsWrong", "hoursRemoved", "hoursChanged", "hoursGone", "membersNotYetAdd", "membersNotYetKeep", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
-    expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile].every((one) => one.length > 10)).toBe(true);
+    expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar].every((one) => one.length > 10)).toBe(true);
   });
 
   it("the forms' answers, to the letter", () => {
@@ -37,6 +37,17 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(CALENDAR_WORDS.offAdded).toBe("Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.");
     expect(CALENDAR_WORDS.cutSaved).toBe("Your hours were changed, and your members were told what you chose for them. Months that have started go on as they are.");
     expect(CALENDAR_WORDS.membersNotYetAdd).toBe("Hours for members only can be added once you can offer a membership. Nothing was added.");
+  });
+
+  it("what a save of a date with its own hours is refused with (plans/94), to the letter", () => {
+    expect(CALENDAR_WORDS.dayPast).toBe("That date has passed, so its hours cannot be changed. Nothing was saved.");
+    expect(CALENDAR_WORDS.dayTooFar).toBe("A date can be given its own hours up to a year ahead. Nothing was saved.");
+    expect(dayWords("2026-12-21")).toBe("Monday, December 21");
+    expect(dayOverlap("2026-12-21")).toBe("Two of the hours on Monday, December 21 overlap. Nothing was saved.");
+    expect(dayTooMany("2026-12-19")).toBe("That is a lot of separate hours for Saturday, December 19. Remove some first. Nothing was saved.");
+    // The library says them from here.
+    const library = readFileSync("src/lib/booking/calendar.ts", "utf8");
+    for (const key of ["dayPast", "dayTooFar"]) expect(library, key).toContain(`CALENDAR_WORDS.${key}`);
   });
 
   it('the page of weekly hours is called "Hours and time off", wherever it is named (plans/75-easier-to-use.md, choice S)', () => {
