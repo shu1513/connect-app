@@ -8,11 +8,20 @@ import { Button, Words } from "@/ui/pieces";
  * (`main`), or beside something drawn greyed out. Each screen that shows it reads the server again when she comes
  * back, so it goes away by itself once she has passed.
  */
-export function IdNeeded({ needed, main = false }: { needed: AppIdNeeded; main?: boolean }) {
+export function IdNeeded({ needed, main = false, before }: { needed: AppIdNeeded; main?: boolean; /** Called right before the button leads on: a box that lies over the screen puts itself away first. */ before?: () => void }) {
   return (
     <>
       <Words>{needed.line}</Words>
-      {needed.button ? <Button label={needed.button} kind={main ? "main" : "plain"} onPress={() => router.push("/identity")} /> : null}
+      {needed.button ? (
+        <Button
+          label={needed.button}
+          kind={main ? "main" : "plain"}
+          onPress={() => {
+            before?.();
+            router.push("/identity");
+          }}
+        />
+      ) : null}
     </>
   );
 }

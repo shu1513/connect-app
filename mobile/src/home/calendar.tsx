@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn } from "../../../src/lib/home/calendar";
@@ -10,6 +10,7 @@ import { isDatedNoteDone } from "@/lib/book-rules";
 import { calendarView, clockAlone, datesOf, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
+import { CalendarBox, RequestsAt } from "./calendar-box";
 import { CallRow } from "./call-row";
 
 /** The look of a call's block: hosted, booked, finished. The same in light and dark, as on the website: light blocks, dark words. */
@@ -18,6 +19,8 @@ const LOOK = {
   booked: { fill: "#99f6e4", ink: "#134e4a" },
   finished: { fill: "#e7e5e4", ink: "#44403c" },
 } as const;
+/** A time people asked her for: the one block that waits for her, in the colour of the main button ("Accept"), with bold white words, as on the website (plans/93-calendar-pop-up.md). */
+const ASK = { fill: "#c2410c", ink: "#ffffff" } as const;
 /** A request she sent herself: a dashed block in the colour of a call she booked, as on the website. */
 const OWN = { fill: "#ffffff", ink: "#134e4a", line: "#0f766e" } as const;
 /** A time she is keeping for one person: a dotted block, as on the website. */
@@ -54,15 +57,21 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * decision 3): three days across, the hours down, and a block for every call at its time, laid out
  * by the website's own rules in the phone's own time zone. The calls this person hosts, the calls
  * they booked and the calls that are over each have their look, named in words underneath, each only
- * while a call of that kind is in view. Tapping
- * a call shows its row and brings it into view (`onShow`); the row leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
- * never who. A line says what the calls she hosted in these days earned together. The part of a call
+ * while a call of that kind is in view. A time people have asked her for is a block in the colour of the main
+ * button, with bold white words that say how many asked. A line says what the calls she hosted in these days
+ * earned together.
+ *
+ * A tap on a block opens a box over the screen, and she stays where she is (plans/93-calendar-pop-up.md; before,
+ * a call's row was drawn under the hours and the page was moved there, and a requested time could not be tapped
+ * at all). For a requested time the box holds the people who asked, with Accept, Decline and "Propose another
+ * time", as the Requests screen has them. For a call it holds what its row says and one button to the call's own
+ * page, or to its results once it is over. Her own request and a kept time open the same box. The part of a call
  * that began the day before says which day and when it began ("Wed 10:15 PM Ben"), and a block's words
  * take as many lines as the block is tall, so a tall, narrow one does not say "10:…". (The red line for "now" was taken out, as the founder decided:
  * plans/75-easier-to-use.md, part 8.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
- * choices F and F3) is a dashed block too, "Asked: Maria"; tapping it shows how it stands and the
+ * choices F and F3) is a dashed block, "Asked: Maria"; its box says how it stands and has the
  * way to its own screen, where "Finish booking" is. Such a request is also in the list view, and
  * one on a day that is not in view is named in a line under the calendar, so the way to it is
  * never out of sight.
@@ -71,21 +80,22 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * at the top of their day and say only "Note: Sam": creators often show their screen. The text,
  * and "Remove", appear right under that row when she taps one. The list view has them under the day's heading. A time
  * she is keeping for one person, a proposed one included (choice H), is a dotted block, "Kept:
- * Ben", which leads to her calendar screen, where she can remove it.
+ * Ben"; its box leads to her calendar screen, where she can remove it.
  *
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no
  * note), a short grid is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to
  * 5 PM in lower rows, today's column lightly shaded, and in the middle a small box, "Nothing booked
  * this week", with one button: "Share your link" for a host who has a link to share (`shareUrl`),
- * "Find a host", which opens the Search place, for everybody else. No key, and no row under it.
+ * "Find a host", which opens the Search place, for everybody else. No key under it.
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
  * the calls it has are the calls around that day. While other days have been asked for and have
  * not come yet (`moving`), it says so, and still shows the days it has, so that it never says
  * "no calls" of days it has not been told about.
  *
- * It draws what it is given and decides nothing about who may see what. Its one step is "Remove"
- * on a note, which the server decides; the home screen is then read again (`onChanged`).
+ * It draws what it is given and decides nothing about who may see what. Its steps are "Remove" on a
+ * note and the answers in a requested time's box, which the server decides; the home screen is then
+ * read again (`onChanged`).
  */
 export function Calendar({
   calls,
@@ -102,7 +112,7 @@ export function Calendar({
   shareUrl,
   onDay,
   onChanged,
-  onShow,
+  onAnswered,
   refused,
 }: {
   calls: AppCall[];
@@ -120,17 +130,17 @@ export function Calendar({
   /** The full address of her own page, for a host who has a link to share; null or nothing for everybody else. */
   shareUrl: string | null | undefined;
   onDay: (day: string | null) => void;
-  /** A note was removed, or could not be: the home screen reads the server again. */
+  /** A note was removed, or could not be, or a request was answered in its box: the home screen reads the server again. */
   onChanged: () => void;
-  /** A tap opened a row under the hours: how far down it begins, counted from the top of what holds the calendar (the card). The home screen brings the page there. */
-  onShow: (y: number) => void;
+  /** The last request of a time was answered in its box, and this is what the server said. The home screen says it where the calendar is no longer drawn (it was the only thing on it). */
+  onAnswered: (said: string) => void;
   /** The home page's own handler for a refusal that says "this person may not be here" (use-home.ts): it empties the page at once. True when the answer was one. */
   refused: (answer: Answer<unknown>) => boolean;
 }) {
   const colors = useColors();
   const [chosen, setChosen] = useState<string | null>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
-  /** "Remove" on a note is on its way; and what the server said about the last one. */
+  /** "Remove" on a note is on its way; and what the server said about the last one, or about the last answer given in a requested time's box. */
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
@@ -143,25 +153,16 @@ export function Calendar({
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
   const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
-  // Where the calendar begins in its card, and where the row under the hours begins in the calendar: known from the last drawing.
-  const startsAt = useRef(0);
-  const rowAt = useRef<number | null>(null);
-  // A note was open over the hours when a call was tapped: the note closes, the row moves up, and the page is brought to where it then is.
-  const owed = useRef(false);
-  /** A tap on a call or on her own request: its row is shown under the hours and brought into view; a second tap puts it away. */
-  const choose = (id: string) => {
-    const next = chosen === id ? null : id;
-    setChosen(next);
-    if (!next) return;
-    if (chosenNote) owed.current = true;
-    else if (rowAt.current !== null) onShow(startsAt.current + rowAt.current);
-  };
-  /** The row under the hours has its place, or a new one. */
-  const rowPlaced = (y: number) => {
-    rowAt.current = y;
-    if (!owed.current) return;
-    owed.current = false;
-    onShow(startsAt.current + y);
+  // The block whose box is open: a requested time and a kept time are named with a word in front, so no two kinds share a name.
+  const chosenAsk = asks.find((one) => `ask:${one.startsAt}` === chosen) ?? null;
+  const chosenKept = kept.find((one) => `kept:${one.id}` === chosen) ?? null;
+  const close = () => setChosen(null);
+  /** An answer given in a requested time's box is on its way: the box stays until the server has said what happened. */
+  const [answering, setAnswering] = useState(false);
+  /** A press in a box that leads to another screen: the box is put away first, or that screen would open underneath it. */
+  const leave = (go: () => void) => () => {
+    close();
+    go();
   };
 
   /** She removes one of her notes: named by its id, through the mark of the person it is about. The server says what happened. */
@@ -209,11 +210,79 @@ export function Calendar({
   const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
   const said = (call: AppCall) =>
     [`${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${clock(call.startsAt)}`, `${call.minutes} minutes`, call.name, call.hosting ? "you host" : "you booked", ...(call.finished ? ["finished"] : []), ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : [])].join(", ");
+  // What the box holds: the block that was tapped, as the server sent it last. Once it is no longer sent, nothing, and the box is closed.
+  const inBox: { title: string; body: ReactNode } | null = chosenAsk
+    ? {
+        title: `${requestsWords(chosenAsk.count)} waiting for your answer`,
+        body: (
+          <RequestsAt
+            key={chosenAsk.startsAt}
+            at={chosenAsk.startsAt}
+            onLeave={close}
+            onChanged={onChanged}
+            // Nobody is left for this time: the box closes, and what was said about the last answer stands over the days.
+            onGone={(told) => {
+              close();
+              if (told) {
+                setNoteSaid(told);
+                // (Also kept by the home screen: after her only request the calendar itself may go.)
+                onAnswered(told);
+              }
+              onChanged();
+            }}
+            onBusy={setAnswering}
+          />
+        ),
+      }
+    : chosenCall
+      ? {
+          title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call you host" : "A call you booked",
+          body: (
+            <>
+              {/* The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.) */}
+              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone />
+              <Button label={chosenCall.finished ? "See the details" : "Open this call"} onPress={leave(open(chosenCall))} />
+            </>
+          ),
+        }
+      : chosenOwn
+        ? {
+            title: "A call you asked for",
+            body: (
+              <>
+                <View style={styles.ownWords}>
+                  <Text style={[styles.ownTitle, { color: colors.text }]}>
+                    {localTime(chosenOwn.startsAt)} · {chosenOwn.name}
+                  </Text>
+                  <Text style={[styles.small, { color: colors.soft }]}>Your request: {chosenOwn.words}</Text>
+                </View>
+                <Button label="Open your request" onPress={leave(() => router.push({ pathname: "/bookings/[id]", params: { id: chosenOwn.id } }))} />
+              </>
+            ),
+          }
+        : chosenKept
+          ? {
+              title: "A time you are keeping",
+              body: (
+                <>
+                  <View style={styles.ownWords}>
+                    <Text style={[styles.ownTitle, { color: colors.text }]}>
+                      {localTime(chosenKept.startsAt)} · {chosenKept.name}
+                    </Text>
+                    <Text style={[styles.small, { color: colors.soft }]}>
+                      {Math.round((Date.parse(chosenKept.endsAt) - Date.parse(chosenKept.startsAt)) / 60_000)} minutes, kept for {chosenKept.name}: nobody else can book this time. You can remove it under “Hours and time off”.
+                    </Text>
+                  </View>
+                  <Button label="Open Hours and time off" onPress={leave(() => router.push("/hosting/calendar"))} />
+                </>
+              ),
+            }
+          : null;
   const round = [styles.round, { borderColor: colors.edge }];
   const tab = (on: boolean) => [styles.tab, on ? { backgroundColor: colors.text, borderColor: colors.text } : { borderColor: colors.edge }];
 
   return (
-    <View style={styles.all} onLayout={(event) => (startsAt.current = event.nativeEvent.layout.y)}>
+    <View style={styles.all}>
       <View style={styles.top}>
         <Text accessibilityLiveRegion="polite" style={[styles.months, { color: colors.text }]}>
           {/* Over days that hold nothing the heading names the first and the last day: their list view has no day names, so this is what shows that a press on an arrow did something (plans/76, choice H). */}
@@ -249,7 +318,7 @@ export function Calendar({
         </Pressable>
       </View>
       {cut ? <Text style={[styles.small, { color: colors.accentDeep }]}>You have more than {most} calls around these days, so some are not shown here.</Text> : null}
-      {/* What the server said about "Remove" on a note. */}
+      {/* What the server said about "Remove" on a note, or about the answer that closed a requested time's box. */}
       {noteSaid ? (
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.accentDeep }]}>
           {noteSaid}
@@ -306,30 +375,33 @@ export function Calendar({
                     const whole = linesOf(place.height);
                     const bordered = linesOf(place.height - 2);
                     if (piece.ask) {
-                      const words = piece.ask.count === 1 ? "1 request" : `${piece.ask.count} requests`;
+                      const time = piece.ask;
+                      const words = requestsWords(time.count);
                       return (
-                        // A time people asked for: how many, never who. She answers them in the list above.
-                        <View
+                        // A time people asked for: how many, never who. A tap opens the people who asked, with Accept and Decline.
+                        <Pressable
                           key={piece.key}
-                          accessible
-                          accessibilityLabel={`${dayName(dayOf(new Date(piece.ask.startsAt), zone), true)}, ${clock(piece.ask.startsAt)}, ${words} waiting for your answer`}
-                          style={[styles.block, styles.ask, place, sides, { borderColor: colors.soft, backgroundColor: colors.surface }]}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, ${words} waiting for your answer`}
+                          onPress={() => setChosen(`ask:${time.startsAt}`)}
+                          hitSlop={6}
+                          style={[styles.block, place, sides, { backgroundColor: ASK.fill }]}
                         >
-                          <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:colors.text }]}>
+                          <Text numberOfLines={whole.numberOfLines} allowFontScaling={false} style={[styles.blockWords, styles.bold, small, { lineHeight: whole.lineHeight, color: ASK.ink }]}>
                             {words}
                           </Text>
-                        </View>
+                        </Pressable>
                       );
                     }
                     if (piece.kept) {
                       const time = piece.kept;
                       return (
-                        // A time she is keeping for one person: a dotted block that leads to her calendar screen, where she can remove it.
+                        // A time she is keeping for one person: a dotted block. Its box leads to her calendar screen, where she can remove it.
                         <Pressable
                           key={piece.key}
-                          accessibilityRole="link"
-                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time you are keeping for ${time.name}. Open Hours and time off.`}
-                          onPress={() => router.push("/hosting/calendar")}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time you are keeping for ${time.name}`}
+                          onPress={() => setChosen(`kept:${time.id}`)}
                           hitSlop={6}
                           style={[styles.block, styles.kept, place, sides, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
                         >
@@ -342,16 +414,14 @@ export function Calendar({
                     if (piece.own) {
                       const ask = piece.own;
                       return (
-                        // A request she sent herself: a dashed block. Tapping it shows how it stands, and the way to it. Chosen, its frame is drawn
-                        // around it as a call's is: a thicker line inside would leave a 15-minute block 8 points for its words.
+                        // A request she sent herself: a dashed block. Its box says how it stands, and has the way to it.
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
                           accessibilityLabel={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${clock(ask.startsAt)}, you asked ${ask.name} for a call, ${ask.words}`}
-                          accessibilityState={{ selected: chosen === ask.id }}
-                          onPress={() => choose(ask.id)}
+                          onPress={() => setChosen(ask.id)}
                           hitSlop={6}
-                          style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? [styles.chosenBlock, { borderStyle: "solid", borderColor: colors.text, outlineColor: colors.text }] : null]}
+                          style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }]}
                         >
                           <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:OWN.ink }]}>
                             Asked: {firstNameOf(ask.name)}
@@ -366,11 +436,9 @@ export function Calendar({
                         key={piece.key}
                         accessibilityRole="button"
                         accessibilityLabel={said(call)}
-                        accessibilityState={{ selected: chosen === call.id }}
-                        onPress={() => choose(call.id)}
+                        onPress={() => setChosen(call.id)}
                         hitSlop={6}
-                        // The chosen call's frame is drawn around the block, not inside it: a border would take room from the words, and a narrow block's time broke again.
-                        style={[styles.block, place, sides, { backgroundColor: look.fill }, chosen === call.id ? [styles.chosenBlock, { outlineColor: colors.text }] : null]}
+                        style={[styles.block, place, sides, { backgroundColor: look.fill }]}
                       >
                         <Text numberOfLines={whole.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: whole.lineHeight, color: look.ink }]}>
                           {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
@@ -408,27 +476,15 @@ export function Calendar({
             ) : null}
           </View>
           {empty ? null : (
-            <>
               <View style={styles.keys}>
                 {/* A kind of call is named only when one is in view. */}
                 {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words="You host" /> : null}
                 {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="You booked" /> : null}
                 {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words="Finished" /> : null}
-                {pieces.some((piece) => piece.ask) ? <Key fill={colors.surface} dashed words="Asked for, not answered" /> : null}
+                {pieces.some((piece) => piece.ask) ? <Key fill={ASK.fill} words="Waiting for your answer" /> : null}
                 {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
                 {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
               </View>
-              <View style={[styles.chosen, { borderTopColor: colors.line }]} onLayout={(event) => rowPlaced(event.nativeEvent.layout.y)}>
-                {chosenCall ? (
-                  // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.)
-                  <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone onOpen={open(chosenCall)} />
-                ) : chosenOwn ? (
-                  <OwnAskRow ask={chosenOwn} alone />
-                ) : (
-                  <Text style={[styles.small, { color: colors.soft }]}>{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : notesInView.length > 0 ? "Tap a note to read it." : "No calls in these days."}</Text>
-                )}
-              </View>
-            </>
           )}
         </>
       )}
@@ -475,9 +531,15 @@ export function Calendar({
           ))}
         </View>
       ) : null}
+      <CalendarBox open={inBox !== null} title={inBox?.title ?? ""} onClose={() => (answering ? undefined : close())}>
+        {inBox?.body}
+      </CalendarBox>
     </View>
   );
 }
+
+/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. */
+const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
 
 /** A request this person sent herself, as a row: when, whom she asked, how it stands, and the way to its own screen. */
 function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAsk; withTimeOnly?: boolean; alone?: boolean }) {
@@ -553,7 +615,6 @@ const styles = StyleSheet.create({
   block: { position: "absolute", borderRadius: 6, paddingHorizontal: 3, overflow: "hidden", justifyContent: "flex-start" },
   tight: { paddingHorizontal: 1 },
   tightWords: { fontSize: 10, letterSpacing: -0.2 },
-  chosenBlock: { outlineWidth: 2, outlineStyle: "solid", outlineOffset: -1, zIndex: 1 },
   ask: { borderWidth: 1, borderStyle: "dashed" },
   kept: { borderWidth: 1, borderStyle: "dotted" },
   notes: { flex: 1, borderLeftWidth: 1, paddingHorizontal: 1, paddingVertical: 3, gap: 2 },
@@ -565,7 +626,6 @@ const styles = StyleSheet.create({
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },
   keyBox: { width: 12, height: 12, borderRadius: 3 },
-  chosen: { borderTopWidth: 1, paddingTop: 8 },
   listDay: { marginTop: 12 },
   ownRow: { flexDirection: "row", gap: 12, paddingVertical: 12, borderTopWidth: 1, alignItems: "center", minHeight: 44 },
   ownRowAlone: { borderTopWidth: 0, paddingTop: 4 },

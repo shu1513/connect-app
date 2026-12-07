@@ -15222,3 +15222,37 @@ tests. Fresh pictures of the box were looked at, wide and phone-wide.
 thing came of it: the calendar's boxes no longer ask the database for the calls and kept times of
 the small week, which they do not draw. The checks were run again after it and pass.
 
+### Part 2: the phone apps (7 December 2026)
+
+**What is built.** The same two things in the Expo apps. A requested time is a solid orange block
+with bold white words that can be tapped. A tap on any block (a request, a call, her own request,
+a kept time) opens a box over the screen, as the box for a call right now is. A request's box
+holds that time's people with Accept, Decline and "Propose another time"; these are the Requests
+screen's own pieces, moved into `mobile/src/requests/list.tsx` (`useRequestList`, `RequestGroup`)
+so both draw the same thing. The row under the hours is gone.
+
+**Astra's reading** (one round, commit 6c61b393): five points. Taken:
+- Declining her only request took the calendar away, and the confirming sentence with it. The
+  home screen now says it in the calendar's place.
+- Closing the box while an answer was on its way lost what the server said. The box now stays
+  until the answer is in.
+- On the Requests screen two private notes (of two different times) could be open at once after
+  the move; before, opening one folded the other. One note at a time again.
+
+Not taken, and why (also in the plan): screen-reader labels that leave out the rating and a
+note's text (they were so before this plan); a heading that can say "2 requests" over one person
+for up to 15 seconds when someone takes a request back. Differences from the website that stay:
+a call right now is answered through "Available now", a day's note unfolds under its day, the
+box stands in the middle of the screen.
+
+**Checked.** Types, lint and the apps' 378 tests. A walk on the iPhone simulator (as the seeded
+test host, with two requests of the walk's own test people: the box, Decline twice, a person's
+row leading to the request's page and back, a call's box, a tap beside the box, the Requests
+screen) and on the Android test phone (as the walk's own host: the box, Accept with its
+question, the call's box, the back button, her own request's box, and, after Astra's fixes,
+Decline in a box). Not seen on a phone: a kept time's box, a proposal sent from inside the box,
+and the two rare cases the fixes guard. The walk's test people were removed afterwards (checked:
+none left).
+
+**CodeRabbit** was at its review limit again (19 minutes), so Fable read the phone change in its
+place. Nothing more came of it.
