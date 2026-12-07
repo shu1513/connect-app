@@ -14452,6 +14452,33 @@ space left over), a 24-hour clock (nothing to drop, tested), noon and midnight (
 as on the website, told apart by the hours at the side), and a finished call's block (still
 says what it earned first). Nothing more was found.
 
+## A request for a call now rings until it is answered (plan 90, 6 December 2026)
+
+**What the founder asked for.** Whether the sound for a request was like a phone ringing, and
+whether a ring would be better. The builder and Astra both said yes, with a sound of Connect's
+own; the founder: "Yes, build it". The plan is `plans/90-call-request-ring.md`.
+
+**What was built.** Website (`src/components/now-keeper.tsx`): the soft two-note chime every 3
+seconds while the box is up, in the tab that keeps her available; it stops at once when she
+answers, presses "Not now", or the time is up; "Not now" counts in her other tabs of the same
+browser. Phone apps (`mobile/src/lib/now.tsx`): the buzz and the phone's plain sound every 4
+seconds on the phone that keeps her available; "Later" stops it.
+
+**What was decided, and by whom.** That it rings until answered: the founder's. A sound of
+Connect's own rather than a ringtone: Astra's point. One place rings (the one that keeps her
+available), "Not now" counts in every tab, the 3 and 4 seconds: the builder's.
+
+**How it was checked.** Unit tests, type checks, style checks. By hand in a browser with
+pretended answers from the server, counting the notes (the plan says why, and what was not
+tried: a real request, by ear, a phone, Safari). Astra's check of the code: six points, five
+taken. The builder's own read: one point (a computer whose clock runs fast). CodeRabbit: four
+points, three taken; since then the website only rings for people Connect has named in the last
+15 seconds, and asks no clock of her computer.
+
+**What is not built.** Connect's own chime in the phone apps: it needs a sound file or a
+player in the build, so it comes with the next build of the apps.
+
+
 ## Before a call nothing is paid: the words, and the card of a call whose price is not held (6 December 2026)
 
 The founder saw "$120.00, not paid yet" and "The room is open" on the home page of a test host,

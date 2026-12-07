@@ -13,8 +13,10 @@
  * A period started somewhere else (a browser tab, another phone) is only shown: this phone's
  * being open does not keep it alive, and its leaving does not end it.
  *
- * A request that arrives while the app is open makes the phone vibrate, once, and on a phone that
- * allows notifications it sounds once (lib/phone-notices.ts). If another screen than "Available now" is in front,
+ * While this phone is the place that keeps her available, a request makes it ring: the phone vibrates, and on a
+ * phone that allows notifications it sounds (lib/phone-notices.ts), every few seconds until she has answered, put
+ * the request aside with "Later", or its time is up (plans/90-call-request-ring.md). A phone that only shows a
+ * period kept somewhere else (a browser tab) is silent: that place rings. If another screen than "Available now" is in front,
  * a box comes up over it with the person asking and the buttons to answer (requests/now-box.tsx,
  * plans/89-available-now-everywhere.md): it is drawn from what is read here.
  */
@@ -25,7 +27,7 @@ import { AppState, Vibration } from "react-native";
 import type { AppNow, AppNowAnswered } from "../../../src/lib/app-door/types";
 import { ask, tell } from "./api";
 import { UNREACHABLE, type Answer } from "./api-rules";
-import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests } from "./now-rules";
+import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests, secondsLeft } from "./now-rules";
 import { useOpening } from "./opening";
 import { askForNotices, clearUrgent, phoneIsAsking, soundOnce } from "./phone-notices";
 import { blockSent } from "./requests-fresh";
@@ -46,6 +48,18 @@ async function placeOfThisPhone(): Promise<string> {
   return made;
 }
 
+/** The ring: the vibration and the sound, this often (plans/90-call-request-ring.md, decision 6). */
+const RING_MS = 4_000;
+
+/** One buzz of the phone for someone asking. A phone that will not vibrate still shows the request. */
+function buzz() {
+  try {
+    Vibration.vibrate([0, 400, 200, 400]);
+  } catch {
+    // Nothing to do.
+  }
+}
+
 /** The screen that shows "available now": coming back to the front on it, the app asks how things stand also for someone who is not a host here. */
 const SCREEN = "/now";
 
@@ -63,6 +77,10 @@ type Value = {
   blockAgain: string | null;
   /** A step is under way (switching, answering). Until it is over no other step is taken, so the slide and every button wait for it. */
   working: boolean;
+  /** The people she has put aside with "Later" (and a failed block she has put aside): no box and no ring for them. */
+  aside: string[];
+  /** Puts these aside, in place of whoever was. */
+  putAside: (ids: string[]) => void;
   /** Asks the server how things stand. */
   look: () => Promise<void>;
   /** Slides it on, or off. It has no time to choose (plans/84-available-now-slide.md). */
@@ -71,7 +89,7 @@ type Value = {
   answer: (id: string, step: "accept" | "decline" | "block") => Promise<string | null>;
 };
 
-const NowContext = createContext<Value>({ read: null, problem: null, lapsed: false, said: null, blockAgain: null, working: false, look: async () => {}, set: async () => {}, answer: async () => null });
+const NowContext = createContext<Value>({ read: null, problem: null, lapsed: false, said: null, blockAgain: null, working: false, aside: [], putAside: () => {}, look: async () => {}, set: async () => {}, answer: async () => null });
 
 /** `hosting`: this person is a host who may use "available now" in the app. Only then does the app ask by itself. */
 export function NowProvider({ hosting, children }: { hosting: boolean; children: ReactNode }) {
@@ -89,6 +107,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   const acting = useRef(false);
   /** The same, for the screen: what is greyed out meanwhile. */
   const [working, setWorking] = useState(false);
+  const [aside, setAside] = useState<string[]>([]);
   /** The period this phone is keeping alive, as the server last said; null: none. */
   const kept = useRef<string | null>(null);
   /**
@@ -138,14 +157,11 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         setEvery(now.hereSeconds);
         const fresh = newRequests(seen.current, now);
         for (const id of fresh) seen.current.add(id);
-        if (fresh.length > 0) {
-          try {
-            Vibration.vibrate([0, 400, 200, 400]);
-          } catch {
-            // A phone that will not vibrate still shows the request.
-          }
-          // And a plain sound, once, on a phone that allows notifications. (The box with the person asking follows
-          // the list of requests itself: it needs no word from here.)
+        // Only the place that keeps her available rings: a period kept by a browser tab rings there.
+        if (fresh.length > 0 && now.on?.mine) {
+          buzz();
+          // And a plain sound on a phone that allows notifications. (The box with the person asking follows the list
+          // of requests itself: it needs no word from here. So does the ring, below.)
           void soundOnce();
         }
         // Nobody is asking any more: an alert about someone asking, still on the phone, is taken away.
@@ -277,6 +293,32 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     return () => clearInterval(timer);
   }, [place, period, hereSeconds, take]);
 
+  // The ring: while this phone is the place that keeps her available and someone is asking whom she has not put
+  // aside, the buzz and the sound are repeated. (The first of each came with the request itself, above.) It ends with
+  // the list: answered, put aside, or the time up as the server says with the next "still here".
+  // It is quiet from her press on Accept or Decline, while the answer is on its way, and once nobody's time is left
+  // by the server's own clocks. It goes with what is shown: when the phone cannot reach Connect, nothing from
+  // before is shown as standing (see `take`), the box goes, and nothing rings until the server is heard again.
+  const ringing = !working && Boolean(read?.now.on?.mine) && (read?.now.requests.list ?? []).some((request) => !aside.includes(request.id));
+  const ringFor = useRef<{ read: Read; aside: string[] } | null>(null);
+  useEffect(() => {
+    ringFor.current = read ? { read, aside } : null;
+  }, [read, aside]);
+  useEffect(() => {
+    if (!ringing) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState !== "active") return;
+      const last = ringFor.current;
+      if (!last || !last.read.now.requests.list.some((request) => !last.aside.includes(request.id) && secondsLeft(request.respondBy, last.read.now.serverNow, Date.now() - last.read.at) > 0)) return;
+      buzz();
+      void soundOnce();
+    }, RING_MS);
+    return () => {
+      clearInterval(timer);
+      Vibration.cancel();
+    };
+  }, [ringing]);
+
   // Leaving the front ends this phone's own period at once, as closing the website's page does: the app says
   // "gone" for exactly that period (best effort: the server's 15 seconds are what decide). Coming back, it asks
   // how things stand, and until the answer is in it shows nothing from before.
@@ -307,7 +349,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     if (hosting) void look();
   }, [hosting, look]);
 
-  return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, working, look, set, answer }}>{children}</NowContext.Provider>;
+  return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, working, aside, putAside: setAside, look, set, answer }}>{children}</NowContext.Provider>;
 }
 
 export function useNow(): Value {
