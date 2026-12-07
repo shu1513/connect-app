@@ -545,7 +545,9 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     let out: GainNode | null = null;
     const once = () => {
       try {
-        if (clock() > ringUntil) return;
+        // (Only while the server is not heard from. A server that answers takes the request away itself, and her
+        // computer's clock may be minutes wrong: going by it alone, a fast clock would mean no ring at all.)
+        if (clock() > ringUntil && clock() - confirmedAt.current > STALE_MS) return;
         const made = audio.current;
         // (Not allowed yet, or asleep: nothing is lined up, or it would all sound at once later.)
         if (!made || made.state !== "running") return;

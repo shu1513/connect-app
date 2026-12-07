@@ -59,7 +59,8 @@ Both the builder and Astra answered yes. The founder: "Yes, build it".
 7. **Quiet from her press on Accept or Decline, and when the time is up (Astra's points).**
    While her answer is on its way nothing rings. And nothing rings after the last moment a
    request could be answered, also when the connection is lost and the server cannot say
-   that the request is over.
+   that the request is over (then at the latest 15 seconds after that moment: see "The
+   builder's own read").
 
 ## What gets built
 
@@ -87,7 +88,11 @@ Both the builder and Astra answered yes. The founder: "Yes, build it".
     the first tab and stops its notes; "Call request (1)" there brings both back;
   - with the connection cut, the notes stop when the time to answer is up, with the box
     still on the screen;
-  - while a slow answer to "Decline" is on its way (7 seconds), no note.
+  - while a slow answer to "Decline" is on its way (7 seconds), no note;
+  - after the builder's own read (below): a request whose time is up by the computer's clock
+    still rings while the server answers; with the connection then cut, the notes stop about
+    15 seconds later; with the connection cut before the time is up, they go on until it is
+    up and then stop.
 
 **Not tried:**
 
@@ -121,6 +126,18 @@ Not taken:
   can still play, once. One short sound at worst; stopping it would need a new handle
   through the code that makes notifications.
 
+## The builder's own read, in CodeRabbit's place (6 December 2026)
+
+CodeRabbit's first answer on pull request 295 was that its review limit was reached. The
+builder read the whole change once more and found one point:
+
+- **A computer whose clock runs fast.** The stop "when the time is up" went by the clock of
+  her computer. If that clock is 2 minutes fast, every request looks over the moment it
+  arrives, and nothing would ring. Now the time only ends the ring when Connect has also
+  not been heard from for 15 seconds; while the server answers, the server itself takes the
+  request away when its time is up. With no connection the ring can so go on up to 15
+  seconds past the time.
+
 ## What is not built, and why
 
 - **Connect's own chime in the phone apps.** Nothing in today's build of the apps can play a
@@ -131,3 +148,7 @@ Not taken:
   new build of both apps. To be done with the next build.
 - **A ring in a tab that slid on by itself after a reload, before she has clicked.** See
   decision 5.
+- **The seconds shown in the box go by her computer's clock** (as since plan 89). On a
+  computer whose clock is wrong they are wrong by as much; what she can still answer is
+  the server's to say. To show them by the server's clock, the server has to send its own
+  time with the list, as it does for the apps. Not part of the ring; left as it is.
