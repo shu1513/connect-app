@@ -3,9 +3,9 @@
  * (plans/85-call-now-pay-after.md) against a private test database and the Stripe sandbox, and checks
  * every result. No real money moves.
  *
- * It turns the founder's switch for plan 85 on and off, which is one switch for the whole database: so it
- * only runs against a database of its own, whose name ends in "_check". It makes its own hosts and
- * customers, removes the requests it made, and puts the switch back as it found it.
+ * It runs the helper's own steps at made-up times, so it only runs against a database of its own, whose name
+ * ends in "_check". It makes its own hosts and customers and removes the requests it made. (There is no switch
+ * for these calls any more: since 6 December 2026 every call now with a host who charges is of this kind.)
  *
  * Stop the always-on helper first (it would do some of these steps itself).
  * (`--conditions=react-server`: it reads what the call's page gathers, and those files are the website's own.)
@@ -30,7 +30,7 @@ function check(label: string, ok: boolean, detail = "") {
 
 async function main() {
   requireLocalDatabase();
-  if (!new URL(process.env.DATABASE_URL ?? "").pathname.endsWith("_check")) throw new Error("This script turns a switch for the whole database, so it only runs against a database of its own, whose name ends in \"_check\".");
+  if (!new URL(process.env.DATABASE_URL ?? "").pathname.endsWith("_check")) throw new Error("This script runs the helper's steps at made-up times, so it only runs against a database of its own, whose name ends in \"_check\".");
   if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script only runs with a Stripe test key.");
   const { db, schema } = await import("../src/db");
   const { stripe } = await import("../src/lib/payments/stripe");

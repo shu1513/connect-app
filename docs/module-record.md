@@ -14590,4 +14590,62 @@ and the price was held when the host accepted.
   call now; removing it is a careful step of its own.
 - The database column `call_now_pay_after` stays, unread, so that this change needs no database
   step.
+- **"15 minutes" on the lists of calls.** The home page, the lists and the calendar still show such
+  a call with the length of its first stretch ("15 minutes"), as plan 85 part 3 left it. Giving
+  the lists a "no fixed length" line changes what the installed apps are sent, so it is a step of
+  its own (Astra's point 1).
+- **The sentence when "Available now" goes off 10 minutes before a booked call.** It is the
+  general one, ending "You can slide it on again", although sliding it on is refused until that
+  call is over. The refusal itself names the booked call. Carrying the reason into the sentence
+  touches the website's page, the app's address and the words; left as plan 85 built it (Astra's
+  point 9).
+- **The agreements.** The Payment Terms still list a paid call now with a chosen length. That is
+  agreement text, and goes into the next drafts: noted in `docs/for-the-lawyer.md`, section 48
+  (Astra's point 2).
+
+**How it was checked.** The website's tests (1,976) pass. Against a private test database and
+Stripe's sandbox, nine check scripts pass: `pay-after-check` (129 checks), `now-check` (121),
+`app-now-check` (95), `extend-check` (143), `verified-check` (39), `member-calls-check` (327),
+`home-check` (188), `app-booking-check` (232), `kept-time-check` (174). Seven more that ask for a
+call now passed unchanged (`app-requests-check`, `app-notices-check`, `app-sweep-check`,
+`follow-emails-check`, `id-before-call-check`, `phone-size-check`, and the two just named that
+needed no edit). Three could not start for reasons of this folder's set-up, not of the change:
+`follow-check` (wants the file of test accounts here), `journey-check` and part of `photo-check`
+(want the website on its usual port).
+
+**What changed in the check scripts.** `now-check` and `app-now-check` ask for a paid call now
+without a length; their parts that played the hold at accepting are gone, since
+`pay-after-check` plays the whole paid journey. `pay-after-check` no longer flips a switch; its
+part "a request keeps the rules it was made under" now has the host stop charging while a card
+is being entered. `extend-check` ("more time") used a paid call now of the older kind as its
+starting point; it now books a paid call (asked 36 hours ahead, its hold tried by the helper's
+own job), 25 to 48 hours from now so that Stripe's real clock agrees. `verified-check` expected
+a list of fields that plan 85 had already widened; corrected.
+
+**Astra's check (gpt-6.2-astra, high), one round, of commit 40780aca: eleven points.** Astra found
+no way left to make a paid call now with a length or a hold at accepting.
+
+*Taken:*
+- *A sending from the app without a length, to a host who does not charge, used up its request
+  key, so the same key could not be sent again with the length.* The app's address refuses it
+  before the key is touched again (as it did while the switch was off).
+- *At exactly 10 minutes before a booked call a host who does not charge could still be asked,
+  although her slide is refused then.* The 10-minute rule is asked before anything else, for
+  every host.
+- *The "more time" script's first paid call could not get its hold: Stripe dates its answer by
+  the real clock, and the call's time to pay by was already past; and the time it picked had no
+  room for the added minutes.* Its paid calls now start 25 to 48 hours from now, at a time with
+  35 minutes free.
+- *Two more paid requests in `now-check` still used the older words; three expectations in
+  `app-now-check`, `verified-check` and `member-calls-check` were wrong.* Corrected (found by
+  running them, too).
+- *The app's check sent a length for a paid call now, which the phone never does.* It sends none.
+- *Notes that still spoke of the switch as there* (the check script's head, a comment in
+  `checkMayAskNow`, the lawyer file's heading, the plan's status). Corrected.
+
+*Not taken, with the reason:* points 1, 2 and 9, listed under "Not built" above.
+
+**The room's check after CodeRabbit's point on pull request 297.** The sentence at the room's
+door ("The price of this call is not held.") came into this branch with the merge of that
+branch, and `scripts/app-room-check.ts` was run here with it.
 

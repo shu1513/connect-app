@@ -373,7 +373,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n6. A period has a name and a place (plans/45-phone-apps/11-available-now.md, decision 2)");
+    console.log("\n5. A period has a name and a place (plans/45-phone-apps/11-available-now.md, decision 2)");
     {
       const WEB = "web:tab-one-check";
       const APP = "app:phone-one-check";
@@ -477,7 +477,7 @@ async function main() {
         const fay = await person("perfay");
         const at = new Date(now.getTime() + 40 * MINUTE);
         const first = await N.setAvailableNow({ hostId: hana.id, on: true, now: at, place: WEB });
-        const { booking } = await askNow(fay, hana.id, 15, at, 2000);
+        const { booking } = await askPaidNow(fay, hana.id, at, 2000);
         check("a paid request at its card step already carries its period", booking.stage === "card" && booking.nowPeriod === first.period);
         await cardFor(booking.id, "pm_card_visa");
         // While the card was being entered the host switched off and on again.
@@ -488,7 +488,7 @@ async function main() {
         check("the card is kept on the row for the helper to remove", sent.stripePaymentMethodId !== null);
         // In the same period it goes through as before.
         const gil = await person("pergil");
-        const { booking: same } = await askNow(gil, hana.id, 15, new Date(at.getTime() + 4000), 2000);
+        const { booking: same } = await askPaidNow(gil, hana.id, new Date(at.getTime() + 4000), 2000);
         await cardFor(same.id, "pm_card_visa");
         await keptOpen(hana.id, new Date(at.getTime() + 9000));
         check("a request whose card is saved within its own period is sent to the host", (await B.finishCardStep({ bookingId: same.id, customerId: gil.id, now: new Date(at.getTime() + 9000) })).stage === "waiting");

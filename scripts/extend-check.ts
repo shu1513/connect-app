@@ -126,14 +126,21 @@ async function main() {
   }
   /**
    * A paid call of 15 minutes whose price is held on a saved card. A call now with a host who charges holds nothing
-   * (it is paid for afterwards, plans/85-call-now-pay-after.md), so this is a booked call: asked for 30 hours ahead,
-   * for her first open time at or after `at`, its card saved, accepted 20 seconds later, and the helper's one try
-   * with the saved card made right then (the call is less than 2 days away). `hold`: how that try went.
+   * (it is paid for afterwards, plans/85-call-now-pay-after.md), so this is a booked call: asked for 36 hours ahead,
+   * its card saved, accepted 20 seconds later, and the helper's one try with the saved card made right then (the
+   * call is less than 2 days away). `hold`: how that try went.
+   *
+   * Its start is her first open time at or after `at` that has 35 minutes free (the call, 10 more minutes, her
+   * break), and not sooner than 25 hours from now by the real clock: Stripe dates its answer by the real clock, and
+   * a hold only counts before the call's time to pay by, a day before its start. (Every journey's time is less than
+   * 48 hours from now, so a card can also be confirmed by hand for it.)
    */
   async function bookedPaidCall(host: Person, customer: Person, at: Date, price: number, card: string, swapTo?: string) {
-    const askedAt = new Date(at.getTime() - 30 * HOUR);
+    const from = Math.max(at.getTime(), Date.now() + 25 * HOUR);
+    const askedAt = new Date(from - 36 * HOUR);
     const offer = (await B.offerOf(host.id))!;
-    const startsAt = openStarts(B.slotInput(offer, await B.takenAsHost(db, host.id, askedAt), 15, askedAt)).find((open) => open.getTime() >= at.getTime());
+    const busy = await B.takenAsHost(db, host.id, askedAt);
+    const startsAt = openStarts(B.slotInput(offer, busy, 15, askedAt)).find((open) => open.getTime() >= from && busy.every((taken) => taken.end.getTime() <= open.getTime() || taken.start.getTime() >= open.getTime() + 35 * MINUTE));
     if (!startsAt) throw new Error("No open time for the check's paid call.");
     const { booking } = await B.askForCall({ customer, hostId: host.id, startsAt, lengthMinutes: 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, freeCancelMinutes: offer.freeCancelMinutes }, now: askedAt });
     const [fresh] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));

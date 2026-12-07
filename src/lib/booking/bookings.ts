@@ -277,10 +277,12 @@ export async function instantOffer(hostId: string, now: Date, reader: Pick<typeo
     .where(and(eq(schema.bookings.hostId, hostId), eq(schema.bookings.source, "now"), eq(schema.bookings.stage, "waiting")));
   if (waiting >= NOW.waitingPerHost) return null;
   const busy = await takenAsHost(reader, hostId, now);
-  // A call now that is paid for afterwards has no length to fit (plans/85-call-now-pay-after.md, decision 17): she
-  // can be asked unless she is in something, or something of hers starts within 10 minutes (decision 12; her slide
-  // goes off then too, see `stillHere`, and this holds in the seconds before it has).
-  if (payAfterFor(offer)) return takenNow(busy, now) || bookedSoon(busy, now) ? null : { offer, lengths: [], payAfter: true, period: offer.availablePeriod };
+  // Something of hers starts within 10 minutes (plans/85-call-now-pay-after.md, decision 12): her slide goes off
+  // then (see `stillHere`), and this holds in the seconds before it has. For every host, whether she charges or not.
+  if (bookedSoon(busy, now)) return null;
+  // A call now that is paid for afterwards has no length to fit (decision 17): she can be asked unless she is in
+  // something.
+  if (payAfterFor(offer)) return takenNow(busy, now) ? null : { offer, lengths: [], payAfter: true, period: offer.availablePeriod };
   const lengths = fittingLengths({ lengths: offer.lengths, breakMinutes: offer.breakMinutes, busy, now });
   if (lengths.length === 0) return null;
   // `period`: the period she is available in right now. A request asked now belongs to it.
@@ -542,8 +544,8 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
 /** The extra rules for an instant request: the host is really available, the length still fits, and the instant limits. */
 async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; customerId: string; lengthMinutes: number; nowPeriod?: string | null; payAfter?: boolean }, now: Date) {
   const open = await instantOffer(offer.hostId, now, tx);
-  // A request keeps the rules it was made under (plans/85): one made with a length is not sent on as one without,
-  // and the other way round, if the founder's switch was turned while its card was being entered.
+  // A request keeps the rules it was made under (plans/85): one made without a length is not sent on as one with,
+  // and the other way round, if the host began or stopped charging while its card was being entered.
   if (!open || open.payAfter !== (booking.payAfter ?? false) || (!open.payAfter && !open.lengths.includes(booking.lengthMinutes))) throw new BookingError("This host is not available right now.");
   if (open.payAfter) {
     // The one who asks must be free too: nothing of their own running, and nothing starting within 10 minutes (the

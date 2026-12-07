@@ -1,10 +1,10 @@
 # Plan 85: a call now has no length, and is paid for afterwards
 
-**Status:** written 5 December 2026, from the founder's decisions of that day. Being built:
-piece 1a of part 1 is in (see "How part 1 is built"); the switch is off.
-**Since 6 December 2026 there is no switch:** all four parts are merged, and the founder decided
-that a call now of a host who charges is always paid for afterwards (see "No switch any more" at
-the end). Wherever this plan says "the switch", read it as history.
+**Status:** built. All four parts are merged (6 December 2026), and since that day there is no
+switch: the founder decided that a call now of a host who charges is always paid for afterwards
+(see "No switch any more" at the end). Wherever this plan says "the switch", read it as history.
+
+*How it began:* written 5 December 2026, from the founder's decisions of that day.
 Astra checked the plan against the code the same day; what changed is in "Astra's check of the
 plan" at the end. After that the founder set when the bank is asked (decision 6) and who pays
 the fixed card fee (decision 18), said yes to decision 10, asked for the reason beside the
