@@ -275,7 +275,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,firstName,followed,hosting,memberTime,next,noCall,refreshSeconds,serverNow,suggested,takeCalls,toAnswer" && Object.keys(body?.calendar ?? {}).sort().join(",") === "asks,cut,day,kept,most,notes,own,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,firstName,followed,hosting,memberTime,next,noCall,refreshSeconds,serverNow,suggested,takeCalls,toAnswer" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -303,6 +303,8 @@ async function main() {
       check("rule 1: nothing about a customer on a call they booked", one !== undefined && !("about" in one));
       check("rule 3: a call they booked says what they pay, never what a host earned", one?.payment === "$40.00, not held yet" && !("earned" in one) && !("moneyOpen" in one), one?.payment);
       check("the calendar is shown, for today", body?.calendar.shown === true && body.calendar.day === null && body.calendar.cut === false);
+      // The line over the calendar (plans/95-calendar-week-line.md): what is still to come is for the host of a call only.
+      check("nothing scheduled on a call they booked, and an all-time total of nothing: they hosted no call", one !== undefined && !("scheduled" in one) && body?.calendar.allTimeCents === 0, `${body?.calendar.allTimeCents}`);
       const mine = body?.calendar.own.find((r) => r.id === asked.id);
       check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,startsAt,words", JSON.stringify(mine ?? null));
       check("the hosts they follow, the one who is available first", body?.followed.total === 2 && body.followed.hosts[0]?.name === hostB.displayName && body.followed.hosts[0].available === true && body.followed.hosts[1]?.available === false);
@@ -349,6 +351,12 @@ async function main() {
       check("rule 1: exactly the six things, no more", Object.keys(hosted?.about ?? {}).sort().join(",") === "callsBefore,idConfirmed,lastCallAt,member,note,words", Object.keys(hosted?.about ?? {}).join(","));
       check("the customer's photo, because she is handed one for a booked call", hosted?.photoId === custPhoto);
       check("rule 1: nothing about the customer of a call that is over", finished !== undefined && !("about" in finished) && finished.photoId === null);
+      // With $20.00 held for the coming call, her share of it (less 4.9% and 30 cents) is handed over as "scheduled"; without, nothing is.
+      const [heldFor] = await db.insert(schema.payments).values({ callId: coming.id, coversFrom: coming.startsAt, coversUntil: coming.endsAt, pricePer15Cents: 2000, bookedCents: 2000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "held" }).returning({ id: schema.payments.id });
+      const withHeld = (await home(hostC.jar)).body?.calls.find((c) => c.id === coming.id);
+      await db.delete(schema.payments).where(eq(schema.payments.id, heldFor.id));
+      check('the line over the calendar (plans/95): her share of money held for a call she hosts is handed over as "scheduled", $18.72 of $20.00, and nothing for a free call', withHeld?.scheduled?.cents === 1872 && hosted !== undefined && !("scheduled" in hosted), JSON.stringify(withHeld?.scheduled ?? null));
+      check("the all-time total is her share of the one charge for a call she hosted, $37.74; that call has nothing scheduled any more", body?.calendar.allTimeCents === 3774 && finished !== undefined && !("scheduled" in finished), `${body?.calendar.allTimeCents}`);
       check("rule 2: no customer's email anywhere in the answer", !text.includes(cust.email) && !text.includes(other.email));
       check("rule 2 and rule 5: her own note comes with the call (the app folds it in lists); another host's note never does", hosted?.about?.note === "My own note about this customer" && !text.includes("Another host's private note"), String(hosted?.about?.note));
       check("rule 2: no part named for an email, an ID's name, a card, or an account's id", ![...namesIn(body)].some((name) => /email|card|idName|legalName|customerId|hostId|userId/i.test(name)), [...namesIn(body)].filter((name) => /email|card|idName|legalName|customerId|hostId|userId/i.test(name)).join(","));

@@ -22,7 +22,7 @@ const home: AppHome = {
   calls: [],
   next: null,
   noCall: "You have no call coming up. Find a host to ask for one.",
-  calendar: { shown: false, day: null, asks: [], own: [], notes: [], kept: [], cut: false, most: 500 },
+  calendar: { shown: false, day: null, asks: [], own: [], notes: [], kept: [], cut: false, most: 500, allTimeCents: 0 },
   toAnswer: { count: 0, times: 0, shown: [] },
   memberTime: [],
   followed: { total: 0, hosts: [] },
@@ -35,6 +35,13 @@ const home: AppHome = {
 describe("the server's answer for the home page", () => {
   it("is taken when it has what the screen reads", () => {
     expect(isHome(home)).toBe(true);
+    // "All time" over the calendar (plans/95): a server from before that plan does not send it, and that is still the home page.
+    const { allTimeCents: _left, ...olderCalendar } = home.calendar;
+    expect(isHome({ ...home, calendar: olderCalendar })).toBe(true);
+    expect(isHome({ ...home, calendar: { ...home.calendar, allTimeCents: 124000 } })).toBe(true);
+    expect(isHome({ ...home, calendar: { ...home.calendar, allTimeCents: "124000" } })).toBe(false);
+    expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: 950 } }] })).toBe(true);
+    expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: -1 } }] })).toBe(false);
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30)], next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false, urgent: false }, noCall: null })).toBe(true);
     expect(
       isHome({
@@ -238,7 +245,10 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     const earned = call("e1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned: { text: "$37.74", cents: 3774, soFar: false } });
     const booked = call("b1", "2026-11-20T16:00:00.000Z", 30, { finished: true });
     const view = calendarView({ calls: [earned, booked], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" });
-    expect(view.total).toEqual({ calls: 1, cents: 3774, soFar: false });
+    expect(view.total).toEqual({ calls: 1, over: true, earnedCents: 3774, scheduledCents: 0 });
+    // A call she hosts that is still to come counts too, with what is scheduled for it (plans/95-calendar-week-line.md).
+    const coming = call("s1", "2026-11-21T17:00:00.000Z", 30, { hosting: true, scheduled: { cents: 950 } });
+    expect(calendarView({ calls: [earned, booked, coming], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).total).toEqual({ calls: 2, over: false, earnedCents: 3774, scheduledCents: 950 });
     expect(calendarView({ calls: [booked], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).total).toBeNull();
   });
 

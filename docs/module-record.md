@@ -15256,3 +15256,34 @@ none left).
 
 **CodeRabbit** was at its review limit again (19 minutes), so Fable read the phone change in its
 place. Nothing more came of it.
+
+## The line over the calendar: the days in plain words, and the all-time total (plan 95, 7 December 2026)
+
+The founder found "2 calls hosted in these days · earned $0.00 so far" unclear, chose the new
+shape from drawings, and set the words: never "$0.00 earned"; money still to come is
+"scheduled"; a finished call's money stays "scheduled" until its card is charged
+(`plans/95-calendar-week-line.md`, which also says which points are Fable's).
+
+**Built, on the website and in the phone apps.** The line now reads, for example,
+"This week: 2 calls, $10.00 scheduled · All time: $1,240.00 earned".
+- `src/lib/home/earned.ts`, `scheduledFrom`: what of a call's money is still to come to its
+  host. `src/lib/home/list-calls.ts` hands each hosted call `scheduled: { cents }`, her share of
+  the booked amount by the payment's own fee terms (`splitCharge`, as the charge itself).
+- `src/lib/home/calendar.ts`: `hostedTotal` now counts every call she hosts in view, over or
+  not; `totalWords` makes the words, once, for both.
+- `src/lib/home/earned-all-time.ts`: the all-time figure, from calls only; asked by the home
+  page's gathering. The database adds up the charges without a refund; the few with one go
+  through `currentSplit`.
+- The apps are handed `scheduled` on a call and `calendar.allTimeCents`; an app from before
+  this change keeps working (`moneyOpen` is still sent, and a server from before it is still
+  read).
+
+**Not built** (the plan says why): tips, contributions and membership months in "All time"; an
+amount for a member's call before its time is used; money taken back after a lost dispute.
+
+**Checked.** 1,998 tests of the website and 378 of the apps, types, lint, and the apps'
+bundle. `scripts/home-check.ts` (the handed numbers), `scripts/home-browser-check.ts` (section
+10: the words in a real browser, wide and narrow, and the move from "scheduled" to "earned"
+when a held call is charged), and `scripts/app-home-check.ts` on a private checking database.
+Seen on the iPhone simulator as the seeded test host. Not looked at on the Android test phone:
+the line is the same shared words there.

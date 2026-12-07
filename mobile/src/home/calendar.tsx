@@ -2,12 +2,12 @@ import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn } from "../../../src/lib/home/calendar";
+import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn, totalWords } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
-import { calendarView, clockAlone, datesOf, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
+import { calendarView, clockAlone, datesOf, dayName, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CalendarBox, RequestsAt } from "./calendar-box";
@@ -58,8 +58,9 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * by the website's own rules in the phone's own time zone. The calls this person hosts, the calls
  * they booked and the calls that are over each have their look, named in words underneath, each only
  * while a call of that kind is in view. A time people have asked her for is a block in the colour of the main
- * button, with bold white words that say how many asked. A line says what the calls she hosted in these days
- * earned together.
+ * button, with bold white words that say how many asked. A line says what the calls she hosts in these
+ * three days earned and are still to bring ("scheduled"), and what she earned from all her calls ever
+ * (plans/95-calendar-week-line.md), in the website's own words.
  *
  * A tap on a block opens a box over the screen, and she stays where she is (plans/93-calendar-pop-up.md; before,
  * a call's row was drawn under the hours and the page was moved there, and a requested time could not be tapped
@@ -108,6 +109,7 @@ export function Calendar({
   moving,
   cut,
   most,
+  allTimeCents,
   nextId,
   shareUrl,
   onDay,
@@ -125,6 +127,8 @@ export function Calendar({
   moving: boolean;
   cut: boolean;
   most: number;
+  /** What she earned from every call she ever hosted, in cents: "All time" in the line over the calendar. */
+  allTimeCents: number;
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
   /** The full address of her own page, for a host who has a link to share; null or nothing for everybody else. */
@@ -146,6 +150,8 @@ export function Calendar({
   const zone = phoneZone();
   const { days, today, hours: usualHours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
   const shown = day ?? today;
+  // The line over the calendar, in the website's own words (plans/95): never an amount that is nothing.
+  const line = totalWords(total, { days: days.length, holdsToday: days.includes(today) }, allTimeCents);
   // Days that hold nothing get the short grid (plans/76-empty-week-grid.md): daytime hours only, in lower rows.
   const hours = empty ? EMPTY_GRID.hours : usualHours;
   const hourPixels = empty ? EMPTY_GRID.hourPixels : CALENDAR.hourPixels;
@@ -301,12 +307,31 @@ export function Calendar({
         </View>
       </View>
       {moving ? <Text style={[styles.small, { color: colors.accentDeep }]}>Loading other days…</Text> : null}
-      {total ? (
+      {line ? (
         <Text style={[styles.small, { color: colors.soft }]}>
-          {total.calls} {total.calls === 1 ? "call" : "calls"} hosted in these days · earned <Text style={styles.bold}>{dollars(total.cents)}</Text>
-          {total.soFar ? " so far" : ""}
-          {/* When not every call around these days could be loaded, the sum is of the ones that were. */}
-          {cut ? " from the calls shown" : ""}
+          {line.days ? (
+            <>
+              {line.days.lead}: {line.days.calls}
+              {line.days.earned ? (
+                <>
+                  , <Text style={styles.bold}>{line.days.earned}</Text> earned
+                </>
+              ) : null}
+              {line.days.scheduled ? (
+                <>
+                  , <Text style={styles.bold}>{line.days.scheduled}</Text> scheduled
+                </>
+              ) : null}
+              {/* When not every call around these days could be loaded, the sums are of the ones that were. */}
+              {cut ? " from the calls shown" : ""}
+            </>
+          ) : null}
+          {line.days && line.allTime ? " · " : ""}
+          {line.allTime ? (
+            <>
+              All time: <Text style={styles.bold}>{line.allTime}</Text> earned
+            </>
+          ) : null}
         </Text>
       ) : null}
       <View style={styles.tabs}>

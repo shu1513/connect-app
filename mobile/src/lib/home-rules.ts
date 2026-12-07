@@ -8,7 +8,7 @@
  * everything here turns them into days and hours in the phone's own zone.
  */
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
+import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
 import { isDisputeId } from "./phone-notice-rules";
@@ -22,11 +22,16 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isSentence = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && ("bold" in part ? isText(part.bold) : isMoment(part.time))));
 const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boolean): boolean => Array.isArray(value) && value.every((item) => isThing(item) && each(item));
 
+const isCents = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
 function isCall(value: unknown): value is AppCall {
   if (!isThing(value) || !isText(value.id) || !isMoment(value.startsAt) || !isMoment(value.endsAt) || typeof value.minutes !== "number" || !isText(value.name)) return false;
   if (!isTextOrNull(value.photoId) || typeof value.hosting !== "boolean" || typeof value.open !== "boolean" || typeof value.finished !== "boolean" || !isText(value.payment)) return false;
   const earned = value.earned;
   if (earned !== undefined && !(isThing(earned) && isText(earned.text) && typeof earned.cents === "number" && typeof earned.soFar === "boolean")) return false;
+  // (An amount of cents is a whole number, zero or more: anything else is not this server's answer.)
+  const scheduled = value.scheduled;
+  if (scheduled !== undefined && !(isThing(scheduled) && isCents(scheduled.cents))) return false;
   const about = value.about;
   return about === undefined || (isThing(about) && isText(about.words) && typeof about.idConfirmed === "boolean" && typeof about.member === "boolean" && typeof about.callsBefore === "number" && isTextOrNull(about.lastCallAt) && isTextOrNull(about.note));
 }
@@ -44,6 +49,8 @@ export function isHome(data: unknown): data is AppHome {
   if (data.dispute !== null && !(isThing(data.dispute) && isDisputeId(data.dispute.id) && isSentence(data.dispute.words))) return false;
   const calendar = data.calendar;
   if (!isThing(calendar) || typeof calendar.shown !== "boolean" || typeof calendar.cut !== "boolean" || typeof calendar.most !== "number") return false;
+  // "All time" in the line over the calendar (plans/95). A server from before that plan does not send it: the line then leaves it out.
+  if (calendar.allTimeCents !== undefined && !isCents(calendar.allTimeCents)) return false;
   // The day in view is a real calendar day, or none (today): anything else would break the laying out.
   if (calendar.day !== null && (!isText(calendar.day) || parseDay(calendar.day) !== calendar.day)) return false;
   if (!isListOf(calendar.asks, (ask) => isMoment(ask.startsAt) && isMoment(ask.endsAt) && typeof ask.count === "number")) return false;
@@ -95,8 +102,8 @@ export type CalendarView = {
   ownInView: AppOwnAsk[];
   firstDayOfOwn: Map<string, string>;
   ownElsewhere: AppOwnAsk[];
-  /** What the calls she hosted in these days earned together; null when she hosted none that is over. */
-  total: { calls: number; cents: number; soFar: boolean } | null;
+  /** What the calls she hosts in these days earned and are still to bring (plans/95-calendar-week-line.md); null when she hosts none of them. */
+  total: HostedTotal | null;
 };
 
 /** The calendar of three days from `day` (today when null), in the phone's time zone. */

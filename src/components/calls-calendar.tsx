@@ -6,7 +6,7 @@ import { callAddress, CallRow, CallWords, type ListedCall } from "@/components/c
 import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
-import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf } from "@/lib/home/calendar";
+import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, totalWords } from "@/lib/home/calendar";
 import { weekStart } from "./week-start";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
@@ -59,8 +59,8 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * booked, and the calls that are over (with what a hosted one earned) each have their look, named
  * in words under the calendar, each only while a call of that kind is in view. A time people have
  * asked her for and she has not answered is a block in the colour of the Accept button, with bold white
- * words, "2 requests": the one thing on the calendar that waits for her. A line says what the calls she hosted in these days earned
- * together.
+ * words, "2 requests": the one thing on the calendar that waits for her. A line says what the calls she hosts in these days
+ * earned and are still to bring ("scheduled"), and what she earned from all her calls ever (plans/95-calendar-week-line.md).
  *
  * A press on any block opens a box in the middle of the screen, over the calendar, and she stays where
  * she is (plans/93-calendar-pop-up.md; the founder, 7 December 2026: the requests page was "a different
@@ -127,6 +127,7 @@ export function CallsCalendar({
   day,
   nextId,
   cut,
+  allTimeCents,
   shareAddress,
   notice,
   noticeKey,
@@ -143,6 +144,8 @@ export function CallsCalendar({
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
   cut: boolean;
+  /** What she earned from every call she ever hosted, in cents: "All time" in the line over the calendar (plans/95-calendar-week-line.md). Nothing for someone who hosted none. */
+  allTimeCents: number;
   /** The full address of her own page, for a host who has a link to share; null for everybody else. */
   shareAddress: string | null;
   /** What the server said about an answer given from the calendar, or about a note removed from it. */
@@ -279,8 +282,9 @@ export function CallsCalendar({
   const looks = new Set(inView.map(lookOf));
   // "Remove" comes back to the days that are in view now.
   const here = day ? `/?day=${day}` : "/";
-  // What the calls she hosted in these days earned together; nothing to say when she hosted none that is over.
-  const total = hostedTotal(inView);
+  // The line over the calendar (plans/95): what the calls she hosts in these days earned and are still to bring, and
+  // her total from every call ever. Nothing to say for someone who hosts none of them and never earned from a call.
+  const line = totalWords(hostedTotal(inView), { days: columns, holdsToday: days.includes(today) }, allTimeCents);
   const dayName = (one: string, long = false) => plain(one).toLocaleDateString(undefined, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
   // Made once for all the blocks: a week can hold hundreds.
   const hourAndMinute = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: zone });
@@ -453,12 +457,32 @@ export function CallsCalendar({
           </Link>
         </div>
       </div>
-      {total && (
-        <p className="mt-1 text-sm text-[#57534e]" data-calendar-total={total.cents}>
-          {total.calls} {total.calls === 1 ? "call" : "calls"} hosted in these days · earned <strong>{dollars(total.cents)}</strong>
-          {total.soFar && " so far"}
-          {/* When not every call around these days could be loaded, the sum is of the ones that were. */}
-          {cut && " from the calls shown"}
+      {line && (
+        <p className="mt-1 text-sm text-[#57534e]" data-calendar-total>
+          {line.days && (
+            <>
+              {line.days.lead}: {line.days.calls}
+              {/* An amount that is nothing is never said (the founder, 7 December 2026): no "$0.00 earned". */}
+              {line.days.earned && (
+                <>
+                  , <strong>{line.days.earned}</strong> earned
+                </>
+              )}
+              {line.days.scheduled && (
+                <>
+                  , <strong>{line.days.scheduled}</strong> scheduled
+                </>
+              )}
+              {/* When not every call around these days could be loaded, the sums are of the ones that were. */}
+              {cut && " from the calls shown"}
+            </>
+          )}
+          {line.days && line.allTime && " · "}
+          {line.allTime && (
+            <>
+              All time: <strong>{line.allTime}</strong> earned
+            </>
+          )}
         </p>
       )}
       <div className="mt-3 flex gap-2" role="group" aria-label="How to show your calls">

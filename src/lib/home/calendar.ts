@@ -249,16 +249,57 @@ export function asksByTime(requests: Array<{ startsAt: Date; endsAt: Date }>, ar
     .map(([startsAt, one]) => ({ startsAt: new Date(startsAt).toISOString(), endsAt: new Date(one.endsAt).toISOString(), count: one.count }));
 }
 
+/** What the calls she hosts in the days in view come to: how many, whether all of them are over, what they earned, and what is still to come. */
+export type HostedTotal = { calls: number; over: boolean; earnedCents: number; scheduledCents: number };
+
 /**
- * The line over the calendar (plans/43, decision 9): the calls this person hosted that are over,
- * among the calls given (the ones in view, each once), and what they earned together. Null when
- * she hosted none of them. "So far" while the money of any of them is not settled: a call is
- * charged a day or two after it. A cancelled call is never among the calls given.
+ * The numbers of the line over the calendar (plans/43, decision 9, and plans/95-calendar-week-line.md): the calls
+ * this person hosts among the calls given (the ones in view, each once), over or not, what the finished ones earned
+ * together, and what is still to come ("scheduled": held or booked, not charged yet). Null when she hosts none of
+ * them. A cancelled call is never among the calls given.
  */
-export function hostedTotal(calls: Array<{ hosting: boolean; finished: boolean; earned?: { cents: number }; moneyOpen?: boolean }>): { calls: number; cents: number; soFar: boolean } | null {
-  const hosted = calls.filter((call) => call.hosting && call.finished);
+export function hostedTotal(calls: Array<{ hosting: boolean; finished: boolean; earned?: { cents: number }; scheduled?: { cents: number } }>): HostedTotal | null {
+  const hosted = calls.filter((call) => call.hosting);
   if (hosted.length === 0) return null;
-  return { calls: hosted.length, cents: hosted.reduce((sum, call) => sum + (call.earned?.cents ?? 0), 0), soFar: hosted.some((call) => call.moneyOpen) };
+  return {
+    calls: hosted.length,
+    over: hosted.every((call) => call.finished),
+    earnedCents: hosted.reduce((sum, call) => sum + (call.earned?.cents ?? 0), 0),
+    scheduledCents: hosted.reduce((sum, call) => sum + (call.scheduled?.cents ?? 0), 0),
+  };
+}
+
+/**
+ * The words of that line, for the website and the phone apps alike (plans/95, the founder's decisions of
+ * 7 December 2026): "This week: 2 calls, $10.00 scheduled · All time: $1,240.00 earned".
+ *
+ * - An amount that is nothing is never said: no "$0.00 earned".
+ * - Money still to come is "scheduled"; it becomes "earned" when the card is charged.
+ * - "hosted" only when every call in view is over and nothing is still to come.
+ * - `lead`: "This week" for the seven days that hold today, "These 7 days" for another week, "These 3 days" where
+ *   three days are shown.
+ * - `allTime`: what she earned from every call she ever hosted; it is said alone when no call of hers is in view.
+ *
+ * Null when there is nothing to say at all.
+ */
+export function totalWords(
+  total: HostedTotal | null,
+  view: { days: number; holdsToday: boolean },
+  allTimeCents: number,
+): { days: { lead: string; calls: string; earned: string | null; scheduled: string | null } | null; allTime: string | null } | null {
+  const allTime = allTimeCents > 0 ? moneyText(allTimeCents) : null;
+  if (!total) return allTime ? { days: null, allTime } : null;
+  const lead = view.days === 7 ? (view.holdsToday ? "This week" : "These 7 days") : `These ${view.days} days`;
+  const hosted = total.over && total.scheduledCents === 0 ? " hosted" : "";
+  return {
+    days: {
+      lead,
+      calls: `${total.calls} ${total.calls === 1 ? "call" : "calls"}${hosted}`,
+      earned: total.earnedCents > 0 ? moneyText(total.earnedCents) : null,
+      scheduled: total.scheduledCents > 0 ? moneyText(total.scheduledCents) : null,
+    },
+    allTime,
+  };
 }
 
 /** Money as the rest of the site writes it (`formatMoney`: a dollar sign, the dollars, two places of cents), for the part that runs in the browser. */

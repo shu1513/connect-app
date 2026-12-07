@@ -111,6 +111,8 @@ export default function HomePlace() {
             moving={moving}
             cut={home.calendar.cut}
             most={home.calendar.most}
+            // (A server from before plans/95 does not send it: the line then leaves "All time" out.)
+            allTimeCents={home.calendar.allTimeCents ?? 0}
             // Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4).
             nextId={card?.id ?? null}
             // Her page's full address, for a host who has a link to share: the button in the box of days that hold nothing (plans/76-empty-week-grid.md).
