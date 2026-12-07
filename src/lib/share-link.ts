@@ -1,8 +1,8 @@
 /**
- * "Share your link" on the website: the words of the button and of its menu, the four services the menu names, and
+ * "Share your link" on the website: the words of the button and of its menu, the five services the menu names, and
  * the plain rule behind "More…", with nothing of the browser in it.
  *
- * A press opens Connect's own small menu (plans/87-share-menu.md): "Copy link", Facebook, Instagram, TikTok and
+ * A press opens Connect's own small menu (plans/87-share-menu.md): "Copy link", Instagram, TikTok, X, Facebook and
  * Linktree, and on a phone "More…", which hands the link to the phone's own share menu the way the button itself
  * did before (plans/74-share-your-link.md). Where copying is refused, the button writes the link out to copy by hand.
  */
@@ -20,18 +20,20 @@ export const SHARE_LINK_WORDS = {
 } as const;
 
 /**
- * The four services of the menu, in the order shown (plans/87-share-menu.md, choices C and D).
+ * The five services of the menu, in the order shown (plans/87-share-menu.md, choices C and D; the order is the
+ * founder's, decision 5).
  *
- * Only Facebook takes a link from another website: its address opens "write a post" with the link in it. None of
- * the other three lets a website put a link into a bio. So their lines copy the link (`said` is the sentence that
- * then stands beside the button) and open the service, where the host pastes it herself.
+ * Only X and Facebook take a link from another website: their address opens "write a post" with the link in it.
+ * None of the other three lets a website put a link into a bio. So their lines copy the link (`said` is the
+ * sentence that then stands beside the button) and open the service, where the host pastes it herself.
  */
 export const SHARE_PLACES: readonly { key: string; name: string; note: string; opens: (link: string) => string; said: string | null }[] = [
-  { key: "facebook", name: "Facebook", note: "Write a post with your link", opens: (link) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, said: null },
   // Instagram's website shows the links of a bio but changes them only in its phone app.
   { key: "instagram", name: "Instagram", note: "Copies your link, then opens Instagram", opens: () => "https://www.instagram.com/accounts/edit/", said: "Link copied. In the Instagram app, open Edit profile, then Links, and paste it." },
   // TikTok gives the "Website" line only to some accounts; everybody can paste into the bio's text.
   { key: "tiktok", name: "TikTok", note: "Copies your link, then opens TikTok", opens: () => "https://www.tiktok.com/profile", said: "Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio." },
+  { key: "x", name: "X (Twitter)", note: "Write a post with your link", opens: (link) => `https://x.com/intent/post?url=${encodeURIComponent(link)}`, said: null },
+  { key: "facebook", name: "Facebook", note: "Write a post with your link", opens: (link) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, said: null },
   { key: "linktree", name: "Linktree", note: "Copies your link, then opens Linktree", opens: () => "https://linktr.ee/admin", said: "Link copied. In Linktree, press Add and paste it." },
 ];
 

@@ -14343,3 +14343,40 @@ be closable while its own "Accept" is on its way.
 **CodeRabbit (6 December 2026).** Its limit was reached (42 minutes), so the builder read the
 change in its place. One check was added to `scripts/home-check.ts` for the "whom is this tab
 showing" rule. Tried once more by hand afterwards: a second browser tab (see the plan).
+
+## The share list in the founder's order, with X (plan 87, third pull request, 7 December 2026)
+
+After the list by the button was merged, the founder wrote: "I think after copy link, instagram
+first, then ticktok, then facebook, then linktree. in that order what do you think? how about
+X(tweeter)?" The builder agreed with both and proposed X after Facebook; the founder: "X before
+facebook." So the list now reads: Copy link, Instagram, TikTok, X (Twitter), Facebook,
+Linktree, and on a phone "More…".
+
+**X.** Like Facebook, X offers a web address that opens "write a post" with a link already in
+it: `x.com/intent/post?url=…`. Looked at in a browser that is not signed in: X shows its sign-in
+page and keeps the post to return to. So the X line copies nothing and says nothing beside the
+button, as the Facebook line does.
+
+**The builder's choices.** The line reads "X (Twitter)", because many people still know it by
+the old name (proposed to the founder, who did not object). Nothing else changes: the tip under
+the button, the sentences, how the list is placed.
+
+**Where.** `SHARE_PLACES` in `src/lib/share-link.ts` (the order and the new line); its tests;
+`scripts/share-link-check.ts`; the plan (decision 5, choices B and C); point 50 of
+`docs/for-the-lawyer.md`, which now names five services. The phone apps are not changed, as
+before.
+
+**How it was checked.** 15 tests (one new, for X's address); `npm run lint`, `npm run typecheck`.
+`scripts/share-link-check.ts` on a private database: "All checks passed", with the new order on
+both pages and a new check that the X line leads to X's address with her address in it and
+copies nothing. By hand, real mouse clicks in a hidden Chrome: the X line and the Facebook line
+each opened their new tab with the address in it; pictures of the list on a computer and
+phone-sized.
+
+**No Astra round.** The change moves lines of a list and adds one line of the same kind as
+Facebook's; there is no new rule in it to check. CodeRabbit was asked as always.
+
+**CodeRabbit** was asked for a full review and answered that its limit was reached ("Next
+included review available in 35 minutes"). The builder read the whole change in its place and
+found nothing to change: one new line of the list, built exactly as Facebook's, and the lines
+in another order.

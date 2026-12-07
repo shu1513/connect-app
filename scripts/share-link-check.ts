@@ -8,8 +8,8 @@
  *   - a press opens Connect's own menu, a short list right by the button, with the page around it not dimmed, and
  *     neither shares nor copies; on a computer the menu has no "More…", although the browser has a share menu;
  *   - "Copy link" copies the full address and says "Link copied. Paste it in your bio.", which goes away again;
- *   - Facebook is a link to Facebook's share address with her address in it, opened apart from this page; nothing
- *     is copied;
+ *   - X and Facebook are links to that service's own address for writing a post, with her address in it, opened
+ *     apart from this page; nothing is copied;
  *   - Instagram, TikTok and Linktree copy the address, lead to that service, and a sentence that says where to
  *     paste stays beside the button;
  *   - copying refused: the full address is written out beside the button;
@@ -21,8 +21,8 @@
  *
  * The share menu, the clipboard, "is this a phone" and the following of a link to another site are stand-ins that
  * the tool puts into the page before each press, and they write down what they were handed. So it does not matter
- * what the Chrome on this computer offers by itself, no real menu ever opens, and nothing is asked of Facebook,
- * Instagram, TikTok or Linktree. A real share menu on a real phone, and the real new tabs, are a look by hand.
+ * what the Chrome on this computer offers by itself, no real menu ever opens, and nothing is asked of Instagram,
+ * TikTok, X, Facebook or Linktree. A real share menu on a real phone, and the real new tabs, are a look by hand.
  *
  * It makes one host (a real sign-up; the profile written straight to the database), needs no Stripe, and removes
  * what it made and nothing else: the counters that slow down repeated sign-ups are left alone, so more than ten
@@ -290,7 +290,7 @@ async function main() {
       const first = await menu(path, "takes");
       check(
         'a press opens the menu right by the button, the page around it not dimmed, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
-        first.menu === 1 && first.lines.join(" ") === "copy facebook instagram tiktok linktree" && first.words.startsWith("Copy link Facebook Write a post with your link Instagram") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
+        first.menu === 1 && first.lines.join(" ") === "copy instagram tiktok x facebook linktree" && first.words.startsWith("Copy link Instagram Copies your link, then opens Instagram TikTok") && first.words.endsWith("X (Twitter) Write a post with your link Facebook Write a post with your link Linktree Copies your link, then opens Linktree") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
         first,
       );
       const copied = await choose("copy");
@@ -298,6 +298,13 @@ async function main() {
       await pause(COPIED_MS + 600);
       check("and the sentence goes away again", (await seen()).said === "", await seen());
 
+      await menu(path, "none");
+      const x = await choose("x");
+      check(
+        "X: a link to X's address for writing a post with her address in it, opened apart from this page; nothing is copied or said, and the menu is gone",
+        x.opened.length === 1 && x.opened[0].href === `https://x.com/intent/post?url=${encodeURIComponent(address)}` && x.opened[0].target === "_blank" && x.opened[0].rel === "noopener noreferrer" && x.copied.length === 0 && x.said === "" && x.menu === 0,
+        x,
+      );
       await menu(path, "none");
       const facebook = await choose("facebook");
       check(
@@ -351,7 +358,7 @@ async function main() {
 
       // A low window, the button in its middle: the whole list has room neither under the button nor over it.
       const low = await menu(path, "takes", "takes", false, 480);
-      check("in a low window the list is cut to the room by the button and does not lie over the button", low.lines.join(" ") === "copy facebook instagram tiktok linktree" && low.fits && low.by && low.cut && !low.covers, low);
+      check("in a low window the list is cut to the room by the button and does not lie over the button", low.lines.join(" ") === "copy instagram tiktok x facebook linktree" && low.fits && low.by && low.cut && !low.covers, low);
       const last = JSON.parse(
         await inPage<string>(`JSON.stringify((() => {
           const menu = document.querySelector("dialog[data-share-menu][open]");
@@ -367,7 +374,7 @@ async function main() {
       check("and its last line is reached by moving the list, which stays open", last.reached && last.moved > 0 && lowStill.menu === 1, { last, menu: lowStill.menu });
 
       const phone = await menu(path, "takes", "takes", true);
-      check('on a phone whose browser has a share menu: "More…" is the last line, and the menu lies wholly on the screen, by the button', phone.lines.join(" ") === "copy facebook instagram tiktok linktree more" && phone.fits && phone.by && phone.shared.length === 0, phone);
+      check('on a phone whose browser has a share menu: "More…" is the last line, and the menu lies wholly on the screen, by the button', phone.lines.join(" ") === "copy instagram tiktok x facebook linktree more" && phone.fits && phone.by && phone.shared.length === 0, phone);
       const shared = await choose("more");
       check('"More…": the share menu gets the full address and nothing else; nothing is copied and nothing is said', JSON.stringify(shared.shared) === JSON.stringify([{ url: address }]) && shared.copied.length === 0 && shared.said === "" && shared.menu === 0, shared);
       await menu(path, "closed", "takes", true);
@@ -380,7 +387,7 @@ async function main() {
       const both = await choose("more");
       check("sharing fails and copying is refused: the full address is written out beside the button", both.shared.length === 1 && both.said === `${NOT_COPIED} ${address}`, both);
       const bare = await menu(path, "none", "takes", true);
-      check('on a phone whose browser has no share menu there is no "More…"', bare.lines.join(" ") === "copy facebook instagram tiktok linktree" && bare.fits, bare);
+      check('on a phone whose browser has no share menu there is no "More…"', bare.lines.join(" ") === "copy instagram tiktok x facebook linktree" && bare.fits, bare);
     }
 
     // ----------------------------------------------------------------------

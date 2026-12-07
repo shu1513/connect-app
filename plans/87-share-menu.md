@@ -18,9 +18,10 @@ computer and phone. The page around it stays as it is:
 [ Share your link ]
 ┌──────────────────────────────────────────────┐
 │ Copy link                                    │
-│ Facebook    Write a post with your link      │
 │ Instagram   Copies your link, then opens …   │
 │ TikTok      Copies your link, then opens …   │
+│ X (Twitter) Write a post with your link      │
+│ Facebook    Write a post with your link      │
 │ Linktree    Copies your link, then opens …   │
 │ More…       Messages and other apps          │   (on phones only)
 └──────────────────────────────────────────────┘
@@ -32,8 +33,8 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
 
 - **Copy link** copies the link. Beside the button it says "Link copied. Paste it in your bio."
   for four seconds, as before.
-- **Facebook** opens Facebook's own "write a post" window in a new tab, with Maya's link already
-  in it. This is the only one of the four that is a real share: Facebook offers a web address
+- **X and Facebook** each open their own "write a post" window in a new tab, with Maya's link
+  already in it. These two are the real shares: X and Facebook each offer a web address
   for exactly this.
 - **Instagram, TikTok and Linktree** let no other website put a link into a bio. So each of
   these copies the link, opens that service in a new tab, and beside the button it says where
@@ -54,6 +55,9 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
    Linktree, and on phones one more line, "More…", for the phone's own menu.
 4. After seeing the first build: not a window in the middle of a greyed page. A list by the
    button that leaves the page alone, as Apple's list did.
+5. After the list was merged: the order is Copy link, Instagram, TikTok, X, Facebook, Linktree
+   ("after copy link, instagram first, then ticktok, then facebook, then linktree", "how about
+   X(tweeter)?", and then "X before facebook."). Built in a third pull request.
 
 ## The builder's choices (the founder can change any of them)
 
@@ -67,9 +71,12 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
   follow the page: when the page is moved or the window changes its size, the list closes.
   (First built as a window in the middle of a dimmed page; the founder did not want that,
   decision 4.)
-- B. **Names only, no logos.** The four services' logos are their trademarks. Plain names are
+- B. **Names only, no logos.** The five services' logos are their trademarks. X's line reads
+  "X (Twitter)", because many people still know it by the old name. Plain names are
   enough to find the right line.
-- C. **Where each line leads.** Facebook: its share address, `facebook.com/sharer/sharer.php`,
+- C. **Where each line leads.** X: its address for writing a post, `x.com/intent/post`, with
+  the link (a visitor who is not signed in gets X's sign-in page, which leads on to the post).
+  Facebook: its share address, `facebook.com/sharer/sharer.php`,
   with the link. Instagram: `instagram.com/accounts/edit/`, its "Edit profile" page. TikTok:
   `tiktok.com/profile`, which opens TikTok (a visitor who is not signed in gets its front page;
   where a signed-in host lands could not be seen here). Linktree: `linktr.ee/admin`,
@@ -91,7 +98,7 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
 
 ## The build (one part, one pull request)
 
-- `src/lib/share-link.ts`: the four services (name, small line, where it leads, the sentence
+- `src/lib/share-link.ts`: the five services (name, small line, where it leads, the sentence
   after it) and the menu's words, beside the rule from plan 74 (`shareOrCopy`), which "More…"
   still uses. With tests.
 - `src/components/copy-link.tsx`: "Share your link" opens the window. The three places that
@@ -143,7 +150,7 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
 ## For the lawyer
 
 Nothing new is collected or kept. One point was added to `docs/for-the-lawyer.md`: Connect
-names four other companies in this menu and links to them, without their logos.
+names five other companies in this menu and links to them, without their logos.
 
 ## As built (6 December 2026)
 
