@@ -7,7 +7,7 @@ import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
-import { calendarView, datesOf, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
+import { calendarView, clockAlone, datesOf, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CallRow } from "./call-row";
@@ -367,8 +367,9 @@ export function Calendar({
                               {call.earned.soFar ? " so far" : ""} {firstNameOf(call.name)}
                             </>
                           ) : (
-                            // When it began; on the part of a call that began the day before, which day too: "Wed 10:15 PM Ben".
-                            `${dayOf(new Date(call.startsAt), zone) === one ? "" : `${weekday(dayOf(new Date(call.startsAt), zone))} `}${blockClock(call.startsAt)} ${firstNameOf(call.name)}`
+                            // When it began, without "AM" or "PM", as on the website: the hours at the side say which. On the part of a
+                            // call that began the day before, the day and the whole time: "Wed 10:15 PM Ben".
+                            dayOf(new Date(call.startsAt), zone) === one ? `${clockAlone(call.startsAt)} ${firstNameOf(call.name)}` : `${weekday(dayOf(new Date(call.startsAt), zone))} ${blockClock(call.startsAt)} ${firstNameOf(call.name)}`
                           )}
                         </Text>
                       </Pressable>
