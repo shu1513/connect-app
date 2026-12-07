@@ -191,6 +191,20 @@ export function placeOf(piece: { from: number; to: number }, hours: { from: numb
   };
 }
 
+/**
+ * A time as a block of the calendar says it on the day its call begins: "2:00", without "AM" or "PM", as on the
+ * website. The hours at the side say which half of the day it is, and a narrow block has room for the name.
+ * (`timeZone` only for the tests: the phone's own otherwise.)
+ */
+export function clockAlone(iso: string, timeZone?: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone })
+    .formatToParts(new Date(iso))
+    .filter((part) => part.type !== "dayPeriod")
+    .map((part) => part.value)
+    .join("")
+    .trim();
+}
+
 /** The phone's own time zone; the world's clock if the phone will not say. */
 export function phoneZone(): string {
   try {
