@@ -671,7 +671,9 @@ function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: n
     // scrolled so that this edge of the window is off the screen, the screen's own edge stands in for it: the block must land where she can see it.
     const top = Math.max(frame.top, 0);
     const bottom = Math.min(frame.bottom, window.innerHeight);
-    const by = which === "later" ? nearest.place.top - top - CALENDAR.hourPixels : nearest.place.bottom - bottom + CALENDAR.hourPixels;
+    // An hour inside, or half of what she can see of the window where that is less than two hours.
+    const inside = Math.min(CALENDAR.hourPixels, Math.max(0, (bottom - top) / 2));
+    const by = which === "later" ? nearest.place.top - top - inside : nearest.place.bottom - bottom + inside;
     own.scrollTo({ top: own.scrollTop + by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     // The note goes once nothing is left to count, and what the keyboard holds must not go with it: the block brought in holds it from here, and a screen reader says which one it is.
     nearest.block.focus({ preventScroll: true });
