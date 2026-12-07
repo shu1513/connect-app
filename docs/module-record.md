@@ -15311,3 +15311,6 @@ or a project (`plans/95-calendar-week-line.md`, "The founder's second decision")
 
 **Checked.** `scripts/home-check.ts`: with a tip and a member's unused month written in, her
 total is exactly that much more, and the person who gave them is handed nothing.
+
+**Astra** read this second part (whose a payment is, counting twice, refunds, the query, what
+the apps are told) and found nothing to change.
