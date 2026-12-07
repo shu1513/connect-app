@@ -98,7 +98,7 @@ export function owesNewHostAgreement(now: Date) {
  *              named: nothing is written;
  *   "done"     the lines, and the stamp if the general documents were owed, are written, together.
  */
-export async function acceptGeneralAgreements(input: { userId: string; shown: Shown; timeZone: string; now?: Date }): Promise<"done" | "already" | "changed" | "gone"> {
+export async function acceptGeneralAgreements(input: { userId: string; adult: boolean; shown: Shown; timeZone: string; now?: Date }): Promise<"done" | "already" | "boxes" | "changed" | "gone"> {
   const { userId } = input;
   return db.transaction(async (tx) => {
     const [person] = await tx.select().from(schema.user).where(eq(schema.user.id, userId)).for("update");
@@ -109,6 +109,9 @@ export async function acceptGeneralAgreements(input: { userId: string; shown: Sh
     const owesGeneral = !holdsGeneral(person, now);
     const [{ owesHost }] = await tx.select({ owesHost: owesNewHostAgreement(now) }).from(schema.user).where(eq(schema.user.id, userId));
     if (!owesGeneral && !owesHost) return "already";
+    // The tick "18 or older" belongs to the general documents, and is judged here, with the line locked: what she
+    // owes is what this moment says, not what was read before. A host who only owes a new Host Agreement is not asked.
+    if (owesGeneral && !input.adult) return "boxes";
     if (owesGeneral && !shownIsCurrent("sign_up", input.shown, now)) return "changed";
     if (owesHost && !shownIsCurrent("hosting", input.shown, now)) return "changed";
     if (owesGeneral) {

@@ -74,11 +74,11 @@ export function welcomeWords(owes: Owed, returning: boolean, name: string): { ti
  * once (the second finds it done and changes nothing), and an account closed a moment ago is not
  * written to.
  */
-export async function finishSigningUp(person: { id: string; welcomed: boolean; owes: Owed }, given: { adult: boolean; shown: Shown; timeZone: string }): Promise<WelcomeResult> {
+export async function finishSigningUp(person: { id: string; welcomed: boolean }, given: { adult: boolean; shown: Shown; timeZone: string }): Promise<WelcomeResult> {
   if (person.welcomed) return "already";
-  // The tick belongs to the general documents. A host who is only asked for a new Host Agreement is not asked for it again.
-  if (person.owes.general && !given.adult) return "boxes";
-  return acceptGeneralAgreements({ userId: person.id, shown: given.shown, timeZone: given.timeZone });
+  // The tick belongs to the general documents; a host who is only asked for a new Host Agreement is not asked for
+  // it again. Which of the two she owes is judged in the writing itself, with her line locked.
+  return acceptGeneralAgreements({ userId: person.id, adult: given.adult, shown: given.shown, timeZone: given.timeZone });
 }
 
 /**

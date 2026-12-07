@@ -345,7 +345,19 @@ async function main() {
       // first", not "not found"; and "End call now" still gets through the door, since a new version can take
       // effect in the middle of a call (the call asked for here does not exist, which is what it then says).
       check("with terms to accept, a host page that cannot be shown says to accept first", refusal(await asApp(`/api/app/hosts/nobody${RUN}`, { jar: one.jar })) === "welcome_needed");
-      check("and End call now is not stopped at the door", refusal(await asApp(`/api/app/calls/${randomUUID()}/end-now`, { body: {}, jar: one.jar })) === "not_found" && refusal(await asApp(`/api/app/calls/${randomUUID()}/block`, { body: {}, jar: one.jar })) === "welcome_needed");
+      check("and End call now is not stopped at the door", refusal(await asApp(`/api/app/calls/${randomUUID()}/end-now`, { body: {}, jar: one.jar })) === "not_found");
+      // Nor is what follows it: the screen with the three choices, blocking, and the report form. The first two answer
+      // as for a call that is not hers; the report form answers in its own way; none says "accept first".
+      {
+        const nobodysCall = randomUUID();
+        const after = [
+          refusal(await asApp(`/api/app/calls/${nobodysCall}/ended`, { jar: one.jar })),
+          refusal(await asApp(`/api/app/calls/${nobodysCall}/block`, { body: {}, jar: one.jar })),
+          refusal(await asApp(`/api/app/report?call=${nobodysCall}`, { jar: one.jar })),
+        ];
+        check("nor are the steps after it: the three choices, blocking, the report form", after[0] === "not_found" && after[1] === "not_found" && after.every((code) => code !== "welcome_needed" && code !== "not_signed_in"), JSON.stringify(after));
+        check("an address that is not a safety one is still shut for her", refusal(await asApp("/api/app/home", { jar: one.jar })) === "welcome_needed");
+      }
       // She accepts on a phone that says another zone: the zone she has saved stays.
       const accepted = await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "Asia/Tokyo" }, jar: one.jar });
       const acceptedRow = await userByEmail(one.email);

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // is asked for. The writing itself is tried against a real database by scripts/agreements-check.ts.
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
-const accept = vi.fn<(input: unknown) => Promise<"done">>(async () => "done");
+const accept = vi.fn<(input: unknown) => Promise<"done" | "boxes">>(async () => "done");
 vi.mock("@/legal/accept", () => ({ acceptGeneralAgreements: (input: unknown) => accept(input) }));
 
 import { finishSigningUp, welcomeAgreements, welcomeWords } from "./welcome";
@@ -62,20 +62,19 @@ describe("finishing the step", () => {
   beforeEach(() => accept.mockClear());
 
   it("someone who owes nothing is answered at once, and nothing is written", async () => {
-    expect(await finishSigningUp({ id: "a", welcomed: true, owes: { general: false, hostAgreement: false } }, { ...given, adult: true })).toBe("already");
+    expect(await finishSigningUp({ id: "a", welcomed: true }, { ...given, adult: true })).toBe("already");
     expect(accept).not.toHaveBeenCalled();
   });
 
-  it("the general documents need the tick", async () => {
-    expect(await finishSigningUp({ id: "a", welcomed: false, owes: { general: true, hostAgreement: false } }, { ...given, adult: false })).toBe("boxes");
-    expect(await finishSigningUp({ id: "a", welcomed: false, owes: { general: true, hostAgreement: true } }, { ...given, adult: false })).toBe("boxes");
-    expect(accept).not.toHaveBeenCalled();
-    expect(await finishSigningUp({ id: "a", welcomed: false, owes: { general: true, hostAgreement: false } }, { ...given, adult: true })).toBe("done");
-    expect(accept).toHaveBeenCalledTimes(1);
+  it("the tick is handed on as it was given, and judged in the writing, with the person's line locked", async () => {
+    expect(await finishSigningUp({ id: "h", welcomed: false }, { ...given, adult: false })).toBe("done");
+    expect(accept).toHaveBeenLastCalledWith({ userId: "h", adult: false, shown: {}, timeZone: "UTC" });
+    expect(await finishSigningUp({ id: "a", welcomed: false }, { ...given, adult: true })).toBe("done");
+    expect(accept).toHaveBeenLastCalledWith({ userId: "a", adult: true, shown: {}, timeZone: "UTC" });
   });
 
-  it("a host who is only asked for a new Host Agreement is not asked for the tick again", async () => {
-    expect(await finishSigningUp({ id: "h", welcomed: false, owes: { general: false, hostAgreement: true } }, { ...given, adult: false })).toBe("done");
-    expect(accept).toHaveBeenCalledWith({ userId: "h", shown: {}, timeZone: "UTC" });
+  it("what the writing answers is what the step answers", async () => {
+    accept.mockResolvedValueOnce("boxes");
+    expect(await finishSigningUp({ id: "a", welcomed: false }, { ...given, adult: false })).toBe("boxes");
   });
 });

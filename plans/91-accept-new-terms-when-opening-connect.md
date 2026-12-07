@@ -130,10 +130,31 @@ points:
 6. *Taken.* The app's sentence for "accept first" no longer speaks of 18 or older; a phrase in
    the record corrected.
 
-**Known, left as it is:** apart from "End call now", a person who is in a call at the midnight
-a new version of something they accepted takes effect is sent to the welcome step by the next
-thing they press. One press, and they are back. This was so for the general terms before this
-plan.
+## CodeRabbit's reading (pull request 302, commit 331c6fe8), decided by Claude
+
+Two points, both taken. Claude, who built this change, decided and made the fixes (the founder,
+6 December 2026: "you decide").
+
+1. *Taken.* In the app, "End call now" worked for a host who owed new terms, but the screen
+   after it (Report, Block or Neither), blocking and the report form still answered "Please
+   accept the current terms to carry on." So she could end the call and then not report or
+   block. The rule now sits in the door itself (`src/lib/app-door/gate.ts`): every safety
+   address for a member (ending a call, the call's live state, the screen after it, blocking,
+   the report form and sending a report, blocking from a saved report) is answered for someone
+   who still has terms to accept. The sign-in, a confirmed email address and whose call it is
+   are checked as always. The special case that the second reading had put into one address is
+   gone. On the website nothing changed: after "End call now" she is shown the one screen,
+   presses its button, and lands on the three choices.
+2. *Taken.* The tick "18 or older" was judged from what the person owed when the request came
+   in, before her line was locked. It is now judged in the writing itself
+   (`acceptGeneralAgreements`), with the line locked: owed general documents without the tick
+   answer "Please tick the box" and nothing is written; a host who only owes a new Host
+   Agreement is not asked for it.
+
+**Known, left as it is:** apart from "End call now" and, in the app, the steps after it, a
+person who is in a call at the midnight a new version of something they accepted takes effect
+is sent to the welcome step by the next thing they press. One press, and they are back. This
+was so for the general terms before this plan.
 
 ## What is not built, and why (kept up to date)
 
