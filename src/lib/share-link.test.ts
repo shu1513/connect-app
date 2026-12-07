@@ -28,11 +28,17 @@ function tools(share: "none" | "takes" | "closed" | "open already" | "fails", co
   };
 }
 
-describe("the four services of the menu (plans/87-share-menu.md)", () => {
+describe("the five services of the menu (plans/87-share-menu.md)", () => {
   const place = (key: string) => SHARE_PLACES.find((one) => one.key === key)!;
 
-  it("are Facebook, Instagram, TikTok and Linktree, in that order", () => {
-    expect(SHARE_PLACES.map((one) => one.name)).toEqual(["Facebook", "Instagram", "TikTok", "Linktree"]);
+  it("are Instagram, TikTok, X, Facebook and Linktree, in that order", () => {
+    expect(SHARE_PLACES.map((one) => one.name)).toEqual(["Instagram", "TikTok", "X (Twitter)", "Facebook", "Linktree"]);
+  });
+
+  it("X gets the link in its own address for writing a post, written so that nothing in it can break the address, and copies nothing", () => {
+    expect(place("x").opens(LINK)).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2Fh%2Fmaya");
+    expect(place("x").opens("https://connect.example/h/a&b=c#d")).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2Fh%2Fa%26b%3Dc%23d");
+    expect(place("x").said).toBeNull();
   });
 
   it("Facebook gets the link in its own share address, written so that nothing in it can break the address, and copies nothing", () => {
