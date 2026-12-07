@@ -276,10 +276,10 @@ export function Calendar({
                       {localTime(chosenKept.startsAt)} · {chosenKept.name}
                     </Text>
                     <Text style={[styles.small, { color: colors.soft }]}>
-                      {Math.round((Date.parse(chosenKept.endsAt) - Date.parse(chosenKept.startsAt)) / 60_000)} minutes, kept for {chosenKept.name}: nobody else can book this time. You can remove it under “Hours and time off”.
+                      {Math.round((Date.parse(chosenKept.endsAt) - Date.parse(chosenKept.startsAt)) / 60_000)} minutes, kept for {chosenKept.name}: nobody else can book this time. You can remove it under “Available hours”.
                     </Text>
                   </View>
-                  <Button label="Open Hours and time off" onPress={leave(() => router.push("/hosting/calendar"))} />
+                  <Button label="Open Available hours" onPress={leave(() => router.push("/hosting/calendar"))} />
                 </>
               ),
             }

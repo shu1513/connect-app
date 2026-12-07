@@ -12,8 +12,9 @@ The founder looked at the page "Hours and time off" on 7 December 2026 and said 
 
 Fable said yes and described the calendar below. The founder asked for the plan to go to Astra
 before anything is built. Astra read it on 7 December (gpt-6.2-astra, effort high); what it
-changed is at the end. **Part 1 is built** (the rules; no page yet). Parts 2 and 3, the website
-page and the phone apps, are not built yet, so a host cannot use any of this until part 2.
+changed is at the end. **Parts 1 and 2 are built:** the rules, and the website's page with the
+calendar. Part 3, the phone apps' screen, is not built yet: in the apps the screen has the new
+name and still shows the list and the form.
 
 ## Decided by the founder
 
@@ -192,41 +193,71 @@ of a date whose own hours are none; time off as a grey striped band.
 
 **How she changes it:**
 - **With a mouse:** press on empty time and drag down paints a block. Drag a block's top or
-  bottom edge to make it longer or shorter. Drag the block to move it, within its day or to
-  another day. What she drags snaps to 15 minutes.
+  bottom edge to make it longer or shorter. Drag the block to move it up or down its day. What
+  she drags snaps to 15 minutes.
 - **With a finger:** a tap on empty time makes a one-hour block there. Its two edges have
   handles to drag. (Dragging on empty time would fight with scrolling the page, so painting by
   drag is for the mouse.)
 - **Without dragging at all:** a button "Add hours" under the grid opens the same box, with day,
   from and to as fields. A keyboard, a screen reader and the check scripts use this way.
-- **The box of a block** (opens when a block is painted or pressed): from and to, typed to the
-  minute (hours saved today as 9:10 stay 9:10; only dragging snaps); "Every Monday" or "Only
-  Monday, December 14"; "Members only" when she may; "Remove". Changing a usual block on a date
-  and choosing "Only this date" gives that date its own hours: the day's other usual blocks are
-  copied into it exactly as they are.
+- **The box of a block** (opens when a block is painted, dragged or pressed): from and to, typed
+  to the minute (hours saved today as 9:10 stay 9:10; only dragging snaps); "Every Monday" or
+  "Only Monday, December 14"; "Members only" when she may; "Done" and "Remove". Closing the box
+  without "Done" leaves the block as it was. Changing a usual block on a date and choosing "Only
+  this date" gives that date its own hours: the day's other usual blocks are copied into it
+  exactly as they are.
+- **A new block for every week can be put on several days at once:** the box has a tick for each
+  day of the week, with the day she painted on ticked. (The old form had these ticks, plan 75
+  part 5a; they are kept.)
+- **A day's name opens that day:** "Add hours", "Close this date" (the date gets its own hours,
+  and they are none) and, for a date with its own hours, "Back to my usual hours". Under the
+  name of such a date stands "Own hours" or "Closed", always in sight.
+- **When a date's own hours are exactly her usual week's again** (she changed them back, or
+  removed the only block of an extra date), the date simply follows her usual week again.
+- **Days that have passed** are drawn pale and cannot be changed. The arrow back stops at this
+  week; the arrow forward goes a year ahead, as far as a date can have its own hours.
+- **Leaving with changes that are not saved asks first:** closing or reloading the page (the
+  browser's own question), and a link inside Connect ("Leave this page without saving them?").
 
 **Saving.** Save sends the whole set to a server action, which calls `saveHours` (and checks
 "members only" on the server, as the old actions did). The answer is either a sentence ("Your
-hours are saved.") or the step for her members. That step is shown on the same page, in place of
-the grid, from the same finished words the phone app is sent today (`cutAnswer`, moved so both
-use it; its line "what changes" lists each change of the set). Her choices are sent with the
-same set and the mark. The separate page `/host/calendar/cut` and the actions `addHours`,
-`editHours`, `removeHours` and `saveCutAction` are removed.
+hours are saved. Calls already booked still happen.") or the step for her members. That step is
+shown on the same page, in place of the grid, from the same finished words the phone app is sent
+today (`cutAnswer`, moved to `src/lib/booking/cut-answer.ts` so both use it; its line "what
+changes" lists each stretch of the usual week that goes and each that comes). Her choices are
+sent with the same set and the mark. A refusal ("The members you keep need 2 hours a month…") is
+said in the step and nothing is saved. If her choices were made on facts that changed meanwhile,
+she is told and brought back to her calendar, where Save shows the step as things stand now.
+Someone whose sign-in ran out while painting is told so and keeps what she painted. The separate
+page `/host/calendar/cut` and the actions `addHours`, `editHours`, `removeHours` and
+`saveCutAction` are removed.
+
+**Where the rules of the grid live:** `src/lib/home/hours-draft.ts` (what she painted and has not
+saved, what a day shows, what one change does, the set Save sends, and the grid's words), with
+unit tests. It is in the folder the phone app reads, so Part 3 uses the same rules and words.
 
 **The name, everywhere:** the page's title and tab, the links on the Hosting page and the home
 page, the button in the box of a kept time (plan 93), the sentences that say 'look at "Hours and
 time off" again', `CALENDAR_WORDS.title`, and the tests and check scripts that pin those words.
-Old plans keep the old name; they are history.
+Old plans keep the old name; they are history. **In the phone apps too, already in this part:**
+the screen's title and the buttons that lead to it say "Available hours", and the opening
+sentence is gone there (the server sends no words for it), so the two never name the page
+differently. The screen itself is Part 3.
 
 **Checks:**
 - `scripts/journey-check.ts` adds hours through the library and only has a sentence to update.
 - `scripts/membership-journey-check.ts` posts the old forms and waits to be sent to
   `/host/calendar/cut`. Its rules (a cut needs choices, choices made on old facts are refused)
   move to calls of `saveHours`; the page's side of the step is walked once in the browser check.
-- `scripts/hosting-browser-check.ts` uses the "Add hours" box in place of the old form, and a new
-  part paints a block with the mouse, saves, and reads the open times of her page; sets a date's
-  own hours and reads that date and the week after; and looks at the grid from a browser set to
-  another time zone than her calendar's.
+- `scripts/hosting-browser-check.ts` has a new part, with a real mouse in a hidden Chrome set to
+  Tokyo while her calendar is New York's: "Add hours" without dragging; a block painted by
+  pressing and dragging, saved for one date only (the usual block copied beside it); a block's
+  edge dragged, saved for every week, which does not reach that date; her time off drawn at her
+  calendar's hours; a date closed from its name; a link that leads away asking first; "Undo my
+  changes"; the step for her members shown on the page, refused, then saved with the member
+  paused; and on a phone three days, nothing wider than the screen, and a tap that makes one
+  hour. What it saved is read back from the database. (That the open times follow those rows is
+  Part 1's check, `scripts/hours-set-check.ts`, which reads them through `offerOf`.)
 - A look on a real narrow screen with a finger is the founder's or a phone walk's: a script
   cannot feel a drag.
 
@@ -263,7 +294,12 @@ first, then Save; a new block repeats every week unless she chooses the date.
 date's own hours do not count for members' room; dragging snaps to 15 minutes; a tap makes one
 hour; a date's own hours can be set up to a year ahead; time off stays its own list under the
 calendar; the member step moves onto the same page; the "Add hours" button as the way without
-dragging; "Closed on this date" and "Back to my usual hours" on the date's heading.
+dragging; "Close this date" and "Back to my usual hours" behind the date's name. And in Part 2:
+the box opens after every paint and drag, and nothing changes without "Done"; a date whose own
+hours equal her usual week's follows the usual week again; days that have passed cannot be
+changed and the arrows stop at this week and a year ahead; a link inside Connect asks before
+she leaves unsaved changes; the page is as wide as the home page, so seven days have room; the
+sentence "Your hours are saved. Calls already booked still happen."; the colours of the blocks.
 
 ## What Astra's check changed (7 December 2026)
 
@@ -298,8 +334,8 @@ Not taken, and why:
 
 ## What is not built, and why (kept up to date)
 
-Part 1 is built. **Parts 2 and 3 are not built yet:** the page and the phone apps' screen. They
-are the next pull requests; nothing stands in their way.
+Parts 1 and 2 are built. **Part 3 is not built yet:** the phone apps' screen (the grid in place
+of the list and the form there). It is the next pull request; nothing stands in its way.
 
 Left out on purpose, and why:
 
@@ -312,3 +348,15 @@ Left out on purpose, and why:
   calendar (plan 70) already shows the result.
 - **Unsaved changes kept when the page is closed.** The browser asks before she leaves; what she
   did not save is gone.
+- **Dragging a block to another day.** A block is dragged up and down its own day. To move
+  Monday's hours to Tuesday she removes one and paints the other, and Save sends both together,
+  so it still counts as a move and not as a cut. Dragging across days would need a rule for a
+  usual block dropped on a date that has its own hours; left out until someone misses it.
+- **Painting by dragging with a finger.** A finger taps for one hour and drags the two edges; a
+  drag on empty time scrolls the page, as everywhere on a phone.
+- **A look on a real phone with a real finger.** The check script taps and drags in a hidden
+  Chrome that pretends to be a phone. How the handles feel under a thumb is for the founder's
+  look or a phone walk.
+- **The back button of the browser does not ask before leaving unsaved changes.** Closing,
+  reloading and links inside Connect ask; the browser gives a page no say over its back button
+  inside one site without taking over its history, which is more than this page should do.

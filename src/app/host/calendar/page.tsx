@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TimeZoneSelect } from "@/components/time-zone-select";
-import { calendarOf, clockText, dayInZone, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
-import { hoursLine, lengthsHintFor } from "@/lib/booking/calendar-words";
+import { HoursGrid } from "@/components/hours-grid";
+import { db } from "@/db";
+import { calendarOf, dayInZone, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { lengthsHintFor } from "@/lib/booking/calendar-words";
+import { ownDaysOf } from "@/lib/booking/own-days";
+import { todayIn } from "@/lib/booking/slots";
+import { addDays } from "@/lib/home/calendar";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import { keptIntroWords, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
@@ -12,23 +17,24 @@ import { profileCountry } from "@/lib/payments/hosts";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
-import { addHours, addOff, editHours, keepTimeAction, removeHours, removeKeptAction, removeOff, saveChoices } from "./actions";
+import { addOff, keepTimeAction, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
 
-export const metadata: Metadata = { title: "Hours and time off" };
-
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const metadata: Metadata = { title: "Available hours" };
 
 export default async function HostCalendarPage(props: PageProps<"/host/calendar">) {
   const user = await requireUser("/host/calendar");
   const notice = readNotice("/host/calendar", await props.searchParams);
   const calendar = await calendarOf(user.id, user.timeZone);
   const { hours, off } = await hoursAndTimeOff(user.id, new Date());
+  // The dates that have their own hours, and today's date: both in her calendar's time zone, as everything on this page is.
+  const ownDays = await ownDaysOf(db, user.id);
+  const today = todayIn(calendar.timeZone, new Date());
   // "Nobody can book you" only when that is so: without weekly hours she may still have a date with its own hours (plans/94).
   const anyHours = await hasHours(user.id, new Date());
   // Calls and requests she has as a customer close her own page too: shown, so a missing time explains itself (plans/42).
   const ownBookings = await ownBookingsTakingTime(user.id, new Date());
-  // The "Members only" tick is offered to a host who may offer a membership, or who already has such hours (one rule, also the action's).
+  // The "Members only" tick is offered to a host who may offer a membership, or who already has such hours (one rule, also the save's).
   const forMembers = await mayKeepMemberHours(user.id);
   // A time kept for one person (plans/56): who she can keep one for, and the ones she is keeping.
   const keepFor = await peopleToKeepFor(user.id, new Date());
@@ -42,17 +48,13 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 
   return (
-    <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
+    <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/host" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← Hosting
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">Hours and time off</h1>
-      <p className="mt-2 text-sm opacity-70">
-        People can ask you for a call in the hours you set here. Several people may ask for the same time, and you choose
-        who you take.
-      </p>
+      <h1 className="mt-4 text-2xl font-semibold">Available hours</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -60,109 +62,17 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         </p>
       )}
 
-      {/* "Add hours" stands above the list, with a tick for each day: the same hours on several days in one go (plans/75-easier-to-use.md, Part 5a). */}
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Add hours</h2>
-        <p className="mt-1 text-sm opacity-70">
-          Times are in your calendar&apos;s time zone ({calendar.timeZone.replace(/_/g, " ")}). They stay the same for you when the
-          clocks change.
-        </p>
-        <form action={addHours} className="mt-2 text-sm">
-          <fieldset className="flex flex-wrap gap-x-4">
-            <legend className="sr-only">Days</legend>
-            {DAYS.map((day, i) => (
-              <label key={day} className="flex min-h-11 items-center gap-2">
-                <input name="weekday" type="checkbox" value={i + 1} aria-label={day} />
-                {day.slice(0, 3)}
-              </label>
-            ))}
-          </fieldset>
-          <div className="flex flex-wrap items-end gap-2">
-            <label>
-              From
-              <input name="from" type="time" required className={`${field} block`} />
-            </label>
-            <label>
-              To
-              <input name="to" type="time" required className={`${field} block`} />
-            </label>
-            {forMembers && (
-              <label className="flex min-h-11 items-center gap-2">
-                <input name="membersOnly" type="checkbox" />
-                Members only
-              </label>
-            )}
-            <button type="submit" className={button}>
-              Add hours
-            </button>
-          </div>
-        </form>
-        <p className="mt-1 text-sm opacity-70">To end at midnight, enter 00:00 as the &quot;to&quot; time.</p>
-        {forMembers && (
-          <p className="mt-1 text-sm opacity-70">
-            Hours marked &quot;Members only&quot; can be booked by your members with their membership time, and by nobody else. They count toward
-            the room you have for members like any other hours.
-          </p>
-        )}
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">Your weekly hours</h2>
-        {hours.length === 0 ? (
-          !anyHours && <p className="mt-3 text-sm">You have no hours yet, so nobody can book you.</p>
-        ) : (
-          <ul className="mt-3 space-y-1 text-sm">
-            {hours.map((h) => (
-              <li key={h.id} className="flex flex-wrap items-center gap-3">
-                <span className="w-56">
-                  {hoursLine(h)}
-                  {h.membersOnly && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs">Members only</span>}
-                </span>
-                <form action={removeHours}>
-                  <input type="hidden" name="id" value={h.id} />
-                  <button type="submit" className="underline underline-offset-2">
-                    Remove
-                  </button>
-                </form>
-                {/* Changing or moving a stretch is one change, never a removal first and an addition later: so a cut in hours is seen as what it is. */}
-                <details className="basis-full">
-                  <summary className="cursor-pointer underline underline-offset-2">Change these hours</summary>
-                  <form action={editHours} className="mt-2 flex flex-wrap items-end gap-2">
-                    <input type="hidden" name="remove" value={h.id} />
-                    <label>
-                      Day
-                      <select name="weekday" defaultValue={h.weekday} className={`${field} block`}>
-                        {DAYS.map((day, i) => (
-                          <option key={day} value={i + 1}>
-                            {day}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      From
-                      <input name="from" type="time" required defaultValue={clockText(h.startMinute)} className={`${field} block`} />
-                    </label>
-                    <label>
-                      To
-                      <input name="to" type="time" required defaultValue={h.endMinute === 1440 ? "00:00" : clockText(h.endMinute)} className={`${field} block`} />
-                    </label>
-                    {forMembers && (
-                      <label className="flex min-h-11 items-center gap-2">
-                        <input name="membersOnly" type="checkbox" defaultChecked={h.membersOnly} />
-                        Members only
-                      </label>
-                    )}
-                    <button type="submit" className={button}>
-                      Save
-                    </button>
-                  </form>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
+      {!anyHours && <p className="mt-4 text-sm">You have no hours yet, so nobody can book you.</p>}
+      <HoursGrid
+        timeZone={calendar.timeZone}
+        today={today}
+        weekly={hours.map((h) => ({ id: h.id, weekday: h.weekday, startMinute: h.startMinute, endMinute: h.endMinute, membersOnly: h.membersOnly }))}
+        // The days of this week that have passed are drawn too, so a date's own hours are sent from a week back.
+        dates={ownDays.filter((date) => date.day >= addDays(today, -7))}
+        off={off.map((t) => ({ startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString() }))}
+        forMembers={forMembers}
+      />
 
       {ownBookings.length > 0 && (
         <section className="mt-10">
@@ -187,7 +97,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Time off</h2>
-        <p className="mt-1 text-sm opacity-70">A holiday or an afternoon when you cannot take calls, whatever your weekly hours say.</p>
+        <p className="mt-1 text-sm opacity-70">A holiday or an afternoon when you cannot take calls, whatever your hours say.</p>
         {off.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {off.map((t) => (

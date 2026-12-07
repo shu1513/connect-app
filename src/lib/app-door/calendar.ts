@@ -13,7 +13,7 @@
  * can keep one for, keeping one, removing one. Each person is sent as a choice the server made,
  * never as an account id.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import {
@@ -35,6 +35,7 @@ import {
   type HoursInput,
   type MemberChoice,
 } from "@/lib/booking/calendar";
+import { cutAnswer } from "@/lib/booking/cut-answer";
 import { keepTime, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import {
@@ -44,12 +45,6 @@ import {
   clockText,
   CUT_WORDS,
   cutChange,
-  cutInvitations,
-  cutLeaving,
-  cutMember,
-  cutNeeded,
-  cutOpenOffer,
-  cutOwed,
   DAYS,
   horizonChoice,
   hoursAddedOn,
@@ -62,12 +57,11 @@ import { profileCountry } from "@/lib/payments/hosts";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { isCalendarZone } from "@/lib/booking/slots";
-import { hostMinutes, type Cut } from "@/lib/membership/room";
-import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
+import { hostMinutes } from "@/lib/membership/room";
 import { timeZones } from "@/lib/time-zones";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
-import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppMemberships } from "./types";
+import type { AppCalendar, AppCalendarDone, AppMemberships } from "./types";
 
 type Host = { id: string; timeZone: string | null; paused: boolean };
 
@@ -100,7 +94,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   return {
     paused: person.paused ? CALENDAR_WORDS.paused : null,
     title: CALENDAR_WORDS.title,
-    intro: CALENDAR_WORDS.intro,
+    // The page's opening sentence was taken out (the founder, 7 December 2026): an app that is already installed is sent no words for it.
+    intro: "",
     hours: {
       title: CALENDAR_WORDS.hoursTitle,
       zoneWords: zoneWords(zone),
@@ -315,49 +310,14 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
     if (!full) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
     if (!removed) throw new CalendarError(CALENDAR_WORDS.hoursGone);
     if (!shrinks) throw new CalendarError(CUT_WORDS.notShorter);
-    return { ask: await cutAnswer(person.id, removed, change.add, cut) };
+    return { ask: await cutAnswer(person.id, cutChange(removed, change.add), cut) };
   }
   if (shrinks && (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0)) {
     if (!full || !removed) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
-    return { ask: await cutAnswer(person.id, removed, change.add, cut) };
+    return { ask: await cutAnswer(person.id, cutChange(removed, change.add), cut) };
   }
   // Saved as touching nobody. If it would touch someone after all once the calendar is held, nothing is saved.
   const unseen = full ? CALENDAR_WORDS.changedMeanwhile : CALENDAR_WORDS.touchesMembers;
   await changeWeeklyHours(person.id, change, shrinks ? { mark: cut.mark, members: cut.members.map((member) => ({ membershipId: member.membershipId, choice: "keep" as const })) } : undefined, now, { unseen });
   return { said: change.add ? CALENDAR_WORDS.hoursChanged : CALENDAR_WORDS.hoursRemoved };
-}
-
-/** The step for a cut, in the website's words: what the cut does, and for each member what can be chosen. */
-async function cutAnswer(hostId: string, removed: { weekday: number; startMinute: number; endMinute: number }, add: HoursInput | undefined, cut: Cut): Promise<AppCalendarCut> {
-  const invited = cut.invitationsTakenBack.length > 0 ? await db.select({ customerId: schema.memberships.customerId }).from(schema.memberships).where(and(inArray(schema.memberships.id, cut.invitationsTakenBack), eq(schema.memberships.hostId, hostId))) : [];
-  const ids = [...cut.members.map((member) => member.customerId), ...invited.map((row) => row.customerId)];
-  const names = new Map(ids.length > 0 ? (await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))).map((row) => [row.id, row.name]) : []);
-  const lines = [cutNeeded(cut.needed, cut.hoursAfter), cutOwed(cut.owedThisMonth)];
-  if (cut.invitationsTakenBack.length > 0) lines.push(cutInvitations(cut.invitationsTakenBack.length, invited.map((row) => names.get(row.customerId) ?? "someone").join(", ")));
-  if (cut.leaving.length > 0) lines.push(cutLeaving(cut.leaving.length));
-  return {
-    title: CUT_WORDS.title,
-    change: cutChange(removed, add),
-    lines,
-    heading: CUT_WORDS.heading,
-    intro: cut.needed <= cut.hoursAfter ? CUT_WORDS.allFit : CUT_WORDS.notAllFit,
-    none: cut.members.length === 0 ? CUT_WORDS.noMembers : null,
-    members: cut.members.map((member) => {
-      const smaller = Array.from({ length: Math.max(0, member.minutes / MEMBERSHIP.stepMinutes - 1) }, (_, i) => (i + 1) * MEMBERSHIP.stepMinutes);
-      const canOfferLess = member.monthStarted && member.openOfferMinutes === null && smaller.length > 0;
-      return {
-        membershipId: member.membershipId,
-        words: cutMember(names.get(member.customerId) ?? "A member", member.minutes),
-        notes: [...(member.openOfferMinutes !== null ? [cutOpenOffer(member.openOfferMinutes)] : []), ...(member.openPayment ? [CUT_WORDS.openPayment] : [])],
-        keep: CUT_WORDS.keep,
-        less: canOfferLess ? { label: CUT_WORDS.less, tail: CUT_WORDS.lessTail, choices: smaller.map((minutes) => ({ value: minutes, words: timeWords(minutes) })), start: smaller[smaller.length - 1] } : null,
-        pause: member.openPayment ? CUT_WORDS.pauseNow : CUT_WORDS.pauseLater,
-        suggested: member.suggested,
-      };
-    }),
-    after: [...CUT_WORDS.after],
-    mark: cut.mark,
-    save: CUT_WORDS.save,
-    cancel: CUT_WORDS.cancel,
-  };
 }

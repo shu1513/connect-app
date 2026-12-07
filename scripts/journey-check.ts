@@ -225,7 +225,7 @@ async function main() {
       check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/h/${handle}`), String(mail?.count));
 
       const approved = await page("/host", host.jar);
-      check("with the ID confirmed, the list has one step left: the calendar", approved.words.includes("Getting started") && approved.words.includes("Set up your calendar: your time zone, the call lengths you offer, and your hours. Hours and time off") && !approved.words.includes("Start the check"));
+      check("with the ID confirmed, the list has one step left: the calendar", approved.words.includes("Getting started") && approved.words.includes("Set up your calendar: your time zone, the call lengths you offer, and your hours. Available hours") && !approved.words.includes("Start the check"));
       const noHours = await page(`/h/${handle}`);
       check("the page is public, and says the host is not taking calls yet", noHours.status === 200 && noHours.words.includes("is not taking calls at the moment."), String(noHours.status));
       check("a visitor sees the top bar with the ways in", barOf(noHours.text) === "visitor" && linksOf(noHours.text).includes("/signup") && linksOf(noHours.text).includes("/login"));

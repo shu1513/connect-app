@@ -71,7 +71,7 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(steps.every((step) => !step.done)).toBe(true);
     expect(steps[0]).toEqual({ key: "profile", done: false, text: "Fill in your profile.", go: "Your host profile" });
     // The sentence keeps the everyday word; its link has the page's name (plans/75-easier-to-use.md, choice S).
-    expect(steps[4]).toEqual({ key: "calendar", done: false, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Hours and time off" });
+    expect(steps[4]).toEqual({ key: "calendar", done: false, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Available hours" });
     expect(steps[1]).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", note: "You can do this once your profile is sent (step 1)." });
     expect(steps[2].text).toBe("Your page goes live.");
     expect(steps[2].note).toBe("This happens by itself after steps 1 and 2.");

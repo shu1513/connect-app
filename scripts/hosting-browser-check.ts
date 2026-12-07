@@ -5,10 +5,16 @@
  *
  *   - the Hosting page's row of jump links: one for each section that is drawn, and a press on each lands on its
  *     section, on a computer and on a phone;
- *   - the names: the page of weekly hours is "Hours and time off" in its title and in every link that leads to it,
+ *   - the names: the page of weekly hours is "Available hours" in its title and in every link that leads to it,
  *     and the home page's shortcut to Hosting is "Hosting settings";
  *   - two customers with one name: each stands in "A time for one person" with the day of their own last call, in
  *     the host's calendar time zone, and the long lines fit a phone's screen.
+ *   - the calendar she sets her hours on (plans/94-available-hours-calendar.md), with a real mouse: "Add hours" without
+ *     dragging; a block painted by pressing and dragging, for one date only; a block's edge dragged, for every week;
+ *     her time off drawn at her calendar's hours while the browser is in another time zone; a date closed from its
+ *     name; a link that leads away asking first; the step for her members shown on the same page, refused and then
+ *     saved; and on a phone three days and a tap that makes one hour.
+ *     (HOURS_PICTURES=/a/folder also writes pictures of the page there, for a look by eye.)
  *
  * It makes one host (a real sign-up; the rest written straight to the database) and two customers, needs no Stripe,
  * and removes what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
@@ -126,9 +132,15 @@ async function main() {
     });
     let sent = 0;
     const waiting = new Map<number, (value: Record<string, unknown>) => void>();
+    // A question the page asks with the browser's own box ("Leave this page?"): written down, and answered with "Cancel".
+    const asked: string[] = [];
     socket.onmessage = (event) => {
-      const message = JSON.parse(String(event.data)) as { id?: number; result?: Record<string, unknown> };
+      const message = JSON.parse(String(event.data)) as { id?: number; result?: Record<string, unknown>; method?: string; params?: { message?: string } };
       if (message.id !== undefined) waiting.get(message.id)?.(message.result ?? {});
+      else if (message.method === "Page.javascriptDialogOpening") {
+        asked.push(message.params?.message ?? "");
+        void chromeDo("Page.handleJavaScriptDialog", { accept: false }).catch(() => {});
+      }
     };
     const chromeDo = (method: string, params: Record<string, unknown> = {}) =>
       new Promise<Record<string, unknown>>((resolve, reject) => {
@@ -190,13 +202,13 @@ async function main() {
 
     console.log("\nThe names");
     const fromHosting = await linksTo("/host/calendar");
-    check('on the Hosting page, the links to the page of weekly hours are called "Hours and time off": the one at the top and the checklist\'s', fromHosting.length === 2 && fromHosting[0] === "Hours and time off (and call lengths)" && fromHosting[1] === "Hours and time off", fromHosting.join(" | "));
+    check('on the Hosting page, the links to the page of weekly hours are called "Available hours": the one at the top and the checklist\'s', fromHosting.length === 2 && fromHosting[0] === "Available hours (and call lengths)" && fromHosting[1] === "Available hours", fromHosting.join(" | "));
     await open(1280, "/", "[data-host-shortcuts]");
     const shortcuts = await inPage<string[]>(`[...document.querySelectorAll("[data-host-shortcuts] p:first-child a")].map((a) => a.textContent.trim())`);
-    check('the home page\'s shortcuts say "Hours and time off" and "Hosting settings", and no longer "Your calendar" or "Settings"', shortcuts.join() === "Hours and time off,Earnings,Hosting settings" && (await linksTo("/host/calendar")).join() === "Hours and time off" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
+    check('the home page\'s shortcuts say "Available hours" and "Hosting settings", and no longer "Your calendar" or "Settings"', shortcuts.join() === "Available hours,Earnings,Hosting settings" && (await linksTo("/host/calendar")).join() === "Available hours" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
     await open(1280, "/host/calendar", "[data-kept-times]");
     const named = await inPage<{ title: string; heading: string }>(`({ title: document.title, heading: document.querySelector("h1").textContent.trim() })`);
-    check('the page itself is called "Hours and time off", in its heading and in the browser\'s tab', named.heading === "Hours and time off" && named.title.startsWith("Hours and time off"), `${named.heading} / ${named.title}`);
+    check('the page itself is called "Available hours", in its heading and in the browser\'s tab', named.heading === "Available hours" && named.title.startsWith("Available hours"), `${named.heading} / ${named.title}`);
 
     console.log("\nTwo customers with one name");
     const options = await inPage<Array<{ value: string; words: string }>>(`[...document.querySelectorAll('[data-kept-times] select[name="person"] option')].map((o) => ({ value: o.value, words: o.textContent.trim() }))`);
@@ -208,6 +220,170 @@ async function main() {
     // (Measured against the 390 pixels the window was given: a page that is too wide makes a phone's window count wider.)
     const fits = await inPage<{ page: number; right: number }>(`({ page: document.documentElement.scrollWidth, right: document.querySelector('[data-kept-times] select[name="person"]').getBoundingClientRect().right })`);
     check("on a phone the long lines do not push the list past the edge of the screen", fits.page <= 390 && fits.right <= 390, `the page is ${fits.page} wide, the list ends at ${Math.round(fits.right)}, of 390`);
+
+    // ----------------------------------------------------------------------
+    // "Available hours" is a calendar she paints on (plans/94-available-hours-calendar.md). Her calendar is New York's; the browser is Tokyo's.
+    console.log("\nThe calendar she sets her hours on");
+    const { momentIn } = await import("../src/lib/booking/calendar");
+    const { CALENDAR_WORDS } = await import("../src/lib/booking/calendar-words");
+    const { todayIn } = await import("../src/lib/booking/slots");
+    const { addDays } = await import("../src/lib/home/calendar");
+    const { dayLong, GRID_WORDS, weekdayName, weekdayOfDay } = await import("../src/lib/home/hours-draft");
+    const today = todayIn(ZONE, new Date());
+    const weekday = weekdayOfDay(today);
+    const inAWeek = addDays(today, 7);
+    const inTwoWeeks = addDays(today, 14);
+    const HOUR = 52;
+    const week = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maria.id))).map((h) => `${h.weekday}:${h.startMinute}-${h.endMinute}`).sort().join();
+    const ownOf = async (day: string) => {
+      const [row] = await db.select().from(schema.dayHours).where(and(eq(schema.dayHours.hostId, maria.id), eq(schema.dayHours.day, day)));
+      return row ? row.hours.map((block) => `${block.startMinute}-${block.endMinute}`).join() : null;
+    };
+    const until = async (expression: string) => {
+      for (let i = 0; i < 60; i++) {
+        if (await inPage<boolean>(expression)) return true;
+        await pause(150);
+      }
+      return false;
+    };
+    const there = (selector: string) => until(`document.querySelector(${JSON.stringify(selector)}) !== null`);
+    const gone = (selector: string) => until(`document.querySelector(${JSON.stringify(selector)}) === null`);
+    const press = (selector: string) => inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    /** A field filled the way typing fills it: the page's own code hears it. */
+    const fill = (selector: string, value: string) =>
+      inPage(`(() => { const field = document.querySelector(${JSON.stringify(selector)}); const kind = field instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement; Object.getOwnPropertyDescriptor(kind.prototype, "value").set.call(field, ${JSON.stringify(value)}); field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true })); })()`);
+    const valueOf = (selector: string) => inPage<string>(`document.querySelector(${JSON.stringify(selector)})?.value ?? ""`);
+    const wordsOf = (selector: string) => inPage<string>(`(document.querySelector(${JSON.stringify(selector)})?.textContent ?? "").replace(/\\s+/g, " ").trim()`);
+    const boxOf = (selector: string) => inPage<{ left: number; top: number; width: number; height: number }>(`(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { left: box.left, top: box.top, width: box.width, height: box.height }; })()`);
+    /** A real press of the mouse, dragged down (or up) the page, and let go. */
+    const dragMouse = async (x: number, from: number, to: number) => {
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseMoved", x, y: from, button: "none", buttons: 0 });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mousePressed", x, y: from, button: "left", buttons: 1, clickCount: 1 });
+      for (let step = 1; step <= 6; step++) await chromeDo("Input.dispatchMouseEvent", { type: "mouseMoved", x, y: from + ((to - from) * step) / 6, button: "left", buttons: 1 });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseReleased", x, y: to, button: "left", buttons: 0, clickCount: 1 });
+    };
+    const saveAndWait = async () => {
+      await press("[data-hours-save]");
+      return there('[data-hours-said="saved"]');
+    };
+    // Time off in two weeks, 3 to 5 PM by her calendar's clock: the band must lie there, not where Tokyo's clock would put it.
+    await db.insert(schema.timeOff).values({ hostId: maria.id, startsAt: momentIn(ZONE, `${inTwoWeeks}T15:00`)!, endsAt: momentIn(ZONE, `${inTwoWeeks}T17:00`)! });
+
+    await open(1280, "/host/calendar", "[data-hours-window]");
+    const first = await inPage<{ columns: string; days: string; todayBold: boolean; words: string; oldForm: boolean }>(
+      `({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, todayBold: document.querySelector('[data-hours-day="${today}"]')?.className.includes("font-bold") ?? false, words: document.body.innerText, oldForm: document.querySelector('form input[name="from"][type="time"]:not(dialog *)') !== null || [...document.querySelectorAll("h2")].some((heading) => ["Your weekly hours", "Add hours"].includes(heading.textContent.trim())) })`,
+    );
+    check("on a computer the calendar shows seven days, and today is today in her calendar's time zone (New York), whatever the browser's is (Tokyo)", first.columns === "7" && first.days.split(",").includes(today) && first.todayBold, `${first.columns} ${first.days} today ${today}`);
+    check("the opening sentence and the old form with its list are gone, and the page says which time zone its times are in", !first.words.includes("People can ask you for a call in the hours you set here") && !first.oldForm && first.words.includes("Times are in your calendar's time zone (America/New York)."), `sentence ${first.words.includes("People can ask you")} form ${first.oldForm}`);
+    check("a host with no hours is told nobody can book her", first.words.includes(CALENDAR_WORDS.noHours));
+
+    // Without any dragging: "Add hours" opens the box, with the day as a field.
+    await press("[data-hours-add]");
+    await there('[data-hours-box="new"]');
+    check('"Add hours" opens the box for a new block, on today, for every week unless she chooses the date', (await valueOf('[data-hours-box] select[name="day"]')) === today && (await inPage<boolean>(`document.querySelector('[data-hours-box] input[name="scope"][value="usual"]').checked`)) && (await wordsOf("[data-hours-box]")).includes(`Only ${dayLong(today)}`));
+    await fill('[data-hours-box] input[name="from"]', "09:00");
+    await fill('[data-hours-box] input[name="to"]', "12:00");
+    await press("[data-hours-done]");
+    check("the block is drawn, the page says it is not saved yet, and nothing is saved", (await there(`[data-hours-column="${today}"] [data-hours-block="540-720"]`)) && (await wordsOf("[data-hours-unsaved]")) === GRID_WORDS.unsaved && (await week()) === "");
+    check("Save saves it as hours for every week, and says so", (await saveAndWait()) && (await week()) === `${weekday}:540-720` && (await wordsOf("[data-hours-said]")) === CALENDAR_WORDS.hoursSaved && (await gone("[data-hours-unsaved]")), `${await week()} / ${await wordsOf("[data-hours-said]")}`);
+
+    // The week after: the same weekday shows her usual block. She paints 2:00 to 4:10 PM there with the mouse, for that date only.
+    await press("[data-hours-after]");
+    check("the week after shows the same hours on the same weekday", (await there(`[data-hours-column="${inAWeek}"] [data-hours-block="540-720"][data-hours-kind="usual"]`)));
+    await inPage(`document.querySelector("[data-hours-window]").scrollIntoView({ block: "center" })`);
+    await pause(200);
+    let column = await boxOf(`[data-hours-column="${inAWeek}"]`);
+    await dragMouse(column.left + column.width / 2, column.top + 14 * HOUR + 2, column.top + (16 + 10 / 60) * HOUR);
+    await there('[data-hours-box="new"]');
+    check("pressing on empty time and dragging paints a block, to the quarter of an hour: 2:00 to 4:15 PM", (await valueOf('[data-hours-box] input[name="from"]')) === "14:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "16:15", `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+    await press('[data-hours-box] input[name="scope"][value="date"]');
+    await press("[data-hours-done]");
+    await there("[data-hours-unsaved]");
+    check('saved with "Only this date", that date has its own hours: the usual block copied as it is, and the painted one', (await saveAndWait()) && (await ownOf(inAWeek)) === "540-720,840-975" && (await week()) === `${weekday}:540-720`, `${await ownOf(inAWeek)} / ${await week()}`);
+    check('the date is marked: "Own hours" under its name, and its blocks say "Only this date"', (await wordsOf(`[data-hours-day="${inAWeek}"]`)).includes(GRID_WORDS.ownShort) && (await wordsOf(`[data-hours-column="${inAWeek}"] [data-hours-block="840-975"]`)).includes(GRID_WORDS.onlyMark) && (await inPage<number>(`document.querySelectorAll('[data-hours-column="${inAWeek}"] [data-hours-kind="date"]').length`)) === 2);
+
+    // Two weeks on: she drags the lower edge of her usual block from noon to 1 PM, for every week. And her time off is drawn where her calendar's clock puts it.
+    await press("[data-hours-after]");
+    await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-720"]`);
+    check("time off is a band at its hours by her calendar's clock, 3 to 5 PM", await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-off="900-1020"]`), await inPage<string>(`[...document.querySelectorAll("[data-hours-off]")].map((band) => band.parentElement.dataset.hoursColumn + " " + band.dataset.hoursOff).join()`));
+    const edge = await boxOf(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-720"] [data-hours-handle="end"]`);
+    await dragMouse(edge.left + edge.width / 2, edge.top + edge.height / 2, edge.top + edge.height / 2 + HOUR);
+    await there('[data-hours-box="change"]');
+    check("dragging a block's lower edge down an hour opens its box with the new end, for every week", (await valueOf('[data-hours-box] input[name="from"]')) === "09:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "13:00" && (await inPage<boolean>(`document.querySelector('[data-hours-box] input[name="scope"][value="usual"]').checked`)) && (await wordsOf("[data-hours-box]")).includes(`Every ${weekdayName(weekday)}`), `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+    await press("[data-hours-done]");
+    await there("[data-hours-unsaved]");
+    check("saved, every week is 9 to 1; the date with its own hours is not reached by it", (await saveAndWait()) && (await week()) === `${weekday}:540-780` && (await ownOf(inAWeek)) === "540-720,840-975", `${await week()} / ${await ownOf(inAWeek)}`);
+
+    // A day's name opens the day: "Close this date". Leaving the page with that unsaved asks first.
+    await press(`[data-hours-day="${inTwoWeeks}"]`);
+    await there("[data-hours-day-box]");
+    await press("[data-hours-close-date]");
+    check('"Close this date" on a day\'s name closes that date, not saved yet', (await there(`[data-hours-column="${inTwoWeeks}"][data-hours-own="closed"]`)) && (await wordsOf(`[data-hours-column="${inTwoWeeks}"]`)).includes(GRID_WORDS.closed) && (await ownOf(inTwoWeeks)) === null);
+    asked.length = 0;
+    await press('a[href="/host"]');
+    await pause(400);
+    check("a link that leads away asks first while something is not saved, and staying keeps what she painted", asked.join() === GRID_WORDS.leave && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null`)), `${asked.join()} / ${await inPage<string>("location.pathname")}`);
+    await press("[data-hours-undo]");
+    check('"Undo my changes" puts everything back as it is saved', (await gone("[data-hours-unsaved]")) && (await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]`)));
+
+    // A member with 2 hours a month. Removing her only hours would leave him no room: the step is shown, and nothing is saved before she chooses.
+    const [member] = await db.insert(schema.memberships).values({ hostId: maria.id, customerId: newer.id, status: "active", ownMinutes: 120, since: new Date() }).returning();
+    await press(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"] button`);
+    await there('[data-hours-box="change"]');
+    await press("[data-hours-remove]");
+    await there("[data-hours-unsaved]");
+    await press("[data-hours-save]");
+    await there("[data-hours-cut]");
+    const step = await wordsOf("[data-hours-cut]");
+    check("removing her only hours while she has a member does not save: the step for her members is shown on the same page", step.includes("Fewer hours: what happens to your members") && step.includes(`The change to your usual week: ${weekdayName(weekday)}, 9:00 AM to 1:00 PM is removed.`) && step.includes("Your members need 2 hours a month from their next payment on.") && step.includes(`${NAME}: 2 hours a month`) && (await week()) === `${weekday}:540-780`, step.slice(0, 300));
+    await press("[data-hours-cut-cancel]");
+    check('"Do not change anything" brings her back to her calendar, with what she painted still there and still unsaved', (await gone("[data-hours-cut]")) && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null && document.querySelector('[data-hours-column="${inTwoWeeks}"] [data-hours-block]') === null`)) && (await week()) === `${weekday}:540-780`);
+    await press("[data-hours-save]");
+    await there("[data-hours-cut]");
+    await press(`[data-hours-member="${member.id}"] input[value="keep"]`);
+    await press("[data-hours-cut-save]");
+    check("keeping a member who no longer fits is refused in the step, and nothing is saved", (await there('[data-hours-cut] [data-hours-said="refused"]')) && /The members you keep need 2 hours a month/.test(await wordsOf("[data-hours-cut] [data-hours-said]")) && (await week()) === `${weekday}:540-780`, await wordsOf("[data-hours-cut] [data-hours-said]"));
+    await press(`[data-hours-member="${member.id}"] input[value="pause"]`);
+    await press("[data-hours-cut-save]");
+    await there('[data-hours-said="saved"]');
+    const paused = (await db.select().from(schema.memberships).where(eq(schema.memberships.id, member.id)))[0];
+    check("with the member paused, the hours and her choice are saved together", (await wordsOf("[data-hours-said]")) === CALENDAR_WORDS.cutSaved && (await week()) === "" && paused.hostStoppedAt !== null && (await gone("[data-hours-cut]")), `${await wordsOf("[data-hours-said]")} / ${await week()}`);
+
+    // On a phone: three days, nothing wider than the screen, and a tap on empty time makes one hour.
+    await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    await open(390, "/host/calendar", "[data-hours-window]");
+    const narrow = await inPage<{ columns: string; days: string; page: number }>(`({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, page: document.documentElement.scrollWidth })`);
+    check("on a phone the calendar shows three days from today, and the page is no wider than the screen", narrow.columns === "3" && narrow.days === [today, addDays(today, 1), addDays(today, 2)].join() && narrow.page <= 390, `${narrow.columns} ${narrow.days} ${narrow.page}`);
+    await inPage(`document.querySelector("[data-hours-window]").scrollIntoView({ block: "center" })`);
+    await pause(200);
+    column = await boxOf(`[data-hours-column="${addDays(today, 1)}"]`);
+    const tap = { x: Math.round(column.left + column.width / 2), y: Math.round(column.top + (10 + 20 / 60) * HOUR) };
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [tap] });
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    check("a tap on empty time makes a block of one hour there: 10:15 to 11:15", (await there('[data-hours-box="new"]')) && (await valueOf('[data-hours-box] input[name="from"]')) === "10:15" && (await valueOf('[data-hours-box] input[name="to"]')) === "11:15", `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+    const boxFits = await boxOf("dialog[open]");
+    check("its box fits the phone's screen", boxFits.left >= 0 && boxFits.left + boxFits.width <= 390, `${Math.round(boxFits.left)} to ${Math.round(boxFits.left + boxFits.width)}`);
+    await press("[data-calendar-close]");
+    check("closing the box without Done leaves nothing painted", (await gone("dialog[open]")) && (await until(`document.querySelector("[data-hours-unsaved]") === null && document.querySelector("[data-hours-new]") === null`)), await inPage<string>(`"open " + (document.querySelector("dialog[open]") !== null) + " unsaved " + (document.querySelector("[data-hours-unsaved]") !== null) + " new " + (document.querySelector("[data-hours-new]") !== null)`));
+    await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: false });
+    if (process.env.HOURS_PICTURES) {
+      // For a look by eye: pictures of the page on a phone and on a computer, with hours on it.
+      const { writeFileSync } = await import("node:fs");
+      const picture = async (name: string) => writeFileSync(join(process.env.HOURS_PICTURES!, name), Buffer.from(String((await chromeDo("Page.captureScreenshot", { format: "png" })).data), "base64"));
+      await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5].map((day) => ({ hostId: maria.id, weekday: day, startMinute: 540, endMinute: 750 })));
+      await db.insert(schema.weeklyHours).values({ hostId: maria.id, weekday: 3, startMinute: 840, endMinute: 1020, membersOnly: true });
+      await open(390, "/host/calendar", "[data-hours-block]");
+      await picture("hours-phone.png");
+      await open(1280, "/host/calendar", "[data-hours-block]");
+      await picture("hours-computer.png");
+      await press("[data-hours-after]");
+      await there(`[data-hours-column="${inAWeek}"] [data-hours-kind="date"]`);
+      await picture("hours-computer-next-week.png");
+      await press(`[data-hours-column="${inAWeek}"] [data-hours-block="840-975"] button`);
+      await there('[data-hours-box="change"]');
+      await pause(300);
+      await picture("hours-box.png");
+    }
     socket.close();
   } finally {
     chrome.kill();
@@ -217,8 +393,13 @@ async function main() {
       await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
       await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     }
-    // (Opening the Hosting page wrote her settings, and opening "Hours and time off" her calendar.)
+    // (Opening the Hosting page wrote her settings, and opening "Available hours" her calendar.)
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+    // (And what the calendar of hours saved: her hours, the date with its own, her time off, and the member she paused.)
+    await db.delete(schema.memberships).where(inArray(schema.memberships.hostId, ids));
+    await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
+    await db.delete(schema.dayHours).where(inArray(schema.dayHours.hostId, ids));
+    await db.delete(schema.timeOff).where(inArray(schema.timeOff.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `hostingbrowser-${RUN}-%`));

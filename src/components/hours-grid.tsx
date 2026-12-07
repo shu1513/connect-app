@@ -1,0 +1,863 @@
+"use client";
+
+import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { type HoursAnswer, saveHoursAction } from "@/app/host/calendar/actions";
+import type { AppCalendarCut } from "@/lib/app-door/types";
+import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "@/lib/home/calendar";
+import {
+  applyChange,
+  backToUsual,
+  type Block,
+  type BlockRef,
+  blocksOn,
+  blockWords,
+  clockField,
+  clockWords,
+  closeDate,
+  dayLong,
+  everyWords,
+  GRID_WORDS,
+  HOURS_GRID,
+  type HoursToSave,
+  isChanged,
+  lastOwnDay,
+  minutesOfField,
+  onlyWords,
+  ownOn,
+  type SavedBlock,
+  type SavedHours,
+  setOf,
+  snapped,
+  startDraft,
+  tappedBlock,
+  weekdayName,
+  weekdayOfDay,
+} from "@/lib/home/hours-draft";
+import { CalendarBox } from "./calendar-box";
+import { warm } from "./warm-ui";
+import { weekStart } from "./week-start";
+
+/** Wide enough for seven days side by side. Narrower, three. (As the calendar of calls on the home page.) */
+const WIDE = "(min-width: 720px)";
+const watchWidth = (changed: () => void) => {
+  const media = window.matchMedia(WIDE);
+  media.addEventListener("change", changed);
+  return () => media.removeEventListener("change", changed);
+};
+const HOUR = CALENDAR.hourPixels;
+const HEIGHT = 24 * HOUR;
+/** How tall the window of hours may be: as tall as the screen has room for, and never less than eight hours. */
+const WINDOW_AT_MOST = `max(${8 * HOUR}px, calc(100dvh - 18rem))`;
+const hourLines = { backgroundImage: "linear-gradient(to bottom, #e7e5e4 1px, transparent 1px)", backgroundSize: `100% ${HOUR}px` };
+const stripes = { backgroundImage: "repeating-linear-gradient(135deg, rgba(87,83,78,0.28) 0 4px, rgba(231,229,228,0.55) 4px 9px)" };
+/** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
+const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
+const plainButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
+const field = "mt-1 block rounded border border-neutral-400 bg-transparent px-3 py-2";
+const refKey = (ref: BlockRef) => (ref.kind === "usual" ? `usual:${ref.key}` : `date:${ref.day}:${ref.index}`);
+
+type Said = { words: string; bad: boolean };
+type MemberPick = { choice: "keep" | "less" | "pause"; minutes: number };
+type Choices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "less" | "pause"; minutes?: number }> };
+
+/**
+ * "Available hours": the calendar a host sets her hours on (plans/94-available-hours-calendar.md; the founder,
+ * 7 December 2026: "a visual calendar where someone can click and drag to select her available hours").
+ *
+ * One week with its dates, the hours down. Her open hours are blocks. Pressing on empty time and dragging paints a
+ * block; a block's upper and lower edge can be dragged, and so can the block itself, up and down its day; a tap on
+ * empty time (a phone) makes one hour. Every such change opens a small box for that block: its times, typed to the
+ * minute, and whether it is for every week or only for that date. A new block is for every week unless she chooses
+ * "Only this date" (the founder agreed, 7 December 2026). "Add hours" under the calendar opens the same box without
+ * any dragging, for a keyboard and a screen reader.
+ *
+ * A date either follows her usual week or has its own hours for the whole day. Blocks of a date's own hours are
+ * drawn with a dashed edge and say "Only this date". A press on a day's name opens that day: close the date, or put
+ * it back to her usual week.
+ *
+ * Nothing counts until she presses Save: then everything she painted is sent as one set and saved together or not
+ * at all. If her usual week became shorter and her members no longer fit (or an invitation would be taken back),
+ * nothing is saved and the step for her members is shown here in place of the calendar, with what she painted still
+ * there behind it.
+ *
+ * Everything is in her calendar's time zone, never the browser's: the days, "today", and where time off lies. What a
+ * day shows and what a change does is decided in `@/lib/home/hours-draft`, which the phone app uses too; the server
+ * checks the whole set again when it saves.
+ */
+export function HoursGrid({
+  timeZone,
+  today,
+  weekly,
+  dates,
+  off,
+  forMembers,
+}: {
+  /** Her calendar's time zone. */
+  timeZone: string;
+  /** Today's date in that time zone. */
+  today: string;
+  weekly: SavedBlock[];
+  /** The dates that have their own hours (an empty list: closed on that date). */
+  dates: Array<{ day: string; hours: Block[] }>;
+  off: Array<{ startsAt: string; endsAt: string }>;
+  /** Whether the "Members only" tick is offered: the rule is the server's (`mayKeepMemberHours`). */
+  forMembers: boolean;
+}) {
+  // Her hours as the server sent them. The same hours sent again (the page drawn anew for another reason) are the same thing: what she painted stays.
+  const stamp = JSON.stringify([weekly, dates]);
+  const saved = useMemo<SavedHours>(() => {
+    const [usual, own] = JSON.parse(stamp) as [SavedBlock[], Array<{ day: string; hours: Block[] }>];
+    return { weekly: usual, dates: Object.fromEntries(own.map((date) => [date.day, date.hours])) };
+  }, [stamp]);
+  const [shown, setShown] = useState(today);
+  const [said, setSaid] = useState<Said | null>(null);
+  const [asked, setAsked] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, MemberPick> } | null>(null);
+  const [pending, startTransition] = useTransition();
+  // How far the window of hours is scrolled: kept here, so it is where she left it after a save draws the calendar anew.
+  const scrolledTo = useRef<number | null>(null);
+
+  const send = (set: HoursToSave, choices?: Choices) =>
+    startTransition(async () => {
+      let answer: HoursAnswer;
+      try {
+        answer = await saveHoursAction(set, choices);
+      } catch {
+        answer = { refused: GRID_WORDS.notSent };
+      }
+      if ("ask" in answer) {
+        const ask = answer.ask;
+        setSaid(null);
+        setAsked({ set, ask, picks: Object.fromEntries(ask.members.map((member) => [member.membershipId, { choice: member.suggested, minutes: member.less?.start ?? 0 }])) });
+      } else if ("saved" in answer) {
+        setAsked(null);
+        setSaid({ words: answer.saved, bad: false });
+      } else {
+        // Her choices were made on facts that have changed: back to her hours, where Save shows the step as things stand now.
+        if (answer.again) setAsked(null);
+        setSaid({ words: answer.refused, bad: true });
+      }
+    });
+
+  return (
+    <div data-hours-grid>
+      {asked && (
+        <MemberStep
+          ask={asked.ask}
+          picks={asked.picks}
+          onPick={(membershipId, pick) => setAsked((was) => was && { ...was, picks: { ...was.picks, [membershipId]: pick } })}
+          pending={pending}
+          said={said}
+          onSave={() =>
+            send(asked.set, {
+              mark: asked.ask.mark,
+              members: asked.ask.members.map((member) => {
+                const pick = asked.picks[member.membershipId];
+                return { membershipId: member.membershipId, choice: pick.choice, ...(pick.choice === "less" ? { minutes: pick.minutes } : {}) };
+              }),
+            })
+          }
+          onCancel={() => {
+            setAsked(null);
+            setSaid(null);
+          }}
+        />
+      )}
+      {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
+      <div hidden={asked !== null}>
+        <Painter key={stamp} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
+      </div>
+    </div>
+  );
+}
+
+/** What the server answered, said where she is looking: by the buttons. */
+function SaidLine({ said }: { said: Said | null }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (said) line.current?.scrollIntoView({ block: "nearest" });
+  }, [said]);
+  if (!said) return null;
+  return (
+    <p ref={line} role={said.bad ? "alert" : "status"} className={`mt-3 rounded border p-3 text-sm ${said.bad ? "border-red-600" : "border-neutral-400"}`} data-hours-said={said.bad ? "refused" : "saved"}>
+      {said.words}
+    </p>
+  );
+}
+
+/** The box of one block, while it is open: what its fields hold. `ref` null is a block that does not exist yet. */
+type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date"; weekdays: number[]; pickDay: boolean; problem: string | null };
+/** What is being dragged: a new block painted on empty time, or an edge of a block, or the block itself. */
+type Paint = { kind: "paint"; day: string; anchor: number; at: number };
+type Pull = { kind: "start" | "end" | "move"; day: string; ref: BlockRef; block: Block; startMinute: number; endMinute: number; grab: number; fromY: number; moved: boolean };
+
+function Painter({
+  saved,
+  timeZone,
+  today,
+  off,
+  forMembers,
+  shown,
+  onShow,
+  scrolledRef,
+  pending,
+  said,
+  onTouched,
+  onSave,
+}: {
+  saved: SavedHours;
+  timeZone: string;
+  today: string;
+  off: Array<{ startsAt: string; endsAt: string }>;
+  forMembers: boolean;
+  shown: string;
+  onShow: (day: string) => void;
+  /** How far the window of hours is scrolled, kept by the piece above. */
+  scrolledRef: RefObject<number | null>;
+  pending: boolean;
+  said: Said | null;
+  onTouched: () => void;
+  onSave: (set: HoursToSave) => void;
+}) {
+  const wide = useSyncExternalStore(
+    watchWidth,
+    () => window.matchMedia(WIDE).matches,
+    () => null,
+  );
+  const [draft, setDraft] = useState(() => startDraft(saved));
+  const [box, setBox] = useState<BoxState | null>(null);
+  const [dayBox, setDayBox] = useState<string | null>(null);
+  const [drag, setDrag] = useState<Paint | Pull | null>(null);
+  const hoursWindow = useRef<HTMLDivElement>(null);
+  // A mouse paints by dragging; a finger taps. And the press that ends a drag on a block must not open its box a second time.
+  const lastPointer = useRef("mouse");
+  const swallowClick = useRef(false);
+  const changed = isChanged(saved, draft);
+
+  // Leaving with changes that are not saved asks first: closing or reloading the page (the browser's own question), and a link inside Connect.
+  useEffect(() => {
+    if (!changed) return;
+    const closing = (event: BeforeUnloadEvent) => event.preventDefault();
+    const leaving = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
+      if (!window.confirm(GRID_WORDS.leave)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", closing);
+    document.addEventListener("click", leaving, true);
+    return () => {
+      window.removeEventListener("beforeunload", closing);
+      document.removeEventListener("click", leaving, true);
+    };
+  }, [changed]);
+
+  // Where the window of hours opens: at 8 in the morning, or half an hour before her earliest hours when those are earlier; after a save, where she left it.
+  const drawn = wide !== null;
+  const opensAt = Math.max(0, ((Math.min(HOURS_GRID.opensAtHour * 60, ...saved.weekly.map((block) => block.startMinute - 30)) / 60) * HOUR));
+  useLayoutEffect(() => {
+    if (drawn && hoursWindow.current) hoursWindow.current.scrollTop = scrolledRef.current ?? opensAt;
+  }, [drawn, opensAt, scrolledRef]);
+
+  const usualLines = [...saved.weekly].sort((a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute);
+  if (wide === null) {
+    // Before the calendar is drawn, and in a browser in which it never is: her hours as plain lines.
+    return (
+      <div className="mt-4 text-sm" data-hours-plain>
+        <p className="text-[#57534e]">{GRID_WORDS.needsScripts}</p>
+        {usualLines.length > 0 && (
+          <>
+            <h3 className="mt-3 font-semibold">{GRID_WORDS.usualTitle}</h3>
+            <ul className="mt-1 space-y-1">
+              {usualLines.map((block) => (
+                <li key={block.id}>
+                  {weekdayName(block.weekday)}, {blockWords(block)}
+                  {block.membersOnly && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs">{GRID_WORDS.membersOnly}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {Object.keys(saved.dates).some((day) => day >= today) && (
+          <>
+            <h3 className="mt-3 font-semibold">{GRID_WORDS.ownTitle}</h3>
+            <ul className="mt-1 space-y-1">
+              {Object.keys(saved.dates)
+                .filter((day) => day >= today)
+                .sort()
+                .map((day) => (
+                  <li key={day}>
+                    {dayLong(day)}: {saved.dates[day].length === 0 ? GRID_WORDS.closedShort.toLowerCase() : saved.dates[day].map(blockWords).join(", ")}
+                  </li>
+                ))}
+            </ul>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const columns = wide ? 7 : 3;
+  const days = daysInView(shown, columns, weekStart());
+  const last = lastOwnDay(today);
+  const canChange = (day: string) => day >= today;
+  const offParts = segmentsOf(
+    off.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) })),
+    days,
+    timeZone,
+  );
+  const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
+  const months = [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+  const dayName = (one: string) => plainDay(one).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
+  const arrow = "inline-flex size-11 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4] disabled:opacity-40";
+
+  /** Whether a change on this day can only be for the date ("date"), only for every week ("usual"), or is hers to choose (null). */
+  const fixedScope = (day: string, ref: BlockRef | null): "usual" | "date" | null => (ref?.kind === "date" || ownOn(saved, draft, day) !== null ? "date" : day > last ? "usual" : null);
+  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false) => {
+    onTouched();
+    setDayBox(null);
+    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? "usual", weekdays: [weekdayOfDay(day)], pickDay, problem: null });
+  };
+  const closeBoxes = () => {
+    setBox(null);
+    setDayBox(null);
+  };
+  /** The times the open box holds, when they are a block: drawn on the calendar while she decides. */
+  const boxTimes = (() => {
+    if (!box) return null;
+    const startMinute = minutesOfField(box.from);
+    const endMinute = minutesOfField(box.to, true);
+    return startMinute !== null && endMinute !== null && endMinute > startMinute ? { startMinute, endMinute } : null;
+  })();
+  const change = (block: Block | null) => {
+    if (!box) return;
+    const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope, ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) });
+    if ("problem" in result) return setBox({ ...box, problem: result.problem });
+    setDraft(result.draft);
+    closeBoxes();
+  };
+  const done = (event: FormEvent) => {
+    event.preventDefault();
+    if (!box) return;
+    const startMinute = minutesOfField(box.from);
+    const endMinute = minutesOfField(box.to, true);
+    if (startMinute === null || endMinute === null) return setBox({ ...box, problem: GRID_WORDS.bothTimes });
+    change({ startMinute, endMinute, membersOnly: box.membersOnly });
+  };
+
+  // ---- Dragging. Where the pointer is, in minutes of the day of the column it started in.
+  const minuteAt = (event: { clientY: number; currentTarget: Element }) => {
+    const column = event.currentTarget.closest("[data-hours-column]");
+    return column ? ((event.clientY - column.getBoundingClientRect().top) / HOUR) * 60 : 0;
+  };
+  const step = HOURS_GRID.stepMinutes;
+  const pulledTo = (pull: Pull, event: ReactPointerEvent<HTMLElement>): Pull => {
+    const at = minuteAt(event);
+    const moved = pull.moved || Math.abs(event.clientY - pull.fromY) > 4;
+    if (pull.kind === "start") return { ...pull, moved, startMinute: Math.min(snapped(at), pull.block.endMinute - step) };
+    if (pull.kind === "end") return { ...pull, moved, endMinute: Math.max(snapped(at), pull.block.startMinute + step) };
+    if (!moved) return pull;
+    const length = pull.block.endMinute - pull.block.startMinute;
+    // The block keeps its length, and its own minutes when it is not moved at all: only what she drags snaps.
+    const startMinute = Math.min(1440 - length, Math.max(0, pull.block.startMinute + Math.round((at - pull.grab - pull.block.startMinute) / step) * step));
+    return { ...pull, moved, startMinute, endMinute: startMinute + length };
+  };
+  const pull = (kind: Pull["kind"], day: string, ref: BlockRef, block: Block) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      lastPointer.current = event.pointerType;
+      // The block itself is dragged with a mouse only: under a finger, a drag scrolls the page. Its edges have handles for both.
+      if (event.button !== 0 || (kind === "move" && event.pointerType !== "mouse")) return;
+      event.stopPropagation();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDrag({ kind, day, ref, block, startMinute: block.startMinute, endMinute: block.endMinute, grab: minuteAt(event) - block.startMinute, fromY: event.clientY, moved: false });
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      if (drag && drag.kind !== "paint") setDrag(pulledTo(drag, event));
+    },
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
+      if (!drag || drag.kind === "paint") return;
+      const end = pulledTo(drag, event);
+      setDrag(null);
+      if (!end.moved) return;
+      swallowClick.current = true;
+      window.setTimeout(() => (swallowClick.current = false), 100);
+      if (end.startMinute !== end.block.startMinute || end.endMinute !== end.block.endMinute) openBox(day, ref, { ...end.block, startMinute: end.startMinute, endMinute: end.endMinute });
+    },
+    onPointerCancel: () => setDrag(null),
+  });
+  const paintedBlock = (paint: Paint) => {
+    const from = Math.min(paint.anchor, paint.at);
+    const to = Math.max(paint.anchor, paint.at);
+    // A press with no drag to speak of is a tap: one hour.
+    return to - from < step ? tappedBlock(paint.anchor) : { startMinute: from, endMinute: to };
+  };
+  const paint = (day: string) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      lastPointer.current = event.pointerType;
+      if (event.pointerType !== "mouse" || event.button !== 0 || event.target !== event.currentTarget) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      const anchor = tappedBlock(minuteAt(event)).startMinute;
+      setDrag({ kind: "paint", day, anchor, at: anchor });
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      if (drag?.kind === "paint") setDrag({ ...drag, at: snapped(minuteAt(event)) });
+    },
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
+      if (drag?.kind !== "paint") return;
+      setDrag(null);
+      openBox(day, null, { ...paintedBlock({ ...drag, at: snapped(minuteAt(event)) }), membersOnly: false });
+    },
+    onPointerCancel: () => setDrag(null),
+    // A finger (or a pen) taps: one hour where it tapped. A mouse has painted already.
+    onClick: (event: ReactMouseEvent<HTMLElement>) => {
+      if (lastPointer.current === "mouse" || event.target !== event.currentTarget) return;
+      openBox(day, null, { ...tappedBlock(minuteAt(event)), membersOnly: false });
+    },
+  });
+
+  const place = (block: { startMinute: number; endMinute: number }) => ({ top: (block.startMinute / 60) * HOUR, height: Math.max(((block.endMinute - block.startMinute) / 60) * HOUR - 1, 6) });
+  const firstToChange = days.find(canChange) ?? today;
+  const boxDay = box?.day ?? "";
+  const boxFixed = box ? fixedScope(box.day, box.ref) : null;
+  const dayShown = dayBox ? blocksOn(saved, draft, dayBox) : null;
+
+  return (
+    <div data-hours-days={days.join(",")} data-hours-columns={columns}>
+      <p className="mt-2 text-sm text-[#57534e]">{GRID_WORDS.zone(timeZone)}</p>
+      <p className="mt-1 text-sm text-[#57534e]">{GRID_WORDS.how}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="font-semibold" aria-live="polite" data-hours-heading>
+          {months}
+        </p>
+        <div className="flex items-center gap-2">
+          <button type="button" className={arrow} aria-label={columns === 7 ? "The week before" : "The three days before"} disabled={days[0] <= today} onClick={() => onShow(dayToMoveTo(shown, columns, -1))} data-hours-before>
+            ‹
+          </button>
+          <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-[#d6d3d1] px-4 text-sm hover:bg-[#f5f5f4]" onClick={() => onShow(today)} data-hours-today>
+            {columns === 7 ? GRID_WORDS.thisWeek : GRID_WORDS.today}
+          </button>
+          <button type="button" className={arrow} aria-label={columns === 7 ? "The week after" : "The three days after"} disabled={addDays(days[0], columns) > last} onClick={() => onShow(dayToMoveTo(shown, columns, 1))} data-hours-after>
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 text-xs select-none" data-hours-calendar>
+        {/* The day names stay where they are while the hours scroll under them. Both boxes keep the same room for a scroll bar, so every name stands exactly over its day. */}
+        <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
+          <div />
+          {days.map((one) => {
+            const { own, blocks } = blocksOn(saved, draft, one);
+            const words = (
+              <>
+                <span className="block">{dayName(one)}</span>
+                {/* A date with its own hours says so under its name, always in sight. */}
+                <span className="block h-3.5 text-[10px] leading-[14px] font-normal text-[#57534e]">{own ? (blocks.length === 0 ? GRID_WORDS.closedShort : GRID_WORDS.ownShort) : ""}</span>
+              </>
+            );
+            const look = `border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`;
+            return canChange(one) ? (
+              <button
+                key={one}
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`${dayLong(one)}${own ? (blocks.length === 0 ? `, ${GRID_WORDS.closed.toLowerCase()}` : `, ${GRID_WORDS.onlyMark.toLowerCase()}`) : ""}`}
+                className={`${look} rounded-t-md hover:bg-[#f5f5f4] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1c1917]`}
+                style={{ minHeight: 0, minWidth: 0 }}
+                onClick={() => {
+                  onTouched();
+                  setBox(null);
+                  setDayBox(one);
+                }}
+                data-hours-day={one}
+              >
+                {words}
+              </button>
+            ) : (
+              <div key={one} className={`${look} opacity-50`} data-hours-day={one}>
+                {words}
+              </div>
+            );
+          })}
+        </div>
+        <div ref={hoursWindow} className="overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (scrolledRef.current = event.currentTarget.scrollTop)} data-hours-window>
+          <div className="relative grid" style={acrossDays}>
+            <div className="relative" style={{ height: HEIGHT }} aria-hidden>
+              {Array.from({ length: 24 }, (_, index) => (
+                <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
+                  {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                </span>
+              ))}
+            </div>
+            {days.map((one) => {
+              const mine = canChange(one);
+              const { own, blocks } = blocksOn(saved, draft, one);
+              const painting = drag?.kind === "paint" && drag.day === one ? paintedBlock(drag) : box && box.ref === null && box.day === one ? boxTimes : null;
+              return (
+                <div
+                  key={one}
+                  className={`relative border-l border-[#e7e5e4] ${mine ? "cursor-crosshair" : "opacity-50"}`}
+                  style={{ height: HEIGHT, ...hourLines, ...(own && blocks.length === 0 ? { backgroundColor: "#f5f5f4" } : {}) }}
+                  data-hours-column={one}
+                  data-hours-own={own ? (blocks.length === 0 ? "closed" : "own") : undefined}
+                  {...(mine ? paint(one) : {})}
+                >
+                  {own && blocks.length === 0 && (
+                    <p className="pointer-events-none absolute inset-x-0 px-1 text-center text-[11px] text-[#57534e]" style={{ top: HOURS_GRID.opensAtHour * HOUR + 8 }}>
+                      {GRID_WORDS.closed}
+                    </p>
+                  )}
+                  {blocks.map((block) => {
+                    const key = refKey(block.ref);
+                    const pulled = drag && drag.kind !== "paint" && drag.day === one && refKey(drag.ref) === key ? drag : null;
+                    const inBox = box && box.ref && box.day === one && refKey(box.ref) === key ? boxTimes : null;
+                    const at = pulled ?? inBox ?? block;
+                    const label = `${dayLong(one)}, ${blockWords(at)}, ${own ? GRID_WORDS.onlyMark.toLowerCase() : everyWords(weekdayOfDay(one)).toLowerCase()}${block.membersOnly ? `, ${GRID_WORDS.membersOnly.toLowerCase()}` : ""}`;
+                    const look = `${own ? "border border-dashed border-[#9a3412] bg-[#ffedd5]" : "bg-[#fed7aa]"} ${pulled || inBox ? "opacity-70 ring-2 ring-[#9a3412]" : ""} text-[#7c2d12]`;
+                    const inside = (
+                      <>
+                        {/* Over two lines where the day is narrow: a block is at least a quarter of an hour tall, an hour has room for both. */}
+                        <span className="block">
+                          {clockWords(at.startMinute)} – {clockWords(at.endMinute)}
+                        </span>
+                        {(own || block.membersOnly) && <span className="block overflow-hidden text-[10px] text-ellipsis whitespace-nowrap">{[...(own ? [GRID_WORDS.onlyMark] : []), ...(block.membersOnly ? [GRID_WORDS.membersMark] : [])].join(" · ")}</span>}
+                      </>
+                    );
+                    const frame = "flex h-full w-full flex-col justify-start overflow-hidden rounded-md px-1 text-left text-[11px] leading-[13px]";
+                    return (
+                      <div key={key} className="absolute right-px left-px" style={place(at)} data-hours-block={`${at.startMinute}-${at.endMinute}`} data-hours-kind={own ? "date" : "usual"} data-hours-members={block.membersOnly ? "" : undefined}>
+                        {mine ? (
+                          <>
+                            <button
+                              type="button"
+                              aria-haspopup="dialog"
+                              aria-label={label}
+                              className={`${frame} ${look} cursor-grab focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
+                              // As tall as its hours are long: the site's least size for a button is set aside, as on the calendar of calls.
+                              style={{ minHeight: 0, minWidth: 0 }}
+                              onClick={() => {
+                                if (swallowClick.current) return void (swallowClick.current = false);
+                                openBox(one, block.ref, block);
+                              }}
+                              {...pull("move", one, block.ref, block)}
+                            >
+                              {inside}
+                            </button>
+                            {/* The two edges: a strip to drag, over the block's edge. Under a finger it does not scroll the page. */}
+                            <span aria-hidden className="absolute inset-x-0 -top-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-top-2 [@media(pointer:coarse)]:h-4" data-hours-handle="start" {...pull("start", one, block.ref, block)}>
+                              <span className="mx-auto mt-1.5 block h-0.5 w-5 rounded-full bg-[#9a3412]/40 [@media(pointer:coarse)]:mt-2.5" />
+                            </span>
+                            <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-bottom-2 [@media(pointer:coarse)]:h-4" data-hours-handle="end" {...pull("end", one, block.ref, block)}>
+                              <span className="mx-auto mt-0.5 block h-0.5 w-5 rounded-full bg-[#9a3412]/40 [@media(pointer:coarse)]:mt-1" />
+                            </span>
+                          </>
+                        ) : (
+                          <div className={`${frame} ${look}`}>{inside}</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {/* A block that does not exist yet: being painted, or waiting in its box. */}
+                  {painting && (
+                    <div className="pointer-events-none absolute right-px left-px rounded-md border border-dashed border-[#9a3412] bg-[#fed7aa]/60 px-1 text-[11px] leading-[13px] text-[#7c2d12]" style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`}>
+                      {clockWords(painting.startMinute)} – {clockWords(painting.endMinute)}
+                    </div>
+                  )}
+                  {/* Time off: a grey striped band over whatever hours lie under it, so she sees why a day is closed. It is changed under the calendar. */}
+                  {offParts
+                    .filter((part) => part.day === one)
+                    .map((part, index) => (
+                      <div key={index} className="pointer-events-none absolute inset-x-0 overflow-hidden px-1 text-[10px] leading-[13px] text-[#44403c]" style={{ ...place({ startMinute: part.from, endMinute: part.to }), ...stripes }} data-hours-off={`${part.from}-${part.to}`}>
+                        <span className="rounded-sm bg-white/80 px-0.5">{GRID_WORDS.timeOff}</span>
+                      </div>
+                    ))}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-hours-key>
+        <Key look="bg-[#fed7aa]" words={GRID_WORDS.keyUsual} />
+        <Key look="border border-dashed border-[#9a3412] bg-[#ffedd5]" words={GRID_WORDS.keyOwn} />
+        {offParts.length > 0 && <Key look="bg-[#d6d3d1]" words={GRID_WORDS.timeOff} />}
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" className={plainButton} onClick={() => openBox(firstToChange, null, { startMinute: 540, endMinute: 600, membersOnly: false }, true)} data-hours-add>
+          {GRID_WORDS.add}
+        </button>
+        {changed && (
+          <>
+            <button type="button" className={warm.button} disabled={pending} onClick={() => onSave(setOf(saved, draft))} data-hours-save>
+              {pending ? GRID_WORDS.saving : GRID_WORDS.save}
+            </button>
+            <button
+              type="button"
+              className={plainButton}
+              disabled={pending}
+              onClick={() => {
+                onTouched();
+                setDraft(startDraft(saved));
+              }}
+              data-hours-undo
+            >
+              {GRID_WORDS.undo}
+            </button>
+          </>
+        )}
+      </div>
+      {changed && (
+        <p className="mt-2 text-sm font-semibold text-[#9a3412]" role="status" data-hours-unsaved>
+          {GRID_WORDS.unsaved}
+        </p>
+      )}
+      <SaidLine said={said} />
+
+      <CalendarBox chosen={box ? `block:${boxDay}` : dayBox ? `day:${dayBox}` : ""} title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""} onClose={closeBoxes}>
+        {box && (
+          <form onSubmit={done} className="text-sm" data-hours-box={box.ref ? "change" : "new"}>
+            {box.pickDay ? (
+              <label className="block">
+                {GRID_WORDS.day}
+                <select name="day" value={box.day} className={field} onChange={(event) => setBox({ ...box, day: event.target.value, scope: fixedScope(event.target.value, null) ?? "usual", weekdays: [weekdayOfDay(event.target.value)], problem: null })}>
+                  {days.filter(canChange).map((one) => (
+                    <option key={one} value={one}>
+                      {dayLong(one)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="font-semibold">{dayLong(box.day)}</p>
+            )}
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <label>
+                {GRID_WORDS.from}
+                <input name="from" type="time" required value={box.from} className={field} onChange={(event) => setBox({ ...box, from: event.target.value, problem: null })} />
+              </label>
+              <label>
+                {GRID_WORDS.to}
+                <input name="to" type="time" required value={box.to} className={field} onChange={(event) => setBox({ ...box, to: event.target.value, problem: null })} />
+              </label>
+            </div>
+            <p className="mt-1 opacity-70">{GRID_WORDS.midnight}</p>
+            {boxFixed === null ? (
+              <fieldset className="mt-3">
+                <legend className="font-semibold">{GRID_WORDS.repeat}</legend>
+                <label className="flex min-h-11 items-center gap-2">
+                  <input type="radio" name="scope" value="usual" checked={box.scope === "usual"} onChange={() => setBox({ ...box, scope: "usual", problem: null })} />
+                  {box.ref ? everyWords(weekdayOfDay(box.day)) : GRID_WORDS.everyWeek}
+                </label>
+                {/* A new block for every week: the same hours on several days in one go, a tick for each day (plans/75-easier-to-use.md, Part 5a). */}
+                {box.ref === null && box.scope === "usual" && (
+                  <fieldset className="ml-6 flex flex-wrap gap-x-4">
+                    <legend className="sr-only">{GRID_WORDS.alsoOn}</legend>
+                    {[1, 2, 3, 4, 5, 6, 7].map((weekday) => (
+                      <label key={weekday} className="flex min-h-11 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          name="weekday"
+                          value={weekday}
+                          aria-label={weekdayName(weekday)}
+                          checked={box.weekdays.includes(weekday)}
+                          onChange={(event) => setBox({ ...box, weekdays: event.target.checked ? [...box.weekdays, weekday] : box.weekdays.filter((one) => one !== weekday), problem: null })}
+                        />
+                        {weekdayName(weekday).slice(0, 3)}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                <label className="flex min-h-11 items-center gap-2">
+                  <input type="radio" name="scope" value="date" checked={box.scope === "date"} onChange={() => setBox({ ...box, scope: "date", problem: null })} />
+                  {onlyWords(box.day)}
+                </label>
+              </fieldset>
+            ) : (
+              <p className="mt-3 opacity-80">{boxFixed === "date" ? GRID_WORDS.ownNote : GRID_WORDS.farNote}</p>
+            )}
+            {forMembers && (
+              <>
+                <label className="mt-2 flex min-h-11 items-center gap-2">
+                  <input type="checkbox" name="membersOnly" checked={box.membersOnly} onChange={(event) => setBox({ ...box, membersOnly: event.target.checked, problem: null })} />
+                  {GRID_WORDS.membersOnly}
+                </label>
+                <p className="opacity-70">{GRID_WORDS.membersHint}</p>
+              </>
+            )}
+            {box.problem && (
+              <p role="alert" className="mt-3 rounded border border-red-600 p-3" data-hours-problem>
+                {box.problem}
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button type="submit" className={warm.button} data-hours-done>
+                {GRID_WORDS.done}
+              </button>
+              {box.ref && (
+                <button type="button" className={plainButton} onClick={() => change(null)} data-hours-remove>
+                  {GRID_WORDS.remove}
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+        {!box && dayBox && dayShown && (
+          <div className="text-sm" data-hours-day-box={dayBox}>
+            <p>{dayShown.own ? (dayShown.blocks.length === 0 ? GRID_WORDS.isClosed : GRID_WORDS.hasOwn) : GRID_WORDS.followsUsual}</p>
+            {dayShown.blocks.length > 0 && (
+              <ul className="mt-2 list-disc pl-5">
+                {dayShown.blocks.map((block) => (
+                  <li key={refKey(block.ref)}>
+                    {blockWords(block)}
+                    {block.membersOnly && ` (${GRID_WORDS.membersOnly.toLowerCase()})`}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button type="button" className={plainButton} onClick={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: false })} data-hours-day-add>
+                {GRID_WORDS.add}
+              </button>
+              {dayShown.own && (
+                <button
+                  type="button"
+                  className={plainButton}
+                  onClick={() => {
+                    setDraft(backToUsual(saved, draft, dayBox));
+                    closeBoxes();
+                  }}
+                  data-hours-usual
+                >
+                  {GRID_WORDS.backToUsual}
+                </button>
+              )}
+              {dayBox <= last && dayShown.blocks.length > 0 && (
+                <button
+                  type="button"
+                  className={plainButton}
+                  onClick={() => {
+                    setDraft(closeDate(saved, draft, dayBox));
+                    closeBoxes();
+                  }}
+                  data-hours-close-date
+                >
+                  {GRID_WORDS.closeDate}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </CalendarBox>
+    </div>
+  );
+}
+
+function Key({ look, words }: { look: string; words: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className={`inline-block size-3 rounded-sm ${look}`} />
+      {words}
+    </span>
+  );
+}
+
+/**
+ * The step in which she chooses for her members, when the usual week she is saving is shorter and they no longer
+ * fit, or an invitation would be taken back. Nothing has been saved when it is shown. Every sentence comes from the
+ * server as finished words (`cutAnswer`), the same the phone app is sent; her choices go back with the set she
+ * painted and the mark of what she was shown.
+ */
+function MemberStep({
+  ask,
+  picks,
+  onPick,
+  pending,
+  said,
+  onSave,
+  onCancel,
+}: {
+  ask: AppCalendarCut;
+  picks: Record<string, MemberPick>;
+  onPick: (membershipId: string, pick: MemberPick) => void;
+  pending: boolean;
+  said: Said | null;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // It takes the calendar's place: its heading takes the keyboard, and is brought into sight.
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-hours-cut>
+      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+        {ask.title}
+      </h2>
+      <p className="mt-3">{ask.change}</p>
+      <ul className="mt-3 list-disc space-y-2 pl-5">
+        {ask.lines.map((line, index) => (
+          <li key={index}>{index === 0 ? <strong>{line}</strong> : line}</li>
+        ))}
+      </ul>
+      <h3 className="mt-5 font-semibold">{ask.heading}</h3>
+      <p className="mt-1 opacity-70">{ask.intro}</p>
+      {ask.none ? (
+        <p className="mt-3">{ask.none}</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {ask.members.map((member) => {
+            const pick = picks[member.membershipId];
+            const name = `choice:${member.membershipId}`;
+            return (
+              <li key={member.membershipId} className="rounded border border-neutral-400 p-3" data-hours-member={member.membershipId}>
+                <p className="font-medium">{member.words}</p>
+                {member.notes.map((note) => (
+                  <p key={note} className="mt-1 opacity-80">
+                    {note}
+                  </p>
+                ))}
+                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <label className="flex min-h-11 items-center gap-2">
+                    <input type="radio" name={name} value="keep" checked={pick.choice === "keep"} onChange={() => onPick(member.membershipId, { ...pick, choice: "keep" })} /> {member.keep}
+                  </label>
+                  {member.less && (
+                    <label className="flex min-h-11 flex-wrap items-center gap-2">
+                      <input type="radio" name={name} value="less" checked={pick.choice === "less"} onChange={() => onPick(member.membershipId, { ...pick, choice: "less" })} /> {member.less.label}
+                      <select value={pick.minutes} aria-label="The smaller time to offer" className="rounded border border-neutral-400 bg-transparent px-2 py-1" onChange={(event) => onPick(member.membershipId, { choice: "less", minutes: Number(event.target.value) })}>
+                        {member.less.choices.map((choice) => (
+                          <option key={choice.value} value={choice.value}>
+                            {choice.words}
+                          </option>
+                        ))}
+                      </select>
+                      {member.less.tail}
+                    </label>
+                  )}
+                  <label className="flex min-h-11 items-center gap-2">
+                    <input type="radio" name={name} value="pause" checked={pick.choice === "pause"} onChange={() => onPick(member.membershipId, { ...pick, choice: "pause" })} /> {member.pause}
+                  </label>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ul className="mt-4 list-disc space-y-1 pl-5 opacity-80">
+        {ask.after.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <SaidLine said={said} />
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button type="button" className="rounded bg-blue-600 px-4 py-2 font-medium text-white" disabled={pending} onClick={onSave} data-hours-cut-save>
+          {pending ? GRID_WORDS.saving : ask.save}
+        </button>
+        <button type="button" className="inline-flex min-h-11 items-center underline underline-offset-2" disabled={pending} onClick={onCancel} data-hours-cut-cancel>
+          {ask.cancel}
+        </button>
+      </div>
+    </section>
+  );
+}

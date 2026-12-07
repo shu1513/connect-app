@@ -44,9 +44,12 @@ export function lengthsHintFor(fixedCents: number): string {
 }
 
 export const CALENDAR_WORDS = {
-  /** The page of weekly hours. "Your calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S). */
-  title: "Hours and time off",
-  intro: "People can ask you for a call in the hours you set here. Several people may ask for the same time, and you choose who you take.",
+  /**
+   * The page of her hours: "Available hours" since the founder renamed it (7 December 2026, plans/94); before that "Hours and
+   * time off". "Your calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S).
+   * (The page's opening sentence went with the old name: the phone app is sent an empty `intro`.)
+   */
+  title: "Available hours",
   hoursTitle: "Your weekly hours",
   noHours: "You have no hours yet, so nobody can book you.",
   membersOnly: "Members only",
@@ -63,7 +66,7 @@ export const CALENDAR_WORDS = {
   ownTitle: "Taken by your own bookings",
   ownIntro: "Calls you booked with other hosts, and requests of yours that wait for an answer. Nobody can book you at these times, or in your break after them.",
   offTitle: "Time off",
-  offIntro: "A holiday or an afternoon when you cannot take calls, whatever your weekly hours say.",
+  offIntro: "A holiday or an afternoon when you cannot take calls, whatever your hours say.",
   addOff: "Add time off",
   choicesTitle: "Your choices",
   zoneLabel: "Calendar time zone",
@@ -85,8 +88,9 @@ export const CALENDAR_WORDS = {
   hoursAddedMembers: "Those hours were added, for your members only.",
   hoursRemoved: "Those hours were removed. Calls already booked in them still happen.",
   hoursChanged: "Those hours were changed. Calls already booked in the old hours still happen.",
-  hoursGone: 'Those hours could not be changed. Please look at "Hours and time off" again.',
+  hoursGone: 'Those hours could not be changed. Please look at "Available hours" again.',
   // A whole set saved in one step, with dates that have their own hours (plans/94).
+  hoursSaved: "Your hours are saved. Calls already booked still happen.",
   dayPast: "That date has passed, so its hours cannot be changed. Nothing was saved.",
   dayTooFar: "A date can be given its own hours up to a year ahead. Nothing was saved.",
   membersNotYetAdd: "Hours for members only can be added once you can offer a membership. Nothing was added.",
@@ -136,7 +140,6 @@ const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** The step for a cut in hours: what happens to her members. */
 export const CUT_WORDS = {
   title: "Fewer hours: what happens to your members",
-  back: "Hours and time off (nothing is changed)",
   heading: "Choose for each member",
   allFit: "Everyone still fits. You can keep them all.",
   notAllFit:
@@ -155,11 +158,14 @@ export const CUT_WORDS = {
   ],
   save: "Save the new hours and these choices",
   cancel: "Do not change anything",
-  notShorter: 'This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Hours and time off".',
+  notShorter: 'This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Available hours".',
 } as const;
 
 export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) =>
   `The change: ${hoursLine(removed)}${add ? ` becomes ${DAYS[add.weekday - 1] ?? "?"}, ${typedClockWords(add.from)} to ${typedClockWords(add.to, true)}${add.membersOnly ? " (members only)" : ""}.` : " is removed."}`;
+/** The same line for a whole set saved in one step (plans/94): each stretch of her usual week that goes, and each that comes. A stretch she changed is one of each. */
+export const cutSetChange = (removed: Array<{ weekday: number; startMinute: number; endMinute: number }>, added: Array<{ weekday: number; startMinute: number; endMinute: number }>) =>
+  `The change to your usual week: ${[...removed.map((hours) => `${hoursLine(hours)} is removed`), ...added.map((hours) => `${hoursLine(hours)} is added`)].join("; ")}.`;
 export const cutNeeded = (needed: number, hoursAfter: number) => `Your members need ${timeWords(needed)} a month from their next payment on. With these hours you offer ${timeWords(hoursAfter)}.`;
 export const cutOwed = (owed: number) =>
   `This month you still owe ${timeWords(owed)}. Months that have already started go on whatever you choose here, so for a while you may owe more than your new hours hold. Nobody loses anything in the middle of a month they paid for.`;

@@ -15412,3 +15412,69 @@ app and nothing at Stripe.
 
 **What the checks cannot show.** Nothing here has a page yet, so no person has used it. The
 shared test database does not have the new table until the migration `0112` is run there.
+
+## Plan 94, part 2: "Available hours", a calendar she paints on (7 December 2026)
+
+The founder's three points, now on the website (`plans/94-available-hours-calendar.md`): the
+page is called **"Available hours"**, its opening sentence is gone, and the form with its list
+made way for **a calendar she paints her hours on**.
+
+**What a host sees.** One week with its dates, the hours down, in her calendar's time zone
+(seven days on a computer, three on a phone). Her open hours are blocks.
+
+- **Press on empty time and drag** paints a block. **Drag a block's upper or lower edge** makes
+  it longer or shorter, and **drag the block** moves it up or down its day. What she drags
+  snaps to a quarter of an hour. **On a phone a tap** on empty time makes one hour, and the two
+  edges have handles.
+- **Every such change opens a small box** for that block: from and to, typed to the minute, and
+  the choice **"Every Monday"** or **"Only Monday, December 14"**. A new block is for every week
+  unless she chooses the date (the founder agreed). For a new block for every week she can tick
+  several days at once. "Remove" is in the box. Closing the box without "Done" changes nothing.
+- **"Add hours"** under the calendar opens the same box without any dragging.
+- **A date with its own hours** is drawn with a dashed edge and says "Only this date"; under
+  the date's name stands "Own hours" or "Closed". **A press on a day's name** offers "Close this
+  date" and "Back to my usual hours".
+- **Time off** is a grey striped band over the hours it closes. It is still added and removed
+  under the calendar.
+- **Nothing counts until she presses Save.** Then everything she painted is saved together, or
+  nothing is. "Undo my changes" puts the calendar back as it is saved. Leaving the page with
+  unsaved changes asks first.
+- **If her usual week became shorter and her members no longer fit** (or an invitation would be
+  taken back), nothing is saved and the step "Fewer hours: what happens to your members" is
+  shown on the same page, in place of the calendar. "Do not change anything" brings her back
+  with what she painted still there.
+
+**Underneath.**
+
+- `src/components/hours-grid.tsx` is the calendar. What a day shows, what one change does and
+  what Save sends are plain rules in `src/lib/home/hours-draft.ts`, with unit tests; that folder
+  is the one the phone app reads, so part 3 uses the same rules and the same words.
+- Save is one server action (`saveHoursAction`) on part 1's `saveHours`. The old actions
+  (`addHours`, `editHours`, `removeHours`, `saveCutAction`) and the page `/host/calendar/cut`
+  are removed. The step for her members is made by one function for the website and the app
+  (`cutAnswer`, now in `src/lib/booking/cut-answer.ts`).
+- The box that opens over a calendar has its own file (`src/components/calendar-box.tsx`); the
+  calendar of calls on the home page uses the same one, unchanged.
+- **The name:** the page, its tab, the links on the Hosting page and the home page, the kept
+  time's box, the server's sentences, and in the phone apps the screen's title and the buttons
+  that lead to it. The apps are sent no words for the opening sentence any more. The apps'
+  screen itself still shows the list and the form: that is part 3.
+
+**What is not built, and why** is in the plan: dragging a block to another day, painting by
+dragging with a finger, a look on a real phone, and the browser's back button.
+
+**How it was checked.**
+
+- Lint, types, 2,028 unit tests (12 new for the rules of the calendar), and the phone app's own
+  lint, types and 378 tests.
+- `scripts/hosting-browser-check.ts`, new part, in a hidden Chrome set to Tokyo while her
+  calendar is New York's, with real mouse presses: 43 checks in all, all passed. It paints,
+  drags an edge, saves for one date and for every week, reads the rows back from the database,
+  looks at the time off band, closes a date, tries to leave, undoes, walks the step for her
+  members (refused, then saved with the member paused), and on a phone taps for one hour.
+- `scripts/membership-journey-check.ts` (real pages and Stripe's test mode): its steps that
+  posted the old forms now send the same sets through `saveHours`; 119 checks, all passed.
+- `scripts/journey-check.ts` (49 checks), `scripts/hours-set-check.ts` (part 1's rules, again
+  after the refusal sentences moved) and `npm run build`: all passed.
+- Pictures of the page on a computer and on a phone were looked at by eye.
+- All of it ran on a private test database, not the shared one.
