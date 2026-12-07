@@ -2,81 +2,95 @@
 
 import { useSyncExternalStore } from "react";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
+import { weekStart } from "./week-start";
 
 const subscribe = () => () => {};
 const MINUTE = 60_000;
 
 /**
- * A small strip of a host's day beside a request (the founder, 7 December 2026): where the time asked for falls,
- * and what she already has near it. One strip for each time asked for. People who asked for the same time stand
- * side by side in it, each as long as the call they asked for, so she sees at a glance that it is one slot and
- * who wants how much of it.
+ * A small picture of a host's week beside a request (the founder, 7 December 2026): where the time asked for falls
+ * in the week, and what she already has that week. One picture for each time asked for.
  *
- * What she already has is grey and says only "Booked" (a call of hers, as host or as customer) or "Kept" (a time
- * she keeps for one person): the names are on her calendar, further down the page.
+ * What she already has is a grey bar with no words (a call of hers, as host or as customer, or a time she keeps
+ * for one person): the names are on her calendar, further down the page. The time asked for is orange, on a day
+ * that is tinted; where several people asked for it, it is so many slivers side by side. A very short call is drawn
+ * a little taller than it is, so it can be seen.
  *
- * Where the blocks stand does not depend on a time zone, so the server draws them. The day and the hours are the
- * viewer's own, as everywhere on the page, and appear once the page runs in the browser.
+ * The week, its days and its hours are the viewer's own (their time zone, the first day of the week of their
+ * language), as on the big calendar. The server knows none of that, so the picture is drawn once the page runs in
+ * the browser; until then its place is kept, so nothing jumps.
  */
-export function SlotStrip({ start, asks, taken }: { start: string; asks: { name: string; minutes: number }[]; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[] }) {
+export function SlotStrip({ start, minutes, people, taken }: { start: string; /** The longest call asked for at this time. */ minutes: number; /** How many people asked for this time. */ people: number; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[] }) {
   const inBrowser = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
-  const at = Date.parse(start);
-  const longest = Math.max(...asks.map((ask) => ask.minutes));
-  const from = at - SLOT_STRIP.beforeMinutes * MINUTE;
-  // A call longer than an hour and a half gets more room after it, in whole hours.
-  const minutes = SLOT_STRIP.beforeMinutes + Math.max(SLOT_STRIP.afterMinutes, Math.ceil((longest + 30) / 60) * 60);
-  const to = from + minutes * MINUTE;
-  const y = (moment: number) => ((moment - from) / MINUTE / minutes) * SLOT_STRIP.height;
+  if (!inBrowser) return <div style={{ height: SLOT_STRIP.height + 38 }} data-slot-strip={start} />;
 
-  // The whole hours in view, by the viewer's own clock.
-  const hours: number[] = [];
-  if (inBrowser) {
-    const first = new Date(from);
-    for (let hour = from + ((60 - first.getMinutes()) % 60) * MINUTE - first.getSeconds() * 1000; hour < to; hour += 60 * MINUTE) hours.push(hour);
-  }
-  const blocks = taken
-    .map((one) => ({ kind: one.kind, startsAt: one.startsAt, top: Math.max(0, y(Date.parse(one.startsAt))), bottom: Math.min(SLOT_STRIP.height, y(Date.parse(one.endsAt))) }))
-    .filter((block) => block.bottom - block.top >= 1);
-  const said = `Where this time falls in your day. ${blocks.length === 0 ? "Nothing else is booked near it." : blocks.length === 1 ? "One other time is taken near it." : `${blocks.length} other times are taken near it.`}`;
+  const at = new Date(start);
+  // The seven days of the week that holds the time, each from its own midnight (a day with a clock change is an hour shorter or longer).
+  const back = (at.getDay() - weekStart() + 7) % 7;
+  const days = Array.from({ length: 8 }, (_, index) => new Date(at.getFullYear(), at.getMonth(), at.getDate() - back + index).getTime());
+  const weekFrom = days[0];
+  const weekTo = days[7];
+  /** The parts of a stretch of time that fall on each day of the week, in minutes from that day's midnight. */
+  const partsOf = (from: number, to: number) =>
+    days.slice(0, 7).flatMap((dayStart, day) => {
+      const first = Math.max(from, dayStart);
+      const last = Math.min(to, days[day + 1]);
+      return last > first ? [{ day, from: (first - dayStart) / MINUTE, to: (last - dayStart) / MINUTE }] : [];
+    });
+  const asked = partsOf(at.getTime(), at.getTime() + minutes * MINUTE);
+  const bars = taken.flatMap((one) => partsOf(Date.parse(one.startsAt), Date.parse(one.endsAt)));
+  const inWeek = taken.filter((one) => Date.parse(one.startsAt) < weekTo && Date.parse(one.endsAt) > weekFrom).length;
+
+  // The hours shown: nine in the morning to nine at night, and earlier or later where something that week needs it.
+  const everything = [...asked, ...bars];
+  const fromHour = Math.min(SLOT_STRIP.fromHour, ...everything.map((part) => Math.floor(part.from / 60)));
+  const toHour = Math.max(SLOT_STRIP.toHour, ...everything.map((part) => Math.ceil(part.to / 60)));
+  const y = (minute: number) => ((minute - fromHour * 60) / ((toHour - fromHour) * 60)) * SLOT_STRIP.height;
+  const hourName = (hour: number) => new Date(2020, 0, 1, hour % 24).toLocaleTimeString(undefined, { hour: "numeric" });
+  const dayName = (day: number, long = false) => new Date(days[day]).toLocaleDateString(undefined, long ? { month: "short", day: "numeric" } : { weekday: "narrow" });
+  const said = `The week of this time in your calendar, ${dayName(0, true)} to ${dayName(6, true)}. ${inWeek === 0 ? "Nothing else is booked that week." : inWeek === 1 ? "One other time is taken that week." : `${inWeek} other times are taken that week.`}`;
 
   return (
     <div role="img" aria-label={said} data-slot-strip={start}>
-      <p className="text-xs font-semibold text-[#44403c]">{inBrowser ? new Date(at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : " "}</p>
-      <div className="relative mt-1.5 overflow-hidden" style={{ height: SLOT_STRIP.height }}>
-        {hours.map((hour) => (
-          <div key={hour} className="absolute inset-x-0 text-[11px] leading-none text-[#78716c]" style={{ top: y(hour), borderTop: "1px solid #e7e5e4" }}>
-            <span className="absolute top-0.5 left-0">{new Date(hour).toLocaleTimeString(undefined, { hour: "numeric" })}</span>
+      <p className="text-xs font-semibold text-[#44403c]">
+        {dayName(0, true)} – {dayName(6, true)}
+      </p>
+      <div className="mt-1.5 grid text-center text-[11px] leading-4 text-[#78716c]" style={{ gridTemplateColumns: "34px repeat(7, 1fr)" }}>
+        <span />
+        {days.slice(0, 7).map((dayStart, day) => (
+          <span key={dayStart} className={day === asked[0]?.day ? "font-bold text-[#9a3412]" : undefined}>
+            {dayName(day)}
+          </span>
+        ))}
+      </div>
+      <div className="relative grid" style={{ height: SLOT_STRIP.height, gridTemplateColumns: "34px repeat(7, 1fr)" }}>
+        <div className="relative text-left text-[11px] leading-none text-[#78716c]">
+          <span className="absolute top-0 left-0">{hourName(fromHour)}</span>
+          <span className="absolute bottom-0 left-0">{hourName(toHour)}</span>
+        </div>
+        {days.slice(0, 7).map((dayStart, day) => (
+          <div key={dayStart} className="relative" style={{ borderLeft: "1px solid #e7e5e4", background: asked.some((part) => part.day === day) ? "#fff7ed" : undefined }} data-slot-day={day}>
+            {bars
+              .filter((bar) => bar.day === day)
+              .map((bar, index) => (
+                <div key={index} className="absolute" style={{ left: 2, right: 2, top: y(bar.from), height: Math.max(3, y(bar.to) - y(bar.from)), borderRadius: 2, background: "#a8a29e" }} data-slot-taken />
+              ))}
+            {asked
+              .filter((part) => part.day === day)
+              .map((part, index) => (
+                // One sliver for each person who asked (at most four fit), side by side: one slot, wanted by several.
+                <div key={index} className="absolute flex" style={{ left: 1, right: 1, top: y(part.from), height: Math.max(6, y(part.to) - y(part.from)), gap: 1 }} data-slot-ask>
+                  {Array.from({ length: Math.min(people, 4) }, (_, sliver) => (
+                    <div key={sliver} className="flex-1" style={{ borderRadius: 2, background: "#ea580c" }} />
+                  ))}
+                </div>
+              ))}
           </div>
         ))}
-        <div className="absolute inset-y-0 right-0 left-11">
-          {blocks.map((block) => (
-            <div
-              key={`${block.kind}${block.startsAt}`}
-              className="absolute inset-x-0 flex items-center overflow-hidden px-1.5 text-[11px] leading-none text-[#57534e]"
-              style={{ top: block.top + 1, height: Math.max(3, block.bottom - block.top - 1), borderRadius: 4, background: "#e7e5e4" }}
-              data-slot-taken={block.kind}
-            >
-              {block.bottom - block.top >= 14 && (block.kind === "call" ? "Booked" : "Kept")}
-            </div>
-          ))}
-          <div className="absolute inset-x-0 flex items-start gap-0.5" style={{ top: y(at) + 1 }}>
-            {asks.map((ask, index) => (
-              <div
-                key={index}
-                className="flex min-w-0 flex-1 items-start overflow-hidden px-1 pt-px text-[11px] leading-none font-semibold text-[#9a3412]"
-                style={{ height: Math.max(14, (ask.minutes / minutes) * SLOT_STRIP.height - 1), borderRadius: 4, border: "1px dashed #c2410c", background: "rgb(255 237 213 / 0.9)" }}
-                title={`${ask.name}, ${ask.minutes} minutes`}
-                data-slot-ask
-              >
-                <span className="truncate">{asks.length > 2 ? Array.from(ask.name)[0] : ask.name.split(" ")[0]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
