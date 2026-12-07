@@ -52,7 +52,7 @@ export const KEPT_WORDS = {
   // --- "Propose another time" on a waiting request (plans/69-home-page-in-order.md, decision 4): a kept time that
   // expires, made from the request, which ends in the same step. Why one cannot be proposed, and the one message.
   proposeNotWaiting: "This request is no longer waiting for an answer. Nothing was proposed, and no time is kept.",
-  proposeNotNow: "A request for a call right now cannot be given another time. Answer it on your Available now page.",
+  proposeNotNow: "A request for a call right now cannot be given another time. Accept or decline it.",
   proposeSameStart: "That is the time they asked for. Accept the request.",
   proposeNotActive: "Your host profile is not active, so you cannot propose a time.",
   proposeNoLonger: "A time can no longer be proposed for this request.",

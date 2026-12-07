@@ -216,8 +216,11 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         // Dropped by itself if it is not out before the host's time to answer is up.
         await toHost(
           `${customer.name} wants a call with you now`,
-          [`${customer.name} is asking for a ${length} call right now${price}. You have until ${whenFor(host, booking.respondBy ?? booking.startsAt)} to answer on your "Available now" page.`],
-          `${appUrl()}/host/now`,
+          // (A call that is paid for afterwards has no length and no total: plans/85. The request pops up wherever she is in Connect: plans/89.)
+          [
+            `${customer.name} is asking for ${booking.payAfter ? `a call right now, with no fixed length, at ${moneyText(booking.pricePer15Cents)} per 15 minutes` : `a ${length} call right now${price}`}. You have until ${whenFor(host, booking.respondBy ?? booking.startsAt)} to answer in Connect, where the request pops up.`,
+          ],
+          `${appUrl()}/`,
           booking.respondBy ?? undefined,
         );
         break;

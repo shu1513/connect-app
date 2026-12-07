@@ -7,10 +7,8 @@ import { NOW } from "./now-rules";
 export const WAITING_WORDS = {
   title: (count: number) => `Requests for calls (${count})`,
   intro: "Several people may ask for the same time. Accepting one books the call and tells everyone else whose request it gets in the way of. A request you do not answer in time ends by itself.",
-  /** About requests for a call right now. On the website the words "Available now" in the middle are a link to that page. */
-  nowBefore: `A request for a call right now is listed here too, but it needs your answer within ${NOW.answerMinutes} minutes. Your `,
-  nowPage: "Available now",
-  nowAfter: " page shows those the moment they arrive.",
+  /** About requests for a call right now (plans/89-available-now-everywhere.md): they pop out in a box, on the website and in the app. */
+  nowLine: `A request for a call right now is listed here too, but it needs your answer within ${NOW.answerMinutes} minutes. While "Available now" is on, it pops up wherever you are in Connect.`,
   empty: "Nothing is waiting for your answer.",
   many: (people: number) => `${people} people asked for this time. Choose one.`,
   newCustomer: "New: not enough ratings yet",
@@ -34,7 +32,7 @@ export const WAITING_WORDS = {
   acceptYes: "Accept",
   acceptNo: "Not now",
   /** A call asked for right away is answered where such calls arrive. */
-  nowElsewhere: "A request for a call right now is answered on your Available now page.",
+  nowElsewhere: 'A request for a call right now is answered in the box that pops up while "Available now" is on.',
   theirNote: "Their note",
   /** The host's own notepad about a customer. */
   noteTitle: (name: string) => `About ${name}`,
