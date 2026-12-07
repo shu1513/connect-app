@@ -14339,3 +14339,7 @@ ten taken; they are listed in the plan. The ones worth remembering: a page that 
 something going across pages must say whom it is showing with every question, because someone
 else can sign in in another tab of the same browser; and a box that can be closed must not
 be closable while its own "Accept" is on its way.
+
+**CodeRabbit (6 December 2026).** Its limit was reached (42 minutes), so the builder read the
+change in its place. One check was added to `scripts/home-check.ts` for the "whom is this tab
+showing" rule. Tried once more by hand afterwards: a second browser tab (see the plan).

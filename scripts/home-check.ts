@@ -45,8 +45,8 @@ function check(label: string, ok: boolean, detail = "") {
 type Jar = Map<string, string>;
 
 /** One request to the app, the way a browser would send it. Cookies are kept in the jar. Redirects are not followed. */
-async function send(path: string, options: { body?: unknown; jar?: Jar } = {}) {
-  const headers: Record<string, string> = { origin: BASE };
+async function send(path: string, options: { body?: unknown; jar?: Jar; headers?: Record<string, string> } = {}) {
+  const headers: Record<string, string> = { origin: BASE, ...options.headers };
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.jar?.size) headers.cookie = [...options.jar].map(([k, v]) => `${k}=${v}`).join("; ");
   const response = await fetch(path.startsWith("http") ? path : `${BASE}${path}`, {
@@ -492,6 +492,13 @@ async function main() {
       check('"Available now" is a slide beside her greeting in the top bar, greyed while she has no calendar, with the "i" for what it is, and no link to a page of its own', hers.html.includes('data-site-now="locked"') && hers.html.includes('role="switch"') && hers.html.includes('aria-label="What is Available now?"') && hers.html.includes('class="warm-hello"') && !hers.html.includes('href="/host/now"'));
       const herAccount = await page("/account", bri.jar);
       check("and it is in the top bar of another page too", herAccount.status === 200 && herAccount.html.includes('data-site-now="locked"') && herAccount.html.includes('class="warm-hello"'));
+      // The top bar says whom it is showing with every question. A tab left open while someone else signed in in the same
+      // browser names the person before, and is told "please sign in": it is shown nothing of the other person, and changes nothing.
+      const place = randomUUID();
+      const forHer = await send(`/api/host/now?place=${place}`, { jar: bri.jar, headers: { "x-connect-for": bri.id } });
+      const forAnother = await send(`/api/host/now?place=${place}`, { jar: bri.jar, headers: { "x-connect-for": regular.id } });
+      const hereForAnother = await send("/api/host/now", { jar: bri.jar, body: { heartbeat: true, place }, headers: { "x-connect-for": regular.id } });
+      check('a question that names her is answered; one that names someone else is told "please sign in", for a look and for a sign of life', forHer.status === 200 && forAnother.status === 401 && hereForAnother.status === 401, `${forHer.status}, ${forAnother.status}, ${hereForAnother.status}`);
 
       const his = await page("/", regular.jar);
       check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !his.text.includes("Your member") && !his.text.includes("calls before") : false);

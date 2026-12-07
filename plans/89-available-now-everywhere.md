@@ -233,10 +233,13 @@ profile from the call request, yes?" and "of course it should be for both web an
   question. "Later" puts the box aside; the card on the home screen leads to the "Available
   now" screen, where the same person stands with the same buttons.
 
+- A second browser tab, tried after the reviews. With the slide on in the first tab, the
+  second tab shows "on" and "You switched this on somewhere else". A test request pops out
+  in both tabs. "Decline" in the second tab closes the box in both and she stays on. Sliding
+  it off in the second tab switches the first tab off too, with the sentence that says so.
+
 **Not tried:**
 
-- **A second browser tab** showing "on" and getting the box too. The code path is the same as
-  for a tab that is off and looks every 15 seconds; it was not watched in a second tab.
 - **The sound.** It cannot be heard from where the build runs.
 - **The greyed slide of a host who cannot switch it on yet**, in a browser. `home-check`
   reads it in the page as the server sends it.
@@ -326,6 +329,15 @@ back to that button, **"Accept and start" leads to the call's page** and she is 
 server; a question that names another person is answered "please sign in" and switches
 nothing on. On the iPhone simulator: a request comes up as the box over Messages, and
 **"Accept and start" in the box leads to the call's screen**.
+
+## CodeRabbit (6 December 2026)
+
+Asked for a full review on the pull request (292). It answered that its limit was reached
+for the next 42 minutes, so the builder read the change in its place, as the standing rule
+says. The reading looked at what had changed after Astra's check, which nobody else had read.
+One thing was added: `scripts/home-check.ts` now asks the server a question that names
+someone else and expects "please sign in", for a look and for a sign of life. Nothing else
+was found.
 
 ## What is not built, and why
 
