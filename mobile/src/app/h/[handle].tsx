@@ -386,7 +386,6 @@ function OneHostPage({ handle }: { handle: string }) {
             ) : (
               <Words>
                 {page.name} can take a call right away. They answer within {availableNow.answerMinutes} minutes and the call starts a minute after they accept.
-                {availableNow.paid ? " You pay for the time you are both in the call." : ""}
               </Words>
             )}
             {/* One button for each length that fits right now, with its price, as the server wrote it; or the one button of a call with no length. Not on her own page. */}

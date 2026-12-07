@@ -364,7 +364,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <>
               <p className="mt-1">
                 {profile.displayName} can take a call right away. Choose a length; they answer within {NOW.answerMinutes} minutes and the call starts a minute after they accept.
-                {now.offer.pricePer15Cents > 0 ? " You pay for the time you are both in the call." : ""}
               </p>
               <form method="get" action={`/h/${profile.handle}/now`} className="mt-5 flex flex-wrap items-end gap-3 text-sm">
                 <label className="block min-w-0 max-w-full">

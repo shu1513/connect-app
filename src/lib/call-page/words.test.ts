@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, owedPoints, paidHowWords, payPoints } from "./words";
 
 describe("the confirm-and-pay step, where a card is typed in by hand", () => {
-  const step = { pricePer15: "$20.00", bookedPrice: "$40.00", billing: "host", cancelRule: "You can cancel for free until the call starts." };
+  const step = { pricePer15: "$20.00", bookedPrice: "$40.00", cancelRule: "You can cancel for free until the call starts." };
 
   it("says that the card entered there is kept for the call, as its last point, when the booking's words say a card is kept", () => {
     const points = payPoints({ ...step, cardKept: true });

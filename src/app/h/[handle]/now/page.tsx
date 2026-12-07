@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { BOOK_WORDS, type Part } from "@/lib/booking/book-words";
 import { gatherNowPage } from "@/lib/booking/now-page";
 import { perMinuteCents } from "@/lib/booking/now-rules";
-import { NOW_WORDS, nowCardTermsWords, nowPoints, payAfterCardTermsWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
+import { NOW_WORDS, nowPoints, payAfterCardTermsWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
 import { PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
@@ -105,7 +105,7 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
         <ul className="mt-2 list-disc space-y-1 pl-5">
           {(payAfter
             ? payAfterPoints({ hostName: profile.displayName, per15, perMinute, hostToo: page.hostToo, where: "website" })
-            : nowPoints({ hostName: profile.displayName, total: paid ? formatMoney(total) : null, hostToo: page.hostToo, where: "website" })
+            : nowPoints({ hostName: profile.displayName, hostToo: page.hostToo, where: "website" })
           ).map((point, index) => (
             <li key={index}>
               <Sentence parts={point} />
@@ -120,10 +120,11 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
         {payAfter ? <input type="hidden" name="cardTermsVersion" value={PAY_AFTER_CARD_VERSION} /> : <input type="hidden" name="length" value={minutes} />}
         <input type="hidden" name="requestKey" value={randomUUID()} />
         <input type="hidden" name="seenPrice" value={offer.pricePer15Cents} />
-        {paid && (
+        {/* Only a call that costs something has a card box, and such a call is always paid for afterwards. */}
+        {payAfter && (
           <label className="flex items-start gap-2">
             <input type="checkbox" name="cardTerms" required className="mt-1" />
-            <span>{payAfter ? payAfterCardTermsWords(per15, perMinute) : nowCardTermsWords(formatMoney(total))}</span>
+            <span>{payAfterCardTermsWords(per15, perMinute)}</span>
           </label>
         )}
         {idConfirmed && <p className="opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}

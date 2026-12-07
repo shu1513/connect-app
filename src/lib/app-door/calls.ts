@@ -118,7 +118,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
         : state === "pay" && page.bookedPrice && page.pricePer15
         ? {
             title: CALL_WORDS.payTitle,
-            points: payPoints({ pricePer15: page.pricePer15, bookedPrice: page.bookedPrice, billing: call.billing, cancelRule: cancelRuleSentence(call.freeCancelMinutes, page.bookedPrice), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept }),
+            points: payPoints({ pricePer15: page.pricePer15, bookedPrice: page.bookedPrice, cancelRule: cancelRuleSentence(call.freeCancelMinutes, page.bookedPrice), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept }),
             button: CALL_WORDS.payButton(page.bookedPrice),
             givenUp: CALL_WORDS.payGivenUp,
             notHeld: CALL_WORDS.payNotHeld,

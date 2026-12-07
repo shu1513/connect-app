@@ -69,7 +69,7 @@ export type CallPage = {
    * (plans/64-a-card-typed-in-again-is-kept.md).
    */
   cardKept: boolean;
-  /** The hold may land any second (an instant call's saved card, a booked call about to start). */
+  /** The hold may land any second (a booked call about to start). */
   follows: boolean;
   /**
    * "$40.00 is held on your card. You are charged after the call.": for the customer of a call paid by card, from
@@ -186,7 +186,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     cardKept: cardKeptForTheCall(booking?.cardConsentVersion),
     memberFrozen: payment?.kind === "member_call" && payment.monthId !== null && (await monthIsFrozen(payment.monthId)),
     state,
-    follows: unpaid && (call.billing === "together" || call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS),
+    follows: unpaid && call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS,
     payAfter: call.payAfter && payment ? { perMinute: formatMoney(perMinuteCents(payment.pricePer15Cents)) } : null,
     owed,
     owedSoon,

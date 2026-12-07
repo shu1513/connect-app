@@ -22,7 +22,7 @@ export const HOME = {
   /**
    * While the card of the next call says that its price is not held on the customer's card yet, the home page asks
    * the server again this often, in place of every minute: the card must not go on saying "waiting" after the card
-   * was confirmed. It is a short wait (an unpaid call now is cancelled after two minutes). The phone app never asks
+   * was confirmed. The phone app never asks
    * more often than every 15 seconds.
    */
   notHeldRefreshSeconds: 15,

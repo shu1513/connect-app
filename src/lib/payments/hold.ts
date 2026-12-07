@@ -2,7 +2,7 @@
  * The hold: the customer confirms a paid call by having the full booked price
  * held on their card. Nothing is charged at this point.
  */
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment } from "@/db/schema";
 import { cardKeptForTheCall } from "@/lib/booking/rules";
@@ -77,7 +77,7 @@ async function tooLateToHold(reader: Pick<typeof db, "select">, payment: Pick<Pa
   const [booking] = await reader
     .select({ payBy: schema.bookings.payBy })
     .from(schema.bookings)
-    .where(and(eq(schema.bookings.callId, payment.callId), inArray(schema.bookings.source, ["customer", "now"])));
+    .where(and(eq(schema.bookings.callId, payment.callId), eq(schema.bookings.source, "customer")));
   return Boolean(booking?.payBy && at >= booking.payBy);
 }
 
@@ -233,7 +233,7 @@ async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionI
   if (!booking) return { keepsCard: false, triedFirst: false };
   const keepsCard = cardKeptForTheCall(booking.cardConsentVersion);
   // Only a booking that a customer made has a saved card that is tried by itself.
-  if (!booking.card || !["customer", "now"].includes(booking.source) || booking.holdFailedAt) return { keepsCard, triedFirst: false, savedCard: booking.card };
+  if (!booking.card || booking.source !== "customer" || booking.holdFailedAt) return { keepsCard, triedFirst: false, savedCard: booking.card };
   const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold")));
   return { keepsCard, triedFirst: !booking.holdTriedAt || tries.length === 0 || tries.some((one) => one.status === "started"), savedCard: booking.card };
 }

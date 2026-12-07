@@ -6,8 +6,7 @@ import { useEffect } from "react";
 const POLL_MS = 2_000;
 
 /**
- * While a call's money is being held (an instant call right after acceptance,
- * or a booked call about to start), asks every couple of seconds whether the
+ * While the money of a booked call that is about to start is being held, asks every couple of seconds whether the
  * payment has moved on, and reloads the page when it has: the customer sees
  * the Join button instead of a card form that is no longer needed, and the
  * host stops seeing "waiting for the customer to pay".
