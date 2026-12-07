@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import { Calendar } from "@/home/calendar";
@@ -34,9 +34,9 @@ export default function HomePlace() {
   // The day the calendar shows; null is today. It is part of the question to the server.
   const [day, setDay] = useState<string | null>(null);
   const { home, problem, pulling, pull, reload, asking, refused } = useHome(day);
-  // A call tapped in the calendar shows its row under the hours: the page is brought there (plans/75-easier-to-use.md, part 4).
-  const [place, setPlace] = useState<{ y: number } | null>(null);
-  const calendarAt = useRef(0);
+  // What the server said about the last request answered in the calendar's box. Said here only where the calendar is
+  // no longer drawn (that request was the only thing on it); otherwise the calendar says it itself.
+  const [answerSaid, setAnswerSaid] = useState<string | null>(null);
   // Pulling the page down also asks the opening question again: a pause, its lifting and the switches then show
   // without the app being closed first (plans/61-walk-findings.md).
   const { refresh: askOpening } = useOpening();
@@ -64,7 +64,7 @@ export default function HomePlace() {
   // (Pulling the page down asks for it again as well: after a reading that failed, that is her way to try again.)
   const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused);
   return (
-    <Page title={slide ? undefined : greeting} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), slide ? void lookNow() : undefined)} place={place}>
+    <Page title={slide ? undefined : greeting} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), slide ? void lookNow() : undefined)}>
       {slide ? <GreetingWithNow greeting={greeting} /> : null}
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}
@@ -97,7 +97,7 @@ export default function HomePlace() {
       <RequestsForYou toAnswer={home.toAnswer} serverNow={home.serverNow} />
 
       {home.calendar.shown ? (
-        <Card onLayout={(event) => (calendarAt.current = event.nativeEvent.layout.y)}>
+        <Card>
           <Heading>Your calendar</Heading>
           <Calendar
             calls={home.calls}
@@ -117,12 +117,14 @@ export default function HomePlace() {
             shareUrl={home.hosting?.shareUrl}
             // Asking for the same days again (after they did not come) asks the server again.
             onDay={(next) => (next === day ? void reload() : setDay(next))}
-            // "Remove" on a note was answered: what the calendar holds is read again.
+            // "Remove" on a note was answered, or a request in the box of its time: what the calendar holds is read again.
             onChanged={() => void reload()}
-            onShow={(y) => setPlace({ y: calendarAt.current + y })}
+            onAnswered={setAnswerSaid}
             refused={refused}
           />
         </Card>
+      ) : answerSaid ? (
+        <Notice>{answerSaid}</Notice>
       ) : null}
 
       <MemberTime lines={home.memberTime} />

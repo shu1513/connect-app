@@ -56,16 +56,23 @@ home page hands its sentence to the calendar instead of drawing it at the top. A
 the address (`n`) tells one answer from the next, so a box opened later does not repeat the
 sentence of an earlier answer.
 
-### The phone apps (part 2, the pull request right after)
+### The phone apps (part 2, its own pull request)
 
-The same two things (`mobile/src/home/calendar.tsx`):
+The same two things (`mobile/src/home/calendar.tsx`, `mobile/src/home/calendar-box.tsx`):
 
-- a request's block has the Accept button's orange and bold white words, and can be tapped (today
-  it cannot);
-- a tap on a block opens a sheet over the screen. For a request: the people who asked for that
-  time, with Accept, Decline and "Propose another time", from the pieces of the Requests screen.
+- A request's block has the Accept button's orange and bold white words ("2 requests"), and can
+  be tapped (before, it could not). The key says "Waiting for your answer".
+- A tap on a block opens a box over the screen, in its middle, with the screen behind dimmed, as
+  the box for a call right now is. The X, a tap beside it and Android's back button close it.
+  For a request: the people who asked for that time, with Accept, Decline and "Propose another
+  time". These are the Requests screen's own pieces, taken out into `mobile/src/requests/list.tsx`
+  so the two can never differ. After an answer the box stays while people are left and says what
+  happened; when nobody is left it closes, and the sentence stands over the calendar's days.
   For a call, her own request, or a kept time: what the row said and one button. The row under
-  the hours goes.
+  the hours is gone. A tap that leads to another screen puts the box away first.
+- While an answer is on its way the box does not close, so the server's sentence is not lost.
+- If the request she answered was the only thing on her calendar, the calendar goes; the
+  sentence is then said on the home screen in its place.
 
 ## Fable's choices (say the word and they change)
 
@@ -85,6 +92,18 @@ The same two things (`mobile/src/home/calendar.tsx`):
   built. The box shows its shorter rows by itself. The small week is left out of the box: she
   has her week in front of her already, and the box is narrow.
 
+- On the phone a day's note still unfolds under its day, as before, and is not in the box: its
+  words are already in sight where she taps. It can be moved into the box in an hour if wanted.
+- On the phone a request for a call right now is not answered in the box: the box has the
+  "Available now" button, as the Requests screen has. That is how the apps answer such a call.
+- On the phone the screen does not scroll to the sentence after the last answer. The block she
+  tapped is gone or has become a call, which shows what happened; the sentence is over the days.
+- A screen reader's label for a person in a request (name, length, price) leaves out the rating
+  and the ID mark, and a private note's label leaves out its text. Both were so on the Requests
+  screen before this plan; Astra noticed them. Not changed here: it is its own small fix.
+- If one of two people takes a request back while the box is open, the box's heading can say
+  "2 requests" over one person for up to 15 seconds. Not built: rare, and it mends itself.
+
 ## How it is checked
 
 - `src/app/bookings/[id]/back-to.test.ts`: where an answer from the calendar returns to.
@@ -92,3 +111,8 @@ The same two things (`mobile/src/home/calendar.tsx`):
   on a call, a request, a note and a kept time opens the box; Accept and Decline from the box;
   the box closes; the days in view stay.
 - A look at the real page, with pictures for the founder.
+- The phone apps: types, lint, 378 tests; and a walk on the iPhone simulator and the Android
+  test phone (a request's box, Decline and Accept in it, a person's row leading to the request's
+  page, a call's box, her own request's box, the Requests screen). Not seen on a phone: a kept
+  time's box, "Propose another time" sent from inside the box, and the two rare cases above the
+  box now guards (closing during an answer; her only request).
