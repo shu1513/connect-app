@@ -14327,3 +14327,8 @@ phone-sized.
 
 **No Astra round.** The change moves lines of a list and adds one line of the same kind as
 Facebook's; there is no new rule in it to check. CodeRabbit was asked as always.
+
+**CodeRabbit** was asked for a full review and answered that its limit was reached ("Next
+included review available in 35 minutes"). The builder read the whole change in its place and
+found nothing to change: one new line of the list, built exactly as Facebook's, and the lines
+in another order.
