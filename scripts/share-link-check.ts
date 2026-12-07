@@ -4,7 +4,8 @@
  * the button stands on, the home page and the hosting settings page, in a hidden Chrome steered over Chrome's own
  * debugging port, presses the button, chooses a line of the menu and looks at what happened:
  *
- *   - the button says "Share your link", the tip about bios is under it, and no "Copy your link" is left;
+ *   - the button says "Share your link", no line about bios is under it (the founder took it away on 7 December
+ *     2026), and no "Copy your link" is left;
  *   - a press opens Connect's own menu, a short list right by the button, with the page around it not dimmed, and
  *     neither shares nor copies; on a computer the menu has no "More…", although the browser has a share menu;
  *   - "Copy link" copies the full address and says "Link copied. Paste it in your bio.", which goes away again;
@@ -16,7 +17,7 @@
  *   - a click beside the menu, the Escape key, and moving the page close the menu, and nothing is copied;
  *   - on a phone whose browser has a share menu the menu has "More…": that menu gets the full address and nothing
  *     else; ended with "AbortError", nothing happens; failed another way, the link is copied;
- *   - a host whose page is hidden has no button and no tip;
+ *   - a host whose page is hidden has no button;
  *   - the Google note's "Copy link" (plans/73) still only copies, although a share menu is there.
  *
  * The share menu, the clipboard, "is this a phone" and the following of a link to another site are stand-ins that
@@ -54,7 +55,7 @@ const PORT = 9300 + Math.floor(Math.random() * 600);
 const BUTTON = "Share your link";
 const COPIED = "Link copied. Paste it in your bio.";
 const NOT_COPIED = "Could not copy. Your link:";
-const TIP = "For your Instagram, TikTok or Linktree bio, copy your link and paste it there.";
+const TIP = "copy your link and paste it there";
 /** The three services that take no link: where their line leads, and the sentence that stays beside the button. */
 const PASTE_PLACES = [
   ["instagram", "https://www.instagram.com/accounts/edit/", "Link copied. In the Instagram app, open Edit profile, then Links, and paste it."],
@@ -256,32 +257,30 @@ async function main() {
     for (const [name, value] of maya.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
 
     // ----------------------------------------------------------------------
-    console.log("\n1. The button and the tip, on the hosting settings page and on the home page");
+    console.log("\n1. The button, with no line about bios, on the hosting settings page and on the home page");
     await open("/host", "[data-share-link]");
     // Her address as the settings page writes it out. It is the site's public address, which need not be the one
     // this tool was started with (plans/70, choice N2), so it is read from the page and not put together here.
     const address = (await inPage<string>(`[...document.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "").find((href) => /^https?:\\/\\/[^/]+\\/h\\/${maya.handle}$/.test(href)) ?? ""`)) ?? "";
     check("the settings page writes her address out in full, as a link", address !== "", address);
-    /** The button, the tip under it, and no "Copy your link" anywhere on the page that is open. */
+    /** The button, no line about bios, and no "Copy your link" anywhere on the page that is open. */
     const looks = () =>
       inPage<string>(`JSON.stringify((() => {
         const button = document.querySelector("[data-share-link]");
-        const tip = document.querySelector("[data-share-link-tip]");
         return {
           button: button?.textContent.trim(),
-          tip: tip?.textContent.trim(),
-          under: !!button && !!tip && !!(button.compareDocumentPosition(tip) & Node.DOCUMENT_POSITION_FOLLOWING) && tip.getBoundingClientRect().top >= button.getBoundingClientRect().bottom - 4,
+          tip: document.querySelectorAll("[data-share-link-tip]").length > 0 || document.body.innerText.includes(${JSON.stringify(TIP)}),
           old: document.querySelectorAll("[data-copy-link]").length + [...document.querySelectorAll("button")].filter((b) => b.textContent.includes("Copy your link")).length,
-          fits: !!button && !!tip && Math.max(button.getBoundingClientRect().right, tip.getBoundingClientRect().right) <= window.innerWidth + 1,
+          fits: !!button && button.getBoundingClientRect().right <= window.innerWidth + 1,
         };
-      })())`).then((text) => JSON.parse(text) as { button?: string; tip?: string; under: boolean; old: number; fits: boolean });
+      })())`).then((text) => JSON.parse(text) as { button?: string; tip: boolean; old: number; fits: boolean });
     for (const [path, name] of [["/host", "the settings page"], ["/", "the home page"]] as const) {
       await open(path, "[data-share-link]");
       const wide = await looks();
-      check(`${name}: the button says "${BUTTON}", the tip is under it, and no "Copy your link" is left`, wide.button === BUTTON && wide.tip === TIP && wide.under && wide.old === 0, wide);
+      check(`${name}: the button says "${BUTTON}", no line about bios is on the page, and no "Copy your link" is left`, wide.button === BUTTON && !wide.tip && wide.old === 0, wide);
       await open(path, "[data-share-link]", 390);
       const narrow = await looks();
-      check(`${name}, phone-sized: the same, and neither the button nor the tip runs off the screen`, narrow.button === BUTTON && narrow.tip === TIP && narrow.under && narrow.fits, narrow);
+      check(`${name}, phone-sized: the same, and the button does not run off the screen`, narrow.button === BUTTON && !narrow.tip && narrow.fits, narrow);
     }
 
     // ----------------------------------------------------------------------
@@ -391,11 +390,11 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n4. A host whose page is hidden has no button and no tip");
+    console.log("\n4. A host whose page is hidden has no button");
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, maya.id));
     for (const [path, name] of [["/host", "the settings page"], ["/", "the home page"]] as const) {
       await open(path, "h1");
-      check(name, (await count("[data-share-link]")) === 0 && (await count("[data-share-link-tip]")) === 0);
+      check(name, (await count("[data-share-link]")) === 0);
     }
 
     // ----------------------------------------------------------------------

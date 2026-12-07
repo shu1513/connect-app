@@ -28,7 +28,6 @@ import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, proj
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { connectAddress } from "@/lib/profiles/host-page-words";
-import { SHARE_LINK_WORDS } from "@/lib/share-link";
 import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
@@ -366,9 +365,6 @@ export default async function HostPage(props: PageProps<"/host">) {
                     {hostPageAddress(profile.handle)}
                   </Link>{" "}
                   <ShareLink address={hostPageAddress(profile.handle)} />
-                  <span className="mt-1 block opacity-70" data-share-link-tip>
-                    {SHARE_LINK_WORDS.tip}
-                  </span>
                 </>
               )}
             </p>

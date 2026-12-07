@@ -91,6 +91,7 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
   too, but its list is the one the founder did not want, so it gets no "More…".
 - F. **The small grey tip under the button stays** ("For your Instagram, TikTok or Linktree bio,
   copy your link and paste it there."). It is still true. Say the word and it goes.
+  **The founder said the word on 7 December 2026:** the tip is gone from both pages.
 - G. **The Google note's "Copy link" (plan 73) does not change.** It only copies.
 - H. **No new package.** The browser's own window (`<dialog>`), copying and sharing are used.
   The page is not dimmed, but while the list is open a click on the page only closes the list:

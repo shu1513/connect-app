@@ -11,8 +11,6 @@ export const SHARE_LINK_WORDS = {
   button: "Share your link",
   copied: "Link copied. Paste it in your bio.",
   notCopied: "Could not copy. Your link:",
-  /** Always under the button (plans/74, choice F; kept by plans/87, choice F). */
-  tip: "For your Instagram, TikTok or Linktree bio, copy your link and paste it there.",
   /** The menu's lines that are not a service (plans/87-share-menu.md). */
   copy: "Copy link",
   more: "More…",
