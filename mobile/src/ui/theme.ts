@@ -26,6 +26,10 @@ export type Colors = {
   /** A notice's background and line. */
   notice: string;
   noticeLine: string;
+  /** The box of a call whose room can be entered now: a light green, the colour of "go". Its background, line and heading. */
+  go: string;
+  goLine: string;
+  goDeep: string;
   /** Something went wrong, and buttons that cannot be undone. */
   danger: string;
   /** A good sign beside a person or a thing ("ID confirmed"). */
@@ -45,6 +49,9 @@ const light: Colors = {
   onAccent: "#ffffff",
   notice: "#fff7ed",
   noticeLine: "#fed7aa",
+  go: "#dcfce7",
+  goLine: "#16a34a",
+  goDeep: "#166534",
   danger: "#b91c1c",
   good: "#15803d",
 };
@@ -62,6 +69,9 @@ const dark: Colors = {
   onAccent: "#1c1917",
   notice: "#431407",
   noticeLine: "#9a3412",
+  go: "#052e16",
+  goLine: "#15803d",
+  goDeep: "#86efac",
   danger: "#fca5a5",
   good: "#86efac",
 };

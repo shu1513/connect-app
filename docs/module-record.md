@@ -14706,3 +14706,31 @@ sentence when the open time is more than 11 hours after the time asked for. `ext
 run again afterwards against the private test database and Stripe's test mode: all 143 checks
 pass. CodeRabbit read this pull request only after its hourly limit was over; the merge waited
 for it.
+
+## The home box of a call you can enter is light green (6 December 2026)
+
+**What the founder said (6 December 2026):** the "It is time for your call" box: "can the back
+ground be light pleasant green than the current color. the current color is nice but I thought
+green may induce people into clicking/going into it".
+
+**Now:** on the home page, on the website and in the phone apps, the box of the next call has a
+light green background (`#dcfce7`), a green line around it (`#16a34a`) and a dark green heading
+(`#166534`) while the room is open and can be entered. Website: the class `warm-go` in
+`src/components/warm-ui.css`, chosen in `src/app/page.tsx` (`canEnter`). Phone apps: the colours
+`go`, `goLine` and `goDeep` in `mobile/src/ui/theme.ts`, chosen in `mobile/src/home/next-call.tsx`.
+
+**Only mine, not asked for:**
+- Green goes with "you can go in". The room opens a few minutes before the booked start, so the
+  box is already green then, under the heading "Your call starts soon".
+- While the price of the call is not held on the customer's card, nobody can enter, so the box
+  keeps its earlier warm colour and does not invite a press.
+- Before the room opens the box stays white, as before.
+- The exact greens, and the greens of the phone's dark look (`#052e16`, `#15803d`, `#86efac`).
+- The buttons in the box keep their colours. The boxes "Available now" keep the warm colour.
+
+**How it was checked.** With a free test call whose room was open, in a private test database:
+seen green on the website (built-in browser) and on the iPhone simulator. Not seen: the Android
+phone, the phone's dark look, and the box of a call whose price is not held (that rule is three
+lines, read and type-checked). The website's tests (1,976) and the phone app's tests (378) pass;
+on a first run one website test failed while the phone's code server was busy on the same
+machine, and passed on the run after.
