@@ -40,10 +40,11 @@ requests page alike).
 of its box, the seven days of the week that holds it:
 - her calls (as host or as customer) and the times she keeps for one person, as grey bars;
 - the time asked for in orange, on a day that is lightly tinted, its letter bold;
-- where several people asked for the same time, one orange sliver for each, side by side.
+- where several people asked for the same time, one orange sliver for each, side by side, each
+  as long as that person's call would be.
 
 The week, its days and its hours are the viewer's own (time zone, first day of the week), as
-on the big calendar. The server does not know them, so it hands over what she has in the seven
+on the big calendar. The server does not know them, so it hands over what she has in the eight
 days either side of each time, and the browser draws the picture.
 
 **The phone apps** (`mobile/src/home/next-call.tsx`, `mobile/src/requests/propose.tsx`). The

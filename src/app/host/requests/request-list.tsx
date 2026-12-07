@@ -68,12 +68,20 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   // or as customer) and the times she keeps for one person. One look for the whole list.
   const starts = groups.map(([start]) => Date.parse(start));
   const around = SLOT_STRIP.daysAround * 24 * 60 * 60_000;
-  const near = { before: around, after: around };
   const [callsNear, keptNear] = await Promise.all([
     db
       .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
       .from(schema.calls)
-      .where(and(or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)), isNull(schema.calls.cancelledAt), lt(schema.calls.startsAt, new Date(Math.max(...starts) + near.after)), gt(schema.calls.endsAt, new Date(Math.min(...starts) - near.before))))
+      .where(
+        and(
+          or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)),
+          isNull(schema.calls.cancelledAt),
+          // A call that was ended before it began takes none of her time.
+          or(isNull(schema.calls.safetyEndedAt), gt(schema.calls.safetyEndedAt, schema.calls.startsAt)),
+          // Only around the times asked for, not everything between the first and the last of them.
+          or(...starts.map((at) => and(lt(schema.calls.startsAt, new Date(at + around)), gt(schema.calls.endsAt, new Date(at - around))))),
+        ),
+      )
       .limit(1000),
     openKeptTimesOf(db, hostId, now),
   ]);
@@ -83,7 +91,7 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   ];
   const takenNear = (start: string) => {
     const at = Date.parse(start);
-    return takenAll.filter((one) => one.startsAt < at + near.after && one.endsAt > at - near.before).map((one) => ({ startsAt: new Date(one.startsAt).toISOString(), endsAt: new Date(one.endsAt).toISOString(), kind: one.kind }));
+    return takenAll.filter((one) => one.startsAt < at + around && one.endsAt > at - around).map((one) => ({ startsAt: new Date(one.startsAt).toISOString(), endsAt: new Date(one.endsAt).toISOString(), kind: one.kind }));
   };
   // The time zone her proposed day and time are read in: her calendar's.
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
@@ -191,7 +199,7 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
           </div>
           {/* Only where there is room beside the requests: on a phone the box would only get taller. */}
           <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
-            <SlotStrip start={start} minutes={Math.max(...rows.map(({ booking }) => booking.lengthMinutes))} people={rows.length} taken={takenNear(start)} />
+            <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} />
           </div>
         </li>
       ))}

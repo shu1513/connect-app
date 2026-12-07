@@ -15115,3 +15115,24 @@ the server. The first build of the small picture read its sizes that way, and ev
 a request answered with an error until the sizes moved to a plain file
 (`src/lib/booking/slot-strip.ts`). The home-page checks caught it before any picture was shown.
 
+**Astra's check** (gpt-6.2-astra at high effort, reading only; Fable decided what to take).
+Eight points, all about the small week or its checks. Taken:
+- On the day the clocks change a bar sat an hour off. The small week now places its bars with
+  the big calendar's own rule (`segmentsOf`), by the clock.
+- Two people who ask for one time may ask for different lengths. Each orange sliver is now as
+  long as that person's call would be, from the request's own end.
+- The server looked up every call between the first and the last time asked for. It now looks
+  only around each time.
+- The week the clocks go back lasts 169 hours, so the look-up reaches eight days either side,
+  not seven.
+- A call that was ended before it began no longer draws a grey bar.
+- The words a screen reader hears now say when part of the time asked for is already taken.
+- The check for a request "right now" also makes sure the new button is not there.
+
+Not taken:
+- Loading her calls page by page past 1,000: now that only the days around each time are
+  looked up, a host would need more than 1,000 calls in those days.
+- Fixed daytime times in the browser check: it would only fail when run half an hour after
+  midnight on the one night a year the clocks go back.
+
+After these changes both home-page checks were run again against the test site and passed.
