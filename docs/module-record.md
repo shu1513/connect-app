@@ -15100,7 +15100,8 @@ picture of the test site before it was kept (`plans/92-shorter-home-boxes.md`).
   right, or under the person where there is no room beside.
 - **A small week at the right of each request box** (the founder's idea; first built as one
   day, then as the week the founder asked for): her calls and kept times as grey bars, the
-  time asked for in orange on a tinted day, one sliver for each person who asked for it.
+  time asked for in orange on a tinted day, one sliver for each person who asked for it
+  (four at most: with more people than that, four are drawn).
   On a computer or tablet only.
 - **The phone apps:** the countdown on one line, and "Propose another time" as a button.
 
@@ -15136,3 +15137,10 @@ Not taken:
   midnight on the one night a year the clocks go back.
 
 After these changes both home-page checks were run again against the test site and passed.
+
+**CodeRabbit's review** of pull request 305: three small points, all taken.
+- Something she already has at the very time asked for was hidden under the orange. The two
+  now share the day's width, orange on the left and grey on the right.
+- If more than 1,000 of her calls lay around the times asked for, a week could be drawn with a
+  call left out. Then no small week is drawn at all.
+- The line above now says that at most four slivers are drawn.

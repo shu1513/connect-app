@@ -318,16 +318,25 @@ async function main() {
         const day = strip.querySelector("[data-slot-day]:has([data-slot-ask])");
         const ask = day?.querySelector("[data-slot-ask]");
         const at = ask?.getBoundingClientRect();
-        const bars = [...(day?.querySelectorAll("[data-slot-taken]") ?? [])].map((bar) => bar.getBoundingClientRect().top);
-        return { strips: strips.length, shown: strip.getBoundingClientRect().width > 0, days: strip.querySelectorAll("[data-slot-day]").length, slivers: ask?.children.length ?? 0, tinted: day ? getComputedStyle(day).backgroundColor : "", after: !!at && bars.some((top) => top > at.bottom), before: !!at && bars.some((top) => top < at.top) };
-      })())`).then((text) => JSON.parse(text) as { strips: number; shown: boolean; days: number; slivers: number; tinted: string; after: boolean; before: boolean });
+        const rects = [...(day?.querySelectorAll("[data-slot-taken]") ?? [])].map((bar) => bar.getBoundingClientRect());
+        const bars = rects.map((rect) => rect.top);
+        const level = (rect) => !!at && rect.top < at.bottom && rect.bottom > at.top;
+        return { strips: strips.length, shown: strip.getBoundingClientRect().width > 0, days: strip.querySelectorAll("[data-slot-day]").length, slivers: ask?.children.length ?? 0, tinted: day ? getComputedStyle(day).backgroundColor : "", after: !!at && bars.some((top) => top > at.bottom), before: !!at && bars.some((top) => top < at.top), covered: rects.some((rect) => level(rect) && rect.left < at.right && rect.right > at.left), besideIt: rects.some((rect) => level(rect) && rect.left >= at.right) };
+      })())`).then((text) => JSON.parse(text) as { strips: number; shown: boolean; days: number; slivers: number; tinted: string; after: boolean; before: boolean; covered: boolean; besideIt: boolean });
     await open(1280);
     const week = await weekLooks();
-    check("beside the time the three asked for stands one small week: seven days, three orange slivers on a tinted day, and her other call of that day as a grey bar on the right side of them", week.strips === 1 && week.shown && week.days === 7 && week.slivers === 3 && week.tinted === "rgb(255, 247, 237)" && (slotHour < 20 ? week.after : week.before), JSON.stringify(week));
+    check("beside the time the three asked for stands one small week: seven days, three orange slivers on a tinted day, and her other call of that day as a grey bar on the right side of them", week.strips === 1 && week.shown && week.days === 7 && week.slivers === 3 && week.tinted === "rgb(255, 247, 237)" && (slotHour < 20 ? week.after : week.before) && !week.covered, JSON.stringify(week));
     await open(390);
     check("phone-sized, the small week is not shown", !(await weekLooks()).shown);
-    await db.delete(schema.bookings).where(eq(schema.bookings.callId, beside.id));
-    await db.delete(schema.calls).where(eq(schema.calls.id, beside.id));
+    // Something she already has at the very time asked for must not be hidden under the orange: the two stand side by side.
+    const atOnce = await callAt(sam, slot, 30, `At the slot ${RUN}`);
+    await open(1280);
+    const shared = await weekLooks();
+    check("a call of hers at the very time asked for stands beside the three slivers, not under them", shared.slivers === 3 && !shared.covered && shared.besideIt, JSON.stringify(shared));
+    for (const extra of [beside, atOnce]) {
+      await db.delete(schema.bookings).where(eq(schema.bookings.callId, extra.id));
+      await db.delete(schema.calls).where(eq(schema.calls.id, extra.id));
+    }
     await open(1280);
     check('each of the three requests has "Propose another time", and the line to propose before accepting is there', (await count("[data-propose]")) === 3 && (await count("[data-propose-first]")) === 1 && plain(await htmlOf(box(ann.id))).includes("Start (America/New York)"));
     // She changes her calendar's time zone in another tab; this page still shows the old one beside the field.

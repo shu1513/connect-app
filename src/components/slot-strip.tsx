@@ -17,7 +17,9 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  * What she already has is a grey bar with no words (a call of hers, as host or as customer, or a time she keeps
  * for one person): the names are on her calendar, further down the page. The time asked for is orange, on a day
  * that is tinted; where several people asked for it, it is so many slivers side by side, each as long as that
- * person's call would be. A very short call is drawn a little taller than it is, so it can be seen.
+ * person's call would be. A very short call is drawn a little taller than it is, so it can be seen. Where she
+ * already has something at the very time asked for, the orange takes the left half of the day and that grey bar the
+ * right half, so neither hides the other.
  *
  * The week, its days and its hours are the viewer's own (their time zone, the first day of the week of their
  * language), and a bar sits where the clock shows it, as on the big calendar, whose rules place it
@@ -80,16 +82,20 @@ export function SlotStrip({ start, ends, taken }: { start: string; /** When each
         {days.map((day) => {
           // The parts of the time asked for that fall on this day: all begin together (at the time, or at midnight).
           const mine = asked.filter((part) => part.day === day);
+          // Something she already has at the very time asked for: the two then share the day's width, orange on the
+          // left and grey on the right, so neither hides the other.
+          const askedTo = Math.max(0, ...mine.map((part) => part.to));
+          const clashes = (bar: { from: number; to: number }) => mine.length > 0 && bar.from < askedTo && bar.to > mine[0].from;
+          const today = bars.filter((bar) => bar.day === day);
+          const shared = today.some(clashes);
           return (
             <div key={day} className="relative" style={{ borderLeft: "1px solid #e7e5e4", background: mine.length > 0 ? "#fff7ed" : undefined }} data-slot-day={day}>
-              {bars
-                .filter((bar) => bar.day === day)
-                .map((bar, index) => (
-                  <div key={index} className="absolute" style={{ left: 2, right: 2, top: y(bar.from), height: Math.max(3, y(bar.to) - y(bar.from)), borderRadius: 2, background: "#a8a29e" }} data-slot-taken />
-                ))}
+              {today.map((bar, index) => (
+                <div key={index} className="absolute" style={{ left: clashes(bar) ? "50%" : 2, right: 2, top: y(bar.from), height: Math.max(3, y(bar.to) - y(bar.from)), borderRadius: 2, background: "#a8a29e" }} data-slot-taken />
+              ))}
               {mine.length > 0 && (
                 // One sliver for each person who asked (at most four fit), side by side: one slot, wanted by several.
-                <div className="absolute flex" style={{ left: 1, right: 1, top: y(mine[0].from), gap: 1, alignItems: "flex-start" }} data-slot-ask>
+                <div className="absolute flex" style={{ left: 1, right: shared ? "50%" : 1, top: y(mine[0].from), gap: 1, alignItems: "flex-start" }} data-slot-ask>
                   {people.map((_, person) => {
                     const part = mine.find((one) => one.call.person === person);
                     // Someone whose call would be over before this day keeps their place, empty.

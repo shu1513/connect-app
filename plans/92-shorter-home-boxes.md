@@ -62,6 +62,8 @@ same at that width).
   was too faint at this size.
 - E. A very short call is drawn at least 6 pixels tall (3 for a grey bar), so it can be seen.
 - F. At most four slivers side by side; more people than that still show four.
+- I. Where she already has something at the very time asked for, the orange takes the left half
+  of the day and that grey bar the right half.
 - G. The hours shown are 9 in the morning to 9 at night, and earlier or later where something
   that week needs it.
 - H. The first, day-only picture was replaced, not kept as a choice.

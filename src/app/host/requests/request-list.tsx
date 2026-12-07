@@ -82,9 +82,12 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
           or(...starts.map((at) => and(lt(schema.calls.startsAt, new Date(at + around)), gt(schema.calls.endsAt, new Date(at - around))))),
         ),
       )
-      .limit(1000),
+      // One more than is used, to know whether some are left out.
+      .limit(SLOT_STRIP.most + 1),
     openKeptTimesOf(db, hostId, now),
   ]);
+  // With calls left out a small week could show a taken time as free, so then none is drawn.
+  const weekKnown = callsNear.length <= SLOT_STRIP.most;
   const takenAll = [
     ...callsNear.map((call) => ({ startsAt: call.startsAt.getTime(), endsAt: call.endsAt.getTime(), kind: "call" as const })),
     ...keptNear.map((kept) => ({ startsAt: kept.startsAt.getTime(), endsAt: kept.startsAt.getTime() + kept.lengthMinutes * 60_000, kind: "kept" as const })),
@@ -198,9 +201,11 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
           </ul>
           </div>
           {/* Only where there is room beside the requests: on a phone the box would only get taller. */}
-          <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
-            <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} />
-          </div>
+          {weekKnown && (
+            <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
+              <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} />
+            </div>
+          )}
         </li>
       ))}
     </ul>
