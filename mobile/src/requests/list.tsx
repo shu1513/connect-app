@@ -33,6 +33,8 @@ export function useRequestList(askOpening: () => unknown) {
   const [answering, setAnswering] = useState<string | null>(null);
   /** Requests answered from here: they offer nothing more, also when the list could not be read again yet. */
   const [answered, setAnswered] = useState<readonly string[]>([]);
+  /** Whose private note is unfolded: one in the whole list. A list is on show longer than one request's page, so the notes stay folded until asked for, and opening one folds the other. */
+  const [noteOpen, setNoteOpen] = useState<string | null>(null);
   const newest = useRef(0);
   const acting = useRef(false);
 
@@ -90,7 +92,7 @@ export function useRequestList(askOpening: () => unknown) {
 
   /** The sentence belongs beside the form of a request that is still on the list, not at the top. */
   const atForm = said !== null && saidAt !== null && !answered.includes(saidAt) && Boolean(list?.groups.some((group) => group.requests.some((request) => request.id === saidAt)));
-  return { list, problem, said, saidAt, atForm, answering, answered, load, forget, answer };
+  return { list, problem, said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, load, forget, answer };
 }
 
 export type RequestList = ReturnType<typeof useRequestList>;
@@ -111,9 +113,7 @@ function lineOf(request: AppWaitingOne): string {
 export function RequestGroup({ group, requests, availableNowOn, frame = true, onLeave }: { group: AppRequests["groups"][number]; requests: RequestList; availableNowOn: boolean; frame?: boolean; onLeave?: () => void }) {
   const colors = useColors();
   const watch = useWatch();
-  /** Whose private note is unfolded. A list is on show longer than one request's page: the notes stay folded until asked for. */
-  const [noteOpen, setNoteOpen] = useState<string | null>(null);
-  const { said, saidAt, atForm, answering, answered, answer } = requests;
+  const { said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, answer } = requests;
   const leave = (go: () => void) => () => {
     onLeave?.();
     go();

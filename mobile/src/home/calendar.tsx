@@ -112,6 +112,7 @@ export function Calendar({
   shareUrl,
   onDay,
   onChanged,
+  onAnswered,
   refused,
 }: {
   calls: AppCall[];
@@ -131,6 +132,8 @@ export function Calendar({
   onDay: (day: string | null) => void;
   /** A note was removed, or could not be, or a request was answered in its box: the home screen reads the server again. */
   onChanged: () => void;
+  /** The last request of a time was answered in its box, and this is what the server said. The home screen says it where the calendar is no longer drawn (it was the only thing on it). */
+  onAnswered: (said: string) => void;
   /** The home page's own handler for a refusal that says "this person may not be here" (use-home.ts): it empties the page at once. True when the answer was one. */
   refused: (answer: Answer<unknown>) => boolean;
 }) {
@@ -154,6 +157,8 @@ export function Calendar({
   const chosenAsk = asks.find((one) => `ask:${one.startsAt}` === chosen) ?? null;
   const chosenKept = kept.find((one) => `kept:${one.id}` === chosen) ?? null;
   const close = () => setChosen(null);
+  /** An answer given in a requested time's box is on its way: the box stays until the server has said what happened. */
+  const [answering, setAnswering] = useState(false);
   /** A press in a box that leads to another screen: the box is put away first, or that screen would open underneath it. */
   const leave = (go: () => void) => () => {
     close();
@@ -218,9 +223,14 @@ export function Calendar({
             // Nobody is left for this time: the box closes, and what was said about the last answer stands over the days.
             onGone={(told) => {
               close();
-              if (told) setNoteSaid(told);
+              if (told) {
+                setNoteSaid(told);
+                // (Also kept by the home screen: after her only request the calendar itself may go.)
+                onAnswered(told);
+              }
               onChanged();
             }}
+            onBusy={setAnswering}
           />
         ),
       }
@@ -521,7 +531,7 @@ export function Calendar({
           ))}
         </View>
       ) : null}
-      <CalendarBox open={inBox !== null} title={inBox?.title ?? ""} onClose={close}>
+      <CalendarBox open={inBox !== null} title={inBox?.title ?? ""} onClose={() => (answering ? undefined : close())}>
         {inBox?.body}
       </CalendarBox>
     </View>

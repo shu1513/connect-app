@@ -43,13 +43,19 @@ export function CalendarBox({ open, title, onClose, children }: { open: boolean;
  * `at`: the time asked for, as the calendar has it. `onLeave`: a press leads to another screen, and the box puts
  * itself away first. `onChanged`: an answer was given, and the home screen reads the server again. `onGone`: nobody
  * is left for that time (she answered the last one, here or somewhere else): the box closes, with what was said
- * about the last answer, if anything.
+ * about the last answer, if anything. `onBusy`: an answer is on its way, or no longer is: the box stays open until
+ * the server has said what happened, or that sentence would be lost with the box.
  */
-export function RequestsAt({ at, onLeave, onChanged, onGone }: { at: string; onLeave: () => void; onChanged: () => void; onGone: (said: string | null) => void }) {
+export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: string; onLeave: () => void; onChanged: () => void; onGone: (said: string | null) => void; onBusy: (busy: boolean) => void }) {
   const { opening, refresh: askOpening } = useOpening();
   const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
   const read = useRequestList(askOpening);
   const { list, problem, said, atForm, load } = read;
+  const busy = read.answering !== null;
+  useEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
   const refreshSeconds = list?.refreshSeconds ?? null;
   useEffect(() => {
     void load();

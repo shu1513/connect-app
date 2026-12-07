@@ -34,6 +34,9 @@ export default function HomePlace() {
   // The day the calendar shows; null is today. It is part of the question to the server.
   const [day, setDay] = useState<string | null>(null);
   const { home, problem, pulling, pull, reload, asking, refused } = useHome(day);
+  // What the server said about the last request answered in the calendar's box. Said here only where the calendar is
+  // no longer drawn (that request was the only thing on it); otherwise the calendar says it itself.
+  const [answerSaid, setAnswerSaid] = useState<string | null>(null);
   // Pulling the page down also asks the opening question again: a pause, its lifting and the switches then show
   // without the app being closed first (plans/61-walk-findings.md).
   const { refresh: askOpening } = useOpening();
@@ -116,9 +119,12 @@ export default function HomePlace() {
             onDay={(next) => (next === day ? void reload() : setDay(next))}
             // "Remove" on a note was answered, or a request in the box of its time: what the calendar holds is read again.
             onChanged={() => void reload()}
+            onAnswered={setAnswerSaid}
             refused={refused}
           />
         </Card>
+      ) : answerSaid ? (
+        <Notice>{answerSaid}</Notice>
       ) : null}
 
       <MemberTime lines={home.memberTime} />
