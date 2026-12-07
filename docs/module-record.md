@@ -15314,3 +15314,8 @@ total is exactly that much more, and the person who gave them is handed nothing.
 
 **Astra** read this second part (whose a payment is, counting twice, refunds, the query, what
 the apps are told) and found nothing to change.
+
+**CodeRabbit** was at its review limit (28 minutes), so Fable read the change in its place. On the
+shared test database the new sum and the Earnings page's rule name exactly the same 7,083
+charged payments for the same hosts, none twice. `scripts/app-home-check.ts` passed on a
+private checking database.
