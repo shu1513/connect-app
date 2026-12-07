@@ -17,7 +17,6 @@ export const SHARE_LINK_WORDS = {
   copy: "Copy link",
   more: "More…",
   moreNote: "Messages and other apps",
-  close: "Close",
 } as const;
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SHARE_LINK_COPIED_MS, SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy } from "@/lib/share-link";
 
@@ -53,16 +53,19 @@ export function CopyLink({ address, label, notCopied }: { address?: string; labe
 }
 
 /** One line of the share menu: a name, and under it a small line that says what a press does. */
-const MENU_LINE = "warm-focus flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-lg px-3 py-2 text-left hover:bg-[#fff7ed]";
+const MENU_LINE = "warm-focus flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-lg px-3 py-1.5 text-left hover:bg-[#fff7ed]";
+/** How far the share menu keeps from its button and from the edges of the screen, in pixels. */
+const MENU_GAP = 8;
 
 /**
  * "Share your link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
- * host's own page. "Copy link" copies it. Facebook opens Facebook's "write a post" with the link in it. Instagram,
- * TikTok and Linktree take no link from another website, so their lines copy it and open the service, and the
- * sentence beside the button says where to paste. "More…", on a phone or tablet whose browser has a share menu,
- * hands the link to that menu (the rule `shareOrCopy`, which was the whole button in plans/74-share-your-link.md).
- * When copying is refused, the address is written out beside the button. The services and the words are in
- * src/lib/share-link.ts. The pages put the tip line under the button.
+ * host's own page. The menu is a short list right by the button, and the page around it stays as it is. "Copy
+ * link" copies it. Facebook opens Facebook's "write a post" with the link in it. Instagram, TikTok and Linktree take
+ * no link from another website, so their lines copy it and open the service, and the sentence beside the button
+ * says where to paste. "More…", on a phone or tablet whose browser has a share menu, hands the link to that menu
+ * (the rule `shareOrCopy`, which was the whole button in plans/74-share-your-link.md). When copying is refused, the
+ * address is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
+ * the tip line under the button.
  */
 export function ShareLink({ address }: { address: string }) {
   const [open, setOpen] = useState(false);
@@ -71,7 +74,7 @@ export function ShareLink({ address }: { address: string }) {
   // A new object with every press: a second copy while the sentence still shows starts its four seconds again.
   const [state, setState] = useState<{ said: "nothing" | "copied" | "refused" } | { said: "place"; words: string }>({ said: "nothing" });
   const menu = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
+  const button = useRef<HTMLButtonElement>(null);
 
   // Only "Link copied. Paste it in your bio." goes away again. A service's sentence stays, to be read when she
   // comes back from the other tab; the next press on the button takes it away.
@@ -81,10 +84,32 @@ export function ShareLink({ address }: { address: string }) {
     return () => clearTimeout(timer);
   }, [state]);
 
-  // The browser's own window: it lies over the whole page, keeps the keyboard inside, and closes on Escape.
+  // The browser's own window: it is never cut off by what the button stands in, keeps the keyboard inside, and
+  // closes on Escape. It is put right under the button where the whole list has room there, and otherwise on the
+  // side of the button with more room. In a low window, where it has room on neither side, it is cut to the room
+  // there is and its lines scroll, so it never lies over its own button. It stays where it was put, so it closes
+  // when the page behind it is moved or changes its size.
   useEffect(() => {
+    const list = menu.current;
+    const by = button.current?.getBoundingClientRect();
+    if (!open || !list || !by) return;
     // Not a second time while it is open: browsers answer that with an error.
-    if (open && !menu.current?.open) menu.current?.showModal();
+    if (!list.open) list.showModal();
+    const box = list.getBoundingClientRect();
+    const roomUnder = window.innerHeight - by.bottom - 2 * MENU_GAP;
+    const roomOver = by.top - 2 * MENU_GAP;
+    const under = box.height <= roomUnder || roomUnder >= roomOver;
+    const height = Math.min(box.height, Math.max(under ? roomUnder : roomOver, 0));
+    list.style.maxHeight = `${height}px`;
+    list.style.top = `${under ? by.bottom + MENU_GAP : Math.max(MENU_GAP, by.top - MENU_GAP - height)}px`;
+    list.style.left = `${Math.max(MENU_GAP, Math.min(by.left, window.innerWidth - box.width - MENU_GAP))}px`;
+    const shut = () => list.close();
+    window.addEventListener("scroll", shut, { passive: true });
+    window.addEventListener("resize", shut);
+    return () => {
+      window.removeEventListener("scroll", shut);
+      window.removeEventListener("resize", shut);
+    };
   }, [open]);
 
   function press(event: React.MouseEvent<HTMLButtonElement>) {
@@ -130,7 +155,7 @@ export function ShareLink({ address }: { address: string }) {
 
   return (
     <>
-      <button type="button" onClick={press} className="rounded border border-neutral-500 px-3 py-1.5 text-sm" aria-haspopup="dialog" data-share-link>
+      <button ref={button} type="button" onClick={press} className="rounded border border-neutral-500 px-3 py-1.5 text-sm" aria-haspopup="dialog" data-share-link>
         {SHARE_LINK_WORDS.button}
       </button>{" "}
       {/* Always there, so a screen reader says what appears in it. */}
@@ -144,24 +169,21 @@ export function ShareLink({ address }: { address: string }) {
         )}
       </span>
       {/* Drawn at the end of the page, not here: the button stands inside sentences and inside the calendar's small
-          box, where a window cannot be (choice A). A click on the dimmed page beside it closes it. */}
+          box, where a list would be cut off (choice A). The page is not dimmed; a click anywhere beside the list
+          closes it. */}
       {open &&
         createPortal(
           <dialog
             ref={menu}
-            aria-labelledby={titleId}
+            aria-label={SHARE_LINK_WORDS.button}
             onClose={() => setOpen(false)}
             onClick={(event) => {
               if (event.target === event.currentTarget) close();
             }}
-            className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#e7e5e4] bg-white p-0 text-left text-base text-[#1c1917] shadow-xl backdrop:bg-black/40"
+            className="inset-auto m-0 w-[min(20rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[#d6d3d1] bg-white p-0 text-left text-base text-[#1c1917] shadow-lg backdrop:bg-transparent"
             data-share-menu
           >
-            <div className="p-2">
-              <h2 id={titleId} className="px-3 pt-2 text-lg font-bold">
-                {SHARE_LINK_WORDS.button}
-              </h2>
-              <p className="px-3 pb-2 text-sm break-all text-[#57534e]">{address}</p>
+            <div className="p-1.5">
               <button type="button" onClick={() => void copy()} className={`${MENU_LINE} font-semibold`} data-share-choice="copy">
                 {SHARE_LINK_WORDS.copy}
               </button>
@@ -179,9 +201,6 @@ export function ShareLink({ address }: { address: string }) {
                   <span className="text-sm text-[#57534e]">{SHARE_LINK_WORDS.moreNote}</span>
                 </button>
               )}
-              <button type="button" onClick={close} className={`${MENU_LINE} mt-1 items-center! border-t border-[#e7e5e4] font-semibold`} data-share-choice="close">
-                {SHARE_LINK_WORDS.close}
-              </button>
             </div>
           </dialog>,
           document.body,

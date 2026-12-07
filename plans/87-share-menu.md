@@ -11,21 +11,24 @@ Until now a press on "Share your link" handed Maya's link to the share menu of h
 phone (plan 74). Connect does not choose what is in that menu. On a Mac it is Apple's list, with
 no Facebook, Instagram, TikTok or Linktree in it.
 
-Now a press opens a small window of Connect's own, the same on every computer and phone:
+Now a press opens a short list of Connect's own, right by the button, the same on every
+computer and phone. The page around it stays as it is:
 
 ```
-Share your link
-https://…/h/maya
-
-Copy link
-Facebook      Write a post with your link
-Instagram     Copies your link, then opens Instagram
-TikTok        Copies your link, then opens TikTok
-Linktree      Copies your link, then opens Linktree
-More…         Messages and other apps          (on phones only)
-
-Close
+[ Share your link ]
+┌──────────────────────────────────────────────┐
+│ Copy link                                    │
+│ Facebook    Write a post with your link      │
+│ Instagram   Copies your link, then opens …   │
+│ TikTok      Copies your link, then opens …   │
+│ Linktree    Copies your link, then opens …   │
+│ More…       Messages and other apps          │   (on phones only)
+└──────────────────────────────────────────────┘
 ```
+
+(The first build, pull request 289, showed it as a window in the middle of a dimmed page. The
+founder, the same day: "maybe it shouldn't be so intrusive that it takes the middle of the
+screen and greys out the rest", like Apple's list had been. Changed in a second pull request.)
 
 - **Copy link** copies the link. Beside the button it says "Link copied. Paste it in your bio."
   for four seconds, as before.
@@ -39,7 +42,8 @@ Close
   she comes back from the other tab.
 - **More…** is only shown on a phone or tablet whose browser has a share menu. It opens the
   phone's own menu (Messages, WhatsApp and the rest), as the button did before.
-- **Close**, the Escape key, or a click beside the window closes it. Nothing is copied then.
+- **A click anywhere beside the list, or the Escape key,** closes it. So does moving the page.
+  Nothing is copied then.
 - **If copying is blocked,** the full link is written out beside the button, as before.
 
 ## What the founder decided (6 December 2026)
@@ -48,13 +52,21 @@ Close
 2. It should offer a copy, and a share for Facebook, Instagram, TikTok and Linktree.
 3. "Yes, build it" to: our own small menu with Copy link, Facebook, Instagram, TikTok and
    Linktree, and on phones one more line, "More…", for the phone's own menu.
+4. After seeing the first build: not a window in the middle of a greyed page. A list by the
+   button that leaves the page alone, as Apple's list did.
 
 ## The builder's choices (the founder can change any of them)
 
-- A. **A small window in the middle of the screen,** not a list hanging under the button. The
-  button also stands in the small box of an empty calendar week, where a hanging list would be
-  cut off. A window in the middle is never cut off, and it is how Instagram and YouTube show
-  their own "Share" on a computer.
+- A. **Where the list hangs.** Right under the button, its left edge on the button's. Where
+  the whole list has no room under the button, it goes to the side of the button with more
+  room. In a low window, where it has room on neither side, it is cut to the room there is and
+  its lines scroll; it never lies over its own button. It has no title,
+  no copy of the address and no "Close" line, to stay small: only the lines to choose from. The
+  button also stands in the small box of an empty calendar week, where an ordinary hanging list
+  would be cut off; this one is drawn over the whole page, so nothing cuts it. It does not
+  follow the page: when the page is moved or the window changes its size, the list closes.
+  (First built as a window in the middle of a dimmed page; the founder did not want that,
+  decision 4.)
 - B. **Names only, no logos.** The four services' logos are their trademarks. Plain names are
   enough to find the right line.
 - C. **Where each line leads.** Facebook: its share address, `facebook.com/sharer/sharer.php`,
@@ -74,6 +86,8 @@ Close
   copy your link and paste it there."). It is still true. Say the word and it goes.
 - G. **The Google note's "Copy link" (plan 73) does not change.** It only copies.
 - H. **No new package.** The browser's own window (`<dialog>`), copying and sharing are used.
+  The page is not dimmed, but while the list is open a click on the page only closes the list:
+  it does not also press what is under the pointer. Apple's list behaves the same way.
 
 ## The build (one part, one pull request)
 
@@ -96,7 +110,8 @@ Close
   menu, "is this a phone" and for opening a new tab, so nothing really leaves the computer): on
   the home page and the settings page, a press opens the window and copies or shares nothing
   yet; each line does what is written above; "More…" is there only on a phone with a share
-  menu; Close and Escape; the window fits a phone-sized screen.
+  menu; a click beside the list, Escape, and moving the page close it; the list hangs by the
+  button, the page is not dimmed, and the list fits a phone-sized screen.
 - **By hand, in a real browser:** the window on a computer and phone-sized, a real copy, and
   that the new tabs really open while the link is really in the clipboard.
 
@@ -115,6 +130,13 @@ Close
   Messages). An own menu there needs a new building block for copying (`expo-clipboard`), and
   with it a newly built app on both test phones. It can be built; it waits for the founder's
   word, because the apps do not have the problem the founder saw on the Mac.
+- **Two points from Astra's check of the list by the button, left out on purpose.** A page
+  that was enlarged with two fingers on a phone: the list can lie partly outside the enlarged
+  part, and is reached by moving the page with two fingers, like everything else on an enlarged
+  page. And a "Close" line for people who steer an
+  iPhone with a switch and cannot tap beside the list: they can leave through "Copy link",
+  which changes nothing but the clipboard. A small cross can be added if the founder wants it;
+  it was left out because the founder asked for less on the screen.
 - **Logos** (choice B).
 - **A ready-made picture of the host's page for Stories and Reels** (an idea from plan 74).
 
@@ -125,9 +147,19 @@ names four other companies in this menu and links to them, without their logos.
 
 ## As built (6 December 2026)
 
+Two pull requests: 289 (the menu, as a window in the middle of a dimmed page) and the one after
+it (the list by the button, after the founder's look). What follows is from the first; the
+second is in the record under the same heading.
+
 Built as planned, in one part. The tests, both check scripts and the looks by hand are written
 down in `docs/module-record.md` ("'Share your link' opens Connect's own small menu"). In short:
 the check script passes on both pages; real mouse clicks in a hidden Chrome left the link in
 the real clipboard while the new tab opened; a visitor who is not signed in lands on
 Instagram's sign-in page (which leads on to "Edit profile"), on TikTok's front page, and on
 Linktree's sign-in page.
+
+The second pull request (290) was also tried in Safari on the iPhone simulator: the list opens
+under the button and stays open, a tap beside it closes it, and "Copy link" copies. A look in a
+low window (about 420 by 490) then showed the list lying over its own button: Astra's point
+about a phone held sideways, first left out as rare, is not rare in a small window. It was
+built after all (choice A).

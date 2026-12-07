@@ -14218,6 +14218,84 @@ rule (`numberOfLines`, the room at the sides, the day's name), type-checked and 
 founder's own test week with the three grey blocks: signing in as the test host from this copy
 was refused by a safety check, so the pictures are of the check's own test people.
 
+## The share menu is a short list by the button, not a window over a greyed page (plan 87, second pull request, 6 December 2026)
+
+The founder looked at the first build (pull request 289: a window in the middle of the screen,
+the page behind it dimmed) and wrote: "maybe it shouldn't be so intrusive that it takes the
+middle of the screen and greys out the rest. how the share your link button before (the apple
+version) the display wasn't so intrusive".
+
+Now a press opens a short list right under the button, its left edge on the button's; right
+over the button where there is no room under it; never off the screen. The page is not dimmed.
+The list has no title, no copy of the address and no "Close" line: only "Copy link", Facebook,
+Instagram, TikTok, Linktree, and on a phone "More…". A click anywhere beside the list or the
+Escape key closes it, and so does moving the page or changing the window's size (the list does
+not follow the page). Everything a line does is as before.
+
+**The builder's choices.** Where the list hangs and that it closes when the page moves; no
+title, address or "Close"; still the browser's own `<dialog>`, so that the small box of an
+empty calendar week cannot cut it off and the keyboard stays inside it. While it is open, a
+click on the page only closes it and does not also press what is under the pointer, as with
+Apple's list.
+
+**Where.** `ShareLink` in `src/components/copy-link.tsx`; the word "Close" left
+`src/lib/share-link.ts`; `scripts/share-link-check.ts`; the plan.
+
+**How it was checked.** 14 tests; `npm run lint`, `npm run typecheck`. `scripts/share-link-check.ts`
+on a private database: "All checks passed", now also that the list is by the button, that the
+page is not dimmed, and that a click beside it, Escape and a moved page close it.
+`scripts/home-browser-check.ts`: the button's two checks pass (the same eight other checks fail
+as before, with and without this work). By hand, pictures from a hidden Chrome with real mouse
+clicks: under the button on a computer and phone-sized; over the button from the empty week's
+box near the bottom of the screen; "Copy link" and Instagram still leave the link in the real
+clipboard.
+
+**Astra's check of the list by the button (gpt-6.2-astra, effort high; one round), and what was
+taken.** Four points. *Taken, 4: the check script could pass with the list in the wrong place
+or not closing.* It now asserts that the list is just under the button with its left edge on
+the button's, closes it with a real click of the mouse in the corner of the page, and with a
+page that really moves. *Not taken, 1 to 3* (written into the plan, "What is not built, and
+why"): a page enlarged with two fingers, where the list can lie partly outside the enlarged
+part; a phone held sideways, where the list can lie over its own button; and a "Close" control
+for people who steer an iPhone with a switch, who can leave through "Copy link". The first two
+are rare and leave every line reachable; the third was weighed against the founder's wish for
+less on the screen and can be added as a small cross if wanted. After the change:
+`share-link-check` "All checks passed".
+
+**In Safari on an iPhone (the simulator, iPhone 18 Pro).** A hidden Chrome cannot show whether
+Safari closes the list by itself or puts it in the wrong place, so it was tried there, signed in
+as the test host: a tap on "Share your link" opens the list under the button and it stays open,
+pushed left so that it fits the screen, with "More…" as its last line; a tap beside it closes it
+and nothing is copied; "Copy link" writes "Link copied. Paste it in your bio." beside the button.
+Not tried there: the three service lines (they leave Safari) and "More…".
+
+**CodeRabbit** was asked for a full review and answered that its limit was reached ("Next
+included review available in 16 minutes"). The builder read the whole change in its place. One
+thing changed: a comment that had become one very long line. Looked at and left: the list
+listens for the page moving, not for a smaller box inside the page moving; the button does not
+stand in such a box anywhere today.
+
+**A low window: the list lay over its own button, and was fixed.** Before merging, the builder
+opened the list in a small browser window (about 420 by 490 pixels). The whole list had room
+neither under the button nor over it, so it was put at the top of the window, over the button.
+This is Astra's point 2 above, which had been left out as "a phone held sideways, rare"; a small
+window on a computer is not rare. Now the list goes under the button where it has room, and
+otherwise to the side with more room; where it has room on neither side it is cut to the room
+there is and its lines scroll (and moving the list to its end does not move the page, which
+would close it). The check script never saw this because it always opened a window 1600 pixels
+high; it now also opens one 480 high and asserts that the list is cut, does not lie over the
+button, and that its last line is reached while the list stays open. `share-link-check` after
+the change: "All checks passed". Lesson: a check of where something is placed needs a small
+window as well as a large one.
+
+**CodeRabbit's review, after its limit was over** (asked again once the hour had passed; it read
+the whole change). One point, minor: the list was never cut to less than 88 pixels, so in a
+window only about 180 pixels high it could still stick out at the bottom. *Taken:* the list is
+now cut to the room there is, whatever that is. *Not taken:* one more case in the check script
+for a window that low; nobody uses a browser window 180 pixels high, and the case at 480 covers
+the rule. After the change: lint, types, the 14 tests and `share-link-check` on the private
+database ("All checks passed").
+
 ## "Available now" at the top of every page, and a request that pops out (plan 89, 6 December 2026)
 
 **What the founder asked for.** The rule of plan 88, "on the website the home page is the page
