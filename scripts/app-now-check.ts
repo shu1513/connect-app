@@ -127,6 +127,7 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const N = await import("../src/lib/booking/now");
   const { NOW, NO_END } = await import("../src/lib/booking/now-rules");
+  const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
   const { NOW_WORDS } = await import("../src/lib/booking/now-words");
   const { STOPPED_IN_APP, STOPPED_WHILE_OPEN } = await import("../src/lib/disputes/paying");
   const { setSwitches } = await import("../src/lib/safety/switches");
@@ -247,7 +248,8 @@ async function main() {
   };
   /** An instant request made by the website's own function, as a customer's browser would make it. */
   const askByFunction = async (customer: { id: string; name: string; email: string }, hostId: string, price = 0) =>
-    (await B.askNow({ customer, hostId, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price }, now: new Date() })).booking;
+    // (A host who charges: no length, and the words about the card of a call that is paid for afterwards, plans/85.)
+    (await B.askNow({ customer, hostId, ...(price > 0 ? {} : { lengthMinutes: 15 }), requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, ...(price > 0 ? { cardTermsVersion: PAY_AFTER_CARD_VERSION } : {}) }, now: new Date() })).booking;
   /** A row for an instant request of the past, written by hand: for the limits that count them. */
   const pastTry = (customerId: string, hostId: string, values: Record<string, unknown>) =>
     db
@@ -271,7 +273,7 @@ async function main() {
       check("nobody signed in, and a browser, get nothing", refusal((await nowOf()).reply) === "not_signed_in" && refusal(await asBrowser(`/api/app/now?place=${PHONE}`, { jar: hana.jar })) === "not_the_app" && refusal((await nowStep("on", undefined)).reply) === "not_signed_in");
       const off = await nowOf(hana.jar);
       check("off to begin with: the words for sliding it on, the slide's name, and no time to choose (plan 84)", off.reply.status === 200 && off.body?.on === null && off.body.cannot === null && off.body.off.heading === NOW_WORDS.offHeading && off.body.off.words === NOW_WORDS.offWords && keys(off.body.off) === "heading,words" && off.body.slide === NOW_WORDS.slide && off.body.requests.list.length === 0 && off.body.requests.empty === NOW_WORDS.switchOnFirst, off.reply.text.slice(0, 200));
-      check("the answer has exactly the parts the app knows, is not kept on the way, and carries the server's own clock", keys(off.body) === "arrived,cannot,hereSeconds,idNeeded,intro,lapsed,off,on,refreshSeconds,requests,serverNow,slide,title,words" && String(off.reply.headers["cache-control"]).includes("no-store") && Math.abs(Date.parse(off.body?.serverNow ?? "") - Date.now()) < 10_000 && off.body?.hereSeconds === NOW.heartbeatSeconds, keys(off.body));
+      check("the answer has exactly the parts the app knows, is not kept on the way, and carries the server's own clock", keys(off.body) === "arrived,cannot,hereSeconds,idNeeded,intro,lapsed,off,on,payAfter,refreshSeconds,requests,serverNow,slide,title,words" && String(off.reply.headers["cache-control"]).includes("no-store") && Math.abs(Date.parse(off.body?.serverNow ?? "") - Date.now()) < 10_000 && off.body?.hereSeconds === NOW.heartbeatSeconds, keys(off.body));
       // A host who has not passed the identity check (plans/82, part 2): the slide's words are still sent, to be
       // drawn greyed out, with the line and the button; a press is refused. Her check is taken away and put back.
       await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, hana.id));
@@ -483,7 +485,7 @@ async function main() {
       await N.setAvailableNow({ hostId: paid.id, on: true, now: new Date() });
       staying.add(paid.id);
       const paidLook = await okNow(paid.handle, cust.jar);
-      check("a paid call now: the price, the words beside the box with their version, and the money points", paidLook.price === "$20.00 at most ($20.00 per 15 minutes)" && paidLook.button === "Save my card and ask now" && (paidLook.cardTerms ?? "").startsWith("I agree that Connect keeps my card for this call, holds up to $20.00 on it") && typeof paidLook.cardTermsVersion === "string" && paidLook.seen.price === 2000 && JSON.stringify(paidLook.points).includes("Nothing is held or charged now."));
+      check("a paid call now has no length and is paid for afterwards: the price by the minute, and the words beside the box with their version", paidLook.payAfter === true && paidLook.price.includes("a minute") && paidLook.button === "Save my card and ask now" && (paidLook.cardTerms ?? "").includes("no fixed length") && paidLook.cardTermsVersion === PAY_AFTER_CARD_VERSION && paidLook.seen.price === 2000, JSON.stringify({ price: paidLook.price, button: paidLook.button, payAfter: paidLook.payAfter }));
       await refusedWith("without the tick nothing is sent", () => sendNow(paid.handle, paidLook, cust.jar, { cardTerms: false }), "Please tick the box about your card");
       await refusedWith("nor with a tick given for other words", async () => sendNow(paid.handle, await okNow(paid.handle, cust.jar), cust.jar, { cardTermsVersion: "an-older-wording" }), "The words about your card have changed");
       await refusedWith("nor from a screen that showed another price", async () => sendNow(paid.handle, await okNow(paid.handle, cust.jar), cust.jar, { seen: { price: 1500 } }), "price changed");

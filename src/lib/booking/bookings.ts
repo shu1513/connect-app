@@ -280,7 +280,7 @@ export async function instantOffer(hostId: string, now: Date, reader: Pick<typeo
   // A call now that is paid for afterwards has no length to fit (plans/85-call-now-pay-after.md, decision 17): she
   // can be asked unless she is in something, or something of hers starts within 10 minutes (decision 12; her slide
   // goes off then too, see `stillHere`, and this holds in the seconds before it has).
-  if (await payAfterFor(reader, offer)) return takenNow(busy, now) || bookedSoon(busy, now) ? null : { offer, lengths: [], payAfter: true, period: offer.availablePeriod };
+  if (payAfterFor(offer)) return takenNow(busy, now) || bookedSoon(busy, now) ? null : { offer, lengths: [], payAfter: true, period: offer.availablePeriod };
   const lengths = fittingLengths({ lengths: offer.lengths, breakMinutes: offer.breakMinutes, busy, now });
   if (lengths.length === 0) return null;
   // `period`: the period she is available in right now. A request asked now belongs to it.
@@ -288,12 +288,13 @@ export async function instantOffer(hostId: string, now: Date, reader: Pick<typeo
 }
 
 /**
- * Whether a call now with this host is, at this moment, one without a length that is paid for after the call
- * (plans/85-call-now-pay-after.md): the founder's switch is on, and she charges. (A free call has nothing to pay
- * for afterwards and keeps its length.) A request carries the answer from the moment it is made (`payAfter`).
+ * Whether a call now with this host is one without a length that is paid for after the call
+ * (plans/85-call-now-pay-after.md): every call now of a host who charges is, since the founder's decision of
+ * 6 December 2026 (there is no switch for it any more). A free call has nothing to pay for afterwards and keeps
+ * its length. A request carries the answer from the moment it is made (`payAfter`).
  */
-export async function payAfterFor(reader: Pick<typeof db, "select">, offer: Pick<Offer, "pricePer15Cents">): Promise<boolean> {
-  return offer.pricePer15Cents > 0 && (await switches(reader)).callNowPayAfter;
+export function payAfterFor(offer: Pick<Offer, "pricePer15Cents">): boolean {
+  return offer.pricePer15Cents > 0;
 }
 
 /**

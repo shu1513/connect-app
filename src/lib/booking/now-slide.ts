@@ -37,7 +37,7 @@ export const nowSlideOf = cache(async (userId: string, paused: boolean): Promise
   if (profile?.status !== "approved") return null;
   const offer = await offerOf(userId);
   const idStand = hostIdStand(await identityState(userId));
-  const payAfter = Boolean(offer && (await payAfterFor(db, offer)));
+  const payAfter = Boolean(offer && payAfterFor(offer));
   // (A page she has hidden herself can take no call either: the way out is another one.)
   if (!offer) return { locked: "words", words: profile.hidden ? NOW_WORDS.pageHidden : NOW_WORDS.notApproved, payAfter };
   if (idStand !== "passed") return { locked: "id", idStand, payAfter };

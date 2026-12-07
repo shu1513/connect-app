@@ -684,7 +684,11 @@ export const siteSwitches = pgTable("site_switches", {
    * nobody can apply from these countries or change to one; a host who is there already goes on as before.
    */
   sixCountriesOff: boolean("six_countries_off").notNull().default(false),
-  /** A call now has no length and is paid for after the call (plans/85-call-now-pay-after.md). Born off. */
+  /**
+   * No longer read (the founder's decision of 6 December 2026): a call now of a host who charges is always paid for
+   * after the call (plans/85-call-now-pay-after.md), with no switch. The column stays so that no database step is
+   * needed for taking a tick box away.
+   */
   callNowPayAfter: boolean("call_now_pay_after").notNull().default(false),
   /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A). Born off: empty means off, and nothing is

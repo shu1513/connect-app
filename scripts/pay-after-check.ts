@@ -41,7 +41,7 @@ async function main() {
   const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
   const { runBookingJobs, tryHoldForAcceptedBooking } = await import("../src/lib/booking/jobs");
   const { paymentBlocksJoin } = await import("../src/lib/payments/rules");
-  const { switches, setSwitches } = await import("../src/lib/safety/switches");
+  const { switches } = await import("../src/lib/safety/switches");
   const { payAfterChecks, endLeftCalls, payAfterLive, ASK_BEFORE_END_SECONDS } = await import("../src/lib/booking/pay-after");
   const { liveAndCallFor } = await import("../src/lib/call-page/live");
   const { gatherCallPage } = await import("../src/lib/call-page/gather");
@@ -159,29 +159,24 @@ async function main() {
   const holdTries = (paymentId: string) => db.select().from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, paymentId), eq(schema.moneyOperations.kind, "hold")));
   const stretchesOf = async (callId: string) => (await paymentsOf(callId)).sort((a, b) => a.coversFrom.getTime() - b.coversFrom.getTime());
 
-  const before = (await switches()).callNowPayAfter;
   try {
     // ----------------------------------------------------------------------
-    console.log("\n1. The founder's switch");
+    console.log("\n1. Always so for a host who charges: there is no switch (the founder's decision of 6 December 2026)");
     {
       const anna = await host("anna1");
       const ben = await person("ben1");
       const t = nextHour();
-      await setSwitches({ callNowPayAfter: false });
       await on(anna.id, t);
-      const off = await B.instantOffer(anna.id, t);
-      check("off: a call now has lengths to choose from, as before", off?.payAfter === false && off.lengths.join() === "15,30");
-      check("off: a request without a length is refused", await refusedWith(ask(ben, anna.id, t), "not available right now"));
-      await setSwitches({ callNowPayAfter: true });
       const open = await B.instantOffer(anna.id, t);
-      check("on: a call now has no length", open?.payAfter === true && open.lengths.length === 0);
+      check("a call now with a host who charges has no length", open?.payAfter === true && open.lengths.length === 0);
       check(
-        "on: a request from a page that does not show the new words about the card (it names none) is refused, not written down as agreed to them",
+        "a request from a page that does not show the new words about the card (it names none) is refused, not written down as agreed to them",
         await refusedWith(B.askNow({ customer: ben, hostId: anna.id, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE }, now: t }), "words about your card"),
       );
       const free = await host("free1", 0);
       await on(free.id, t);
-      check("on: a host who does not charge keeps her lengths (there is nothing to pay for afterwards)", await B.instantOffer(free.id, t).then((offer) => offer?.payAfter === false && offer.lengths.join() === "15,30"));
+      check("a host who does not charge keeps her lengths (there is nothing to pay for afterwards)", await B.instantOffer(free.id, t).then((offer) => offer?.payAfter === false && offer.lengths.join() === "15,30"));
+      check("and a request to her without a length is refused", await refusedWith(B.askNow({ customer: ben, hostId: free.id, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 0 }, now: t }), "not available right now"));
     }
 
     // ----------------------------------------------------------------------
@@ -334,32 +329,20 @@ async function main() {
     console.log("\n5. A request keeps the rules it was made under");
     {
       const anna = await host("anna5");
-      const ben = await person("ben5");
       const cal = await person("cal5");
       const t = nextHour();
-      await setSwitches({ callNowPayAfter: false });
       await on(anna.id, t);
-      const { booking: withLength } = await ask(ben, anna.id, t, 15);
-      await cardFor(withLength.id, "pm_card_visa");
-      await setSwitches({ callNowPayAfter: true });
-      const sentOn = await B.finishCardStep({ bookingId: withLength.id, customerId: ben.id, now: t });
-      check("made with a length, sent on after the switch was turned on: it ends, and is not turned into a call without one", sentOn.stage === "ran_out" && !sentOn.payAfter, `${sentOn.stage} ${sentOn.endedReason ?? ""}`);
       const { booking: without } = await ask(cal, anna.id, t);
       await cardFor(without.id, "pm_card_visa");
-      await setSwitches({ callNowPayAfter: false });
-      const sentOff = await B.finishCardStep({ bookingId: without.id, customerId: cal.id, now: t });
-      check("made without a length, sent on after the switch was turned off: it ends too", sentOff.stage === "ran_out" && sentOff.payAfter, `${sentOff.stage} ${sentOff.endedReason ?? ""}`);
-      const other = await person("other5");
-      await takenFor(anna, other, plus(t, 20));
-      await keptOpen(anna.id, plus(t, 12));
-      check("while the switch is off, nothing slides her off 10 minutes before a booked call", (await N.stillHere(anna.id, plus(t, 12))).on);
+      // While his card is being entered she makes her calls free: a call now with her has a length from then on.
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, anna.id));
+      const sentOn = await B.finishCardStep({ bookingId: without.id, customerId: cal.id, now: t });
+      check("made without a length, sent on after she stopped charging: it ends, and is not turned into a call with one", sentOn.stage === "ran_out" && sentOn.payAfter, `${sentOn.stage} ${sentOn.endedReason ?? ""}`);
     }
 
     // ----------------------------------------------------------------------
     console.log("\n6. During the call: the bank says yes, and the call goes on");
     {
-      // (The journey before this one left the switch off.)
-      await setSwitches({ callNowPayAfter: true });
       const anna = await host("anna6");
       const ben = await person("ben6");
       const t = nextHour();
@@ -727,7 +710,6 @@ async function main() {
       check("what was used is still asked for after the call: the 15 minutes", after.status === "held" && after.bookedCents === PRICE, `${after.status} ${after.bookedCents}`);
     }
   } finally {
-    await setSwitches({ callNowPayAfter: before });
     const people = made.length ? made : ["-"];
     const mine = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, people), inArray(schema.bookings.hostId, people)));
     const ids = mine.map((b) => b.id);

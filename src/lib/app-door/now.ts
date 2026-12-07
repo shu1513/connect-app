@@ -8,7 +8,6 @@
  * down comes with the server's own "now".
  */
 import "server-only";
-import { db } from "@/db";
 import { offerOf, payAfterFor } from "@/lib/booking/bookings";
 import { BOOK_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
 import { liveForHost } from "@/lib/booking/now";
@@ -49,7 +48,7 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
     on: live.on ? { period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen("app") : NOW_WORDS.elsewhere("app") } : null,
     off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords },
     // Always on this screen for a host whose calls now are paid for afterwards, as on the website's page (plans/85, decisions 11 and 18).
-    ...(offer && (await payAfterFor(db, offer)) ? { payAfter: [NOW_WORDS.payAfterHost, NOW_WORDS.payAfterHostFee] } : {}),
+    ...(offer && payAfterFor(offer) ? { payAfter: [NOW_WORDS.payAfterHost, NOW_WORDS.payAfterHostFee] } : {}),
     lapsed: NOW_WORDS.lapsed("app"),
     requests: {
       heading: NOW_WORDS.requestsHeading(live.requests.length),

@@ -2,6 +2,9 @@
 
 **Status:** written 5 December 2026, from the founder's decisions of that day. Being built:
 piece 1a of part 1 is in (see "How part 1 is built"); the switch is off.
+**Since 6 December 2026 there is no switch:** all four parts are merged, and the founder decided
+that a call now of a host who charges is always paid for afterwards (see "No switch any more" at
+the end). Wherever this plan says "the switch", read it as history.
 Astra checked the plan against the code the same day; what changed is in "Astra's check of the
 plan" at the end. After that the founder set when the bank is asked (decision 6) and who pays
 the fixed card fee (decision 18), said yes to decision 10, asked for the reason beside the
@@ -955,3 +958,33 @@ slide is still on.
   before that, the call is started, and the 5-minute rule guards it.
 - "Tell the customer on the page, before he presses, that something of his own starts within 10
   minutes." He is told the moment he presses, before he is asked for a card.
+
+## No switch any more (6 December 2026)
+
+The founder, on 6 December 2026: "we use the newer way. and make sure it takes effect. I don't
+want me to have to need to tick the box. I don't want the old way. The app is not live yet.."
+
+What changed:
+
+- A call now with a host who charges is always the kind of this plan: no length, the card only
+  checked when asking, nothing held when the host accepts, charged after the call for the
+  minutes both were there. Nothing reads a switch for it (`payAfterFor` in
+  `src/lib/booking/bookings.ts` only asks whether she charges).
+- The tick box "A call now has no length and is paid for afterwards" is gone from the founder's
+  page (/admin/reports), with its action.
+- "Available now" goes off 10 minutes before a booked call for every host (decision 12). While
+  the switch was off this rule slept.
+- A host who does not charge keeps her lengths, as before: there is nothing to pay for
+  afterwards. A request to her without a length is refused.
+
+Not built, and why:
+
+- **The older way's code is still there** (a paid call now with a length: the price held when the
+  host accepts, 2 minutes to confirm a card). No new request can reach it. It is money code that
+  is woven into the code for booked calls and for the free call now, so taking it out is a step
+  of its own, to be read on its own. Until then it only serves test calls made before today.
+- **The column `call_now_pay_after`** stays in the table of switches, unread: taking a tick box
+  away should not need a database step.
+- **"Oldest app version" is not set by this change.** A copy of the app from before part 3 shows
+  no button for such a call and a wrong clock to a host (see part 3). The apps are not in the
+  stores; the founder's test phones need the current build.

@@ -14560,3 +14560,34 @@ Not taken, with the reason:
 - *"You are charged after the call" leaves out a late cancellation.* It is the sentence the call's
   page already uses; the cancelling rule is said where one cancels.
 
+
+## A paid call now is always paid for afterwards: no switch (6 December 2026)
+
+**What the founder said (6 December 2026):** "we use the newer way. and make sure it takes
+effect. I don't want me to have to need to tick the box. I don't want the old way. The app is
+not live yet.."
+
+**Before:** plan 85 (a call now with no length, paid for after the call) was fully built but sat
+behind a tick box on the founder's page that was off. So a real customer still picked a length,
+and the price was held when the host accepted.
+
+**Now:**
+
+- Ivy asks Hana, who charges, for a call now. She picks no length. Her card is only checked.
+  Nothing is held when Hana accepts. She is charged after the call for the minutes they talked.
+  This is so for every host who charges, without anybody ticking anything.
+- The tick box and its action are gone from /admin/reports. The switch is gone from the code
+  (`Switches`, `switches()`, `setSwitches`).
+- Hana's "Available now" goes off 10 minutes before a booked call of hers, for every host (the
+  rule of plan 85 that slept while the switch was off).
+- A host who does not charge keeps her lengths.
+- The phone apps needed no change: they already ask the server which kind a call now is.
+
+**Not built, and why** (also in `plans/85-call-now-pay-after.md`, "No switch any more"):
+
+- The older way's code (a paid call now with a length, held when the host accepts) is still in
+  the files. No new request reaches it. It is money code woven into booked calls and the free
+  call now; removing it is a careful step of its own.
+- The database column `call_now_pay_after` stays, unread, so that this change needs no database
+  step.
+

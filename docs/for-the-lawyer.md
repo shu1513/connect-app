@@ -3030,6 +3030,9 @@ The questions:
 
 ## 48. A call now is paid for after the call, with nothing reserved beforehand; and one ID for one account (new, plan 85, 5 December 2026; decided by the founder, not built)
 
+*6 December 2026:* built, and by the founder's decision of that day it is the only way for a call
+now with a host who charges. There is no switch to go back to holding the price beforehand.
+
 From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
 on the customer's card before the call. A call now will not. Ben presses "Call now", his saved
 card is only checked, he talks to Anna, and he is charged afterwards for the minutes both were

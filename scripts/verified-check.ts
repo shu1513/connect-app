@@ -35,6 +35,7 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const { BookingError } = B;
   const N = await import("../src/lib/booking/now");
+  const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
   const { runBookingJobs } = await import("../src/lib/booking/jobs");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
   const { block } = await import("../src/lib/safety/blocks");
@@ -101,7 +102,8 @@ async function main() {
     return B.askForCall({ customer, hostId, startsAt, lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: false, seen: { pricePer15Cents: 0, freeCancelMinutes: 0 }, now });
   };
   const askNow = (customer: Person, hostId: string, price: number) =>
-    B.askNow({ customer, hostId, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price }, now });
+    // (A host who charges: no length, and the words about the card of a call that is paid for afterwards, plans/85.)
+    B.askNow({ customer, hostId, ...(price > 0 ? {} : { lengthMinutes: 15 }), requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, ...(price > 0 ? { cardTermsVersion: PAY_AFTER_CARD_VERSION } : {}) }, now });
   /** The customer types a card, and the page then finishes the card step. */
   const enterCard = async (bookingId: string, customerId: string) => {
     const b = await reload(bookingId);

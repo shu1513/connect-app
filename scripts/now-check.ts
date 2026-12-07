@@ -37,7 +37,8 @@ async function main() {
   const { BookingError } = B;
   const N = await import("../src/lib/booking/now");
   const { NOW, NO_END } = await import("../src/lib/booking/now-rules");
-  const { runBookingJobs, tryHoldForAcceptedBooking } = await import("../src/lib/booking/jobs");
+  const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
+  const { runBookingJobs } = await import("../src/lib/booking/jobs");
   const { cancelCall } = await import("../src/lib/payments/cancel");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
   const { block } = await import("../src/lib/safety/blocks");
@@ -50,7 +51,6 @@ async function main() {
   const reload = async (id: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.id, id)))[0];
   const busyOf = async (userId: string) => db.select().from(schema.busyEntries).where(eq(schema.busyEntries.userId, userId));
   const callOf = async (id: string) => (await db.select().from(schema.calls).where(eq(schema.calls.id, id)))[0];
-  const paymentOf = async (callId: string) => (await db.select().from(schema.payments).where(eq(schema.payments.callId, callId)))[0];
   const emailsTo = async (email: string, subject: string) =>
     db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, email), like(schema.emailOutbox.subject, `%${subject}%`)));
 
@@ -72,6 +72,9 @@ async function main() {
   }
   const askNow = (customer: { id: string; name: string; email: string }, hostId: string, lengthMinutes: number, at = now, price?: number) =>
     B.askNow({ customer, hostId, lengthMinutes, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price ?? 0 }, now: at });
+  /** A call now with a host who charges: no length, and the words about the card that belong to it. */
+  const askPaidNow = (customer: { id: string; name: string; email: string }, hostId: string, at: Date, price: number) =>
+    B.askNow({ customer, hostId, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, cardTermsVersion: PAY_AFTER_CARD_VERSION }, now: at });
   /** Pretends the host's page kept sending its sign of life up to this moment. */
   const keptOpen = (hostId: string, at: Date) => db.update(schema.hostCalendars).set({ availableSeenAt: at }).where(eq(schema.hostCalendars.userId, hostId));
   const cardFor = async (bookingId: string, testCard: string) => {
@@ -338,23 +341,27 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n4. A paid call now: card saved, accepted, money held at once");
+    // A call now with a host who charges has no length and is paid for after the call (plans/85-call-now-pay-after.md;
+    // since 6 December 2026 always, with no switch). What is checked here is the asking. Accepting, the call itself,
+    // the charge afterwards and a card that fails are played in scripts/pay-after-check.ts.
+    console.log("\n4. A paid call now: asked without a length, card saved, the host asked");
     {
       const dan = await person("dan");
       await N.setAvailableNow({ hostId: hana.id, on: true, now });
-      check("a customer whose bank has an open dispute cannot ask for a paid call now, and is told why", /Your bank has an open dispute/.test((await refusalWhileDisputed(dan.id, hana.id, () => askNow(dan, hana.id, 15, now, 2000))) ?? ""));
-      const { booking, clientSecret } = await askNow(dan, hana.id, 15, now, 2000);
-      check("a paid instant request first needs a card", booking.stage === "card" && Boolean(clientSecret) && booking.totalCents === 2000);
-      check("a request from a page showing an old price is refused", await refusedWith(askNow(dan, hana.id, 15, now, 1500), "price changed"));
+      check("a customer whose bank has an open dispute cannot ask for a paid call now, and is told why", /Your bank has an open dispute/.test((await refusalWhileDisputed(dan.id, hana.id, () => askPaidNow(dan, hana.id, now, 2000))) ?? ""));
+      check("a paid call now cannot be asked with a length and the older words about the card", await refusedWith(askNow(dan, hana.id, 15, now, 2000), "words about your card"));
+      const { booking, clientSecret } = await askPaidNow(dan, hana.id, now, 2000);
+      check("a paid instant request first needs a card, and has no length of its own", booking.stage === "card" && Boolean(clientSecret) && booking.payAfter);
+      check("a request from a page showing an old price is refused", await refusedWith(askPaidNow(dan, hana.id, now, 1500), "price changed"));
       {
         // Someone who left the card form (or never got one) and asks again is not told "you already have a request":
         // the unfinished one, which never reached the host, is replaced.
         const redo = await person("redo");
-        const { booking: abandoned } = await askNow(redo, hana.id, 15, now, 2000);
-        const { booking: fresh } = await askNow(redo, hana.id, 15, now, 2000);
+        const { booking: abandoned } = await askPaidNow(redo, hana.id, now, 2000);
+        const { booking: fresh } = await askPaidNow(redo, hana.id, now, 2000);
         const old = await reload(abandoned.id);
         check("asking again replaces a request left at the card step", fresh.id !== abandoned.id && fresh.stage === "card" && old.stage === "ran_out" && old.endedReason === "replaced by a newer request");
-        check("a refused retry (an old price) leaves the unfinished request as it was", (await refusedWith(askNow(redo, hana.id, 15, now, 1500), "price changed")) && (await reload(fresh.id)).stage === "card");
+        check("a refused retry (an old price) leaves the unfinished request as it was", (await refusedWith(askPaidNow(redo, hana.id, now, 1500), "price changed")) && (await reload(fresh.id)).stage === "card");
       }
       await cardFor(booking.id, "pm_card_visa");
       // The customer took 20 minutes over the card: the request still goes, timed from when it is sent.
@@ -362,57 +369,7 @@ async function main() {
       await keptOpen(hana.id, cardDone);
       const sent = await B.finishCardStep({ bookingId: booking.id, customerId: dan.id, now: cardDone });
       check("once the card is saved the host is asked, with 2 minutes to answer from then", sent.stage === "waiting" && Boolean(sent.stripePaymentMethodId) && sent.respondBy!.getTime() === cardDone.getTime() + 2 * MINUTE);
-      const danBusy = await busyOf(dan.id);
-      check("the customer is taken from that moment until the call could be over, and the 2 minutes after it", danBusy.length === 1 && danBusy[0].startsAt.getTime() === cardDone.getTime() && danBusy[0].endsAt.getTime() === cardDone.getTime() + 20 * MINUTE);
-
-      const acceptedAt = new Date(cardDone.getTime() + 30 * 1000);
-      await keptOpen(hana.id, acceptedAt); // the host's page has been open all along
-      const { callId } = await B.accept({ bookingId: booking.id, hostId: hana.id, now: acceptedAt });
-      const accepted = await reload(booking.id);
-      check("accepting sets a 2-minute payment deadline", accepted.payBy?.getTime() === acceptedAt.getTime() + 2 * MINUTE);
-      let payment = await paymentOf(callId);
-      check("the payment exists and is not held yet", payment.status === "awaiting_payment");
-      const hold = await tryHoldForAcceptedBooking(booking.id, acceptedAt);
-      payment = await paymentOf(callId);
-      check("the saved card is tried at once and the money is held", hold === "held" && payment.status === "held" && Boolean(payment.stripePaymentIntentId));
-      check("the one try is not made twice", (await tryHoldForAcceptedBooking(booking.id, acceptedAt)) === "already_tried");
-      check("the hold is counted from the real call, 60 seconds after accepting", (await callOf(callId)).startsAt.getTime() === acceptedAt.getTime() + 60 * 1000 && (await callOf(callId)).billing === "together");
-      await runBookingJobs(acceptedAt);
-      check("with the money held, the saved card is kept for the call", (await reload(booking.id)).stripePaymentMethodId !== null && (await reload(booking.id)).stripeSetupIntentId !== null);
-      check("the customer's email says the money is being held for the time together", (await emailsTo(dan.email, "ready for your call now")).some((m) => m.body.includes("time you were both in it")));
-
-      // The customer cancels before the start: free, and the hold is let go.
-      const call = await callOf(callId);
-      const outcome = await cancelCall({ call, payment, by: "customer", now: new Date(call.startsAt.getTime() - 5 * 1000) });
-      payment = await paymentOf(callId);
-      check("cancelling before the start is free and releases the hold", outcome === "free" && payment.status === "closed_uncharged" && payment.chargedCents === null, payment.status);
-      const intent = await stripe().paymentIntents.retrieve(payment.stripePaymentIntentId!);
-      check("Stripe shows the hold cancelled, nothing captured", intent.status === "canceled" && intent.amount_received === 0);
-      await runBookingJobs(call.startsAt);
-      check("the saved card is removed once the call is cancelled", (await reload(booking.id)).stripePaymentMethodId === null && (await reload(booking.id)).stripeSetupIntentId === null);
-    }
-
-    // ----------------------------------------------------------------------
-    console.log("\n5. A paid call now whose card is refused");
-    {
-      const eve = await person("eve");
-      const at = new Date(now.getTime() + 10 * MINUTE);
-      await N.setAvailableNow({ hostId: hana.id, on: true, now: at });
-      const { booking } = await askNow(eve, hana.id, 15, at, 2000);
-      await cardFor(booking.id, "pm_card_chargeCustomerFail"); // saving works; using it is refused
-      await B.finishCardStep({ bookingId: booking.id, customerId: eve.id, now: at });
-      const acceptedAt = new Date(at.getTime() + 20 * 1000);
-      await keptOpen(hana.id, acceptedAt); // the host's page has been open all along
-      const { callId } = await B.accept({ bookingId: booking.id, hostId: hana.id, now: acceptedAt });
-      const hold = await tryHoldForAcceptedBooking(booking.id, acceptedAt);
-      check("the refusal is known at once and the customer is told how to fix it", hold === "not_held" && (await reload(booking.id)).holdFailedAt !== null && (await emailsTo(eve.email, "needs your attention")).some((m) => m.body.includes(`/calls/${callId}`)));
-      await runBookingJobs(new Date(acceptedAt.getTime() + 90 * 1000));
-      check("before the deadline the call stands", (await callOf(callId)).cancelledAt === null);
-      await runBookingJobs(new Date(acceptedAt.getTime() + 2 * MINUTE + 1000));
-      const ended = await reload(booking.id);
-      check("at the 2-minute deadline the call is cancelled for free; nothing was charged", (await callOf(callId)).cancelledAt !== null && ended.stage === "cancelled" && (await paymentOf(callId)).chargedCents === null);
-      check("both are told", (await emailsTo(eve.email, "was cancelled")).length === 1 && (await emailsTo(hana.email, "was cancelled")).some((m) => m.body.includes("could not be held on the customer's card in time")));
-      check("that counts as a card failure for the hour", ended.holdFailedAt !== null);
+      await B.takeBack({ bookingId: booking.id, customerId: dan.id, now: cardDone });
     }
 
     // ----------------------------------------------------------------------
