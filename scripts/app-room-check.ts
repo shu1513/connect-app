@@ -244,7 +244,7 @@ async function main() {
       const id = open.call.id;
       check("nobody signed in, a stranger and a browser get none", refusal(await step(id, "enter")) === "not_signed_in" && refusal(await step(id, "enter", stranger.jar)) === "not_found" && refusal(await asBrowser(`/api/app/calls/${id}/enter`, { jar: cust.jar, body: {} })) === "not_the_app");
       check("before the room opens: refused in the website's sentence", sentence(await step(ahead.call.id, "enter", cust.jar)) === "This room is not open yet.");
-      check("while unpaid: refused, for the customer and for the host", sentence(await step(unpaid.call.id, "enter", cust.jar)) === "The price of this call is not held on the customer's card." && sentence(await step(unpaid.call.id, "enter", host.jar)) === "The price of this call is not held on the customer's card.");
+      check("while unpaid: refused, for the customer and for the host", sentence(await step(unpaid.call.id, "enter", cust.jar)) === "The price of this call is not held." && sentence(await step(unpaid.call.id, "enter", host.jar)) === "The price of this call is not held.");
       check("after a cancellation, and after the end", sentence(await step(gone.call.id, "enter", cust.jar)) === "This call was cancelled." && sentence(await step(over.call.id, "enter", cust.jar)) === "This call has ended.");
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, cust.id));
       check("a paused account is turned away at the door", refusal(await step(id, "enter", cust.jar)) === "paused");
@@ -292,7 +292,7 @@ async function main() {
       const web = await asBrowser(`/api/calls/${id}/token`, { jar: cust.jar, body: {} });
       const webPass = web.json as { token?: string; serverUrl?: string; endsAt?: string; role?: string };
       check("the website's own address hands the same person the same kind of pass for the same room", web.status === 200 && webPass.serverUrl === pass.serverUrl && webPass.endsAt === pass.endsAt && webPass.role === "customer" && inside(webPass.token ?? "").sub === said.sub && inside(webPass.token ?? "").video?.room === said.video?.room && JSON.stringify(Object.keys(inside(webPass.token ?? "").video ?? {}).sort()) === JSON.stringify(Object.keys(said.video ?? {}).sort()), `${web.status}`);
-      check("and refuses what the app's address refuses, in the same sentences", ((await asBrowser(`/api/calls/${ahead.call.id}/token`, { jar: cust.jar, body: {} })).json as { error?: string }).error === "This room is not open yet." && ((await asBrowser(`/api/calls/${unpaid.call.id}/token`, { jar: cust.jar, body: {} })).json as { error?: string }).error === "The price of this call is not held on the customer's card.");
+      check("and refuses what the app's address refuses, in the same sentences", ((await asBrowser(`/api/calls/${ahead.call.id}/token`, { jar: cust.jar, body: {} })).json as { error?: string }).error === "This room is not open yet." && ((await asBrowser(`/api/calls/${unpaid.call.id}/token`, { jar: cust.jar, body: {} })).json as { error?: string }).error === "The price of this call is not held.");
 
       // A paid call: no pass until the money is held, then a pass.
       await step(unpaid.call.id, "pay", cust.jar);

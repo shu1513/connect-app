@@ -14468,7 +14468,7 @@ So the sentences of the step before a call now speak of confirming the card and 
 - The call's page: "You can confirm your card for this call from …", the step "Confirm your
   card" (was "Confirm and pay"), for the host "Waiting for Ivy to confirm their card."
 - The call's details: "Waiting for you to confirm your card." and the host's twin.
-- Entering the room: "The price of this call is not held on the customer's card yet."
+- Entering the room: "The price of this call is not held."
 - The refusals of the card step: "You can confirm your card for this call from 2 days before it
   starts." and "The time to confirm your card for this call has passed."
 - The emails about a card that did not work ("Please confirm your card on the call's page
@@ -14560,3 +14560,13 @@ Not taken, with the reason:
 - *"You are charged after the call" leaves out a late cancellation.* It is the sentence the call's
   page already uses; the cancelling rule is said where one cancels.
 
+**CodeRabbit's reading (pull request 297): one point, taken.** It was at its review limit when the
+pull request was opened and read it ten minutes later.
+
+- *The refusal at the room's door named "the customer's card", and for a moment that can be said
+  of a call paid from a membership (cancelled between two reads).* Taken, with one sentence for
+  both: "The price of this call is not held." No card is named.
+
+The website's and the phone app's checks were run again by GitHub after this edit. The check
+script of the room (`scripts/app-room-check.ts`) expects the new sentence; it was not run again
+for this one sentence.
