@@ -141,6 +141,8 @@ export default async function HomePage(props: PageProps<"/">) {
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
   const notHeld = card && notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(card.listed.hosting, card.listed.name) : null;
+  // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
+  const canEnter = Boolean(card) && !notHeld && roomState(card!.call, drawn) === "open";
   // The visits to her page (plans/72-page-visits.md): for the same hosts as "Share your link", and nothing while the founder's switch is off.
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
@@ -221,9 +223,9 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {card && (
-        <section className={`${roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={card.call.id}>
+        <section className={`${canEnter ? warm.go : roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={card.call.id}>
           {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the price is held on the card is the countdown's to say. */}
-          <h2 className="text-sm font-bold text-[#9a3412]">{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
+          <h2 className={`text-sm font-bold ${canEnter ? "text-[#166534]" : "text-[#9a3412]"}`}>{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
           <div className="mt-3 flex items-center gap-3">
             <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
             <div className="min-w-0">
