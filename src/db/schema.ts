@@ -6,6 +6,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   foreignKey,
   index,
   integer,
@@ -817,6 +818,30 @@ export const timeOff = pgTable(
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
   },
   (t) => [index("time_off_host_idx").on(t.hostId)],
+);
+
+/** One block of hours on a date that has its own hours: minutes from midnight, the end at most 1440. */
+export type DayBlock = { startMinute: number; endMinute: number; membersOnly: boolean };
+
+/**
+ * A date with its own hours (plans/94-available-hours-calendar.md): on this date the list stands in
+ * place of the host's weekly hours, for the whole day. No row means the date follows her usual
+ * week. A row with an empty list means she is closed on this date. `day` is a calendar date in her
+ * calendar's time zone, as her weekly hours are clock times in it. Written only by saveHours
+ * (booking/calendar.ts); read through dayBlocks (booking/slots.ts), which checks the list's shape.
+ * A row is never deleted because its date has passed: for hours that never stop, an old date is
+ * where the times laid out today began (slots.ts, hoursAsStretches).
+ */
+export const dayHours = pgTable(
+  "day_hours",
+  {
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    day: date("day").notNull(),
+    hours: jsonb("hours").$type<DayBlock[]>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.hostId, t.day] })],
 );
 
 /**

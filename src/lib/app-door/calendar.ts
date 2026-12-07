@@ -22,6 +22,7 @@ import {
   CalendarError,
   calendarOf,
   changeWeeklyHours,
+  hasHours,
   hoursAndTimeOff,
   inZone,
   mayKeepMemberHours,
@@ -91,7 +92,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
-  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now)]);
+  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes, anyHours] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
@@ -103,7 +104,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     hours: {
       title: CALENDAR_WORDS.hoursTitle,
       zoneWords: zoneWords(zone),
-      none: hours.length === 0 ? CALENDAR_WORDS.noHours : null,
+      // "Nobody can book you" only when that is so: a host with no weekly hours may have a date with its own (plans/94), which an app that is already installed does not draw.
+      none: !anyHours ? CALENDAR_WORDS.noHours : null,
       list: hours.map((one) => ({
         id: one.id,
         words: hoursLine(one),

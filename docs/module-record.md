@@ -15319,3 +15319,96 @@ the apps are told) and found nothing to change.
 shared test database the new sum and the Earnings page's rule name exactly the same 7,083
 charged payments for the same hosts, none twice. `scripts/app-home-check.ts` passed on a
 private checking database.
+
+## Plan 94, part 1: a date with its own hours, and one Save for a whole set (7 December 2026)
+
+The founder asked for the page "Hours and time off" to become "Available hours": no opening
+sentence, and a real calendar to paint on in place of the form, "with option to make it repeat
+and edit individual time slot", edited first and then saved (`plans/94-available-hours-calendar.md`).
+The founder asked for the plan to go to Astra before building, and agreed that a newly painted
+block repeats every week unless she chooses "Only this date".
+
+**This part is the rules underneath. No page changed yet,** so a host cannot use it until
+part 2 (the website page); part 3 is the phone apps.
+
+- **A date can have its own hours** (a new table, `day_hours`, one row for each such date with
+  the day's list of blocks). They stand in place of her usual week on that date, for the whole
+  day. An empty list is a date she is closed on. This one rule covers an extra Saturday, a
+  Monday that starts later, and a Monday closed.
+- **Everything a customer is offered knows it:** the open times on her page, the check when a
+  request is sent and again at payment, a member's times, the invitation preview, the month
+  calendar. They all go through one place (`offerOf` and `slotInput`), and that place hands the
+  dates on.
+- **A date with only a members-only block is closed for everyone else.** It does not fall back
+  to her usual hours of that weekday.
+- **A host with no usual week but a real block on a coming date can be booked,** is among
+  "Hosts to explore", and has her "Set up your calendar" step done. A closed date or a date
+  that has passed is no hours.
+- **One Save for a whole set of changes** (`saveHours`): stretches of the usual week removed and
+  added, dates set or put back, all saved together or not at all. Whether her members are
+  touched is decided once, from her usual week before and after the whole set. So moving hours
+  from Monday to Tuesday is never a cut. If the week is shorter and her members no longer fit,
+  or an invitation would be taken back, nothing is saved and the step for her members is the
+  answer.
+- **The old ways of changing hours are untouched,** so the phone apps that are installed keep
+  working. They do not show a date's own hours until part 3.
+- **Closing an account** deletes these rows with her weekly hours.
+
+**Fable's choices** (not confirmed by the founder): a date's own hours replace the usual week
+for the whole day; they do not count for members' room, as time off does not; at most six
+blocks on a date, as on a weekday; a date can be given its own hours up to a year ahead; an old
+date's row is never deleted.
+
+**Astra's check of the plan** (gpt-6.2-astra at high effort, reading only; Fable decided what
+to take) is written out in the plan, under "What Astra's check changed". The largest point: a
+closed date is an empty list, not a block from 0:00 to 0:00, which other code reads as "open
+all day".
+
+**Astra's check of the code** (the same model and effort). It found the booking paths, the old
+functions and the database questions sound. Taken:
+- **Times could jump overnight** for a host with no weekly hours and more than two weeks of
+  dates open all day, one after another: on the day the first date reached the edge of the two
+  weeks looked back, her times were counted from another moment. Hours that reach the edge are
+  now followed back until their beginning is in sight. With a test.
+- That longer look no longer grows with the age of her oldest date: for hours that never stop,
+  only the days around her newest date with a stop are worked out.
+- A choice for a member that is none of "keep", "less time", "pause" is refused before
+  anything is done with it. Before, such a choice would have kept the member without counting
+  their time.
+- A "members only" tick sent as anything but a yes or a no is refused, never read as "for
+  everyone".
+- A date must be written exactly "2026-12-21".
+- "A year ahead" is a year by the calendar, not 366 days.
+- The page said "nobody can book you" to a host with only dated hours. It now asks the same
+  question the booking does.
+
+Not taken:
+- Reading "may she keep hours for members" again after the calendar is held. It could only
+  differ if the same host saved from two tabs in the same moment, and then she would have a
+  members-only block she was already allowed until that moment. The older forms read it the
+  same way.
+
+**CodeRabbit's review** of pull request 308: five small points. Four taken:
+- In the week the clocks go forward, a host who closes only for the hour that is skipped has no
+  stop that week. A date open all day on the Sunday after could then hide her last real stop,
+  and her times would be counted from another moment. The look now needs two whole weeks of
+  her usual hours before it concludes that they never stop, as the older rule does. With a test.
+- Whether a date stops her hours is asked of real time, not of the clock: hours to 2:00 and
+  from 3:00 touch on the day the clocks go forward. With a test.
+- Following a long run of dates back no longer works the same days out again and again.
+- The new check script fails when its own clean-up fails.
+
+Not taken:
+- Refusing a save of hours that is under way in the very moment its owner deletes her account.
+  What could be left is a date and its times on a closed account, which nobody can book or
+  see; her weekly hours have the same narrow moment today.
+
+**How it was checked.** Lint, the type check, all unit tests (2,005) and the build. A new
+script, `scripts/hours-set-check.ts`, with 35 checks against a private test database
+(`influencer_app_p94_check`): what a customer is offered on a usual day, on a date with its own
+hours, on a closed date; all-or-nothing saves; a cut that would only take back an invitation;
+a cut with a member, with a wrong choice, a wrong mark and the right ones. It needs no running
+app and nothing at Stripe.
+
+**What the checks cannot show.** Nothing here has a page yet, so no person has used it. The
+shared test database does not have the new table until the migration `0112` is run there.

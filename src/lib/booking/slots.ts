@@ -12,6 +12,14 @@ import { Temporal } from "@js-temporal/polyfill";
 const MINUTE = 60_000;
 
 export type WeeklyRange = { weekday: number; startMinute: number; endMinute: number };
+/** One block of hours inside a day: minutes from midnight, the end at most 1440. */
+export type DayRange = { startMinute: number; endMinute: number };
+/**
+ * A date with its own hours (plans/94-available-hours-calendar.md): on that date its list stands in place of the
+ * weekly hours, for the whole day. `day` is written "2026-12-21", in the host's calendar time zone. An empty list is
+ * a date she is closed on. A date that is not in the list given follows the weekly hours.
+ */
+export type OwnDay<Block extends DayRange = DayRange> = { day: string; hours: Block[] };
 export type Interval = { start: Date; end: Date };
 
 /**
@@ -37,6 +45,42 @@ export function withOwnBreak(entries: Array<Interval & { ownCallEnd: Date | null
  */
 export function stretchesFor<T extends { membersOnly?: boolean }>(weekly: T[], as: "anyone" | "member"): T[] {
   return as === "member" ? weekly : weekly.filter((stretch) => !stretch.membersOnly);
+}
+
+/**
+ * The dates with their own hours, as they count for the person who is looking. Every date stays in the list, also one
+ * whose blocks are all for members only: for everyone else that date is closed, and it must not fall back to the
+ * weekly hours because its list has become empty. So which hours a date has is decided before this filter, never after.
+ */
+export function ownDaysFor<Block extends DayRange & { membersOnly?: boolean }>(dates: Array<OwnDay<Block>>, as: "anyone" | "member"): Array<OwnDay<Block>> {
+  return as === "member" ? dates : dates.map((date) => ({ day: date.day, hours: date.hours.filter((block) => !block.membersOnly) }));
+}
+
+/**
+ * The list of blocks a stored date holds, read with care: whatever is not a block with whole minutes, a start before
+ * its end and an end no later than midnight is left out. So a row that was damaged closes time; it never opens any.
+ */
+export function dayBlocks(stored: unknown): Array<DayRange & { membersOnly: boolean }> {
+  if (!Array.isArray(stored)) return [];
+  const blocks: Array<DayRange & { membersOnly: boolean }> = [];
+  for (const one of stored as Array<Record<string, unknown> | null>) {
+    if (!one || typeof one !== "object") continue;
+    const { startMinute, endMinute, membersOnly } = one;
+    if (typeof startMinute !== "number" || typeof endMinute !== "number" || !Number.isInteger(startMinute) || !Number.isInteger(endMinute)) continue;
+    if (startMinute < 0 || endMinute > 1440 || endMinute <= startMinute) continue;
+    blocks.push({ startMinute, endMinute, membersOnly: membersOnly === true });
+  }
+  return blocks.sort((a, b) => a.startMinute - b.startMinute);
+}
+
+/** Today's date in a time zone, written "2026-12-21". */
+export function todayIn(timeZone: string, now: Date): string {
+  return Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(timeZone).toPlainDate().toString();
+}
+
+/** Whether any of these dates, from `today` on, has a real block: a date she is closed on, or one that has passed, is no hours. */
+export function hasBlockFrom(dates: OwnDay[], today: string): boolean {
+  return dates.some((date) => date.day >= today && date.hours.length > 0);
 }
 
 /** The exact moment of a wall-clock time on a date in a time zone. */
@@ -109,23 +153,73 @@ const FIXED_DAY = Temporal.PlainDate.from("2024-01-01");
  * start at one fixed moment, the same whenever it is asked: midnight on 1 January 2024 in the
  * host's own time zone, so that hour-long spacing gives 9:00 and 10:00 in Adelaide or India too,
  * where the clock stands half an hour off.
+ *
+ * A date with its own hours (`dates`) has those instead of its weekday's, for the whole day. Such a date can be
+ * where running hours began (she was closed on one Monday, months ago; or she has no weekly hours and opened three
+ * weeks of dates). So hours that reach all the way back through the two weeks are followed further, until their
+ * beginning is in sight or it is certain that they never began: the times laid out today then do not jump on the
+ * day such a date slips out of the two weeks. `dates` should therefore hold every date she ever gave its own hours.
+ * A host with no such date gets exactly the two weeks, as before.
  */
-export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[]; now: Date; days: number }): Interval[] {
-  const today = Temporal.Instant.fromEpochMilliseconds(input.now.getTime()).toZonedDateTimeISO(input.timeZone).toPlainDate();
-  const raw: Array<[number, number]> = [];
-  for (let d = -LOOK_BACK_DAYS; d < input.days; d++) {
-    const date = today.add({ days: d });
-    for (const range of input.weekly) {
-      if (range.weekday !== date.dayOfWeek) continue;
-      raw.push([momentOf(date, range.startMinute, input.timeZone), momentOf(date, range.endMinute, input.timeZone)]);
+export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[]; dates?: OwnDay[]; now: Date; days: number }): Interval[] {
+  const zone = input.timeZone;
+  const today = Temporal.Instant.fromEpochMilliseconds(input.now.getTime()).toZonedDateTimeISO(zone).toPlainDate();
+  const own = new Map((input.dates ?? []).map((date) => [date.day, date.hours]));
+  /** The hours of `days` calendar days from `first` on, as stretches of real time. */
+  const layout = (first: Temporal.PlainDate, days: number) => {
+    const raw: Array<[number, number]> = [];
+    for (let d = 0; d < days; d++) {
+      const date = first.add({ days: d });
+      // Which hours the date has is decided here, once: its own list (an empty one too), or its weekday's.
+      const ranges: DayRange[] = own.get(date.toString()) ?? input.weekly.filter((range) => range.weekday === date.dayOfWeek);
+      for (const range of ranges) raw.push([momentOf(date, range.startMinute, zone), momentOf(date, range.endMinute, zone)]);
     }
+    return merged(raw);
+  };
+  /** Whether a date is open from its midnight to the next in real time. Asked of the moments, not of the clock: on the day the clocks go forward, hours to 2:00 and from 3:00 touch. */
+  const openAllDay = (day: string) => {
+    const date = Temporal.PlainDate.from(day);
+    const starts = momentOf(date, 0, zone);
+    const ends = momentOf(date.add({ days: 1 }), 0, zone);
+    return layout(date, 1).some(([a, b]) => a <= starts && b >= ends);
+  };
+  const todayStarts = momentOf(today, 0, zone);
+  const ownDays = [...own.keys()].sort();
+  let first = today.subtract({ days: LOOK_BACK_DAYS });
+  let stretches = layout(first, LOOK_BACK_DAYS + input.days);
+  let lookedBackTo = momentOf(first, 0, zone);
+  /** Where hours that reach the start of the look began, when that was found further back. Null: they never began. */
+  let began: number | null = null;
+  // Only while hours that still count today reach the start of the look. With weekly hours alone that means they never stop.
+  while (ownDays.length > 0 && stretches.some(([a, b]) => a <= lookedBackTo && b > todayStarts)) {
+    const firstDay = first.toString();
+    const usualUntil = first.add({ days: LOOK_BACK_DAYS }).toString();
+    const amongFirst = ownDays.filter((day) => day >= firstDay && day < usualUntil);
+    if (amongFirst.length > 0) {
+      // The look does not yet begin with two whole weeks of her usual hours (two, for the same reason as above: one
+      // week can be the week whose only stop falls in the hour the clocks skip). Back to two weeks before the oldest
+      // of these dates. Only the days not yet looked at are worked out, and joined to what is there.
+      const earlier = Temporal.PlainDate.from(amongFirst[0]).subtract({ days: LOOK_BACK_DAYS });
+      stretches = merged([...layout(earlier, earlier.until(first).days), ...stretches]);
+      first = earlier;
+      lookedBackTo = momentOf(first, 0, zone);
+      continue;
+    }
+    // Two whole weeks of her usual hours, open without a stop: her weekly hours never stop. So these hours began on
+    // her newest earlier date that is not open all day, or never. Only the days around that date need working out.
+    const stop = ownDays.filter((day) => day < firstDay).reverse().find((day) => !openAllDay(day));
+    if (stop) {
+      const day = Temporal.PlainDate.from(stop);
+      const dayAfterEnds = momentOf(day.add({ days: 2 }), 0, zone);
+      began = layout(day.subtract({ days: 1 }), 3).find(([, b]) => b >= dayAfterEnds)?.[0] ?? dayAfterEnds;
+    }
+    break;
   }
-  const todayStarts = momentOf(today, 0, input.timeZone);
-  const lookedBackTo = momentOf(today.subtract({ days: LOOK_BACK_DAYS }), 0, input.timeZone);
-  return merged(raw)
+  return stretches
     .filter(([, b]) => b > todayStarts) // what was over before today began is not asked for
-    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? momentOf(FIXED_DAY, 0, input.timeZone) : a), end: new Date(b) })); // no stop in all the days looked at: open always
+    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? (began ?? momentOf(FIXED_DAY, 0, zone)) : a), end: new Date(b) })); // no stop in all the days looked at: open always
 }
+
 
 /**
  * The start times that can be asked for.
@@ -145,6 +239,8 @@ export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[
 export function openStarts(input: {
   timeZone: string;
   weekly: WeeklyRange[];
+  /** Every date she gave its own hours (see hoursAsStretches). Left out by a caller that knows of none. */
+  dates?: OwnDay[];
   timeOff: Interval[];
   busy: Interval[];
   lengthMinutes: number;
@@ -156,7 +252,7 @@ export function openStarts(input: {
 }): Date[] {
   const length = input.lengthMinutes * MINUTE;
   const padded = length + input.breakMinutes * MINUTE;
-  const stretches = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, now: input.now, days: input.horizonWeeks * 7 });
+  const stretches = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now: input.now, days: input.horizonWeeks * 7 });
   const off = input.timeOff.map((t): [number, number] => [t.start.getTime(), t.end.getTime()]);
   const pieces = without(
     stretches.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]),
@@ -190,7 +286,8 @@ export function openStarts(input: {
 
 /**
  * The start times a member can book with membership time (plans/19: "the host's general times and the host's
- * member-only times"). `weekly` holds every stretch, each saying whether it is for members only.
+ * member-only times"). `weekly` holds every stretch, each saying whether it is for members only; `dates` every date
+ * with its own hours, each block saying the same.
  *
  * Inside the general hours a member is offered exactly the times anyone is offered there. The times laid out over all
  * the hours together are added only where the general hours alone could not hold the call; those are the times for
@@ -198,11 +295,15 @@ export function openStarts(input: {
  * midnight for members, the weekend for everyone), the joined stretch is counted from Friday 10 PM and the general one
  * from midnight. Without this a member could not book a time the public can.
  */
-export function memberStarts(input: Omit<Parameters<typeof openStarts>[0], "weekly"> & { weekly: Array<WeeklyRange & { membersOnly?: boolean }> }): Array<{ start: Date; membersOnly: boolean }> {
+export function memberStarts(
+  input: Omit<Parameters<typeof openStarts>[0], "weekly" | "dates"> & { weekly: Array<WeeklyRange & { membersOnly?: boolean }>; dates?: Array<OwnDay<DayRange & { membersOnly?: boolean }>> },
+): Array<{ start: Date; membersOnly: boolean }> {
   const generalWeekly = stretchesFor(input.weekly, "anyone");
-  const general = openStarts({ ...input, weekly: generalWeekly });
+  // A date with its own hours keeps its place in the general layout too, also when nothing on it is for everyone.
+  const generalDates = ownDaysFor(input.dates ?? [], "anyone");
+  const general = openStarts({ ...input, weekly: generalWeekly, dates: generalDates });
   const isGeneral = new Set(general.map((start) => start.getTime()));
-  const generalHours = hoursAsStretches({ timeZone: input.timeZone, weekly: generalWeekly, now: input.now, days: input.horizonWeeks * 7 });
+  const generalHours = hoursAsStretches({ timeZone: input.timeZone, weekly: generalWeekly, dates: generalDates, now: input.now, days: input.horizonWeeks * 7 });
   const length = input.lengthMinutes * MINUTE;
   const fitsGeneralHours = (start: Date) => generalHours.some((hours) => start >= hours.start && start.getTime() + length <= hours.end.getTime());
   const membersOnly = openStarts(input).filter((start) => !isGeneral.has(start.getTime()) && !fitsGeneralHours(start));

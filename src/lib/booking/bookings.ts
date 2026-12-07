@@ -13,7 +13,7 @@ import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { CARD_OWES, cardOwes, whyOwes } from "@/lib/payments/owing";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { Booking, KeptTime } from "@/db/schema";
+import type { Booking, DayBlock, KeptTime } from "@/db/schema";
 import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
 import { createPaymentForCall, stripeCustomerFor } from "@/lib/payments/hold";
 import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
@@ -26,7 +26,8 @@ import { switches } from "@/lib/safety/switches";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payCutoff, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches } from "./rules";
-import { stretchesFor, isOpenStart, openStarts, withOwnBreak, type Interval } from "./slots";
+import { ownDaysOf } from "./own-days";
+import { hasBlockFrom, ownDaysFor, stretchesFor, isOpenStart, openStarts, todayIn, withOwnBreak, type Interval, type OwnDay } from "./slots";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -134,6 +135,8 @@ export type Offer = {
   verifiedOnly: boolean;
   /** Every stretch of weekly hours. `membersOnly` ones are open to the host's members alone (see slotInput). */
   weekly: Array<{ weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>;
+  /** Every date she gave its own hours, which stand in place of the weekly ones on that date (plans/94; see slotInput). */
+  dates: Array<OwnDay<DayBlock>>;
   timeOff: Interval[];
   /**
    * Her latest time off that is already over, or null. For the rule for open times only (slotInput): inside hours
@@ -166,8 +169,10 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
   if (!row || row.profile.status !== "approved" || (row.profile.hidden && !opts.forMember) || row.closedAt || row.pausedAt) return null;
   const lengths = readLengths(row.calendar.lengths);
   const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
-  if (lengths.length === 0 || weekly.length === 0) return null;
+  const dates = await ownDaysOf(reader, hostId);
   const asked = new Date();
+  // She has hours when she has weekly hours, or a real block on a date from today on (plans/94). A date she is closed on, and a date that has passed, are no hours.
+  if (lengths.length === 0 || (weekly.length === 0 && !hasBlockFrom(dates, todayIn(row.calendar.timeZone, asked)))) return null;
   const timeOff = await reader
     .select()
     .from(schema.timeOff)
@@ -194,6 +199,7 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
     canTakePaid: !paid || (stripeConfigured() && Boolean(row.settings?.payoutsReady)),
     verifiedOnly: row.settings?.verifiedOnly ?? false,
     weekly: weekly.map((w) => ({ weekday: w.weekday, startMinute: w.startMinute, endMinute: w.endMinute, membersOnly: w.membersOnly })),
+    dates,
     timeOff: timeOff.map((t) => ({ start: t.startsAt, end: t.endsAt })),
     timeOffLastOver: lastOver ? { start: lastOver.startsAt, end: lastOver.endsAt } : null,
     availableUntil: row.calendar.availableUntil,
@@ -433,7 +439,7 @@ export async function keptTimeToBook(reader: Pick<typeof db, "select">, input: {
 /**
  * What the rule for open times is given. This is the one place where member-only hours are told
  * apart: everyone who is not booking as a member gets the general stretches only, before they are
- * joined together. A member gets every stretch, and the host's notice alone as the earliest start
+ * joined together; and of a date with its own hours, the general blocks only. A member gets every stretch, and the host's notice alone as the earliest start
  * (no card hold has to be placed in time: the month's money is already there).
  */
 export function slotInput(offer: Offer, busy: Interval[], lengthMinutes: number, now: Date, as: "anyone" | "member" = "anyone") {
@@ -441,6 +447,8 @@ export function slotInput(offer: Offer, busy: Interval[], lengthMinutes: number,
   return {
     timeZone: offer.timeZone,
     weekly: stretchesFor(offer.weekly, as),
+    // Every date stays in the list, also one with nothing for this person: it is closed for them, not "as usual".
+    dates: ownDaysFor(offer.dates, as),
     timeOff: offer.timeOffLastOver ? [offer.timeOffLastOver, ...offer.timeOff] : offer.timeOff,
     busy,
     lengthMinutes,

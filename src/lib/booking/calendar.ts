@@ -5,10 +5,11 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { HostCalendar } from "@/db/schema";
-import { hoursOverlap, hoursTooMany } from "./calendar-words";
+import type { DayBlock, HostCalendar } from "@/db/schema";
+import { CALENDAR_WORDS, dayOverlap, dayTooMany, hoursOverlap, hoursTooMany } from "./calendar-words";
+import { ownDaysOf } from "./own-days";
 import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_HOURS } from "./rules";
-import { isCalendarZone } from "./slots";
+import { hasBlockFrom, isCalendarZone, todayIn } from "./slots";
 import { randomUUID } from "node:crypto";
 import type { Membership } from "@/db/schema";
 import { giveUpInStep, letHoldGo } from "@/lib/membership/charge";
@@ -16,6 +17,7 @@ import { queueLessTimeOfferEmail, queueLessTimeOutcomeEmail, queueRenewalStopped
 import { endInvitation } from "@/lib/membership/join";
 import { lockCalendar, lockMembership, lockMonth } from "@/lib/membership/locks";
 import { hostMinutes, workOutCut, type Cut } from "@/lib/membership/room";
+import { sql } from "drizzle-orm";
 import { lessTimeProblem, timeWords } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { membershipsOnFor } from "@/lib/safety/switches";
@@ -62,6 +64,8 @@ function minutesOf(time: string): number | null {
   return Number(match[1]) <= 23 && Number(match[2]) <= 59 ? minutes : null;
 }
 
+/** A stretch of weekly hours in minutes from midnight. An end of 1440 is midnight at the end of the day. */
+export type WeeklyBlock = { weekday: number; startMinute: number; endMinute: number; membersOnly: boolean };
 /** A stretch of weekly hours as the host types it. "To" of 00:00 means midnight at the end of the day. */
 export type HoursInput = { weekday: number; from: string; to: string; membersOnly?: boolean };
 /** One change of weekly hours: a stretch removed, a stretch added, or both in one go (a stretch changed or moved). */
@@ -84,14 +88,23 @@ async function applyHoursChange(tx: Tx, userId: string, change: HoursChange): Pr
     const weekday = change.add.weekday;
     if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw new CalendarError("Choose a day of the week.");
     if (start === null || typedEnd === null) throw new CalendarError("Enter both times, for example 18:00 and 21:00.");
-    const end = typedEnd === 0 ? 1440 : typedEnd;
-    if (end <= start) throw new CalendarError("The end must be later than the start. To go past midnight, add the rest on the next day.");
-    const sameDay = await tx.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, userId), eq(schema.weeklyHours.weekday, weekday)));
-    if (sameDay.some((h) => start < h.endMinute && end > h.startMinute)) throw new CalendarError(hoursOverlap(weekday));
-    if (sameDay.length >= 6) throw new CalendarError(hoursTooMany(weekday));
-    // The tick does not change the week's total, so it never starts the step for a cut in hours.
-    await tx.insert(schema.weeklyHours).values({ hostId: userId, weekday, startMinute: start, endMinute: end, membersOnly: change.add.membersOnly === true });
+    await addStretch(tx, userId, { weekday, startMinute: start, endMinute: typedEnd === 0 ? 1440 : typedEnd, membersOnly: change.add.membersOnly === true });
   }
+}
+
+/** How many stretches a day can have, a weekday of the usual week and a date with its own hours alike. */
+const STRETCHES_A_DAY = 6;
+
+/** One stretch of weekly hours added inside the caller's step, with the checks every way of adding hours shares. */
+async function addStretch(tx: Tx, userId: string, stretch: WeeklyBlock): Promise<void> {
+  const { weekday, startMinute: start, endMinute: end } = stretch;
+  if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw new CalendarError("Choose a day of the week.");
+  if (end <= start) throw new CalendarError("The end must be later than the start. To go past midnight, add the rest on the next day.");
+  const sameDay = await tx.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, userId), eq(schema.weeklyHours.weekday, weekday)));
+  if (sameDay.some((h) => start < h.endMinute && end > h.startMinute)) throw new CalendarError(hoursOverlap(weekday));
+  if (sameDay.length >= STRETCHES_A_DAY) throw new CalendarError(hoursTooMany(weekday));
+  // The tick does not change the week's total, so it never starts the step for a cut in hours.
+  await tx.insert(schema.weeklyHours).values({ hostId: userId, weekday, startMinute: start, endMinute: end, membersOnly: stretch.membersOnly });
 }
 
 class NothingSaved extends Error {
@@ -232,6 +245,128 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
   return letGo;
 }
 
+// ---------------------------------------------------------------------------
+// A whole set of changes, saved in one step (plans/94-available-hours-calendar.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * Everything the host changed on her calendar of hours before she pressed Save: weekly stretches removed (by id) and
+ * added (a stretch that is changed or moved is removed and added in the same set), and dates given their own hours:
+ * the full list for the day (an empty list closes the date), or null to put the date back to the usual week.
+ */
+export type HoursSet = { remove: string[]; add: WeeklyBlock[]; dates: Array<{ day: string; hours: DayBlock[] | null }> };
+
+/** The most one Save can carry: every stretch of a full week, and a year of dates (a date can be given its own hours up to a year ahead). More than that is no calendar a person painted. */
+const SET_AT_MOST = { stretches: 7 * STRETCHES_A_DAY, dates: 367 };
+
+const CHANGED_MEANWHILE = 'Those hours were changed in the meantime. Please look at "Hours and time off" again.';
+const isId = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+/** Whole minutes inside one day, and a "members only" that is a yes or a no (or left out): a tick sent as anything else is refused, never read as "for everyone". */
+const isBlock = (block: { startMinute: unknown; endMinute: unknown; membersOnly?: unknown }): boolean =>
+  Number.isInteger(block.startMinute) && Number.isInteger(block.endMinute) && (block.startMinute as number) >= 0 && (block.endMinute as number) <= 1440 && (block.membersOnly === undefined || typeof block.membersOnly === "boolean");
+
+/**
+ * The set as it will be saved, or a CalendarError: every part of its kind, each date named once and a real date, each
+ * date's list in order with no two blocks over each other. Nothing here reads the database.
+ */
+function checkedSet(set: HoursSet): HoursSet {
+  const shaped = set && Array.isArray(set.remove) && Array.isArray(set.add) && Array.isArray(set.dates);
+  if (!shaped || set.remove.length > SET_AT_MOST.stretches || set.add.length > SET_AT_MOST.stretches || set.dates.length > SET_AT_MOST.dates) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+  if (!set.remove.every(isId) || new Set(set.remove).size !== set.remove.length) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+  if (!set.add.every((stretch) => stretch && typeof stretch === "object" && isBlock(stretch))) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+  const days = new Set<string>();
+  const dates = set.dates.map((date) => {
+    let real = false;
+    try {
+      // Written exactly "2026-12-21", and a date that exists.
+      real = typeof date?.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date.day) && Temporal.PlainDate.from(date.day).toString() === date.day;
+    } catch {
+      // Not a date.
+    }
+    if (!real || days.has(date.day) || (date.hours !== null && !Array.isArray(date.hours))) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+    days.add(date.day);
+    if (date.hours === null) return { day: date.day, hours: null };
+    if (!date.hours.every((block) => block && typeof block === "object" && isBlock(block))) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+    const hours = date.hours.map((block) => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly === true })).sort((a, b) => a.startMinute - b.startMinute);
+    if (hours.some((block) => block.endMinute <= block.startMinute)) throw new CalendarError("The end must be later than the start. To go past midnight, add the rest on the next day.");
+    if (hours.some((block, i) => i > 0 && block.startMinute < hours[i - 1].endMinute)) throw new CalendarError(dayOverlap(date.day));
+    if (hours.length > STRETCHES_A_DAY) throw new CalendarError(dayTooMany(date.day));
+    return { day: date.day, hours };
+  });
+  return { remove: set.remove, add: set.add.map((stretch) => ({ weekday: stretch.weekday, startMinute: stretch.startMinute, endMinute: stretch.endMinute, membersOnly: stretch.membersOnly === true })), dates };
+}
+
+/**
+ * Saves a whole set of changes to the host's hours, or nothing of it: one step under her calendar's lock.
+ *
+ * Whether her members are touched is decided once, from her usual week before and after the whole set. A week that
+ * is no shorter touches nobody: stretches moved, a "Members only" tick, and dates with their own hours (which never
+ * count for members' room, as time off does not) can therefore never start the step for a cut. A week that is
+ * shorter is worked out as changeWeeklyHours works it out. If her members would no longer fit, or an invitation
+ * would be taken back, and she has not chosen yet, nothing is saved and the answer is that step (`ask`): she is
+ * always shown it first. With her choices the set and the choices are saved together, against the mark of what she
+ * was shown.
+ *
+ * The older functions above (changeWeeklyHours and the rest) stay as they are for the phone apps that are already
+ * installed; this stands beside them and uses the same pieces.
+ */
+export async function saveHours(userId: string, sent: HoursSet, choices?: { mark: string; members: MemberChoice[] }, asOf: Date = new Date()): Promise<{ saved: true } | { ask: Cut }> {
+  const set = checkedSet(sent);
+  // Her choices are of their kind before anything is done with them: a choice that is none of the three would keep a member without counting their time.
+  if (choices && (typeof choices.mark !== "string" || !Array.isArray(choices.members) || !choices.members.every((one) => one && typeof one.membershipId === "string" && (one.choice === "keep" || one.choice === "less" || one.choice === "pause")))) {
+    throw new CalendarError("Choose for each member whether to keep them, offer less time or pause them after this month.");
+  }
+  // The same rule the page shows the tick by. A tick that cannot be kept is refused, never saved as hours for everyone.
+  const forMembers = set.add.some((stretch) => stretch.membersOnly) || set.dates.some((date) => date.hours?.some((block) => block.membersOnly));
+  if (forMembers && !(await mayKeepMemberHours(userId))) throw new CalendarError(CALENDAR_WORDS.membersNotYetKeep);
+  let now = asOf;
+  let letGo: string[];
+  try {
+    letGo = await db.transaction(async (tx) => {
+      await lockCalendar(tx, userId);
+      now = new Date(Math.max(asOf.getTime(), Date.now()));
+      const [calendar] = await tx.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, userId));
+      if (!calendar) throw new CalendarError(CALENDAR_WORDS.wentWrong);
+      const before = await hostMinutes(tx, userId);
+
+      // The usual week: removals first, so that a stretch can be moved onto the place of one that goes.
+      for (const id of set.remove) {
+        const removed = await tx.delete(schema.weeklyHours).where(and(eq(schema.weeklyHours.id, id), eq(schema.weeklyHours.hostId, userId))).returning({ id: schema.weeklyHours.id });
+        if (removed.length === 0) throw new CalendarError(CHANGED_MEANWHILE);
+      }
+      for (const stretch of set.add) await addStretch(tx, userId, stretch);
+
+      // Dates with their own hours: from today on in her calendar's time zone. A date that has passed is never written or removed.
+      const today = todayIn(calendar.timeZone, now);
+      const last = Temporal.PlainDate.from(today).add({ years: 1 }).toString();
+      for (const date of set.dates) {
+        if (date.day < today) throw new CalendarError(CALENDAR_WORDS.dayPast);
+        if (date.day > last) throw new CalendarError(CALENDAR_WORDS.dayTooFar);
+        if (date.hours === null) await tx.delete(schema.dayHours).where(and(eq(schema.dayHours.hostId, userId), eq(schema.dayHours.day, date.day)));
+        else await tx.insert(schema.dayHours).values({ hostId: userId, day: date.day, hours: date.hours }).onConflictDoUpdate({ target: [schema.dayHours.hostId, schema.dayHours.day], set: { hours: date.hours } });
+      }
+
+      // Hours that stay the same or grow promise nothing less: no member is looked at, and choices for members belong to nothing.
+      if ((await hostMinutes(tx, userId)) >= before) {
+        if (choices) throw new CalendarError('These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at "Hours and time off" again.');
+        return [];
+      }
+      const cut = await workOutCut(tx, userId, now);
+      if (choices) return saveCut(tx, userId, cut, choices, now);
+      // Thrown inside the step, so nothing of the set stays: she is shown her members, and any invitation that would go, first.
+      if (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0) throw new NothingSaved(cut);
+      return [];
+    });
+  } catch (error) {
+    if (error instanceof NothingSaved) return { ask: error.cut };
+    throw error;
+  }
+  for (const monthId of letGo) {
+    await letHoldGo(monthId, now).catch((error) => console.error(`[membership] could not let go of month ${monthId} yet; the helper will retry`, error));
+  }
+  return { saved: true };
+}
+
 /** Adds a stretch of weekly hours. */
 export async function addWeeklyHours(userId: string, input: HoursInput): Promise<void> {
   await changeWeeklyHours(userId, { add: input });
@@ -287,7 +422,7 @@ export async function removeTimeOff(userId: string, id: string): Promise<void> {
 /**
  * Whether this host may keep hours for members only: she offers a membership (her own membership
  * is switched on, which needs an approved page, a price and a ready payout account) and the
- * founder's memberships switch covers her; or she already has such hours (months that are paid for
+ * founder's memberships switch covers her; or she already has such hours, weekly or on a date (months that are paid for
  * go on while a switch is off, and so do her members' hours). With memberships on for everyone,
  * the founder's switch alone is not enough: a host who cannot have members must not be able to
  * hide her hours from ordinary customers. The calendar page and its action both ask here, so the
@@ -297,7 +432,22 @@ export async function mayKeepMemberHours(userId: string): Promise<boolean> {
   const [offer] = await db.select({ on: schema.membershipOffers.on }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, userId));
   if (offer?.on && (await membershipsOnFor(userId))) return true;
   const [has] = await db.select({ id: schema.weeklyHours.id }).from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, userId), eq(schema.weeklyHours.membersOnly, true))).limit(1);
-  return Boolean(has);
+  if (has) return true;
+  // The same for a date with its own hours (plans/94): a block for members only on any date she has.
+  const [dated] = await db.select({ day: schema.dayHours.day }).from(schema.dayHours).where(and(eq(schema.dayHours.hostId, userId), sql`jsonb_path_exists(${schema.dayHours.hours}, '$[*] ? (@.membersOnly == true)')`)).limit(1);
+  return Boolean(dated);
+}
+
+/**
+ * Whether the host has any hours to be booked in: weekly hours, or a real block on a date from today on (in her
+ * calendar's time zone). A date she is closed on, and a date that has passed, are no hours. offerOf
+ * (booking/bookings.ts) asks the same before it says she can be booked.
+ */
+export async function hasHours(userId: string, now: Date): Promise<boolean> {
+  const [weekly] = await db.select({ id: schema.weeklyHours.id }).from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, userId)).limit(1);
+  if (weekly) return true;
+  const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, userId));
+  return calendar ? hasBlockFrom(await ownDaysOf(db, userId), todayIn(calendar.timeZone, now)) : false;
 }
 
 export async function hoursAndTimeOff(userId: string, now: Date) {

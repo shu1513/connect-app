@@ -1,5 +1,6 @@
+import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
-import { hoursAsStretches, isOpenStart, memberStarts, openStarts, stretchesFor, withOwnBreak, type WeeklyRange } from "./slots";
+import { dayBlocks, hasBlockFrom, hoursAsStretches, isOpenStart, memberStarts, openStarts, ownDaysFor, stretchesFor, todayIn, withOwnBreak, type WeeklyRange } from "./slots";
 
 const NY = "America/New_York";
 const at = (iso: string) => new Date(iso);
@@ -455,5 +456,164 @@ describe("a host's break after a call she booked herself (plans/42)", () => {
     expect(open).not.toContain("2026-11-04T00:00"); // the minute her own call ends
     expect(open).not.toContain("2026-11-04T00:02"); // the end of the 2 minutes: for others her break still runs
     expect(open.find((time) => time > "2026-11-03T23:30")).toBe("2026-11-04T00:05");
+  });
+});
+
+describe("a date with its own hours (plans/94)", () => {
+  it("has its own hours in place of its weekday's, for the whole day", () => {
+    // Tuesday 3 November: 10:00 to 12:00 on that date only, and nothing of the usual evening.
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: TUESDAY_EVENING, dates: [{ day: "2026-11-03", hours: [{ startMinute: 600, endMinute: 720 }] }], now: NOW, days: 14 });
+    expect(stretches).toEqual([
+      { start: at("2026-11-03T15:00:00Z"), end: at("2026-11-03T17:00:00Z") },
+      // The Tuesday after is as usual.
+      { start: at("2026-11-10T23:00:00Z"), end: at("2026-11-11T02:00:00Z") },
+    ]);
+  });
+
+  it("is closed when its list is empty, and the weeks around it are as usual", () => {
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: TUESDAY_EVENING, dates: [{ day: "2026-11-03", hours: [] }], now: NOW, days: 14 });
+    expect(stretches).toEqual([{ start: at("2026-11-10T23:00:00Z"), end: at("2026-11-11T02:00:00Z") }]);
+  });
+
+  it("can be an extra date, on a weekday she is usually closed", () => {
+    // Saturday 7 November, 2 PM to 5 PM.
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: TUESDAY_EVENING, dates: [{ day: "2026-11-07", hours: [{ startMinute: 840, endMinute: 1020 }] }], now: NOW, days: 7 });
+    expect(stretches).toEqual([
+      { start: at("2026-11-03T23:00:00Z"), end: at("2026-11-04T02:00:00Z") },
+      { start: at("2026-11-07T19:00:00Z"), end: at("2026-11-07T22:00:00Z") },
+    ]);
+  });
+
+  it("runs into the next day's usual hours over midnight as one stretch", () => {
+    const weekly: WeeklyRange[] = [{ weekday: 3, startMinute: 0, endMinute: 120 }];
+    const stretches = hoursAsStretches({ timeZone: NY, weekly, dates: [{ day: "2026-11-03", hours: [{ startMinute: 22 * 60, endMinute: 1440 }] }], now: NOW, days: 7 });
+    expect(stretches).toEqual([{ start: at("2026-11-04T03:00:00Z"), end: at("2026-11-04T07:00:00Z") }]);
+  });
+
+  it("is read as clock times on the days the clocks change, as weekly hours are", () => {
+    // Sunday 14 March 2027: 2 AM does not exist in New York. 1:00 to 4:00 on the clock is two real hours.
+    const spring = hoursAsStretches({ timeZone: NY, weekly: [], dates: [{ day: "2027-03-14", hours: [{ startMinute: 60, endMinute: 240 }] }], now: at("2027-03-12T14:00:00Z"), days: 7 });
+    expect(spring).toEqual([{ start: at("2027-03-14T06:00:00Z"), end: at("2027-03-14T08:00:00Z") }]);
+    // Sunday 7 November 2027: 1 AM happens twice. 1:00 (the first) to 3:00 on the clock is three real hours.
+    const autumn = hoursAsStretches({ timeZone: NY, weekly: [], dates: [{ day: "2027-11-07", hours: [{ startMinute: 60, endMinute: 180 }] }], now: at("2027-11-05T14:00:00Z"), days: 7 });
+    expect(autumn).toEqual([{ start: at("2027-11-07T05:00:00Z"), end: at("2027-11-07T08:00:00Z") }]);
+  });
+
+  describe("with blocks for members only", () => {
+    // Tuesday evenings are for everyone. On Tuesday 3 November the same evening is for members only.
+    const weekly = TUESDAY_EVENING.map((stretch) => ({ ...stretch, membersOnly: false }));
+    const dates = [{ day: "2026-11-03", hours: [{ startMinute: 18 * 60, endMinute: 21 * 60, membersOnly: true }] }];
+
+    it("is closed for everyone else: it does not fall back to the usual hours of its weekday", () => {
+      const forAnyone = ownDaysFor(dates, "anyone");
+      // The date is still in the list, with nothing in it.
+      expect(forAnyone).toEqual([{ day: "2026-11-03", hours: [] }]);
+      const open = openStarts({ ...base, horizonWeeks: 2, weekly: stretchesFor(weekly, "anyone"), dates: forAnyone });
+      expect(onDay(open, "2026-11-03")).toEqual([]);
+      expect(onDay(open, "2026-11-10").length).toBeGreaterThan(0);
+      expect(isOpenStart(at("2026-11-03T23:00:00Z"), { ...base, horizonWeeks: 2, weekly: stretchesFor(weekly, "anyone"), dates: forAnyone })).toBe(false);
+    });
+
+    it("is open for a member, and every time on it is one for members only", () => {
+      const starts = memberStarts({ ...base, horizonWeeks: 2, weekly, dates });
+      const thatDay = starts.filter(({ start }) => start >= at("2026-11-03T05:00:00Z") && start < at("2026-11-04T05:00:00Z"));
+      expect(thatDay.length).toBeGreaterThan(0);
+      expect(thatDay.every((one) => one.membersOnly)).toBe(true);
+      // The Tuesday after is as usual: general times, the ones anyone is offered.
+      const weekAfter = starts.filter(({ start }) => start >= at("2026-11-10T05:00:00Z") && start < at("2026-11-11T05:00:00Z"));
+      expect(weekAfter.length).toBeGreaterThan(0);
+      expect(weekAfter.every((one) => !one.membersOnly)).toBe(true);
+    });
+  });
+
+  it("for hours that never stop, an old closed date keeps the times where they were when it slips out of the two weeks", () => {
+    // Open always, except Monday 5 October 2026. Her times are laid out from the midnight after it.
+    const dates = [{ day: "2026-10-05", hours: [] }];
+    const ask = (now: Date, given: typeof dates) => onDay(openStarts({ ...base, weekly: ALWAYS, dates: given, now, earliestStart: now, horizonWeeks: 5 }), "2026-11-05");
+    const oneWeekAfter = ask(at("2026-10-12T14:00:00Z"), dates); // the closed date is 7 days back
+    const fourWeeksAfter = ask(NOW, dates); // and now 28 days back
+    expect(oneWeekAfter.length).toBeGreaterThan(0);
+    expect(fourWeeksAfter).toEqual(oneWeekAfter);
+    // Without that date the times are counted from the fixed day, and stand elsewhere: so the look back is what keeps them.
+    expect(ask(NOW, [])).not.toEqual(oneWeekAfter);
+  });
+
+  it("dates open all day, one after another, keep their times on the day their first one reaches the edge of the two weeks", () => {
+    // No weekly hours. Open all day on every date from 2 to 20 November, in a calendar on world time. Hour-long calls.
+    const dates = Array.from({ length: 19 }, (_, i) => ({ day: `2026-11-${String(i + 2).padStart(2, "0")}`, hours: [{ startMinute: 0, endMinute: 1440 }] }));
+    const ask = (now: Date) => times(openStarts({ ...base, timeZone: "UTC", weekly: [], dates, lengthMinutes: 60, now, earliestStart: now, horizonWeeks: 1 }).filter((start) => start.toISOString().startsWith("2026-11-18")));
+    const onThe15th = ask(at("2026-11-15T12:00:00Z")); // the first date is 13 days back
+    const onThe16th = ask(at("2026-11-16T12:00:00Z")); // and now exactly 14: the edge of the two weeks
+    const onThe19thBack = ask(at("2026-11-17T12:00:00Z")); // and now out of them
+    // Counted from midnight on the 2nd, 65 minutes apart.
+    expect(onThe15th[0]).toBe("2026-11-18T00:35");
+    expect(onThe16th).toEqual(onThe15th);
+    expect(onThe19thBack).toEqual(onThe15th);
+  });
+
+  it("for hours that never stop, only her newest date with a stop counts, however many older ones she has", () => {
+    // On 5 October she stopped at 10 AM for the rest of the day; 12 October has its own hours, open all day; and there is a much older closed date.
+    const dates = [{ day: "2024-03-04", hours: [] }, { day: "2026-10-05", hours: [{ startMinute: 0, endMinute: 600 }] }, { day: "2026-10-12", hours: [{ startMinute: 0, endMinute: 1440 }] }];
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: ALWAYS, dates, now: NOW, days: 7 });
+    // The hours running today began after her last stop: midnight on 6 October (summer time, UTC-4). The 12th is no stop, and 2024 is not looked at.
+    expect(stretches).toEqual([{ start: at("2026-10-06T04:00:00Z"), end: at("2026-11-09T05:00:00Z") }]);
+  });
+
+  it("a date open all day does not hide her weekly stop in the week the clocks go forward", () => {
+    // Open always, except Sundays 2 to 3 AM. On Sunday 14 March 2027 that hour does not exist in New York, so that
+    // week has no stop. Sunday 21 March has its own hours: open all day. Her last real stop is then Sunday 7 March.
+    const weekly: WeeklyRange[] = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMinute: 0, endMinute: 1440 }));
+    weekly.push({ weekday: 7, startMinute: 0, endMinute: 120 }, { weekday: 7, startMinute: 180, endMinute: 1440 });
+    const dates = [{ day: "2027-03-21", hours: [{ startMinute: 0, endMinute: 1440 }] }];
+    const startOn = (now: Date) => hoursAsStretches({ timeZone: NY, weekly, dates, now, days: 3 })[0].start.toISOString();
+    // 3 AM on 7 March (winter time, UTC-5), on the 21st and on the days after it alike.
+    expect(startOn(at("2027-03-21T16:00:00Z"))).toBe("2027-03-07T08:00:00.000Z");
+    expect(startOn(at("2027-03-22T16:00:00Z"))).toBe("2027-03-07T08:00:00.000Z");
+    expect(startOn(at("2027-03-25T16:00:00Z"))).toBe("2027-03-07T08:00:00.000Z");
+  });
+
+  it("whether a date stops her hours is asked of real time: hours to 2:00 and from 3:00 touch on the day the clocks go forward", () => {
+    // Open always. Closed on 2 February 2027. On 14 March her own hours are midnight to 2:00 and 3:00 to midnight: no stop, that hour does not exist.
+    const dates = [{ day: "2027-02-02", hours: [] }, { day: "2027-03-14", hours: [{ startMinute: 0, endMinute: 120 }, { startMinute: 180, endMinute: 1440 }] }];
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: ALWAYS, dates, now: at("2027-04-05T16:00:00Z"), days: 2 });
+    // Her hours began at midnight after 2 February (winter time, UTC-5), not on 14 March.
+    expect(stretches[0].start.toISOString()).toBe("2027-02-03T05:00:00.000Z");
+  });
+
+  it("a long run of dates open all day is followed back to its beginning", () => {
+    // No weekly hours. Open all day on each of the 120 days up to today. Her hours began on the first of them.
+    const first = Temporal.PlainDate.from("2026-11-02").subtract({ days: 119 });
+    const dates = Array.from({ length: 120 }, (_, i) => ({ day: first.add({ days: i }).toString(), hours: [{ startMinute: 0, endMinute: 1440 }] }));
+    const stretches = hoursAsStretches({ timeZone: "UTC", weekly: [], dates, now: NOW, days: 1 });
+    expect(stretches).toEqual([{ start: at(`${first.toString()}T00:00:00Z`), end: at("2026-11-03T00:00:00Z") }]);
+  });
+
+  it("an old date does not make the look longer for hours that do stop", () => {
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: TUESDAY_EVENING, dates: [{ day: "2025-01-06", hours: [] }], now: NOW, days: 7 });
+    expect(stretches).toEqual([{ start: at("2026-11-03T23:00:00Z"), end: at("2026-11-04T02:00:00Z") }]);
+  });
+});
+
+describe("the stored list of a date's hours", () => {
+  it("is read with care: what is not a block is left out, and a damaged row opens nothing", () => {
+    expect(dayBlocks([{ startMinute: 600, endMinute: 720, membersOnly: true }, { startMinute: 60, endMinute: 120 }])).toEqual([
+      { startMinute: 60, endMinute: 120, membersOnly: false },
+      { startMinute: 600, endMinute: 720, membersOnly: true },
+    ]);
+    expect(dayBlocks([{ startMinute: 0, endMinute: 0 }, { startMinute: 700, endMinute: 600 }, { startMinute: -5, endMinute: 60 }, { startMinute: 0, endMinute: 1500 }, { startMinute: 1.5, endMinute: 60 }, null, "x"])).toEqual([]);
+    expect(dayBlocks(null)).toEqual([]);
+    expect(dayBlocks({ startMinute: 0, endMinute: 60 })).toEqual([]);
+    expect(dayBlocks([{ startMinute: 0, endMinute: 1440 }])).toEqual([{ startMinute: 0, endMinute: 1440, membersOnly: false }]);
+  });
+
+  it("counts as hours only with a real block, on a date from today on in her time zone", () => {
+    // 2 November, 9 AM in New York; in Auckland it is already the 3rd.
+    expect(todayIn(NY, NOW)).toBe("2026-11-02");
+    expect(todayIn("Pacific/Auckland", NOW)).toBe("2026-11-03");
+    const block = [{ startMinute: 600, endMinute: 720 }];
+    expect(hasBlockFrom([{ day: "2026-11-02", hours: block }], "2026-11-02")).toBe(true);
+    expect(hasBlockFrom([{ day: "2026-11-01", hours: block }], "2026-11-02")).toBe(false);
+    expect(hasBlockFrom([{ day: "2026-11-07", hours: [] }], "2026-11-02")).toBe(false);
+    expect(hasBlockFrom([], "2026-11-02")).toBe(false);
   });
 });

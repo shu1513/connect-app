@@ -152,8 +152,8 @@ export type ExploreHost = SearchResult & { availableNow: boolean };
 
 /**
  * Every host who could stand in "Hosts to explore" for this person, before anything is ordered or cut (plans/75,
- * choice Y): she can be found by the search, has weekly hours that are open to everyone (hours for members only do
- * not count), and charges nothing or has getting paid set up (what `canTakePaid` in booking/bookings.ts goes by:
+ * choice Y): she can be found by the search, has weekly hours that are open to everyone, or a block for everyone on
+ * a date with its own hours from today on (hours for members only do not count), and charges nothing or has getting paid set up (what `canTakePaid` in booking/bookings.ts goes by:
  * without it her page says she takes no calls). Never the person's own page.
  */
 export async function hostsWhoFit(viewerId: string | null): Promise<string[]> {
@@ -165,7 +165,11 @@ export async function hostsWhoFit(viewerId: string | null): Promise<string[]> {
     .where(
       and(
         canBeFound(viewerId),
-        sql`exists (select 1 from ${schema.weeklyHours} w where w.host_id = ${hostId} and w.members_only = false)`,
+        or(
+          sql`exists (select 1 from ${schema.weeklyHours} w where w.host_id = ${hostId} and w.members_only = false)`,
+          // Or a block for everyone on a date with its own hours, from today on in her calendar's time zone (plans/94).
+          sql`exists (select 1 from ${schema.dayHours} d join ${schema.hostCalendars} c on c.user_id = d.host_id where d.host_id = ${hostId} and d.day >= (now() at time zone c.time_zone)::date and jsonb_path_exists(d.hours, '$[*] ? (@.membersOnly == false)'))`,
+        ),
         stripeConfigured() ? or(free, sql`exists (select 1 from ${schema.hostSettings} hs where hs.user_id = ${hostId} and hs.payouts_ready)`) : free,
         viewerId ? ne(hostId, viewerId) : undefined,
       ),

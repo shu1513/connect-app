@@ -11,7 +11,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
-import { hoursAndTimeOff } from "@/lib/booking/calendar";
+import { hasHours } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
@@ -48,12 +48,12 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
   // A move whose new payout account Stripe has finished checking is switched before anything is read, as on the
   // website's Hosting page (profiles/move.ts, plans/83 part 2). She is told in writing by that step.
   await settleMove(person.id);
-  const [[profile], [settings], identity, socials, { hours }] = await Promise.all([
+  const [[profile], [settings], identity, socials, anyHours] = await Promise.all([
     db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id)),
     db.select({ payoutsReady: schema.hostSettings.payoutsReady, freeCancelMinutes: schema.hostSettings.freeCancelMinutes, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, person.id)),
     identityState(person.id),
     db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, person.id)).orderBy(schema.socialAccounts.network),
-    hoursAndTimeOff(person.id, now),
+    hasHours(person.id, now),
   ]);
   const sellerKind = profile ? sellerKindOf(profile) : null;
   // The six countries of plans/78 are on the list unless the founder closed them (safety/switches.ts).
@@ -80,7 +80,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     underage: identity.underage,
     paid: profile ? profile.pricePer15Cents > 0 : false,
     payoutsReady: Boolean(settings?.payoutsReady) && stripeConfigured(),
-    hasHours: hours.length > 0,
+    hasHours: anyHours,
   });
 
   return {

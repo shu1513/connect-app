@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TimeZoneSelect } from "@/components/time-zone-select";
-import { calendarOf, clockText, dayInZone, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { calendarOf, clockText, dayInZone, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
 import { hoursLine, lengthsHintFor } from "@/lib/booking/calendar-words";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
@@ -24,6 +24,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   const notice = readNotice("/host/calendar", await props.searchParams);
   const calendar = await calendarOf(user.id, user.timeZone);
   const { hours, off } = await hoursAndTimeOff(user.id, new Date());
+  // "Nobody can book you" only when that is so: without weekly hours she may still have a date with its own hours (plans/94).
+  const anyHours = await hasHours(user.id, new Date());
   // Calls and requests she has as a customer close her own page too: shown, so a missing time explains itself (plans/42).
   const ownBookings = await ownBookingsTakingTime(user.id, new Date());
   // The "Members only" tick is offered to a host who may offer a membership, or who already has such hours (one rule, also the action's).
@@ -107,7 +109,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Your weekly hours</h2>
         {hours.length === 0 ? (
-          <p className="mt-3 text-sm">You have no hours yet, so nobody can book you.</p>
+          !anyHours && <p className="mt-3 text-sm">You have no hours yet, so nobody can book you.</p>
         ) : (
           <ul className="mt-3 space-y-1 text-sm">
             {hours.map((h) => (
