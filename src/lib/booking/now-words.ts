@@ -81,7 +81,7 @@ export const NOW_WORDS = {
    * title starts with while someone is asking.
    */
   aside: "Not now",
-  asideHint: "“Not now” answers nothing: the time to answer goes on.",
+  asideHint: "“Not now” stops the ringing and answers nothing: the time to answer goes on.",
   reopen: (count: number) => `Call request (${count})`,
   titleNote: "Call request",
   /** For the phone app, when a request arrives while another screen is in front. It names nobody. */
