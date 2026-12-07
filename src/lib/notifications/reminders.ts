@@ -60,9 +60,7 @@ export async function writeCallReminders(now: Date): Promise<number> {
       const paidNote =
         // Only for a call paid by card: a member's call uses the membership's time, and nothing more is charged for it.
         payment?.kind === "card" && person.id === call.customerId
-          ? call.billing === "together"
-            ? ` You pay for the time you and ${otherName} are both in the call during the booked time (up to ${formatMoney(payment.bookedCents)}).`
-            : ` You pay for the time ${otherName} is in the call during the booked time (up to ${formatMoney(payment.bookedCents)}), including time they spend waiting for you inside it; the 5 minutes before the start are not counted.`
+          ? ` You pay for the time ${otherName} is in the call during the booked time (up to ${formatMoney(payment.bookedCents)}), including time they spend waiting for you inside it; the 5 minutes before the start are not counted.`
           : "";
       for (const kind of missing(person.id)) {
         const when = whenFor(person, call.startsAt);

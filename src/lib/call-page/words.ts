@@ -29,7 +29,6 @@ export function paidHowWords(input: { kind: string | null; role: "host" | "custo
 export function payPoints(input: {
   pricePer15: string;
   bookedPrice: string;
-  billing: string;
   cancelRule: string;
   /** This booking was made under words that say what "End call now" costs (plans/51). */
   wholeBookingSaid?: boolean;
@@ -40,13 +39,9 @@ export function payPoints(input: {
   return [
     [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, " in total."],
     [`${bookedPrice} is held on your card now. Nothing is charged until after the call, and you are never charged more than that.`],
-    ...(input.billing === "together"
-      ? [["You pay for the time ", { bold: "you and the host are both in the call" }, " during the booked time. Time only one of you was in is not charged."] as Part[]]
-      : [
-          ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }] as Part[],
-          ["If the host is late, leaves early or does not show up, you do not pay for that time."] as Part[],
-          ...(input.wholeBookingSaid ? [[END_NOW_RULE] as Part[]] : []),
-        ]),
+    ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }],
+    ["If the host is late, leaves early or does not show up, you do not pay for that time."],
+    ...(input.wholeBookingSaid ? [[END_NOW_RULE] as Part[]] : []),
     [input.cancelRule],
     ...(input.cardKept ? [[CARD_KEPT_RULE] as Part[]] : []),
   ];

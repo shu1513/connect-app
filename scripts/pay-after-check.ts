@@ -229,7 +229,7 @@ async function main() {
       await runBookingJobs(new Date(acceptedAt.getTime() + 5 * MINUTE));
       const later = await callOf(call.id);
       check("minutes later the helper has neither tried the card nor cancelled the call as unpaid", later.cancelledAt === null && (await reload(booking.id)).holdTriedAt === null && (await paymentsOf(call.id))[0].status === "awaiting_payment");
-      // The same with a time to pay by written in by hand, as an ordinary call now has one: only the mark keeps the helper away.
+      // The same with a time to pay by written in by hand: the helper's steps are for booked calls, and leave out every call with the mark.
       const helperAt = new Date(acceptedAt.getTime() + 6 * MINUTE);
       await db.update(schema.bookings).set({ payBy: plus(helperAt, 5) }).where(eq(schema.bookings.id, booking.id));
       await runBookingJobs(helperAt);

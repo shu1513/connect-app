@@ -99,7 +99,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
                   <div className="flex items-center gap-3">
                     <HostPhoto photoId={request.photoId} name={request.customerName} small />
                     <p className="text-lg font-semibold">
-                      {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(moneyText(request.pricePer15Cents)) : `${request.lengthMinutes} minutes${request.totalCents > 0 ? `, ${moneyText(request.totalCents)}` : ", free"}`}
+                      {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(moneyText(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, free`}
                     </p>
                   </div>
                   <p className="mt-1 text-sm">

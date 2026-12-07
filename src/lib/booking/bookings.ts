@@ -793,7 +793,8 @@ export async function askNow(input: {
   agreedToCardTerms: boolean;
   /**
    * The price the customer was shown and agreed to. `cardTermsVersion`: which words stood beside the card box that
-   * was ticked, as for a booked request (`askForCall`); only the phone app hands it in.
+   * was ticked. A call now that costs something is paid for afterwards, and its sending must name those words
+   * (`PAY_AFTER_CARD_VERSION`), from the website and from the phone app alike.
    */
   seen: { pricePer15Cents: number; cardTermsVersion?: string | null };
   /**

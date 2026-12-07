@@ -6,7 +6,7 @@ import { getUser } from "@/lib/session";
 /**
  * The host answers an instant request from their live page: `{ answer: "accept" | "decline" | "block" }`.
  * "block" declines and blocks the person in one go: they cannot ask this host for anything again.
- * Accepting books the call and tries the customer's saved card at once; the
+ * Accepting books the call (nothing is held then: a call now is free, or paid for after the call); the
  * answer carries the call's ID so the page can take the host there.
  *
  * The step itself is `answerNow` (src/lib/booking/now.ts), which the phone app's address uses too.
