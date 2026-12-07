@@ -14413,3 +14413,8 @@ would change every block of the phone's calendar, so it was asked, not built.
 
 **Not seen.** The Android test phone. The rule is the same code; its letters are a little
 narrower than the iPhone's.
+
+**CodeRabbit.** Asked on pull request 294 and answered "Review limit reached", next review in
+32 minutes. By the standing rule the builder (Fable 5.2) read the change line by line in its
+place: three small changes in the phone's calendar and one in the website's, each seen working
+on the simulator or in the browser check. Nothing more was found.
