@@ -84,26 +84,30 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   // or as customer) and the times she keeps for one person. One look for the whole list.
   const starts = groups.map(([start]) => Date.parse(start));
   const around = SLOT_STRIP.daysAround * 24 * 60 * 60_000;
-  const [callsNear, keptNear] = await Promise.all([
-    db
-      .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
-      .from(schema.calls)
-      .where(
-        and(
-          or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)),
-          isNull(schema.calls.cancelledAt),
-          // A call that was ended before it began takes none of her time.
-          or(isNull(schema.calls.safetyEndedAt), gt(schema.calls.safetyEndedAt, schema.calls.startsAt)),
-          // Only around the times asked for, not everything between the first and the last of them.
-          or(...starts.map((at) => and(lt(schema.calls.startsAt, new Date(at + around)), gt(schema.calls.endsAt, new Date(at - around))))),
-        ),
-      )
-      // One more than is used, to know whether some are left out.
-      .limit(SLOT_STRIP.most + 1),
-    openKeptTimesOf(db, hostId, now),
-  ]);
+  // (Not asked for the calendar's box, which draws no small week: her week is right behind it.)
+  const withWeek = !from.startsWith("calendar:");
+  const [callsNear, keptNear] = !withWeek
+    ? [[], []]
+    : await Promise.all([
+        db
+          .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
+          .from(schema.calls)
+          .where(
+            and(
+              or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)),
+              isNull(schema.calls.cancelledAt),
+              // A call that was ended before it began takes none of her time.
+              or(isNull(schema.calls.safetyEndedAt), gt(schema.calls.safetyEndedAt, schema.calls.startsAt)),
+              // Only around the times asked for, not everything between the first and the last of them.
+              or(...starts.map((at) => and(lt(schema.calls.startsAt, new Date(at + around)), gt(schema.calls.endsAt, new Date(at - around))))),
+            ),
+          )
+          // One more than is used, to know whether some are left out.
+          .limit(SLOT_STRIP.most + 1),
+        openKeptTimesOf(db, hostId, now),
+      ]);
   // With calls left out a small week could show a taken time as free, so then none is drawn.
-  const weekKnown = callsNear.length <= SLOT_STRIP.most;
+  const weekKnown = withWeek && callsNear.length <= SLOT_STRIP.most;
   const takenAll = [
     ...callsNear.map((call) => ({ startsAt: call.startsAt.getTime(), endsAt: call.endsAt.getTime(), kind: "call" as const })),
     ...keptNear.map((kept) => ({ startsAt: kept.startsAt.getTime(), endsAt: kept.startsAt.getTime() + kept.lengthMinutes * 60_000, kind: "kept" as const })),
@@ -118,12 +122,10 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   // (plans/82-id-check-before-the-first-call.md): the line and the way to the check stand where Accept would be.
   const idStand = hostIdStand(await identityState(hostId));
 
-  // In the calendar's box she has her week in front of her already: no small week there.
-  const withWeek = weekKnown && !from.startsWith("calendar:");
   return groups.map(([start, rows]) => ({
     start,
     box: (
-        <li key={start} className={`rounded border border-neutral-400 p-4 ${withWeek ? "md:flex md:gap-5" : ""}`}>
+        <li key={start} className={`rounded border border-neutral-400 p-4 ${weekKnown ? "md:flex md:gap-5" : ""}`}>
           <div className="min-w-0 md:flex-1">
           <p className="font-medium">
             <LocalTime iso={start} />
@@ -219,7 +221,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
           </ul>
           </div>
           {/* Only where there is room beside the requests: on a phone the box would only get taller. */}
-          {withWeek && (
+          {weekKnown && (
             <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
               <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} />
             </div>

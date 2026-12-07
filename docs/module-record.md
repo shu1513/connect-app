@@ -15218,3 +15218,7 @@ small week out, because her week is right behind the box. After the join: the br
 (74 checks, plan 92's among them) and `home-check` pass, and so do types, lint and the 1,988
 tests. Fresh pictures of the box were looked at, wide and phone-wide.
 
+**CodeRabbit** was at its review limit (36 minutes), so Fable read the change in its place. One
+thing came of it: the calendar's boxes no longer ask the database for the calls and kept times of
+the small week, which they do not draw. The checks were run again after it and pass.
+
