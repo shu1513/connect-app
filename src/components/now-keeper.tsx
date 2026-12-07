@@ -215,17 +215,22 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         if (!Maker) return;
         audio.current = new Maker();
       }
-      if (audio.current.state === "suspended") void audio.current.resume().catch(() => {});
+      // (Asleep, or cut off by the phone or the browser when she looked away: any state but running, and not closed.)
+      if (audio.current.state !== "running" && audio.current.state !== "closed") void audio.current.resume().catch(() => {});
     } catch {
       // No sound, then. The box and the tab's title still show.
     }
   }, []);
 
-  /** Whom she has put aside with "Not now" (nobody: the box is back), here and in her other tabs of this browser. */
+  /**
+   * Whom she has put aside with "Not now" (nobody: the box is back), here and in her other tabs of this browser.
+   * The other tabs are told what she did, not this tab's whole list: a tab whose list is a moment old must not bring
+   * back the ring for someone she put aside in another.
+   */
   const putAside = useCallback((ids: string[]) => {
     setAsideIds(ids);
     try {
-      if (whoRef.current) tabs.current?.postMessage({ user: whoRef.current.userId, aside: ids });
+      if (whoRef.current) tabs.current?.postMessage(ids.length > 0 ? { user: whoRef.current.userId, add: ids } : { user: whoRef.current.userId, back: true });
     } catch {
       // The other tabs keep their own box, then.
     }
@@ -497,9 +502,12 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     if (typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel(ASIDE_CHANNEL);
     channel.onmessage = (event: MessageEvent) => {
-      const said = event.data as { user?: unknown; aside?: unknown } | null;
-      if (!said || said.user !== whoRef.current?.userId || !Array.isArray(said.aside)) return;
-      setAsideIds(said.aside.filter((id): id is string => typeof id === "string"));
+      const said = event.data as { user?: unknown; add?: unknown; back?: unknown } | null;
+      if (!said || said.user !== whoRef.current?.userId) return;
+      if (said.back === true) return setAsideIds([]);
+      if (!Array.isArray(said.add)) return;
+      const more = said.add.filter((id): id is string => typeof id === "string");
+      setAsideIds((already) => [...new Set([...already, ...more])]);
     };
     tabs.current = channel;
     return () => {
@@ -512,23 +520,32 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   // after a reload has had no press yet, and a browser lets it make no sound until one.
   useEffect(() => {
     if (!keeping) return;
+    // (A touch counts as a press when the finger lifts, a mouse when its button goes down.)
     document.addEventListener("pointerdown", prime);
+    document.addEventListener("pointerup", prime);
     document.addEventListener("keydown", prime);
     return () => {
       document.removeEventListener("pointerdown", prime);
+      document.removeEventListener("pointerup", prime);
       document.removeEventListener("keydown", prime);
     };
   }, [keeping, prime]);
 
   // The ring (plans/90-call-request-ring.md): the chime, again and again with a pause between, while the box is up,
   // in the one place that keeps her available: this tab, if it does. It stops at once when the box goes (answered,
-  // put aside, time up). Another tab, or her phone, that keeps her on does its own ringing.
-  const ringing = keeping && boxOpen;
+  // put aside, time up), and from her press on Accept or Decline, while the answer is on its way. Another tab, or
+  // her phone, that keeps her on does its own ringing.
+  const answering = busy !== null && busy !== "availability";
+  const ringing = keeping && boxOpen && !answering;
+  // The last moment anyone she has not put aside can still be answered. After it nothing rings, also when the server
+  // cannot be reached to say that the request is over.
+  const ringUntil = waiting.filter((request) => !asideIds.includes(request.id)).reduce((latest, request) => Math.max(latest, new Date(request.respondBy).getTime()), 0);
   useEffect(() => {
     if (!ringing) return;
     let out: GainNode | null = null;
     const once = () => {
       try {
+        if (clock() > ringUntil) return;
         const made = audio.current;
         // (Not allowed yet, or asleep: nothing is lined up, or it would all sound at once later.)
         if (!made || made.state !== "running") return;
@@ -551,7 +568,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         // It was never connected.
       }
     };
-  }, [ringing]);
+  }, [ringing, ringUntil]);
 
   // The tab's title says so too, for a tab she is not looking at. (Set again on each page: a page brings its own title.)
   const asking = waiting.length;

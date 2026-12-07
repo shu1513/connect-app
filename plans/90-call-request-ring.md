@@ -1,6 +1,6 @@
 # Plan 90: a request for a call now rings until it is answered
 
-**Status:** being built, 6 December 2026. It follows plan 89
+**Status:** built, 6 December 2026, website and phone apps. It follows plan 89
 (`plans/89-available-now-everywhere.md`).
 
 ## For the founder: what this is
@@ -53,7 +53,13 @@ Both the builder and Astra answered yes. The founder: "Yes, build it".
 6. **In the phone apps (the builder's).** The phone that keeps her available vibrates and
    plays its plain notification sound every 4 seconds, where it did both once. "Later" stops
    it. Connect's own chime in the apps comes with the next build of the apps (see "What is
-   not built").
+   not built"). A phone that only shows a period kept by a browser tab is now silent: the
+   tab rings.
+
+7. **Quiet from her press on Accept or Decline, and when the time is up (Astra's points).**
+   While her answer is on its way nothing rings. And nothing rings after the last moment a
+   request could be answered, also when the connection is lost and the server cannot say
+   that the request is over.
 
 ## What gets built
 
@@ -65,6 +71,55 @@ Both the builder and Astra answered yes. The founder: "Yes, build it".
   put aside with "Later" moves to the one place above all screens, so the ring can go by it;
   the vibration and the sound repeat while this phone keeps her available and someone is
   asking who is not put aside.
+
+## How it was tried (6 December 2026)
+
+- Unit tests, type check and style check, website and phone app: all pass.
+- By hand in a browser as the test host, **with pretended answers from the server inside the
+  page**. The test host could not be slid on for real: another piece of work had left a test
+  call for that host running until 17:50 in the shared test data, and it is not ours to
+  remove. What makes the chime was counted, since the sound cannot be heard from where the
+  build runs:
+  - with the box up, two notes every 3 seconds;
+  - "Not now" and the Escape key: no note in the next 7 seconds; "Call request (1)": the
+    notes come again; "Decline": none after it;
+  - a second tab that only shows the period plays no note; "Not now" there closes the box in
+    the first tab and stops its notes; "Call request (1)" there brings both back;
+  - with the connection cut, the notes stop when the time to answer is up, with the box
+    still on the screen;
+  - while a slow answer to "Decline" is on its way (7 seconds), no note.
+
+**Not tried:**
+
+- **With a real request from the server**, for the reason above. The ring only goes by what
+  the page already knows (who is asking, who is put aside, whether this tab keeps her on),
+  and plan 89 tried those with real requests.
+- **By ear**, anywhere. Someone has to listen to it once, on the website and on a phone.
+- **The phone apps on a phone or the simulator.** The same test call stands in the way of
+  sliding it on there, and a simulator neither vibrates nor can be heard. The phone part is
+  covered by the type check, the style check and the unit tests only.
+- **Safari.** The try was in the app's own browser pane (Chrome's engine).
+
+## Astra's check of the code (6 December 2026, gpt-6.2-astra, effort high)
+
+Six points. Five were taken:
+
+- **The ring could outlive the request** when the connection was lost. Now nothing rings
+  after the last moment the request can be answered (decision 7).
+- **It rang on while her answer was on its way.** Now it is quiet from her press.
+- **A phone that only shows a period kept by a browser tab still buzzed and sounded once.**
+  Now only the place that keeps her available makes any sound.
+- **Safari can cut the sound off when she looks away from the tab.** Any press of hers on
+  the page now wakes it again, also a finger's tap.
+- **"Not now" in a tab whose list was a moment old could bring back the ring** for someone
+  she had put aside in another tab. The tabs now tell each other whom she put aside, not
+  their whole list.
+
+Not taken:
+
+- **In the app, a sound that was being prepared at the very moment she pressed "Later"**
+  can still play, once. One short sound at worst; stopping it would need a new handle
+  through the code that makes notifications.
 
 ## What is not built, and why
 
