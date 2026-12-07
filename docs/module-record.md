@@ -14829,3 +14829,12 @@ every call that can still be made, no page shows anything different.
 **What changed in the check scripts.** `pay-after-check` no longer asks the removed step "is
 there something to hold at accept" (one check fewer: 128). `app-now-check` no longer checks the
 pause after three refused cards (one check fewer: 94).
+
+**CodeRabbit's reading (pull request 300, 7 December 2026 UTC): one point, minor, not taken.**
+It said that a waiting request for a call now that is not marked "paid for afterwards" but has
+a price would now be listed for the host as "free" (`src/lib/app-door/now.ts`, and the same line
+in the website's box). No such request can exist. A request is made without the mark only when
+the host's price is 0, in the very step that works out its total from that same price, so its
+total is 0 too. A request from before this change cannot be waiting either: a request for a call
+now waits 2 minutes at most, and the test databases hold none. Showing a stored total there
+again would bring back the branch Astra named as a leftover of the older way (its point 3).
