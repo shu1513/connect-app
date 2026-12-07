@@ -14,6 +14,9 @@ import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { acceptAction, declineAction, proposeAction } from "../../bookings/[id]/actions";
 
+/** "Propose another time" drawn as Decline is: the outlined pill the site's style gives a plain button (`warm-secondary`). */
+const answerButton = "warm-secondary inline-flex items-center";
+
 /** How many different times a list of requests asks for: what `times` below counts. */
 export { timesAskedFor } from "@/lib/booking/waiting-list";
 
@@ -35,7 +38,8 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * block: the host has to know whose request she is declining.
  *
  * "Propose another time" (plans/69-home-page-in-order.md, decision 4) is on every waiting request but one for a call
- * right now: a small folded form with a day and time, read in her calendar's time zone. Proposing ends that
+ * right now: a third button beside Accept and Decline (the founder, 7 December 2026; a link under them before), which
+ * unfolds a small form with a day and time under the three, read in her calendar's time zone. Proposing ends that
  * person's request and keeps the new time for them. Where several people asked for one time, a line says to propose
  * first and accept last, because Accept ends the other requests at once.
  *
@@ -97,7 +101,8 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next="/host/requests" />
                   </div>
                 )}
-                <div className="mt-2 flex gap-3">
+                {/* The three answers side by side. The third only unfolds its form, which stands under the row: the row is told by the page's style that the fold is open (`group-has-`), so it needs no script. */}
+                <div className="group mt-2 flex flex-wrap items-start gap-3">
                   <form action={acceptAction}>
                     <input type="hidden" name="id" value={booking.id} />
                     <input type="hidden" name="from" value={from} />
@@ -112,31 +117,35 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                       {WAITING_WORDS.decline}
                     </button>
                   </form>
+                  {calendar && booking.source !== "now" && idStand !== "passed" && (
+                    <p className={`${answerButton} opacity-40`} aria-disabled="true" data-propose-locked={booking.id}>
+                      {WAITING_WORDS.propose}
+                    </p>
+                  )}
+                  {calendar && booking.source !== "now" && idStand === "passed" && (
+                    <>
+                      <details data-propose-fold={booking.id}>
+                        <summary className={`${answerButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{WAITING_WORDS.propose}</summary>
+                      </details>
+                      <div className="hidden basis-full group-has-[details[open]]:block" data-propose={booking.id}>
+                        <form action={proposeAction} className="flex flex-wrap items-end gap-2">
+                          <input type="hidden" name="id" value={booking.id} />
+                          <input type="hidden" name="from" value={from} />
+                          {/* The time zone shown beside the field: the step refuses if her calendar has another one by then. */}
+                          <input type="hidden" name="zone" value={calendar.timeZone} />
+                          <label>
+                            {KEPT_WORDS.start(calendar.timeZone)}
+                            <input name="start" type="datetime-local" required className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" />
+                          </label>
+                          <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
+                            {WAITING_WORDS.proposeSend}
+                          </button>
+                        </form>
+                        <p className="mt-1 opacity-70">{KEPT_WORDS.proposeHint}</p>
+                      </div>
+                    </>
+                  )}
                 </div>
-                {calendar && booking.source !== "now" && idStand !== "passed" && (
-                  <p className="mt-2 inline-flex min-h-11 items-center opacity-40" aria-disabled="true" data-propose-locked={booking.id}>
-                    {WAITING_WORDS.propose}
-                  </p>
-                )}
-                {calendar && booking.source !== "now" && idStand === "passed" && (
-                  <details className="mt-2" data-propose={booking.id}>
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">{WAITING_WORDS.propose}</summary>
-                    <form action={proposeAction} className="mt-1 flex flex-wrap items-end gap-2">
-                      <input type="hidden" name="id" value={booking.id} />
-                      <input type="hidden" name="from" value={from} />
-                      {/* The time zone shown beside the field: the step refuses if her calendar has another one by then. */}
-                      <input type="hidden" name="zone" value={calendar.timeZone} />
-                      <label>
-                        {KEPT_WORDS.start(calendar.timeZone)}
-                        <input name="start" type="datetime-local" required className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" />
-                      </label>
-                      <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
-                        {WAITING_WORDS.proposeSend}
-                      </button>
-                    </form>
-                    <p className="mt-1 opacity-70">{KEPT_WORDS.proposeHint}</p>
-                  </details>
-                )}
               </li>
               );
             })}

@@ -283,7 +283,7 @@ async function main() {
     const box = (bookingId: string) => `[data-propose="${bookingId}"]`;
     /** Opens the small form of one request, types a day and time, and presses "Propose this time". */
     const proposeInForm = async (bookingId: string, typed: string) => {
-      await inPage(`(() => { const box = document.querySelector('${box(bookingId)}'); box.open = true; box.querySelector('input[name="start"]').value = ${JSON.stringify(typed)}; })()`);
+      await inPage(`(() => { document.querySelector('[data-propose-fold="${bookingId}"]').open = true; document.querySelector('${box(bookingId)} input[name="start"]').value = ${JSON.stringify(typed)}; })()`);
       await tap(`${box(bookingId)} form button`);
     };
     const row = async (id: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.id, id)))[0];
@@ -291,6 +291,22 @@ async function main() {
     const day = dayOf(new Date(Date.now() + 4 * DAY), ZONE);
 
     await open(1280);
+    // "Propose another time" is a third button beside Accept and Decline (the founder, 7 December 2026); its form is under the three, shown only once it is pressed.
+    const answers = await inPage<string>(`JSON.stringify((() => {
+      const fold = document.querySelector('[data-propose-fold="${ann.id}"]');
+      const press = fold.querySelector("summary");
+      const form = document.querySelector('${box(ann.id)}');
+      const decline = [...fold.parentElement.querySelectorAll("button")].find((b) => b.textContent.trim() === "Decline");
+      const [mine, theirs] = [press.getBoundingClientRect(), decline.getBoundingClientRect()];
+      const look = (el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.borderTopColor, s.borderTopLeftRadius, s.backgroundColor, s.fontWeight, s.height].join(" "); };
+      const before = form.getBoundingClientRect().height;
+      press.click();
+      const after = form.getBoundingClientRect();
+      const open = { shown: after.height > 0, under: after.top >= press.getBoundingClientRect().bottom, stayed: Math.abs(press.getBoundingClientRect().top - mine.top) < 1 };
+      press.click();
+      return { words: press.textContent.trim(), beside: Math.abs(mine.top - theirs.top) < 1 && mine.left > theirs.right, same: look(press) === look(decline), before, ...open, closed: form.getBoundingClientRect().height };
+    })())`).then((text) => JSON.parse(text) as { words: string; beside: boolean; same: boolean; before: number; shown: boolean; under: boolean; stayed: boolean; closed: number });
+    check('"Propose another time" is a button beside Decline that looks like it; a press shows its form under the three and does not move the button, and a second press hides the form again', answers.words === "Propose another time" && answers.beside && answers.same && answers.before === 0 && answers.shown && answers.under && answers.stayed && answers.closed === 0, JSON.stringify(answers));
     check('each of the three requests has "Propose another time", and the line to propose before accepting is there', (await count("[data-propose]")) === 3 && (await count("[data-propose-first]")) === 1 && plain(await htmlOf(box(ann.id))).includes("Start (America/New York)"));
     // She changes her calendar's time zone in another tab; this page still shows the old one beside the field.
     await db.update(schema.hostCalendars).set({ timeZone: "America/Chicago" }).where(eq(schema.hostCalendars.userId, maria.id));

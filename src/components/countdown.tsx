@@ -23,7 +23,13 @@ import { agoWords, countdownWords } from "@/lib/home/rules";
  *
  * A call whose price is not held on the customer's card yet has no countdown and no open room here: nobody can
  * enter it, so the card says who is waiting for what (`notHeld`).
+ *
+ * Where it stands in the card (the founder, 7 December 2026: the card was too tall): on a wide screen it is the
+ * card's right-hand column, beside the person; on a narrow one it is under the person, the words and the button
+ * side by side where both fit. "You can enter" and the time left are one line.
  */
+const side = "mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mt-0 md:max-w-xs md:shrink-0 md:flex-col md:items-start md:justify-center md:border-l md:border-black/10 md:pl-6";
+
 export function Countdown(props: {
   callId: string;
   /** The server's time when the page was drawn. */
@@ -71,7 +77,7 @@ export function Countdown(props: {
   const href = `/calls/${props.callId}`;
   if (due === "ended") {
     return (
-      <p className="mt-4 text-[#57534e]" data-countdown="checking" role="status">
+      <p className={`${side} text-[#57534e]`} data-countdown="checking" role="status">
         Checking…
       </p>
     );
@@ -80,10 +86,12 @@ export function Countdown(props: {
     // The host can only wait, so her way to the call's page is a plain button; the customer's is the main one.
     // (The home page asks the server again every few seconds while this is shown: `HOME.notHeldRefreshSeconds`.)
     return (
-      <div className="mt-4" data-countdown="not-held">
-        <p className="text-lg font-bold">{props.notHeld.title}</p>
-        <p className="mt-1 text-sm text-[#57534e]">{props.notHeld.small}</p>
-        <p className="mt-4">
+      <div className={side} data-countdown="not-held">
+        <div className="min-w-0">
+          <p className="text-lg font-bold">{props.notHeld.title}</p>
+          <p className="mt-1 text-sm text-[#57534e]">{props.notHeld.small}</p>
+        </div>
+        <p>
           <Link href={href} className={props.notHeld.button ? warm.button : warm.secondary} data-enter="not-held">
             {props.notHeld.button ?? "Open the call"}
           </Link>
@@ -94,10 +102,12 @@ export function Countdown(props: {
   if (props.open) {
     const untilStart = (startsAt - now) / 1000;
     return (
-      <div className="mt-4" data-countdown="open">
-        <p className="text-lg font-bold">The room is open</p>
-        <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now."}</p>
-        <p className="mt-4">
+      <div className={side} data-countdown="open">
+        <div className="min-w-0">
+          <p className="text-lg font-bold">The room is open</p>
+          <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now."}</p>
+        </div>
+        <p>
           <Link href={href} className={warm.button} data-enter="open">
             Enter the room
           </Link>
@@ -107,21 +117,23 @@ export function Countdown(props: {
   }
   const words = countdownWords((opensAt - now) / 1000);
   return (
-    <div className="mt-4" data-countdown={words ? "waiting" : "checking"}>
-      {words ? (
-        <>
-          <p className="text-sm text-[#57534e]">You can enter</p>
-          <p className={`font-extrabold tabular-nums ${words.everySecond ? "text-[40px] leading-tight" : "text-2xl"}`} role="timer" aria-live="off">
-            {words.everySecond ? `in ${words.text}` : words.text}
+    <div className={side} data-countdown={words ? "waiting" : "checking"}>
+      <div className="min-w-0">
+        {words ? (
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-sm text-[#57534e]">You can enter</span>{" "}
+            <span className={`font-extrabold tabular-nums ${words.everySecond ? "text-3xl" : "text-xl"}`} role="timer" aria-live="off">
+              {words.everySecond ? `in ${words.text}` : words.text}
+            </span>
           </p>
-        </>
-      ) : (
-        <p className="text-[#57534e]" role="status">
-          Checking…
-        </p>
-      )}
-      <p className="mt-1 text-sm text-[#78716c]">The room opens {OPEN_EARLY_SECONDS / 60} minutes before the start.</p>
-      <p className="mt-4">
+        ) : (
+          <p className="text-[#57534e]" role="status">
+            Checking…
+          </p>
+        )}
+        <p className="text-sm text-[#78716c]">The room opens {OPEN_EARLY_SECONDS / 60} minutes before the start.</p>
+      </div>
+      <p>
         <Link href={href} className={warm.secondary} data-enter="not-open">
           Open the call
         </Link>
