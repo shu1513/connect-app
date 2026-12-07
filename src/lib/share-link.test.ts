@@ -106,11 +106,12 @@ describe("one press of \"More…\", which was the whole button before the menu",
 describe("where the button stands", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-  it("on the home page and the hosting settings page, with the tip under it, and \"Copy your link\" is gone", () => {
+  it("on the home page and the hosting settings page, with no line about bios under it, and \"Copy your link\" is gone", () => {
     for (const page of ["../app/page.tsx", "../app/host/page.tsx"]) {
       const code = read(page);
       expect(code).toContain("<ShareLink address={hostPageAddress(");
-      expect(code).toContain("SHARE_LINK_WORDS.tip");
+      // The founder took the grey line about bios away (7 December 2026): the menu's own lines say where to paste.
+      expect(code).not.toContain("data-share-link-tip");
       expect(code).not.toContain("<CopyLink");
     }
     expect(read("../components/copy-link.tsx")).not.toContain("Copy your link\"");
@@ -140,6 +141,6 @@ describe("where the button stands", () => {
   it("says the words the founder accepted", () => {
     expect(SHARE_LINK_WORDS.button).toBe("Share your link");
     expect(SHARE_LINK_WORDS.copied).toBe("Link copied. Paste it in your bio.");
-    expect(SHARE_LINK_WORDS.tip).toBe("For your Instagram, TikTok or Linktree bio, copy your link and paste it there.");
+    expect("tip" in SHARE_LINK_WORDS).toBe(false);
   });
 });

@@ -25,7 +25,6 @@ import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
 import { hostPageAddress } from "@/lib/profiles/host-page";
-import { SHARE_LINK_WORDS } from "@/lib/share-link";
 import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
@@ -182,20 +181,15 @@ export default async function HomePage(props: PageProps<"/">) {
             </Link>
           </p>
           {ownProfile && ownPageOpen && (
-            <>
-              <p className="text-[#57534e]">
-                Your page:{" "}
-                <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
-                  /h/{ownProfile.handle}
-                </Link>{" "}
-                {/* The line stays short; the button shares or copies the full address (plans/70, choices L and M; plans/74-share-your-link.md). */}
-                <ShareLink address={hostPageAddress(ownProfile.handle)} />
-              </p>
-              {/* Always there: on a phone the share menu covers the page the moment she taps (plans/74, choice F). */}
-              <p className="text-[#57534e]" data-share-link-tip>
-                {SHARE_LINK_WORDS.tip}
-              </p>
-            </>
+            <p className="text-[#57534e]">
+              Your page:{" "}
+              <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
+                /h/{ownProfile.handle}
+              </Link>{" "}
+              {/* The line stays short; the button shares or copies the full address (plans/70, choices L and M; plans/74-share-your-link.md). */}
+              {/* No line about bios under it any more (the founder, 7 December 2026): the menu's own lines say where to paste (plans/87-share-menu.md). */}
+              <ShareLink address={hostPageAddress(ownProfile.handle)} />
+            </p>
           )}
           {visits && (
             <div className="text-[#57534e]" data-visit-lines>

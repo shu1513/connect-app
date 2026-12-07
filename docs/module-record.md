@@ -15074,3 +15074,15 @@ Fable's choice:
 - For a host paid in her own name (the six countries of plan 78) the same shortening; cut there
   too: that a member's month waits while anything of it is open or owed back, and that a call
   paid from the membership has no fee of its own.
+
+## "Share your link": the grey line about bios is gone (7 December 2026)
+
+The founder looked at the home page and asked for the line under "Share your link" to go: "For
+your Instagram, TikTok or Linktree bio, copy your link and paste it there." It is gone from the
+home page and from the hosting settings page, the two places it stood (plan 74, choice F; plan
+87, choice F had kept it with "say the word and it goes"). The button and its menu are as they
+were: the menu's own lines for Instagram, TikTok and Linktree still say where to paste the link.
+The phone apps never had this line.
+
+Checked: types, lint, the website's tests, and `share-link-check` and `journey-check` against a
+running copy of the website (both now look for the line being absent).

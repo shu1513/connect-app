@@ -237,8 +237,8 @@ async function main() {
       // The address in full, as "Share your link" hands it on (plans/70, choice N2: the public address first; plans/74-share-your-link.md), and it leads to her page.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
       check(
-        "with hours set, the list is gone and the page gives the public address in full, as a link to that very address, with the button to share it and the tip about bios under it",
-        !ready.words.includes("Getting started") && ready.words.includes(`Your page is public: ${site}/h/${handle} Share your link`) && ready.words.includes("For your Instagram, TikTok or Linktree bio, copy your link and paste it there.") && linksOf(ready.text).includes(`${site}/h/${handle}`),
+        "with hours set, the list is gone and the page gives the public address in full, as a link to that very address, with the button to share it and no line about bios under it",
+        !ready.words.includes("Getting started") && ready.words.includes(`Your page is public: ${site}/h/${handle} Share your link`) && !ready.words.includes("copy your link and paste it there") && linksOf(ready.text).includes(`${site}/h/${handle}`),
       );
     }
 

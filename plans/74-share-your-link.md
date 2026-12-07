@@ -70,6 +70,9 @@ For your Instagram, TikTok or Linktree bio, copy your link and paste it there.
   the lines about visits. Why always, and not only after a press: on a phone the share menu
   covers the page the moment she taps, and it shows Instagram's icon, which sends her link as a
   message and does not put it in her bio. She has to have read the tip before she taps.
+  **Taken away on 7 December 2026:** the founder asked for the line to go, on the home page and
+  on the hosting settings page. Since plan 87 the button opens Connect's own menu, whose lines
+  for Instagram, TikTok and Linktree say where to paste the link, so the tip said it twice.
 - G. **The "Copy link" button in the note about Google (plan 73) stays exactly as it is:** it
   only copies, and says "Copy link". Ben there wants to carry the page into Safari; a share menu
   would not help him. It never opens a share menu, also in a browser that has one.
