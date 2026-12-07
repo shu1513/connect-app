@@ -24,7 +24,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/bookings/[i
     const done = await answerNow({ hostId: user.id, bookingId: id, answer: body.answer, now });
     if (done.kind === "not_found") return Response.json({ error: NOW_WORDS.notFound }, { status: 404 });
     if (done.kind === "block_failed") return Response.json({ error: NOW_WORDS.blockFailed, retryBlock: true }, { status: 500 });
-    if (done.kind === "accepted") return Response.json({ ok: true, callId: done.callId, hold: done.hold });
+    if (done.kind === "accepted") return Response.json({ ok: true, callId: done.callId });
     return Response.json({ ok: true });
   } catch (error) {
     if (error instanceof BookingError) return Response.json({ error: error.message }, { status: 409 });

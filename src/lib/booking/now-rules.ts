@@ -17,17 +17,13 @@ export const NOW = {
   presenceSeconds: 15,
   /** The host has this long to answer an instant request. */
   answerMinutes: 2,
-  /** After accepting: the call starts this many seconds later, and the money must be held within `payMinutes`. */
+  /** After accepting: the call starts this many seconds later. */
   startAfterSeconds: 60,
-  payMinutes: 2,
   /** After a host declines an instant request, or does not answer it in time, that customer cannot ask them for an instant call for this long. */
   cooldownMinutes: 15,
   /** Instant requests one host can have waiting at a time, and a customer may have outstanding (card step or waiting). */
   waitingPerHost: 5,
   outstandingPerCustomer: 1,
-  /** After this many refused cards in a row within the hour, no instant requests for an hour. */
-  cardFailuresBeforePause: 3,
-  cardFailurePauseMinutes: 60,
 } as const;
 
 /**
@@ -92,9 +88,6 @@ export function instantAnswerBy(requestedAt: Date): Date {
 }
 export function instantStart(acceptedAt: Date): Date {
   return new Date(acceptedAt.getTime() + NOW.startAfterSeconds * 1000);
-}
-export function instantPayBy(acceptedAt: Date): Date {
-  return new Date(acceptedAt.getTime() + NOW.payMinutes * MINUTE);
 }
 
 // ---------------------------------------------------------------------------

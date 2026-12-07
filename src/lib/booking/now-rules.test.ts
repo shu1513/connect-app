@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, perMinuteCents, placeFrom, startedHere, takenNow } from "./now-rules";
+import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, perMinuteCents, placeFrom, startedHere, takenNow } from "./now-rules";
 import { MAX_LENGTH_MINUTES } from "./rules";
 
 const MINUTE = 60_000;
@@ -66,7 +66,6 @@ describe("instant deadlines", () => {
     expect(latestInstantStart(now).getTime()).toBe(at(3).getTime());
     expect(instantAnswerBy(now).getTime()).toBe(at(2).getTime());
     expect(instantStart(now).getTime()).toBe(now.getTime() + 60_000);
-    expect(instantPayBy(now).getTime()).toBe(at(2).getTime());
   });
 });
 

@@ -115,29 +115,18 @@ export const NOW_WORDS = {
 } as const;
 
 /**
- * What a customer reads before asking for a call now: how it goes, and, for a paid call, everything about the
- * money. `total`: the most the call can cost, written out ("$40.00"); null for a free call.
+ * What a customer reads before asking a host who does not charge for a call now: how it goes. (A host who
+ * charges has sentences of her own, `payAfterPoints` below.)
  */
-export function nowPoints(input: { hostName: string; total: string | null; hostToo: boolean; where: Where }): Part[][] {
-  const { hostName, total } = input;
+export function nowPoints(input: { hostName: string; hostToo: boolean; where: Where }): Part[][] {
+  const { hostName } = input;
   const points: Part[][] = [
     [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is held or charged."],
     ["When they accept, the call starts ", { bold: "about a minute later" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
     ["You can take the request back for free until it is accepted, and cancel for free until the call starts."],
   ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
-  if (total !== null) {
-    points.push(
-      [{ bold: "Nothing is held or charged now." }, ` When ${hostName} accepts, ${total} is held on your card right away. If your bank wants you to approve it, you do that on the call's page.`],
-      ["After the call you are charged for the time ", { bold: `you and ${hostName} were both in the call` }, `, never more than ${total}. Time only one of you was in is not charged.`],
-    );
-  }
   return points;
-}
-
-/** The words beside the box a customer must tick before a paid request for a call now is sent. `total`: the most the call can cost, written out. */
-export function nowCardTermsWords(total: string): string {
-  return `I agree that Connect keeps my card for this call, holds up to ${total} on it when the host accepts, and charges it after the call for the time we were both in it. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
 }
 
 // ---------------------------------------------------------------------------

@@ -130,7 +130,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   }
 
   if (step === "take-back" || step === "accept" || step === "decline") {
-    // A call asked for right away is answered where such calls arrive: accepting it also tries the saved card at once.
+    // A call asked for right away is answered where such calls arrive.
     if (step !== "take-back" && booking.source === "now") return refuse("not_valid", WAITING_WORDS.nowElsewhere);
     try {
       if (step === "take-back") await takeBack({ bookingId: id, customerId: me.id, now });

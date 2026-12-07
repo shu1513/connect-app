@@ -121,8 +121,7 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
     // written down when nothing is cancelled, and a thrown error would undo it with the rest of this step.
 
     // A paid call whose money was never held: nobody could enter the room, so it can be
-    // cancelled by Connect even after its start time (an instant call's payment deadline
-    // is a minute after its start). Always free. This only ever works for the call's own payment:
+    // cancelled by Connect even after its start time. Always free. This only ever works for the call's own payment:
     // the unpaid payment of a request for more time must never cancel a call that is under way.
     const neverPaid = by === "admin" && input.reason === "unpaid" && own?.status === "awaiting_payment" && own.extensionId === null;
     // "Unpaid" is the helper's reason for cancelling a call whose money was not held in time, and for nothing else:

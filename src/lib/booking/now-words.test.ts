@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
-import { clockOf, NOW_WORDS, nowCardTermsWords, nowPoints, payAfterCardTermsWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
+import { clockOf, NOW_WORDS, nowPoints, payAfterCardTermsWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
 
 /** A sentence in parts, written out as plain words. */
 const plain = (parts: ReturnType<typeof nowPoints>[number]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join("");
@@ -27,20 +27,14 @@ describe("the website's own sentences about \"available now\"", () => {
     expect(NOW_WORDS.asking("Maya")).toBe("Asking Maya…");
   });
 
-  it("the points before asking, for a paid call and a free one", () => {
-    const paid = nowPoints({ hostName: "Maya", total: "$40.00", hostToo: true, where: "website" }).map(plain);
-    expect(paid).toEqual([
+  it("the points before asking for a free call (a call that costs something has points of its own, below)", () => {
+    expect(nowPoints({ hostName: "Maya", hostToo: true, where: "website" }).map(plain)).toEqual([
       "Maya has 2 minutes to accept. If they do not, the request ends by itself and nothing is held or charged.",
       "When they accept, the call starts about a minute later. Keep this tab open: it takes you to the call.",
       "You can take the request back for free until it is accepted, and cancel for free until the call starts.",
       "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
-      "Nothing is held or charged now. When Maya accepts, $40.00 is held on your card right away. If your bank wants you to approve it, you do that on the call's page.",
-      "After the call you are charged for the time you and Maya were both in the call, never more than $40.00. Time only one of you was in is not charged.",
     ]);
-    expect(nowPoints({ hostName: "Maya", total: null, hostToo: false, where: "website" })).toHaveLength(3);
-    expect(nowCardTermsWords("$40.00")).toBe(
-      "I agree that Connect keeps my card for this call, holds up to $40.00 on it when the host accepts, and charges it after the call for the time we were both in it. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.",
-    );
+    expect(nowPoints({ hostName: "Maya", hostToo: false, where: "website" })).toHaveLength(3);
   });
 });
 
@@ -98,7 +92,7 @@ describe("the phone app's words", () => {
     NOW_WORDS.lapsed("app"),
     NOW_WORDS.arrived.title,
     NOW_WORDS.arrived.words,
-    ...nowPoints({ hostName: "Maya", total: "$40.00", hostToo: true, where: "app" }).map(plain),
+    ...nowPoints({ hostName: "Maya", hostToo: true, where: "app" }).map(plain),
   ];
 
   it("say that it is on only while the app is open at the front, in the line under the switch", () => {

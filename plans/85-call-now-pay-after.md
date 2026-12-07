@@ -979,10 +979,17 @@ What changed:
 
 Not built, and why:
 
-- **The older way's code is still there** (a paid call now with a length: the price held when the
-  host accepts, 2 minutes to confirm a card). No new request can reach it. It is money code that
-  is woven into the code for booked calls and for the free call now, so taking it out is a step
-  of its own, to be read on its own. Until then it only serves test calls made before today.
+- **The older way's code is gone** (6 December 2026; the founder: "Yes, remove it"). The older
+  way was a paid call now with a length: the price held when the host accepted, and 2 minutes to
+  confirm a card. Removed: the try with the saved card at the moment a host accepts, the 2-minute
+  time to pay by, the helper's exception that still tried a card after such a call's start, the
+  one-hour pause after three refused cards in a row, the card sentence and the two money points
+  a customer read before such a call, and the two emails about a hold that failed for a call
+  now. The helper's steps about a price that is not held now look at booked calls only. Left
+  in place, on purpose: everything a free call now needs (its lengths, its page, its emails),
+  everything a booked call needs, and the columns in the database. The phone apps needed no
+  change: they show what the server sends. See `docs/module-record.md`, "The older way of a paid
+  call now is removed".
 - **The column `call_now_pay_after`** stays in the table of switches, unread: taking a tick box
   away should not need a database step.
 - **"Oldest app version" is not set by this change.** A copy of the app from before part 3 shows
