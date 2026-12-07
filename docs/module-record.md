@@ -15294,3 +15294,6 @@ time before the stop; the all-time total is one question to the database. Not ta
 reasons in the plan: a charge that arrives while the page is put together, a host whose only
 call ever was a charged late cancellation, and a new app with a server from before the plan.
 The home check and the browser check were run again after the fixes.
+
+**CodeRabbit** was at its review limit, so Fable read the change in its place, line by line.
+Nothing more came of it. `scripts/app-home-check.ts` was run again after Astra's fixes.
