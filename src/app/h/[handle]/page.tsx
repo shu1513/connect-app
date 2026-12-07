@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
@@ -99,7 +99,19 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
 export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const { handle } = await props.params;
   const profile = await loadProfile(handle);
-  if (!profile) notFound();
+  if (!profile) {
+    // Someone signed in who still has terms to accept is read as a guest above, so a hidden page she may open (as a
+    // member, or invited) looks like no page at all. She is sent to accept first and comes back here; for every
+    // handle alike, also one that does not exist, so nothing is given away (plans/91).
+    const person = await getSignedIn();
+    if (person && !person.closed && person.emailVerified && !person.welcomed) {
+      // The length she chose comes back with her: the page's own links carry it.
+      const { length, mlength } = await props.searchParams;
+      const kept = new URLSearchParams([...(typeof length === "string" ? [["length", length]] : []), ...(typeof mlength === "string" ? [["mlength", mlength]] : [])]).toString();
+      redirect(`/welcome?next=${encodeURIComponent(`/h/${handle}${kept && `?${kept}`}`)}`);
+    }
+    notFound();
+  }
 
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/profiles/host-page.ts).
   const viewer = await getUser();

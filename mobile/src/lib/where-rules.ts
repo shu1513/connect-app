@@ -27,17 +27,10 @@ export function isWelcome(data: unknown): data is AppWelcome {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
   const step = data as Record<string, unknown>;
   if (typeof step.done !== "boolean" || typeof step.returning !== "boolean") return false;
-  // The versions that are announced and not yet in effect: each with its sentence and its link, or none at all.
-  if (!Array.isArray(step.coming) || !step.coming.every(isComing)) return false;
+  // The step's own words, from the server (plans/91), and whether the tick "18 or older" is asked for.
+  if (typeof step.adult !== "boolean" || ![step.title, step.words, step.sentence, step.button].every((one) => typeof one === "string" && one !== "")) return false;
   // The documents the step accepts, each with the version shown: without them the step could not say what was agreed to.
   return Array.isArray(step.agreements) && step.agreements.every(isAgreement);
-}
-
-function isComing(data: unknown): boolean {
-  if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
-  const one = data as Record<string, unknown>;
-  if (typeof one.name !== "string" || typeof one.title !== "string" || typeof one.version !== "string" || typeof one.from !== "string" || typeof one.accepted !== "boolean") return false;
-  return typeof one.words === "string" && one.words !== "" && typeof one.link === "string" && one.link !== "" && typeof one.href === "string";
 }
 
 function isAgreement(data: unknown): boolean {

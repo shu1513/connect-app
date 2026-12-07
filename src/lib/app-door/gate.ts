@@ -21,7 +21,7 @@ const SENTENCES: Record<RefusalCode, string> = {
   update_needed: "This version of the Connect app is too old. Please update the app to carry on.",
   not_signed_in: "Please sign in.",
   confirm_email: "Please confirm your email address first. Open the link in the email we sent you.",
-  welcome_needed: "Please confirm that you are 18 or older and accept the terms first.",
+  welcome_needed: "Please accept the current terms to carry on.",
   paused: "Your account is paused.",
   switched_off: "This is not available in the app right now.",
   not_found: "Not found.",
@@ -77,7 +77,9 @@ export type AppRequest = {
  * `safety` is for the one step that must work from any copy of the app, also one the founder has
  * since declared too old: "End call now", pressed by someone who is in a call. A person is
  * never left unable to end a call because the oldest allowed version was raised while it ran.
- * Everything else about that step is checked as always (the sign-in, whose call it is).
+ * Everything else about that step is checked as always (the sign-in, whose call it is). The steps that follow it
+ * (the screen after it, reporting, blocking) are safety addresses too. A safety address for a member is also
+ * answered for someone who still has terms to accept (plans/91).
  *
  * `opening` is for the one address the app asks when it opens: a copy that is too old is not
  * refused there, since that address is the one that must still answer it, to say "please update".
@@ -100,7 +102,12 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   // A closed account has no login left; should one ever turn up it is nobody. So is a login whose
   // email address is not confirmed, at an address for anyone.
   const person = found && !found.closed && (who !== "anyone" || found.emailVerified) ? found : null;
-  const refusal = whyNot(who, person);
+  // A safety address is for someone who is in a call or was a moment ago: ending it, the screen after it, reporting
+  // and blocking. A new version of the terms can take effect in the middle of a call, so none of these is refused
+  // over terms still to accept: she ends the call, makes her choice, and is asked to accept at the next thing she
+  // opens (plans/91). The sign-in, a confirmed email address and whose call it is are checked as always. The report
+  // address narrows this itself to a report about a call (src/app/api/app/report/route.ts).
+  const refusal = whyNot(options.safety && who === "member" ? "confirmed" : who, person);
   if (refusal) return refuse(refusal);
   return { client, person, switches: all, updateNeeded };
 }

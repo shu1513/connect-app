@@ -134,13 +134,6 @@ export default function HostingScreen() {
         </Card>
       ) : null}
 
-      {page.coming.map((one) => (
-        <Card key={one.version}>
-          <Words>{one.words}</Words>
-          <TextLink label={one.link} onPress={() => void openWebsite(one.href)} />
-        </Card>
-      ))}
-
       {box ? (
         <Card>
           <Heading>{box.title}</Heading>

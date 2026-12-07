@@ -48,6 +48,25 @@ describe("the gate for the app's addresses", () => {
     expect(!(opening instanceof Response) && opening.updateNeeded).toBe(true);
   });
 
+  it("answers a safety address for a member also with terms still to accept, and nothing else (plans/91)", async () => {
+    const owing = { ...person, welcomed: false };
+    const signedIn = app({ [SIGN_IN_HEADER]: "s=1" });
+    signedInFrom.mockResolvedValue(owing);
+    expect(await code(await appRequest(signedIn, "member"))).toBe("welcome_needed");
+    expect(await code(await appRequest(signedIn, "member", { safety: true }))).toBe("let in");
+    // An address for someone who may act stays shut, safety or not; and a paused person is let in as before.
+    expect(await code(await appRequest(signedIn, "active", { safety: true }))).toBe("welcome_needed");
+    signedInFrom.mockResolvedValue({ ...owing, paused: true });
+    expect(await code(await appRequest(signedIn, "member", { safety: true }))).toBe("let in");
+    // Still not for nobody, a closed account, or an email address that is not confirmed.
+    signedInFrom.mockResolvedValue({ ...owing, emailVerified: false });
+    expect(await code(await appRequest(signedIn, "member", { safety: true }))).toBe("confirm_email");
+    signedInFrom.mockResolvedValue({ ...owing, closed: true });
+    expect(await code(await appRequest(signedIn, "member", { safety: true }))).toBe("not_signed_in");
+    signedInFrom.mockResolvedValue(null);
+    expect(await code(await appRequest(signedIn, "member", { safety: true }))).toBe("not_signed_in");
+  });
+
   it("reads the sign-in from the app's own header, never from a cookie that came along", async () => {
     signedInFrom.mockResolvedValue(person);
     // A browser's cookie, with the app's header added by a page: nobody is read at all.

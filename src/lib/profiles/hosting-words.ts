@@ -175,11 +175,6 @@ export const CANCEL_RULE_LABEL: Record<number, string> = {
   1440: "Until 24 hours before the start",
 };
 
-/** A coming version of the Host Agreement, said ahead of its day. Fixed words: never the version's own summary, which is free text. */
-export const comingAgreementWords = (day: string, hasProfile: boolean) =>
-  `A new version of the Host Agreement takes effect on ${day}. ${hasProfile ? "From that day this page asks you to accept it." : "If you apply before that day you accept today's version, and from that day this page asks you to accept the new one."}`;
-export const COMING_AGREEMENT_LINK = "Read the new version";
-
 /** Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */
 export const topPriceWords = (amount: string) => `Your price can be up to ${amount} per 15 minutes.`;
 

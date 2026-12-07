@@ -53,11 +53,11 @@ async function main() {
     {
       const ann = await person("ann");
       const now = new Date();
-      check("a form that names no versions writes nothing", (await A.acceptGeneralAgreements({ userId: ann.id, shown: {}, timeZone: "UTC", now })) === "changed" && (await linesOf(ann.id)).length === 0 && (await userNow(ann.id)).termsVersion === null);
-      check("nor does one that names an older version of one of the three", (await A.acceptGeneralAgreements({ userId: ann.id, shown: { ...shownNow("sign_up"), "payment-terms": "2020-01-01" }, timeZone: "UTC", now })) === "changed" && (await linesOf(ann.id)).length === 0);
+      check("a form that names no versions writes nothing", (await A.acceptGeneralAgreements({ userId: ann.id, adult: true, shown: {}, timeZone: "UTC", now })) === "changed" && (await linesOf(ann.id)).length === 0 && (await userNow(ann.id)).termsVersion === null);
+      check("nor does one that names an older version of one of the three", (await A.acceptGeneralAgreements({ userId: ann.id, adult: true, shown: { ...shownNow("sign_up"), "payment-terms": "2020-01-01" }, timeZone: "UTC", now })) === "changed" && (await linesOf(ann.id)).length === 0);
       check("what a form carries is read back as it was written", JSON.stringify(A.readShown(A.shownValue(R.agreementsToAccept("sign_up", now)))) === JSON.stringify(shownNow("sign_up")) && JSON.stringify(A.readShown("nonsense@1|terms-of-service")) === "{}");
 
-      const first = await A.acceptGeneralAgreements({ userId: ann.id, shown: shownNow("sign_up"), timeZone: "America/New_York", now });
+      const first = await A.acceptGeneralAgreements({ userId: ann.id, adult: true, shown: shownNow("sign_up"), timeZone: "America/New_York", now });
       check("with the versions in effect it answers that it is done", first === "done");
       const lines = await linesOf(ann.id);
       const after = await userNow(ann.id);
@@ -66,25 +66,25 @@ async function main() {
       check("every line carries the same moment", lines.every((line) => line.acceptedAt.getTime() === now.getTime()));
 
       const later = new Date(now.getTime() + 5_000);
-      const second = await A.acceptGeneralAgreements({ userId: ann.id, shown: shownNow("sign_up"), timeZone: "Europe/London", now: later });
+      const second = await A.acceptGeneralAgreements({ userId: ann.id, adult: true, shown: shownNow("sign_up"), timeZone: "Europe/London", now: later });
       const again = await linesOf(ann.id);
       const twice = await userNow(ann.id);
       check("pressing a second time answers \"already\", writes no new line, and leaves the first moment and the first time zone as they were", second === "already" && again.length === 3 && again.every((line) => line.acceptedAt.getTime() === now.getTime()) && twice.adultConfirmedAt?.getTime() === now.getTime() && twice.termsAcceptedAt?.getTime() === now.getTime() && twice.timeZone === "America/New_York");
 
       // Nobody is asked for a time zone: the browser or the phone sends its own, and a bad one is no reason to refuse.
       const nowhere = await person("nowhere");
-      check("a time zone that is no zone does not stop sign-up: the step is done, with its three lines, and no zone is saved", (await A.acceptGeneralAgreements({ userId: nowhere.id, shown: shownNow("sign_up"), timeZone: "Mars/Olympus", now })) === "done" && (await linesOf(nowhere.id)).length === 3 && (await userNow(nowhere.id)).timeZone === null);
+      check("a time zone that is no zone does not stop sign-up: the step is done, with its three lines, and no zone is saved", (await A.acceptGeneralAgreements({ userId: nowhere.id, adult: true, shown: shownNow("sign_up"), timeZone: "Mars/Olympus", now })) === "done" && (await linesOf(nowhere.id)).length === 3 && (await userNow(nowhere.id)).timeZone === null);
 
       const unverified = await person("unverified", { emailVerified: false });
       const closed = await person("closed", { closedAt: new Date() });
-      check("someone whose email address is not confirmed cannot accept, and neither can a closed account", (await A.acceptGeneralAgreements({ userId: unverified.id, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await A.acceptGeneralAgreements({ userId: closed.id, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await linesOf(unverified.id)).length + (await linesOf(closed.id)).length === 0);
+      check("someone whose email address is not confirmed cannot accept, and neither can a closed account", (await A.acceptGeneralAgreements({ userId: unverified.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await A.acceptGeneralAgreements({ userId: closed.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await linesOf(unverified.id)).length + (await linesOf(closed.id)).length === 0);
     }
 
     console.log("\n2. A new version");
     {
       const bob = await person("bob");
       const now = new Date();
-      await A.acceptGeneralAgreements({ userId: bob.id, shown: shownNow("sign_up"), timeZone: "UTC", now });
+      await A.acceptGeneralAgreements({ userId: bob.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC", now });
       const before = R.generalStamp(now);
       // The versions in effect before the made-up one: what an old page showed.
       const shownBefore = shownNow("sign_up", now);
@@ -100,10 +100,10 @@ async function main() {
         // Its day is today. (The first version's own day is the day these documents were written, so a day before that would not do.)
         next.effectiveFrom = day(0);
         check("from its day the stamp is another one, so the person is asked again", R.generalStamp(now) !== before && (await userNow(bob.id)).termsVersion === before);
-        check("the versions the old page showed are refused now", (await A.acceptGeneralAgreements({ userId: bob.id, shown: shownBefore, timeZone: "UTC", now })) === "changed");
+        check("the versions the old page showed are refused now", (await A.acceptGeneralAgreements({ userId: bob.id, adult: true, shown: shownBefore, timeZone: "UTC", now })) === "changed");
         const later = new Date(now.getTime() + 60_000);
         // The browser says another zone this time: the one already saved stays.
-        await A.acceptGeneralAgreements({ userId: bob.id, shown: shownNow("sign_up", later), timeZone: "Europe/London", now: later });
+        await A.acceptGeneralAgreements({ userId: bob.id, adult: true, shown: shownNow("sign_up", later), timeZone: "Europe/London", now: later });
         const lines = await linesOf(bob.id);
         const added = lines.filter((line) => line.version === "2099-01-01");
         check("accepting it adds one line for the new version, as a new version, and keeps the three old lines with their moment", lines.length === 4 && added.length === 1 && added[0].document === "terms-of-service" && added[0].occasion === "new_version" && lines.filter((line) => line.version !== "2099-01-01").every((line) => line.acceptedAt.getTime() === now.getTime() && line.occasion === "sign_up"));
@@ -141,6 +141,64 @@ async function main() {
       await P.answerHostBox(old.id, { sellerKind: "private", agreements: shownNow("hosting") });
       const oldLines = await linesOf(old.id);
       check("answering it writes her line and her answer", oldLines.length === 1 && oldLines[0].occasion === "host_new_version" && (await A.holdsHostAgreement(old.id, new Date())) && (await profileOf(old.id))?.sellerKind === "private");
+
+      // A new version of the Host Agreement is asked for on the welcome step, the next time she opens Connect
+      // (plans/91): of a host who accepted an earlier version, and of nobody else.
+      {
+        const owes = async (id: string, at: Date) => (await db.select({ owes: A.owesNewHostAgreement(at) }).from(schema.user).where(eq(schema.user.id, id)))[0].owes;
+        const hostLines = async (id: string) => (await linesOf(id)).filter((line) => line.document === "host-agreement");
+        const signedUp = async (name: string) => {
+          const one = await person(name);
+          await A.acceptGeneralAgreements({ userId: one.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC" });
+          return one;
+        };
+        const dana = await signedUp("newversion-dana");
+        await P.createHostProfile(dana.id, { handle: `ag${RUN}dana`, displayName: "Dana Check", about: "", pricePer15Cents: 2000, country: "US", languages: ["en"], sellerKind: "private", agreements: shownNow("hosting") });
+        // Made directly, with no line for the Host Agreement at all, as a check script makes its hosts.
+        const bare = await signedUp("newversion-bare");
+        await db.insert(schema.hostProfiles).values({ userId: bare.id, handle: `ag${RUN}bare`, handleKey: `ag${RUN}bare`, displayName: "Bare Host", pricePer15Cents: 2000, status: "approved", usConfirmedAt: new Date() });
+        // Both at once: a host whose general documents are an older version too.
+        const eve = await signedUp("newversion-eve");
+        await P.createHostProfile(eve.id, { handle: `ag${RUN}eve`, displayName: "Eve Check", about: "", pricePer15Cents: 2000, country: "US", languages: ["en"], sellerKind: "private", agreements: shownNow("hosting") });
+        const guest = await signedUp("newversion-guest");
+        const before = new Date();
+        const heldBefore = shownNow("hosting", before);
+        check("a host who holds the Host Agreement in effect owes nothing, and the welcome step has nothing to write for her", !(await owes(dana.id, before)) && (await A.acceptGeneralAgreements({ userId: dana.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC" })) === "already");
+
+        const versions = R.DOCUMENTS["host-agreement"].versions;
+        const texts = R.TEXTS["host-agreement"];
+        const next = { version: "2099-02-01", effectiveFrom: new Date(before.getTime() + 40 * DAY).toISOString().slice(0, 10), addedOn: before.toISOString().slice(0, 10), draft: true, summary: "A change made up for this check." };
+        versions.push(next);
+        texts[next.version] = "# Host Agreement\n\nA version made up for this check.";
+        try {
+          check("a version whose day has not come asks nothing of her yet", !(await owes(dana.id, before)));
+          next.effectiveFrom = before.toISOString().slice(0, 10);
+          const now = new Date();
+          check("from its day she owes it; a host with no line at all does not (her Hosting page's box asks her), nor does someone who is not a host", (await owes(dana.id, now)) === true && (await owes(bare.id, now)) === false && (await owes(guest.id, now)) === false, `${await owes(dana.id, now)} ${await owes(bare.id, now)} ${await owes(guest.id, now)}`);
+          const stampBefore = (await userNow(dana.id)).termsAcceptedAt?.getTime();
+          check("a step that did not show the Host Agreement, or showed the earlier version, writes nothing", (await A.acceptGeneralAgreements({ userId: dana.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC" })) === "changed" && (await A.acceptGeneralAgreements({ userId: dana.id, adult: true, shown: heldBefore, timeZone: "UTC" })) === "changed" && (await hostLines(dana.id)).length === 1 && (await owes(dana.id, new Date())) === true);
+          // Without the tick "18 or older": a host who only owes a new Host Agreement is not asked for it again.
+          const done = await A.acceptGeneralAgreements({ userId: dana.id, adult: false, shown: shownNow("hosting"), timeZone: "Europe/London" });
+          const lines = await hostLines(dana.id);
+          const added = lines.find((line) => line.version === "2099-02-01");
+          check("pressing the button writes one line for the new version, as a new version, and keeps the earlier line", done === "done" && lines.length === 2 && added?.occasion === "host_new_version" && lines.some((line) => line.version === heldBefore["host-agreement"] && line.occasion === "host_application"), `${done} ${JSON.stringify(lines.map((l) => [l.version, l.occasion]))}`);
+          check("nothing of her general documents is touched: the moment she accepted them and her time zone stay", (await userNow(dana.id)).termsAcceptedAt?.getTime() === stampBefore && (await userNow(dana.id)).timeZone === "UTC" && (await linesOf(dana.id)).length === 5);
+          check("she owes nothing more, holds the version in effect, and a second press writes nothing", (await owes(dana.id, new Date())) === false && (await A.holdsHostAgreement(dana.id, new Date())) && (await A.acceptGeneralAgreements({ userId: dana.id, adult: true, shown: shownNow("hosting"), timeZone: "UTC" })) === "already" && (await hostLines(dana.id)).length === 2);
+
+          // Both on one screen: her stamp is set back by hand, as if the general documents had a new version too.
+          // And one of her three lines is taken away, so that the press has a general line to write.
+          await db.update(schema.user).set({ termsVersion: "an-older-stamp" }).where(eq(schema.user.id, eve.id));
+          await db.delete(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, eve.id), eq(schema.agreementAcceptances.document, "payment-terms")));
+          check("a host who owes both is refused when only one of the two was shown, and nothing is written", (await A.acceptGeneralAgreements({ userId: eve.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC" })) === "changed" && (await A.acceptGeneralAgreements({ userId: eve.id, adult: true, shown: shownNow("hosting"), timeZone: "UTC" })) === "changed" && (await hostLines(eve.id)).length === 1 && (await userNow(eve.id)).termsVersion === "an-older-stamp");
+          check("with general documents owed too, both shown but no tick: she is asked for the tick, and nothing is written", (await A.acceptGeneralAgreements({ userId: eve.id, adult: false, shown: { ...shownNow("sign_up"), ...shownNow("hosting") }, timeZone: "UTC" })) === "boxes" && (await hostLines(eve.id)).length === 1 && (await userNow(eve.id)).termsVersion === "an-older-stamp");
+          const both = await A.acceptGeneralAgreements({ userId: eve.id, adult: true, shown: { ...shownNow("sign_up"), ...shownNow("hosting") }, timeZone: "UTC" });
+          check("one press with both shown writes both: the stamp, the missing general line as a new version, and the Host Agreement's line", both === "done" && (await linesOf(eve.id)).some((line) => line.document === "payment-terms" && line.occasion === "new_version") && (await userNow(eve.id)).termsVersion === R.generalStamp(new Date()) && (await hostLines(eve.id)).some((line) => line.version === "2099-02-01" && line.occasion === "host_new_version") && (await owes(eve.id, new Date())) === false, both);
+        } finally {
+          versions.pop();
+          delete texts[next.version];
+        }
+        check("(afterwards the list of documents is as it was)", R.registryProblems().length === 0 && JSON.stringify(shownNow("hosting")) === JSON.stringify(heldBefore));
+      }
 
       // A host who passed the identity check under an earlier Identity Check Notice (plans/62-stand-in-hosts.md, part 2,
       // decision 19): the box asks her for the notice in effect too, and one tick accepts both.
@@ -273,7 +331,7 @@ async function main() {
         check("its time runs out at the start of that day in UTC, to the second", mail?.expiresAt?.toISOString() === `${day(40)}T00:00:00.000Z`, mail?.expiresAt?.toISOString());
 
         // Someone who finishes signing up meanwhile: written to in that same step, with no helper round in between.
-        const finished = await A.acceptGeneralAgreements({ userId: unfinished.id, shown: shownNow("sign_up"), timeZone: "UTC" });
+        const finished = await A.acceptGeneralAgreements({ userId: unfinished.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC" });
         const held = (await linesOf(unfinished.id)).find((line) => line.document === "payment-terms")?.version;
         check("someone who finishes signing up meanwhile accepts the version in effect, not a coming one", finished === "done" && held === "2098-01-01", `${finished} ${held}`);
         check("and is written to about both coming versions in that same step", (await noticesTo(unfinished)).length === 2);
