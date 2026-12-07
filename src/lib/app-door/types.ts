@@ -392,8 +392,8 @@ export type AppHome = {
    * requests that are still alive (all of them, on whatever day), and whether the calls were cut short. For a host
    * (plans/69-home-page-in-order.md, part 6): her dated notes of the days around the day in view, and the times she
    * is keeping for one person each that are still open, on whatever day. Both empty for everyone else.
-   * `allTimeCents`: what she earned from every call she ever hosted, "All time" in the line over the calendar
-   * (plans/95-calendar-week-line.md); nothing for someone who hosted none. From calls only: no tip and no project.
+   * `allTimeCents`: everything she has earned as a host, "All time" in the line over the calendar
+   * (plans/95-calendar-week-line.md); nothing for someone who never hosted. One sum: what any part of it came from is not said.
    */
   calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; notes: AppDayNote[]; kept: AppKeptBlock[]; cut: boolean; most: number; allTimeCents: number };
   /** Requests waiting for this person's answer as a host. */

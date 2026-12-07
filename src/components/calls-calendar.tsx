@@ -60,7 +60,7 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * in words under the calendar, each only while a call of that kind is in view. A time people have
  * asked her for and she has not answered is a block in the colour of the Accept button, with bold white
  * words, "2 requests": the one thing on the calendar that waits for her. A line says what the calls she hosts in these days
- * earned and are still to bring ("scheduled"), and what she earned from all her calls ever (plans/95-calendar-week-line.md).
+ * earned and are still to bring ("scheduled"), and everything she has earned as a host (plans/95-calendar-week-line.md).
  *
  * A press on any block opens a box in the middle of the screen, over the calendar, and she stays where
  * she is (plans/93-calendar-pop-up.md; the founder, 7 December 2026: the requests page was "a different
@@ -144,7 +144,7 @@ export function CallsCalendar({
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
   cut: boolean;
-  /** What she earned from every call she ever hosted, in cents: "All time" in the line over the calendar (plans/95-calendar-week-line.md). Nothing for someone who hosted none. */
+  /** Everything she has earned as a host, in cents: "All time" in the line over the calendar (plans/95-calendar-week-line.md). Nothing for someone who never hosted. */
   allTimeCents: number;
   /** The full address of her own page, for a host who has a link to share; null for everybody else. */
   shareAddress: string | null;
@@ -283,7 +283,7 @@ export function CallsCalendar({
   // "Remove" comes back to the days that are in view now.
   const here = day ? `/?day=${day}` : "/";
   // The line over the calendar (plans/95): what the calls she hosts in these days earned and are still to bring, and
-  // her total from every call ever. Nothing to say for someone who hosts none of them and never earned from a call.
+  // everything she has earned as a host. Nothing to say for someone who hosts none of them and never earned anything.
   const line = totalWords(hostedTotal(inView), { days: columns, holdsToday: days.includes(today) }, allTimeCents);
   const dayName = (one: string, long = false) => plain(one).toLocaleDateString(undefined, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
   // Made once for all the blocks: a week can hold hundreds.

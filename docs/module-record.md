@@ -15297,3 +15297,25 @@ The home check and the browser check were run again after the fixes.
 
 **CodeRabbit** was at its review limit, so Fable read the change in its place, line by line.
 Nothing more came of it. `scripts/app-home-check.ts` was run again after Astra's fixes.
+
+## "All time" over the calendar counts everything (plan 95, second part, 7 December 2026)
+
+After the line was merged (pull request 309) Fable asked the founder whether "All time" should
+also count tips, project money and membership months. The answer: "Count everything."
+
+**Built.** `src/lib/home/earned-all-time.ts`, `earnedAllTime`: her share of every charged
+payment that is hers, found by its call, else its membership month, else its contribution (the
+Earnings page's own rule for whose a payment is), in one question to the database. The words of
+the line did not change. The phone apps are handed the same one sum; nothing in it names a tip
+or a project (`plans/95-calendar-week-line.md`, "The founder's second decision").
+
+**Checked.** `scripts/home-check.ts`: with a tip and a member's unused month written in, her
+total is exactly that much more, and the person who gave them is handed nothing.
+
+**Astra** read this second part (whose a payment is, counting twice, refunds, the query, what
+the apps are told) and found nothing to change.
+
+**CodeRabbit** was at its review limit (28 minutes), so Fable read the change in its place. On the
+shared test database the new sum and the Earnings page's rule name exactly the same 7,083
+charged payments for the same hosts, none twice. `scripts/app-home-check.ts` passed on a
+private checking database.

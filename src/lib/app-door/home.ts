@@ -89,7 +89,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       kept: home.keptTimes.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt, endsAt: kept.endsAt })),
       cut: home.cut,
       most: CALENDAR.most,
-      // "All time" in the line over the calendar (plans/95): from calls only, so nothing of a tip or a project is in it.
+      // "All time" in the line over the calendar (plans/95): everything she has earned as a host, as one sum. A tip or a
+      // project's money is counted in and never named, as in her totals on the earnings screen (earnings-shown.ts).
       allTimeCents: home.earnedAllTimeCents,
     },
     toAnswer: {

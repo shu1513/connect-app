@@ -59,7 +59,7 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * they booked and the calls that are over each have their look, named in words underneath, each only
  * while a call of that kind is in view. A time people have asked her for is a block in the colour of the main
  * button, with bold white words that say how many asked. A line says what the calls she hosts in these
- * three days earned and are still to bring ("scheduled"), and what she earned from all her calls ever
+ * three days earned and are still to bring ("scheduled"), and everything she has earned as a host
  * (plans/95-calendar-week-line.md), in the website's own words.
  *
  * A tap on a block opens a box over the screen, and she stays where she is (plans/93-calendar-pop-up.md; before,
@@ -127,7 +127,7 @@ export function Calendar({
   moving: boolean;
   cut: boolean;
   most: number;
-  /** What she earned from every call she ever hosted, in cents: "All time" in the line over the calendar. */
+  /** Everything she has earned as a host, in cents: "All time" in the line over the calendar. */
   allTimeCents: number;
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
