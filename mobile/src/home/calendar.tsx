@@ -342,7 +342,8 @@ export function Calendar({
                     if (piece.own) {
                       const ask = piece.own;
                       return (
-                        // A request she sent herself: a dashed block. Tapping it shows how it stands, and the way to it.
+                        // A request she sent herself: a dashed block. Tapping it shows how it stands, and the way to it. Chosen, its frame is drawn
+                        // around it as a call's is: a thicker line inside would leave a 15-minute block 8 points for its words.
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
@@ -350,7 +351,7 @@ export function Calendar({
                           accessibilityState={{ selected: chosen === ask.id }}
                           onPress={() => choose(ask.id)}
                           hitSlop={6}
-                          style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? { borderWidth: 2, borderStyle: "solid", borderColor: colors.text } : null]}
+                          style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? [styles.chosenBlock, { borderStyle: "solid", borderColor: colors.text, outlineColor: colors.text }] : null]}
                         >
                           <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:OWN.ink }]}>
                             Asked: {firstNameOf(ask.name)}

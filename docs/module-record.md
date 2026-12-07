@@ -14857,10 +14857,15 @@ the box showed the morning, she only found it if she thought to scroll.
 **Now, on the website** (`src/components/calls-calendar.tsx`, `src/lib/home/calendar.ts`):
 - The calendar opens with the first thing of the days in view at the top, by the clock, with half
   an hour of room over it. This is the same in every week. It no longer opens an hour before the
-  current time in this week. So when it opens, whatever is out of sight is below.
+  current time in this week. So when it opens, whatever is out of sight is below, but for the
+  part after midnight of a call that began the evening before (the note "earlier" names it).
+  When the first call is late and the day ends soon after it, the box cannot go that far down:
+  with one call at 9 PM the box shows 1 PM to 10 PM, and the call stands near its lower edge,
+  in sight.
 - An hour is 52 pixels tall, no longer 60.
 - The box is as tall as the screen has room for, and never less than 8 hours. On a laptop about
-  12 hours are in sight. A usual week (9 AM to 6 PM) is in sight whole and scrolls nowhere.
+  12 hours are in sight, and a usual week (9 AM to 6 PM) is then in sight whole and scrolls
+  nowhere. On a low screen (640 pixels) the box is 8 hours tall and that week scrolls by an hour.
 - When blocks are out of sight, a small note at the lower edge says how many, "↓ 2 later", and one
   at the upper edge says "↑ 3 earlier". A press on a note brings the nearest of them into the box.
 - A week with nothing in it keeps its short calendar, 9 AM to 5 PM, all in sight (plan 76). The
@@ -14899,3 +14904,21 @@ pass. Pictures of the real page were taken at a laptop's size and at a phone's w
 simulator with a test host who had two 15-minute calls, two 15-minute kept times, a call at
 1 PM and one at 10 PM. The website's tests (1,980) and the phone app's tests (378) pass. Not
 seen: the Android phone, and the phone's largest text size.
+
+**Astra's check of the code (6 December 2026, effort high, read only).** Five points. It found no
+leak, no loop, nothing wrong in the short calendar of an empty week or in the list, and the
+shared file keeps to the folders the phone's bundler reads.
+- Taken: after a press on a note with the keyboard, the note could go (nothing left to count) and
+  take the keyboard's place with it. The block brought in now holds it, so a screen reader says
+  which call it is and Tab goes on from there.
+- Taken: in the phone app a tapped 15-minute request of her own got a line 2 points thick inside
+  it, which left 8 points for words 10 points tall. Its frame is now drawn around it, as a
+  tapped call's is. This one change was not looked at on a phone.
+- Taken: two sentences of this record said too much (the part after midnight; the usual week on
+  a low screen). They are corrected above.
+- Not taken: a single late call is not at the top (see above). The box could only bring it there
+  by adding empty room under the last hour of the day, which would read as a fault. The call is
+  in sight when the calendar opens, which is what the founder asked to be sure of.
+- Not taken: if she scrolls by hand so that a 15-minute block stops exactly under a note, the
+  note covers its words while the count calls it in sight. Any further scroll shows it. A rule
+  for it would count blocks as hidden that she can read.

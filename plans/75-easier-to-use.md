@@ -727,7 +727,10 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
 *Changed on 6 December 2026, at the founder's word: the window now opens with the first call at
 the top (no longer an hour before now), an hour is 52 pixels tall (no longer 60), the window is
 as tall as the screen has room for (eight hours at least), and a note at its edge says how many
-calls are out of sight. See "The home calendar: first call on top" in `docs/module-record.md`.*
+calls are out of sight. Not built: a single late call (9 PM, say) is not brought to the very top,
+because the day ends an hour after it and the window would need empty room under the last hour;
+the call is in sight near the lower edge instead. See "The home calendar: first call on top" in
+`docs/module-record.md`.*
 
 Not from the walk. The founder looked at the home page's calendar on the website and said
 three things: it is so long that they have to scroll the page; what is the word "Check" on the

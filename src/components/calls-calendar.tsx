@@ -49,15 +49,15 @@ const BLOCKS = "[data-calendar-call],[data-calendar-ask],[data-calendar-own],[da
 /** A block is out of sight while less than this many pixels of it, one line of its words, are inside the window. */
 const IN_SIGHT = 12;
 
-/** The blocks out of sight in the window of hours: those above what is shown ("earlier") and those below it ("later"), each as the browser places it. */
-function outOfSight(box: HTMLElement): { earlier: DOMRect[]; later: DOMRect[] } {
+/** The blocks out of sight in the window of hours: those above what is shown ("earlier") and those below it ("later"). */
+function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElement[] } {
   const frame = box.getBoundingClientRect();
-  const earlier: DOMRect[] = [];
-  const later: DOMRect[] = [];
-  for (const block of box.querySelectorAll(BLOCKS)) {
+  const earlier: HTMLElement[] = [];
+  const later: HTMLElement[] = [];
+  for (const block of box.querySelectorAll<HTMLElement>(BLOCKS)) {
     const own = block.getBoundingClientRect();
-    if (own.bottom < frame.top + IN_SIGHT) earlier.push(own);
-    else if (own.top > frame.bottom - IN_SIGHT) later.push(own);
+    if (own.bottom < frame.top + IN_SIGHT) earlier.push(block);
+    else if (own.top > frame.bottom - IN_SIGHT) later.push(block);
   }
   return { earlier, later };
 }
@@ -663,12 +663,15 @@ function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: n
   const show = (which: "earlier" | "later") => {
     const own = box.current;
     if (!own) return;
-    const found = outOfSight(own)[which];
+    const found = outOfSight(own)[which].map((block) => ({ block, place: block.getBoundingClientRect() }));
     if (found.length === 0) return;
     const frame = own.getBoundingClientRect();
+    const nearest = found.reduce((best, one) => ((which === "later" ? one.place.top < best.place.top : one.place.bottom > best.place.bottom) ? one : best));
     // The nearest later block comes to an hour under the upper edge; the nearest earlier one ends an hour over the lower edge.
-    const by = which === "later" ? Math.min(...found.map((block) => block.top)) - frame.top - CALENDAR.hourPixels : Math.max(...found.map((block) => block.bottom)) - frame.bottom + CALENDAR.hourPixels;
+    const by = which === "later" ? nearest.place.top - frame.top - CALENDAR.hourPixels : nearest.place.bottom - frame.bottom + CALENDAR.hourPixels;
     own.scrollTo({ top: own.scrollTop + by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    // The note goes once nothing is left to count, and what the keyboard holds must not go with it: the block brought in holds it from here, and a screen reader says which one it is.
+    nearest.block.focus({ preventScroll: true });
   };
   // A small pill over the window's edge. The site's least size for a button is set aside: a full-size one would cover an hour of the calendar.
   const note = "absolute left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#a8a29e] bg-white px-3 py-1 text-xs font-semibold text-[#1c1917] shadow-sm hover:bg-[#fff7ed]";
