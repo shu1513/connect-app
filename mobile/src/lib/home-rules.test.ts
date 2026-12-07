@@ -243,8 +243,8 @@ describe("the calendar, laid out in the phone's own time zone", () => {
   });
 
   it("places a piece by its minutes, never shorter than the least a call is drawn", () => {
-    expect(placeOf({ from: 10 * 60, to: 10 * 60 + 30 }, { from: 9 })).toEqual({ top: 60, height: 29 });
-    expect(placeOf({ from: 9 * 60, to: 9 * 60 + 5 }, { from: 9 })).toEqual({ top: 0, height: 14 });
+    expect(placeOf({ from: 10 * 60, to: 10 * 60 + 30 }, { from: 9 })).toEqual({ top: 52, height: 25 });
+    expect(placeOf({ from: 9 * 60, to: 9 * 60 + 5 }, { from: 9 })).toEqual({ top: 0, height: 12 });
   });
 });
 

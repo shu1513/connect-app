@@ -14838,3 +14838,100 @@ the host's price is 0, in the very step that works out its total from that same 
 total is 0 too. A request from before this change cannot be waiting either: a request for a call
 now waits 2 minutes at most, and the test databases hold none. Showing a stored total there
 again would bring back the branch Astra named as a leftover of the older way (its point 3).
+
+## The home calendar: first call on top, shorter hours, notes at the edges (6 December 2026)
+
+**What the founder said (6 December 2026).** Looking at the home calendar on the website: it
+"seems to have large gaps and I have to scroll to see the bottom, which means that I can easily
+miss what's down lower in the calendar". The founder's own ideas: make the room between the hours
+smaller, and "by default show the first appointment first in the calendar, so the first
+appointment is the top"; with no appointment, midday in the middle. The founder asked for a
+picture first, saw one, and said "Build it". While it was built: "see how mobile apps do with
+this also".
+
+**What was wrong.** The hours stood in a box 8 hours tall that scrolled inside itself (plan 75,
+part 8), and every hour was 60 pixels tall. With a call at midnight and one late in the evening,
+two thirds of the day were out of sight, and nothing said so. If Maria had a call at 9 PM while
+the box showed the morning, she only found it if she thought to scroll.
+
+**Now, on the website** (`src/components/calls-calendar.tsx`, `src/lib/home/calendar.ts`):
+- The calendar opens with the first thing of the days in view at the top, by the clock, with half
+  an hour of room over it. This is the same in every week. It no longer opens an hour before the
+  current time in this week. So when it opens, whatever is out of sight is below, but for the
+  part after midnight of a call that began the evening before (the note "earlier" names it).
+  When the first call is late and the day ends soon after it, the box cannot go that far down:
+  with one call at 9 PM the box shows 1 PM to 10 PM, and the call stands near its lower edge,
+  in sight.
+- An hour is 52 pixels tall, no longer 60.
+- The box is as tall as the screen has room for, and never less than 8 hours. On a laptop about
+  12 hours are in sight, and a usual week (9 AM to 6 PM) is then in sight whole and scrolls
+  nowhere. On a low screen (640 pixels) the box is 8 hours tall and that week scrolls by an hour.
+- When blocks are out of sight, a small note at the lower edge says how many, "↓ 2 later", and one
+  at the upper edge says "↑ 3 earlier". A press on a note brings the nearest of them into the box.
+- A week with nothing in it keeps its short calendar, 9 AM to 5 PM, all in sight (plan 76). The
+  founder's "midday in the middle" is already true there, so nothing was changed.
+
+**Now, in the phone apps** (`mobile/src/home/calendar.tsx`). The phone's calendar never had a box
+that scrolls inside itself: it is drawn whole, and the page itself is scrolled, as everything on
+a phone is. So it needs no note at an edge and has no place to "open at". It got the shorter
+hours (the same number, shared with the website): about 13 hours now fit on one screen of an
+iPhone, where about 11 did.
+
+**Only mine, not asked for:**
+- 52 pixels, not less. I had told the founder "about a fifth less" (48). At 48 the block of a
+  15-minute call is 11 pixels tall and its time and name are cut at their feet. At 52 it is 12,
+  and the one line of words is set as tall as the block, so they stand whole. A block with a line
+  around it (a time asked for, a kept time) has 10 pixels for its words at 15 minutes; the tail of
+  a "p" is a little short there, and the words read.
+- "The first thing" counts calls, times asked for, her own requests and kept times alike. The
+  part after midnight of a call that began the day before does not count while anything begins
+  in these days; it is then named by the note "earlier".
+- Half an hour of room over the first call.
+- The box may be as tall as the screen less 224 pixels (the month, the arrows, "Calendar / List"
+  and the day names stand over it).
+- A block counts as out of sight while less than 12 pixels of it (one line of its words) are in
+  the box. A note counts blocks, so a call that runs over midnight can count once at each edge.
+- A press on "later" brings the nearest later block to one hour under the box's upper edge, so as
+  many of the others as fit come with it; "earlier" the same from below.
+- The words of the notes, "2 later" and "3 earlier", with an arrow; and their small size (the
+  site's usual least size for a button, 44 pixels, would cover an hour of the calendar).
+- No notes in the phone apps, for the reason above.
+
+**How it was checked.** `scripts/home-browser-check.ts` was changed to the new rules and has
+three new checks for the notes; it ran against a test website of this branch and all its checks
+pass. Pictures of the real page were taken at a laptop's size and at a phone's width, with
+15-minute calls and 15-minute kept times in them. The phone app was looked at on the iPhone
+simulator with a test host who had two 15-minute calls, two 15-minute kept times, a call at
+1 PM and one at 10 PM. The website's tests (1,980) and the phone app's tests (378) pass. Not
+seen: the Android phone, and the phone's largest text size.
+
+**Astra's check of the code (6 December 2026, effort high, read only).** Five points. It found no
+leak, no loop, nothing wrong in the short calendar of an empty week or in the list, and the
+shared file keeps to the folders the phone's bundler reads.
+- Taken: after a press on a note with the keyboard, the note could go (nothing left to count) and
+  take the keyboard's place with it. The block brought in now holds it, so a screen reader says
+  which call it is and Tab goes on from there.
+- Taken: in the phone app a tapped 15-minute request of her own got a line 2 points thick inside
+  it, which left 8 points for words 10 points tall. Its frame is now drawn around it, as a
+  tapped call's is. This one change was not looked at on a phone.
+- Taken: two sentences of this record said too much (the part after midnight; the usual week on
+  a low screen). They are corrected above.
+- Not taken: a single late call is not at the top (see above). The box could only bring it there
+  by adding empty room under the last hour of the day, which would read as a fault. The call is
+  in sight when the calendar opens, which is what the founder asked to be sure of.
+- Not taken: if she scrolls by hand so that a 15-minute block stops exactly under a note, the
+  note covers its words while the count calls it in sight. Any further scroll shows it. A rule
+  for it would count blocks as hidden that she can read.
+
+**CodeRabbit's reading (pull request 301, 6 December 2026).** Two points, both small.
+- Taken: when the page is scrolled so that the top of the box is above the screen, a press on
+  "later" could bring the call to a place above the screen. The call now lands an hour under the
+  edge she can see (the box's, or the screen's where the box's is off it); "earlier" the same
+  from below. Where less than two hours of the box are on the screen, it lands in the middle of
+  what is (CodeRabbit's second answer). No check covers this: with the calls the browser check
+  uses, the box reaches its end first and both ways land in the same place. CodeRabbit asked
+  for such a check; it was not written, for a case where only a sliver of the calendar is on
+  the screen.
+- Not taken: if the page's own refresh adds earlier hours in the half second while a press on a
+  note is still gliding, the glide can stop short. The note is still there, and a second press
+  brings the call in.
