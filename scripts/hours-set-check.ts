@@ -107,8 +107,10 @@ async function main() {
     check("more than six blocks on a date are refused", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(7), hours: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ startMinute: i * 120, endMinute: i * 120 + 60, membersOnly: false })) }] }))).startsWith("refused: That is a lot of separate hours"));
     const before = `${await week(anna)} | ${await dates(anna)}`;
     check("a date that has passed is refused, and nothing of the set it came in is saved: all or nothing", (await tried(saveHours(anna, { ...empty, add: [{ weekday: 1, startMinute: 60, endMinute: 120, membersOnly: false }], dates: [{ day: dayIn(8), hours: [] }, { day: dayIn(-1), hours: [] }] }))) === `refused: ${CALENDAR_WORDS.dayPast}` && `${await week(anna)} | ${await dates(anna)}` === before);
-    check("a date more than a year ahead is refused", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(367), hours: [] }] }))) === `refused: ${CALENDAR_WORDS.dayTooFar}` && (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(366), hours: [] }] }))) === "saved");
-    check("a date is put back to her usual week", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(3), hours: null }, { day: dayIn(366), hours: null }] }))) === "saved" && !(await dates(anna)).includes(dayIn(3)) && (await openOn(anna, dayIn(3)))?.[0] === "10:00");
+    const yearOn = Temporal.PlainDate.from(today).add({ years: 1 });
+    check("a date can be given its own hours up to a year ahead by the calendar, and not a day more", (await tried(saveHours(anna, { ...empty, dates: [{ day: yearOn.add({ days: 1 }).toString(), hours: [] }] }))) === `refused: ${CALENDAR_WORDS.dayTooFar}` && (await tried(saveHours(anna, { ...empty, dates: [{ day: yearOn.toString(), hours: [] }] }))) === "saved");
+    check("a date is put back to her usual week", (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(3), hours: null }, { day: yearOn.toString(), hours: null }] }))) === "saved" && !(await dates(anna)).includes(dayIn(3)) && (await openOn(anna, dayIn(3)))?.[0] === "10:00");
+    check('a date not written exactly "2026-12-21", and a "members only" that is not a yes or a no, are refused', (await tried(saveHours(anna, { ...empty, dates: [{ day: `${dayIn(9)}[u-ca=gregory]`, hours: [] }] }))) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await tried(saveHours(anna, { ...empty, dates: [{ day: dayIn(9), hours: [{ startMinute: 60, endMinute: 120, membersOnly: "true" as never }] }] }))) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await tried(saveHours(anna, { ...empty, add: [{ weekday: 1, startMinute: 60, endMinute: 120, membersOnly: "true" as never }] }))) === `refused: ${CALENDAR_WORDS.hoursGone}` && !(await dates(anna)).includes(dayIn(9)));
 
     // ----------------------------------------------------------------------
     console.log("\n3. A host with no usual week, only a date");
@@ -143,6 +145,25 @@ async function main() {
     check("with the mark of something else, nothing is saved", (await tried(saveHours(anna, cutSet, { mark: "not-the-mark", members: [] }))).startsWith("refused: Something about your members changed") && (await week(anna)) === "1:540-600" && (await statusOf()) === "invited");
     const mark = "ask" in asked ? asked.ask.mark : "";
     check("with the mark she was shown, the whole set is saved and the invitation is taken back", (await tried(saveHours(anna, cutSet, { mark, members: [] }))) === "saved" && (await week(anna)) === "" && (await dates(anna)).includes(`${dayIn(5)}[840-960]`) && (await statusOf()) === "ended");
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. A shorter week, and a member");
+    // Her week is Monday 9 to 10 again (4 hours in four weeks). Cara is her member with 2 hours a month (written straight into the database).
+    await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, anna));
+    await db.insert(schema.weeklyHours).values({ hostId: anna, weekday: 1, startMinute: 540, endMinute: 600 });
+    const cara = await newPerson("cara");
+    const [member] = await db.insert(schema.memberships).values({ hostId: anna, customerId: cara, status: "active", ownMinutes: 120, since: now }).returning();
+    const memberNow = async () => (await db.select({ status: schema.memberships.status, hostStoppedAt: schema.memberships.hostStoppedAt }).from(schema.memberships).where(eq(schema.memberships.id, member.id)))[0];
+    const [only] = await weeklyOf(anna);
+    // Monday shrinks to 15 minutes (1 hour in four weeks): Cara's 2 hours no longer fit. A date travels in the same set.
+    const memberSet = { ...empty, remove: [only.id], add: [{ weekday: 1, startMinute: 540, endMinute: 555, membersOnly: false }], dates: [{ day: dayIn(6), hours: [] }] };
+    const shown = await saveHours(anna, memberSet);
+    check("a cut that leaves a member without room is not saved: she is shown the step, with that member", "ask" in shown && shown.ask.members.length === 1 && shown.ask.members[0].membershipId === member.id && shown.ask.needed === 120 && shown.ask.hoursAfter === 60);
+    const memberMark = "ask" in shown ? shown.ask.mark : "";
+    const untouched = async () => (await week(anna)) === "1:540-600" && (await dates(anna)) === "" && (await memberNow()).hostStoppedAt === null;
+    check("a choice that is none of the three is refused, with the right mark too: nothing is saved", (await tried(saveHours(anna, memberSet, { mark: memberMark, members: [{ membershipId: member.id, choice: "anything" as never }] }))).startsWith("refused: Choose for each member") && (await tried(saveHours(anna, memberSet, { mark: memberMark, members: "x" as never }))).startsWith("refused: Choose for each member") && (await untouched()));
+    check("keeping a member who no longer fits is refused: nothing is saved", (await tried(saveHours(anna, memberSet, { mark: memberMark, members: [{ membershipId: member.id, choice: "keep" }] }))).startsWith("refused: The members you keep need") && (await untouched()));
+    check("with her choice to pause the member, the whole set is saved and the member's renewal is stopped", (await tried(saveHours(anna, memberSet, { mark: memberMark, members: [{ membershipId: member.id, choice: "pause" }] }))) === "saved" && (await week(anna)) === "1:540-555" && (await dates(anna)) === `${dayIn(6)}[]` && (await memberNow()).hostStoppedAt !== null);
   } finally {
     // Only what this run made: its own people, and what hangs on them.
     const quietly = (run: Promise<unknown>) => run.catch((error: unknown) => console.log(`  (clean-up: ${error instanceof Error ? error.message : String(error)})`));

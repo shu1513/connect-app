@@ -256,15 +256,14 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
  */
 export type HoursSet = { remove: string[]; add: WeeklyBlock[]; dates: Array<{ day: string; hours: DayBlock[] | null }> };
 
-/** How far ahead a date can be given its own hours: a year. */
-const DAY_HOURS_AHEAD_DAYS = 366;
-/** The most one Save can carry: every stretch of a full week, and a year of dates. More than that is no calendar a person painted. */
-const SET_AT_MOST = { stretches: 7 * STRETCHES_A_DAY, dates: DAY_HOURS_AHEAD_DAYS + 1 };
+/** The most one Save can carry: every stretch of a full week, and a year of dates (a date can be given its own hours up to a year ahead). More than that is no calendar a person painted. */
+const SET_AT_MOST = { stretches: 7 * STRETCHES_A_DAY, dates: 367 };
 
 const CHANGED_MEANWHILE = 'Those hours were changed in the meantime. Please look at "Hours and time off" again.';
 const isId = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-const isBlock = (block: { startMinute: unknown; endMinute: unknown }): boolean =>
-  Number.isInteger(block.startMinute) && Number.isInteger(block.endMinute) && (block.startMinute as number) >= 0 && (block.endMinute as number) <= 1440;
+/** Whole minutes inside one day, and a "members only" that is a yes or a no (or left out): a tick sent as anything else is refused, never read as "for everyone". */
+const isBlock = (block: { startMinute: unknown; endMinute: unknown; membersOnly?: unknown }): boolean =>
+  Number.isInteger(block.startMinute) && Number.isInteger(block.endMinute) && (block.startMinute as number) >= 0 && (block.endMinute as number) <= 1440 && (block.membersOnly === undefined || typeof block.membersOnly === "boolean");
 
 /**
  * The set as it will be saved, or a CalendarError: every part of its kind, each date named once and a real date, each
@@ -279,7 +278,8 @@ function checkedSet(set: HoursSet): HoursSet {
   const dates = set.dates.map((date) => {
     let real = false;
     try {
-      real = typeof date?.day === "string" && Temporal.PlainDate.from(date.day).toString() === date.day;
+      // Written exactly "2026-12-21", and a date that exists.
+      real = typeof date?.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date.day) && Temporal.PlainDate.from(date.day).toString() === date.day;
     } catch {
       // Not a date.
     }
@@ -294,13 +294,6 @@ function checkedSet(set: HoursSet): HoursSet {
     return { day: date.day, hours };
   });
   return { remove: set.remove, add: set.add.map((stretch) => ({ weekday: stretch.weekday, startMinute: stretch.startMinute, endMinute: stretch.endMinute, membersOnly: stretch.membersOnly === true })), dates };
-}
-
-/** Thrown inside the step of saveHours, so that nothing of the set is saved while the host chooses for her members. */
-class MembersFirst extends Error {
-  constructor(readonly cut: Cut) {
-    super("members first");
-  }
 }
 
 /**
@@ -319,6 +312,10 @@ class MembersFirst extends Error {
  */
 export async function saveHours(userId: string, sent: HoursSet, choices?: { mark: string; members: MemberChoice[] }, asOf: Date = new Date()): Promise<{ saved: true } | { ask: Cut }> {
   const set = checkedSet(sent);
+  // Her choices are of their kind before anything is done with them: a choice that is none of the three would keep a member without counting their time.
+  if (choices && (typeof choices.mark !== "string" || !Array.isArray(choices.members) || !choices.members.every((one) => one && typeof one.membershipId === "string" && (one.choice === "keep" || one.choice === "less" || one.choice === "pause")))) {
+    throw new CalendarError("Choose for each member whether to keep them, offer less time or pause them after this month.");
+  }
   // The same rule the page shows the tick by. A tick that cannot be kept is refused, never saved as hours for everyone.
   const forMembers = set.add.some((stretch) => stretch.membersOnly) || set.dates.some((date) => date.hours?.some((block) => block.membersOnly));
   if (forMembers && !(await mayKeepMemberHours(userId))) throw new CalendarError(CALENDAR_WORDS.membersNotYetKeep);
@@ -341,7 +338,7 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
 
       // Dates with their own hours: from today on in her calendar's time zone. A date that has passed is never written or removed.
       const today = todayIn(calendar.timeZone, now);
-      const last = Temporal.PlainDate.from(today).add({ days: DAY_HOURS_AHEAD_DAYS }).toString();
+      const last = Temporal.PlainDate.from(today).add({ years: 1 }).toString();
       for (const date of set.dates) {
         if (date.day < today) throw new CalendarError(CALENDAR_WORDS.dayPast);
         if (date.day > last) throw new CalendarError(CALENDAR_WORDS.dayTooFar);
@@ -357,11 +354,11 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
       const cut = await workOutCut(tx, userId, now);
       if (choices) return saveCut(tx, userId, cut, choices, now);
       // Thrown inside the step, so nothing of the set stays: she is shown her members, and any invitation that would go, first.
-      if (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0) throw new MembersFirst(cut);
+      if (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0) throw new NothingSaved(cut);
       return [];
     });
   } catch (error) {
-    if (error instanceof MembersFirst) return { ask: error.cut };
+    if (error instanceof NothingSaved) return { ask: error.cut };
     throw error;
   }
   for (const monthId of letGo) {

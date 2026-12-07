@@ -155,39 +155,69 @@ const FIXED_DAY = Temporal.PlainDate.from("2024-01-01");
  * where the clock stands half an hour off.
  *
  * A date with its own hours (`dates`) has those instead of its weekday's, for the whole day. Such a date can be
- * where hours that never stop began (she was closed on one Monday, months ago). So when the hours reach all the way
- * back through the two weeks, and she has an older date of her own, the look goes back to her oldest one: the times
- * laid out today then do not jump on the day that date slips out of the two weeks. `dates` should therefore hold
- * every date she ever gave its own hours. Only a host whose hours never stop pays for the longer look.
+ * where running hours began (she was closed on one Monday, months ago; or she has no weekly hours and opened three
+ * weeks of dates). So hours that reach all the way back through the two weeks are followed further, until their
+ * beginning is in sight or it is certain that they never began: the times laid out today then do not jump on the
+ * day such a date slips out of the two weeks. `dates` should therefore hold every date she ever gave its own hours.
+ * A host with no such date gets exactly the two weeks, as before.
  */
 export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[]; dates?: OwnDay[]; now: Date; days: number }): Interval[] {
-  const today = Temporal.Instant.fromEpochMilliseconds(input.now.getTime()).toZonedDateTimeISO(input.timeZone).toPlainDate();
+  const zone = input.timeZone;
+  const today = Temporal.Instant.fromEpochMilliseconds(input.now.getTime()).toZonedDateTimeISO(zone).toPlainDate();
   const own = new Map((input.dates ?? []).map((date) => [date.day, date.hours]));
-  const rawFrom = (daysBack: number) => {
+  /** The hours of `days` calendar days from `first` on, as stretches of real time. */
+  const layout = (first: Temporal.PlainDate, days: number) => {
     const raw: Array<[number, number]> = [];
-    for (let d = -daysBack; d < input.days; d++) {
-      const date = today.add({ days: d });
+    for (let d = 0; d < days; d++) {
+      const date = first.add({ days: d });
       // Which hours the date has is decided here, once: its own list (an empty one too), or its weekday's.
       const ranges: DayRange[] = own.get(date.toString()) ?? input.weekly.filter((range) => range.weekday === date.dayOfWeek);
-      for (const range of ranges) raw.push([momentOf(date, range.startMinute, input.timeZone), momentOf(date, range.endMinute, input.timeZone)]);
+      for (const range of ranges) raw.push([momentOf(date, range.startMinute, zone), momentOf(date, range.endMinute, zone)]);
     }
     return merged(raw);
   };
-  let back = LOOK_BACK_DAYS;
-  let stretches = rawFrom(back);
-  let lookedBackTo = momentOf(today.subtract({ days: back }), 0, input.timeZone);
-  let oldest: string | null = null;
-  for (const day of own.keys()) if (oldest === null || day < oldest) oldest = day;
-  const further = oldest === null ? 0 : Temporal.PlainDate.from(oldest).until(today).days;
-  const todayStarts = momentOf(today, 0, input.timeZone);
-  if (further > back && stretches.some(([a, b]) => a <= lookedBackTo && b > todayStarts)) {
-    back = further;
-    stretches = rawFrom(back);
-    lookedBackTo = momentOf(today.subtract({ days: back }), 0, input.timeZone);
+  const todayStarts = momentOf(today, 0, zone);
+  const ownDays = [...own.keys()].sort();
+  let first = today.subtract({ days: LOOK_BACK_DAYS });
+  let stretches = layout(first, LOOK_BACK_DAYS + input.days);
+  let lookedBackTo = momentOf(first, 0, zone);
+  /** Where hours that reach the start of the look began, when that was found further back. Null: they never began. */
+  let began: number | null = null;
+  // Only while hours that still count today reach the start of the look. With weekly hours alone that means they never stop.
+  while (ownDays.length > 0 && stretches.some(([a, b]) => a <= lookedBackTo && b > todayStarts)) {
+    const firstDay = first.toString();
+    const weekOn = first.add({ days: 7 }).toString();
+    const inFirstWeek = ownDays.filter((day) => day >= firstDay && day < weekOn);
+    if (inFirstWeek.length > 0) {
+      // The look does not yet begin with a whole week of her usual hours: back to a week before the oldest of these dates.
+      first = Temporal.PlainDate.from(inFirstWeek[0]).subtract({ days: 7 });
+      stretches = layout(first, first.until(today).days + input.days);
+      lookedBackTo = momentOf(first, 0, zone);
+      continue;
+    }
+    // A whole week of her usual hours, open without a stop: her weekly hours never stop. So these hours began on her
+    // newest earlier date that is not open all day, or never. Only the days around that date need working out.
+    const stop = ownDays.filter((day) => day < firstDay).reverse().find((day) => !openAllDay(own.get(day)!));
+    if (stop) {
+      const day = Temporal.PlainDate.from(stop);
+      const dayAfterEnds = momentOf(day.add({ days: 2 }), 0, zone);
+      began = layout(day.subtract({ days: 1 }), 3).find(([, b]) => b >= dayAfterEnds)?.[0] ?? dayAfterEnds;
+    }
+    break;
   }
   return stretches
     .filter(([, b]) => b > todayStarts) // what was over before today began is not asked for
-    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? momentOf(FIXED_DAY, 0, input.timeZone) : a), end: new Date(b) })); // no stop in all the days looked at: open always
+    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? (began ?? momentOf(FIXED_DAY, 0, zone)) : a), end: new Date(b) })); // no stop in all the days looked at: open always
+}
+
+/** Whether a day's blocks cover it from midnight to midnight. */
+function openAllDay(blocks: DayRange[]): boolean {
+  let coveredUntil = 0;
+  for (const block of [...blocks].sort((a, b) => a.startMinute - b.startMinute)) {
+    if (block.startMinute > coveredUntil) return false;
+    coveredUntil = Math.max(coveredUntil, block.endMinute);
+  }
+  return coveredUntil >= 1440;
 }
 
 /**

@@ -12,7 +12,8 @@ The founder looked at the page "Hours and time off" on 7 December 2026 and said 
 
 Fable said yes and described the calendar below. The founder asked for the plan to go to Astra
 before anything is built. Astra read it on 7 December (gpt-6.2-astra, effort high); what it
-changed is at the end. **Nothing in this plan is built yet.**
+changed is at the end. **Part 1 is built** (the rules; no page yet). Parts 2 and 3, the website
+page and the phone apps, are not built yet, so a host cannot use any of this until part 2.
 
 ## Decided by the founder
 
@@ -108,12 +109,14 @@ take the dates with their own hours beside `weekly`.
   public that Monday is closed. It must not fall back to the usual Monday because its list
   "looks empty" after filtering. The same order holds in both layouts inside `memberStarts` and
   in its question "does this call fit the general hours?".
-- **Looking back.** Today the stretches look 14 days back for where running hours began. For a
-  host whose hours never stop, a date with its own hours can be that beginning. So the look-back
-  starts at her latest date with its own hours when that lies further back than 14 days, and no
-  old row is ever deleted. Otherwise the times laid out would jump on the day that date slips
-  out of the 14 days, and a time already asked for could be refused at payment. (The same care
-  time off already gets with "the latest time off that is over".)
+- **Looking back.** Today the stretches look 14 days back for where running hours began. A date
+  with its own hours can be that beginning: a host whose hours never stop was closed one Monday
+  months ago, or a host with no weekly hours opened three weeks of dates. So hours that reach
+  all the way back through the 14 days are followed further, until their beginning is in sight
+  or it is certain they never began, and no old row is ever deleted. Otherwise the times laid
+  out would jump on the day such a date slips out of the 14 days, and a time already asked for
+  could be refused at payment. (The same care time off already gets with "the latest time off
+  that is over".) A host with no such date gets exactly the 14 days, as before.
 
 **Where a host's hours are read:**
 - `offerOf` (`src/lib/booking/bookings.ts`) reads her dates and hands them on in `Offer`, so the
@@ -138,7 +141,7 @@ calendar's lock:
    end after start, no overlap, at most 6 stretches a day). An id that is no longer hers refuses
    the whole save ("changed in the meantime").
 3. Each date: its row written or deleted. The list is checked the same way; the date is not
-   before today and at most a year ahead.
+   before today and at most a year ahead by the calendar.
 4. "Members only" anywhere in the set is refused for a host who may not keep such hours.
 5. Her weekly total is read again. **If it did not fall, the set is saved,** and choices for
    members sent with it are refused (nothing to choose). A move, a "members only" tick or a
@@ -295,7 +298,10 @@ Not taken, and why:
 
 ## What is not built, and why (kept up to date)
 
-Nothing is built yet. Left out on purpose, and why:
+Part 1 is built. **Parts 2 and 3 are not built yet:** the page and the phone apps' screen. They
+are the next pull requests; nothing stands in their way.
+
+Left out on purpose, and why:
 
 - **Her booked calls and kept times drawn on the grid.** In the first draft; taken out as more
   than was asked. Removing hours never removes a booked call.

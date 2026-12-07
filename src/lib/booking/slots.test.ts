@@ -537,6 +537,27 @@ describe("a date with its own hours (plans/94)", () => {
     expect(ask(NOW, [])).not.toEqual(oneWeekAfter);
   });
 
+  it("dates open all day, one after another, keep their times on the day their first one reaches the edge of the two weeks", () => {
+    // No weekly hours. Open all day on every date from 2 to 20 November, in a calendar on world time. Hour-long calls.
+    const dates = Array.from({ length: 19 }, (_, i) => ({ day: `2026-11-${String(i + 2).padStart(2, "0")}`, hours: [{ startMinute: 0, endMinute: 1440 }] }));
+    const ask = (now: Date) => times(openStarts({ ...base, timeZone: "UTC", weekly: [], dates, lengthMinutes: 60, now, earliestStart: now, horizonWeeks: 1 }).filter((start) => start.toISOString().startsWith("2026-11-18")));
+    const onThe15th = ask(at("2026-11-15T12:00:00Z")); // the first date is 13 days back
+    const onThe16th = ask(at("2026-11-16T12:00:00Z")); // and now exactly 14: the edge of the two weeks
+    const onThe19thBack = ask(at("2026-11-17T12:00:00Z")); // and now out of them
+    // Counted from midnight on the 2nd, 65 minutes apart.
+    expect(onThe15th[0]).toBe("2026-11-18T00:35");
+    expect(onThe16th).toEqual(onThe15th);
+    expect(onThe19thBack).toEqual(onThe15th);
+  });
+
+  it("for hours that never stop, only her newest date with a stop counts, however many older ones she has", () => {
+    // On 5 October she stopped at 10 AM for the rest of the day; 12 October has its own hours, open all day; and there is a much older closed date.
+    const dates = [{ day: "2024-03-04", hours: [] }, { day: "2026-10-05", hours: [{ startMinute: 0, endMinute: 600 }] }, { day: "2026-10-12", hours: [{ startMinute: 0, endMinute: 1440 }] }];
+    const stretches = hoursAsStretches({ timeZone: NY, weekly: ALWAYS, dates, now: NOW, days: 7 });
+    // The hours running today began after her last stop: midnight on 6 October (summer time, UTC-4). The 12th is no stop, and 2024 is not looked at.
+    expect(stretches).toEqual([{ start: at("2026-10-06T04:00:00Z"), end: at("2026-11-09T05:00:00Z") }]);
+  });
+
   it("an old date does not make the look longer for hours that do stop", () => {
     const stretches = hoursAsStretches({ timeZone: NY, weekly: TUESDAY_EVENING, dates: [{ day: "2025-01-06", hours: [] }], now: NOW, days: 7 });
     expect(stretches).toEqual([{ start: at("2026-11-03T23:00:00Z"), end: at("2026-11-04T02:00:00Z") }]);
