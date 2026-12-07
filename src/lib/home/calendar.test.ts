@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALENDAR, EMPTY_GRID, addDays, daysInView, dayToMoveTo, hoursToDraw, inLanes, linesIn, minuteOfDay, parseDay, segmentsOf, viewRange, weekdayOf, weekStartFrom } from "./calendar";
+import { CALENDAR, EMPTY_GRID, addDays, daysInView, dayToMoveTo, firstMinuteShown, hoursToDraw, inLanes, lineIn, linesIn, minuteOfDay, parseDay, segmentsOf, viewRange, weekdayOf, weekStartFrom } from "./calendar";
 import { dayOf } from "./rules";
 
 const at = (iso: string) => new Date(iso);
@@ -7,10 +7,10 @@ const call = (startsAt: string, endsAt: string) => ({ startsAt: at(startsAt), en
 const LA = "America/Los_Angeles";
 
 describe("the short grid of days that hold nothing (plans/76)", () => {
-  it("has the daytime hours, 9 AM to 5 PM, in rows two thirds as tall as usual: 320 pixels, less than the usual grid", () => {
+  it("has the daytime hours, 9 AM to 5 PM, in rows lower than usual: 320 pixels, less than the usual grid", () => {
     expect(EMPTY_GRID.hours).toEqual({ from: 9, to: 17 });
     expect(EMPTY_GRID.hourPixels).toBe(40);
-    expect(EMPTY_GRID.hourPixels * 3).toBe(CALENDAR.hourPixels * 2);
+    expect(EMPTY_GRID.hourPixels).toBeLessThan(CALENDAR.hourPixels);
     expect((EMPTY_GRID.hours.to - EMPTY_GRID.hours.from) * EMPTY_GRID.hourPixels).toBe(320);
     // The usual grid does not change: nothing in view still means 9 to 18 there.
     expect(hoursToDraw([])).toEqual({ from: 9, to: 18 });
@@ -118,6 +118,34 @@ describe("the lines of words in a block", () => {
     expect(linesIn(28, 14)).toBe(2);
     expect(linesIn(359, 14)).toBe(25);
     expect(linesIn(5, 14)).toBe(1);
+  });
+  it("are as tall as usual, or only as tall as the block has room for: a 15-minute call's block is lower than a usual line", () => {
+    expect(lineIn(25, 14)).toBe(14);
+    expect(lineIn(14, 14)).toBe(14);
+    // A 15-minute call: a quarter of an hour's pixels, less the one pixel between two blocks.
+    const shortest = (CALENDAR.leastMinutes / 60) * CALENDAR.hourPixels - 1;
+    expect(shortest).toBe(12);
+    expect(lineIn(shortest, 14)).toBe(12);
+    expect(linesIn(shortest, lineIn(shortest, 14))).toBe(1);
+    // With a line around it, two pixels less.
+    expect(lineIn(shortest - 2, 12)).toBe(10);
+    expect(lineIn(16.33, 14)).toBe(14);
+  });
+});
+
+describe("where the hours are first shown", () => {
+  const began = true;
+  it("is half an hour before the first thing of the days in view, by the clock", () => {
+    expect(firstMinuteShown([{ from: 13 * 60, began }, { from: 7 * 60 + 30, began }, { from: 22 * 60, began }])).toBe(7 * 60);
+    expect(firstMinuteShown([{ from: 13 * 60, began }])).toBe(12 * 60 + 30);
+  });
+  it("is never before midnight, and is the top when the days hold nothing", () => {
+    expect(firstMinuteShown([{ from: 10, began }])).toBe(0);
+    expect(firstMinuteShown([])).toBe(0);
+  });
+  it("does not count the part after midnight of a call that began the day before, unless nothing begins in these days", () => {
+    expect(firstMinuteShown([{ from: 0, began: false }, { from: 15 * 60, began }])).toBe(14 * 60 + 30);
+    expect(firstMinuteShown([{ from: 0, began: false }])).toBe(0);
   });
 });
 

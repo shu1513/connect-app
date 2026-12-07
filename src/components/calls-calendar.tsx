@@ -5,7 +5,7 @@ import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState,
 import { CallRow, type ListedCall } from "@/components/call-row";
 import { ShareLink } from "@/components/copy-link";
 import { LocalTime } from "@/components/local-time";
-import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, linesIn, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
+import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
 import type { DayNote } from "@/lib/people/note-rules";
@@ -34,10 +34,33 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /** The three looks a call can have, each named in the key under the calendar. */
 const lookOf = (call: ListedCall) => (call.finished ? "finished" : call.hosting ? "hosting" : "booked");
-/** How many hours are in sight at once: the hours stand in a window this tall, which scrolls inside itself (plans/75-easier-to-use.md, part 8). */
+/** How many hours are in sight at least: the hours stand in a window which scrolls inside itself (plans/75-easier-to-use.md, part 8). It is taller where the screen has room. */
 const HOURS_IN_SIGHT = 8;
+/**
+ * How tall the window of hours may be: as tall as the screen, less this much for what stands over it (the month, the
+ * arrows, "Calendar / List" and the day names), and never less than the hours above. So on a laptop about twelve hours
+ * are in sight, and a usual week (9 AM to 6 PM) is in sight whole and scrolls nowhere.
+ */
+const WINDOW_AT_MOST = `max(${HOURS_IN_SIGHT * CALENDAR.hourPixels}px, calc(100dvh - 14rem))`;
 /** The room, in pixels, around the hours inside their window: a pressed block's ring, at an edge, is not cut. */
 const ROOM = 4;
+/** Every block in the hours: a call, a time asked for, her own request, a kept time. */
+const BLOCKS = "[data-calendar-call],[data-calendar-ask],[data-calendar-own],[data-calendar-kept]";
+/** A block is out of sight while less than this many pixels of it, one line of its words, are inside the window. */
+const IN_SIGHT = 12;
+
+/** The blocks out of sight in the window of hours: those above what is shown ("earlier") and those below it ("later"). */
+function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElement[] } {
+  const frame = box.getBoundingClientRect();
+  const earlier: HTMLElement[] = [];
+  const later: HTMLElement[] = [];
+  for (const block of box.querySelectorAll<HTMLElement>(BLOCKS)) {
+    const own = block.getBoundingClientRect();
+    if (own.bottom < frame.top + IN_SIGHT) earlier.push(block);
+    else if (own.top > frame.bottom - IN_SIGHT) later.push(block);
+  }
+  return { earlier, later };
+}
 
 /** A pressed block that is partly or wholly outside the window of hours is brought into it. (Only the window moves, at once: the page is moved by what brings the row under the calendar into view.) */
 function intoWindow(block: HTMLElement) {
@@ -58,9 +81,12 @@ function intoWindow(block: HTMLElement) {
  * her for and she has not answered is a dashed block that leads to the requests; a line says what
  * the calls she hosted in these days earned together.
  *
- * The hours stand in a window about eight hours tall that scrolls inside itself, under the day names, which stay
- * where they are (plans/75-easier-to-use.md, part 8): one call at night no longer makes the page two screens long.
- * The window opens an hour before now while today is in view, and at the first call in other days. A block's words
+ * The hours stand in a window that scrolls inside itself, under the day names, which stay where they are
+ * (plans/75-easier-to-use.md, part 8): one call at night no longer makes the page two screens long. The window is as
+ * tall as the screen has room for (eight hours at least), and a usual week is in sight whole. It opens with the first
+ * call of the days in view at the top, in every week; and when calls are out of sight, a small note at its upper or
+ * lower edge says how many, "2 later", and a press on it shows them (the founder, 6 December 2026: what was lower
+ * down was easy to miss). A block's words
  * are at its top, and take as many lines as the block is tall: a tall, narrow block (three things at once) says
  * them over several lines, not "10:…". The part of a call that began the day before says which day and when it
  * began: "Wed 10:15 PM Ben". (The red line for "now" of plan 43 was
@@ -178,13 +204,10 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   const hours = empty ? EMPTY_GRID.hours : hoursToDraw(pieces);
   const hourPixels = empty ? EMPTY_GRID.hourPixels : CALENDAR.hourPixels;
   const height = (hours.to - hours.from) * hourPixels;
-  // Where the window of hours opens: an hour before now while today is in view; in other days at the first call by the
-  // clock, or at the earliest thing drawn when there is no call. (The window itself stops at the first and last hour drawn.)
-  // A call's start is what counts, not the part after midnight of a call that began the day before: that part begins at
-  // 12:00 AM, and a week with one such call would open at night. It counts only when no call starts in these days.
-  const starts = segments.filter((segment) => dayOf(segment.call.startsAt, zone) === segment.day);
-  const firstDrawn = starts.length > 0 ? starts : segments.length > 0 ? segments : pieces;
-  const opensAtMinute = days.includes(today) ? minuteOfDay(new Date(serverNow), zone) - 60 : firstDrawn.length > 0 ? Math.min(...firstDrawn.map((piece) => piece.from)) : 0;
+  // Where the window of hours opens: with the first thing of these days, by the clock, at the top (half an hour of room
+  // over it), in this week as in any other. So what is out of sight when the calendar opens is below, where a note
+  // names it. (The window itself stops at the first and last hour drawn.)
+  const opensAtMinute = firstMinuteShown([...segments, ...askSegments, ...ownSegments, ...keptSegments].map((segment) => ({ from: segment.from, began: dayOf(segment.call.startsAt, zone) === segment.day })));
   const opensAt = Math.max(0, ((opensAtMinute - hours.from * 60) / 60) * CALENDAR.hourPixels);
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
   // The hours stand in the window that scrolls; the short grid of days that hold nothing stands in a plain box.
@@ -218,12 +241,16 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
       .join("")
       .trim();
   // The words of a block, over as many lines as the block is tall; "…" only where they still do not fit. (One line: as before, cut at its end.)
-  const words = (pixels: number, linePixels: number, inside: ReactNode) => {
+  // A line is as tall as usual, or as the block has room for: the block of a 15-minute call is a little lower than a usual line.
+  const words = (pixels: number, usualLine: number, inside: ReactNode) => {
+    const linePixels = lineIn(pixels, usualLine);
     const lines = linesIn(pixels, linePixels);
     return lines === 1 ? (
-      <span className="block overflow-hidden text-ellipsis">{inside}</span>
+      <span className="block overflow-hidden text-ellipsis" style={{ lineHeight: `${linePixels}px` }}>
+        {inside}
+      </span>
     ) : (
-      <span className="overflow-hidden" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, whiteSpace: "normal", overflowWrap: "anywhere" }}>
+      <span className="overflow-hidden" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, whiteSpace: "normal", overflowWrap: "anywhere", lineHeight: `${linePixels}px` }}>
         {inside}
       </span>
     );
@@ -594,7 +621,8 @@ function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; 
 }
 
 /**
- * The hours, in a window of fixed height that scrolls inside itself (plans/75-easier-to-use.md, part 8). Where it opens
+ * The hours, in a window that scrolls inside itself (plans/75-easier-to-use.md, part 8): as tall as the hours drawn, and
+ * no taller than the screen has room for (`WINDOW_AT_MOST`). Where it opens
  * is settled once, when it is first drawn: the page reads the server again by itself, and that must never move what she
  * has scrolled to. When that reading brings something earlier than the first hour drawn (a request for 7 AM, say), hours
  * are added on top: the window then moves by as much, so the hour she is looking at stays under her eyes. The same when
@@ -602,11 +630,56 @@ function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; 
  * heard from the window: once hours are taken off, the browser has already pulled the window's own number back to what
  * still fits, and counting on from that would land an hour or two too high. `from` and `to` are the hours inside, also
  * written on the window, "9-18", for the check scripts.
+ *
+ * When blocks are out of sight, a small note at the window's upper edge says how many are earlier, and one at its lower
+ * edge how many are later (the founder, 6 December 2026). They are counted from what the browser has drawn, whenever the
+ * window is scrolled, changes its size, or is given other blocks. A press on a note brings the nearest of them into the
+ * window, an hour inside it, so that as many of the others as fit come with it.
  */
 function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: number; to: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [first] = useState(opensAt);
   const at = useRef(0);
+  const [hidden, setHidden] = useState({ earlier: 0, later: 0 });
+  useEffect(() => {
+    const own = box.current;
+    if (!own) return;
+    const count = () => {
+      const now = outOfSight(own);
+      setHidden((was) => (was.earlier === now.earlier.length && was.later === now.later.length ? was : { earlier: now.earlier.length, later: now.later.length }));
+    };
+    // Its size (a first time at once, then with the screen's), its blocks (the page's own refresh), and how far it is scrolled.
+    const size = new ResizeObserver(count);
+    size.observe(own);
+    const blocks = new MutationObserver(count);
+    blocks.observe(own, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    own.addEventListener("scroll", count, { passive: true });
+    return () => {
+      size.disconnect();
+      blocks.disconnect();
+      own.removeEventListener("scroll", count);
+    };
+  }, []);
+  const show = (which: "earlier" | "later") => {
+    const own = box.current;
+    if (!own) return;
+    const found = outOfSight(own)[which].map((block) => ({ block, place: block.getBoundingClientRect() }));
+    if (found.length === 0) return;
+    const frame = own.getBoundingClientRect();
+    const nearest = found.reduce((best, one) => ((which === "later" ? one.place.top < best.place.top : one.place.bottom > best.place.bottom) ? one : best));
+    // The nearest later block comes to an hour under the upper edge; the nearest earlier one ends an hour over the lower edge. Where the page is
+    // scrolled so that this edge of the window is off the screen, the screen's own edge stands in for it: the block must land where she can see it.
+    const top = Math.max(frame.top, 0);
+    const bottom = Math.min(frame.bottom, window.innerHeight);
+    // An hour inside, or half of what she can see of the window where that is less than two hours.
+    const inside = Math.min(CALENDAR.hourPixels, Math.max(0, (bottom - top) / 2));
+    const by = which === "later" ? nearest.place.top - top - inside : nearest.place.bottom - bottom + inside;
+    own.scrollTo({ top: own.scrollTop + by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    // The note goes once nothing is left to count, and what the keyboard holds must not go with it: the block brought in holds it from here, and a screen reader says which one it is.
+    nearest.block.focus({ preventScroll: true });
+  };
+  // A small pill over the window's edge. The site's least size for a button is set aside: a full-size one would cover an hour of the calendar.
+  const note = "absolute left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#a8a29e] bg-white px-3 py-1 text-xs font-semibold text-[#1c1917] shadow-sm hover:bg-[#fff7ed]";
   useLayoutEffect(() => {
     if (!box.current) return;
     box.current.scrollTop = first;
@@ -618,8 +691,20 @@ function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: n
     drawnFrom.current = from;
   }, [from]);
   return (
-    <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ height: HOURS_IN_SIGHT * CALENDAR.hourPixels }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
-      {children}
+    <div className="relative">
+      <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
+        {children}
+      </div>
+      {hidden.earlier > 0 && (
+        <button type="button" onClick={() => show("earlier")} className={`${note} top-2`} style={{ minHeight: 0, minWidth: 0 }} aria-label={`${hidden.earlier} earlier in the day, out of sight. Show.`} data-calendar-earlier={hidden.earlier}>
+          <span aria-hidden>↑</span> {hidden.earlier} earlier
+        </button>
+      )}
+      {hidden.later > 0 && (
+        <button type="button" onClick={() => show("later")} className={`${note} bottom-2`} style={{ minHeight: 0, minWidth: 0 }} aria-label={`${hidden.later} later in the day, out of sight. Show.`} data-calendar-later={hidden.later}>
+          <span aria-hidden>↓</span> {hidden.later} later
+        </button>
+      )}
     </div>
   );
 }
