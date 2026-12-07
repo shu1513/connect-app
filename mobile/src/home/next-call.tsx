@@ -96,12 +96,13 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
       ) : (
         <View>
           {words ? (
-            <>
+            // One line, as on the website (the founder, 7 December 2026: the card was too tall; plans/92-shorter-home-boxes.md).
+            <View style={styles.enter}>
               <Text style={[styles.small, { color: colors.soft }]}>You can enter</Text>
               <Text accessibilityRole="timer" style={[words.everySecond ? styles.big : styles.mid, { color: colors.text }]}>
                 {words.everySecond ? `in ${words.text}` : words.text}
               </Text>
-            </>
+            </View>
           ) : (
             <Text style={[styles.small, { color: colors.soft }]}>Checking…</Text>
           )}
@@ -122,6 +123,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 20, fontWeight: "800", lineHeight: 26 },
   small: { fontSize: type.small, lineHeight: 20 },
   open: { fontSize: 18, fontWeight: "700", lineHeight: 26 },
-  big: { fontSize: 40, fontWeight: "800", lineHeight: 48, fontVariant: ["tabular-nums"] },
-  mid: { fontSize: 24, fontWeight: "800", lineHeight: 32 },
+  enter: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
+  big: { fontSize: 30, fontWeight: "800", lineHeight: 36, fontVariant: ["tabular-nums"] },
+  mid: { fontSize: 20, fontWeight: "800", lineHeight: 28 },
 });

@@ -307,6 +307,28 @@ async function main() {
       return { words: press.textContent.trim(), beside: Math.abs(mine.top - theirs.top) < 1 && mine.left > theirs.right, same: look(press) === look(decline), before, ...open, closed: form.getBoundingClientRect().height };
     })())`).then((text) => JSON.parse(text) as { words: string; beside: boolean; same: boolean; before: number; shown: boolean; under: boolean; stayed: boolean; closed: number });
     check('"Propose another time" is a button beside Decline that looks like it; a press shows its form under the three and does not move the button, and a second press hides the form again', answers.words === "Propose another time" && answers.beside && answers.same && answers.before === 0 && answers.shown && answers.under && answers.stayed && answers.closed === 0, JSON.stringify(answers));
+    // The small week at the right of the box (plans/92-shorter-home-boxes.md): one for the time the three asked for.
+    // A call of hers on the same day, well clear of that time, makes one grey bar certain: after the time, or before it late in the evening.
+    const slotHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", hourCycle: "h23" }).format(slot));
+    const beside = await callAt(sam, new Date(slot.getTime() + (slotHour < 20 ? 2 : -3) * 60 * MINUTE), 30, `Beside the slot ${RUN}`);
+    const weekLooks = () =>
+      inPage<string>(`JSON.stringify((() => {
+        const strips = document.querySelectorAll("[data-slot-strip]");
+        const strip = strips[0];
+        const day = strip.querySelector("[data-slot-day]:has([data-slot-ask])");
+        const ask = day?.querySelector("[data-slot-ask]");
+        const at = ask?.getBoundingClientRect();
+        const bars = [...(day?.querySelectorAll("[data-slot-taken]") ?? [])].map((bar) => bar.getBoundingClientRect().top);
+        return { strips: strips.length, shown: strip.getBoundingClientRect().width > 0, days: strip.querySelectorAll("[data-slot-day]").length, slivers: ask?.children.length ?? 0, tinted: day ? getComputedStyle(day).backgroundColor : "", after: !!at && bars.some((top) => top > at.bottom), before: !!at && bars.some((top) => top < at.top) };
+      })())`).then((text) => JSON.parse(text) as { strips: number; shown: boolean; days: number; slivers: number; tinted: string; after: boolean; before: boolean });
+    await open(1280);
+    const week = await weekLooks();
+    check("beside the time the three asked for stands one small week: seven days, three orange slivers on a tinted day, and her other call of that day as a grey bar on the right side of them", week.strips === 1 && week.shown && week.days === 7 && week.slivers === 3 && week.tinted === "rgb(255, 247, 237)" && (slotHour < 20 ? week.after : week.before), JSON.stringify(week));
+    await open(390);
+    check("phone-sized, the small week is not shown", !(await weekLooks()).shown);
+    await db.delete(schema.bookings).where(eq(schema.bookings.callId, beside.id));
+    await db.delete(schema.calls).where(eq(schema.calls.id, beside.id));
+    await open(1280);
     check('each of the three requests has "Propose another time", and the line to propose before accepting is there', (await count("[data-propose]")) === 3 && (await count("[data-propose-first]")) === 1 && plain(await htmlOf(box(ann.id))).includes("Start (America/New York)"));
     // She changes her calendar's time zone in another tab; this page still shows the old one beside the field.
     await db.update(schema.hostCalendars).set({ timeZone: "America/Chicago" }).where(eq(schema.hostCalendars.userId, maria.id));

@@ -15086,3 +15086,32 @@ The phone apps never had this line.
 
 Checked: types, lint, the website's tests, and `share-link-check` and `journey-check` against a
 running copy of the website (both now look for the line being absent).
+
+## Plan 92: shorter boxes on the home page, and a small week beside each request (7 December 2026)
+
+The founder found three things on the home page too big or loose, and saw each new look as a
+picture of the test site before it was kept (`plans/92-shorter-home-boxes.md`).
+
+- **The card of the next call** is about half as tall on a computer: the person on the left,
+  the countdown with its button on the right, "You can enter" and the time on one line.
+- **"Propose another time"** is a third button beside Accept and Decline, drawn like Decline.
+  Its small form unfolds under the three.
+- **Each request is one short row,** the person on the left and the three buttons on the
+  right, or under the person where there is no room beside.
+- **A small week at the right of each request box** (the founder's idea; first built as one
+  day, then as the week the founder asked for): her calls and kept times as grey bars, the
+  time asked for in orange on a tinted day, one sliver for each person who asked for it.
+  On a computer or tablet only.
+- **The phone apps:** the countdown on one line, and "Propose another time" as a button.
+
+No rule changed, no word changed, and nothing about money or about who may see what: the small
+week shows a host her own calls and kept times, without names.
+
+**Fable's choices** are listed in the plan (A to H): among them no names on the grey bars,
+solid orange for the time asked for, and no small week on a phone.
+
+**Found on the way.** A number exported from a file marked for the browser arrives empty on
+the server. The first build of the small picture read its sizes that way, and every page with
+a request answered with an error until the sizes moved to a plain file
+(`src/lib/booking/slot-strip.ts`). The home-page checks caught it before any picture was shown.
+
