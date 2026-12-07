@@ -281,7 +281,8 @@
 .warm-card,
 .warm-auth,
 .warm-document,
-.warm-available {
+.warm-available,
+.warm-go {
   border: 1px solid #e7e5e4;
   border-radius: 24px;
   background: white;
@@ -364,6 +365,12 @@
 .warm-available {
   border-color: #c2410c;
   background: #fff7ed;
+}
+
+/* The home page's box of a call whose room can be entered now: a light green, the colour of "go". */
+.warm-go {
+  border-color: #16a34a;
+  background: #dcfce7;
 }
 
 /*

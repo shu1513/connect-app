@@ -18,6 +18,7 @@ export const warm = {
   focus: "warm-focus",
   footer: "warm-footer",
   footerLinks: "warm-footerLinks",
+  go: "warm-go",
   header: "warm-header",
   headerInner: "warm-headerInner",
   input: "warm-input",

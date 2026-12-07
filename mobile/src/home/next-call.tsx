@@ -58,12 +58,14 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
   // the home screen ask again every few seconds, through the answer's own `refreshSeconds`.)
   const notHeld = next.notPaid && due !== "ended" ? notHeldWords(call.hosting, call.name) : null;
 
+  // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
+  const canEnter = call.open && !notHeld && due !== "ended";
   const words = countdownWords((opensAt - now) / 1000);
   const earlyMinutes = Math.round((startsAt - opensAt) / 60_000);
   return (
-    <View style={[styles.card, { backgroundColor: call.open ? colors.notice : colors.surface, borderColor: call.open ? colors.noticeLine : colors.line }]}>
+    <View style={[styles.card, { backgroundColor: canEnter ? colors.go : call.open ? colors.notice : colors.surface, borderColor: canEnter ? colors.goLine : call.open ? colors.noticeLine : colors.line }]}>
       {/* From the booked start on, by the server's own time, the heading says only that the time has come: the room and the payment are the lines below to say. */}
-      <Text style={[styles.label, { color: colors.accentDeep }]}>{drawnAt < startsAt ? "Your call starts soon" : "It is time for your call"}</Text>
+      <Text style={[styles.label, { color: canEnter ? colors.goDeep : colors.accentDeep }]}>{drawnAt < startsAt ? "Your call starts soon" : "It is time for your call"}</Text>
       <View style={styles.who}>
         <Photo photoId={call.photoId} name={call.name} />
         <View style={styles.whoWords}>
