@@ -24,6 +24,7 @@ import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { customerDetailsFor } from "@/lib/home/customer-details";
+import { earnedFromCalls } from "@/lib/home/earned-all-time";
 import { listedCall } from "@/lib/home/list-calls";
 import { paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
@@ -110,7 +111,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, requests, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept] = await Promise.all([
+  const [people, hostProfiles, payments, requests, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -132,6 +133,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     datedNotesInDays(user.id, around.from.toISOString().slice(0, 10), around.to.toISOString().slice(0, 10)),
     // The times she is keeping for one person each that are still open, proposals included (plans/69, choice H): ten at most.
     keptTimesOfHost(user.id, now),
+    // "All time" in the line over the calendar (plans/95): what she earned from every call she hosted. Nothing for someone who hosted none.
+    earnedFromCalls(user.id),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
@@ -190,6 +193,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     day,
     /** More calls touch the days in view than are shown. */
     cut,
+    /** What this person earned from every call she hosted, in cents: "All time" in the line over the calendar (plans/95). */
+    earnedAllTimeCents,
     hasCalls,
     /** This person's soonest calls that are not over (a few), as the database has them. */
     soonest,

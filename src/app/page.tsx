@@ -135,7 +135,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -304,7 +304,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+            <CallsCalendar calls={listed} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
           </div>
         </section>
       )}

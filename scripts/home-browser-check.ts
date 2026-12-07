@@ -666,6 +666,35 @@ async function main() {
     await open(390);
     const fits = await inPage<boolean>(`(() => { const [grid, box] = ["[data-calendar-grid]", "[data-calendar-empty]"].map((one) => document.querySelector(one).getBoundingClientRect()); return grid.left >= 0 && grid.right <= window.innerWidth && box.left >= grid.left && box.right <= grid.right && document.documentElement.scrollWidth <= window.innerWidth + 1; })()`);
     check('phone-sized: three days, the same short grid and the same words "Nothing booked this week", and neither the grid nor the box is wider than the screen', (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await shortGrid(3)) && (await shaded()) === today && (await findHostBox()) && fits, await seen());
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. The line over the calendar: the days in plain words, and the all-time total (plans/95-calendar-week-line.md)");
+    const lineSaid = async () => ((await count("[data-calendar-total]")) === 0 ? "" : await textOf("[data-calendar-total]"));
+    // (Still Cory, who hosts nothing and never did.)
+    check("someone who hosts no call and never earned from one has no line", (await count("[data-calendar-days]")) === 1 && (await lineSaid()) === "", await lineSaid());
+    // Maria again. Two calls she hosted on one day long ago: one charged $40.00, one whose $10.00 is still held.
+    // 4.9% and 30 cents are Connect's: $37.74 of the first is hers, and $9.21 of the second would be.
+    const longAgoDay = dayOf(new Date(Date.now() - 60 * DAY), ZONE);
+    const chargedCall = await callAt(ben, new Date(`${longAgoDay}T17:00:00Z`), 30, `Charged long ago ${RUN}`);
+    const heldCall = await callAt(sam, new Date(`${longAgoDay}T18:00:00Z`), 30, `Held long ago ${RUN}`);
+    const terms = { pricePer15Cents: 2000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150 };
+    await db.insert(schema.payments).values({ callId: chargedCall.id, coversFrom: chargedCall.startsAt, coversUntil: chargedCall.endsAt, ...terms, bookedCents: 4000, status: "charged", chargedCents: 4000, chargedAt: chargedCall.endsAt, originalFeeCents: 226, originalHostShareCents: 3774 });
+    await db.insert(schema.payments).values({ callId: heldCall.id, coversFrom: heldCall.startsAt, coversUntil: heldCall.endsAt, ...terms, bookedCents: 1000, status: "held" });
+    await chromeDo("Network.clearBrowserCookies");
+    for (const [name, value] of maria.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
+    await open(1280, `/?day=${longAgoDay}`);
+    check('another week, with a call that was charged and one whose money is still held: "These 7 days: 2 calls, $37.74 earned, $9.21 scheduled · All time: $37.74 earned"', (await lineSaid()) === "These 7 days: 2 calls, $37.74 earned, $9.21 scheduled · All time: $37.74 earned", await lineSaid());
+    check('the old words are gone: no "hosted in these days", no "so far", and never "$0.00"', !/hosted in these days|so far|\$0\.00/.test(await calendarWords()), (await calendarWords()).slice(0, 200));
+    await open(390, `/?day=${longAgoDay}`);
+    check('phone-sized, the same calls: the line begins "These 3 days"', (await lineSaid()) === "These 3 days: 2 calls, $37.74 earned, $9.21 scheduled · All time: $37.74 earned", await lineSaid());
+    await open(1280);
+    check('the week that holds today, where her calls are free: "This week", the number of calls, no amount for them, and the all-time total', /^This week: \d+ calls?( hosted)? · All time: \$37\.74 earned$/.test(await lineSaid()), await lineSaid());
+    await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
+    check("a week that holds none of her calls: the all-time total alone", (await lineSaid()) === "All time: $37.74 earned", await lineSaid());
+    // The held $10.00 is charged: it is no longer scheduled, and both totals grow by her share of it.
+    await db.update(schema.payments).set({ status: "charged", chargedCents: 1000, chargedAt: new Date(), originalFeeCents: 79, originalHostShareCents: 921 }).where(eq(schema.payments.callId, heldCall.id));
+    await open(1280, `/?day=${longAgoDay}`);
+    check('once the held call is charged, its money has moved from "scheduled" to "earned", and every call is over: "2 calls hosted, $46.95 earned"', (await lineSaid()) === "These 7 days: 2 calls hosted, $46.95 earned · All time: $46.95 earned", await lineSaid());
     socket.close();
   } finally {
     chrome.kill();
@@ -676,6 +705,7 @@ async function main() {
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.userId, ids));
     await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
+    if (callIds.length) await db.delete(schema.payments).where(inArray(schema.payments.callId, callIds));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));

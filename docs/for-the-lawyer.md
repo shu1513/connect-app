@@ -3284,3 +3284,27 @@ Questions:
    no longer shown the coming version on the sign-up page itself. Is that all right?
 5. **Not saying what changed on the screen.** Should the screen itself say in a sentence what
    is new, or is the link, with the email before it, enough?
+
+## 52. The line over a host's calendar says "$10.00 scheduled" (new, plan 95, 7 December 2026; the word is the founder's; built)
+
+Over the calendar on a host's home page, on the website and in the phone apps, a line now reads,
+for example, "This week: 2 calls, $10.00 scheduled · All time: $1,240.00 earned"
+(`plans/95-calendar-week-line.md`).
+
+- **"Scheduled"** is the host's share, after Connect's fee, of the price of the calls in view
+  that are booked or over and not charged yet. It is the most those calls can bring her. Less
+  arrives, or nothing, when the customer does not come, when a call is cut short, when the card
+  is never confirmed, or when the founder decides a review against her.
+- **"Earned"** is her share of what was really charged for calls. A refund that has gone
+  through is taken off. Money taken back after a lost bank dispute is not.
+- Nothing beside the line explains either word. The Earnings page shows what she can collect.
+
+Questions:
+
+1. **Is "scheduled" a promise?** Could a host say Connect told her this money was coming? Is the
+   word safe as it stands, or should the line (or the Host Agreement) say that it is an estimate
+   that depends on the call taking place?
+2. **"All time earned" and a lost dispute.** The figure does not go down when money is taken
+   back after a lost bank dispute. Is a figure that can be higher than what she was finally
+   paid a problem, for her tax records for instance, given that the Earnings page is the place
+   named for those?

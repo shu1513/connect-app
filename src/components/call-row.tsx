@@ -33,6 +33,11 @@ export type ListedCall = {
   /** For a finished call this person hosted: part of its money is not settled yet, charged or not (for the total over the calendar). */
   moneyOpen?: boolean;
   /**
+   * For a call this person hosts: her share of what is held or booked for it and not charged yet, "scheduled" in the
+   * line over the calendar (plans/95-calendar-week-line.md). Only there while it is more than nothing.
+   */
+  scheduled?: { cents: number };
+  /**
    * About the customer, for the host of the call only (plans/38). The server attaches it to the
    * calls this person hosts and to no others; `hosting` above is only how the row reads.
    */

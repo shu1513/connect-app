@@ -181,8 +181,10 @@ export type AppCall = {
   payment: string;
   /** What the call earned its host: only for a finished call this person hosted, once something of it is charged. */
   earned?: { text: string; cents: number; soFar: boolean };
-  /** For a finished call this person hosted: part of its money is not settled yet. */
+  /** For a finished call this person hosted: part of its money is not settled yet. (Read by apps from before plans/95.) */
   moneyOpen?: true;
+  /** For a call this person hosts: her share of what is held or booked for it and not charged yet, "scheduled" in the line over the calendar (plans/95-calendar-week-line.md). Only there while it is more than nothing. */
+  scheduled?: { cents: number };
   /** Only ever on a call this person hosts that is not over. */
   about?: AppAbout;
 };
@@ -390,8 +392,10 @@ export type AppHome = {
    * requests that are still alive (all of them, on whatever day), and whether the calls were cut short. For a host
    * (plans/69-home-page-in-order.md, part 6): her dated notes of the days around the day in view, and the times she
    * is keeping for one person each that are still open, on whatever day. Both empty for everyone else.
+   * `allTimeCents`: what she earned from every call she ever hosted, "All time" in the line over the calendar
+   * (plans/95-calendar-week-line.md); nothing for someone who hosted none. From calls only: no tip and no project.
    */
-  calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; notes: AppDayNote[]; kept: AppKeptBlock[]; cut: boolean; most: number };
+  calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; notes: AppDayNote[]; kept: AppKeptBlock[]; cut: boolean; most: number; allTimeCents: number };
   /** Requests waiting for this person's answer as a host. */
   toAnswer: { count: number; times: number; shown: AppWaitingRequest[] };
   /** "Your member time": one line for each host. Empty while memberships are off for the apps. */
