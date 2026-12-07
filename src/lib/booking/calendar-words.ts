@@ -73,7 +73,7 @@ export const CALENDAR_WORDS = {
   longest: "Longest call",
   lengthsHint: lengthsHintFor(30),
   noticeLabel: "Shortest notice",
-  noticeHint: "Paid calls sometimes need a little longer than this, so there is time for you to answer and for the payment to be arranged.",
+  noticeHint: "Paid calls sometimes need a little longer than this, so there is time for you to answer and for the price to be held on the customer's card.",
   horizonLabel: "How far ahead you can be booked",
   breakLabel: "Break after each call",
   breakHint: "With a short break, your next customer may already be waiting in their room while you finish. Their waiting is never counted.",

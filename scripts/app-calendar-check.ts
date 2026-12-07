@@ -383,7 +383,7 @@ async function main() {
         // With her own choice Olga is let past "who": she is then refused for the start she typed. (Maya's own choice is used for real below.)
         check("each can use her own", said(await post(olga, "kept", { person: olgasKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}`);
         check("no account id is anywhere in either host's calendar answer", [maya, olga, ben, jay].every((one) => !mayasAnswer.text.includes(one.id) && !olgasAnswer.text.includes(one.id)));
-        check("too soon to be booked and paid for, and a length she does not offer: the website's sentences", said(await keep({ person: bensKey, start: `${dayIn(0)}T23:59`, length: 30 })).startsWith("refused: That is too soon for the time to be booked and paid for.") && said(await keep({ person: bensKey, start, length: 5 })) === `refused: ${KEPT_WORDS.notALength}` && (await keptOf()).length === 0);
+        check("too soon to be booked and its price held, and a length she does not offer: the website's sentences", said(await keep({ person: bensKey, start: `${dayIn(0)}T23:59`, length: 30 })).startsWith("refused: That is too soon for the time to be booked and its price held on the customer's card.") && said(await keep({ person: bensKey, start, length: 5 })) === `refused: ${KEPT_WORDS.notALength}` && (await keptOf()).length === 0);
         // Ben has the app on a phone (a made-up registration): what is written for it is looked at below.
         const { phoneProbe } = await import("./phone-probe");
         const bensPhone = await phoneProbe(ben.id);

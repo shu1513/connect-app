@@ -118,7 +118,7 @@ async function holdIntentFor(input: {
   // asked: not the call's end, not a call ended with its button, not a time to pay by. Nor whether the two may still
   // act: what was talked is owed whatever became of the accounts afterwards.
   if (!payment.payAfter) {
-    if (call.safetyEndedAt) throw new MoneyError("This call was ended, so it can no longer be paid for.");
+    if (call.safetyEndedAt) throw new MoneyError("This call was ended, so a card can no longer be confirmed for it.");
     // Both accounts open, neither paused, no block between them (plans/45-phone-apps/09a, decision 6): no money is
     // held for a call whose other person's account was closed a moment ago either. Refused before anything is asked
     // of Stripe, and as a refusal of its own kind: it is not a card that failed.
@@ -197,7 +197,7 @@ async function holdIntentFor(input: {
   if (saved === "held") return { held: true };
   if (saved === "unwanted") await stripe().paymentIntents.cancel(intent.id).catch(() => undefined);
   if (saved !== "saved") throw new MoneyError("This call can no longer be paid for.");
-  if (!intent.client_secret) throw new MoneyError("Stripe did not return a way to pay. Please try again.");
+  if (!intent.client_secret) throw new MoneyError("Stripe did not return a card form. Please try again.");
   return { held: false, intentId: intent.id, clientSecret: intent.client_secret, status: intent.status, keepsCard: intent.setup_future_usage === "off_session" };
 }
 

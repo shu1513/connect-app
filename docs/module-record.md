@@ -14446,8 +14446,8 @@ So the sentences of the step before a call now speak of confirming the card and 
 **2. What the bank will show.** The founder's idea: say on the screen after booking that the
 amount is only held ("instead of an email, how about just after Ivy finishes her booking").
 The page of a request that was sent now says: "If you are [accepted], $120.00 is held on it 2
-days before the call (or right away, if the call is sooner). Your bank shows it as pending:
-that is a hold, not a charge. You are charged after the call." The builder added the middle
+days before the call (or right away, if the call is sooner). Your bank shows a held amount as
+pending: that is a hold, not a charge. You are charged after the call." The builder added the middle
 sentence to the two emails that already tell a customer of an accepted call, because the
 booking can be weeks before the hold shows at the bank. No new email.
 
@@ -14462,9 +14462,12 @@ what (`notHeldWords` in `src/lib/home/rules.ts`, one copy for both):
   before anyone can enter. You are charged after the call." and the main button "Confirm your
   card".
 
-While it says so, the page asks the server again every 10 seconds, so that it does not go on
-saying "waiting" after the card was confirmed. What the app is sent did not change (`notPaid`
-is still a yes or no), so an installed app goes on as before with its old sentence.
+While it says so, the home page asks the server again every 15 seconds in place of every
+minute (`HOME.notHeldRefreshSeconds`), so that it does not go on saying "waiting" after the card
+was confirmed. It is the page's own refresh, set faster: the website's `RefreshEvery`, and for the
+phone app the `refreshSeconds` of the answer, which an installed app follows too. The shape of
+what the app is sent did not change (`notPaid` is still a yes or no), so an installed app goes on
+as before with its old sentence.
 
 **When a real host sees this card.** A call now whose price is held up front (the switch "a
 call now is paid for afterwards" is off): the customer's card was refused or the bank wants an
@@ -14473,7 +14476,7 @@ price is not held. A call now that is paid for afterwards never has this card: n
 before it.
 
 **Only the builder's choices (the founder agreed to the direction, not to each sentence).** Every
-sentence above except "not held yet" and "Confirm your card"; the 10 seconds; the hold sentence
+sentence above except "not held yet" and "Confirm your card"; the 15 seconds; the hold sentence
 in the two emails.
 
 **Left as it was, and why.**
@@ -14490,4 +14493,37 @@ in the two emails.
 - The founder's own list of payments ("Waiting for payment"): it also names what is owed after a
   call now.
 - The agreements. They already say "held".
+
+
+**Astra's check (gpt-6.2-astra, high), one round, of commit 47237863: ten points, six taken.**
+
+- *The card's own 10-second timer could overtake a slow answer on a phone, and went on behind
+  another screen.* Taken, by removing it: the website's card and the phone's card have no timer of
+  their own now, and the home page's existing refresh is set to 15 seconds while the hold is
+  missing. The existing refresh already stops when the screen is not in front.
+- *The email "… is ready for your call now" told the customer of a call that is paid for afterwards
+  that its price "is being held".* Right, and older than this change (that switch is off, so nobody
+  got it). Such a call's email now says "Nothing is held on your card now." and names no length.
+- *"Your bank shows it as pending" is read before the card was tried.* Taken: "Your bank shows a
+  held amount as pending", which names no moment.
+- *"… is not held on the customer's card yet" is also said of a hold that was let go again.*
+  Taken: without "yet".
+- *The request's page offered "confirm a card by hand" for a call that is paid for afterwards.*
+  Taken: not said for such a call.
+- *Still "pay": "booked and paid for" and "for the payment to be arranged" on the host's calendar,
+  "it can no longer be paid for" after "End call now", "Stripe did not return a way to pay".* Taken.
+
+Not taken, with the reason:
+
+- *The customer's card says "Confirm your card" while the saved card is still being tried, and
+  after the time to confirm is over.* The button only leads to the call's page, which says what
+  can be done at that moment ("Your saved card is being tried first…"). A second set of words for
+  those few seconds is not worth it.
+- *A call whose hold was let go still says "The room is open" on the home page.* As before this
+  change; the call's own page says that it cannot go ahead. Rare (a hold lasts days). Left.
+- *The screen of someone waiting for an answer to a call now does not have the new sentence.* The
+  page before it says "When Hana accepts, $40.00 is held on your card right away", and the email
+  has the sentence. The founder asked for the screen after a booking.
+- *"You are charged after the call" leaves out a late cancellation.* It is the sentence the call's
+  page already uses; the cancelling rule is said where one cancels.
 

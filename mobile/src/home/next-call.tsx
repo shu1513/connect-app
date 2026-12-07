@@ -8,9 +8,6 @@ import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { AboutLines } from "./call-row";
 
-/** While the hold on the customer's card is missing, the home screen asks the server again this often. */
-const NOT_HELD_ASK_AGAIN_MS = 10_000;
-
 /**
  * The card of the next call (plans/36, and plans/45-phone-apps/04-the-home-page.md): who, when,
  * for how long, and how long until its room can be entered. It is on the home screen only while
@@ -57,20 +54,9 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
   }, [due, call.id, serverNow, onDue]);
 
   // The price of the call is not held on the customer's card yet: nobody can enter, so the card says who waits for
-  // what, in the website's own words, in place of the countdown and of "The room is open". Meanwhile the server is
-  // asked again every few seconds, so that the card does not go on saying "waiting" after the card was confirmed.
+  // what, in the website's own words, in place of the countdown and of "The room is open". (Meanwhile the server has
+  // the home screen ask again every few seconds, through the answer's own `refreshSeconds`.)
   const notHeld = next.notPaid && due !== "ended" ? notHeldWords(call.hosting, call.name) : null;
-  const waitsForHold = notHeld !== null;
-  // (`onDue` is a new function each time the screen is drawn: the timer keeps the latest one and is not started anew for it.)
-  const askAgain = useRef(onDue);
-  useEffect(() => {
-    askAgain.current = onDue;
-  }, [onDue]);
-  useEffect(() => {
-    if (!waitsForHold) return;
-    const timer = setInterval(() => askAgain.current(), NOT_HELD_ASK_AGAIN_MS);
-    return () => clearInterval(timer);
-  }, [waitsForHold]);
 
   const words = countdownWords((opensAt - now) / 1000);
   const earlyMinutes = Math.round((startsAt - opensAt) / 60_000);

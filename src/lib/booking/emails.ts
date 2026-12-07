@@ -229,8 +229,11 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         await toCustomer(
           `${hostShown} is ready for your call now`,
           [
-            `${hostShown} accepted. Your ${length} call starts at ${whenC}, in about a minute.`,
-            booking.totalCents > 0
+            // (A call that is paid for afterwards, plans/85: its length and total only stand for its first part, and nothing is held when she accepts.)
+            `${hostShown} accepted. Your ${booking.payAfter ? "" : `${length} `}call starts at ${whenC}, in about a minute.`,
+            booking.payAfter
+              ? "Nothing is held on your card now. You are charged after the call, for the time you were both in it."
+              : booking.totalCents > 0
               ? `The booked price of ${moneyText(booking.totalCents)} is being held on your card. ${HOLD_NOT_CHARGE} You are charged after the call, for the time you were both in it.`
               : "This call is free.",
           ],

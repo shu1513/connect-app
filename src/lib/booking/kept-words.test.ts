@@ -91,7 +91,7 @@ describe("the messages about a kept time", () => {
   it("tell a host how far ahead a kept time must start", () => {
     expect(KEPT_WORDS.tooSoon(2, false)).toBe("That is too soon for the time to be booked. A time you keep must start more than 2 hours from now.");
     // A paid start exactly 32 hours ahead is taken, so the sentence says "at least"; a free one must be later than 2 hours.
-    expect(KEPT_WORDS.tooSoon(32, true)).toBe("That is too soon for the time to be booked and paid for. A time you keep must start at least 32 hours from now.");
+    expect(KEPT_WORDS.tooSoon(32, true)).toBe("That is too soon for the time to be booked and its price held on the customer's card. A time you keep must start at least 32 hours from now.");
   });
 
   it("the sentence for a host with nobody to choose is true whether she has had no customer yet or none can be booked with right now", () => {

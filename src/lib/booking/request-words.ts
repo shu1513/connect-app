@@ -121,9 +121,9 @@ export function cardDeadlineWords(until: Date): Part[] {
 /**
  * Said wherever a customer is told that the price of a call is held on their card (the page of a request that was
  * sent, the emails about a call that was accepted): what their bank shows while it is held. A hold that is taken
- * for a charge is how a dispute at the bank starts.
+ * for a charge is how a dispute at the bank starts. It names no moment: it is also read before the card was tried.
  */
-export const HOLD_NOT_CHARGE = "Your bank shows it as pending: that is a hold, not a charge.";
+export const HOLD_NOT_CHARGE = "Your bank shows a held amount as pending: that is a hold, not a charge.";
 
 export const REQUEST_WORDS = {
   hearBy: (role: "host" | "customer") => (role === "host" ? "Answer by" : "You will hear by"),
@@ -172,5 +172,5 @@ export const REQUEST_WORDS = {
   nobodyFirst: "This person",
   callPage: "Open the call's page",
   /** What else the call's page is for, said beside its link to the customer of an accepted call; an empty string when nothing is. */
-  callPageAlso: (booking: Told) => (booking.stage !== "accepted" ? "" : booking.source === "member" ? " (this is also where you can cancel it)" : booking.totalCents > 0 ? " (this is also where you can confirm a card by hand if yours needs attention)" : ""),
+  callPageAlso: (booking: Told) => (booking.stage !== "accepted" ? "" : booking.source === "member" ? " (this is also where you can cancel it)" : booking.totalCents > 0 && !booking.payAfter ? " (this is also where you can confirm a card by hand if yours needs attention)" : ""),
 } as const;

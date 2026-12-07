@@ -154,6 +154,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // A bank dispute that waits for her choice (part 16c): the apps show no messages "From Connect", so this line stands in for the one that has a deadline.
     dispute: await waitingDisputeFor(person.id, home.drawn),
     takeCalls: home.soonest.length === 0,
-    refreshSeconds: FOLLOW.refreshSeconds,
+    // While the card of the next call waits for the hold on the customer's card, the app asks again every few seconds
+    // (only for an urgent call: no card is on the screen for any other).
+    refreshSeconds: home.next && home.urgent && notPaidYet(home.paymentsOf.get(home.next.id) ?? []) ? HOME.notHeldRefreshSeconds : FOLLOW.refreshSeconds,
   };
 }

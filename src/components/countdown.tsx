@@ -8,9 +8,6 @@ import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { formatDuration } from "@/lib/format";
 import { agoWords, countdownWords } from "@/lib/home/rules";
 
-/** While the hold on the customer's card is missing, the home page asks the server again this often. */
-const NOT_HELD_ASK_AGAIN_MS = 10_000;
-
 /**
  * The countdown on the home page's "Your next call" (plans/36): how long until the room of this
  * call can be entered, and the way in once the server says it is open.
@@ -71,15 +68,6 @@ export function Countdown(props: {
     router.refresh();
   }, [due, props.callId, props.serverNow, router]);
 
-  // While the hold is missing, the server is asked again every few seconds: the card must not go on saying "waiting"
-  // after the customer has confirmed the card. (It is a short wait: an unpaid call now is cancelled after two minutes.)
-  const waitsForHold = props.notHeld !== null && due !== "ended";
-  useEffect(() => {
-    if (!waitsForHold) return;
-    const timer = setInterval(() => router.refresh(), NOT_HELD_ASK_AGAIN_MS);
-    return () => clearInterval(timer);
-  }, [waitsForHold, router]);
-
   const href = `/calls/${props.callId}`;
   if (due === "ended") {
     return (
@@ -90,6 +78,7 @@ export function Countdown(props: {
   }
   if (props.notHeld) {
     // The host can only wait, so her way to the call's page is a plain button; the customer's is the main one.
+    // (The home page asks the server again every few seconds while this is shown: `HOME.notHeldRefreshSeconds`.)
     return (
       <div className="mt-4" data-countdown="not-held">
         <p className="text-lg font-bold">{props.notHeld.title}</p>
