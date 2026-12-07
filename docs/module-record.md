@@ -14443,3 +14443,11 @@ Ben", "10:00 / Sam", "10:05 / Ben"; the three that began the evening before stil
 and back afterwards; the Android phone was signed out before and is again.
 
 **Checks.** The phone app's tests (378), type check and lint pass.
+
+**CodeRabbit.** Asked on pull request 296 and answered "Review limit reached", next review in
+55 minutes. By the standing rule the builder (Fable 5.2) read the change line by line in its
+place: one small rule and the one line of the phone's calendar that uses it. Looked at: a
+language that writes "PM" before the time (the rule drops it wherever it stands and trims the
+space left over), a 24-hour clock (nothing to drop, tested), noon and midnight (both "12:00",
+as on the website, told apart by the hours at the side), and a finished call's block (still
+says what it earned first). Nothing more was found.
