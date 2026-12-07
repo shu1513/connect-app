@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { nowSlideOf } from "@/lib/booking/now-slide";
 import { topBarCount } from "@/lib/conversations/read";
 import { isAdmin } from "@/lib/payments/access";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { getUser } from "@/lib/session";
+import { HostIdNeeded } from "./host-id-needed";
 import { MenuFold } from "./menu-fold";
+import { NowNobody, NowSlide } from "./now-slide";
 import { SignOutButton } from "./sign-out-button";
 import { warm } from "./warm-ui";
 
@@ -33,6 +37,9 @@ export const LEGAL_LINKS = [
  * signed-in person's links, name and "Sign out" fold behind one button, "Menu"; each link is on the page once, and
  * the styles show the row or the folded list (warm-ui.css). A visitor's "Find a host" is left out there: "Connect"
  * leads to the front page, which is the search.
+ *
+ * Everyone who is signed in is greeted in the bar, on every page; a host has the "Available now" slide beside the
+ * greeting (plans/89-available-now-everywhere.md). On a phone both stand in a second line under the bar.
  */
 export async function SitePage({ bare = false, className, children }: { bare?: boolean; className: string; children: React.ReactNode }) {
   return (
@@ -59,6 +66,10 @@ async function SiteHeader({ bare }: { bare: boolean }) {
   // What Connect has written to them and they have not been shown yet (plans/47), plus the conversations in which
   // the other person wrote something they have not been shown (plans/49). Counted per page view, like the rest of the bar.
   const unread = user ? await topBarCount(user.id) : 0;
+  const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
+  const greeting = firstName ? `Hello, ${firstName}` : "Hello";
+  // The slide for "Available now": only for a host whose profile is approved and whose account is not paused.
+  const slide = user ? await nowSlideOf(user.id, user.paused) : null;
   return (
     <header data-site-header={bare ? "bare" : user ? "member" : "visitor"} className={warm.header}>
       <div className={warm.headerInner}>
@@ -110,8 +121,28 @@ async function SiteHeader({ bare }: { bare: boolean }) {
         )}
         {user && (
           <p className={warm.who}>
-            {user.name} · <SignOutButton />
+            <SignOutButton />
           </p>
+        )}
+        {user && slide ? (
+          <NowSlide
+            userId={user.id}
+            greeting={greeting}
+            payAfter={slide.payAfter}
+            initial={slide.locked ? null : slide.initial}
+            // She cannot switch it on yet: the slide is drawn greyed, and the explanation says why and where to go.
+            why={slide.locked === "id" ? <HostIdNeeded stand={slide.idStand} line={HOST_ID_WORDS.toUse} next="/" /> : slide.locked === "words" ? <p>{slide.words}</p> : undefined}
+          />
+        ) : (
+          <>
+            {user && (
+              <p className={warm.greet}>
+                <span className={warm.hello}>{greeting}</span>
+              </p>
+            )}
+            {/* Nobody, or someone without the slide: nothing of a host who was signed in before in this tab stays. */}
+            <NowNobody userId={user?.id ?? null} />
+          </>
         )}
       </div>
     </header>

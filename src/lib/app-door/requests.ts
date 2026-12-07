@@ -89,7 +89,7 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
   const idNeeded = waiting.length > 0 ? await acceptNeeds(host.id) : null;
   return {
     title: WAITING_WORDS.title(waiting.length),
-    intro: [WAITING_WORDS.intro, `${WAITING_WORDS.nowBefore}${WAITING_WORDS.nowPage}${WAITING_WORDS.nowAfter}`],
+    intro: [WAITING_WORDS.intro, WAITING_WORDS.nowLine],
     empty: waiting.length === 0 ? WAITING_WORDS.empty : null,
     groups: byTime(waiting).map(([startsAt, rows]) => ({
       startsAt,

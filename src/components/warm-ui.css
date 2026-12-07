@@ -111,9 +111,51 @@
   color: white;
 }
 
-/* A signed-in person's name and "Sign out", at the right end of the bar. */
+/*
+  At the right end of the bar, for a signed-in person: "Hello, Maria", then "Sign out". (In the page the greeting
+  comes after "Sign out", so that on a phone it can stand under the bar while "Sign out" folds into "Menu"; here the
+  order puts it first.) The links take the room that is left, so both stand at the right end.
+
+  A host's greeting carries the "Available now" slide and its "i" (plans/89-available-now-everywhere.md). That is
+  too much for the first line, so it is a second line of the bar, at the right.
+*/
+[data-site-header="member"] .warm-nav {
+  flex-grow: 1;
+}
+
+.warm-greet {
+  display: flex;
+  order: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 44px;
+}
+
+.warm-hello {
+  font-weight: 600;
+}
+
 .warm-who {
-  margin-left: auto;
+  order: 2;
+}
+
+.warm-greet[data-site-now] {
+  order: 3;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+/* What unfolds under the bar from the slide's "i": a line of its own, as wide as the bar. */
+.warm-nowBox {
+  order: 4;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #fed7aa;
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: #fff7ed;
+  font-size: 14px;
 }
 
 /* "Menu" is only for a phone (see the end of this file). */
@@ -496,6 +538,18 @@
     width: 100%;
     margin-left: 0;
     border-top: 1px solid #e7e5e4;
+  }
+
+  /* The greeting, and a host's slide, are a second line under the bar: always in view, not folded into "Menu". */
+  .warm-greet,
+  .warm-greet[data-site-now] {
+    order: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .warm-nowBox {
+    order: 0;
   }
 
   /*

@@ -14296,6 +14296,54 @@ for a window that low; nobody uses a browser window 180 pixels high, and the cas
 the rule. After the change: lint, types, the 14 tests and `share-link-check` on the private
 database ("All checks passed").
 
+## "Available now" at the top of every page, and a request that pops out (plan 89, 6 December 2026)
+
+**What the founder asked for.** The rule of plan 88, "on the website the home page is the page
+to keep open", was confusing. The founder asked for the greeting "Hello, Hana" with the slide
+to stay at the top of every page, as a shop shows "Hello, {name}" on every page; for a request
+for a call now to pop out on whatever page the host is on, in a place more obvious than a
+corner, with the customer's profile; and for the website and the phone apps both. The plan is
+`plans/89-available-now-everywhere.md`.
+
+**What was decided, and by whom.** The founder's: the greeting on every page; the slide beside
+it; the box that pops out anywhere, in the middle, with the profile and Accept and Decline.
+The builder's, each listed in the plan: on a phone-sized screen the greeting and the slide
+are a second line; "Not now" and the Escape key put the box aside, and a button beside the
+slide brings it back; a short sound and the tab's title; a tab that is loaded anew within 10
+seconds switches on again by itself; a tab left hidden for a few minutes still switches off,
+as before; the "Available now" page of the website is gone and its address leads home; in the
+phone apps the slide stays on the home screen (open for the founder: the greeting on every
+screen of the apps).
+
+**What was built.** Website: a keeper in the frame around all pages
+(`src/components/now-keeper.tsx`, in `src/app/layout.tsx`) holds "still here", the look for
+requests and the box across pages; the top bar (`src/components/site-page.tsx`,
+`src/components/now-slide.tsx`) shows the greeting and the slide and tells the keeper who is
+looking; the box is the browser's own dialog (`src/components/now-requests-box.tsx`). The
+server's rules for "available now" are not changed. Phone apps: the box
+(`mobile/src/requests/now-box.tsx`) stands over any screen, in place of the phone's own alert;
+the people asking are one piece (`mobile/src/requests/now-requests.tsx`) shared with the
+"Available now" screen. The server sends the apps what it sent before.
+
+**How it was checked.** Unit tests, type checks and style checks (website and phone app);
+`scripts/home-check.ts` and `scripts/phone-size-check.ts`; by hand in a browser and on the
+iPhone simulator as the test host. What was tried and what was not is in the plan, "How it
+was tried".
+
+**What is not built.** Staying on through a reload without the short gap; staying on in a tab
+hidden for long; a message from the browser itself while she is in another program; the slide
+on every screen of the phone apps. See the plan, "What is not built, and why".
+
+**Astra's review of the code (6 December 2026, gpt-6.2-astra, effort high).** Eleven points,
+ten taken; they are listed in the plan. The ones worth remembering: a page that keeps
+something going across pages must say whom it is showing with every question, because someone
+else can sign in in another tab of the same browser; and a box that can be closed must not
+be closable while its own "Accept" is on its way.
+
+**CodeRabbit (6 December 2026).** Its limit was reached (42 minutes), so the builder read the
+change in its place. One check was added to `scripts/home-check.ts` for the "whom is this tab
+showing" rule. Tried once more by hand afterwards: a second browser tab (see the plan).
+
 ## The calendar's narrow blocks, seen on the iPhone simulator (6 December 2026)
 
 The founder asked for the look that pull request 291 had left out: "you have the phone
