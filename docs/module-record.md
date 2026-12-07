@@ -14978,7 +14978,8 @@ no tick for a new version; the screen does not say what changed; the announcemen
 went too.
 
 **For the lawyer:** `docs/for-the-lawyer.md`, point 51 (a button instead of a tick; a host is
-stopped until she accepts, also before a booked call; no announcement on the site any more).
+stopped until she accepts, also before a booked call; no announcement on the Hosting page or at
+sign-up any more).
 
 **How it was checked.**
 
@@ -15011,6 +15012,24 @@ page that cannot be shown to a guest is sent to accept first, instead of "Not fo
 lawyer's point and a comment now say that the document's own page still tells of a coming
 version. Not taken, with the reason in the plan: a wrong sentence ("Please tick the box") for a
 host who presses the button across the midnight on which the general terms change too.
+
+**Astra's second reading, of the whole pull request (2a537b3b), in the way CodeRabbit reads:
+six points, four taken.** Taken: "End call now" also works for someone who still has terms to
+accept, on the website and in the app, because a new version can take effect in the middle of
+a call (its one "must fix"); the redirect from a host page keeps the chosen call length, and
+the app's address for a host page answers "accept first" in the same case; the app's sentence
+for "accept first" no longer speaks of 18 or older; the check of both kinds at once now needs a
+general line to be written. Not taken: the box on the Hosting page that asks for a new Identity
+Check Notice still names the Host Agreement beside it (it did so before this change, and a
+second yes writes nothing); the Report page's way back after the welcome step (not part of
+this change).
+
+After these, checked again: `agreements-check` (the same eleven pass, the same ten older ones
+fail), `app-door-check` on the private database (137 pass, two more new: a host page that
+cannot be shown says "accept first" in the app, and "End call now" gets through the door while
+"Block" does not), and in a browser as the test customer with terms to accept: a host page
+that does not exist, opened with a chosen length, led to the welcome step with the length kept,
+and the website's "End call now" address answered "Call not found" instead of "Please sign in".
 
 **Found on the way, not changed.** Ten checks of `scripts/agreements-check.ts` (one in part 2,
 nine in part 7) fail today on `main` too, run from an untouched copy: they are written as if no

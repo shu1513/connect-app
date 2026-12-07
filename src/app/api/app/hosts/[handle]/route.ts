@@ -7,7 +7,10 @@ import { switchesForApps } from "@/lib/app-door/start";
  * anyone, like the website's page; who is looking decides what is on it, by the very rules of
  * the website's page (one shared function). `?length=30` and `?mlength=30` choose the length whose
  * open times are sent. A page that does not exist, and one this person may not open, are the same
- * "not found". As on the website, someone with "18 and terms" still to do counts as a guest here.
+ * "not found". As on the website, someone with "18 and terms" still to do counts as a guest here;
+ * when the page cannot be shown to a guest, such a person is told to accept first (the app then
+ * asks where she stands and shows the step), for every handle alike, so nothing is given away
+ * (plans/91).
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]">) {
   const asked = await appRequest(request, "anyone");
@@ -16,5 +19,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   const query = new URL(request.url).searchParams;
   const viewer = asked.person?.welcomed ? { id: asked.person.id } : null;
   const page = await hostPageFor(viewer, handle, { length: query.get("length") ?? undefined, mlength: query.get("mlength") ?? undefined }, switchesForApps(asked.switches), { counted: asked.switches.pageVisitsOnAt !== null, signedInId: asked.person?.id ?? null });
+  if (!page && asked.person && !asked.person.welcomed) return refuse("welcome_needed");
   return page ? answer(page) : refuse("not_found");
 }

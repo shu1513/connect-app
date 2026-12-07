@@ -104,7 +104,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
     // member, or invited) looks like no page at all. She is sent to accept first and comes back here; for every
     // handle alike, also one that does not exist, so nothing is given away (plans/91).
     const person = await getSignedIn();
-    if (person && !person.closed && person.emailVerified && !person.welcomed) redirect(`/welcome?next=${encodeURIComponent(`/h/${handle}`)}`);
+    if (person && !person.closed && person.emailVerified && !person.welcomed) {
+      // The length she chose comes back with her: the page's own links carry it.
+      const { length, mlength } = await props.searchParams;
+      const kept = new URLSearchParams([...(typeof length === "string" ? [["length", length]] : []), ...(typeof mlength === "string" ? [["mlength", mlength]] : [])]).toString();
+      redirect(`/welcome?next=${encodeURIComponent(`/h/${handle}${kept && `?${kept}`}`)}`);
+    }
     notFound();
   }
 

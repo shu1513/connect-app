@@ -96,7 +96,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   // Asking for more time starts something, so it is for someone who may act. Answering such a request is for the
   // host as on the website: a host paused a moment ago can still decline (accepting is refused by the shared code).
   // Rating a call and keeping a note, also one with a date, are also for a paused person, as on the website's results page.
-  const asked = await appRequest(request, step === "pay" || step === "enter" || step === "more-time" ? "active" : "member", { safety: step === "end-now" || step === "block" });
+  // "End call now" is also for someone who still has terms to accept: a new version can take effect in the middle
+  // of a call, and nobody is left unable to end a call over that (plans/91).
+  const asked = await appRequest(request, step === "pay" || step === "enter" || step === "more-time" ? "active" : step === "end-now" ? "confirmed" : "member", { safety: step === "end-now" || step === "block" });
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const page = async (notice: string | null = null) => {

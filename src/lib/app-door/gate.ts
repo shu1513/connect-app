@@ -21,7 +21,7 @@ const SENTENCES: Record<RefusalCode, string> = {
   update_needed: "This version of the Connect app is too old. Please update the app to carry on.",
   not_signed_in: "Please sign in.",
   confirm_email: "Please confirm your email address first. Open the link in the email we sent you.",
-  welcome_needed: "Please confirm that you are 18 or older and accept the terms first.",
+  welcome_needed: "Please accept the current terms to carry on.",
   paused: "Your account is paused.",
   switched_off: "This is not available in the app right now.",
   not_found: "Not found.",

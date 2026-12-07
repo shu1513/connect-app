@@ -185,10 +185,12 @@ async function main() {
           check("she owes nothing more, holds the version in effect, and a second press writes nothing", (await owes(dana.id, new Date())) === false && (await A.holdsHostAgreement(dana.id, new Date())) && (await A.acceptGeneralAgreements({ userId: dana.id, shown: shownNow("hosting"), timeZone: "UTC" })) === "already" && (await hostLines(dana.id)).length === 2);
 
           // Both on one screen: her stamp is set back by hand, as if the general documents had a new version too.
+          // And one of her three lines is taken away, so that the press has a general line to write.
           await db.update(schema.user).set({ termsVersion: "an-older-stamp" }).where(eq(schema.user.id, eve.id));
+          await db.delete(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, eve.id), eq(schema.agreementAcceptances.document, "payment-terms")));
           check("a host who owes both is refused when only one of the two was shown, and nothing is written", (await A.acceptGeneralAgreements({ userId: eve.id, shown: shownNow("sign_up"), timeZone: "UTC" })) === "changed" && (await A.acceptGeneralAgreements({ userId: eve.id, shown: shownNow("hosting"), timeZone: "UTC" })) === "changed" && (await hostLines(eve.id)).length === 1 && (await userNow(eve.id)).termsVersion === "an-older-stamp");
           const both = await A.acceptGeneralAgreements({ userId: eve.id, shown: { ...shownNow("sign_up"), ...shownNow("hosting") }, timeZone: "UTC" });
-          check("one press with both shown writes both: the stamp and the Host Agreement's line", both === "done" && (await userNow(eve.id)).termsVersion === R.generalStamp(new Date()) && (await hostLines(eve.id)).some((line) => line.version === "2099-02-01" && line.occasion === "host_new_version") && (await owes(eve.id, new Date())) === false, both);
+          check("one press with both shown writes both: the stamp, the missing general line as a new version, and the Host Agreement's line", both === "done" && (await linesOf(eve.id)).some((line) => line.document === "payment-terms" && line.occasion === "new_version") && (await userNow(eve.id)).termsVersion === R.generalStamp(new Date()) && (await hostLines(eve.id)).some((line) => line.version === "2099-02-01" && line.occasion === "host_new_version") && (await owes(eve.id, new Date())) === false, both);
         } finally {
           versions.pop();
           delete texts[next.version];

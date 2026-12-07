@@ -112,6 +112,29 @@ points:
 4. *Taken.* The lawyer's point and a comment said the email was the only announcement left. The
    document's own page still says that a new version is coming; both now say so.
 
+## Astra's second reading (the whole pull request, 2a537b3b), and what was taken
+
+1. *Taken (its one "must fix").* A new version takes effect at midnight UTC, which can be in
+   the middle of a call. "End call now" was then refused for a host who owed the new Host
+   Agreement (and, before this plan already, for anyone when the general terms changed). It is
+   now answered for anyone signed in with a confirmed, open account, on the website and in the
+   app; whose call it is is checked as always.
+2. *Taken.* The redirect from a host page to the welcome step keeps `length` and `mlength`.
+   *Not taken:* the Report page's way back after the step (not part of this change).
+3. *Taken.* The app's address for a host page answers "accept first" where the website
+   redirects, for every handle that cannot be shown.
+4. *Not taken.* The Hosting page's box for a new Identity Check Notice still names the Host
+   Agreement beside it. It did before this plan; a second yes writes nothing.
+5. *Taken.* The check of both kinds at once takes one general line away first, so the press
+   must write it.
+6. *Taken.* The app's sentence for "accept first" no longer speaks of 18 or older; a phrase in
+   the record corrected.
+
+**Known, left as it is:** apart from "End call now", a person who is in a call at the midnight
+a new version of something they accepted takes effect is sent to the welcome step by the next
+thing they press. One press, and they are back. This was so for the general terms before this
+plan.
+
 ## What is not built, and why (kept up to date)
 
 - Nothing is left out on purpose.

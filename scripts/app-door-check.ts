@@ -341,6 +341,11 @@ async function main() {
       await db.update(schema.user).set({ termsVersion: "an-older-version" }).where(eq(schema.user.id, row.id));
       const older = (await asApp("/api/app/welcome", { jar: one.jar })).json as AppWelcome | null;
       check("after the terms change, the step is asked again and says she accepted before", (await start(one.jar)).body?.me?.next === "welcome" && older?.done === false && older.returning === true && older.timeZone === won);
+      // While she still has terms to accept (plans/91): a host page that cannot be shown to a guest answers "accept
+      // first", not "not found"; and "End call now" still gets through the door, since a new version can take
+      // effect in the middle of a call (the call asked for here does not exist, which is what it then says).
+      check("with terms to accept, a host page that cannot be shown says to accept first", refusal(await asApp(`/api/app/hosts/nobody${RUN}`, { jar: one.jar })) === "welcome_needed");
+      check("and End call now is not stopped at the door", refusal(await asApp(`/api/app/calls/${randomUUID()}/end-now`, { body: {}, jar: one.jar })) === "not_found" && refusal(await asApp(`/api/app/calls/${randomUUID()}/block`, { body: {}, jar: one.jar })) === "welcome_needed");
       // She accepts on a phone that says another zone: the zone she has saved stays.
       const accepted = await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "Asia/Tokyo" }, jar: one.jar });
       const acceptedRow = await userByEmail(one.email);

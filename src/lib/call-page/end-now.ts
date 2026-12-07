@@ -6,15 +6,18 @@
 import "server-only";
 import { callForParticipant } from "@/lib/payments/access";
 import { endCallNow } from "@/lib/safety/calls";
-import { getUser } from "@/lib/session";
+import { getSignedIn } from "@/lib/session";
 
 /**
  * What the press costs a customer comes from his booking's own words (src/lib/safety/calls.ts),
  * never from which of the two addresses the press arrived at.
  */
 export async function endNowResponse(callId: string): Promise<Response> {
-  const user = await getUser();
-  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
+  // Also for someone who still has terms to accept: a new version can take effect in the middle of a call, and
+  // nobody is left unable to end a call over that (plans/91). Signed in, confirmed and open is enough here; whose
+  // call it is is checked below as always.
+  const user = await getSignedIn();
+  if (!user || user.closed || !user.emailVerified) return Response.json({ error: "Please sign in." }, { status: 401 });
   const access = await callForParticipant(callId, user.id);
   if (!access) return Response.json({ error: "Call not found." }, { status: 404 });
   const outcome = await endCallNow({ call: access.call, by: user.id, now: new Date() });
