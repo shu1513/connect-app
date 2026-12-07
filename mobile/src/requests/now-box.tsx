@@ -1,5 +1,5 @@
 import { usePathname } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AppState, Modal, ScrollView, StyleSheet, View } from "react-native";
 import { useNow } from "@/lib/now";
 import { NowRequests } from "@/requests/now-requests";
@@ -16,7 +16,8 @@ const SCREEN = "/now";
  *
  * It follows the list of people asking as the server last gave it, not the moment one arrived: someone she saw on
  * the "Available now" screen and has not answered is in the box when she moves to another screen. "Later" puts the
- * box aside for the people in it, and so does Android's back button; nothing is answered, and their time goes on.
+ * box aside for the people in it, and so does Android's back button; nothing is answered, their time goes on, and
+ * the phone stops ringing for them (who is put aside is kept above all screens, lib/now.tsx: the ring goes by it).
  * A new person asking brings it up again. The way back to someone put aside is the card on the home screen.
  *
  * A decline that went through while its block did not keeps the box up, with what was said and "Try the block
@@ -30,16 +31,14 @@ const SCREEN = "/now";
  */
 export function NowBox() {
   const colors = useColors();
-  const { read, said, blockAgain, working, look } = useNow();
+  const { read, said, blockAgain, working, aside, putAside, look } = useNow();
   const path = usePathname();
-  /** The people she has put aside with "Later", and a failed block she has put aside. */
-  const [aside, setAside] = useState<string[]>([]);
   const now = read?.now ?? null;
   const list = now?.requests.list ?? [];
   const asking = list.some((request) => !aside.includes(request.id));
   const blockOwed = blockAgain !== null && !aside.includes(blockAgain);
   const open = now !== null && path !== SCREEN && (asking || blockOwed);
-  const later = () => (working ? undefined : setAside([...list.map((request) => request.id), ...(blockAgain ? [blockAgain] : [])]));
+  const later = () => (working ? undefined : putAside([...list.map((request) => request.id), ...(blockAgain ? [blockAgain] : [])]));
   // The box stays for as long as the same person is signed in (the app draws it anew for another): so long,
   // "Accept" leads on to the call.
   const there = useRef(true);
