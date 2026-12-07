@@ -11,7 +11,6 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { accept, BookingError, bookingFor, decline, endInstantRequestsOfAbsentHosts, lockCalendars, offerOf, takenAsHost } from "./bookings";
-import { tryHoldForAcceptedBooking } from "./jobs";
 import { hostNotesAbout } from "@/lib/people/contacts";
 import { photosForHost } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
@@ -266,14 +265,15 @@ export type NowAnswer = "accept" | "decline" | "block";
 /**
  * The host answers an instant request: the one step behind the website's live page and the phone app's screen
  * (plans/45-phone-apps/11-available-now.md, decision 6). "block" declines and blocks the person in one go: they
- * cannot ask this host for anything again. Accepting books the call and tries the customer's saved card at once.
+ * cannot ask this host for anything again. Accepting books the call. Nothing is held then: a call now is free, or
+ * paid for after the call (plans/85-call-now-pay-after.md, decision 4).
  *
  * Only for a request for a call "now" that was sent to this host: anything else is "not_found" (booked requests
  * are answered on the Requests page). A refusal the host can read is thrown as a BookingError. "block_failed":
  * the decline went through and the block did not; asking for "block" again then only does the block.
  */
 export async function answerNow(input: { hostId: string; bookingId: string; answer: NowAnswer; now: Date }): Promise<
-  { kind: "not_found" } | { kind: "declined" } | { kind: "block_failed" } | { kind: "accepted"; callId: string; hold: Awaited<ReturnType<typeof tryHoldForAcceptedBooking>> }
+  { kind: "not_found" } | { kind: "declined" } | { kind: "block_failed" } | { kind: "accepted"; callId: string }
 > {
   const { hostId, bookingId, now } = input;
   const found = await bookingFor(bookingId, hostId);
@@ -299,13 +299,5 @@ export async function answerNow(input: { hostId: string; bookingId: string; answ
     return { kind: "declined" };
   }
   const { callId } = await accept({ bookingId, hostId, now, live: true });
-  // A call that is paid for after the call (plans/85-call-now-pay-after.md, decision 4): nothing is held when she accepts.
-  if (found.booking.payAfter) return { kind: "accepted", callId, hold: "nothing_to_hold" };
-  // The customer is waiting: the saved card is tried right away, not at the helper's next pass.
-  // By the clock of this moment: accepting may have waited its turn, and the card is tried after the host accepted.
-  const hold = await tryHoldForAcceptedBooking(bookingId, new Date()).catch((error) => {
-    console.error(`[now] the hold for booking ${bookingId} could not be tried from the page; the helper will`, error);
-    return "unknown" as const;
-  });
-  return { kind: "accepted", callId, hold };
+  return { kind: "accepted", callId };
 }

@@ -129,12 +129,13 @@ function unpaidBookings() {
     .from(schema.bookings)
     // Never a call that is paid for after the call (plans/85-call-now-pay-after.md): its money is not held beforehand,
     // so it is neither "unpaid" before its start nor cancelled for it. Said in the join, like "its own payment".
+    // (Every call now that costs something is such a call, so each job below asks for a booked call only.)
     .innerJoin(schema.calls, and(eq(schema.calls.id, schema.bookings.callId), eq(schema.calls.payAfter, false)))
     .innerJoin(schema.payments, ownPaymentOn(schema.calls.id))
     .where(
       and(
         eq(schema.bookings.stage, "accepted"),
-        inArray(schema.bookings.source, ["customer", "now"]),
+        eq(schema.bookings.source, "customer"),
         eq(schema.payments.status, "awaiting_payment"),
         isNull(schema.calls.cancelledAt),
       ),
@@ -168,13 +169,12 @@ async function placeHolds(now: Date): Promise<void> {
   const due = await unpaidBookings().where(
     and(
       eq(schema.bookings.stage, "accepted"),
-      inArray(schema.bookings.source, ["customer", "now"]),
+      eq(schema.bookings.source, "customer"),
       eq(schema.payments.status, "awaiting_payment"),
       isNull(schema.calls.cancelledAt),
       isNull(schema.bookings.holdTriedAt),
       isNotNull(schema.bookings.stripePaymentMethodId),
-      // An instant call's payment deadline is a minute after its start; a booked call's is long before.
-      or(gt(schema.calls.startsAt, now), eq(schema.bookings.source, "now")),
+      gt(schema.calls.startsAt, now),
       gt(schema.bookings.payBy, now),
     ),
   );
@@ -198,8 +198,7 @@ async function placeHolds(now: Date): Promise<void> {
 
 /**
  * The one try with the saved card, for one booking. Claimed before it is made,
- * so two helpers (or the helper and the page that accepted an instant call)
- * cannot both make it. Returns what happened, for the page that is waiting.
+ * so two helpers cannot both make it. Returns what happened.
  */
 export async function tryHoldOnce(found: { booking: Booking; call: Call; payment: Payment }, now: Date): Promise<"held" | "not_held" | "unknown" | "already_tried"> {
   const { booking, call, payment } = found;
@@ -244,22 +243,12 @@ export async function tryHoldOnce(found: { booking: Booking; call: Call; payment
   }
 }
 
-/** Right after an instant call is accepted: the saved card is tried at once, the customer is waiting. */
-export async function tryHoldForAcceptedBooking(bookingId: string, now: Date): Promise<"held" | "not_held" | "unknown" | "already_tried" | "nothing_to_hold"> {
-  if (!stripeConfigured()) return "nothing_to_hold";
-  // Only instant calls are paid for at once; a booked call's one try comes 2 days before it.
-  const [found] = await unpaidBookings().where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.source, "now"), isNotNull(schema.bookings.stripePaymentMethodId), gt(schema.bookings.payBy, now)));
-  if (!found) return "nothing_to_hold";
-  if (!(await canBePaidNow(found.call.hostId, found.payment).catch(() => false))) return "nothing_to_hold";
-  return tryHoldOnce(found, now);
-}
-
 /** A try whose outcome was unknown at first, and has since turned out not to have worked. */
 async function noteUnsettledTries(now: Date): Promise<void> {
   const tried = await unpaidBookings().where(
     and(
       eq(schema.bookings.stage, "accepted"),
-      inArray(schema.bookings.source, ["customer", "now"]),
+      eq(schema.bookings.source, "customer"),
       eq(schema.payments.status, "awaiting_payment"),
       isNull(schema.calls.cancelledAt),
       isNull(schema.bookings.holdFailedAt),
@@ -278,8 +267,7 @@ async function noteUnsettledTries(now: Date): Promise<void> {
 
 /**
  * One reminder for a booked call whose card is still not fixed: 12 hours before the cut-off, or 6
- * hours after the first email if that is later (see cardReminderDue). Never for an instant call,
- * whose whole time to pay is two minutes.
+ * hours after the first email if that is later (see cardReminderDue).
  */
 async function remindAboutCards(now: Date): Promise<void> {
   const reminderKey = sql<string>`'card_reminder:' || ${schema.bookings.id} || ':customer'`;
@@ -329,7 +317,7 @@ async function cancelUnpaidAtCutoff(now: Date): Promise<void> {
   const late = await unpaidBookings().where(
     and(
       eq(schema.bookings.stage, "accepted"),
-      inArray(schema.bookings.source, ["customer", "now"]),
+      eq(schema.bookings.source, "customer"),
       eq(schema.payments.status, "awaiting_payment"),
       isNull(schema.calls.cancelledAt),
       // (A call that was ended with "End call now" cannot be cancelled; its unpaid payment is closed when the call is over.)

@@ -39,7 +39,7 @@ async function main() {
   const N = await import("../src/lib/booking/now");
   const { PAY_AFTER } = await import("../src/lib/booking/now-rules");
   const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
-  const { runBookingJobs, tryHoldForAcceptedBooking } = await import("../src/lib/booking/jobs");
+  const { runBookingJobs } = await import("../src/lib/booking/jobs");
   const { paymentBlocksJoin } = await import("../src/lib/payments/rules");
   const { switches } = await import("../src/lib/safety/switches");
   const { payAfterChecks, endLeftCalls, payAfterLive, ASK_BEFORE_END_SECONDS } = await import("../src/lib/booking/pay-after");
@@ -214,23 +214,22 @@ async function main() {
       const acceptedAt = new Date();
       await keptOpen(anna.id, acceptedAt);
       const answer = await N.answerNow({ hostId: anna.id, bookingId: booking.id, answer: "accept", now: acceptedAt });
-      check("when she accepts, no card is tried", answer.kind === "accepted" && answer.hold === "nothing_to_hold");
+      check("she can accept", answer.kind === "accepted");
       const accepted = await reload(booking.id);
       const call = await callOf(accepted.callId!);
       check("the call is marked \"paid for afterwards\" and starts with 15 minutes", call.payAfter && call.billing === "together" && call.endsAt.getTime() - call.startsAt.getTime() === 15 * MINUTE);
       const startsAfter = call.startsAt.getTime() - acceptedAt.getTime();
       check("it starts a minute after she accepted", startsAfter >= 60_000 && startsAfter < 75_000, `${startsAfter} ms`);
-      check("there is no time to pay by", accepted.stage === "accepted" && accepted.payBy === null && accepted.holdTriedAt === null);
+      check("there is no time to pay by, and no card was tried when she accepted", accepted.stage === "accepted" && accepted.payBy === null && accepted.holdTriedAt === null);
       const [payment, ...more] = await paymentsOf(call.id);
       check("its payment waits, marked the same, with nothing held", more.length === 0 && payment.payAfter && payment.status === "awaiting_payment" && payment.stripePaymentIntentId === null && payment.bookedCents === PRICE);
       check("the missing hold does not keep anyone out of the call", paymentBlocksJoin({ payment, callEndsAt: call.endsAt, now: call.startsAt }) === null);
       const annaBusy = await busyOf(anna.id);
       check("she is taken for the call and the 2 minutes after it, not her 10-minute break", annaBusy.length === 1 && annaBusy[0].endsAt.getTime() === call.endsAt.getTime() + 2 * MINUTE);
-      check("asked for by hand, the helper's try has nothing to hold", (await tryHoldForAcceptedBooking(booking.id, acceptedAt)) === "nothing_to_hold");
       await runBookingJobs(new Date(acceptedAt.getTime() + 5 * MINUTE));
       const later = await callOf(call.id);
       check("minutes later the helper has neither tried the card nor cancelled the call as unpaid", later.cancelledAt === null && (await reload(booking.id)).holdTriedAt === null && (await paymentsOf(call.id))[0].status === "awaiting_payment");
-      // The same with a time to pay by written in by hand, as an ordinary call now has one: only the mark keeps the helper away.
+      // The same with a time to pay by written in by hand: the helper's steps are for booked calls, and leave out every call with the mark.
       const helperAt = new Date(acceptedAt.getTime() + 6 * MINUTE);
       await db.update(schema.bookings).set({ payBy: plus(helperAt, 5) }).where(eq(schema.bookings.id, booking.id));
       await runBookingJobs(helperAt);

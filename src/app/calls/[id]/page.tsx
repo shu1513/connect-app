@@ -130,7 +130,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         </section>
       ) : payment && (state === "too_early" || state === "pay" || state === "host_waits") ? (
         <>
-          {/* The hold may land any second (an instant call's saved card, a booked call about to start): follow it. */}
+          {/* The hold may land any second (a booked call about to start): follow it. */}
           {page.follows && <RefreshWhenPaid callId={call.id} paymentStatus={payment.status} until={call.endsAt.toISOString()} />}
           {state === "too_early" ? (
             <section className="mt-10">
@@ -145,7 +145,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <PayPanel
               callId={call.id}
               title={CALL_WORDS.payTitle}
-              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, billing: call.billing, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept })}
+              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept })}
               button={CALL_WORDS.payButton(bookedPrice!)}
               busyWords={CALL_WORDS.payBusy}
               notHeld={CALL_WORDS.payNotHeld}
@@ -157,7 +157,6 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
               <p className="text-lg">{CALL_WORDS.hostWaits(other?.name ?? "the customer")}</p>
               <p className="mt-2 text-sm opacity-70">
                 {CALL_WORDS.hostWaitsSmall(bookedPrice!)}
-                {call.billing === "together" ? CALL_WORDS.updatesByItself : ""}
               </p>
             </section>
           )}

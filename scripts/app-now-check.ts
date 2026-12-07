@@ -473,11 +473,6 @@ async function main() {
       await refusedWith("the eleventh try of the day is refused", async () => sendNow(hana.handle, await okNow(hana.handle, cust.jar), cust.jar), "You have asked for a lot of calls today.");
       await db.delete(schema.bookings).where(inArray(schema.bookings.id, tries.map((one) => one.id)));
 
-      // Three refused cards in a row, within the hour.
-      const failed = (await Promise.all(Array.from({ length: 3 }, () => pastTry(cust.id, other.id, { stage: "cancelled", holdFailedAt: new Date() })))).flat();
-      await refusedWith("after three refused cards in a row there is an hour's pause", async () => sendNow(hana.handle, await okNow(hana.handle, cust.jar), cust.jar), "Your card could not be used for your last few calls.");
-      await db.delete(schema.bookings).where(inArray(schema.bookings.id, failed.map((one) => one.id)));
-
       // A paused customer cannot ask at all.
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, cust.id));
       const pausedLook = await nowSummary(hana.handle, 15, cust.jar);

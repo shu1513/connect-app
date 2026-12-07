@@ -24,7 +24,7 @@ import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { queueBookingEmails } from "./emails";
-import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
+import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payCutoff, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches } from "./rules";
 import { stretchesFor, isOpenStart, openStarts, withOwnBreak, type Interval } from "./slots";
 
@@ -577,18 +577,6 @@ async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; cust
   // Only their own unanswered request counts, not one that ended because she was slid off by someone else's.
   const unanswered = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "ran_out"), eq(schema.bookings.endedReason, NOT_ANSWERED), lately);
   if (unanswered > 0) throw new BookingError(`This host did not answer your last request. You can ask again ${NOW.cooldownMinutes} minutes after it ended.`);
-  // "In a row" means the last few calls that were accepted, whatever became of them: one that went
-  // ahead in between breaks the run.
-  const lastTries = await tx
-    .select({ stage: schema.bookings.stage, holdFailedAt: schema.bookings.holdFailedAt })
-    .from(schema.bookings)
-    .where(and(mine, instant, inArray(schema.bookings.stage, ["accepted", "cancelled"]), notThis))
-    .orderBy(desc(schema.bookings.createdAt))
-    .limit(NOW.cardFailuresBeforePause);
-  const pauseSince = new Date(now.getTime() - NOW.cardFailurePauseMinutes * 60_000);
-  if (lastTries.length === NOW.cardFailuresBeforePause && lastTries.every((t) => t.stage === "cancelled" && t.holdFailedAt && t.holdFailedAt > pauseSince)) {
-    throw new BookingError("Your card could not be used for your last few calls. Please check it, and try again in an hour.");
-  }
 }
 
 /** Moves a request into "waiting": the customer is now taken for that time, and the host's clock starts. */
@@ -614,7 +602,7 @@ async function sendToHost(tx: Tx, booking: Booking, now: Date, paymentMethodId: 
       stage: "waiting",
       requestedAt: now,
       respondBy: instant ? instantAnswerBy(now) : answerDeadline({ ...terms, requestedAt: now }),
-      // An instant call's payment deadline is set when it is accepted.
+      // A call now has no time to pay by: it is free, or paid for after the call (plans/85-call-now-pay-after.md).
       payBy: paid && !instant ? payCutoff(booking.startsAt, booking.freeCancelMinutes) : null,
       stripePaymentMethodId: paymentMethodId,
       // The host hears about an instant request at once (and sees it on their page), never in the hourly digest.
@@ -805,7 +793,8 @@ export async function askNow(input: {
   agreedToCardTerms: boolean;
   /**
    * The price the customer was shown and agreed to. `cardTermsVersion`: which words stood beside the card box that
-   * was ticked, as for a booked request (`askForCall`); only the phone app hands it in.
+   * was ticked. A call now that costs something is paid for afterwards, and its sending must name those words
+   * (`PAY_AFTER_CARD_VERSION`), from the website and from the phone app alike.
    */
   seen: { pricePer15Cents: number; cardTermsVersion?: string | null };
   /**
@@ -829,12 +818,10 @@ export async function askNow(input: {
   const paid = totalCents > 0;
   if (paid && totalCents < MIN_CHARGE_CENTS) throw new BookingError("This call is too short to be charged for.");
   if (paid && !input.agreedToCardTerms) throw new BookingError("Please tick the box about your card to continue.");
-  // A tick given for other words is not one for these (as for a booked request). The two kinds of call now have
-  // words of their own beside the box.
-  // For a call that is paid for afterwards the sending must say which words it showed: its words are new, and a
-  // page that does not show them yet (and so sends none) cannot have had them agreed to.
-  const consentVersion = payAfter ? PAY_AFTER_CARD_VERSION : CARD_CONSENT_VERSION;
-  if (paid && (payAfter || input.seen.cardTermsVersion !== undefined) && input.seen.cardTermsVersion !== consentVersion) {
+  // A tick given for other words is not one for these (as for a booked request). A call now that costs something
+  // is always paid for afterwards, and the sending must say which words it showed: a page that does not show
+  // them (and so sends none) cannot have had them agreed to.
+  if (paid && input.seen.cardTermsVersion !== PAY_AFTER_CARD_VERSION) {
     throw new BookingError("The words about your card have changed since you opened this page. Please read them again.");
   }
 
@@ -907,7 +894,7 @@ export async function askNow(input: {
           // The period it is asked in, read with the host's calendar locked: the request belongs to it from here on.
           nowPeriod: current.availablePeriod,
           requestKey: input.requestKey,
-          cardConsentVersion: paid ? consentVersion : null,
+          cardConsentVersion: paid ? PAY_AFTER_CARD_VERSION : null,
           cardConsentAt: paid ? now : null,
         })
         .returning();
@@ -1279,7 +1266,7 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   const firstStretch = booking.payAfter ? { lengthMinutes: Math.floor((endsAt.getTime() - startsAt.getTime()) / 60_000), totalCents: bookedTotalCents(booking.pricePer15Cents, Math.floor((endsAt.getTime() - startsAt.getTime()) / 1000)) } : {};
   const [accepted] = await tx
     .update(schema.bookings)
-    .set({ stage: "accepted", callId: call.id, decidedAt: at, startsAt, endsAt, payBy: instant && paid && !booking.payAfter ? instantPayBy(at) : booking.payBy, ...firstStretch })
+    .set({ stage: "accepted", callId: call.id, decidedAt: at, startsAt, endsAt, payBy: booking.payBy, ...firstStretch })
     .where(eq(schema.bookings.id, booking.id))
     .returning();
   await queueBookingEmails(tx, accepted, "accepted");

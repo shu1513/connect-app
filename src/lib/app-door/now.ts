@@ -13,8 +13,8 @@ import { BOOK_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book
 import { liveForHost } from "@/lib/booking/now";
 import { gatherNowPage } from "@/lib/booking/now-page";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
-import { NOW_WORDS, nowCardTermsWords, nowPoints, payAfterCardTermsWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
-import { CARD_CONSENT_VERSION, newRequestKey, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
+import { NOW_WORDS, nowPoints, payAfterCardTermsWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
+import { newRequestKey, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
 import { hostHeading } from "@/lib/profiles/host-page-words";
@@ -58,7 +58,7 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
         id: request.id,
         name: request.customerName,
         photoId: request.photoId,
-        line: request.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, ${request.totalCents > 0 ? formatMoney(request.totalCents) : "free"}`,
+        line: request.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, free`,
         rating: request.rating ? { average: request.rating.average, count: request.rating.count } : null,
         ratingWords: request.rating ? null : WAITING_WORDS.newCustomer,
         idConfirmed: request.idConfirmed,
@@ -133,9 +133,10 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     what: whatIsAskedFor(paid, 0),
     pointsTitle: NOW_WORDS.pointsTitle,
     seller: await sellerLine(profile.userId, name),
-    points: nowPoints({ hostName: name, total: paid ? formatMoney(page.totalCents) : null, hostToo: page.hostToo, where: "app" }),
-    cardTerms: paid ? nowCardTermsWords(formatMoney(page.totalCents)) : null,
-    cardTermsVersion: paid ? CARD_CONSENT_VERSION : null,
+    points: nowPoints({ hostName: name, hostToo: page.hostToo, where: "app" }),
+    // No card box: a call now with a length is a free call (one that costs something is the kind above).
+    cardTerms: null,
+    cardTermsVersion: null,
     idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
     button: NOW_WORDS.button(paid),
     // Made here, as for a booked call: sent twice with it, a request counts once.

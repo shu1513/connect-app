@@ -14734,3 +14734,107 @@ phone, the phone's dark look, and the box of a call whose price is not held (tha
 lines, read and type-checked). The website's tests (1,976) and the phone app's tests (378) pass;
 on a first run one website test failed while the phone's code server was busy on the same
 machine, and passed on the run after.
+
+## The older way of a paid call now is removed (6 December 2026)
+
+**What the founder said (6 December 2026):** "I don't want the old way", and, asked whether the
+old way's unused code should be removed now: "Yes, remove it".
+
+**What the older way was.** Ivy asked Hana, who charges, for a call now and chose a length. When
+Hana accepted, the price of that length was held on Ivy's saved card at once, and Ivy had 2
+minutes to confirm a card if her bank said no. Since the change before this one (pull request
+298) no such request can be made: a call now with a host who charges has no length and is paid
+for after the call. The code for the older way was still in the files, unreachable.
+
+**Removed:**
+
+- The try with the saved card at the moment a host accepts a call now
+  (`tryHoldForAcceptedBooking` in `src/lib/booking/jobs.ts`), and with it the `hold` in the
+  answer of `answerNow` (`src/lib/booking/now.ts`) and of the website's address for that answer.
+  No page and no app screen read it.
+- The 2-minute time to pay by for a call now (`instantPayBy`, `NOW.payMinutes`). A call now has
+  no time to pay by.
+- The helper's exception that still tried a card after such a call had started (`placeHolds`).
+- The pause "after three refused cards in a row, no call now for an hour"
+  (`NOW.cardFailuresBeforePause`, `NOW.cardFailurePauseMinutes`, and its block in
+  `checkMayAskNow`). Only a hold that failed at accept could count towards it. For a call that is
+  paid for afterwards the guard is plan 85's: Ivy cannot ask again while she owes for a call.
+- The sentence beside the card box of such a call (`nowCardTermsWords`), and the two money
+  points among "How a call now works" (`nowPoints` now has only the points of a free call).
+- In the emails for a call now: the price in "wants a call with you now", the sentence "The
+  booked price of … is being held on your card", and the two emails about a hold that could
+  not be placed for a call now.
+- On the host's page, in the box for a free call now, the half sentence "You pay for the time
+  you are both in the call", which could only show for a host who charges.
+
+**Changed, and why.** The helper's four steps about a price that is not held (trying the saved
+card, noting a try that failed, the reminder, the cancel at the cut-off) and two questions in
+`src/lib/payments/hold.ts` asked for "a booked call or a call now". They now ask for a booked
+call only. A call now is either free or paid for afterwards, and those steps already left out
+every call that is paid for afterwards, so "or a call now" could only ever match a call of the
+older way. Both test databases were looked at first: neither holds such a call. In `askNow` a
+request that costs something must name the words of the paid-afterwards card box; before, the
+older way's words were accepted for the older kind.
+
+**Left in place, on purpose:**
+
+- Everything a free call now needs: its lengths, its page, its three points, its emails.
+- Everything a booked call needs. Nothing about the one try with the saved card 2 days before a
+  booked call, the email when it fails, the reminder or the cancel at the cut-off was changed.
+- The database: no column was removed and there is no database step. `pay_by`,
+  `hold_tried_at` and `hold_failed_at` are still used by booked calls.
+- The phone apps. They were read through and not changed: they show the lengths, the card
+  sentence and the price the server sends, and have no code of their own for the older way.
+- The agreements. The Payment Terms still describe a paid call now with a chosen length; that is
+  already in `docs/for-the-lawyer.md`, section 48.
+
+**Astra's check (gpt-6.2-astra, high), one round, of commit b8087c4c: no mistake in what was
+removed, and seven points about what was left.** Astra read the commit against the four things
+that must not change (a free call now, a booked call, a member's call, a call now that is paid
+for afterwards) and found no change for any of them.
+
+*Taken:*
+
+- Three more leftovers that only a paid call now with a length could reach: a price in the
+  host's list of waiting requests for a call now (website and app; a request with a length is
+  now written "15 minutes, free"), and the half sentence "You pay for the time you are both in
+  the call" in the phone app's box for a call now with lengths (point 3).
+- Four branches for "a price held before a call that is charged for the time both were in",
+  which only the older way could make: the call page following the hold from the moment of
+  accepting, "This page updates by itself" for the host on the website, the point "You pay for
+  the time you and the host are both in the call" at the step where a card is confirmed, and
+  the same sentence in the reminder before a call (point 4). A call that is paid for afterwards
+  is still charged for the time both were in; none of these four was about it.
+- Comments that still told of a card tried at accept, of 2 minutes, or of the older card words
+  (points 5 and 6), and one check's comment in `scripts/pay-after-check.ts` (point 1).
+- The plan named this section before it was committed (point 7): committed with it.
+
+*Not taken, with the reason:* three test fixtures still have the shape of the older way
+(`scripts/end-now-check.ts` line 209, `scripts/app-booking-check.ts` line 682,
+`mobile/src/lib/book-rules.test.ts` line 142; point 2). Each checks a rule that is still in use
+("End call now" for a call charged for the time both were in, the switch that keeps the app
+from a card step, a tick that belongs to its words, price and length), with rows written in by
+hand. Rewriting them changes nothing a person sees; left for whoever next works on those
+scripts.
+
+**How it was checked.** The website's tests (1,976) and the phone app's tests (378) pass; types
+and lint are clean. Against a private test database and Stripe's test mode, with a test server
+of its own, twelve check scripts were run, and run again from a freshly started server after
+Astra's points: `pay-after-check` (128), `now-check` (121), `app-now-check` (94), `extend-check`
+(143), `verified-check` (39), `member-calls-check` (327), `home-check` (188), `app-booking-check`
+(232), `kept-time-check` (174), `app-room-check` (86), `app-home-check` (160) and
+`app-calls-check` (100): all pass. Nothing was walked by hand in a browser or on a phone: for
+every call that can still be made, no page shows anything different.
+
+**What changed in the check scripts.** `pay-after-check` no longer asks the removed step "is
+there something to hold at accept" (one check fewer: 128). `app-now-check` no longer checks the
+pause after three refused cards (one check fewer: 94).
+
+**CodeRabbit's reading (pull request 300, 7 December 2026 UTC): one point, minor, not taken.**
+It said that a waiting request for a call now that is not marked "paid for afterwards" but has
+a price would now be listed for the host as "free" (`src/lib/app-door/now.ts`, and the same line
+in the website's box). No such request can exist. A request is made without the mark only when
+the host's price is 0, in the very step that works out its total from that same price, so its
+total is 0 too. A request from before this change cannot be waiting either: a request for a call
+now waits 2 minutes at most, and the test databases hold none. Showing a stored total there
+again would bring back the branch Astra named as a leftover of the older way (its point 3).
