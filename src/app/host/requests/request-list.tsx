@@ -39,7 +39,11 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  *
  * "Propose another time" (plans/69-home-page-in-order.md, decision 4) is on every waiting request but one for a call
  * right now: a third button beside Accept and Decline (the founder, 7 December 2026; a link under them before), which
- * unfolds a small form with a day and time under the three, read in her calendar's time zone. Proposing ends that
+ * unfolds a small form with a day and time under the three, read in her calendar's time zone.
+ *
+ * Each request is one short row (the founder, 7 December 2026: the boxes were big): the person, their words and the
+ * time to answer by on the left, the three answers on the right. Where the two do not fit side by side (a phone, the
+ * narrower requests page) the answers stand under the person. Proposing ends that
  * person's request and keeps the new time for them. Where several people asked for one time, a line says to propose
  * first and accept last, because Accept ends the other requests at once.
  *
@@ -59,7 +63,7 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   const idStand = hostIdStand(await identityState(hostId));
 
   return (
-    <ul className="space-y-6" data-request-list={from}>
+    <ul className="space-y-3" data-request-list={from}>
       {groups.map(([start, rows]) => (
         <li key={start} className="rounded border border-neutral-400 p-4">
           <p className="font-medium">
@@ -71,13 +75,15 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
               {WAITING_WORDS.proposeFirst}
             </p>
           )}
-          <ul className="mt-3 space-y-4">
+          <ul className="mt-2 divide-y divide-[#e7e5e4]">
             {rows.map(({ booking, customerName }) => {
               const them = about.get(booking.id)!;
               return (
-              <li key={booking.id} className="text-sm" data-request={booking.id}>
-                <div className="flex items-center gap-3">
+              // The row is told by the page's style that the fold of "Propose another time" is open (`group-has-`), so the form under it needs no script.
+              <li key={booking.id} className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 text-sm first:pt-0 last:pb-0" data-request={booking.id}>
+                <div className="flex min-w-0 flex-1 basis-80 items-center gap-3">
                   <HostPhoto photoId={them.photoId} name={customerName} small />
+                  <div className="min-w-0 flex-1">
                   <p>
                     <strong>{customerName}</strong>, {booking.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) : `${booking.lengthMinutes} minutes, ${booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free"}`}
                     {them.known && (
@@ -88,21 +94,22 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     )}
                     {them.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                   </p>
-                </div>
-                {them.words && <p className="mt-1 opacity-80">&ldquo;{them.words}&rdquo;</p>}
-                {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
-                {booking.respondBy && (
-                  <p className="mt-1 opacity-70">
-                    Answer by <LocalTime iso={booking.respondBy.toISOString()} />
-                  </p>
-                )}
-                {idStand !== "passed" && (
-                  <div className="mt-2">
-                    <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next="/host/requests" />
+                  {them.words && <p className="opacity-80">&ldquo;{them.words}&rdquo;</p>}
+                  {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
+                  {booking.respondBy && (
+                    <p className="opacity-70">
+                      Answer by <LocalTime iso={booking.respondBy.toISOString()} />
+                    </p>
+                  )}
+                  {idStand !== "passed" && (
+                    <div className="mt-2">
+                      <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next="/host/requests" />
+                    </div>
+                  )}
                   </div>
-                )}
-                {/* The three answers side by side. The third only unfolds its form, which stands under the row: the row is told by the page's style that the fold is open (`group-has-`), so it needs no script. */}
-                <div className="group mt-2 flex flex-wrap items-start gap-3">
+                </div>
+                {/* The three answers side by side. The third only unfolds its form, which stands under the whole row. */}
+                <div className="flex flex-wrap items-start gap-3" data-answers>
                   <form action={acceptAction}>
                     <input type="hidden" name="id" value={booking.id} />
                     <input type="hidden" name="from" value={from} />
@@ -123,11 +130,14 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     </p>
                   )}
                   {calendar && booking.source !== "now" && idStand === "passed" && (
-                    <>
-                      <details data-propose-fold={booking.id}>
-                        <summary className={`${answerButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{WAITING_WORDS.propose}</summary>
-                      </details>
-                      <div className="hidden basis-full group-has-[details[open]]:block" data-propose={booking.id}>
+                    <details data-propose-fold={booking.id}>
+                      <summary className={`${answerButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{WAITING_WORDS.propose}</summary>
+                    </details>
+                  )}
+                </div>
+                {/* Not any open fold in the row: her note about the person is a fold too. */}
+                {calendar && booking.source !== "now" && idStand === "passed" && (
+                      <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>
                         <form action={proposeAction} className="flex flex-wrap items-end gap-2">
                           <input type="hidden" name="id" value={booking.id} />
                           <input type="hidden" name="from" value={from} />
@@ -143,9 +153,7 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                         </form>
                         <p className="mt-1 opacity-70">{KEPT_WORDS.proposeHint}</p>
                       </div>
-                    </>
-                  )}
-                </div>
+                )}
               </li>
               );
             })}
