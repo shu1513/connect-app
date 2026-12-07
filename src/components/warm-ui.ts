@@ -38,4 +38,7 @@ export const warm = {
   slots: "warm-slots",
   title: "warm-title",
   who: "warm-who",
+  greet: "warm-greet",
+  hello: "warm-hello",
+  nowBox: "warm-nowBox",
 } as const;

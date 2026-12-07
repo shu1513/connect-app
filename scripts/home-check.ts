@@ -45,8 +45,8 @@ function check(label: string, ok: boolean, detail = "") {
 type Jar = Map<string, string>;
 
 /** One request to the app, the way a browser would send it. Cookies are kept in the jar. Redirects are not followed. */
-async function send(path: string, options: { body?: unknown; jar?: Jar } = {}) {
-  const headers: Record<string, string> = { origin: BASE };
+async function send(path: string, options: { body?: unknown; jar?: Jar; headers?: Record<string, string> } = {}) {
+  const headers: Record<string, string> = { origin: BASE, ...options.headers };
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.jar?.size) headers.cookie = [...options.jar].map(([k, v]) => `${k}=${v}`).join("; ");
   const response = await fetch(path.startsWith("http") ? path : `${BASE}${path}`, {
@@ -486,13 +486,23 @@ async function main() {
       check("the photo of a real customer is asked for beside their call", hers.html.includes(`/host-photos/${regularsPhoto.id}`));
       check("a call she booked as a customer is on the same page, without details", listed(hers.html, sheBooked.id) && detailsOf(hers.html, sheBooked.id) === "" && !hers.text.includes(`Her own words as a customer ${RUN}`));
       check("the shortcuts for a host are there, with her page", hers.html.includes("data-host-shortcuts") && hers.html.includes(`href="/h/${bri.handle}"`) && hers.html.includes('href="/host#paid"'));
-      // "Available now" is a slide beside the greeting, with an "i" that opens what it is, and no longer a link (plans/88-available-now-on-home.md).
+      // "Available now" is a slide beside the greeting in the top bar of every page, with an "i" that opens what it is
+      // (plans/89-available-now-everywhere.md; first plans/88-available-now-on-home.md). The home page has no greeting of its own.
       // (She has set up no calendar yet, so she cannot switch it on: the slide is drawn greyed, and the reason is behind the "i".)
-      check('"Available now" is a slide beside her greeting, greyed while she has no calendar, with the "i" for what it is, and no link to its page', hers.html.includes('data-home-now="locked"') && hers.html.includes('role="switch"') && hers.html.includes('aria-label="What is Available now?"') && !hers.html.includes('href="/host/now"'));
+      check('"Available now" is a slide beside her greeting in the top bar, greyed while she has no calendar, with the "i" for what it is, and no link to a page of its own', hers.html.includes('data-site-now="locked"') && hers.html.includes('role="switch"') && hers.html.includes('aria-label="What is Available now?"') && hers.html.includes('class="warm-hello"') && !hers.html.includes('href="/host/now"'));
+      const herAccount = await page("/account", bri.jar);
+      check("and it is in the top bar of another page too", herAccount.status === 200 && herAccount.html.includes('data-site-now="locked"') && herAccount.html.includes('class="warm-hello"'));
+      // The top bar says whom it is showing with every question. A tab left open while someone else signed in in the same
+      // browser names the person before, and is told "please sign in": it is shown nothing of the other person, and changes nothing.
+      const place = randomUUID();
+      const forHer = await send(`/api/host/now?place=${place}`, { jar: bri.jar, headers: { "x-connect-for": bri.id } });
+      const forAnother = await send(`/api/host/now?place=${place}`, { jar: bri.jar, headers: { "x-connect-for": regular.id } });
+      const hereForAnother = await send("/api/host/now", { jar: bri.jar, body: { heartbeat: true, place }, headers: { "x-connect-for": regular.id } });
+      check('a question that names her is answered; one that names someone else is told "please sign in", for a look and for a sign of life', forHer.status === 200 && forAnother.status === 401 && hereForAnother.status === 401, `${forHer.status}, ${forAnother.status}, ${hereForAnother.status}`);
 
       const his = await page("/", regular.jar);
       check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !his.text.includes("Your member") && !his.text.includes("calls before") : false);
-      check("and no shortcuts and no slide for someone who only books calls", !his.html.includes("data-host-shortcuts") && !his.html.includes("data-home-now"));
+      check("and no shortcuts and no slide for someone who only books calls, who is greeted in the top bar all the same", !his.html.includes("data-host-shortcuts") && !his.html.includes("data-site-now") && his.html.includes('class="warm-hello"'));
       // What a page hands to the parts that run in the browser travels inside the page itself. So the whole reply is
       // searched, not only what is drawn. The minute's refresh is made by the same code with the same data, but it is
       // not fetched here: that, and a note staying open over it, is tried in a real browser.
@@ -666,7 +676,7 @@ async function main() {
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, bri.id));
       const pending = await page("/", bri.jar);
       check("a host waiting for approval again keeps the shortcuts and the details, without the link to a page nobody can open", pending.html.includes("data-host-shortcuts") && !pending.html.includes(`href="/h/${bri.handle}"`) && detailsOf(pending.html, withRegular.id) !== "");
-      check('and no slide for "Available now", which is only for a host whose profile is approved', !pending.html.includes("data-home-now"));
+      check('and no slide for "Available now", which is only for a host whose profile is approved', !pending.html.includes("data-site-now"));
     }
 
     // ----------------------------------------------------------------------

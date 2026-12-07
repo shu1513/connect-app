@@ -5,12 +5,23 @@ import { isUuid } from "@/lib/booking/rules";
 import { getUser } from "@/lib/session";
 
 /**
+ * A page says whom it is showing (plans/89-available-now-everywhere.md): the slide is in the top bar of every page,
+ * and a tab can stay open while someone else signs in in another tab of the same browser. Such a tab is told
+ * "please sign in": it is neither shown nor allowed to change anything of the person who is signed in now. (A page
+ * that says nothing, such as one loaded before this came, is answered as before.)
+ */
+function forSomeoneElse(request: Request, userId: string): boolean {
+  const meant = request.headers.get("x-connect-for");
+  return meant !== null && meant !== userId;
+}
+
+/**
  * What the host's "Available now" page shows; it asks every few seconds. `?place=`: the name the
  * page made up for its tab, so the answer can say whether the period that runs is this tab's own.
  */
 export async function GET(request: Request) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
+  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: "Please sign in." }, { status: 401 });
   const place = placeFrom("web", new URL(request.url).searchParams.get("place"));
   return Response.json(await liveForHost(user.id, new Date(), place), { headers: { "cache-control": "no-store" } });
 }
@@ -32,7 +43,7 @@ export async function GET(request: Request) {
  */
 export async function POST(request: Request) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
+  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: "Please sign in." }, { status: 401 });
   if (user.paused) return Response.json({ error: "Your account is paused." }, { status: 403 });
   const body = (await request.json().catch(() => ({}))) as { on?: unknown; minutes?: unknown; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown };
   const now = new Date();

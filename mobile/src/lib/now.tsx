@@ -14,13 +14,14 @@
  * being open does not keep it alive, and its leaving does not end it.
  *
  * A request that arrives while the app is open makes the phone vibrate, once, and on a phone that
- * allows notifications it sounds once (lib/phone-notices.ts). If another screen is in front, a box says that someone is
- * asking and offers the way to the "Available now" screen.
+ * allows notifications it sounds once (lib/phone-notices.ts). If another screen than "Available now" is in front,
+ * a box comes up over it with the person asking and the buttons to answer (requests/now-box.tsx,
+ * plans/89-available-now-everywhere.md): it is drawn from what is read here.
  */
-import { router, usePathname } from "expo-router";
+import { usePathname } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, AppState, Vibration } from "react-native";
+import { AppState, Vibration } from "react-native";
 import type { AppNow, AppNowAnswered } from "../../../src/lib/app-door/types";
 import { ask, tell } from "./api";
 import { UNREACHABLE, type Answer } from "./api-rules";
@@ -45,7 +46,7 @@ async function placeOfThisPhone(): Promise<string> {
   return made;
 }
 
-/** The screen that shows "available now". On it, an arriving request needs no box: it is on the screen. */
+/** The screen that shows "available now": coming back to the front on it, the app asks how things stand also for someone who is not a host here. */
 const SCREEN = "/now";
 
 type Read = { now: AppNow; at: number };
@@ -60,6 +61,8 @@ type Value = {
   said: string | null;
   /** A request whose decline went through while the block did not: the block can be tried again. */
   blockAgain: string | null;
+  /** A step is under way (switching, answering). Until it is over no other step is taken, so the slide and every button wait for it. */
+  working: boolean;
   /** Asks the server how things stand. */
   look: () => Promise<void>;
   /** Slides it on, or off. It has no time to choose (plans/84-available-now-slide.md). */
@@ -68,7 +71,7 @@ type Value = {
   answer: (id: string, step: "accept" | "decline" | "block") => Promise<string | null>;
 };
 
-const NowContext = createContext<Value>({ read: null, problem: null, lapsed: false, said: null, blockAgain: null, look: async () => {}, set: async () => {}, answer: async () => null });
+const NowContext = createContext<Value>({ read: null, problem: null, lapsed: false, said: null, blockAgain: null, working: false, look: async () => {}, set: async () => {}, answer: async () => null });
 
 /** `hosting`: this person is a host who may use "available now" in the app. Only then does the app ask by itself. */
 export function NowProvider({ hosting, children }: { hosting: boolean; children: ReactNode }) {
@@ -84,6 +87,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   const newest = useRef(0);
   /** A step is under way (switching, answering): nothing else is asked meanwhile, so no older answer overtakes its own. */
   const acting = useRef(false);
+  /** The same, for the screen: what is greyed out meanwhile. */
+  const [working, setWorking] = useState(false);
   /** The period this phone is keeping alive, as the server last said; null: none. */
   const kept = useRef<string | null>(null);
   /**
@@ -139,14 +144,9 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
           } catch {
             // A phone that will not vibrate still shows the request.
           }
-          // And a plain sound, once, on a phone that allows notifications.
+          // And a plain sound, once, on a phone that allows notifications. (The box with the person asking follows
+          // the list of requests itself: it needs no word from here.)
           void soundOnce();
-          if (!onScreen.current) {
-            Alert.alert(now.arrived.title, now.arrived.words, [
-              { text: now.arrived.later, style: "cancel" },
-              { text: now.arrived.open, onPress: () => router.push(SCREEN) },
-            ]);
-          }
         }
         // Nobody is asking any more: an alert about someone asking, still on the phone, is taken away.
         if (now.requests.list.length === 0) void clearUrgent();
@@ -196,11 +196,13 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     async (on: boolean) => {
       if (!place || acting.current) return;
       acting.current = true;
+      setWorking(true);
       const mine = ++newest.current;
       setSaid(null);
       if (on) setLapsed(false);
       take(await ask<AppNow>(`/api/app/now/${on ? "on" : "off"}`, { body: { place } }), mine, !on);
       acting.current = false;
+      setWorking(false);
       if (owed.current) {
         owed.current = false;
         void look();
@@ -216,6 +218,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     async (id: string, step: "accept" | "decline" | "block"): Promise<string | null> => {
       if (!place || acting.current) return null;
       acting.current = true;
+      setWorking(true);
       const mine = ++newest.current;
       setSaid(null);
       setBlockAgain(null);
@@ -232,6 +235,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         }
       } else take(done.ok ? { ok: false, code: "unreachable", message: UNREACHABLE } : done, mine);
       acting.current = false;
+      setWorking(false);
       // Refused, or not reached: the screen is read again, so it shows where things really stand.
       if (!done.ok) {
         const again = ++newest.current;
@@ -303,7 +307,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     if (hosting) void look();
   }, [hosting, look]);
 
-  return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, look, set, answer }}>{children}</NowContext.Provider>;
+  return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, working, look, set, answer }}>{children}</NowContext.Provider>;
 }
 
 export function useNow(): Value {

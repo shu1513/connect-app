@@ -32,16 +32,20 @@ export const NOW_WORDS = {
   keepOpen: (where: Where) =>
     where === "app"
       ? "Keep the Connect app open and in front: you are available only while it is. Leaving the app or locking the phone switches this off at once."
-      : "Keep this page open and in view: closing or leaving it switches this off at once, and so does leaving it hidden behind other tabs for a few minutes.",
+      : "You stay available as you move around Connect in this tab. Closing the tab switches it off, and so does leaving it hidden behind other tabs for a few minutes.",
   /** The same line while the period that runs was started somewhere else (decision 2): this place only shows it. */
   elsewhere: (where: Where) =>
     where === "app"
       ? "You switched this on somewhere else: in a browser, or on another phone. Only that place keeps it going. This screen shows it, and you can switch it off here."
-      : "You switched this on somewhere else: in another tab, or on your phone. Only that place keeps it going. This page shows it, and you can switch it off here.",
+      : "You switched this on somewhere else: in another tab, or on your phone. Only that place keeps it going. You can switch it off here.",
   /** What the slide is called, for a screen reader: it has no words of its own beside it. */
   slide: "Available now",
-  /** What the small "i" beside the slide on the home page is called, for a screen reader: it opens the explanation (plans/88-available-now-on-home.md). */
+  /** What the small "i" beside the slide in the top bar is called, for a screen reader: it opens the explanation (plans/88-available-now-on-home.md). */
   about: "What is Available now?",
+  /** Folds the explanation away again. */
+  close: "Close",
+  /** In the explanation, while this tab keeps her on and the server has not answered for a while. */
+  stale: "Connect has not heard from this tab for a while. Check your internet connection: you may no longer be shown as available.",
   offHeading: "You are not available right now",
   offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now".',
   /**
@@ -51,7 +55,7 @@ export const NOW_WORDS = {
   lapsed: (where: Where) =>
     where === "app"
       ? "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again."
-      : "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this page stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.",
+      : "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this tab stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.",
   requestsHeading: (count: number) => `Asking for a call now (${count})`,
   nobodyYet: "Nobody yet. This page updates by itself.",
   switchOnFirst: "Switch on availability to receive requests.",
@@ -71,6 +75,15 @@ export const NOW_WORDS = {
   blockAgain: "Try the block again",
   declined: "Declined. The customer has been told.",
   declinedAndBlocked: "Declined and blocked. They cannot ask you for a call again.",
+  /**
+   * The website's box of people asking (plans/89-available-now-everywhere.md, decision 10): the button that puts it
+   * aside without answering, the line beside it, the button in the top bar that brings it back, and what the tab's
+   * title starts with while someone is asking.
+   */
+  aside: "Not now",
+  asideHint: "“Not now” answers nothing: the time to answer goes on.",
+  reopen: (count: number) => `Call request (${count})`,
+  titleNote: "Call request",
   /** For the phone app, when a request arrives while another screen is in front. It names nobody. */
   arrived: { title: "A request for a call now", words: `Someone is asking for a call right now. You have ${NOW.answerMinutes} minutes to answer.`, open: "Show it", later: "Later" },
   notFound: "Request not found.",
