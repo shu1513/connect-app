@@ -47,6 +47,9 @@ The four cases the founder saw and accepted:
     under "earned" once the time is used;
   - a call that is over and whose card was never confirmed: it will not be charged;
   - money a customer owes after a card payment that did not go through.
+  - more time that was asked for during a call and is not accepted (yet);
+  - for a call stopped with its red button: anything beyond the price of the time before the
+    stop.
 - **The first words.** "This week" when the seven days in view hold today; "These 7 days" for
   another week; "These 3 days" where three days are shown (the phone apps, and the website on a
   narrow screen).
@@ -67,6 +70,28 @@ The four cases the founder saw and accepted:
 - **Money taken back after a lost bank dispute is not taken off** the week's or the all-time
   figure. It never was taken off the week's figure; the Earnings page shows it.
 - **An exact "scheduled" for a member's call.** See above.
+
+## Astra's reading (7 December 2026)
+
+Astra read the finished change and named six points. Fable decided which to take.
+
+Taken:
+- **More time asked for during a call was counted before the host answered.** Its payment is
+  there before the answer. Now such a payment counts only once that time is part of the call.
+- **A call stopped with its red button** was counted at its whole booked price. Now only the
+  price of the time before the stop counts: that is all the founder may charge after the review.
+- **The all-time total was read with two questions to the database.** A refund arriving between
+  the two could have a charge counted twice for one look at the page. Now it is one question.
+
+Not taken, and why:
+- **A charge that arrives while the page is being put together** can stand under "scheduled" and
+  in "All time" for that one look. The page asks the database many questions one after another,
+  as it always has; the next look is right (the apps look again every minute).
+- **A host whose only call ever was a late cancellation that was charged, and who has nothing
+  else on her calendar,** sees no calendar and so no line. The line belongs to the calendar; the
+  Earnings page shows her money.
+- **A new app with a server from before this plan** would say "1 call hosted" for a finished call
+  whose money is still held. The server is always brought up to date before an app is built.
 
 ## How it is built
 

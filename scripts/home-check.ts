@@ -783,6 +783,20 @@ async function main() {
       const scheduledOf = (one: Record<string, unknown> | undefined) => (one?.scheduled as { cents: number } | undefined)?.cents;
       check('her share of the money still held for that call is handed over as "scheduled": $43.91 less 4.9% and 30 cents', scheduledOf(heldHanded) === 4146, JSON.stringify(heldHanded?.scheduled ?? null));
       check("a call that is charged, and a free call that is coming, come with nothing scheduled", paidHanded !== undefined && !("scheduled" in paidHanded) && callIn(hersHanded, coming.id) !== undefined && !("scheduled" in callIn(hersHanded, coming.id)!));
+      // More time asked for during that call and not answered yet has a payment already: it adds nothing. Then the call is
+      // stopped with its red button 12 minutes in: at most those 12 minutes can still be charged ($16.00, so $14.92 for her).
+      {
+        const [more] = await db.insert(schema.callExtensions).values({ callId: held.id, minutes: 15, oldEndsAt: held.endsAt, newEndsAt: new Date(held.endsAt.getTime() + 15 * MINUTE), priceCents: 2000 }).returning({ id: schema.callExtensions.id });
+        await db.insert(schema.payments).values({ callId: held.id, extensionId: more.id, coversFrom: held.endsAt, coversUntil: new Date(held.endsAt.getTime() + 15 * MINUTE), pricePer15Cents: 2000, bookedCents: 2000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "held" });
+        const withMore = scheduledOf(callIn(handedTo((await page("/", cal.jar)).text), held.id));
+        await db.update(schema.calls).set({ safetyEndedAt: new Date(held.startsAt.getTime() + 12 * MINUTE) }).where(eq(schema.calls.id, held.id));
+        const stopped = scheduledOf(callIn(handedTo((await page("/", cal.jar)).text), held.id));
+        await db.update(schema.calls).set({ safetyEndedAt: null }).where(eq(schema.calls.id, held.id));
+        await db.delete(schema.payments).where(eq(schema.payments.extensionId, more.id));
+        await db.delete(schema.callExtensions).where(eq(schema.callExtensions.id, more.id));
+        check("more time that was asked for and not accepted adds nothing to what is scheduled", withMore === 4146, `${withMore}`);
+        check("for a call stopped with its red button, only the price of the time before the stop is scheduled", stopped === 1492, `${stopped}`);
+      }
       // Her share of the two charges, the refund in part taken off. The call a month ago and the cancelled one were never charged; the call she booked earned its own host, not her.
       const centsOf = (money: string) => Math.round(Number(money.replace(/[$,]/g, "")) * 100);
       check("the all-time total she is handed is her share of every charge for calls she hosted, after refunds, and nothing of a call she booked", hersHanded?.allTimeCents === centsOf(earnedPaid) + centsOf(earnedHalf), `${hersHanded?.allTimeCents} against ${centsOf(earnedPaid)} + ${centsOf(earnedHalf)}`);

@@ -15287,3 +15287,10 @@ bundle. `scripts/home-check.ts` (the handed numbers), `scripts/home-browser-chec
 when a held call is charged), and `scripts/app-home-check.ts` on a private checking database.
 Seen on the iPhone simulator as the seeded test host. Not looked at on the Android test phone:
 the line is the same shared words there.
+
+**Astra** read the change and named six points. Taken: more time asked for and not accepted no
+longer counts as scheduled; a call stopped with its red button counts only the price of the
+time before the stop; the all-time total is one question to the database. Not taken, with the
+reasons in the plan: a charge that arrives while the page is put together, a host whose only
+call ever was a charged late cancellation, and a new app with a server from before the plan.
+The home check and the browser check were run again after the fixes.

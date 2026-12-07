@@ -18,7 +18,7 @@ import { HOME, notOver } from "@/lib/home/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { feeTermsOnCard } from "@/lib/payments/pay-way";
-import { splitCharge } from "@/lib/payments/pricing";
+import { reviewChargeLimitCents, splitCharge } from "@/lib/payments/pricing";
 import { openPhotosOf } from "@/lib/profiles/photo";
 
 /** What describing a call needs to know besides the call itself. */
@@ -35,10 +35,17 @@ export type ListingContext = {
   otherOf: (call: Call) => string;
 };
 
-/** The host's share of a payment's whole booked amount, by the payment's own fee terms: what a charge of all of it would bring her. */
-function bookedShare(payment: Payment): number {
+/**
+ * The host's share of the most a payment can still be charged, by the payment's own fee terms. The most is the
+ * whole booked amount; for a call that was stopped with its red button, only the price of the time before the stop,
+ * which is all the founder may charge after the review (`reviewChargeLimitCents`).
+ */
+function bookedShare(payment: Payment, call: Call): number {
   const onCard = feeTermsOnCard(payment);
-  return splitCharge(payment.bookedCents, onCard.terms, onCard.foreignCard).hostShareCents;
+  const mostCents = call.safetyEndedAt
+    ? Math.min(payment.bookedCents, reviewChargeLimitCents({ pricePer15Cents: payment.pricePer15Cents, coversFrom: payment.coversFrom, coversUntil: payment.coversUntil, callEndsAt: call.endsAt, safetyEndedAt: call.safetyEndedAt }))
+    : payment.bookedCents;
+  return splitCharge(mostCents, onCard.terms, onCard.foreignCard).hostShareCents;
 }
 
 /** Each call as a page draws it: the words and numbers only, never a whole record (plans/43, decision 18). */
@@ -54,7 +61,14 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
   const earned = parts ? earnedFrom(parts) : null;
   // What a call she hosts is still to bring her (plans/95): her share of what is held or booked and not charged yet,
   // by the fee terms written on each payment, the rule the charge itself goes by (`applyCaptured`).
-  const scheduledCents = hosting ? scheduledFrom(paid.map((payment) => ({ status: payment.status, kind: payment.kind, payAfter: payment.payAfter, bookedShareCents: bookedShare(payment) })), finished) : 0;
+  // (More time asked for during the call has its payment before the host answers: that time is part of the call only
+  // once the call's end has moved past where the payment begins.)
+  const scheduledCents = hosting
+    ? scheduledFrom(
+        paid.map((payment) => ({ status: payment.status, kind: payment.kind, payAfter: payment.payAfter, bookedShareCents: bookedShare(payment, call), inCall: payment.coversFrom.getTime() < call.endsAt.getTime() })),
+        finished,
+      )
+    : 0;
   return {
     id: call.id,
     startsAt: call.startsAt.toISOString(),

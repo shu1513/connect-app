@@ -42,6 +42,8 @@ export type ComingPart = {
   payAfter: boolean;
   /** The host's share of the amount booked, by the fee terms written on the payment: what a charge of the whole amount would bring her. */
   bookedShareCents: number;
+  /** The time this payment pays for is part of the call as it stands. Not so for more time that was asked for during the call and is not accepted (yet): its payment is there before the answer. */
+  inCall: boolean;
 };
 
 /**
@@ -53,12 +55,12 @@ export type ComingPart = {
  * no amount is ever counted twice or lost in between.
  *
  * Nothing for a call paid from a membership (its money is the month's), for a call that is paid for afterwards
- * until its money is held, for a finished call whose card was never confirmed (it is not charged), and for what
- * ended uncharged.
+ * until its money is held, for a finished call whose card was never confirmed (it is not charged), for more time
+ * that was asked for and not accepted, and for what ended uncharged.
  */
 export function scheduledFrom(parts: ComingPart[], finished: boolean): number {
   return parts.reduce((sum, part) => {
-    if (part.kind !== "card") return sum;
+    if (part.kind !== "card" || !part.inCall) return sum;
     if (part.status === "held") return sum + part.bookedShareCents;
     if (part.status === "awaiting_payment" && !part.payAfter && !finished) return sum + part.bookedShareCents;
     return sum;

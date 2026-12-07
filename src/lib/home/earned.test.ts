@@ -30,7 +30,7 @@ describe("what a call earned its host", () => {
 });
 
 describe("what a call she hosts is still to bring her", () => {
-  const coming = (status: string, bookedShareCents: number, more: { kind?: string; payAfter?: boolean } = {}) => ({ status, bookedShareCents, kind: more.kind ?? "card", payAfter: more.payAfter ?? false });
+  const coming = (status: string, bookedShareCents: number, more: { kind?: string; payAfter?: boolean; inCall?: boolean } = {}) => ({ status, bookedShareCents, kind: more.kind ?? "card", payAfter: more.payAfter ?? false, inCall: more.inCall ?? true });
   it("is her share of what is held, before the call and after it", () => {
     expect(scheduledFrom([coming("held", 950)], false)).toBe(950);
     expect(scheduledFrom([coming("held", 950)], true)).toBe(950);
@@ -43,6 +43,11 @@ describe("what a call she hosts is still to bring her", () => {
     expect(scheduledFrom([coming("charged", 3800), coming("held", 1900), coming("closed_uncharged", 950)], true)).toBe(1900);
     expect(scheduledFrom([coming("charged", 3800)], true)).toBe(0);
     expect(scheduledFrom([], false)).toBe(0);
+  });
+  it("leaves out more time that was asked for and is not accepted, whether its card is confirmed or not", () => {
+    expect(scheduledFrom([coming("held", 1872), coming("awaiting_payment", 1872, { inCall: false })], false)).toBe(1872);
+    expect(scheduledFrom([coming("held", 1872), coming("held", 1872, { inCall: false })], false)).toBe(1872);
+    expect(scheduledFrom([coming("held", 1872), coming("held", 1872, { inCall: true })], false)).toBe(3744);
   });
   it("is nothing for a call paid for afterwards until its money is held", () => {
     expect(scheduledFrom([coming("awaiting_payment", 0, { payAfter: true })], false)).toBe(0);
