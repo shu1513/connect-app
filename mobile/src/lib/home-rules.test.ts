@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { byTimeAsked, calendarView, clockWords, datesOf, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { byTimeAsked, calendarView, clockAlone, clockWords, datesOf, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -278,6 +278,13 @@ describe("small words", () => {
     // An answer the server made at or after the start: how long ago.
     expect(startLine(start, start, start + 20 * s)).toBe("The booked start was just now.");
     expect(startLine(start, start + 5 * s, start + 185 * s)).toBe("The booked start was 3 minutes ago.");
+  });
+
+  it("writes a block's time without \"AM\" or \"PM\", as the website's calendar does", () => {
+    expect(clockAlone("2026-12-08T06:15:00Z", "America/Los_Angeles", "en-US")).toBe("10:15");
+    expect(clockAlone("2026-12-08T22:00:00Z", "America/Los_Angeles", "en-US")).toBe("2:00");
+    // Where the clock has 24 hours there is nothing to leave out.
+    expect(clockAlone("2026-12-08T22:00:00Z", "Europe/Berlin", "de-DE")).toBe("23:00");
   });
 
   it("writes the stars a person gave as \"Past calls\" on the website does", () => {
