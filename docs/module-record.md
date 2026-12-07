@@ -14418,3 +14418,28 @@ narrower than the iPhone's.
 32 minutes. By the standing rule the builder (Fable 5.2) read the change line by line in its
 place: three small changes in the phone's calendar and one in the website's, each seen working
 on the simulator or in the browser check. Nothing more was found.
+
+## The phone calendar's blocks without "AM" and "PM" (6 December 2026)
+
+The question left open by the look above: two half-hour calls at once said "2:00 / PM S…" on
+the phone, the name cut. Asked whether the phone's blocks should leave "AM" and "PM" out as the
+website's do, the founder answered "do what you think is the best". The builder's choice: yes.
+
+**What changed, in the phone app only.** A call's block on the day the call begins says the
+time without "AM" or "PM": "2:00 Sam", "10:15 Ben". The hours at the side of the calendar say
+which half of the day it is, exactly as on the website. The part of a call that began the day
+before keeps the day and the whole time, "Mon 10:15 PM Sam": there the hours at the side are
+the next day's and cannot say it. Nothing else of the calendar changed (the list under it, a
+call's own row and the requests still write the whole time). The new small rule is `clockAlone`
+in `mobile/src/lib/home-rules.ts`, with a test (also for a 24-hour clock, where there is
+nothing to leave out).
+
+**Seen on both phones**, with a test host of this look's own, made and removed by a throwaway
+script. On the iPhone 18 Pro simulator and on the Android test phone: two half-hour calls at
+once say "2:00 / Sam" and "2:00 / Ben", the names whole; three at once by day say "10:00 /
+Ben", "10:00 / Sam", "10:05 / Ben"; the three that began the evening before still say "Mon /
+10:15 / PM / Sam". This is also the first look at the Android phone for pull requests 291 and
+294: its blocks wrap as the iPhone's do. The iPhone's sign-in was pointed at the look's host
+and back afterwards; the Android phone was signed out before and is again.
+
+**Checks.** The phone app's tests (378), type check and lint pass.
