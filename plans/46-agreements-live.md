@@ -108,6 +108,8 @@ Not in force yet." until the founder publishes a reviewed version with no blanks
    documents are in the stamp:** a new Host Agreement or privacy policy never sends everyone
    back to the welcome step. The stamp and the lines are written in one database step, with one
    moment, for a person who is verified and not closed.
+   *(Changed by plan 91, 6 December 2026: a host who accepted an earlier Host Agreement is now
+   sent to the welcome step when it has a new version. The stamp still holds only the three.)*
 6. **The form says which versions it showed, and the server refuses others.** A person who had
    the page open while a new version took effect is shown it again.
 7. **One function tells the website and the phone app which documents and versions to ask
@@ -115,8 +117,10 @@ Not in force yet." until the founder publishes a reviewed version with no blanks
    **one function writes an acceptance** for both. `TERMS_VERSION`, which the app's door
    already sends (`src/lib/app-door/start.ts`) and two dozen check scripts write onto their test
    people, stays as a name and becomes the stamp, so neither breaks.
-8. **Existing hosts are asked on their Hosting page, in a box at its top, and are not locked
-   out.** The box shows the Host Agreement's link, the tick, and the business-or-private
+8. *(Changed by plan 91, 6 December 2026: a host who accepted an earlier version is asked on the
+   welcome step, before anything else. The box stays for a host with no line at all, for
+   "business or private", and for the Identity Check Notice.)* **Existing hosts are asked on
+   their Hosting page, in a box at its top, and are not locked out.** The box shows the Host Agreement's link, the tick, and the business-or-private
    question, until both are answered. A new host cannot apply without them. Why a box and not a
    lock: the Host Agreement itself says a new version applies to a host who keeps hosting after
    being told and asked (19.2), a lock on one page would not close the other host pages or the

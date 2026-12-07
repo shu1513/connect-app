@@ -14935,3 +14935,118 @@ shared file keeps to the folders the phone's bundler reads.
 - Not taken: if the page's own refresh adds earlier hours in the half second while a press on a
   note is still gliding, the glide can stop short. The note is still there, and a second press
   brings the call in.
+
+## A new Host Agreement is accepted when she opens Connect, and finished things leave the Hosting page (6 December 2026)
+
+Plan: `plans/91-accept-new-terms-when-opening-connect.md`.
+
+**What the founder asked (6 December 2026),** looking at the test host's Hosting page: "once a
+task is done, it shouldn't be continuously shown right?" (the heading "Confirm who you are"
+with "Done. Your identity is confirmed."), and about the three boxes "A new version of the Host
+Agreement takes effect on ...": "they clutter. shouldn't we just have them sign it when they log
+in and never see it again? like how Uber does it". Asked whether one yes on the website also
+counts in the app, and told yes. Then: build it.
+
+**What was built.**
+
+- The website's Hosting page shows "Confirm who you are" only until the check is passed; its
+  link in the row "On this page" goes with it (`src/app/host/page.tsx`). The phone app already
+  worked this way.
+- The boxes that announced a coming version are gone from the Hosting page, the app's Hosting
+  screen, and the last step of signing up on the website and in the app. `comingAtSignUp`,
+  `comingShown`, `comingAgreementWords` and their tests are removed. The app's answers keep
+  their place `coming`, always empty, for copies of the app that are already installed.
+- A host who accepted an earlier Host Agreement and not the one in effect is sent to the welcome
+  step the next time she opens Connect, on the website and in the app
+  (`owesNewHostAgreement` in `src/legal/accept.ts`, read together with the person's own line in
+  `src/lib/session.ts`: still one question to the database). The step shows what she owes: the
+  Host Agreement alone ("We have updated the Host Agreement", button "Accept the new version",
+  no tick), or together with the general documents (one screen, one button, with the tick).
+  Its words come from one function for the website and the app (`welcomeWords` in
+  `src/lib/welcome.ts`); the app is sent them (`title`, `words`, `sentence`, `button`, `adult`
+  in `AppWelcome`).
+- `acceptGeneralAgreements` writes whatever of the two is owed in one database step; a host's
+  line is written as `host_new_version`.
+- The email ahead of a new Host Agreement now says "From (day) we ask you to accept the new
+  version the next time you use Connect."
+- The browser tab of the welcome step is named as the step is.
+
+**Choices that are mine** (in the plan, each can be changed): a host with no line for the Host
+Agreement at all is not stopped (only hosts made directly by check scripts are in that state,
+and about forty scripts make them); the box on the Hosting page stays for what it still asks;
+no tick for a new version; the screen does not say what changed; the announcements at sign-up
+went too.
+
+**For the lawyer:** `docs/for-the-lawyer.md`, point 51 (a button instead of a tick; a host is
+stopped until she accepts, also before a booked call; no announcement on the Hosting page or at
+sign-up any more).
+
+**How it was checked.**
+
+- The website's tests and the phone app's tests pass; types and lint are clean; the phone app
+  bundles (`npx expo export`).
+- `scripts/agreements-check.ts` against the shared test database: eleven new checks for the
+  rule pass (who owes, what a press writes, both kinds at once, nothing written for a step that
+  showed the wrong documents). The first run found a real fault before anything was merged:
+  the question to the database compared the wrong column, because the query builder leaves a
+  table's name off a column; every column is now written with its table's name.
+- `scripts/app-door-check.ts` against a private database (`influencer_app_p91_check`) and a test
+  server of its own: all 135 checks pass, three of them new (a host with a new Host Agreement
+  is asked through the app's addresses, the general documents alone are refused for it, one
+  press without the tick settles it).
+- In a browser, as the test host, who held the Host Agreement of 6 December when the one of
+  7 December was in effect: opening the Hosting page led to the one screen; pressing the button
+  led on to the Hosting page, with no "Confirm who you are", no boxes about coming versions,
+  and no "Who you are" in the row of links.
+- After Astra's points, in a browser again, as the test customer, who owed the general terms of
+  7 December: a host page that does not exist led to the screen "We have updated our terms"
+  (with its tick, and the tab named so) instead of "Not found"; a host page that is open to
+  everyone was shown as before. The customer's terms were left unaccepted.
+- Not tried on a phone or a simulator: the app's screen was read, and its rule for the server's
+  answer is tested.
+
+**Astra's reading (commit a617279d): four points, three taken.** It found no way past the
+screen without the line being written. Taken: the picture of a report is no longer served to
+staff who still have terms to accept; a signed-in person with terms to accept who opens a host
+page that cannot be shown to a guest is sent to accept first, instead of "Not found"; the
+lawyer's point and a comment now say that the document's own page still tells of a coming
+version. Not taken, with the reason in the plan: a wrong sentence ("Please tick the box") for a
+host who presses the button across the midnight on which the general terms change too.
+
+**Astra's second reading, of the whole pull request (2a537b3b), in the way CodeRabbit reads:
+six points, four taken.** Taken: "End call now" also works for someone who still has terms to
+accept, on the website and in the app, because a new version can take effect in the middle of
+a call (its one "must fix"); the redirect from a host page keeps the chosen call length, and
+the app's address for a host page answers "accept first" in the same case; the app's sentence
+for "accept first" no longer speaks of 18 or older; the check of both kinds at once now needs a
+general line to be written. Not taken: the box on the Hosting page that asks for a new Identity
+Check Notice still names the Host Agreement beside it (it did so before this change, and a
+second yes writes nothing); the Report page's way back after the welcome step (not part of
+this change).
+
+After these, checked again: `agreements-check` (the same eleven pass, the same ten older ones
+fail), `app-door-check` on the private database (137 pass, two more new: a host page that
+cannot be shown says "accept first" in the app, and "End call now" gets through the door while
+"Block" does not), and in a browser as the test customer with terms to accept: a host page
+that does not exist, opened with a chosen length, led to the welcome step with the length kept,
+and the website's "End call now" address answered "Call not found" instead of "Please sign in".
+
+**CodeRabbit's reading (pull request 302): two points, both taken, decided and fixed by
+Claude.** (1) In the app a host who owed new terms could press "End call now" but was then
+refused at the screen with Report, Block or Neither, at blocking and at the report form. The
+door now answers every safety address for a member also for someone with terms still to
+accept; the special case in one address is gone. For the report form this holds for a report
+about a call only: the automatic safety check of the commit pointed out that otherwise an
+account that never accepted any terms could report host profiles through the app's address.
+(2) The tick "18 or older" is judged in the
+writing itself, with the person's line locked, not from what was read before. Checked again
+after these: types, lint, the website's tests (1,987 pass), `agreements-check` (the new checks
+pass, among them "both shown but no tick: nothing is written"; the same ten older ones fail),
+and `app-door-check` on the private database (140 pass, among them: with terms to accept, the
+three choices, blocking and the report form are not refused; the home page and a report about
+a profile still are).
+
+**Found on the way, not changed.** Ten checks of `scripts/agreements-check.ts` (one in part 2,
+nine in part 7) fail today on `main` too, run from an untouched copy: they are written as if no
+real version were coming, and three versions of the documents start this week. They pass again
+once those days are over.

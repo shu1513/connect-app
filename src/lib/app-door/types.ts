@@ -109,17 +109,29 @@ export type AppComingAgreement = { name: string; title: string; version: string;
 export type AppWelcome = {
   /** True when this person has done the step already (the app then goes on). */
   done: boolean;
-  /** True when she accepted an earlier version of the terms: the step says "we have updated our terms". */
+  /** True when she accepted an earlier version of the terms: the step says "we have updated our terms". Only older copies of the app read it; today's app shows the words below. */
   returning: boolean;
   /**
-   * The documents this step accepts when it is finished, each in the version in effect now, with the path of that
-   * exact version on the website (plans/46-agreements-live.md, decision 7). The app shows their names beside its
+   * The step's own words, the same as on the website's page (plans/91): its title, the sentence under it, the
+   * sentence that stands right above the documents' names and names the button, and the button's words. They
+   * differ for a first sign-up, for new general terms, and for a host who is only asked for a new Host Agreement.
+   */
+  title: string;
+  words: string;
+  sentence: string;
+  button: string;
+  /** Whether the tick "I am 18 or older" is asked for. Not for a host who is only asked for a new Host Agreement. */
+  adult: boolean;
+  /**
+   * The documents this step accepts when it is finished (the general documents, the Host Agreement, or both: what
+   * this person owes), each in the version in effect now, with the path of that exact version on the website
+   * (plans/46-agreements-live.md, decision 7). The app shows their names beside its
    * button, each opening that path, and sends their names and versions back. The server writes nothing for a
    * request that does not name them, and answers "not_valid" when they are no longer the ones in effect: the app
    * then asks for the step again.
    */
   agreements: AppAgreement[];
-  /** The versions that are announced and not yet in effect: said above the button, accepted by nothing here. Empty when none is coming. */
+  /** Always empty since plan 91: nothing is announced on this screen any more. The place stays for copies of the app that are already installed, which check that it is there. */
   coming: AppComingAgreement[];
   /** Her saved time zone, if she has one. */
   timeZone: string | null;
@@ -1712,6 +1724,7 @@ export type AppHosting = {
    * the box's one tick accepts both.
    */
   agreements: AppAgreement[];
+  /** Always empty since plan 91: a coming version of the Host Agreement is no longer announced on this screen. The place stays for copies of the app that are already installed. */
   coming: AppHostingComing[];
   /** A host who still owes the agreement or "business or private" is asked in a box. */
   box: { title: string; words: string } | null;
