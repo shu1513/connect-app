@@ -65,29 +65,29 @@ function cameStraightBack(userId: string): boolean {
   }
 }
 
-/** A short two-tone sound, made by the browser. A browser may refuse it on a page she has not clicked on yet: then there is none. */
-function sound() {
-  try {
-    const Maker = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Maker) return;
-    const audio = new Maker();
-    const tone = (hertz: number, from: number) => {
-      const voice = audio.createOscillator();
-      const loudness = audio.createGain();
-      voice.frequency.value = hertz;
-      loudness.gain.setValueAtTime(0.0001, audio.currentTime + from);
-      loudness.gain.exponentialRampToValueAtTime(0.2, audio.currentTime + from + 0.02);
-      loudness.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + from + 0.3);
-      voice.connect(loudness).connect(audio.destination);
-      voice.start(audio.currentTime + from);
-      voice.stop(audio.currentTime + from + 0.32);
-    };
-    tone(660, 0);
-    tone(880, 0.35);
-    setTimeout(() => void audio.close().catch(() => {}), 1500);
-  } catch {
-    // No sound, then. The box and the tab's title still show.
-  }
+/** The ring for someone asking for a call now (plans/90-call-request-ring.md): the chime, then quiet, this often. */
+const RING_MS = 3_000;
+/** How the tabs of one browser tell each other whom she has put aside with "Not now". */
+const ASIDE_CHANNEL = "connect.now-aside";
+
+/**
+ * One chime of the ring: a soft two-note sound of Connect's own, made by the browser (no sound file). It is played
+ * into `out`, so that taking `out` away silences it at once.
+ */
+function chime(audio: AudioContext, out: AudioNode) {
+  const tone = (hertz: number, from: number) => {
+    const voice = audio.createOscillator();
+    const loudness = audio.createGain();
+    voice.frequency.value = hertz;
+    loudness.gain.setValueAtTime(0.0001, audio.currentTime + from);
+    loudness.gain.exponentialRampToValueAtTime(0.2, audio.currentTime + from + 0.02);
+    loudness.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + from + 0.3);
+    voice.connect(loudness).connect(out);
+    voice.start(audio.currentTime + from);
+    voice.stop(audio.currentTime + from + 0.32);
+  };
+  tone(660, 0);
+  tone(880, 0.35);
 }
 
 type Who = { userId: string; hosting: boolean; payAfter: boolean };
@@ -175,8 +175,11 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   // is on its way. "sent": it is over, with or without an answer; a look that then still finds her on means it never
   // arrived, and a later "off" is news again.
   const slidOff = useRef<"no" | "sending" | "sent">("no");
-  // The requests that have already sounded.
-  const heard = useRef(new Set<string>());
+  // What makes the ring. A browser only lets a page make sound once she has pressed something on it, so it is made
+  // ready at her press on the slide (and at any press while this tab keeps her on), not when someone asks.
+  const audio = useRef<AudioContext | null>(null);
+  // The other tabs of this browser, for "Not now".
+  const tabs = useRef<BroadcastChannel | null>(null);
   // The warning "Connect has not heard from this tab" is showing: it unfolds the lines behind the "i" once.
   const staleNow = useRef(false);
 
@@ -186,7 +189,6 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     whoRef.current = null;
     on.current = null;
     slidOff.current = "no";
-    heard.current.clear();
     staleNow.current = false;
     setWho(null);
     setLive(null);
@@ -204,6 +206,30 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     forget();
     router.refresh();
   }, [forget, router]);
+
+  /** Makes the sound ready, or wakes it: only does anything during a press of hers, which is when a browser allows it. */
+  const prime = useCallback(() => {
+    try {
+      if (!audio.current) {
+        const Maker = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!Maker) return;
+        audio.current = new Maker();
+      }
+      if (audio.current.state === "suspended") void audio.current.resume().catch(() => {});
+    } catch {
+      // No sound, then. The box and the tab's title still show.
+    }
+  }, []);
+
+  /** Whom she has put aside with "Not now" (nobody: the box is back), here and in her other tabs of this browser. */
+  const putAside = useCallback((ids: string[]) => {
+    setAsideIds(ids);
+    try {
+      if (whoRef.current) tabs.current?.postMessage({ user: whoRef.current.userId, aside: ids });
+    } catch {
+      // The other tabs keep their own box, then.
+    }
+  }, []);
 
   /** The server has confirmed that this tab keeps her on. */
   const heardAgain = useCallback(() => {
@@ -460,17 +486,72 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     };
   }, [place, refresh, setAvailability]);
 
-  // A new person asking: a sound, once each; and the box comes up again if she had put it aside.
-  const requests = live?.requests;
-  useEffect(() => {
-    const ids = new Set((requests ?? []).map((request) => request.id));
-    const fresh = [...ids].filter((id) => !heard.current.has(id));
-    heard.current = ids;
-    if (fresh.length > 0) sound();
-  }, [requests]);
-  const waiting = requests ?? [];
+  // The box is up while someone is asking whom she has not put aside. A new person asking brings it up again.
+  const waiting = live?.requests ?? [];
   const asideNow = waiting.filter((request) => asideIds.includes(request.id)).length;
   const boxOpen = waiting.length > 0 && asideNow < waiting.length;
+
+  // "Not now" in one tab counts in her other tabs of this browser too (plans/90-call-request-ring.md, decision 4):
+  // the tab that rings may not be the one she is looking at.
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel(ASIDE_CHANNEL);
+    channel.onmessage = (event: MessageEvent) => {
+      const said = event.data as { user?: unknown; aside?: unknown } | null;
+      if (!said || said.user !== whoRef.current?.userId || !Array.isArray(said.aside)) return;
+      setAsideIds(said.aside.filter((id): id is string => typeof id === "string"));
+    };
+    tabs.current = channel;
+    return () => {
+      tabs.current = null;
+      channel.close();
+    };
+  }, []);
+
+  // While this tab keeps her on, any press of hers on the page wakes the sound: a tab that slid on again by itself
+  // after a reload has had no press yet, and a browser lets it make no sound until one.
+  useEffect(() => {
+    if (!keeping) return;
+    document.addEventListener("pointerdown", prime);
+    document.addEventListener("keydown", prime);
+    return () => {
+      document.removeEventListener("pointerdown", prime);
+      document.removeEventListener("keydown", prime);
+    };
+  }, [keeping, prime]);
+
+  // The ring (plans/90-call-request-ring.md): the chime, again and again with a pause between, while the box is up,
+  // in the one place that keeps her available: this tab, if it does. It stops at once when the box goes (answered,
+  // put aside, time up). Another tab, or her phone, that keeps her on does its own ringing.
+  const ringing = keeping && boxOpen;
+  useEffect(() => {
+    if (!ringing) return;
+    let out: GainNode | null = null;
+    const once = () => {
+      try {
+        const made = audio.current;
+        // (Not allowed yet, or asleep: nothing is lined up, or it would all sound at once later.)
+        if (!made || made.state !== "running") return;
+        if (!out) {
+          out = made.createGain();
+          out.connect(made.destination);
+        }
+        chime(made, out);
+      } catch {
+        // No sound, then. The box and the tab's title still show.
+      }
+    };
+    once();
+    const timer = setInterval(once, RING_MS);
+    return () => {
+      clearInterval(timer);
+      try {
+        out?.disconnect();
+      } catch {
+        // It was never connected.
+      }
+    };
+  }, [ringing]);
 
   // The tab's title says so too, for a tab she is not looking at. (Set again on each page: a page brings its own title.)
   const asking = waiting.length;
@@ -503,19 +584,23 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       about,
       setAbout,
       aside: asideNow,
-      reopen: () => setAsideIds([]),
+      reopen: () => putAside([]),
       see,
-      setAvailability: (to) => void setAvailability(to),
+      setAvailability: (to) => {
+        // Her press on the slide: the moment a browser lets the page make the ring ready.
+        if (to) prime();
+        void setAvailability(to);
+      },
       tryBlockAgain: () => (retryBlock ? void answer(retryBlock, "block") : undefined),
       leave,
     }),
-    [who, live, busy, problem, retryBlock, lapsed, keeping, stale, about, asideNow, see, setAvailability, answer, leave],
+    [who, live, busy, problem, retryBlock, lapsed, keeping, stale, about, asideNow, see, setAvailability, answer, leave, prime, putAside],
   );
 
   return (
     <KeeperContext.Provider value={value}>
       {children}
-      <NowRequestsBox open={boxOpen} requests={waiting} busy={busy} problem={problem} retryBlock={retryBlock} onAnswer={(id, what) => void answer(id, what)} onAside={() => setAsideIds(waiting.map((request) => request.id))} />
+      <NowRequestsBox open={boxOpen} requests={waiting} busy={busy} problem={problem} retryBlock={retryBlock} onAnswer={(id, what) => void answer(id, what)} onAside={() => putAside(waiting.map((request) => request.id))} />
     </KeeperContext.Provider>
   );
 }
