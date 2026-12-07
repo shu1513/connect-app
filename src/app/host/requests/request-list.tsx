@@ -1,11 +1,14 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { Rating } from "@/components/rating";
+import { SlotStrip } from "@/components/slot-strip";
 import { db, schema } from "@/db";
+import { openKeptTimesOf } from "@/lib/booking/bookings";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, type Waiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -43,7 +46,11 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  *
  * Each request is one short row (the founder, 7 December 2026: the boxes were big): the person, their words and the
  * time to answer by on the left, the three answers on the right. Where the two do not fit side by side (a phone, the
- * narrower requests page) the answers stand under the person. Proposing ends that
+ * narrower requests page) the answers stand under the person.
+ *
+ * On a wide screen each time asked for has a small strip of that day at its right (`SlotStrip`; the founder,
+ * 7 December 2026): where the time falls, and the calls and kept times she already has near it. People who asked
+ * for one time share one strip. Proposing ends that
  * person's request and keeps the new time for them. Where several people asked for one time, a line says to propose
  * first and accept last, because Accept ends the other requests at once.
  *
@@ -55,7 +62,28 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   const drawn = groups.flatMap(([, rows]) => rows);
   if (drawn.length === 0) return null;
   // What may be shown about each customer: nothing but the name for a closed account or across a block.
-  const about = await aboutWaiting(hostId, drawn, new Date());
+  const now = new Date();
+  const about = await aboutWaiting(hostId, drawn, now);
+  // What she already has near the times asked for, for the small strip of the day beside each: her calls (as host
+  // or as customer) and the times she keeps for one person. One look for the whole list.
+  const starts = groups.map(([start]) => Date.parse(start));
+  const near = { before: SLOT_STRIP.beforeMinutes * 60_000, after: 6 * 60 * 60_000 };
+  const [callsNear, keptNear] = await Promise.all([
+    db
+      .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
+      .from(schema.calls)
+      .where(and(or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)), isNull(schema.calls.cancelledAt), lt(schema.calls.startsAt, new Date(Math.max(...starts) + near.after)), gt(schema.calls.endsAt, new Date(Math.min(...starts) - near.before))))
+      .limit(500),
+    openKeptTimesOf(db, hostId, now),
+  ]);
+  const takenAll = [
+    ...callsNear.map((call) => ({ startsAt: call.startsAt.getTime(), endsAt: call.endsAt.getTime(), kind: "call" as const })),
+    ...keptNear.map((kept) => ({ startsAt: kept.startsAt.getTime(), endsAt: kept.startsAt.getTime() + kept.lengthMinutes * 60_000, kind: "kept" as const })),
+  ];
+  const takenNear = (start: string) => {
+    const at = Date.parse(start);
+    return takenAll.filter((one) => one.startsAt < at + near.after && one.endsAt > at - near.before).map((one) => ({ startsAt: new Date(one.startsAt).toISOString(), endsAt: new Date(one.endsAt).toISOString(), kind: one.kind }));
+  };
   // The time zone her proposed day and time are read in: her calendar's.
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
   // A host who has not passed the identity check can be asked, and can decline, but cannot accept or propose yet
@@ -65,7 +93,8 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   return (
     <ul className="space-y-3" data-request-list={from}>
       {groups.map(([start, rows]) => (
-        <li key={start} className="rounded border border-neutral-400 p-4">
+        <li key={start} className="rounded border border-neutral-400 p-4 md:flex md:gap-5">
+          <div className="min-w-0 md:flex-1">
           <p className="font-medium">
             <LocalTime iso={start} />
             {rows.length > 1 && <span className="ml-2 text-sm font-normal opacity-70">{WAITING_WORDS.many(rows.length)}</span>}
@@ -158,6 +187,11 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
               );
             })}
           </ul>
+          </div>
+          {/* Only where there is room beside the requests: on a phone the box would only get taller. */}
+          <div className="hidden w-44 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
+            <SlotStrip start={start} asks={rows.map(({ booking, customerName }) => ({ name: customerName, minutes: booking.lengthMinutes }))} taken={takenNear(start)} />
+          </div>
         </li>
       ))}
     </ul>
