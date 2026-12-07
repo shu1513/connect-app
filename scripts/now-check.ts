@@ -411,7 +411,7 @@ async function main() {
       await runBookingJobs(new Date(acceptedAt.getTime() + 2 * MINUTE + 1000));
       const ended = await reload(booking.id);
       check("at the 2-minute deadline the call is cancelled for free; nothing was charged", (await callOf(callId)).cancelledAt !== null && ended.stage === "cancelled" && (await paymentOf(callId)).chargedCents === null);
-      check("both are told", (await emailsTo(eve.email, "was cancelled")).length === 1 && (await emailsTo(hana.email, "was cancelled")).some((m) => m.body.includes("could not be held in time")));
+      check("both are told", (await emailsTo(eve.email, "was cancelled")).length === 1 && (await emailsTo(hana.email, "was cancelled")).some((m) => m.body.includes("could not be held on the customer's card in time")));
       check("that counts as a card failure for the hour", ended.holdFailedAt !== null);
     }
 

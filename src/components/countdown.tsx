@@ -20,6 +20,9 @@ import { agoWords, countdownWords } from "@/lib/home/rules";
  * It never decides by itself that a room is open. At zero it says "Checking…" and asks the server
  * for the page again; the button "Enter the room" is drawn only from the server's own answer
  * (`open`). And the button is only a link: the call's page decides who may enter.
+ *
+ * A call whose price is not held on the customer's card yet has no countdown and no open room here: nobody can
+ * enter it, so the card says who is waiting for what (`notHeld`).
  */
 export function Countdown(props: {
   callId: string;
@@ -30,8 +33,11 @@ export function Countdown(props: {
   endsAt: string;
   /** The server's answer, when the page was drawn: the room can be entered. */
   open: boolean;
-  /** The call is waiting for its payment: its page asks for that first. */
-  notPaid: boolean;
+  /**
+   * The price of the call is not held on the customer's card yet, so nobody can enter: what the card says in place of
+   * the countdown and of "The room is open" (`notHeldWords`). Null when nothing is missing.
+   */
+  notHeld: { title: string; small: string; button: string | null } | null;
 }) {
   const router = useRouter();
   const drawnAt = Date.parse(props.serverNow);
@@ -70,6 +76,21 @@ export function Countdown(props: {
       </p>
     );
   }
+  if (props.notHeld) {
+    // The host can only wait, so her way to the call's page is a plain button; the customer's is the main one.
+    // (The home page asks the server again every few seconds while this is shown: `HOME.notHeldRefreshSeconds`.)
+    return (
+      <div className="mt-4" data-countdown="not-held">
+        <p className="text-lg font-bold">{props.notHeld.title}</p>
+        <p className="mt-1 text-sm text-[#57534e]">{props.notHeld.small}</p>
+        <p className="mt-4">
+          <Link href={href} className={props.notHeld.button ? warm.button : warm.secondary} data-enter="not-held">
+            {props.notHeld.button ?? "Open the call"}
+          </Link>
+        </p>
+      </div>
+    );
+  }
   if (props.open) {
     const untilStart = (startsAt - now) / 1000;
     return (
@@ -77,8 +98,8 @@ export function Countdown(props: {
         <p className="text-lg font-bold">The room is open</p>
         <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now."}</p>
         <p className="mt-4">
-          <Link href={href} className={props.notPaid ? warm.secondary : warm.button} data-enter={props.notPaid ? "not-paid" : "open"}>
-            {props.notPaid ? "Open the call" : "Enter the room"}
+          <Link href={href} className={warm.button} data-enter="open">
+            Enter the room
           </Link>
         </p>
       </div>

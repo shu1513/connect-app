@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppCall, AppHome } from "../../../src/lib/app-door/types";
-import { countdownWords, localTime, startLine } from "@/lib/home-rules";
+import { countdownWords, localTime, notHeldWords, startLine } from "@/lib/home-rules";
 import { Photo } from "@/ui/photo";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -18,6 +18,9 @@ import { AboutLines } from "./call-row";
  * zero it says "Checking…" and asks the server again (`onDue`); "The room is open" is shown only
  * from the server's own answer. The home page never opens a room: the way in is the call's own
  * page (parts 08 and 09), which decides who may enter.
+ *
+ * A call whose price is not held on the customer's card yet has no countdown and no open room here: nobody can
+ * enter it, so the card says who is waiting for what.
  */
 export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next: NonNullable<AppHome["next"]>; serverNow: string; onDue: () => void }) {
   const colors = useColors();
@@ -50,6 +53,11 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
     onDue();
   }, [due, call.id, serverNow, onDue]);
 
+  // The price of the call is not held on the customer's card yet: nobody can enter, so the card says who waits for
+  // what, in the website's own words, in place of the countdown and of "The room is open". (Meanwhile the server has
+  // the home screen ask again every few seconds, through the answer's own `refreshSeconds`.)
+  const notHeld = next.notPaid && due !== "ended" ? notHeldWords(call.hosting, call.name) : null;
+
   const words = countdownWords((opensAt - now) / 1000);
   const earlyMinutes = Math.round((startsAt - opensAt) / 60_000);
   return (
@@ -73,11 +81,15 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
       {call.about ? <AboutLines key={call.id} name={call.name} about={call.about} /> : null}
       {due === "ended" ? (
         <Text style={[styles.small, { color: colors.soft }]}>Checking…</Text>
+      ) : notHeld ? (
+        <View>
+          <Text style={[styles.open, { color: colors.text }]}>{notHeld.title}</Text>
+          <Text style={[styles.small, { color: colors.soft }]}>{notHeld.small}</Text>
+        </View>
       ) : call.open ? (
         <View>
           <Text style={[styles.open, { color: colors.text }]}>The room is open</Text>
           <Text style={[styles.small, { color: colors.soft }]}>{startLine(startsAt, drawnAt, now)}</Text>
-          {next.notPaid ? <Text style={[styles.small, { color: colors.soft }]}>This call is waiting for its payment.</Text> : null}
         </View>
       ) : (
         <View>
@@ -94,8 +106,8 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
           <Text style={[styles.small, { color: colors.soft }]}>The room opens {earlyMinutes} minutes before the start.</Text>
         </View>
       )}
-      {/* The call's own page: paying, cancelling, and the way into the room. */}
-      <Button label="Open this call" kind="plain" onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} />
+      {/* The call's own page: the card step, cancelling, and the way into the room. Only the customer can do something about a missing hold, so only theirs is a main button. */}
+      <Button label={notHeld?.button ?? "Open this call"} kind={notHeld?.button ? "main" : "plain"} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} />
     </View>
   );
 }

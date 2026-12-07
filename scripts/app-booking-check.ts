@@ -635,7 +635,7 @@ async function main() {
       const after = saved.json as AppBooking;
       made1 = await row(id);
       check("once Stripe says the card is saved, the request goes to the host", saved.status === 200 && after.stage === "waiting" && made1.stage === "waiting" && made1.requestedAt !== null && Boolean(made1.stripePaymentMethodId), `${saved.status} ${after.stage}`);
-      check("the answer is the request's page as it stands now", keys(after) === keys(page) && after.card === null && after.takeBack === "Take this request back" && after.hearBy?.at === made1.respondBy?.toISOString() && after.waitingWords?.endsWith("Nothing is held on your card unless you are accepted.") === true);
+      check("the answer is the request's page as it stands now", keys(after) === keys(page) && after.card === null && after.takeBack === "Take this request back" && after.hearBy?.at === made1.respondBy?.toISOString() && after.waitingWords?.includes("Nothing is held on your card unless you are accepted.") === true && after.waitingWords.includes("that is a hold, not a charge") && after.waitingWords.endsWith("You are charged after the call."));
       check("with the website's deadlines for a paid call", made1.payBy?.getTime() === payCutoff(new Date(slot), 60).getTime() && Math.abs((made1.respondBy?.getTime() ?? 0) - answerDeadline({ startsAt: new Date(slot), paid: true, freeCancelMinutes: 60, requestedAt: made1.requestedAt! }).getTime()) < 1000);
       check("the customer's time is kept and the email has gone", (await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 1);
       const repeat = await step(id, "card-saved", second.jar);

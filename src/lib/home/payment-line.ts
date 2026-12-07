@@ -21,7 +21,8 @@ export function paymentLine(all: Payment[]): string {
     const owed = all.filter((p) => p.status === "awaiting_payment" && p.unpaidAt !== null);
     if (owed.length > 0) return `${moneyText(owed.reduce((sum, p) => sum + p.bookedCents, 0))} not paid: the card payment did not go through`;
     if (all.every((p) => p.status === "awaiting_payment")) return "Paid for after the call";
-  } else if (own.status === "awaiting_payment") return `${moneyText(own.bookedCents)}, not paid yet`;
+    // Nothing is paid before a call: its price is held on the card, and charged after it. So "not held yet", never "not paid yet".
+  } else if (own.status === "awaiting_payment") return `${moneyText(own.bookedCents)}, not held yet`;
   const charged = all.filter((p) => p.status === "charged");
   const held = all.filter((p) => p.status === "held");
   const parts: string[] = [];
@@ -48,7 +49,7 @@ export function paymentLine(all: Payment[]): string {
   return parts.length > 0 ? parts.join(", ") : fromMembership ? "Nothing used from the membership" : "Not charged";
 }
 
-/** The call is waiting for its payment: its page asks for that before anyone can enter. */
+/** The price of the call is not held on the customer's card yet: its page asks for that before anyone can enter. */
 export function notPaidYet(all: Payment[]): boolean {
   const own = all.find((p) => p.extensionId === null);
   // (Never a call that is paid for afterwards, plans/85: nothing is asked for before it, and nobody is kept out.)

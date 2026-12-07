@@ -251,7 +251,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n3. A room that is open, and a call that is not paid");
+    console.log("\n3. A room that is open, and a call whose price is not held yet");
     const soon = await call({ hostId: anna.id, customerId: cust.id, startsInMinutes: 3 });
     {
       let home = await page("/", cust.jar);
@@ -261,7 +261,7 @@ async function main() {
       check("it says when the booked start is, not that anyone has joined", /The call starts in [0-2]:\d\d\./.test(home.words), home.words.match(/The call starts[^.]*\./)?.[0] ?? "");
       await db.insert(schema.payments).values({ callId: soon.id, coversFrom: soon.startsAt, coversUntil: soon.endsAt, pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150 });
       home = await page("/", cust.jar);
-      check("a call that is not paid yet says so, and its button does not promise the room", home.html.includes('data-enter="not-paid"') && !home.words.includes("Enter the room") && home.words.includes("$40.00, not paid yet") && home.words.includes("Open the call"));
+      check("a call whose price is not held yet says so in place of the open room, and its button leads the customer to the card step", home.html.includes('data-countdown="not-held"') && home.html.includes('data-enter="not-held"') && !home.words.includes("Enter the room") && !home.words.includes("The room is open") && home.words.includes("$40.00, not held yet") && home.words.includes("Your card is not confirmed yet") && home.words.includes("Confirm your card"));
       await db.delete(schema.payments).where(eq(schema.payments.callId, soon.id));
     }
 
@@ -277,6 +277,15 @@ async function main() {
       const cardOf = (html: string) => html.match(/<section[^>]*data-next-call[\s\S]*?<\/section>/)?.[0] ?? "";
       const soonHers = await page("/", hostess.jar);
       check("a call she hosts that starts in 12 minutes brings the card, with its label", soonHers.html.includes(`data-next-call="${hostedSoon.id}"`) && words(cardOf(soonHers.html)).includes("You host this call") && words(cardOf(soonHers.html)).includes(cust.name));
+      // The price of that call is not held on the customer's card yet: she can only wait, and is told for whom.
+      await db.insert(schema.payments).values({ callId: hostedSoon.id, coversFrom: hostedSoon.startsAt, coversUntil: hostedSoon.endsAt, pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150 });
+      const waitsHers = words(cardOf((await page("/", hostess.jar)).html));
+      check(
+        "while its price is not held on the customer's card, her card says whom she waits for, in place of a countdown or an open room, and never speaks of paying",
+        waitsHers.includes(`Waiting for ${cust.name} to confirm their card`) && waitsHers.includes("Nobody can enter until the price of the call is held on their card.") && waitsHers.includes("$40.00, not held yet") && waitsHers.includes("Open the call") && !waitsHers.includes("You can enter") && !waitsHers.includes("The room is open") && !waitsHers.includes("Confirm your card") && !/\bpa(y|id|yment)/i.test(waitsHers),
+        waitsHers,
+      );
+      await db.delete(schema.payments).where(eq(schema.payments.callId, hostedSoon.id));
       const bookedSooner = await call({ hostId: anna.id, customerId: hostess.id, startsInMinutes: 8 });
       const both = await page("/", hostess.jar);
       check("someone with both, a call she hosts and a call she booked, sees one card: the sooner call", both.html.includes(`data-next-call="${bookedSooner.id}"`) && count(both.html, "data-next-call=") === 1 && words(cardOf(both.html)).includes(anna.displayName) && !words(cardOf(both.html)).includes("You host this call"));

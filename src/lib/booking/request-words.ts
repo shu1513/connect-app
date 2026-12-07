@@ -118,6 +118,13 @@ export function cardDeadlineWords(until: Date): Part[] {
   return ["Enter your card by ", { time: until.toISOString() }, ". After that this unsent request ends by itself."];
 }
 
+/**
+ * Said wherever a customer is told that the price of a call is held on their card (the page of a request that was
+ * sent, the emails about a call that was accepted): what their bank shows while it is held. A hold that is taken
+ * for a charge is how a dispute at the bank starts. It names no moment: it is also read before the card was tried.
+ */
+export const HOLD_NOT_CHARGE = "Your bank shows a held amount as pending: that is a hold, not a charge.";
+
 export const REQUEST_WORDS = {
   hearBy: (role: "host" | "customer") => (role === "host" ? "Answer by" : "You will hear by"),
   cardTitle: "Your card",
@@ -139,7 +146,12 @@ export const REQUEST_WORDS = {
   /** The button that asks once more whether a card that was entered has been saved, without opening the card form again. */
   cardCheckAgain: "Check again",
   /** Under a request that waits for the host's answer. */
-  waiting: (paid: boolean) => `This is a request, not a reservation. Other people may ask for the same time, and the host chooses.${paid ? " Nothing is held on your card unless you are accepted." : ""}`,
+  /**
+   * `total`: the booked price of a call paid by card, "$120.00", and null for a free call or one paid from a
+   * membership. It says what the customer's bank will show later, so that a hold is not taken for a charge.
+   */
+  waiting: (total: string | null) =>
+    `This is a request, not a reservation. Other people may ask for the same time, and the host chooses.${total ? ` Nothing is held on your card unless you are accepted. If you are, ${total} is held on it 2 days before the call (or right away, if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call.` : ""}`,
   takeBack: "Take this request back",
   /** The phone app asks once more before taking a request back. */
   takeBackSure: "The host will no longer be able to accept it. This cannot be undone.",
@@ -160,5 +172,5 @@ export const REQUEST_WORDS = {
   nobodyFirst: "This person",
   callPage: "Open the call's page",
   /** What else the call's page is for, said beside its link to the customer of an accepted call; an empty string when nothing is. */
-  callPageAlso: (booking: Told) => (booking.stage !== "accepted" ? "" : booking.source === "member" ? " (this is also where you can cancel it)" : booking.totalCents > 0 ? " (this is also where you can pay by hand if your card needs attention)" : ""),
+  callPageAlso: (booking: Told) => (booking.stage !== "accepted" ? "" : booking.source === "member" ? " (this is also where you can cancel it)" : booking.totalCents > 0 && !booking.payAfter ? " (this is also where you can confirm a card by hand if yours needs attention)" : ""),
 } as const;

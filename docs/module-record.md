@@ -14477,3 +14477,123 @@ points, three taken; since then the website only rings for people Connect has na
 
 **What is not built.** Connect's own chime in the phone apps: it needs a sound file or a
 player in the build, so it comes with the next build of the apps.
+
+
+## Before a call nothing is paid: the words, and the card of a call whose price is not held (6 December 2026)
+
+The founder saw "$120.00, not paid yet" and "The room is open" on the home page of a test host,
+for a call whose price was not held on the customer's card, and asked what it meant. Two things
+came out of the talk, and the founder agreed to both.
+
+**1. The words.** Before a call nothing is paid: the price is held on the customer's card and
+charged after the call. The founder: "'This call is not paid yet' is not an accurate description
+right? since we only charge after the call". A customer who reads "pay" before the call may take
+the hold at her bank for a charge, and a hold that is taken for a charge is how a dispute starts.
+So the sentences of the step before a call now speak of confirming the card and of a hold:
+
+- The line of a call in every list: "$120.00, not held yet" (was "not paid yet").
+- The call's page: "You can confirm your card for this call from …", the step "Confirm your
+  card" (was "Confirm and pay"), for the host "Waiting for Ivy to confirm their card."
+- The call's details: "Waiting for you to confirm your card." and the host's twin.
+- Entering the room: "The price of this call is not held."
+- The refusals of the card step: "You can confirm your card for this call from 2 days before it
+  starts." and "The time to confirm your card for this call has passed."
+- The emails about a card that did not work ("Please confirm your card on the call's page
+  before …") and the host's email about a call cancelled for it.
+- The request's page: "(this is also where you can confirm a card by hand if yours needs
+  attention)".
+
+**2. What the bank will show.** The founder's idea: say on the screen after booking that the
+amount is only held ("instead of an email, how about just after Ivy finishes her booking").
+The page of a request that was sent now says: "If you are [accepted], $120.00 is held on it 2
+days before the call (or right away, if the call is sooner). Your bank shows a held amount as
+pending: that is a hold, not a charge. You are charged after the call." The builder added the middle
+sentence to the two emails that already tell a customer of an accepted call, because the
+booking can be weeks before the hold shows at the bank. No new email.
+
+**3. The card of the next call.** On the website it said "The room is open" by the clock alone,
+with a plain button, for a call nobody could enter; the phone app added "This call is waiting
+for its payment." Both now say, in place of the countdown and of the open room, who waits for
+what (`notHeldWords` in `src/lib/home/rules.ts`, one copy for both):
+
+- the host: "Waiting for Ivy to confirm their card" / "Nobody can enter until the price of the
+  call is held on their card." and the plain button to the call's page;
+- the customer: "Your card is not confirmed yet" / "The price of the call is held on your card
+  before anyone can enter. You are charged after the call." and the main button "Confirm your
+  card".
+
+While it says so, the home page asks the server again every 15 seconds in place of every
+minute (`HOME.notHeldRefreshSeconds`), so that it does not go on saying "waiting" after the card
+was confirmed. It is the page's own refresh, set faster: the website's `RefreshEvery`, and for the
+phone app the `refreshSeconds` of the answer, which an installed app follows too. The shape of
+what the app is sent did not change (`notPaid` is still a yes or no), so an installed app goes on
+as before with its old sentence.
+
+**When a real host sees this card.** A call now whose price is held up front (the switch "a
+call now is paid for afterwards" is off): the customer's card was refused or the bank wants an
+approval, and the customer has two minutes. A call booked ahead is cancelled a day before if its
+price is not held. A call now that is paid for afterwards never has this card: nothing is held
+before it.
+
+**Only the builder's choices (the founder agreed to the direction, not to each sentence).** Every
+sentence above except "not held yet" and "Confirm your card"; the 15 seconds; the hold sentence
+in the two emails.
+
+**Left as it was, and why.**
+
+- "After that an unpaid call is cancelled at no cost." on the booking page. It is one of the
+  points the card box refers to ("as described above"), and those words have a version
+  (`CARD_CONSENT_VERSION`): changing them means a new version for every booking after it. Not
+  worth it for one word; it can go with the next change of those words.
+- "Only the customer can pay for this call." and "This call can no longer be paid for." They are
+  also said at the step where a customer pays what he owes after a call now, where "pay" is the
+  right word.
+- "This call cannot go ahead because its payment is no longer in place." (a hold that ran out):
+  it is also said of a call paid from a membership.
+- The founder's own list of payments ("Waiting for payment"): it also names what is owed after a
+  call now.
+- The agreements. They already say "held".
+
+
+**Astra's check (gpt-6.2-astra, high), one round, of commit 47237863: ten points, six taken.**
+
+- *The card's own 10-second timer could overtake a slow answer on a phone, and went on behind
+  another screen.* Taken, by removing it: the website's card and the phone's card have no timer of
+  their own now, and the home page's existing refresh is set to 15 seconds while the hold is
+  missing. The existing refresh already stops when the screen is not in front.
+- *The email "… is ready for your call now" told the customer of a call that is paid for afterwards
+  that its price "is being held".* Right, and older than this change (that switch is off, so nobody
+  got it). Such a call's email now says "Nothing is held on your card now." and names no length.
+- *"Your bank shows it as pending" is read before the card was tried.* Taken: "Your bank shows a
+  held amount as pending", which names no moment.
+- *"… is not held on the customer's card yet" is also said of a hold that was let go again.*
+  Taken: without "yet".
+- *The request's page offered "confirm a card by hand" for a call that is paid for afterwards.*
+  Taken: not said for such a call.
+- *Still "pay": "booked and paid for" and "for the payment to be arranged" on the host's calendar,
+  "it can no longer be paid for" after "End call now", "Stripe did not return a way to pay".* Taken.
+
+Not taken, with the reason:
+
+- *The customer's card says "Confirm your card" while the saved card is still being tried, and
+  after the time to confirm is over.* The button only leads to the call's page, which says what
+  can be done at that moment ("Your saved card is being tried first…"). A second set of words for
+  those few seconds is not worth it.
+- *A call whose hold was let go still says "The room is open" on the home page.* As before this
+  change; the call's own page says that it cannot go ahead. Rare (a hold lasts days). Left.
+- *The screen of someone waiting for an answer to a call now does not have the new sentence.* The
+  page before it says "When Hana accepts, $40.00 is held on your card right away", and the email
+  has the sentence. The founder asked for the screen after a booking.
+- *"You are charged after the call" leaves out a late cancellation.* It is the sentence the call's
+  page already uses; the cancelling rule is said where one cancels.
+
+**CodeRabbit's reading (pull request 297): one point, taken.** It was at its review limit when the
+pull request was opened and read it ten minutes later.
+
+- *The refusal at the room's door named "the customer's card", and for a moment that can be said
+  of a call paid from a membership (cancelled between two reads).* Taken, with one sentence for
+  both: "The price of this call is not held." No card is named.
+
+The website's and the phone app's checks were run again by GitHub after this edit. The check
+script of the room (`scripts/app-room-check.ts`) expects the new sentence; it was not run again
+for this one sentence.

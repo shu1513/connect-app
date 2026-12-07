@@ -20,7 +20,7 @@ import { roomOpensAt, roomState } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
-import { HOME } from "@/lib/home/rules";
+import { HOME, notHeldWords } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
@@ -139,6 +139,8 @@ export default async function HomePage(props: PageProps<"/">) {
   const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
+  // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
+  const notHeld = card && notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(card.listed.hosting, card.listed.name) : null;
   // The visits to her page (plans/72-page-visits.md): for the same hosts as "Share your link", and nothing while the founder's switch is off.
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
@@ -156,9 +158,10 @@ export default async function HomePage(props: PageProps<"/">) {
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
       {/*
         Who is available, which room is open, a call that has become urgent and a follow that comes by itself after
-        a call all appear without a reload: the page asks the server again every minute while it is in front.
+        a call all appear without a reload: the page asks the server again every minute while it is in front (and
+        every few seconds while the card of the next call waits for the hold on the customer's card).
       */}
-      <RefreshEvery seconds={FOLLOW.refreshSeconds} />
+      <RefreshEvery seconds={notHeld ? HOME.notHeldRefreshSeconds : FOLLOW.refreshSeconds} />
       {/* The greeting is in the top bar, on every page (plans/89-available-now-everywhere.md). This page's own heading is for a screen reader. */}
       <h1 className="sr-only">Home</h1>
 
@@ -219,7 +222,7 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {card && (
         <section className={`${roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={card.call.id}>
-          {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the call is paid is the countdown's to say. */}
+          {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the price is held on the card is the countdown's to say. */}
           <h2 className="text-sm font-bold text-[#9a3412]">{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
           <div className="mt-3 flex items-center gap-3">
             <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
@@ -246,7 +249,7 @@ export default async function HomePage(props: PageProps<"/">) {
             startsAt={card.call.startsAt.toISOString()}
             endsAt={card.call.endsAt.toISOString()}
             open={roomState(card.call, drawn) === "open"}
-            notPaid={notPaidYet(paymentsOf.get(card.call.id) ?? [])}
+            notHeld={notHeld}
           />
         </section>
       )}

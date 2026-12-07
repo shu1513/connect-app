@@ -33,7 +33,7 @@ export const KEPT_WORDS = {
   notALength: "Choose one of the call lengths you offer.",
   tooSoon: (hours: number, paid: boolean) =>
     // (The rule takes a paid start exactly that many hours ahead, and a free one only later than that.)
-    `That is too soon for the time to be booked${paid ? " and paid for" : ""}. A time you keep must start ${paid ? "at least" : "more than"} ${hours} hours from now.`,
+    `That is too soon for the time to be booked${paid ? " and its price held on the customer's card" : ""}. A time you keep must start ${paid ? "at least" : "more than"} ${hours} hours from now.`,
   /** The same rule, said under the section's words before anything is pressed (plans/61-walk-findings.md). */
   soonest: (hours: number, paid: boolean) => `A time you keep must start ${paid ? "at least" : "more than"} ${hours} hours from now.`,
   tooFar: `A time can be kept at most ${KEPT.daysAhead} days ahead.`,

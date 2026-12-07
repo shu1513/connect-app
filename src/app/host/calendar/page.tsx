@@ -322,8 +322,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
               ))}
             </select>
             <span className="mt-1 block opacity-70">
-              Paid calls sometimes need a little longer than this, so there is time for you to answer and for the payment to be
-              arranged.
+              Paid calls sometimes need a little longer than this, so there is time for you to answer and for the price to be
+              held on the customer&apos;s card.
             </span>
           </label>
           <label className="block">

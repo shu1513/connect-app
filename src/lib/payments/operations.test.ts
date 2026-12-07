@@ -14,7 +14,7 @@ describe("a hold refused because the call's two people may not act", () => {
   });
 
   it("can be told from every other refusal, and from an answer that is not known: only it gives the one try back", () => {
-    expect(new MoneyError("The time to pay for this call has passed.")).not.toBeInstanceOf(MayNotActError);
+    expect(new MoneyError("The time to confirm your card for this call has passed.")).not.toBeInstanceOf(MayNotActError);
     expect(new OutcomeUnknownError("not known yet")).not.toBeInstanceOf(MayNotActError);
     expect(refused).not.toBeInstanceOf(OutcomeUnknownError);
   });

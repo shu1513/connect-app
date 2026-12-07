@@ -22,13 +22,13 @@ const page = {
   refreshSeconds: 30,
   notice: null,
 };
-const pay = { title: "Confirm and pay", points: [["This call costs $20.00 per 15 minutes, up to ", { bold: "$40.00" }, " in total."]], button: "Hold $40.00 and confirm the call", givenUp: "a", notHeld: "b", notConfirmed: "c", checkAgain: "Check again" };
+const pay = { title: "Confirm your card", points: [["This call costs $20.00 per 15 minutes, up to ", { bold: "$40.00" }, " in total."]], button: "Hold $40.00 and confirm the call", givenUp: "a", notHeld: "b", notConfirmed: "c", checkAgain: "Check again" };
 
 describe("a call's page", () => {
   it("takes each kind of page", () => {
     expect(isCallPage(page)).toBe(true);
     expect(isCallPage({ ...page, state: "pay", room: null, pay })).toBe(true);
-    expect(isCallPage({ ...page, state: "too_early", room: null, words: ["You can confirm and pay for this call from ", { time: "2026-11-19T17:00:00.000Z" }, "."], small: "That is 2 days before it starts." })).toBe(true);
+    expect(isCallPage({ ...page, state: "too_early", room: null, words: ["You can confirm your card for this call from ", { time: "2026-11-19T17:00:00.000Z" }, "."], small: "That is 2 days before it starts." })).toBe(true);
     expect(isCallPage({ ...page, state: "cancelled", room: null, cancel: null, refreshSeconds: null, words: ["This call was cancelled."], notice: "The call was cancelled. Nothing is charged." })).toBe(true);
     expect(isCallPage({ ...page, role: "host", about: { title: "About Cory", text: "Likes mornings." } })).toBe(true);
     // The quiet line about the connection being measured: there, or left out; never empty or something else.
