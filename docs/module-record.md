@@ -14922,3 +14922,13 @@ shared file keeps to the folders the phone's bundler reads.
 - Not taken: if she scrolls by hand so that a 15-minute block stops exactly under a note, the
   note covers its words while the count calls it in sight. Any further scroll shows it. A rule
   for it would count blocks as hidden that she can read.
+
+**CodeRabbit's reading (pull request 301, 6 December 2026).** Two points, both small.
+- Taken: when the page is scrolled so that the top of the box is above the screen, a press on
+  "later" could bring the call to a place above the screen. The call now lands an hour under the
+  edge she can see (the box's, or the screen's where the box's is off it); "earlier" the same
+  from below. No check covers this: with the calls the browser check uses, the box reaches its
+  end first and both ways land in the same place.
+- Not taken: if the page's own refresh adds earlier hours in the half second while a press on a
+  note is still gliding, the glide can stop short. The note is still there, and a second press
+  brings the call in.

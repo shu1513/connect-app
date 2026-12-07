@@ -667,8 +667,11 @@ function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: n
     if (found.length === 0) return;
     const frame = own.getBoundingClientRect();
     const nearest = found.reduce((best, one) => ((which === "later" ? one.place.top < best.place.top : one.place.bottom > best.place.bottom) ? one : best));
-    // The nearest later block comes to an hour under the upper edge; the nearest earlier one ends an hour over the lower edge.
-    const by = which === "later" ? nearest.place.top - frame.top - CALENDAR.hourPixels : nearest.place.bottom - frame.bottom + CALENDAR.hourPixels;
+    // The nearest later block comes to an hour under the upper edge; the nearest earlier one ends an hour over the lower edge. Where the page is
+    // scrolled so that this edge of the window is off the screen, the screen's own edge stands in for it: the block must land where she can see it.
+    const top = Math.max(frame.top, 0);
+    const bottom = Math.min(frame.bottom, window.innerHeight);
+    const by = which === "later" ? nearest.place.top - top - CALENDAR.hourPixels : nearest.place.bottom - bottom + CALENDAR.hourPixels;
     own.scrollTo({ top: own.scrollTop + by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     // The note goes once nothing is left to count, and what the keyboard holds must not go with it: the block brought in holds it from here, and a screen reader says which one it is.
     nearest.block.focus({ preventScroll: true });
