@@ -724,6 +724,11 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
 
 ### Part 8: the calendar's hours in a window (a follow-up, 2 December 2026)
 
+*Changed on 6 December 2026, at the founder's word: the window now opens with the first call at
+the top (no longer an hour before now), an hour is 52 pixels tall (no longer 60), the window is
+as tall as the screen has room for (eight hours at least), and a note at its edge says how many
+calls are out of sight. See "The home calendar: first call on top" in `docs/module-record.md`.*
+
 Not from the walk. The founder looked at the home page's calendar on the website and said
 three things: it is so long that they have to scroll the page; what is the word "Check" on the
 blocks; and what is the red line.

@@ -18,15 +18,19 @@ export const CALENDAR = {
   lastHour: 18,
   /** A call is never drawn shorter than this many minutes, so the shortest call still has room for a line of words. */
   leastMinutes: 15,
-  /** How tall an hour is drawn, in pixels: the shortest drawing (a quarter of it) still holds one line of small words. */
-  hourPixels: 60,
+  /**
+   * How tall an hour is drawn, in pixels. It was 60; the founder asked for less room between the hours, so that more
+   * of a day is in sight at once (6 December 2026). The shortest drawing (a quarter of it, 13 pixels) still holds one
+   * line of small words: lower than this, a 15-minute call could no longer say its time and name.
+   */
+  hourPixels: 52,
   /** The most calls sent for the days around a day. Beyond it the page says that some are missing. */
   most: 500,
 } as const;
 
 /**
- * The short grid drawn when the days in view hold nothing (plans/76-empty-week-grid.md): daytime hours only, rows two
- * thirds as tall as usual, and a small box in the middle with these words and one button. A host with a link to share
+ * The short grid drawn when the days in view hold nothing (plans/76-empty-week-grid.md): daytime hours only, rows
+ * lower than usual, and a small box in the middle with these words and one button. A host with a link to share
  * gets "Share your link" in it; everybody else gets "Find a host".
  */
 export const EMPTY_GRID = {
@@ -144,6 +148,27 @@ export function segmentsOf<T extends { startsAt: Date; endsAt: Date }>(calls: T[
  */
 export function linesIn(pixels: number, linePixels: number): number {
   return Math.max(1, Math.floor(pixels / linePixels));
+}
+
+/**
+ * How tall a line of a block's words is: the usual height, or only as much as the block has room for. The block of
+ * the shortest call is a little lower than a usual line, and its one line is then set as tall as the block, so the
+ * words stand whole inside it and are not cut at their feet.
+ */
+export function lineIn(pixels: number, usual: number): number {
+  return Math.min(usual, Math.floor(pixels));
+}
+
+/**
+ * The minute of the day at which the hours are first shown: half an hour before the first thing of the days in view,
+ * by the clock, so that the first call is at the top and whatever is out of sight is below it (the founder, 6 December
+ * 2026). The part after midnight of something that began the day before (`began: false`) does not count while anything
+ * begins in these days: that part begins at 12:00 AM, and one such call would open every week at night.
+ */
+export function firstMinuteShown(pieces: Array<{ from: number; began: boolean }>): number {
+  const begun = pieces.filter((piece) => piece.began);
+  const first = begun.length > 0 ? begun : pieces;
+  return first.length > 0 ? Math.max(0, Math.min(...first.map((piece) => piece.from)) - 30) : 0;
 }
 
 /** The hours drawn: the usual ones, and earlier or later when a call in view needs it. */

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { CALENDAR, EMPTY_GRID, dayToMoveTo, linesIn } from "../../../src/lib/home/calendar";
+import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -31,8 +31,17 @@ const NOTE = { fill: "#fafaf9", ink: "#44403c", line: "#a8a29e" } as const;
  * exactly one line of them high. The row under the grid, and the list view, grow all the way.
  */
 const GRID_TEXT = 1.3;
-/** How tall one line of a block's words is (`styles.blockWords`): a block says its words over as many lines as it is tall. */
+/** How tall one line of a block's words usually is (`styles.blockWords`): a block says its words over as many lines as it is tall. */
 const BLOCK_LINE = 14;
+/**
+ * The lines of a block with so many points of room for its words, and how tall each is: the usual height, or only as
+ * much as the block has (the block of a 15-minute call is a little lower than a usual line, since an hour is drawn 52
+ * points tall, and its one line is then as tall as the block, so the words are not cut at their feet).
+ */
+const linesOf = (room: number) => {
+  const lineHeight = lineIn(room, BLOCK_LINE);
+  return { numberOfLines: linesIn(room, lineHeight), lineHeight };
+};
 /** A plain day's short name alone: "Wed". */
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
 const lookOf = (call: AppCall) => (call.finished ? LOOK.finished : call.hosting ? LOOK.hosting : LOOK.booked);
@@ -293,6 +302,9 @@ export function Calendar({
                     const sides = piece.lanes > 2 ? styles.tight : null;
                     const small = piece.lanes > 2 ? styles.tightWords : null;
                     const place = { ...placeOf(piece, hours), left: `${(piece.lane / piece.lanes) * 100}%` as DimensionValue, width: `${100 / piece.lanes}%` as DimensionValue };
+                    // The lines of its words: a call's block has its whole height for them, a block with a line around it two points less.
+                    const whole = linesOf(place.height);
+                    const bordered = linesOf(place.height - 2);
                     if (piece.ask) {
                       const words = piece.ask.count === 1 ? "1 request" : `${piece.ask.count} requests`;
                       return (
@@ -303,7 +315,7 @@ export function Calendar({
                           accessibilityLabel={`${dayName(dayOf(new Date(piece.ask.startsAt), zone), true)}, ${clock(piece.ask.startsAt)}, ${words} waiting for your answer`}
                           style={[styles.block, styles.ask, place, sides, { borderColor: colors.soft, backgroundColor: colors.surface }]}
                         >
-                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: colors.text }]}>
+                          <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:colors.text }]}>
                             {words}
                           </Text>
                         </View>
@@ -321,7 +333,7 @@ export function Calendar({
                           hitSlop={6}
                           style={[styles.block, styles.kept, place, sides, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
                         >
-                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: KEPT.ink }]}>
+                          <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:KEPT.ink }]}>
                             Kept: {firstNameOf(time.name)}
                           </Text>
                         </Pressable>
@@ -340,7 +352,7 @@ export function Calendar({
                           hitSlop={6}
                           style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? { borderWidth: 2, borderStyle: "solid", borderColor: colors.text } : null]}
                         >
-                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: OWN.ink }]}>
+                          <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:OWN.ink }]}>
                             Asked: {firstNameOf(ask.name)}
                           </Text>
                         </Pressable>
@@ -359,7 +371,7 @@ export function Calendar({
                         // The chosen call's frame is drawn around the block, not inside it: a border would take room from the words, and a narrow block's time broke again.
                         style={[styles.block, place, sides, { backgroundColor: look.fill }, chosen === call.id ? [styles.chosenBlock, { outlineColor: colors.text }] : null]}
                       >
-                        <Text numberOfLines={linesIn(place.height, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: look.ink }]}>
+                        <Text numberOfLines={whole.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: whole.lineHeight, color: look.ink }]}>
                           {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
                           {call.earned ? (
                             <>
