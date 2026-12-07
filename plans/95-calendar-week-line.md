@@ -53,23 +53,42 @@ The four cases the founder saw and accepted:
 - **The first words.** "This week" when the seven days in view hold today; "These 7 days" for
   another week; "These 3 days" where three days are shown (the phone apps, and the website on a
   narrow screen).
-- **All time** is her share of every charge for calls she hosted, after refunds: the same rule as
-  the week's "earned", over all her calls (a late cancellation that was charged included). It is
-  shown alone when no call of hers is in view, and left out while it is nothing.
+- **All time** is shown alone when no call of hers is in view, and left out while it is nothing.
+  (What it counts: see "The founder's second decision" below.)
 - **"Today"** on the button between the arrows stays "Today".
 - "so far" is gone: "scheduled" says it. "from the calls shown" stays, for the rare week with
   more calls than are loaded.
 
 ## Not built, and why
 
-- **Tips, contributions to a project and membership months are not in "All time".** The line
-  speaks of calls, and the phone apps may say nothing of a tip or a project. The Earnings page
-  stays the place for everything she has earned and can collect. If the founder wants one
-  figure for everything, it needs its own name ("All time, everything") and a decision on what
-  the apps may show.
 - **Money taken back after a lost bank dispute is not taken off** the week's or the all-time
   figure. It never was taken off the week's figure; the Earnings page shows it.
 - **An exact "scheduled" for a member's call.** See above.
+
+## The founder's second decision: "All time" counts everything (7 December 2026)
+
+The first build counted calls only. Fable asked whether tips, project money and membership
+months should be counted too; the founder answered: **"Count everything."**
+
+So "All time" is now everything she has earned on Connect as a host: her share of every charge
+that is hers, after the fee and after refunds that have gone through.
+
+- her calls (a late cancellation that was charged included);
+- her members' months: time that expired unused, and the one payment of a month that was
+  charged in her own name;
+- tips, and contributions to her projects.
+
+The week's part of the line still speaks of calls only: "This week: 2 calls, …".
+
+Fable's choices here:
+- **The words stay "All time: $1,240.00 earned".** No second name is needed now that the figure
+  is what a reader takes it to be.
+- **The phone apps show the same figure.** Their rule is that a tip or a project is never named
+  and nothing about one is shown, while a host's totals stay true (as "Ready to collect" on the
+  earnings screen already counts them in). The line is one sum and says nothing of where any
+  part came from.
+- Whose a payment is, is decided as the Earnings page decides it: by its call, else its
+  membership, else its contribution (`src/lib/home/earned-all-time.ts`).
 
 ## Astra's reading (7 December 2026)
 
@@ -100,8 +119,8 @@ Not taken, and why:
   is to come.
 - `src/lib/home/calendar.ts`: `hostedTotal` counts every hosted call and adds up "earned" and
   "scheduled"; `totalWords` makes the words for the website and the apps alike.
-- `src/lib/home/earned-all-time.ts`: the all-time figure, asked once by the home page's
-  gathering (`gather.ts`).
+- `src/lib/home/earned-all-time.ts`: the all-time figure, one question to the database, asked
+  once by the home page's gathering (`gather.ts`).
 - `src/components/calls-calendar.tsx`, `src/app/page.tsx`: the website's line.
 - `src/lib/app-door/home.ts`, `types.ts`; `mobile/src/lib/home-rules.ts`,
   `mobile/src/home/calendar.tsx`: the same line in the apps. An app from before this change

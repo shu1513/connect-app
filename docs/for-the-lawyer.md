@@ -3295,8 +3295,10 @@ for example, "This week: 2 calls, $10.00 scheduled · All time: $1,240.00 earned
   that are booked or over and not charged yet. It is the most those calls can bring her. Less
   arrives, or nothing, when the customer does not come, when a call is cut short, when the card
   is never confirmed, or when the founder decides a review against her.
-- **"Earned"** is her share of what was really charged for calls. A refund that has gone
-  through is taken off. Money taken back after a lost bank dispute is not.
+- **"Earned"** is her share of what was really charged. For the week it is from calls; "All
+  time" counts everything (calls, members' months, tips, contributions to her projects; the
+  founder's decision of 7 December 2026). A refund that has gone through is taken off. Money
+  taken back after a lost bank dispute is not.
 - Nothing beside the line explains either word. The Earnings page shows what she can collect.
 
 Questions:
