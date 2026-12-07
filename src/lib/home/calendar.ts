@@ -278,7 +278,8 @@ export function hostedTotal(calls: Array<{ hosting: boolean; finished: boolean; 
  * - "hosted" only when every call in view is over and nothing is still to come.
  * - `lead`: "This week" for the seven days that hold today, "These 7 days" for another week, "These 3 days" where
  *   three days are shown.
- * - `allTime`: what she earned from every call she ever hosted; it is said alone when no call of hers is in view.
+ * - `allTime`: everything she has earned as a host (calls, members' months, tips, contributions); it is said alone
+ *   when no call of hers is in view.
  *
  * Null when there is nothing to say at all.
  */

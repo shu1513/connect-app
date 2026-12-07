@@ -800,6 +800,48 @@ async function main() {
       // Her share of the two charges, the refund in part taken off. The call a month ago and the cancelled one were never charged; the call she booked earned its own host, not her.
       const centsOf = (money: string) => Math.round(Number(money.replace(/[$,]/g, "")) * 100);
       check("the all-time total she is handed is her share of every charge for calls she hosted, after refunds, and nothing of a call she booked", hersHanded?.allTimeCents === centsOf(earnedPaid) + centsOf(earnedHalf), `${hersHanded?.allTimeCents} against ${centsOf(earnedPaid)} + ${centsOf(earnedHalf)}`);
+      // "Count everything" (the founder, 7 December 2026): a tip for one of her calls ($5.00 for her) and a member's unused
+      // time of a month ($12.34 for her) are in the all-time total too. Pretended: written straight into the database.
+      {
+        const allTimeBefore = hersHanded?.allTimeCents ?? -1;
+        const takenAt = new Date(Date.now() - 3 * DAY);
+        const noFee = { feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0 };
+        let withAll = -1;
+        let givers = -1;
+        try {
+          const [tip] = await db.insert(schema.contributions).values({ hostId: cal.id, contributorId: guest.id, amountCents: 546, status: "ended", endedAt: takenAt, endedHow: "paid", requestKey: randomUUID(), kind: "tip", callId: paid.id, tipCents: 500 }).returning({ id: schema.contributions.id });
+          const charge = `ch_homecheck${randomUUID().replace(/-/g, "")}`;
+          const [tipPayment] = await db.insert(schema.contributionPayments).values({ contributionId: tip.id, number: 1, originKey: `homecheck-${randomUUID()}`, amountCents: 546, ...noFee, stripeChargeId: charge, status: "taken", takenAt, takenCents: 546 }).returning({ id: schema.contributionPayments.id });
+          await db.insert(schema.payments).values({ kind: "contribution", contributionPaymentId: tipPayment.id, coversFrom: takenAt, coversUntil: takenAt, pricePer15Cents: 0, bookedCents: 546, ...noFee, status: "charged", chargedCents: 546, chargedAt: takenAt, originalFeeCents: 46, originalHostShareCents: 500, stripeChargeId: charge });
+          const [membership] = await db.insert(schema.memberships).values({ hostId: cal.id, customerId: guest.id, status: "ended", period: 1 }).returning({ id: schema.memberships.id });
+          const [agreement] = await db.insert(schema.membershipAgreements).values({ membershipId: membership.id, requestId: randomUUID(), kind: "joined", offerVersion: 1, pricePer15Cents: 750, minutes: 120, firstMonthNumber: 1, at: new Date(Date.now() - 40 * DAY) }).returning({ id: schema.membershipAgreements.id });
+          const [month] = await db
+            .insert(schema.membershipMonths)
+            .values({ membershipId: membership.id, period: 1, number: 1, agreementId: agreement.id, originKey: `homecheck-${randomUUID()}`, pricePer15Cents: 750, includedMinutes: 120, totalCents: 6000, ...noFee, startsAt: new Date(Date.now() - 35 * DAY), endsAt: new Date(Date.now() - 5 * DAY) } as typeof schema.membershipMonths.$inferInsert)
+            .returning({ id: schema.membershipMonths.id });
+          await db.insert(schema.payments).values({ kind: "member_expired", monthId: month.id, coversFrom: takenAt, coversUntil: takenAt, pricePer15Cents: 750, bookedCents: 1300, ...noFee, status: "charged", chargedCents: 1300, chargedAt: takenAt, originalFeeCents: 66, originalHostShareCents: 1234 });
+          withAll = handedTo((await page("/", cal.jar)).text)?.allTimeCents ?? -1;
+          // The one who gave the tip and paid for the month hosted nothing: none of it is theirs.
+          givers = handedTo((await page("/", guest.jar)).text)?.allTimeCents ?? -1;
+        } finally {
+          // Whatever of it was written, found again by whose it is: this host's tips and her members' months, and nothing else.
+          const tips = (await db.select({ id: schema.contributions.id }).from(schema.contributions).where(eq(schema.contributions.hostId, cal.id))).map((row) => row.id);
+          const tipPayments = tips.length ? (await db.select({ id: schema.contributionPayments.id }).from(schema.contributionPayments).where(inArray(schema.contributionPayments.contributionId, tips))).map((row) => row.id) : [];
+          const memberships = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(eq(schema.memberships.hostId, cal.id))).map((row) => row.id);
+          const months = memberships.length ? (await db.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, memberships))).map((row) => row.id) : [];
+          if (tipPayments.length) await db.delete(schema.payments).where(inArray(schema.payments.contributionPaymentId, tipPayments));
+          if (months.length) await db.delete(schema.payments).where(inArray(schema.payments.monthId, months));
+          if (tipPayments.length) await db.delete(schema.contributionPayments).where(inArray(schema.contributionPayments.id, tipPayments));
+          if (tips.length) await db.delete(schema.contributions).where(inArray(schema.contributions.id, tips));
+          if (months.length) await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.id, months));
+          if (memberships.length) {
+            await db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, memberships));
+            await db.delete(schema.memberships).where(inArray(schema.memberships.id, memberships));
+          }
+        }
+        check("the all-time total counts everything she earned: with a tip and a member's unused month it is $17.34 more", allTimeBefore >= 0 && withAll === allTimeBefore + 500 + 1234, `${allTimeBefore} then ${withAll}`);
+        check("and the person who gave the tip and paid for the month is handed a total of nothing", givers === 0, `${givers}`);
+      }
       const bookedHanded = callIn(hersHanded, sheBooked.id);
       check("the call she booked with another host comes with neither, and without anything about its customer", bookedHanded !== undefined && !("earned" in bookedHanded) && !("moneyOpen" in bookedHanded) && !("about" in bookedHanded) && bookedHanded.hosting === false);
 
