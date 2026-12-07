@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { callAddress, CallRow, CallWords, type ListedCall } from "@/components/call-row";
 import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
@@ -170,19 +170,30 @@ export function CallsCalendar({
     () => null,
   );
   // The block that was pressed, by its id (a time asked for and a kept time with a word in front, so no two kinds can
-  // share one), and which answer the page had said last at that moment: the box says only what came after.
-  const [pressed, setPressed] = useState<{ id: string; said: string | null } | null>(null);
+  // share one), which answer the page had said last at that moment, and whether an answer was sent from this box since:
+  // the box says only the answer to what was sent from it. (An answer still on its way when she closes one box and
+  // opens another is not said in that other box.)
+  const [pressed, setPressed] = useState<{ id: string; said: string | null; answered: boolean } | null>(null);
   const chosen = pressed?.id ?? null;
-  const choose = (id: string | null) => setPressed(id === null ? null : { id, said: noticeKey });
+  const choose = (id: string | null) => setPressed(id === null ? null : { id, said: noticeKey, answered: false });
+  // A press on a block: the block takes the keyboard first, so the keyboard comes back to it when the box closes. (Safari on a Mac does not give a pressed button the keyboard by itself.)
+  const press = (id: string) => (event: MouseEvent<HTMLElement>) => {
+    event.currentTarget.focus({ preventScroll: true });
+    choose(id);
+  };
   const [view, setView] = useState<"calendar" | "list">("calendar");
   // An answer given from the box came back while the page had moved to its top: the sentence over the days is brought
   // into view, so she is where she was. (Not when the page is first drawn: a reload leaves the page where the browser puts it.)
+  // And where the box is still open and says the answer itself, that sentence is brought into view inside the box: in
+  // a long box she may be far down it, at the form she just sent.
   const noticeLine = useRef<HTMLParagraphElement>(null);
+  const saidInBox = useRef<HTMLParagraphElement>(null);
   const saidBefore = useRef(noticeKey);
   useEffect(() => {
     if (saidBefore.current === noticeKey) return;
     saidBefore.current = noticeKey;
     noticeLine.current?.scrollIntoView({ block: "center" });
+    saidInBox.current?.scrollIntoView({ block: "nearest" });
   }, [noticeKey]);
   // The details of the next call are in the card above, once: its row here goes without them, in the plain list, under
   // the calendar when it is tapped, and in the list view alike. (Only while the card is shown: then `nextId` is set.)
@@ -192,6 +203,12 @@ export function CallsCalendar({
     const coming = calls.filter((call) => !call.finished);
     return (
       <>
+        {/* An answer given from the calendar is said here too: before the calendar is drawn, and in a browser in which it never is. */}
+        {notice && (
+          <p role="status" className="mb-3 rounded border border-neutral-400 p-3 text-sm" data-calendar-notice>
+            {notice}
+          </p>
+        )}
         <ul data-days="plain">
           {rowsInOrder(coming, own).map((row) => (row.call ? <CallRow key={row.call.id} call={row.call} timeOnly={false} /> : <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={false} />))}
         </ul>
@@ -321,10 +338,11 @@ export function CallsCalendar({
         ? {
             title: `${requestsWords(chosenAsk.count)} waiting for your answer`,
             body: (
-              <>
-                {/* An answer given from this box, while people are left for this time: said here. An earlier answer is not said again. */}
-                {notice && pressed?.said !== noticeKey && (
-                  <p role="status" className="mb-3 rounded border border-neutral-400 p-3 text-sm" data-calendar-said>
+              // (A form sent from inside this box is written down, whichever button sent it.)
+              <div onSubmit={() => setPressed((was) => was && { ...was, answered: true })}>
+                {/* An answer given from this box, while people are left for this time: said here. An earlier answer, or one given from another box, is not. */}
+                {notice && pressed?.answered && pressed.said !== noticeKey && (
+                  <p ref={saidInBox} role="status" className="mb-3 rounded border border-neutral-400 p-3 text-sm" data-calendar-said>
                     {notice}
                   </p>
                 )}
@@ -338,7 +356,7 @@ export function CallsCalendar({
                     </Link>
                   </p>
                 )}
-              </>
+              </div>
             ),
           }
         : chosenCall
@@ -411,7 +429,7 @@ export function CallsCalendar({
       // In the calendar a press opens the note's box; in the list its text unfolds under its day, and folds again.
       {...(small ? { "aria-haspopup": "dialog" as const } : { "aria-pressed": chosen === note.id })}
       aria-label={`Your note about ${note.name} for ${dayName(note.day, true)}`}
-      onClick={() => choose(!small && chosen === note.id ? null : note.id)}
+      onClick={small ? press(note.id) : () => choose(chosen === note.id ? null : note.id)}
       data-calendar-note={note.id}
       className={
         small
@@ -527,8 +545,9 @@ export function CallsCalendar({
                             aria-haspopup="dialog"
                             // The day it starts on, also for the part of it that is drawn in the day after.
                             aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for your answer`}
-                            onClick={() => choose(`ask:${ask.startsAt}`)}
+                            onClick={press(`ask:${ask.startsAt}`)}
                             data-calendar-ask={ask.count}
+                            data-ask-at={ask.startsAt}
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md bg-[#c2410c] ${sides} text-left text-[11px] leading-[14px] font-bold whitespace-nowrap text-white hover:bg-[#9a3412] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
@@ -545,7 +564,7 @@ export function CallsCalendar({
                             type="button"
                             aria-haspopup="dialog"
                             aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
-                            onClick={() => choose(`kept:${time.id}`)}
+                            onClick={press(`kept:${time.id}`)}
                             data-calendar-kept={time.id}
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
@@ -563,7 +582,7 @@ export function CallsCalendar({
                             type="button"
                             aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
                             aria-haspopup="dialog"
-                            onClick={() => choose(ask.id)}
+                            onClick={press(ask.id)}
                             data-calendar-own={ask.id}
                             // (A button puts its words in its middle by itself: `flex-col justify-start` keeps them at the top, as in the blocks that are links.)
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
@@ -580,7 +599,7 @@ export function CallsCalendar({
                           type="button"
                           aria-label={said(call)}
                           aria-haspopup="dialog"
-                          onClick={() => choose(call.id)}
+                          onClick={press(call.id)}
                           data-calendar-call={call.id}
                           data-calendar-look={lookOf(call)}
                           className={`absolute flex flex-col justify-start overflow-hidden rounded-md ${sides} text-left text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)}`}

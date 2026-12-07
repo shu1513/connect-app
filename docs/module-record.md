@@ -15137,3 +15137,22 @@ the page; the days in view do not change; the page does not move when a box open
 (a note's words are now in the box, closed with the X) and NOT run: it needs a database of its
 own; the same press is checked in `home-browser-check`.
 
+**Astra's reading** (one round, on the finished build). Asked for a design verdict too, Astra
+said: "No. I'd keep the orange request blocks and the same-page dialog for both requests and
+appointments." It raised five points. Fable took these:
+- An answer still on its way when she closes one box and opens another was said in that other
+  box. Now a box says only the answer to a form sent from it.
+- In a long box she is far down, at the form she sent, and the sentence at its top was out of
+  sight. It is now brought into view inside the box.
+- Safari on a Mac does not give a pressed button the keyboard, so after the box closed the
+  keyboard was nowhere. The block now takes it at the press.
+- The sentence was missing in the plain list drawn before the calendar is ready.
+- Weak checks: Escape is now pressed as a key, a press beside the box is a real press, the
+  "not said again" check opens the box of another requested time, and that last request is
+  declined from its box (the box closes, "Declined." stands over the days).
+
+Not taken, as more than the founder asked for: a fallback place for the keyboard when the pressed
+block itself is gone after an answer, and a check of a page refresh while a box is open.
+
+After these the browser check has 70 checks and all pass; types, lint and the 1,988 tests pass.
+

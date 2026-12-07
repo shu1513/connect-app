@@ -418,7 +418,7 @@ async function main() {
     }
     check('the row says only "Note: Sam": the note\'s words are nowhere on the page until she taps it', (await textOf(noteIn(D))).trim() === "Note: Sam" && !(await textOf("body")).includes(words.maria), await textOf(noteIn(D)));
     await tap(noteIn(D));
-    const shown = await textOf(`[data-calendar-chosen] [data-note-shown="${mine.id}"]`);
+    const shown = await textOf(`dialog[open][data-calendar-chosen] [data-note-shown="${mine.id}"]`);
     check('tapped, its words appear in a box over the calendar (plans/93-calendar-pop-up.md), with whom it is about and "Remove"', shown.includes(words.maria) && shown.includes(`Note about ${sam.name}`) && shown.includes("Remove"), shown);
     await tap("[data-calendar-close]");
     check("the box closed, they are put away again", (await count("[data-note-shown]")) === 0 && !(await textOf("body")).includes(words.maria));

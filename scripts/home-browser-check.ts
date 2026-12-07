@@ -194,7 +194,14 @@ async function main() {
     /** The box a pressed block opens (plans/93-calendar-pop-up.md): whether it is open, and whether all of it is inside the browser's window. */
     const BOX = "dialog[data-calendar-chosen]";
     const boxPlace = () => inPage<{ open: boolean; inside: boolean }>(`(() => { const box = document.querySelector(${JSON.stringify(BOX)}); const place = box.getBoundingClientRect(); return { open: box.open, inside: box.open && place.top >= 0 && place.bottom <= window.innerHeight }; })()`);
-    const closeBox = () => tap("[data-calendar-close]");
+    /** Presses the box's X, and waits until the box is shut and empty again. */
+    const closeBox = async () => {
+      await tap("[data-calendar-close]");
+      for (let i = 0; i < 20; i++) {
+        if (!(await boxPlace()).open && (await inPage<string>(`document.querySelector(${JSON.stringify(BOX)}).getAttribute("data-calendar-chosen")`)) === "") return;
+        await pause(100);
+      }
+    };
     /** Opens the home page so many pixels wide, and waits until the calendar is drawn. (A window 2600 pixels tall holds the whole page; a shorter one is asked for where it matters what is in sight.) */
     const open = async (width: number, path = "/", height = 2600) => {
       await chromeDo("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
@@ -310,8 +317,15 @@ async function main() {
     check('the time three people asked for is a block in the colour of the Accept button with bold words, "3 requests", and the key says "Waiting for your answer"', askLook.words === "3 requests" && askLook.fill === "rgb(194, 65, 12)" && Number(askLook.weight) >= 700 && plain(await htmlOf("[data-calendar-key]")).includes("Waiting for your answer"), JSON.stringify(askLook));
     await tap(askBlock);
     check('a press opens a box over the calendar with the three people, each with Accept, Decline and "Propose another time"; she is still on the home page', (await boxPlace()).inside && plain(await htmlOf(`${BOX} h2`)) === "3 requests waiting for your answer" && (await count(`${BOX} [data-request]`)) === 3 && (await count(`${BOX} [data-propose]`)) === 3 && (await count(`${BOX} [data-propose-first]`)) === 1 && (await inPage<string>("location.pathname")) === "/", plain(await htmlOf(`${BOX} h2`)));
-    await inPage(`document.querySelector(${JSON.stringify(BOX)}).dispatchEvent(new Event("cancel", { cancelable: true })); document.querySelector(${JSON.stringify(BOX)}).close()`);
-    await pause(250);
+    // The Escape key, pressed as a person presses it.
+    for (const type of ["keyDown", "keyUp"]) await chromeDo("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    const closedByEscape = await until(async () => !(await boxPlace()).open);
+    check("the Escape key closes it", closedByEscape);
+    await tap(askBlock);
+    // A press beside the box, on the dimmed page: the corner of the window.
+    const openAgain = (await boxPlace()).open;
+    for (const type of ["mousePressed", "mouseReleased"]) await chromeDo("Input.dispatchMouseEvent", { type, x: 5, y: 5, button: "left", clickCount: 1 });
+    check("a press beside the box closes it too", openAgain && (await until(async () => !(await boxPlace()).open)));
     check("closed, nothing was answered: all three still wait", !(await boxPlace()).open && (await Promise.all([ann, bob, cy].map(async (one) => (await row(one.id)).stage))).every((stage) => stage === "waiting"));
 
     await open(1280);
@@ -353,23 +367,32 @@ async function main() {
     const daysInView = () => inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`);
     await open(1280, weekOf({ startsAt: slot2 }), 700);
     const daysBefore = await daysInView();
+    // A third person asks for another time in the same days: three hours later, or earlier where that would be outside them.
+    const slot3 = [3, -3].map((hours) => new Date(slot2.getTime() + hours * 60 * MINUTE)).find((when) => daysBefore.split(",").includes(dayOf(when, ZONE))) ?? slot2;
+    const [fay] = await db.insert(schema.bookings).values({ hostId: maria.id, customerId: await person("Fay"), startsAt: slot3, endsAt: new Date(slot3.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning();
+    const askAt = (when: Date) => `[data-ask-at="${when.toISOString()}"]`;
+    await open(1280, weekOf({ startsAt: slot2 }), 700);
     // The page is scrolled down to the calendar, as she would have it when she presses a block.
     await inPage(`document.querySelector("[data-calendar]").scrollIntoView()`);
-    await tap(askBlock);
+    await tap(askAt(slot2));
     check("the box holds the two who asked", (await count(`${BOX} [data-request]`)) === 2 && plain(await htmlOf(`${BOX} h2`)) === "2 requests waiting for your answer");
     // Decline is the second of a request's two buttons.
     await tap(`${BOX} [data-request="${dee.id}"] form + form button`);
     const oneLeft = await until(async () => (await count(`${BOX} [data-request]`)) === 1 && (await count(`${BOX} [data-calendar-said]`)) === 1);
     check('Decline in the box: it stays open with the one who is left, says "Declined." itself, and she is on the same days', oneLeft && (await boxPlace()).inside && plain(await htmlOf(`${BOX} [data-calendar-said]`)).startsWith("Declined.") && plain(await htmlOf(`${BOX} h2`)) === "1 request waiting for your answer" && (await row(dee.id)).stage === "declined" && (await row(eli.id)).stage === "waiting" && (await daysInView()) === daysBefore && (await inPage<string>("location.search")).includes("in=calendar"), `${plain(await htmlOf(BOX)).slice(0, 120)} / ${await inPage<string>("location.search")}`);
     await tap(`${BOX} [data-request="${eli.id}"] form button`);
-    const closedByItself = await until(async () => !(await boxPlace()).open && (await count("[data-calendar-notice]")) === 1 && (await count(askBlock)) === 0);
+    const closedByItself = await until(async () => !(await boxPlace()).open && (await count("[data-calendar-notice]")) === 1 && (await count(askAt(slot2))) === 0);
     const bookedFromBox = await row(eli.id);
     if (bookedFromBox.callId) callIds.push(bookedFromBox.callId);
     const noticeInSight = await until(() => inPage<boolean>(`(() => { const line = document.querySelector("[data-calendar-notice]"); if (!line) return false; const place = line.getBoundingClientRect(); return place.top >= 0 && place.bottom <= window.innerHeight; })()`));
     check('Accept in the box: nobody is left for that time, so the box closes; "Accepted." stands over the days, in sight; the time is now a call she hosts; the days are the same', closedByItself && noticeInSight && plain(await htmlOf("[data-calendar-notice]")).startsWith("Accepted.") && bookedFromBox.stage === "accepted" && bookedFromBox.callId !== null && (await count(`[data-calendar-call="${bookedFromBox.callId}"]`)) >= 1 && (await daysInView()) === daysBefore, `${plain(await htmlOf("[data-calendar-notice]"))} / ${await daysInView()}`);
     check("the sentence is on the page once: not at its top as well", (await inPage<number>(`[...document.querySelectorAll('[role="status"]')].filter((one) => one.textContent.trim().startsWith("Accepted.")).length`)) === 1);
-    await tap(`[data-calendar-call="${bookedFromBox.callId}"]`);
-    check("a box opened after that answer does not say it again", (await boxPlace()).open && (await count(`${BOX} [data-call="${bookedFromBox.callId}"]`)) === 1 && (await count(`${BOX} [data-calendar-said]`)) === 0);
+    await tap(askAt(slot3));
+    check("the box of another time, opened after that answer, does not say it again", (await boxPlace()).open && (await count(`${BOX} [data-request="${fay.id}"]`)) === 1 && (await count(`${BOX} [data-calendar-said]`)) === 0, plain(await htmlOf(BOX)).slice(0, 120));
+    // She declines that one from its box: nobody is left for that time, so the box closes and the days say it. (And no request is left waiting for what follows.)
+    await tap(`${BOX} [data-request="${fay.id}"] form + form button`);
+    const lastGone = await until(async () => !(await boxPlace()).open && (await count(askAt(slot3))) === 0 && plain(await htmlOf("[data-calendar-notice]")).startsWith("Declined."));
+    check('Decline in that box: the box closes, "Declined." stands over the days, and the block is gone', lastGone && (await row(fay.id)).stage === "declined" && (await daysInView()) === daysBefore, plain(await htmlOf("[data-calendar-notice]")).slice(0, 80));
 
     // ----------------------------------------------------------------------
     console.log("\n7. On a computer: wide days, a pressed call's row in sight, and the hours kept for a kept time or a note alone (plans/75, part 4)");
