@@ -14685,3 +14685,24 @@ no way left to make a paid call now with a length or a hold at accepting.
 door ("The price of this call is not held.") came into this branch with the merge of that
 branch, and `scripts/app-room-check.ts` was run here with it.
 
+
+**A look on both test phones (6 December 2026).** The phone apps were not changed: they ask the
+server which kind a call now is. Both test builds date from 1 December, the day the app's
+built-in parts last changed, so nothing had to be installed again. The app was opened on the
+iPhone simulator and on the Android test phone with this branch's code and a server on the
+private test database. Signed in as a test customer, the page of a host who charges 20 dollars
+per 15 minutes showed "There is no length to choose" and "You pay for the minutes you talk",
+and the screen behind "Call now" showed the price by the minute, no length to pick, and (seen
+on the iPhone) the card sentence "Nothing is held on it when I ask or when the host accepts."
+No request was sent and no call was held on a phone.
+
+**CodeRabbit's reading (pull request 298, 7 December 2026 UTC): one point, minor, taken.** It was
+about a check script only, not about the app. The helper `bookedPaidCall` in
+`scripts/extend-check.ts` asks for its paid call 36 hours before the time wanted and takes the
+host's first open time from then on. If that first open time were more than 12 hours later, the
+call would be accepted more than 2 days before its start, no hold would be tried at accept, and
+three checks would fail with nothing wrong in the app. The helper now stops with a clear
+sentence when the open time is more than 11 hours after the time asked for. `extend-check` was
+run again afterwards against the private test database and Stripe's test mode: all 143 checks
+pass. CodeRabbit read this pull request only after its hourly limit was over; the merge waited
+for it.

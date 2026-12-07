@@ -141,7 +141,8 @@ async function main() {
     const offer = (await B.offerOf(host.id))!;
     const busy = await B.takenAsHost(db, host.id, askedAt);
     const startsAt = openStarts(B.slotInput(offer, busy, 15, askedAt)).find((open) => open.getTime() >= from && busy.every((taken) => taken.end.getTime() <= open.getTime() || taken.start.getTime() >= open.getTime() + 35 * MINUTE));
-    if (!startsAt) throw new Error("No open time for the check's paid call.");
+    // Later than that, the call would be accepted more than 2 days ahead and no hold would be tried at accept.
+    if (!startsAt || startsAt.getTime() > from + 11 * HOUR) throw new Error("No open time for the check's paid call within 11 hours of the time asked for.");
     const { booking } = await B.askForCall({ customer, hostId: host.id, startsAt, lengthMinutes: 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, freeCancelMinutes: offer.freeCancelMinutes }, now: askedAt });
     const [fresh] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));
     await stripe().setupIntents.confirm(fresh.stripeSetupIntentId!, { payment_method: card, return_url: "https://example.com/return" });
