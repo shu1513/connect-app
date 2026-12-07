@@ -14438,7 +14438,9 @@ available), "Not now" counts in every tab, the 3 and 4 seconds: the builder's.
 **How it was checked.** Unit tests, type checks, style checks. By hand in a browser with
 pretended answers from the server, counting the notes (the plan says why, and what was not
 tried: a real request, by ear, a phone, Safari). Astra's check of the code: six points, five
-taken.
+taken. The builder's own read: one point (a computer whose clock runs fast). CodeRabbit: four
+points, three taken; since then the website only rings for people Connect has named in the last
+15 seconds, and asks no clock of her computer.
 
 **What is not built.** Connect's own chime in the phone apps: it needs a sound file or a
 player in the build, so it comes with the next build of the apps.

@@ -56,11 +56,13 @@ Both the builder and Astra answered yes. The founder: "Yes, build it".
    not built"). A phone that only shows a period kept by a browser tab is now silent: the
    tab rings.
 
-7. **Quiet from her press on Accept or Decline, and when the time is up (Astra's points).**
-   While her answer is on its way nothing rings. And nothing rings after the last moment a
-   request could be answered, also when the connection is lost and the server cannot say
-   that the request is over (then at the latest 15 seconds after that moment: see "The
-   builder's own read").
+7. **Quiet from her press on Accept or Decline, and when Connect no longer says the person
+   is asking (Astra's points, then CodeRabbit's).** While her answer is on its way nothing
+   rings. And on the website it only rings for people Connect has named in the last 15
+   seconds: Connect takes a request off its list when its time is up or it was answered
+   somewhere else, and with no connection there is no fresh list, so the ring stops within
+   15 seconds. In the apps the ring goes with the box: a phone that cannot reach Connect
+   shows no box (as before), and does not ring.
 
 ## What gets built
 
@@ -89,10 +91,13 @@ Both the builder and Astra answered yes. The founder: "Yes, build it".
   - with the connection cut, the notes stop when the time to answer is up, with the box
     still on the screen;
   - while a slow answer to "Decline" is on its way (7 seconds), no note;
-  - after the builder's own read (below): a request whose time is up by the computer's clock
-    still rings while the server answers; with the connection then cut, the notes stop about
-    15 seconds later; with the connection cut before the time is up, they go on until it is
-    up and then stop.
+  - after the last changes (CodeRabbit's review, below): a request whose time is up by the
+    computer's clock still rings while the server lists it; when the looks for the list get
+    no answer (the signs of life still do), the notes stop within 15 seconds, each look is
+    given up after 10 seconds, and the notes come back when a look is answered again; with
+    the connection cut, the notes stop within 15 seconds, the box still on the screen;
+  - someone put aside in another tab, then "Not now" here for someone else: when the server
+    lists both, the box stays away, no note, and the button says "Call request (2)".
 
 **Not tried:**
 
@@ -133,10 +138,28 @@ builder read the whole change once more and found one point:
 
 - **A computer whose clock runs fast.** The stop "when the time is up" went by the clock of
   her computer. If that clock is 2 minutes fast, every request looks over the moment it
-  arrives, and nothing would ring. Now the time only ends the ring when Connect has also
-  not been heard from for 15 seconds; while the server answers, the server itself takes the
-  request away when its time is up. With no connection the ring can so go on up to 15
-  seconds past the time.
+  arrives, and nothing would ring. The first fix still asked her computer's clock; the one
+  that stayed came with CodeRabbit's review (next section): her clock is not asked at all.
+
+## CodeRabbit's review (6 December 2026)
+
+Its second try went through. Four points, all small. Three were taken:
+
+- **A slow clock and no connection: the ring could go on for minutes.** Taken, in a simpler
+  form than proposed: the website rings only for people Connect has named in the last 15
+  seconds (decision 7). No clock of her computer is compared with the server's any more.
+- **A request answered somewhere else could ring on if the look for the list never came
+  back.** The same rule covers it. And a look that gets no answer is now given up after 10
+  seconds, so the next look can go out. (CodeRabbit also wrote that the list is only looked
+  at when she comes back to the tab. That is not so: it is looked at every 3 seconds.)
+- **"Not now" replaced whom she had put aside in another tab.** Now it adds to them.
+
+Not taken:
+
+- **In the apps, keep ringing while the phone cannot reach Connect.** A phone that cannot
+  reach Connect shows nothing from before as standing, so the box is gone (a rule from the
+  first build of the apps, plan 45). A ring with no box to answer in would be worse. The
+  comment in the code and decision 7 now say so plainly.
 
 ## What is not built, and why
 

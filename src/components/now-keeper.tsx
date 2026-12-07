@@ -180,6 +180,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   const audio = useRef<AudioContext | null>(null);
   // The other tabs of this browser, for "Not now".
   const tabs = useRef<BroadcastChannel | null>(null);
+  // When the server last said who is asking. The ring only goes by a list that is fresh.
+  const listedAt = useRef(0);
   // The warning "Connect has not heard from this tab" is showing: it unfolds the lines behind the "i" once.
   const staleNow = useRef(false);
 
@@ -228,7 +230,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
    * back the ring for someone she put aside in another.
    */
   const putAside = useCallback((ids: string[]) => {
-    setAsideIds(ids);
+    // (Added to whom she had put aside already, a moment ago in another tab perhaps. Nobody: the box is back.)
+    setAsideIds((already) => (ids.length > 0 ? [...new Set([...already, ...ids])] : []));
     try {
       if (whoRef.current) tabs.current?.postMessage(ids.length > 0 ? { user: whoRef.current.userId, add: ids } : { user: whoRef.current.userId, back: true });
     } catch {
@@ -257,7 +260,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     // Only a look begun after her press was over can say that the press never arrived.
     const pressOver = slidOff.current === "sent";
     try {
-      const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store", headers: { [FOR]: user } });
+      // (A look that never comes back is given up after 10 seconds: it would hold up every later look.)
+      const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store", headers: { [FOR]: user }, signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(10_000) : undefined });
       if (forWhom !== person.current) return;
       // Signed out somewhere else: nothing of hers stays on the screen.
       if (response.status === 401) return gone();
@@ -266,6 +270,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       if (forWhom !== person.current || asked !== switches.current) return;
       if (next.on && pressOver && slidOff.current === "sent") slidOff.current = "no";
       if (on.current && !next.on && slidOff.current === "no") lapse();
+      listedAt.current = clock();
       setLive(next);
     } catch {
       // The next look tries again.
@@ -537,17 +542,21 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   // her phone, that keeps her on does its own ringing.
   const answering = busy !== null && busy !== "availability";
   const ringing = keeping && boxOpen && !answering;
-  // The last moment anyone she has not put aside can still be answered. After it nothing rings, also when the server
-  // cannot be reached to say that the request is over.
-  const ringUntil = waiting.filter((request) => !asideIds.includes(request.id)).reduce((latest, request) => Math.max(latest, new Date(request.respondBy).getTime()), 0);
+  // Who is asking, by name: a new person asking chimes at once, not at the next turn of the ring.
+  const ringFor = waiting
+    .filter((request) => !asideIds.includes(request.id))
+    .map((request) => request.id)
+    .join(" ");
   useEffect(() => {
     if (!ringing) return;
     let out: GainNode | null = null;
     const once = () => {
       try {
-        // (Only while the server is not heard from. A server that answers takes the request away itself, and her
-        // computer's clock may be minutes wrong: going by it alone, a fast clock would mean no ring at all.)
-        if (clock() > ringUntil && clock() - confirmedAt.current > STALE_MS) return;
+        // It only rings for people the server has named in the last 15 seconds. The server takes a request off its
+        // list when its time is up or it was answered somewhere else; a list that is no longer fresh (no connection,
+        // a look that never comes back) says nothing about who is still asking. Her computer's clock is not asked:
+        // it may be minutes wrong.
+        if (clock() - listedAt.current > STALE_MS) return;
         const made = audio.current;
         // (Not allowed yet, or asleep: nothing is lined up, or it would all sound at once later.)
         if (!made || made.state !== "running") return;
@@ -570,7 +579,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         // It was never connected.
       }
     };
-  }, [ringing, ringUntil]);
+  }, [ringing, ringFor]);
 
   // The tab's title says so too, for a tab she is not looking at. (Set again on each page: a page brings its own title.)
   const asking = waiting.length;

@@ -297,7 +297,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   // aside, the buzz and the sound are repeated. (The first of each came with the request itself, above.) It ends with
   // the list: answered, put aside, or the time up as the server says with the next "still here".
   // It is quiet from her press on Accept or Decline, while the answer is on its way, and once nobody's time is left
-  // by the server's own clocks, also when the server cannot be reached to say so.
+  // by the server's own clocks. It goes with what is shown: when the phone cannot reach Connect, nothing from
+  // before is shown as standing (see `take`), the box goes, and nothing rings until the server is heard again.
   const ringing = !working && Boolean(read?.now.on?.mine) && (read?.now.requests.list ?? []).some((request) => !aside.includes(request.id));
   const ringFor = useRef<{ read: Read; aside: string[] } | null>(null);
   useEffect(() => {
