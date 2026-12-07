@@ -69,15 +69,17 @@ export function feeRuleWords(view: FeeWordsView = CONNECT_WAY_VIEW): string {
   const dearer = dearerCards(view);
   const cards =
     dearer.length === 0
-      ? ", whatever card the customer pays with"
+      ? ""
       : dearer.length === 1
-        ? `, and another ${percentOf(dearer[0].bps)}% of the payment when the customer's card is ${dearer[0].from}`
-        : `, and another ${percentOf(dearer[0].bps)}% of the payment when the customer's card is ${dearer[0].from}, or another ${percentOf(dearer[1].bps)}% when it is ${dearer[1].from} outside ${view.home}`;
+        ? ` A card ${dearer[0].from} costs another ${percentOf(dearer[0].bps)}%.`
+        : ` A card ${dearer[0].from} costs another ${percentOf(dearer[0].bps)}%, and a card ${dearer[1].from} outside ${view.home} another ${percentOf(dearer[1].bps)}%.`;
+  // Kept short on purpose (the founder, 6 December 2026): the whole fee first, then its two parts in one sentence.
   return (
-    `The fee has two parts. Stripe's part, for the card payment: ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)} per paid call${cards}. ` +
-    `${view.exchangeIncluded ? "It includes Stripe's 2% for turning dollars into your own money. " : ""}Connect's part: ${percentOf(CONNECT_PART_BPS)}%. ` +
-    `Together that is ${rateWords(terms.percentBps, terms.fixedCents)}. ` +
-    `If Stripe's own bill for a payment is a little more or less than its part, that is Connect's, not yours. Each time you collect, ${PAYOUT_FEE_CENTS} cents are taken.`
+    `The fee is ${rateWords(terms.percentBps, terms.fixedCents)} per paid call${dearer.length === 0 ? ", whatever card the customer pays with" : ""}: ` +
+    `Stripe's part is ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)} and Connect's part is ${percentOf(CONNECT_PART_BPS)}%.` +
+    `${view.exchangeIncluded ? " Stripe's part includes its 2% for turning dollars into your own money." : ""}` +
+    cards +
+    ` Each collection costs ${PAYOUT_FEE_CENTS} cents.`
   );
 }
 

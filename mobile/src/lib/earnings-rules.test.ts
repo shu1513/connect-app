@@ -4,7 +4,7 @@ import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "./ea
 const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "Your last collection" below.';
 type Box = NonNullable<AppEarnings["box"]>;
 const box = (over: Partial<Box> = {}): Box => ({
-  rules: ["You collect your earnings yourself, with the button below."],
+  rules: ["Collect your earnings with the button below, once every 24 hours."],
   ready: [{ bold: "Ready to collect: $29.36" }, " (from 2 calls and other earnings)"],
   why: null,
   collect: { id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11", words: "$29.36, less the $0.25 collection charge: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank.", button: "Collect earnings", no: "Not now", notKnown: NOT_KNOWN },

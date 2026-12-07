@@ -11,7 +11,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
     expect(EARNINGS_WORDS.title).toBe("Your earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. The fee has two parts. Stripe's part, for the card payment: 2.9% plus 30 cents per paid call, and another 1.5% of the payment when the customer's card is from outside the United States. Connect's part: 2%. Together that is 4.9% plus 30 cents. If Stripe's own bill for a payment is a little more or less than its part, that is Connect's, not yours. Each time you collect, 25 cents are taken.",
+      "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and Connect's part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents.",
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(EARNINGS_WORDS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
@@ -92,9 +92,9 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRules(feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rules);
     // A host who is paid in her own name (plans/78, piece 2d) reads that Stripe also has to make the money available,
     // and, in place of the paragraph for abroad, where her money is and why each amount is shown twice.
-    expect(earningsRules(feeWordsViewFor("AU"))).toContain("and Stripe has made the money available in your Stripe account. That takes Stripe some days after the payment; the day is shown beside each payment that waits for it.");
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain("and not before Stripe has made it available in your Stripe account. That takes Stripe some days; the day is shown beside each payment that waits for it.");
     // And when a member's month is ready (plans/78, piece 5e). A host of today does not read it: her months are paid call by call.
-    expect(earningsRules(feeWordsViewFor("AU"))).toContain("The money for a member's month is one earning: it is ready one day after the month ends at the earliest, and not while anything of that month is still open or owed back to the member. The fee is taken once, on the month's payment; a call paid from the membership has no fee of its own.");
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain("The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.");
     expect(EARNINGS_WORDS.rules).not.toContain("member's month");
     expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
     expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
@@ -132,7 +132,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
       "Nothing went to your bank this time: A$84.55 of these earnings covered money that had been taken back from your Stripe account, after the $0.25 collection charge. That is $55.91.",
     );
     expect(COLLECT_REFUSALS.notAvailable).toBe("Stripe has not made all of this money available yet. Please try again in a few hours.");
-    expect(earningsRules(feeWordsViewFor("AU"))).toContain("You can collect once every 24 hours. The fee has two parts. Stripe's part, for the card payment: 3.65% plus 20 cents per paid call, and another 1.85% of the payment when the customer's card is from outside Australia.");
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain("on the month's payment. The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and Connect's part is 2%.");
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
     for (const key of ["accepted", "nothingSent", "notConfirmed"]) expect(actions, key).toContain(`EARNINGS_WORDS.${key}`);
     const collect = readFileSync("src/lib/payments/collect.ts", "utf8");
