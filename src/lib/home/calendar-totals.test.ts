@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asksByTime, dollars, hostedTotal } from "./calendar";
+import { asksByTime, dollars, hostedTotal, totalWords } from "./calendar";
 import { unsettled } from "./earned";
 
 const at = (iso: string) => new Date(iso);
@@ -30,25 +30,55 @@ describe("requests on the calendar", () => {
 });
 
 describe("the total over the calendar", () => {
-  const hosted = (cents: number | null, moneyOpen = false) => ({ hosting: true, finished: true, moneyOpen, ...(cents === null ? {} : { earned: { cents } }) });
-  it("is nothing to say when she hosted no call that is over", () => {
+  const over = (cents: number | null, scheduled = 0) => ({ hosting: true, finished: true, ...(cents === null ? {} : { earned: { cents } }), ...(scheduled > 0 ? { scheduled: { cents: scheduled } } : {}) });
+  const coming = (scheduled = 0) => ({ hosting: true, finished: false, ...(scheduled > 0 ? { scheduled: { cents: scheduled } } : {}) });
+  it("is nothing to say when she hosts none of the calls", () => {
     expect(hostedTotal([])).toBeNull();
-    expect(
-      hostedTotal([
-        { hosting: true, finished: false },
-        { hosting: false, finished: true, earned: { cents: 500 } },
-      ]),
-    ).toBeNull();
+    expect(hostedTotal([{ hosting: false, finished: true, earned: { cents: 500 } }, { hosting: false, finished: false, scheduled: { cents: 900 } }])).toBeNull();
   });
-  it("counts the calls she hosted that are over, and adds what they earned", () => {
-    expect(hostedTotal([hosted(3774), hosted(1872), hosted(0), { hosting: false, finished: true }, { hosting: true, finished: false }])).toEqual({ calls: 3, cents: 5646, soFar: false });
+  it("counts every call she hosts, over or not, and adds what they earned and what is still to come", () => {
+    expect(hostedTotal([over(3774), over(1872), over(0), { hosting: false, finished: true }, coming(950)])).toEqual({ calls: 4, over: false, earnedCents: 5646, scheduledCents: 950 });
+    expect(hostedTotal([over(3774), over(1872)])).toEqual({ calls: 2, over: true, earnedCents: 5646, scheduledCents: 0 });
   });
   it("never adds what a call she booked cost, whatever it carries", () => {
-    expect(hostedTotal([hosted(3774), { hosting: false, finished: true, earned: { cents: 9999 } }])).toEqual({ calls: 1, cents: 3774, soFar: false });
+    expect(hostedTotal([over(3774), { hosting: false, finished: true, earned: { cents: 9999 }, scheduled: { cents: 9999 } }])).toEqual({ calls: 1, over: true, earnedCents: 3774, scheduledCents: 0 });
   });
-  it("counts a call with no figure yet, and says so far while any money is not settled", () => {
-    expect(hostedTotal([hosted(3774), hosted(null, true)])).toEqual({ calls: 2, cents: 3774, soFar: true });
-    expect(hostedTotal([hosted(null)])).toEqual({ calls: 1, cents: 0, soFar: false });
+  it("keeps the money of a finished call that is not charged yet under what is still to come", () => {
+    expect(hostedTotal([over(null, 950)])).toEqual({ calls: 1, over: true, earnedCents: 0, scheduledCents: 950 });
+    // A call with time added during it: one part charged, one still held.
+    expect(hostedTotal([over(3800, 1900)])).toEqual({ calls: 1, over: true, earnedCents: 3800, scheduledCents: 1900 });
+  });
+});
+
+describe("the words of the line over the calendar", () => {
+  const week = { days: 7, holdsToday: true };
+  const said = (line: ReturnType<typeof totalWords>) =>
+    line === null ? null : [line.days ? `${line.days.lead}: ${[line.days.calls, line.days.earned && `${line.days.earned} earned`, line.days.scheduled && `${line.days.scheduled} scheduled`].filter(Boolean).join(", ")}` : null, line.allTime && `All time: ${line.allTime} earned`].filter(Boolean).join(" · ");
+  it("are the four cases the founder saw", () => {
+    expect(said(totalWords({ calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 124000))).toBe("This week: 2 calls hosted, $40.00 earned · All time: $1,240.00 earned");
+    expect(said(totalWords({ calls: 2, over: false, earnedCents: 0, scheduledCents: 1000 }, week, 124000))).toBe("This week: 2 calls, $10.00 scheduled · All time: $1,240.00 earned");
+    expect(said(totalWords({ calls: 4, over: false, earnedCents: 4000, scheduledCents: 1000 }, week, 124000))).toBe("This week: 4 calls, $40.00 earned, $10.00 scheduled · All time: $1,240.00 earned");
+    expect(said(totalWords({ calls: 2, over: false, earnedCents: 0, scheduledCents: 0 }, week, 124000))).toBe("This week: 2 calls · All time: $1,240.00 earned");
+  });
+  it("never say an amount that is nothing", () => {
+    expect(said(totalWords({ calls: 1, over: true, earnedCents: 0, scheduledCents: 0 }, week, 0))).toBe("This week: 1 call hosted");
+    expect(said(totalWords({ calls: 1, over: false, earnedCents: 0, scheduledCents: 950 }, week, 0))).toBe("This week: 1 call, $9.50 scheduled");
+  });
+  it("say hosted only when every call is over and nothing is still to come", () => {
+    expect(totalWords({ calls: 2, over: true, earnedCents: 0, scheduledCents: 950 }, week, 0)?.days?.calls).toBe("2 calls");
+    expect(totalWords({ calls: 2, over: false, earnedCents: 4000, scheduledCents: 0 }, week, 0)?.days?.calls).toBe("2 calls");
+    expect(totalWords({ calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 0)?.days?.calls).toBe("2 calls hosted");
+  });
+  it("name the days in view: this week, another week, or three days", () => {
+    const total = { calls: 1, over: true, earnedCents: 4000, scheduledCents: 0 };
+    expect(totalWords(total, { days: 7, holdsToday: true }, 0)?.days?.lead).toBe("This week");
+    expect(totalWords(total, { days: 7, holdsToday: false }, 0)?.days?.lead).toBe("These 7 days");
+    expect(totalWords(total, { days: 3, holdsToday: true }, 0)?.days?.lead).toBe("These 3 days");
+    expect(totalWords(total, { days: 3, holdsToday: false }, 0)?.days?.lead).toBe("These 3 days");
+  });
+  it("say the all-time total alone when no call of hers is in view, and nothing at all when she never earned", () => {
+    expect(said(totalWords(null, week, 124000))).toBe("All time: $1,240.00 earned");
+    expect(totalWords(null, week, 0)).toBeNull();
   });
 });
 

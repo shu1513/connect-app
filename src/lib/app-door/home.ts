@@ -46,6 +46,7 @@ export function callFor(call: ListedCall): AppCall {
     payment: call.payment,
     ...(call.earned ? { earned: { text: call.earned.text, cents: call.earned.cents, soFar: call.earned.soFar } } : {}),
     ...(call.moneyOpen ? { moneyOpen: true as const } : {}),
+    ...(call.scheduled ? { scheduled: { cents: call.scheduled.cents } } : {}),
     ...(call.about
       ? { about: { words: call.about.words, idConfirmed: call.about.idConfirmed, member: call.about.member, callsBefore: call.about.callsBefore, lastCallAt: call.about.lastCallAt, note: call.about.note } }
       : {}),
@@ -88,6 +89,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       kept: home.keptTimes.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt, endsAt: kept.endsAt })),
       cut: home.cut,
       most: CALENDAR.most,
+      // "All time" in the line over the calendar (plans/95): from calls only, so nothing of a tip or a project is in it.
+      allTimeCents: home.earnedAllTimeCents,
     },
     toAnswer: {
       count: home.toAnswer.length,

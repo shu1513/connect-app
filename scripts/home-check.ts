@@ -750,7 +750,7 @@ async function main() {
        * can be looked at field by field. Null when the page hands the calendar nothing. (In that
        * data, words that begin with a dollar sign are written with two: "$$39.04" is "$39.04".)
        */
-      type Handed = { calls: Array<Record<string, unknown> & { id: string }>; asks: Array<Record<string, unknown>>; own: Array<Record<string, unknown>>; kept: Array<Record<string, unknown>> };
+      type Handed = { allTimeCents?: number; calls: Array<Record<string, unknown> & { id: string }>; asks: Array<Record<string, unknown>>; own: Array<Record<string, unknown>>; kept: Array<Record<string, unknown>> };
       const handedTo = (raw: string): Handed | null => {
         const data = [...raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((piece) => JSON.parse(piece[1]) as string).join("");
         const from = data.indexOf('{"calls":[');
@@ -779,6 +779,27 @@ async function main() {
       check("a finished call she hosted is handed over with what it earned, as words and as a number, and its money is settled", paidHanded?.earned?.cents === 3904 && paidHanded.earned.text.replace(/^\$\$/, "$") === earnedPaid && paidHanded.earned.soFar === false && !("moneyOpen" in paidHanded), JSON.stringify(paidHanded?.earned ?? null));
       const heldHanded = callIn(hersHanded, held.id);
       check("a finished call whose money is still held comes with no figure, and marked as not settled", heldHanded !== undefined && !("earned" in heldHanded) && heldHanded.moneyOpen === true, JSON.stringify(heldHanded ?? null).slice(0, 200));
+      // The line over the calendar (plans/95-calendar-week-line.md): what is still to come, and the all-time total.
+      const scheduledOf = (one: Record<string, unknown> | undefined) => (one?.scheduled as { cents: number } | undefined)?.cents;
+      check('her share of the money still held for that call is handed over as "scheduled": $43.91 less 4.9% and 30 cents', scheduledOf(heldHanded) === 4146, JSON.stringify(heldHanded?.scheduled ?? null));
+      check("a call that is charged, and a free call that is coming, come with nothing scheduled", paidHanded !== undefined && !("scheduled" in paidHanded) && callIn(hersHanded, coming.id) !== undefined && !("scheduled" in callIn(hersHanded, coming.id)!));
+      // More time asked for during that call and not answered yet has a payment already: it adds nothing. Then the call is
+      // stopped with its red button 12 minutes in: at most those 12 minutes can still be charged ($16.00, so $14.92 for her).
+      {
+        const [more] = await db.insert(schema.callExtensions).values({ callId: held.id, minutes: 15, oldEndsAt: held.endsAt, newEndsAt: new Date(held.endsAt.getTime() + 15 * MINUTE), priceCents: 2000 }).returning({ id: schema.callExtensions.id });
+        await db.insert(schema.payments).values({ callId: held.id, extensionId: more.id, coversFrom: held.endsAt, coversUntil: new Date(held.endsAt.getTime() + 15 * MINUTE), pricePer15Cents: 2000, bookedCents: 2000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "held" });
+        const withMore = scheduledOf(callIn(handedTo((await page("/", cal.jar)).text), held.id));
+        await db.update(schema.calls).set({ safetyEndedAt: new Date(held.startsAt.getTime() + 12 * MINUTE) }).where(eq(schema.calls.id, held.id));
+        const stopped = scheduledOf(callIn(handedTo((await page("/", cal.jar)).text), held.id));
+        await db.update(schema.calls).set({ safetyEndedAt: null }).where(eq(schema.calls.id, held.id));
+        await db.delete(schema.payments).where(eq(schema.payments.extensionId, more.id));
+        await db.delete(schema.callExtensions).where(eq(schema.callExtensions.id, more.id));
+        check("more time that was asked for and not accepted adds nothing to what is scheduled", withMore === 4146, `${withMore}`);
+        check("for a call stopped with its red button, only the price of the time before the stop is scheduled", stopped === 1492, `${stopped}`);
+      }
+      // Her share of the two charges, the refund in part taken off. The call a month ago and the cancelled one were never charged; the call she booked earned its own host, not her.
+      const centsOf = (money: string) => Math.round(Number(money.replace(/[$,]/g, "")) * 100);
+      check("the all-time total she is handed is her share of every charge for calls she hosted, after refunds, and nothing of a call she booked", hersHanded?.allTimeCents === centsOf(earnedPaid) + centsOf(earnedHalf), `${hersHanded?.allTimeCents} against ${centsOf(earnedPaid)} + ${centsOf(earnedHalf)}`);
       const bookedHanded = callIn(hersHanded, sheBooked.id);
       check("the call she booked with another host comes with neither, and without anything about its customer", bookedHanded !== undefined && !("earned" in bookedHanded) && !("moneyOpen" in bookedHanded) && !("about" in bookedHanded) && bookedHanded.hosting === false);
 
@@ -835,6 +856,7 @@ async function main() {
       const his = await page("/", guest.jar);
       const hisHanded = handedTo(his.text);
       const theirCalls = [paid, halfBack, held, coming].map((c) => callIn(hisHanded, c.id));
+      check("and no call of theirs with anything scheduled, and an all-time total of nothing: they hosted none", theirCalls.every((one) => one !== undefined && !("scheduled" in one)) && hisHanded?.allTimeCents === 0, `${hisHanded?.allTimeCents}`);
       check("the person who asked is handed an empty list of times", hisHanded !== null && hisHanded.asks.length === 0, JSON.stringify(hisHanded?.asks ?? "nothing handed over"));
       check("and their own two requests, which the host who was asked is not handed", hisHanded?.own.length === 2 && hersHanded?.own.length === 0, JSON.stringify(hisHanded?.own ?? "nothing handed over").slice(0, 200));
       check("and each of their calls, finished or coming, without what it earned, whether its money is open, or anything a host is told about a customer", theirCalls.every((one) => one !== undefined && one.hosting === false && !("earned" in one) && !("moneyOpen" in one) && !("about" in one)), JSON.stringify(theirCalls.map((one) => (one ? Object.keys(one).sort().join() : "missing"))).slice(0, 300));

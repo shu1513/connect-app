@@ -31,3 +31,38 @@ export function earnedFrom(parts: MoneyPart[]): { cents: number; soFar: boolean 
 export function unsettled(parts: MoneyPart[]): boolean {
   return parts.some((part) => part.status === "awaiting_payment" || part.status === "held" || part.needsReview);
 }
+
+/** One payment of a call she hosts, for what of it is still to come to her. */
+export type ComingPart = {
+  /** The payment's state: awaiting_payment, held, charged or closed_uncharged. */
+  status: string;
+  /** "card", or "member_call" for a call paid from a membership month. */
+  kind: string;
+  /** A payment of a call that is paid for after the call (plans/85): nothing of it is known before the call is over. */
+  payAfter: boolean;
+  /** The host's share of the amount booked, by the fee terms written on the payment: what a charge of the whole amount would bring her. */
+  bookedShareCents: number;
+  /** The time this payment pays for is part of the call as it stands. Not so for more time that was asked for during the call and is not accepted (yet): its payment is there before the answer. */
+  inCall: boolean;
+};
+
+/**
+ * What a call she hosts is still to bring her: "scheduled" in the line over the calendar
+ * (plans/95-calendar-week-line.md). Her share of every card payment of the call that is held (time added during it
+ * included, and one that waits for the founder's decision), and, while the call is not over, of the price of a
+ * booked call whose card is not confirmed yet. It is the most the call can bring: a call she is in for only a
+ * part of is charged less. Once a payment is charged, its money is "earned" (`earnedFrom`) and no longer here, so
+ * no amount is ever counted twice or lost in between.
+ *
+ * Nothing for a call paid from a membership (its money is the month's), for a call that is paid for afterwards
+ * until its money is held, for a finished call whose card was never confirmed (it is not charged), for more time
+ * that was asked for and not accepted, and for what ended uncharged.
+ */
+export function scheduledFrom(parts: ComingPart[], finished: boolean): number {
+  return parts.reduce((sum, part) => {
+    if (part.kind !== "card" || !part.inCall) return sum;
+    if (part.status === "held") return sum + part.bookedShareCents;
+    if (part.status === "awaiting_payment" && !part.payAfter && !finished) return sum + part.bookedShareCents;
+    return sum;
+  }, 0);
+}
