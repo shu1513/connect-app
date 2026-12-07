@@ -15144,3 +15144,81 @@ After these changes both home-page checks were run again against the test site a
 - If more than 1,000 of her calls lay around the times asked for, a week could be drawn with a
   call left out. Then no small week is drawn at all.
 - The line above now says that at most four slivers are drawn.
+
+## The calendar: requests stand out, and a press opens a box (plan 93, 7 December 2026)
+
+The founder looked at "Your calendar" on the home page and said three things: a request (a
+white block with a dashed grey line) should be "more obvious and action calling"; a press on
+it "got me taken to a different page which is not user friendly", better "a pop-up box like
+'Share your link'"; and a press on a booked call opened its row under the calendar, where "I
+have to use my mouse to scroll to see it". Fable described an answer in words and the founder
+said "you can build both". The plan is `plans/93-calendar-pop-up.md`. This section is part 1,
+the website; the phone apps follow in their own pull request.
+
+**What is built.**
+- A time people asked for is a block in the dark orange of the Accept button, with bold white
+  words, "2 requests". The key says "Waiting for your answer".
+- A press on any block opens a box in the middle of the screen (at the lower edge of a narrow
+  screen), over the calendar, the page behind dimmed. The X, the Escape key or a press beside it
+  closes it. For a request it holds the people who asked for that time, drawn by the list of
+  requests' own piece, so Accept, Decline and "Propose another time" are the same buttons with
+  the same rules. For a call it holds what its row said and one button, "Open this call" ("See
+  the details" once it is over). Her own request, a note and a kept time open the same box.
+- An answer given in the box comes back to the same days. While people are left for that time,
+  the box stays open and says "Declined." itself; once nobody is left, it closes and the
+  sentence stands over the calendar's days, brought into view.
+- The row under the calendar and "Choose a call to see it." are gone. The List view is as it was.
+
+**What changed from what Fable first told the founder.** Fable had said "light blue, the colour
+of the Accept button". On the real page Accept is orange: the site's own style recolours that
+button. Light blue also stood close to the light teal of "You booked". So the block has the
+Accept button's orange. The founder was sent real pictures of both.
+
+**Fable's choices** are listed in the plan (A to E): the orange and the key's words; a box in
+the middle, not a bubble beside the block; notes and kept times in the same box; a request for a
+call right now is in the box too; the box appears without sliding.
+
+**How it is made.** The home page draws the boxes of the times on the calendar on the server
+(`requestBoxes` in `src/app/host/requests/request-list.tsx`, the list's own inside) and hands
+them to the calendar ready. Their forms name themselves `calendar:<day>`; `backTo` sends the
+answer to `/?in=calendar&day=<day>&n=<a mark of that answer>`, and the page then gives the
+sentence to the calendar instead of drawing it at the top. The mark tells one answer from the
+next, so a box opened later does not say an earlier answer again.
+
+**Checked.** Types, lint and the website's tests (1,988 pass; `back-to.test.ts` has the new
+address). `scripts/home-browser-check.ts` in a real, hidden Chrome against a running copy of the
+website: all its checks pass, the new ones among them (the block's colour and words; the box for
+a request, a call, her own request, a note and a kept time; Decline in the box leaves the other
+person there and says so; Accept closes it, the sentence is over the days and in sight, once on
+the page; the days in view do not change; the page does not move when a box opens).
+`scripts/home-check.ts`: all 188 pass. `scripts/dated-notes-check.ts` was changed in two lines
+(a note's words are now in the box, closed with the X) and NOT run: it needs a database of its
+own; the same press is checked in `home-browser-check`.
+
+**Astra's reading** (one round, on the finished build). Asked for a design verdict too, Astra
+said: "No. I'd keep the orange request blocks and the same-page dialog for both requests and
+appointments." It raised five points. Fable took these:
+- An answer still on its way when she closes one box and opens another was said in that other
+  box. Now a box says only the answer to a form sent from it.
+- In a long box she is far down, at the form she sent, and the sentence at its top was out of
+  sight. It is now brought into view inside the box.
+- Safari on a Mac does not give a pressed button the keyboard, so after the box closed the
+  keyboard was nowhere. The block now takes it at the press.
+- The sentence was missing in the plain list drawn before the calendar is ready.
+- Weak checks: Escape is now pressed as a key, a press beside the box is a real press, the
+  "not said again" check opens the box of another requested time, and that last request is
+  declined from its box (the box closes, "Declined." stands over the days).
+
+Not taken, as more than the founder asked for: a fallback place for the keyboard when the pressed
+block itself is gone after an answer, and a check of a page refresh while a box is open.
+
+After these the browser check passed (70 checks). Then main was joined in, with plan 92 (shorter
+request rows and a small week beside each time): the box shows the shorter rows, and leaves the
+small week out, because her week is right behind the box. After the join: the browser check
+(74 checks, plan 92's among them) and `home-check` pass, and so do types, lint and the 1,988
+tests. Fresh pictures of the box were looked at, wide and phone-wide.
+
+**CodeRabbit** was at its review limit (36 minutes), so Fable read the change in its place. One
+thing came of it: the calendar's boxes no longer ask the database for the calls and kept times of
+the small week, which they do not draw. The checks were run again after it and pass.
+

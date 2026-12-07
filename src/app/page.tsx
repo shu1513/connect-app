@@ -29,7 +29,7 @@ import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
 import { visitLinesFor } from "@/lib/visits/line";
-import { RequestList, timesAskedFor } from "./host/requests/request-list";
+import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 
 /**
  * What a visitor sees at the front address: what Connect is, and the ways in. Under the search box stand up to six
@@ -151,6 +151,15 @@ export default async function HomePage(props: PageProps<"/">) {
   const nowSlide = await nowSlideOf(user.id, user.paused);
   const toList = nowSlide && !nowSlide.locked ? toAnswer.filter(({ booking }) => booking.source !== "now") : toAnswer;
   const requestTimes = timesAskedFor(toList);
+  // The calendar is drawn for someone who has anything on it (see below).
+  const hasCalendar = hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || hasNotes || keptTimes.length > 0;
+  // The people who asked for each time on the calendar, for the box a press on that time's block opens
+  // (plans/93-calendar-pop-up.md): the list of requests' own boxes, with Accept and Decline. Every request of those
+  // times is in them, a call asked for right now too, so a box always holds as many people as its block says. An
+  // answer given there comes back to the same days, and is said by the calendar, where she is looking.
+  const asked = new Set(asks.map((ask) => ask.startsAt));
+  const askBoxes = Object.fromEntries((await requestBoxes({ hostId: user.id, waiting: toAnswer.filter(({ booking }) => asked.has(booking.startsAt.toISOString())), from: `calendar:${day ?? ""}` })).map((one) => [one.start, one.box]));
+  const saidInCalendar = query.in === "calendar" && hasCalendar;
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -210,7 +219,7 @@ export default async function HomePage(props: PageProps<"/">) {
         </p>
       )}
 
-      {notice && (
+      {notice && !saidInCalendar && (
         <p role="status" className="mt-6 rounded border border-neutral-400 p-3 text-sm">
           {notice}
         </p>
@@ -289,13 +298,13 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
       {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
-      {(hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || hasNotes || keptTimes.length > 0) && (
+      {hasCalendar && (
         <section className={`${warm.card} mt-6`} data-calendar>
           <h2 className={sectionTitle}>Your calendar</h2>
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed} asks={asks} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+            <CallsCalendar calls={listed} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
           </div>
         </section>
       )}

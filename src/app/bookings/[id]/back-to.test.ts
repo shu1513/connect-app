@@ -6,6 +6,13 @@ describe("where Accept and Decline go back to", () => {
     expect(backTo("requests", "b1")).toBe("/host/requests");
     expect(backTo("home", "b1")).toBe("/");
   });
+  it("is the home page with the same days, for the box of the calendar", () => {
+    expect(backTo("calendar:2026-12-07", "b1", 35)).toBe("/?in=calendar&day=2026-12-07&n=z");
+    // No day in view was named (today's days), or what follows is not a day: the home page as it opens.
+    expect(backTo("calendar:", "b1", 35)).toBe("/?in=calendar&n=z");
+    expect(backTo("calendar:https://elsewhere.example", "b1", 35)).toBe("/?in=calendar&n=z");
+    expect(backTo("calendar:2026-02-31", "b1", 35)).toBe("/?in=calendar&n=z");
+  });
   it("is the page of the request for anything else", () => {
     expect(backTo(null, "b1")).toBe("/bookings/b1");
     expect(backTo("", "b1")).toBe("/bookings/b1");

@@ -1,4 +1,5 @@
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
+import type { ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
@@ -57,10 +58,25 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * `from` names the page the buttons are on, so the answer comes back to it. `times` shows only the
  * first few times asked for; a time several people asked for counts as one.
  */
-export async function RequestList({ hostId, waiting, from, times }: { hostId: string; waiting: Waiting; from: "requests" | "home"; times?: number }) {
+export async function RequestList(props: { hostId: string; waiting: Waiting; from: "requests" | "home"; times?: number }) {
+  const boxes = await requestBoxes(props);
+  if (boxes.length === 0) return null;
+  return (
+    <ul className="space-y-3" data-request-list={props.from}>
+      {boxes.map((one) => one.box)}
+    </ul>
+  );
+}
+
+/**
+ * The same requests as one box for each time asked for, with the time each box is for. The list above is these boxes
+ * one under the other; the calendar on the home page shows the box of one time when its block is pressed
+ * (plans/93-calendar-pop-up.md), naming itself `calendar:<the day in view>` so the answer comes back to those days.
+ */
+export async function requestBoxes({ hostId, waiting, from, times }: { hostId: string; waiting: Waiting; from: "requests" | "home" | `calendar:${string}`; times?: number }): Promise<Array<{ start: string; box: ReactNode }>> {
   const groups = byTime(waiting).slice(0, times);
   const drawn = groups.flatMap(([, rows]) => rows);
-  if (drawn.length === 0) return null;
+  if (drawn.length === 0) return [];
   // What may be shown about each customer: nothing but the name for a closed account or across a block.
   const now = new Date();
   const about = await aboutWaiting(hostId, drawn, now);
@@ -68,26 +84,30 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   // or as customer) and the times she keeps for one person. One look for the whole list.
   const starts = groups.map(([start]) => Date.parse(start));
   const around = SLOT_STRIP.daysAround * 24 * 60 * 60_000;
-  const [callsNear, keptNear] = await Promise.all([
-    db
-      .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
-      .from(schema.calls)
-      .where(
-        and(
-          or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)),
-          isNull(schema.calls.cancelledAt),
-          // A call that was ended before it began takes none of her time.
-          or(isNull(schema.calls.safetyEndedAt), gt(schema.calls.safetyEndedAt, schema.calls.startsAt)),
-          // Only around the times asked for, not everything between the first and the last of them.
-          or(...starts.map((at) => and(lt(schema.calls.startsAt, new Date(at + around)), gt(schema.calls.endsAt, new Date(at - around))))),
-        ),
-      )
-      // One more than is used, to know whether some are left out.
-      .limit(SLOT_STRIP.most + 1),
-    openKeptTimesOf(db, hostId, now),
-  ]);
+  // (Not asked for the calendar's box, which draws no small week: her week is right behind it.)
+  const withWeek = !from.startsWith("calendar:");
+  const [callsNear, keptNear] = !withWeek
+    ? [[], []]
+    : await Promise.all([
+        db
+          .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
+          .from(schema.calls)
+          .where(
+            and(
+              or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)),
+              isNull(schema.calls.cancelledAt),
+              // A call that was ended before it began takes none of her time.
+              or(isNull(schema.calls.safetyEndedAt), gt(schema.calls.safetyEndedAt, schema.calls.startsAt)),
+              // Only around the times asked for, not everything between the first and the last of them.
+              or(...starts.map((at) => and(lt(schema.calls.startsAt, new Date(at + around)), gt(schema.calls.endsAt, new Date(at - around))))),
+            ),
+          )
+          // One more than is used, to know whether some are left out.
+          .limit(SLOT_STRIP.most + 1),
+        openKeptTimesOf(db, hostId, now),
+      ]);
   // With calls left out a small week could show a taken time as free, so then none is drawn.
-  const weekKnown = callsNear.length <= SLOT_STRIP.most;
+  const weekKnown = withWeek && callsNear.length <= SLOT_STRIP.most;
   const takenAll = [
     ...callsNear.map((call) => ({ startsAt: call.startsAt.getTime(), endsAt: call.endsAt.getTime(), kind: "call" as const })),
     ...keptNear.map((kept) => ({ startsAt: kept.startsAt.getTime(), endsAt: kept.startsAt.getTime() + kept.lengthMinutes * 60_000, kind: "kept" as const })),
@@ -102,10 +122,10 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   // (plans/82-id-check-before-the-first-call.md): the line and the way to the check stand where Accept would be.
   const idStand = hostIdStand(await identityState(hostId));
 
-  return (
-    <ul className="space-y-3" data-request-list={from}>
-      {groups.map(([start, rows]) => (
-        <li key={start} className="rounded border border-neutral-400 p-4 md:flex md:gap-5">
+  return groups.map(([start, rows]) => ({
+    start,
+    box: (
+        <li key={start} className={`rounded border border-neutral-400 p-4 ${weekKnown ? "md:flex md:gap-5" : ""}`}>
           <div className="min-w-0 md:flex-1">
           <p className="font-medium">
             <LocalTime iso={start} />
@@ -207,7 +227,6 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
             </div>
           )}
         </li>
-      ))}
-    </ul>
-  );
+    ),
+  }));
 }

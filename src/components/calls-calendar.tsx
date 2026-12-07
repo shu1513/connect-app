@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CallRow, type ListedCall } from "@/components/call-row";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { callAddress, CallRow, CallWords, type ListedCall } from "@/components/call-row";
 import { ShareLink } from "@/components/copy-link";
+import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf } from "@/lib/home/calendar";
 import { weekStart } from "./week-start";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
 import type { DayNote } from "@/lib/people/note-rules";
+import { warm } from "./warm-ui";
 
 const never = () => () => {};
 /** Wide enough for seven days side by side. Narrower, three. */
@@ -33,8 +35,6 @@ const HOURS_IN_SIGHT = 8;
  * are in sight, and a usual week (9 AM to 6 PM) is in sight whole and scrolls nowhere.
  */
 const WINDOW_AT_MOST = `max(${HOURS_IN_SIGHT * CALENDAR.hourPixels}px, calc(100dvh - 14rem))`;
-/** The room, in pixels, around the hours inside their window: a pressed block's ring, at an edge, is not cut. */
-const ROOM = 4;
 /** Every block in the hours: a call, a time asked for, her own request, a kept time. */
 const BLOCKS = "[data-calendar-call],[data-calendar-ask],[data-calendar-own],[data-calendar-kept]";
 /** A block is out of sight while less than this many pixels of it, one line of its words, are inside the window. */
@@ -53,24 +53,24 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
   return { earlier, later };
 }
 
-/** A pressed block that is partly or wholly outside the window of hours is brought into it. (Only the window moves, at once: the page is moved by what brings the row under the calendar into view.) */
-function intoWindow(block: HTMLElement) {
-  const box = block.closest<HTMLElement>("[data-calendar-window]");
-  if (!box) return;
-  const frame = box.getBoundingClientRect();
-  const own = block.getBoundingClientRect();
-  if (own.top - ROOM < frame.top) box.scrollTop -= frame.top - (own.top - ROOM);
-  else if (own.bottom + ROOM > frame.bottom) box.scrollTop += own.bottom + ROOM - frame.bottom;
-}
-
 /**
  * "Your calendar" on the home page (plans/43-calendar-on-the-home-page.md): the days across, the
  * hours down, and a block for every call at its time. The calls this person hosts, the calls they
  * booked, and the calls that are over (with what a hosted one earned) each have their look, named
- * in words under the calendar, each only while a call of that kind is in view. Tapping a call shows
- * its row underneath, and brings that row into view. A time people have asked
- * her for and she has not answered is a dashed block that leads to the requests; a line says what
- * the calls she hosted in these days earned together.
+ * in words under the calendar, each only while a call of that kind is in view. A time people have
+ * asked her for and she has not answered is a block in the colour of the Accept button, with bold white
+ * words, "2 requests": the one thing on the calendar that waits for her. A line says what the calls she hosted in these days earned
+ * together.
+ *
+ * A press on any block opens a box in the middle of the screen, over the calendar, and she stays where
+ * she is (plans/93-calendar-pop-up.md; the founder, 7 December 2026: the requests page was "a different
+ * page", and the row under the calendar had to be scrolled to). For a time asked for it holds the people
+ * who asked, with Accept, Decline and "Propose another time", drawn on the server by the list of
+ * requests' own piece and handed in ready (`askBoxes`, by the time asked for). For a call it holds what
+ * its row says and one button to its page; for her own request, a note, or a kept time, the same in
+ * small. The answer to a request comes back to the same days, and its sentence (`notice`) is said in the
+ * box while people are left for that time, and over the days once the box has closed. `noticeKey` tells
+ * one answer from the next: a box opened after an answer does not say that answer again.
  *
  * The hours stand in a window that scrolls inside itself, under the day names, which stay where they are
  * (plans/75-easier-to-use.md, part 8): one call at night no longer makes the page two screens long. The window is as
@@ -84,24 +84,24 @@ function intoWindow(block: HTMLElement) {
  * taken out with that part, as the founder decided.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
- * choices F and F3) is a dashed block too, "Asked: Maria"; tapping it shows how it stands and the
+ * choices F and F3) is a dashed block, "Asked: Maria"; its box says how it stands and has the
  * link to its page, where "Finish booking" is. Such a request is also in the list view and in the
  * plain list, and one on a day that is not in view is named in a line under the calendar, so its
  * link is never out of sight.
  *
  * A note a host wrote for a day about one customer (plans/69, decision 3 and choice G) sits in a thin row at the
- * top of its day and says only "Note: Sam": creators often show their screen. Its text, and "Remove", appear when
- * she taps it. A note's day is a plain day, so it is under that day in every time zone.
+ * top of its day and says only "Note: Sam": creators often show their screen. Its text, and "Remove", are in its
+ * box (in the list view, under its day). A note's day is a plain day, so it is under that day in every time zone.
  *
  * A time she is keeping for one person, a time she proposed in place of a request included (plans/69, choice H), is
- * a dotted block, "Kept: Ben", so a slot she is holding never looks free. It leads to her calendar page, where she
- * can remove it.
+ * a dotted block, "Kept: Ben", so a slot she is holding never looks free. Its box leads to her calendar page, where
+ * she can remove it.
  *
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), a short grid
  * is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to 5 PM in lower rows, today's column
  * lightly shaded, and in the middle a small box, "Nothing booked this week", with one button: "Share your link" for a
  * host who has a link to share (`shareAddress`), "Find a host" for everybody else. It is all in sight, so it has no
- * window that scrolls; and no key and no row under it.
+ * window that scrolls; and no key under it.
  *
  * Seven days in a wide window, three in a narrow one (the calendar's own width follows the window's). The arrows are links: the day is in the
  * page's address, so the back button works and the page's own refresh stays where it is.
@@ -112,10 +112,44 @@ function intoWindow(block: HTMLElement) {
  * not over is shown, so a call is never put under a wrong day.
  *
  * It draws what it is given and decides nothing about who may see what: each call arrives with
- * exactly the words and numbers for the person looking. Which call is chosen is remembered by its
- * id only, so what is shown about it is always what the server sent last.
+ * exactly the words and numbers for the person looking. Which block is chosen is remembered by its
+ * id only, so what the box shows is always what the server sent last; and when the server no longer
+ * sends it (the request was answered, the note removed), the box closes.
  */
-export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow, day, nextId, cut, shareAddress }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; notes: DayNote[]; kept: KeptBlock[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean; /** The full address of her own page, for a host who has a link to share; null for everybody else. */ shareAddress: string | null }) {
+export function CallsCalendar({
+  calls: given,
+  asks,
+  askBoxes,
+  own,
+  notes,
+  kept,
+  serverNow,
+  day,
+  nextId,
+  cut,
+  shareAddress,
+  notice,
+  noticeKey,
+}: {
+  calls: ListedCall[];
+  asks: Ask[];
+  /** The people who asked for each time on the calendar, drawn on the server with Accept and Decline: by the time asked for, as `asks` writes it. */
+  askBoxes: Record<string, ReactNode>;
+  own: OwnAsk[];
+  notes: DayNote[];
+  kept: KeptBlock[];
+  serverNow: string;
+  day: string | null;
+  /** The call whose card is shown above, if one is. */
+  nextId: string | null;
+  cut: boolean;
+  /** The full address of her own page, for a host who has a link to share; null for everybody else. */
+  shareAddress: string | null;
+  /** What the server said about an answer given from the calendar, or about a note removed from it. */
+  notice: string | null;
+  /** Which answer `notice` belongs to: another one for every answer. */
+  noticeKey: string | null;
+}) {
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -126,14 +160,32 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
     () => window.matchMedia(WIDE).matches,
     () => null,
   );
-  const [chosen, setChosen] = useState<string | null>(null);
+  // The block that was pressed, by its id (a time asked for and a kept time with a word in front, so no two kinds can
+  // share one), which answer the page had said last at that moment, and whether an answer was sent from this box since:
+  // the box says only the answer to what was sent from it. (An answer still on its way when she closes one box and
+  // opens another is not said in that other box.)
+  const [pressed, setPressed] = useState<{ id: string; said: string | null; answered: boolean } | null>(null);
+  const chosen = pressed?.id ?? null;
+  const choose = (id: string | null) => setPressed(id === null ? null : { id, said: noticeKey, answered: false });
+  // A press on a block: the block takes the keyboard first, so the keyboard comes back to it when the box closes. (Safari on a Mac does not give a pressed button the keyboard by itself.)
+  const press = (id: string) => (event: MouseEvent<HTMLElement>) => {
+    event.currentTarget.focus({ preventScroll: true });
+    choose(id);
+  };
   const [view, setView] = useState<"calendar" | "list">("calendar");
-  // A press opened a row under the calendar (a call, her own request, a note): that row is brought into view. Under a
-  // week of hours it was out of sight, and the press seemed to do nothing (plans/75-easier-to-use.md, part 4).
-  const rowShown = useRef<HTMLDivElement>(null);
+  // An answer given from the box came back while the page had moved to its top: the sentence over the days is brought
+  // into view, so she is where she was. (Not when the page is first drawn: a reload leaves the page where the browser puts it.)
+  // And where the box is still open and says the answer itself, that sentence is brought into view inside the box: in
+  // a long box she may be far down it, at the form she just sent.
+  const noticeLine = useRef<HTMLParagraphElement>(null);
+  const saidInBox = useRef<HTMLParagraphElement>(null);
+  const saidBefore = useRef(noticeKey);
   useEffect(() => {
-    if (chosen) rowShown.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, [chosen]);
+    if (saidBefore.current === noticeKey) return;
+    saidBefore.current = noticeKey;
+    noticeLine.current?.scrollIntoView({ block: "center" });
+    saidInBox.current?.scrollIntoView({ block: "nearest" });
+  }, [noticeKey]);
   // The details of the next call are in the card above, once: its row here goes without them, in the plain list, under
   // the calendar when it is tapped, and in the list view alike. (Only while the card is shown: then `nextId` is set.)
   const calls = nextId ? given.map((call) => (call.id === nextId ? { ...call, about: undefined } : call)) : given;
@@ -142,6 +194,12 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
     const coming = calls.filter((call) => !call.finished);
     return (
       <>
+        {/* An answer given from the calendar is said here too: before the calendar is drawn, and in a browser in which it never is. */}
+        {notice && (
+          <p role="status" className="mb-3 rounded border border-neutral-400 p-3 text-sm" data-calendar-notice>
+            {notice}
+          </p>
+        )}
         <ul data-days="plain">
           {rowsInOrder(coming, own).map((row) => (row.call ? <CallRow key={row.call.id} call={row.call} timeOnly={false} /> : <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={false} />))}
         </ul>
@@ -208,6 +266,8 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   for (const segment of [...segments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOf.has(segment.call.call.id)) firstDayOf.set(segment.call.call.id, segment.day);
   const inView = calls.filter((call) => firstDayOf.has(call.id));
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
+  const chosenAsk = asks.find((ask) => `ask:${ask.startsAt}` === chosen) ?? null;
+  const chosenKept = kept.find((time) => `kept:${time.id}` === chosen) ?? null;
   // Her own requests the same way: the first day in view each has a part in. One with no part in these days is named under the calendar.
   const firstDayOfOwn = new Map<string, string>();
   for (const segment of [...ownSegments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
@@ -259,19 +319,112 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
       ...(call.finished ? ["finished"] : []),
       ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : []),
     ].join(", ");
+  // What the box holds: the block that was pressed, as the server sent it last. Once it is no longer sent, nothing, and
+  // the box closes. (Only over the calendar: in the list a note unfolds under its day.)
+  const onward = `${warm.button} inline-flex items-center`;
+  const inBox: { title: string; body: ReactNode } | null =
+    view !== "calendar"
+      ? null
+      : chosenAsk
+        ? {
+            title: `${requestsWords(chosenAsk.count)} waiting for your answer`,
+            body: (
+              // (A form sent from inside this box is written down, whichever button sent it.)
+              <div onSubmit={() => setPressed((was) => was && { ...was, answered: true })}>
+                {/* An answer given from this box, while people are left for this time: said here. An earlier answer, or one given from another box, is not. */}
+                {notice && pressed?.answered && pressed.said !== noticeKey && (
+                  <p ref={saidInBox} role="status" className="mb-3 rounded border border-neutral-400 p-3 text-sm" data-calendar-said>
+                    {notice}
+                  </p>
+                )}
+                {askBoxes[chosenAsk.startsAt] ? (
+                  // The list of requests' own box for this time. Its frame is the box around it.
+                  <ul className="[&>li]:rounded-none [&>li]:border-0 [&>li]:p-0">{askBoxes[chosenAsk.startsAt]}</ul>
+                ) : (
+                  <p className="text-sm">
+                    <Link href="/host/requests" className="inline-flex min-h-11 items-center underline underline-offset-2">
+                      Answer on the requests page
+                    </Link>
+                  </p>
+                )}
+              </div>
+            ),
+          }
+        : chosenCall
+          ? {
+              title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call you host" : "A call you booked",
+              body: (
+                <div data-call={chosenCall.id}>
+                  <div className="flex items-start gap-3">
+                    <HostPhoto photoId={chosenCall.photoId} name={chosenCall.name} small />
+                    <CallWords call={chosenCall} timeOnly={false} />
+                  </div>
+                  <p className="mt-4">
+                    <Link href={callAddress(chosenCall)} className={onward}>
+                      {chosenCall.finished ? "See the details" : "Open this call"}
+                    </Link>
+                  </p>
+                </div>
+              ),
+            }
+          : chosenOwn
+            ? {
+                title: "A call you asked for",
+                body: (
+                  <div data-own-ask={chosenOwn.id}>
+                    <p className="font-bold">
+                      <LocalTime iso={chosenOwn.startsAt} /> · {chosenOwn.name}
+                    </p>
+                    <p className="text-sm text-[#57534e]">Your request: {chosenOwn.words}</p>
+                    <p className="mt-4">
+                      <Link href={`/bookings/${chosenOwn.id}`} className={onward}>
+                        Open your request
+                      </Link>
+                    </p>
+                  </div>
+                ),
+              }
+            : chosenNote
+              ? { title: "Your note", body: <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} /> }
+              : chosenKept
+                ? {
+                    title: "A time you are keeping",
+                    body: (
+                      <div data-kept={chosenKept.id}>
+                        <p className="font-bold">
+                          <LocalTime iso={chosenKept.startsAt} /> · {chosenKept.name}
+                        </p>
+                        <p className="text-sm text-[#57534e]">
+                          {Math.round((new Date(chosenKept.endsAt).getTime() - new Date(chosenKept.startsAt).getTime()) / 60_000)} minutes, kept for {chosenKept.name}: nobody else can book this time. You can remove it under “Hours and time off”.
+                        </p>
+                        <p className="mt-4">
+                          <Link href="/host/calendar" className={onward}>
+                            Open Hours and time off
+                          </Link>
+                        </p>
+                      </div>
+                    ),
+                  }
+                : null;
   const arrow = "inline-flex size-11 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4]";
+  // Another view starts with nothing chosen: a note unfolded in the list does not open as a box over the calendar.
+  const showAs = (one: "calendar" | "list") => {
+    setView(one);
+    choose(null);
+  };
   const tab = (on: boolean) => `inline-flex min-h-11 items-center rounded-full px-4 text-sm ${on ? "bg-[#1c1917] font-semibold text-white" : "border border-[#d6d3d1]"}`;
   const noteButton = (note: DayNote, small: boolean) => (
     <button
       key={note.id}
       type="button"
-      aria-pressed={chosen === note.id}
+      // In the calendar a press opens the note's box; in the list its text unfolds under its day, and folds again.
+      {...(small ? { "aria-haspopup": "dialog" as const } : { "aria-pressed": chosen === note.id })}
       aria-label={`Your note about ${note.name} for ${dayName(note.day, true)}`}
-      onClick={() => setChosen(chosen === note.id ? null : note.id)}
+      onClick={small ? press(note.id) : () => choose(chosen === note.id ? null : note.id)}
       data-calendar-note={note.id}
       className={
         small
-          ? `block w-full overflow-hidden rounded-md border border-[#a8a29e] bg-[#fafaf9] px-1 text-left text-[11px] leading-[14px] text-ellipsis whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${chosen === note.id ? "ring-2 ring-[#1c1917]" : ""}`
+          ? "block w-full overflow-hidden rounded-md border border-[#a8a29e] bg-[#fafaf9] px-1 text-left text-[11px] leading-[14px] text-ellipsis whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
           : `inline-flex min-h-11 items-center underline underline-offset-2 ${chosen === note.id ? "font-bold" : ""}`
       }
       // The thin row sets the site's least size for a button aside, as the blocks below do; the list view has the full-size ones.
@@ -309,14 +462,20 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
         </p>
       )}
       <div className="mt-3 flex gap-2" role="group" aria-label="How to show your calls">
-        <button type="button" className={tab(view === "calendar")} aria-pressed={view === "calendar"} onClick={() => setView("calendar")}>
+        <button type="button" className={tab(view === "calendar")} aria-pressed={view === "calendar"} onClick={() => showAs("calendar")}>
           Calendar
         </button>
-        <button type="button" className={tab(view === "list")} aria-pressed={view === "list"} onClick={() => setView("list")}>
+        <button type="button" className={tab(view === "list")} aria-pressed={view === "list"} onClick={() => showAs("list")}>
           List
         </button>
       </div>
       {cut && <p className="mt-2 text-sm text-[#9a3412]">You have more than {CALENDAR.most} calls around these days, so some are not shown here.</p>}
+      {/* What the server said about an answer given from the box: here, over the days, where she is looking. */}
+      {notice && (
+        <p ref={noticeLine} role="status" className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-calendar-notice>
+          {notice}
+        </p>
+      )}
 
       {view === "calendar" && (
         <>
@@ -367,54 +526,57 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                       const sides = segment.lanes > 2 ? "px-0.5 tracking-tight" : "px-1";
                       const place = { minHeight: 0, minWidth: 0, top, height: tall - 1, left: `calc(${(segment.lane / segment.lanes) * 100}% + 1px)`, width: `calc(${100 / segment.lanes}% - 2px)` };
                       if (segment.ask) {
-                        const count = segment.ask.count === 1 ? "1 request" : `${segment.ask.count} requests`;
+                        const ask = segment.ask;
+                        const count = requestsWords(ask.count);
                         return (
-                          // A time people asked for: a dashed block that leads to the requests, where she answers them.
-                          <Link
-                            key={`ask-${segment.ask.startsAt}-${one}`}
-                            href="/host/requests"
+                          // A time people asked for: the one block that waits for her, in the colour of the Accept button, with bold white words. A press opens the people who asked, with Accept and Decline.
+                          <button
+                            key={`ask-${ask.startsAt}-${one}`}
+                            type="button"
+                            aria-haspopup="dialog"
                             // The day it starts on, also for the part of it that is drawn in the day after.
-                            aria-label={`${dayName(dayOf(new Date(segment.ask.startsAt), zone), true)}, ${new Date(segment.ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for your answer`}
-                            data-calendar-ask={segment.ask.count}
-                            className={`absolute overflow-hidden rounded-md border border-dashed border-[#57534e] bg-white ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
+                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for your answer`}
+                            onClick={press(`ask:${ask.startsAt}`)}
+                            data-calendar-ask={ask.count}
+                            data-ask-at={ask.startsAt}
+                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md bg-[#c2410c] ${sides} text-left text-[11px] leading-[14px] font-bold whitespace-nowrap text-white hover:bg-[#9a3412] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
-                            {words(tall - 3, 12, count)}
-                          </Link>
+                            {words(tall - 1, 14, count)}
+                          </button>
                         );
                       }
                       if (segment.kept) {
                         const time = segment.kept;
                         return (
-                          // A time she is keeping for one person: a dotted block that leads to her calendar page, where she can remove it.
-                          <Link
+                          // A time she is keeping for one person: a dotted block. Its box leads to her calendar page, where she can remove it.
+                          <button
                             key={`kept-${time.id}-${one}`}
-                            href="/host/calendar"
+                            type="button"
+                            aria-haspopup="dialog"
                             aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
+                            onClick={press(`kept:${time.id}`)}
                             data-calendar-kept={time.id}
-                            className={`absolute overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
+                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
                             {words(tall - 3, 12, <>Kept: {firstName(time.name)}</>)}
-                          </Link>
+                          </button>
                         );
                       }
                       if (segment.own) {
                         const ask = segment.own;
                         return (
-                          // A request she sent herself: a dashed block. Tapping it shows how it stands, and the link to it.
+                          // A request she sent herself: a dashed block. Its box says how it stands, and has the link to it.
                           <button
                             key={`own-${ask.id}-${one}`}
                             type="button"
                             aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
-                            aria-pressed={chosen === ask.id}
-                            onClick={(event) => {
-                              intoWindow(event.currentTarget);
-                              setChosen(chosen === ask.id ? null : ask.id);
-                            }}
+                            aria-haspopup="dialog"
+                            onClick={press(ask.id)}
                             data-calendar-own={ask.id}
                             // (A button puts its words in its middle by itself: `flex-col justify-start` keeps them at the top, as in the blocks that are links.)
-                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${chosen === ask.id ? "ring-2 ring-[#1c1917]" : ""}`}
+                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
                             {words(tall - 3, 12, <>Asked: {firstName(ask.name)}</>)}
@@ -427,14 +589,11 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                           key={`${call.id}-${one}`}
                           type="button"
                           aria-label={said(call)}
-                          aria-pressed={chosen === call.id}
-                          onClick={(event) => {
-                            intoWindow(event.currentTarget);
-                            setChosen(chosen === call.id ? null : call.id);
-                          }}
+                          aria-haspopup="dialog"
+                          onClick={press(call.id)}
                           data-calendar-call={call.id}
                           data-calendar-look={lookOf(call)}
-                          className={`absolute flex flex-col justify-start overflow-hidden rounded-md ${sides} text-left text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)} ${chosen === call.id ? "ring-2 ring-[#1c1917]" : ""}`}
+                          className={`absolute flex flex-col justify-start overflow-hidden rounded-md ${sides} text-left text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)}`}
                           // A block is as tall as its call is long and as wide as its share of the day, so the site's least
                           // size for a button is set aside (in `place`): the list beside the calendar has the full-size rows.
                           style={place}
@@ -491,25 +650,10 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                 {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="You host" />}
                 {looks.has("booked") && <Key look="bg-[#99f6e4]" words="You booked" />}
                 {looks.has("finished") && <Key look="bg-[#e7e5e4]" words="Finished" />}
-                {askSegments.length > 0 && <Key look="border border-dashed border-[#57534e] bg-white" words="Asked for, not answered" />}
+                {askSegments.length > 0 && <Key look="bg-[#c2410c]" words="Waiting for your answer" />}
                 {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
                 {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
               </p>
-              <div ref={rowShown} className="mt-3 scroll-mb-4 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? chosenNote?.id ?? ""}>
-                {chosenNote ? (
-                  <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} />
-                ) : chosenCall ? (
-                  <ul>
-                    <CallRow call={chosenCall} timeOnly={false} />
-                  </ul>
-                ) : chosenOwn ? (
-                  <ul>
-                    <OwnAskRow ask={chosenOwn} timeOnly={false} />
-                  </ul>
-                ) : (
-                  <p className="pt-3 text-sm text-[#57534e]">{inView.length > 0 ? "Choose a call to see it." : ownInView.length > 0 ? "Choose your request to see it." : "No calls in these days."}</p>
-                )}
-              </div>
             </>
           )}
         </>
@@ -561,7 +705,63 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
           ))}
         </p>
       )}
+      <CalendarBox chosen={inBox ? (chosen ?? "") : ""} title={inBox?.title ?? ""} onClose={() => choose(null)}>
+        {inBox?.body}
+      </CalendarBox>
     </div>
+  );
+}
+
+/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. */
+const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
+
+/**
+ * The box a pressed block opens (plans/93-calendar-pop-up.md): in the middle of the screen, over the calendar, with
+ * the page behind dimmed; at the lower edge of a narrow screen, as wide as the screen. It is the browser's own
+ * dialog, as the box for a call right now is: the Escape key closes it, and the keyboard goes back to the block
+ * that opened it. The X and a press beside the box close it too. When it opens, its heading has the keyboard, not a
+ * button: a key she was about to press on the page behind cannot answer a request.
+ *
+ * `chosen` names what it holds, and is empty while it is closed: then it holds nothing at all.
+ */
+function CalendarBox({ chosen, title, onClose, children }: { chosen: string; title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const open = chosen !== "";
+  useEffect(() => {
+    const dialog = box.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      heading.current?.focus();
+    } else if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={box}
+      aria-labelledby="calendar-box-heading"
+      onClose={onClose}
+      // A press beside the box: on the dimmed page, which is the dialog's own backdrop. (The box's inside fills the dialog, so a press inside is never on the dialog itself.)
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+      data-calendar-chosen={chosen}
+    >
+      {open && (
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="calendar-box-heading" ref={heading} tabIndex={-1} className="pt-2 text-lg font-bold outline-none">
+              {title}
+            </h2>
+            <button type="button" onClick={() => box.current?.close()} aria-label="Close" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4]" data-calendar-close>
+              ✕
+            </button>
+          </div>
+          <div className="mt-3">{children}</div>
+        </div>
+      )}
+    </dialog>
   );
 }
 
