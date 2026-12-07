@@ -14381,6 +14381,44 @@ included review available in 35 minutes"). The builder read the whole change in 
 found nothing to change: one new line of the list, built exactly as Facebook's, and the lines
 in another order.
 
+## The calendar's narrow blocks, seen on the iPhone simulator (6 December 2026)
+
+The founder asked for the look that pull request 291 had left out: "you have the phone
+simulator so you can try them". Tried on the iPhone 18 Pro simulator with a test host of this
+look's own (three six-hour calls at once from the evening before, three at once by day, two
+half-hour calls at once), made and removed by a throwaway script. The simulator was signed in
+as the test host, who is first asked to accept updated terms; that was not pressed. For the
+look its sign-in pointed at the look's own host, and was pointed back afterwards.
+
+**What the phone showed, and what changed in the phone app.**
+
+- A third-width block broke "10:20" as "10:2 / 0 PM". In blocks that stand three or more side
+  by side the words are now a little smaller (10 points, not 11).
+- An iPhone writes a space between the time and "PM" at which a line cannot end, so a
+  half-width block broke the time as "2:00 P / M". A block's words now have a plain space
+  there. The website got the same for the part of a call that began the day before: Safari and
+  Firefox write that space too (Chrome does not, which is why the browser check never saw it).
+- A tapped block got a border two points thick inside it, which took room from the words and
+  broke the time again. The chosen call's frame is now drawn around the block.
+
+**Seen after the changes.** "Mon / 10:15 / PM / Sam" in each of three blocks after midnight,
+also in the tapped one; "10:15 / PM / Sam" on the evening itself; "10:00 / AM / Sam" three at
+once by day; a tap still brings the call's row into view. The phone app's tests (377) and type
+check pass; `home-browser-check` again "All checks passed".
+
+**Left as it is, for the founder.** Two half-hour calls at once say "2:00 / PM S…" on the
+phone: two lines are all the block has, and the name is cut. The website says "2:00 Sam" there,
+because its blocks leave "PM" out (the hours at the side say it). Doing the same on the phone
+would change every block of the phone's calendar, so it was asked, not built.
+
+**Not seen.** The Android test phone. The rule is the same code; its letters are a little
+narrower than the iPhone's.
+
+**CodeRabbit.** Asked on pull request 294 and answered "Review limit reached", next review in
+32 minutes. By the standing rule the builder (Fable 5.2) read the change line by line in its
+place: three small changes in the phone's calendar and one in the website's, each seen working
+on the simulator or in the browser check. Nothing more was found.
+
 ## A request for a call now rings until it is answered (plan 90, 6 December 2026)
 
 **What the founder asked for.** Whether the sound for a request was like a phone ringing, and

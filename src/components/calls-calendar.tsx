@@ -436,8 +436,9 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                               </>
                             ) : (
                               // The part of a call that began the day before: which day and when it began, "Wed 10:15 PM Ben".
+                              // (With a plain space before "PM": Safari and Firefox write one there at which a line cannot end.)
                               <>
-                                {plain(dayOf(new Date(call.startsAt), zone)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })} {hourAndMinute.format(new Date(call.startsAt))} {firstName(call.name)}
+                                {plain(dayOf(new Date(call.startsAt), zone)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })} {hourAndMinute.format(new Date(call.startsAt)).replace(/[\u202f\u00a0]/g, " ")} {firstName(call.name)}
                               </>
                             ),
                           )}

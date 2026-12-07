@@ -37,6 +37,8 @@ const BLOCK_LINE = 14;
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
 const lookOf = (call: AppCall) => (call.finished ? LOOK.finished : call.hosting ? LOOK.hosting : LOOK.booked);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+/** The same for a block's words, with a plain space before "PM": an iPhone writes a space there at which a line cannot end, and a narrow block then broke the time as "2:00 P / M". */
+const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
 
 /**
  * "Your calendar" on the home page (plans/43, and plans/45-phone-apps/04-the-home-page.md,
@@ -287,8 +289,9 @@ export function Calendar({
                 {pieces
                   .filter((piece) => piece.day === one)
                   .map((piece) => {
-                    // Three or more side by side: less room is left at the sides, so "10:15" stays whole in a block a third of the day wide.
+                    // Three or more side by side: less room is left at the sides and the words are a little smaller, so "10:20" stays whole in a block a third of the day wide.
                     const sides = piece.lanes > 2 ? styles.tight : null;
+                    const small = piece.lanes > 2 ? styles.tightWords : null;
                     const place = { ...placeOf(piece, hours), left: `${(piece.lane / piece.lanes) * 100}%` as DimensionValue, width: `${100 / piece.lanes}%` as DimensionValue };
                     if (piece.ask) {
                       const words = piece.ask.count === 1 ? "1 request" : `${piece.ask.count} requests`;
@@ -300,7 +303,7 @@ export function Calendar({
                           accessibilityLabel={`${dayName(dayOf(new Date(piece.ask.startsAt), zone), true)}, ${clock(piece.ask.startsAt)}, ${words} waiting for your answer`}
                           style={[styles.block, styles.ask, place, sides, { borderColor: colors.soft, backgroundColor: colors.surface }]}
                         >
-                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: colors.text }]}>
+                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: colors.text }]}>
                             {words}
                           </Text>
                         </View>
@@ -318,7 +321,7 @@ export function Calendar({
                           hitSlop={6}
                           style={[styles.block, styles.kept, place, sides, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
                         >
-                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: KEPT.ink }]}>
+                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: KEPT.ink }]}>
                             Kept: {firstNameOf(time.name)}
                           </Text>
                         </Pressable>
@@ -337,7 +340,7 @@ export function Calendar({
                           hitSlop={6}
                           style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? { borderWidth: 2, borderStyle: "solid", borderColor: colors.text } : null]}
                         >
-                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: OWN.ink }]}>
+                          <Text numberOfLines={linesIn(place.height - 2, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: OWN.ink }]}>
                             Asked: {firstNameOf(ask.name)}
                           </Text>
                         </Pressable>
@@ -353,9 +356,10 @@ export function Calendar({
                         accessibilityState={{ selected: chosen === call.id }}
                         onPress={() => choose(call.id)}
                         hitSlop={6}
-                        style={[styles.block, place, sides, { backgroundColor: look.fill }, chosen === call.id ? { borderWidth: 2, borderColor: colors.text } : null]}
+                        // The chosen call's frame is drawn around the block, not inside it: a border would take room from the words, and a narrow block's time broke again.
+                        style={[styles.block, place, sides, { backgroundColor: look.fill }, chosen === call.id ? [styles.chosenBlock, { outlineColor: colors.text }] : null]}
                       >
-                        <Text numberOfLines={linesIn(place.height, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, { color: look.ink }]}>
+                        <Text numberOfLines={linesIn(place.height, BLOCK_LINE)} allowFontScaling={false} style={[styles.blockWords, small, { color: look.ink }]}>
                           {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
                           {call.earned ? (
                             <>
@@ -364,7 +368,7 @@ export function Calendar({
                             </>
                           ) : (
                             // When it began; on the part of a call that began the day before, which day too: "Wed 10:15 PM Ben".
-                            `${dayOf(new Date(call.startsAt), zone) === one ? "" : `${weekday(dayOf(new Date(call.startsAt), zone))} `}${clock(call.startsAt)} ${firstNameOf(call.name)}`
+                            `${dayOf(new Date(call.startsAt), zone) === one ? "" : `${weekday(dayOf(new Date(call.startsAt), zone))} `}${blockClock(call.startsAt)} ${firstNameOf(call.name)}`
                           )}
                         </Text>
                       </Pressable>
@@ -534,6 +538,8 @@ const styles = StyleSheet.create({
   emptyWords: { textAlign: "center" },
   block: { position: "absolute", borderRadius: 6, paddingHorizontal: 3, overflow: "hidden", justifyContent: "flex-start" },
   tight: { paddingHorizontal: 1 },
+  tightWords: { fontSize: 10, letterSpacing: -0.2 },
+  chosenBlock: { outlineWidth: 2, outlineStyle: "solid", outlineOffset: -1, zIndex: 1 },
   ask: { borderWidth: 1, borderStyle: "dashed" },
   kept: { borderWidth: 1, borderStyle: "dotted" },
   notes: { flex: 1, borderLeftWidth: 1, paddingHorizontal: 1, paddingVertical: 3, gap: 2 },
