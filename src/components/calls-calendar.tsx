@@ -6,7 +6,8 @@ import { callAddress, CallRow, CallWords, type ListedCall } from "@/components/c
 import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
-import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
+import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf } from "@/lib/home/calendar";
+import { weekStart } from "./week-start";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
 import type { DayNote } from "@/lib/people/note-rules";
@@ -20,16 +21,6 @@ const watchWidth = (changed: () => void) => {
   media.addEventListener("change", changed);
   return () => media.removeEventListener("change", changed);
 };
-
-/** The first day of the week in the browser's language (0 Sunday, 1 Monday, …); Sunday when the browser cannot say. */
-function weekStart(): number {
-  try {
-    const locale = new Intl.Locale(navigator.language) as Intl.Locale & { getWeekInfo?: () => { firstDay?: number }; weekInfo?: { firstDay?: number } };
-    return weekStartFrom(locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay);
-  } catch {
-    return 0;
-  }
-}
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plain = (day: string) => new Date(`${day}T12:00:00Z`);

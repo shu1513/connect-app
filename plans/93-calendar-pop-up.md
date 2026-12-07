@@ -81,10 +81,9 @@ The same two things (`mobile/src/home/calendar.tsx`):
 
 - Nothing is left out of part 1. Part 2 (the phone apps) follows in its own pull request, because
   it has to be looked at on the iPhone simulator and the Android test phone.
-- Plan 92 (shorter request boxes with a small week, on a local branch, waiting for the founder)
-  changes the same list of requests. This plan touches that file in two places only (its first
-  and last lines), so whichever lands second has little to join. Once plan 92 is in, the box
-  shows its shorter rows by itself.
+- Plan 92 (shorter request rows with a small week beside each time) was merged while this was
+  built. The box shows its shorter rows by itself. The small week is left out of the box: she
+  has her week in front of her already, and the box is narrow.
 
 ## How it is checked
 

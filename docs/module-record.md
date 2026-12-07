@@ -15087,6 +15087,64 @@ The phone apps never had this line.
 Checked: types, lint, the website's tests, and `share-link-check` and `journey-check` against a
 running copy of the website (both now look for the line being absent).
 
+## Plan 92: shorter boxes on the home page, and a small week beside each request (7 December 2026)
+
+The founder found three things on the home page too big or loose, and saw each new look as a
+picture of the test site before it was kept (`plans/92-shorter-home-boxes.md`).
+
+- **The card of the next call** is about half as tall on a computer: the person on the left,
+  the countdown with its button on the right, "You can enter" and the time on one line.
+- **"Propose another time"** is a third button beside Accept and Decline, drawn like Decline.
+  Its small form unfolds under the three.
+- **Each request is one short row,** the person on the left and the three buttons on the
+  right, or under the person where there is no room beside.
+- **A small week at the right of each request box** (the founder's idea; first built as one
+  day, then as the week the founder asked for): her calls and kept times as grey bars, the
+  time asked for in orange on a tinted day, one sliver for each person who asked for it
+  (four at most: with more people than that, four are drawn).
+  On a computer or tablet only.
+- **The phone apps:** the countdown on one line, and "Propose another time" as a button.
+
+No rule changed, no word changed, and nothing about money or about who may see what: the small
+week shows a host her own calls and kept times, without names.
+
+**Fable's choices** are listed in the plan (A to H): among them no names on the grey bars,
+solid orange for the time asked for, and no small week on a phone.
+
+**Found on the way.** A number exported from a file marked for the browser arrives empty on
+the server. The first build of the small picture read its sizes that way, and every page with
+a request answered with an error until the sizes moved to a plain file
+(`src/lib/booking/slot-strip.ts`). The home-page checks caught it before any picture was shown.
+
+**Astra's check** (gpt-6.2-astra at high effort, reading only; Fable decided what to take).
+Eight points, all about the small week or its checks. Taken:
+- On the day the clocks change a bar sat an hour off. The small week now places its bars with
+  the big calendar's own rule (`segmentsOf`), by the clock.
+- Two people who ask for one time may ask for different lengths. Each orange sliver is now as
+  long as that person's call would be, from the request's own end.
+- The server looked up every call between the first and the last time asked for. It now looks
+  only around each time.
+- The week the clocks go back lasts 169 hours, so the look-up reaches eight days either side,
+  not seven.
+- A call that was ended before it began no longer draws a grey bar.
+- The words a screen reader hears now say when part of the time asked for is already taken.
+- The check for a request "right now" also makes sure the new button is not there.
+
+Not taken:
+- Loading her calls page by page past 1,000: now that only the days around each time are
+  looked up, a host would need more than 1,000 calls in those days.
+- Fixed daytime times in the browser check: it would only fail when run half an hour after
+  midnight on the one night a year the clocks go back.
+
+After these changes both home-page checks were run again against the test site and passed.
+
+**CodeRabbit's review** of pull request 305: three small points, all taken.
+- Something she already has at the very time asked for was hidden under the orange. The two
+  now share the day's width, orange on the left and grey on the right.
+- If more than 1,000 of her calls lay around the times asked for, a week could be drawn with a
+  call left out. Then no small week is drawn at all.
+- The line above now says that at most four slivers are drawn.
+
 ## The calendar: requests stand out, and a press opens a box (plan 93, 7 December 2026)
 
 The founder looked at "Your calendar" on the home page and said three things: a request (a
@@ -15154,5 +15212,9 @@ appointments." It raised five points. Fable took these:
 Not taken, as more than the founder asked for: a fallback place for the keyboard when the pressed
 block itself is gone after an answer, and a check of a page refresh while a box is open.
 
-After these the browser check has 70 checks and all pass; types, lint and the 1,988 tests pass.
+After these the browser check passed (70 checks). Then main was joined in, with plan 92 (shorter
+request rows and a small week beside each time): the box shows the shorter rows, and leaves the
+small week out, because her week is right behind the box. After the join: the browser check
+(74 checks, plan 92's among them) and `home-check` pass, and so do types, lint and the 1,988
+tests. Fresh pictures of the box were looked at, wide and phone-wide.
 

@@ -226,27 +226,31 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {card && (
-        <section className={`${canEnter ? warm.go : roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={card.call.id}>
-          {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the price is held on the card is the countdown's to say. */}
-          <h2 className={`text-sm font-bold ${canEnter ? "text-[#166534]" : "text-[#9a3412]"}`}>{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
-          <div className="mt-3 flex items-center gap-3">
-            <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
-            <div className="min-w-0">
-              <p className="text-xl font-extrabold">{card.listed.name}</p>
-              <p className="text-sm text-[#57534e]">
-                <LocalTime iso={card.listed.startsAt} /> · {card.listed.minutes} minutes
-              </p>
-              <p className="text-sm text-[#57534e]">
-                {card.listed.payment}
-                {card.listed.hosting && " · You host this call"}
-              </p>
+        // On a wide screen the card has two columns, the person on the left and the countdown with its button on the
+        // right; on a narrow one the countdown is under the person (the founder, 7 December 2026: the card was too tall).
+        <section className={`${canEnter ? warm.go : roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6 md:flex md:gap-6`} data-next-call={card.call.id}>
+          <div className="min-w-0 md:flex-1">
+            {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the price is held on the card is the countdown's to say. */}
+            <h2 className={`text-sm font-bold ${canEnter ? "text-[#166534]" : "text-[#9a3412]"}`}>{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
+            <div className="mt-3 flex items-center gap-3">
+              <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
+              <div className="min-w-0">
+                <p className="text-xl font-extrabold">{card.listed.name}</p>
+                <p className="text-sm text-[#57534e]">
+                  <LocalTime iso={card.listed.startsAt} /> · {card.listed.minutes} minutes
+                </p>
+                <p className="text-sm text-[#57534e]">
+                  {card.listed.payment}
+                  {card.listed.hosting && " · You host this call"}
+                </p>
+              </div>
             </div>
+            {card.listed.about && (
+              <div className="mt-3 text-sm">
+                <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} />
+              </div>
+            )}
           </div>
-          {card.listed.about && (
-            <div className="mt-3 text-sm">
-              <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} />
-            </div>
-          )}
           <Countdown
             callId={card.call.id}
             serverNow={drawn.toISOString()}
