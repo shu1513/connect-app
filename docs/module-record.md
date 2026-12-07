@@ -14900,8 +14900,20 @@ stopped until she accepts, also before a booked call; no announcement on the sit
   7 December was in effect: opening the Hosting page led to the one screen; pressing the button
   led on to the Hosting page, with no "Confirm who you are", no boxes about coming versions,
   and no "Who you are" in the row of links.
+- After Astra's points, in a browser again, as the test customer, who owed the general terms of
+  7 December: a host page that does not exist led to the screen "We have updated our terms"
+  (with its tick, and the tab named so) instead of "Not found"; a host page that is open to
+  everyone was shown as before. The customer's terms were left unaccepted.
 - Not tried on a phone or a simulator: the app's screen was read, and its rule for the server's
   answer is tested.
+
+**Astra's reading (commit a617279d): four points, three taken.** It found no way past the
+screen without the line being written. Taken: the picture of a report is no longer served to
+staff who still have terms to accept; a signed-in person with terms to accept who opens a host
+page that cannot be shown to a guest is sent to accept first, instead of "Not found"; the
+lawyer's point and a comment now say that the document's own page still tells of a coming
+version. Not taken, with the reason in the plan: a wrong sentence ("Please tick the box") for a
+host who presses the button across the midnight on which the general terms change too.
 
 **Found on the way, not changed.** Ten checks of `scripts/agreements-check.ts` (one in part 2,
 nine in part 7) fail today on `main` too, run from an untouched copy: they are written as if no

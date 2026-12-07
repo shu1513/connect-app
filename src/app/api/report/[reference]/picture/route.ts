@@ -80,7 +80,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/report/[ref
 export async function GET(_request: Request, ctx: RouteContext<"/api/report/[reference]/picture">) {
   const person = await getSignedIn();
   const [admin] = person ? await db.select({ userId: schema.admins.userId }).from(schema.admins).where(eq(schema.admins.userId, person.id)) : [];
-  if (!person || person.closed || !admin || !(await isAdminSession(person))) return NOT_FOUND();
+  // Also not for staff who still have terms to accept: staff's pages send them to accept first, and so must this (plans/91).
+  if (!person || person.closed || !person.welcomed || !admin || !(await isAdminSession(person))) return NOT_FOUND();
   const bytes = await reportPictureForStaff(referenceOf((await ctx.params).reference));
   if (!bytes) return NOT_FOUND();
   return new Response(new Uint8Array(bytes), {

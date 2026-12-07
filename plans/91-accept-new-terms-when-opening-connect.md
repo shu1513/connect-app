@@ -32,7 +32,9 @@ The founder said yes to building it as described below.
    back by itself. "Your account" still says "Your ID: Confirmed."
 2. **No announcements on the pages.** The boxes about a coming version are gone from the
    Hosting page, the Hosting screen of the app, and the last step of signing up (website and
-   app). The email that is sent ahead of a new version stays, and is the announcement.
+   app). The email that is sent ahead of a new version stays, and is the announcement. The
+   document's own page still says, on the version in effect, that a new one is coming
+   (`src/legal/document-page.tsx`): that is where a person who looks for it finds it.
 3. **A new version of the Host Agreement is asked for on the screen that already asks for new
    terms.** From the version's day, a host who accepted an earlier version sees that one
    screen the next time she opens Connect, on any page of the website or in the app:
@@ -88,6 +90,27 @@ The founder said yes to building it as described below.
   longer hold for a host who accepted an earlier version.
 - Plan 45, part 09a, decision 7 (the app's last step of signing up says what is coming) is
   taken back.
+
+## Astra's reading (commit a617279d), and what was taken
+
+Astra (the Codex helper, effort high; it named itself "Codex (GPT-6)") found no way past the
+screen without the line being written, and no line for a version that was not shown. Four
+points:
+
+1. *Taken.* The picture of a report (`/api/report/[reference]/picture`) was served to staff who
+   still had terms to accept, while staff's pages send them to accept first. It now refuses
+   them too.
+2. *Taken.* A signed-in person with terms to accept is read as a guest on a host's public
+   page, so a hidden page she may open as a member looked like "Not found". She is now sent to
+   the welcome step and comes back to the page; for every handle that cannot be shown, so
+   nothing is given away. A page that is open to everyone is still shown to her as to a guest.
+3. *Not taken.* A host who opened the step when only the Host Agreement was owed, and presses
+   its button after midnight on a day the general terms change too, is told "Please tick the
+   box to continue" although her screen had no box. The screen she is shown next has the box
+   and works; nothing wrong is written. Putting it right would change what a step with nothing
+   sent is told, which the door's check script pins.
+4. *Taken.* The lawyer's point and a comment said the email was the only announcement left. The
+   document's own page still says that a new version is coming; both now say so.
 
 ## What is not built, and why (kept up to date)
 

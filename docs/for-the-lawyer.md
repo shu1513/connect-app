@@ -3252,9 +3252,10 @@ The founder asked for it to work as on Uber (`plans/91-accept-new-terms-when-ope
   effect.
 - The boxes that announced a coming version are gone: from the Hosting page, from the Hosting
   screen of the app, and from the last step of signing up (where they also named a coming
-  Privacy Policy or Copyright Policy). The email sent ahead of a new version is now the only
-  announcement. It says: "From (day) we ask you to accept the new version the next time you use
-  Connect."
+  Privacy Policy or Copyright Policy). What is left as announcement: the email sent ahead of a
+  new version, which says "From (day) we ask you to accept the new version the next time you use
+  Connect", and the document's own page, where the version in effect still says that a new one
+  takes effect on its day, with a sentence about what changes and a link.
 - The screen does not say what changed. The email does, and the link leads to the new text.
 
 Questions:
@@ -3267,10 +3268,10 @@ Questions:
    What about a call she has already accepted that starts on that day: she must press the
    button before she can enter it. Is that fair to her and to the customer, or should a booked
    call be let through?
-3. **No announcement on the site.** Is the email alone enough as notice, also for a person whose
-   email address no longer works, or should the site still say somewhere that a new version is
-   coming? (Point 17 asked whether "the notice on the site" is enough for that person; that
-   notice is now gone.)
+3. **Less announcement on the site.** The site now says that a new version is coming only on
+   the document's own page, which a person has to open by herself. Is that, with the email,
+   enough as notice, also for a person whose email address no longer works? (Point 17 asked
+   whether "the notice on the site" is enough for that person.)
 4. **Signing up a day before a new version.** The person accepts today's version, is sent the
    email about the coming one in the same step, and is asked to accept it on its day. They are
    no longer shown the coming version on the sign-up page itself. Is that all right?

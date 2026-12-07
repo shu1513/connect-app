@@ -170,7 +170,7 @@ function siteAddress(): string {
 /**
  * The people a coming version concerns, as a condition on the people's table, and since when each has been
  * concerned. "Everyone" is everyone with an open account who has finished signing up at least once: a person
- * who has not is shown the coming change on that last step, and is written to in the step that finishes it.
+ * who has not is written to in the step that finishes it (the step itself no longer says what is coming: plans/91).
  * A paused account is still an account: its owner is told.
  */
 function concerned(audience: Audience): { who: SQL; since: SQL } {
