@@ -105,7 +105,8 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   // A safety address is for someone who is in a call or was a moment ago: ending it, the screen after it, reporting
   // and blocking. A new version of the terms can take effect in the middle of a call, so none of these is refused
   // over terms still to accept: she ends the call, makes her choice, and is asked to accept at the next thing she
-  // opens (plans/91). The sign-in, a confirmed email address and whose call it is are checked as always.
+  // opens (plans/91). The sign-in, a confirmed email address and whose call it is are checked as always. The report
+  // address narrows this itself to a report about a call (src/app/api/app/report/route.ts).
   const refusal = whyNot(options.safety && who === "member" ? "confirmed" : who, person);
   if (refusal) return refuse(refusal);
   return { client, person, switches: all, updateNeeded };

@@ -143,7 +143,11 @@ Two points, both taken. Claude, who built this change, decided and made the fixe
    the report form and sending a report, blocking from a saved report) is answered for someone
    who still has terms to accept. The sign-in, a confirmed email address and whose call it is
    are checked as always. The special case that the second reading had put into one address is
-   gone. On the website nothing changed: after "End call now" she is shown the one screen,
+   gone. The report form and sending a report are let through for a report about a call only;
+   a report about a profile, a request or a message still waits until the terms are accepted
+   (found by the automatic safety check of the commit: without this, an account that never
+   accepted any terms could have sent reports about host profiles through the app's address).
+   On the website nothing changed: after "End call now" she is shown the one screen,
    presses its button, and lands on the three choices.
 2. *Taken.* The tick "18 or older" was judged from what the person owed when the request came
    in, before her line was locked. It is now judged in the writing itself

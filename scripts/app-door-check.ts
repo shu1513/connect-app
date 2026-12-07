@@ -357,6 +357,9 @@ async function main() {
         ];
         check("nor are the steps after it: the three choices, blocking, the report form", after[0] === "not_found" && after[1] === "not_found" && after.every((code) => code !== "welcome_needed" && code !== "not_signed_in"), JSON.stringify(after));
         check("an address that is not a safety one is still shut for her", refusal(await asApp("/api/app/home", { jar: one.jar })) === "welcome_needed");
+        // Only a report about a call is let through: one about a profile waits until she has accepted, to read and to send.
+        const profile = randomUUID();
+        check("and so is a report about anything but a call", refusal(await asApp(`/api/app/report?profile=${profile}`, { jar: one.jar })) === "welcome_needed" && refusal(await asApp("/api/app/report", { body: { place: "profile", id: profile, reason: "other", text: "" }, jar: one.jar })) === "welcome_needed");
       }
       // She accepts on a phone that says another zone: the zone she has saved stays.
       const accepted = await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "Asia/Tokyo" }, jar: one.jar });

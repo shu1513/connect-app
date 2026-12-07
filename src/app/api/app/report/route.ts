@@ -32,6 +32,13 @@ const isPlaceId = (place: AppReportPlace, value: unknown): value is string =>
  * writing when the switch moved still goes through
  * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 3).
  */
+/**
+ * The door lets someone with terms still to accept through at a safety address, because a new version can take
+ * effect in the middle of a call (plans/91). Here that holds for a report about a call only, which is what follows
+ * "End call now". A report about a profile, a request or a message waits until the terms are accepted, as before.
+ */
+const termsFirst = (person: { welcomed: boolean }, place: AppReportPlace) => !person.welcomed && place !== "call";
+
 export async function GET(request: Request) {
   // Also for a copy of the app that has become too old meanwhile: reporting follows "End call now", which such a copy can still press.
   const asked = await appRequest(request, "member", { safety: true });
@@ -40,6 +47,7 @@ export async function GET(request: Request) {
   const places = APP_REPORT_PLACES.filter((place) => query.has(place));
   // Exactly one place, and a thing that can be one.
   if (places.length !== 1 || !isPlaceId(places[0], query.get(places[0]))) return refuse("not_found");
+  if (termsFirst(asked.person!, places[0])) return refuse("welcome_needed");
   return answer(await reportFormFor(asked.person!, places[0], query.get(places[0])!));
 }
 
@@ -50,6 +58,7 @@ export async function POST(request: Request) {
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { place?: unknown; id?: unknown; reason?: unknown; text?: unknown };
   if (!isPlace(given.place) || !isPlaceId(given.place, given.id) || typeof given.reason !== "string" || (given.text !== undefined && typeof given.text !== "string")) return refuse("not_valid");
+  if (termsFirst(asked.person!, given.place)) return refuse("welcome_needed");
   try {
     // A request that never reached the host (it stopped at its card step) is no place to report from: answered
     // exactly as a request that does not exist, or is not this person's, and before the form's own checks, so the

@@ -15035,12 +15035,16 @@ and the website's "End call now" address answered "Call not found" instead of "P
 Claude.** (1) In the app a host who owed new terms could press "End call now" but was then
 refused at the screen with Report, Block or Neither, at blocking and at the report form. The
 door now answers every safety address for a member also for someone with terms still to
-accept; the special case in one address is gone. (2) The tick "18 or older" is judged in the
+accept; the special case in one address is gone. For the report form this holds for a report
+about a call only: the automatic safety check of the commit pointed out that otherwise an
+account that never accepted any terms could report host profiles through the app's address.
+(2) The tick "18 or older" is judged in the
 writing itself, with the person's line locked, not from what was read before. Checked again
 after these: types, lint, the website's tests (1,987 pass), `agreements-check` (the new checks
 pass, among them "both shown but no tick: nothing is written"; the same ten older ones fail),
-and `app-door-check` on the private database (139 pass, among them: with terms to accept, the
-three choices, blocking and the report form are not refused, and the home page still is).
+and `app-door-check` on the private database (140 pass, among them: with terms to accept, the
+three choices, blocking and the report form are not refused; the home page and a report about
+a profile still are).
 
 **Found on the way, not changed.** Ten checks of `scripts/agreements-check.ts` (one in part 2,
 nine in part 7) fail today on `main` too, run from an untouched copy: they are written as if no
