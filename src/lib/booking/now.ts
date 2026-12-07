@@ -21,7 +21,6 @@ import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { block } from "@/lib/safety/blocks";
 import { mayActWith } from "@/lib/safety/may-act";
 import { bookedSoon, isAvailableNow, NO_END, NOW, startedHere } from "./now-rules";
-import { switches } from "@/lib/safety/switches";
 import { NOW_WORDS } from "./now-words";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
 
@@ -64,10 +63,9 @@ async function callUnderWay(reader: Pick<typeof db, "select">, hostId: string, n
 /**
  * The start of the next thing she is taken for (a call as host, a call or request of her own as a customer, a time
  * she keeps for someone) when it starts within 10 minutes, or null: then "available now" goes off and cannot be
- * slid on (plans/85-call-now-pay-after.md, decision 12). Only while the founder's switch for plan 85 is on.
+ * slid on (plans/85-call-now-pay-after.md, decision 12).
  */
 async function startsSoon(reader: Pick<typeof db, "select">, hostId: string, now: Date): Promise<Date | null> {
-  if (!(await switches(reader)).callNowPayAfter) return null;
   return bookedSoon(await takenAsHost(reader, hostId, now), now);
 }
 

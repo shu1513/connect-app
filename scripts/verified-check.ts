@@ -35,6 +35,7 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const { BookingError } = B;
   const N = await import("../src/lib/booking/now");
+  const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
   const { runBookingJobs } = await import("../src/lib/booking/jobs");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
   const { block } = await import("../src/lib/safety/blocks");
@@ -101,7 +102,8 @@ async function main() {
     return B.askForCall({ customer, hostId, startsAt, lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: false, seen: { pricePer15Cents: 0, freeCancelMinutes: 0 }, now });
   };
   const askNow = (customer: Person, hostId: string, price: number) =>
-    B.askNow({ customer, hostId, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price }, now });
+    // (A host who charges: no length, and the words about the card of a call that is paid for afterwards, plans/85.)
+    B.askNow({ customer, hostId, ...(price > 0 ? {} : { lengthMinutes: 15 }), requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, ...(price > 0 ? { cardTermsVersion: PAY_AFTER_CARD_VERSION } : {}) }, now });
   /** The customer types a card, and the page then finishes the card step. */
   const enterCard = async (bookingId: string, customerId: string) => {
     const b = await reload(bookingId);
@@ -163,7 +165,7 @@ async function main() {
       check("a confirmed customer's request reaches the host's live page with the mark", sent.stage === "waiting" && shown?.idConfirmed === true);
       check(
         "the live page is sent a yes or no and nothing else about the ID",
-        shown !== undefined && Object.keys(shown).sort().join() === "about,customerName,customerRating,id,idConfirmed,lengthMinutes,photoId,rating,respondBy,totalCents" && !JSON.stringify(live).includes("Legal"),
+        shown !== undefined && Object.keys(shown).sort().join() === "about,customerName,customerRating,id,idConfirmed,lengthMinutes,payAfter,photoId,pricePer15Cents,rating,respondBy,totalCents" && !JSON.stringify(live).includes("Legal"),
       );
       await B.takeBack({ bookingId: booking.id, customerId: ann.id, now });
       await N.setAvailableNow({ hostId: hana.id, on: false, now });

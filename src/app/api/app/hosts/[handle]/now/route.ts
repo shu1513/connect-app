@@ -65,10 +65,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     return notKnown();
   }
   if (again) return answer<AppBookSent>({ id: again.id });
-  // No length is sent for a call that is paid for afterwards (plans/85): `askNow` says whether one was needed. While
-  // the founder's switch is off a length is always needed, and a sending without one is refused here: after the look
-  // above, so that a request already made is still answered as it was made, and before anything is done with the key.
-  if (given.length === undefined && !asked.switches.callNowPayAfter) return refuse("not_valid");
+  // No length is sent for a call that is paid for afterwards (plans/85): `askNow` says whether one was needed.
+  // A sending that saw a free call has a length, though: one without it is refused here, after the look above (a
+  // request already made is still answered as it was made) and before anything is done with the key, so that the
+  // same key can still be sent again with the length.
+  if (given.length === undefined && seen.price === 0) return refuse("not_valid");
   /** Looks for the request once every sending with this key is through. `spend`: "no request was made" is about to be said for good. */
   const settled = async (spend: boolean) => {
     try {

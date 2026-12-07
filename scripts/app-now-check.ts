@@ -127,6 +127,7 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const N = await import("../src/lib/booking/now");
   const { NOW, NO_END } = await import("../src/lib/booking/now-rules");
+  const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
   const { NOW_WORDS } = await import("../src/lib/booking/now-words");
   const { STOPPED_IN_APP, STOPPED_WHILE_OPEN } = await import("../src/lib/disputes/paying");
   const { setSwitches } = await import("../src/lib/safety/switches");
@@ -229,25 +230,26 @@ async function main() {
     return { reply, body: reply.status === 200 ? (reply.json as AppNow) : null, answered: reply.status === 200 ? (reply.json as AppNowAnswered) : null };
   };
   type Now = Extract<AppBookSummary, { kind: "now" }>;
-  const nowSummary = async (handle: string, length: number | string, jar?: Jar) => {
-    const reply = await asApp(`/api/app/hosts/${handle}/now?length=${length}`, { jar });
+  const nowSummary = async (handle: string, length: number | string | null, jar?: Jar) => {
+    const reply = await asApp(`/api/app/hosts/${handle}/now${length === null ? "" : `?length=${length}`}`, { jar });
     return { reply, body: reply.status === 200 ? (reply.json as AppBookSummary) : null };
   };
-  const okNow = async (handle: string, jar: Jar, length = 15) => {
+  const okNow = async (handle: string, jar: Jar, length: number | null = 15) => {
     const { body } = await nowSummary(handle, length, jar);
     if (body?.kind !== "now") throw new Error(`Expected a summary for a call now with ${handle}, got ${JSON.stringify(body)}`);
     return body as Now;
   };
-  /** Sends the request the way the app does: with what the summary gave it. */
+  /** Sends the request the way the app does: with what the summary gave it, and no length for a call that is paid for afterwards. */
   const sendNow = (handle: string, s: Now, jar: Jar, change: Record<string, unknown> = {}) =>
-    asApp(`/api/app/hosts/${handle}/now`, { jar, body: { length: s.minutes, requestKey: s.requestKey, ...(s.cardTerms ? { cardTerms: true, cardTermsVersion: s.cardTermsVersion } : {}), seen: s.seen, ...change } });
+    asApp(`/api/app/hosts/${handle}/now`, { jar, body: { ...(s.payAfter ? {} : { length: s.minutes }), requestKey: s.requestKey, ...(s.cardTerms ? { cardTerms: true, cardTermsVersion: s.cardTermsVersion } : {}), seen: s.seen, ...change } });
   const requestPage = async (id: string, jar?: Jar) => {
     const reply = await asApp(`/api/app/bookings/${id}`, { jar });
     return { reply, body: reply.status === 200 ? (reply.json as AppBooking) : null };
   };
   /** An instant request made by the website's own function, as a customer's browser would make it. */
   const askByFunction = async (customer: { id: string; name: string; email: string }, hostId: string, price = 0) =>
-    (await B.askNow({ customer, hostId, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price }, now: new Date() })).booking;
+    // (A host who charges: no length, and the words about the card of a call that is paid for afterwards, plans/85.)
+    (await B.askNow({ customer, hostId, ...(price > 0 ? {} : { lengthMinutes: 15 }), requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, ...(price > 0 ? { cardTermsVersion: PAY_AFTER_CARD_VERSION } : {}) }, now: new Date() })).booking;
   /** A row for an instant request of the past, written by hand: for the limits that count them. */
   const pastTry = (customerId: string, hostId: string, values: Record<string, unknown>) =>
     db
@@ -389,6 +391,10 @@ async function main() {
       check("someone without a confirmed ID is sent to the ID check first, and a request sent anyway is refused", first.body?.kind === "confirm_id" && refusal(forced) === "not_valid" && sentence(forced).startsWith("Before your first free call") && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, noId.id))).length === 0);
 
       const mine = await okNow(hana.handle, cust.jar);
+      // A free call now has a length: a sending without one is refused before anything is done with its key, so the
+      // same key still makes the request just below.
+      const noLength = await asApp(`/api/app/hosts/${hana.handle}/now`, { jar: cust.jar, body: { requestKey: mine.requestKey, seen: mine.seen } });
+      check("a free call now sent without a length is refused, and its key is not used up", refusal(noLength) === "not_valid", noLength.text.slice(0, 120));
       const sent = await sendNow(hana.handle, mine, cust.jar);
       waitingId = (sent.json as AppBookSent | null)?.id ?? "";
       const made = await row(waitingId);
@@ -482,19 +488,19 @@ async function main() {
       // A paid call now: the box, the price that was shown, and an open bank dispute.
       await N.setAvailableNow({ hostId: paid.id, on: true, now: new Date() });
       staying.add(paid.id);
-      const paidLook = await okNow(paid.handle, cust.jar);
-      check("a paid call now: the price, the words beside the box with their version, and the money points", paidLook.price === "$20.00 at most ($20.00 per 15 minutes)" && paidLook.button === "Save my card and ask now" && (paidLook.cardTerms ?? "").startsWith("I agree that Connect keeps my card for this call, holds up to $20.00 on it") && typeof paidLook.cardTermsVersion === "string" && paidLook.seen.price === 2000 && JSON.stringify(paidLook.points).includes("Nothing is held or charged now."));
+      const paidLook = await okNow(paid.handle, cust.jar, null);
+      check("a paid call now has no length and is paid for afterwards: the price by the minute, and the words beside the box with their version", paidLook.payAfter === true && paidLook.price.includes("a minute") && paidLook.button === "Save my card and ask now" && (paidLook.cardTerms ?? "").includes("no fixed length") && paidLook.cardTermsVersion === PAY_AFTER_CARD_VERSION && paidLook.seen.price === 2000, JSON.stringify({ price: paidLook.price, button: paidLook.button, payAfter: paidLook.payAfter }));
       await refusedWith("without the tick nothing is sent", () => sendNow(paid.handle, paidLook, cust.jar, { cardTerms: false }), "Please tick the box about your card");
-      await refusedWith("nor with a tick given for other words", async () => sendNow(paid.handle, await okNow(paid.handle, cust.jar), cust.jar, { cardTermsVersion: "an-older-wording" }), "The words about your card have changed");
-      await refusedWith("nor from a screen that showed another price", async () => sendNow(paid.handle, await okNow(paid.handle, cust.jar), cust.jar, { seen: { price: 1500 } }), "price changed");
-      const disputedKey = await okNow(paid.handle, cust.jar);
+      await refusedWith("nor with a tick given for other words", async () => sendNow(paid.handle, await okNow(paid.handle, cust.jar, null), cust.jar, { cardTermsVersion: "an-older-wording" }), "The words about your card have changed");
+      await refusedWith("nor from a screen that showed another price", async () => sendNow(paid.handle, await okNow(paid.handle, cust.jar, null), cust.jar, { seen: { price: 1500 } }), "price changed");
+      const disputedKey = await okNow(paid.handle, cust.jar, null);
       const disputed = await whileDisputed(cust.id, paid.id, () => sendNow(paid.handle, disputedKey, cust.jar));
       check("with an open bank dispute a paid call now is refused, in the app's sentence, which names no bank and no dispute", refusal(disputed) === "not_valid" && sentence(disputed) === STOPPED_IN_APP && !/bank|dispute/i.test(disputed.text), sentence(disputed));
       const onWebsite = await refusalWhileDisputed(cust.id, paid.id, () => askByFunction(custAsPerson, paid.id, 2000));
       check("the website's own function keeps its sentence, which says why", onWebsite === STOPPED_WHILE_OPEN, onWebsite ?? "it went through");
       // And one that goes through: it stands at its card step, with its period, and the app is offered the card step.
       const paidPeriod = (await calendarOf(paid.id)).availablePeriod;
-      const paidSent = await sendNow(paid.handle, await okNow(paid.handle, cust.jar), cust.jar);
+      const paidSent = await sendNow(paid.handle, await okNow(paid.handle, cust.jar, null), cust.jar);
       const paidRow = await row((paidSent.json as AppBookSent | null)?.id ?? randomUUID());
       const paidPage = await requestPage(paidRow?.id ?? randomUUID(), cust.jar);
       check("a paid request for a call now stands at its card step, and already carries its period", paidSent.status === 200 && paidRow?.stage === "card" && paidRow.source === "now" && paidRow.totalCents === 2000 && paidRow.nowPeriod === paidPeriod && isUuid(paidPeriod) && paidPage.body?.card !== null && paidPage.body?.countdown === null, paidSent.text.slice(0, 160));

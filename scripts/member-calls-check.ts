@@ -1596,7 +1596,7 @@ async function main() {
     // The host switches "available now" on (her page is open and was seen a moment ago).
     await db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 2 * HOUR), availableSeenAt: new Date() }).where(eq(schema.hostCalendars.userId, host.id));
     const now = await instantOffer(host.id, new Date());
-    check("such a host can still be called now: \"call now\" is not narrowed by member-only hours", now !== null && now.offer.hostId === host.id && now.lengths.includes(30), now?.lengths);
+    check("such a host can still be called now: \"call now\" is not narrowed by member-only hours", now !== null && now.offer.hostId === host.id && now.payAfter, JSON.stringify(now?.lengths));
 
     // A member with too little time left asks the ordinary way.
     const general = await newHost();

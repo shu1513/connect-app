@@ -37,7 +37,8 @@ async function main() {
   const { stripe } = await import("../src/lib/payments/stripe");
   const B = await import("../src/lib/booking/bookings");
   const N = await import("../src/lib/booking/now");
-  const { runBookingJobs, tryHoldForAcceptedBooking } = await import("../src/lib/booking/jobs");
+  const { runBookingJobs } = await import("../src/lib/booking/jobs");
+  const { openStarts } = await import("../src/lib/booking/slots");
   const { reconcileOperations, runPaymentJobs, settleFinishedCalls } = await import("../src/lib/payments/jobs");
   const { collectEarnings } = await import("../src/lib/payments/collect");
   const { capturePayment, refundPayment, releasePayment } = await import("../src/lib/payments/actions");
@@ -115,21 +116,46 @@ async function main() {
    * whenever it is used without its owner there.
    */
   async function instantCall(host: Person, customer: Person, at: Date, price: number, card = "pm_card_visa", swapTo?: string) {
+    if (price > 0) return bookedPaidCall(host, customer, at, price, card, swapTo);
     await N.setAvailableNow({ hostId: host.id, on: true, now: at });
     const { booking } = await B.askNow({ customer, hostId: host.id, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price }, now: at });
-    if (price > 0) {
-      const [fresh] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));
-      await stripe().setupIntents.confirm(fresh.stripeSetupIntentId!, { payment_method: card, return_url: "https://example.com/return" });
-      await B.finishCardStep({ bookingId: booking.id, customerId: customer.id, now: at });
-      if (swapTo) {
-        const kept = await stripe().paymentMethods.attach(swapTo, { customer: await stripeCustomerFor(customer) });
-        await db.update(schema.bookings).set({ stripePaymentMethodId: kept.id }).where(eq(schema.bookings.id, booking.id));
-      }
-    }
     const acceptedAt = new Date(at.getTime() + 20 * 1000);
     await db.update(schema.hostCalendars).set({ availableSeenAt: acceptedAt }).where(eq(schema.hostCalendars.userId, host.id));
     const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now: acceptedAt });
-    const hold = price > 0 ? await tryHoldForAcceptedBooking(booking.id, acceptedAt) : "nothing_to_hold";
+    return { callId, bookingId: booking.id, acceptedAt, hold: "nothing_to_hold" };
+  }
+  /**
+   * A paid call of 15 minutes whose price is held on a saved card. A call now with a host who charges holds nothing
+   * (it is paid for afterwards, plans/85-call-now-pay-after.md), so this is a booked call: asked for 36 hours ahead,
+   * its card saved, accepted 20 seconds later, and the helper's one try with the saved card made right then (the
+   * call is less than 2 days away). `hold`: how that try went.
+   *
+   * Its start is her first open time at or after `at` that has 35 minutes free (the call, 10 more minutes, her
+   * break), and not sooner than 25 hours from now by the real clock: Stripe dates its answer by the real clock, and
+   * a hold only counts before the call's time to pay by, a day before its start. (Every journey's time is less than
+   * 48 hours from now, so a card can also be confirmed by hand for it.)
+   */
+  async function bookedPaidCall(host: Person, customer: Person, at: Date, price: number, card: string, swapTo?: string) {
+    const from = Math.max(at.getTime(), Date.now() + 25 * HOUR);
+    const askedAt = new Date(from - 36 * HOUR);
+    const offer = (await B.offerOf(host.id))!;
+    const busy = await B.takenAsHost(db, host.id, askedAt);
+    const startsAt = openStarts(B.slotInput(offer, busy, 15, askedAt)).find((open) => open.getTime() >= from && busy.every((taken) => taken.end.getTime() <= open.getTime() || taken.start.getTime() >= open.getTime() + 35 * MINUTE));
+    // Later than that, the call would be accepted more than 2 days ahead and no hold would be tried at accept.
+    if (!startsAt || startsAt.getTime() > from + 11 * HOUR) throw new Error("No open time for the check's paid call within 11 hours of the time asked for.");
+    const { booking } = await B.askForCall({ customer, hostId: host.id, startsAt, lengthMinutes: 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price, freeCancelMinutes: offer.freeCancelMinutes }, now: askedAt });
+    const [fresh] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));
+    await stripe().setupIntents.confirm(fresh.stripeSetupIntentId!, { payment_method: card, return_url: "https://example.com/return" });
+    await B.finishCardStep({ bookingId: booking.id, customerId: customer.id, now: askedAt });
+    if (swapTo) {
+      const kept = await stripe().paymentMethods.attach(swapTo, { customer: await stripeCustomerFor(customer) });
+      await db.update(schema.bookings).set({ stripePaymentMethodId: kept.id }).where(eq(schema.bookings.id, booking.id));
+    }
+    const acceptedAt = new Date(askedAt.getTime() + 20 * 1000);
+    const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now: acceptedAt });
+    await runBookingJobs(acceptedAt);
+    const [after] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));
+    const hold = (await ownPaymentOf(callId))?.status === "held" ? "held" : after.holdFailedAt ? "not_held" : "unknown";
     return { callId, bookingId: booking.id, acceptedAt, hold };
   }
   /** Adds attendance messages as if the video service had sent them, and marks the room closed at the call's end. Offsets are seconds from the call's start. */

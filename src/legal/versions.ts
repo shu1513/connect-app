@@ -283,7 +283,8 @@ const SIX_COUNTRIES_HOST_AGREEMENT: DocumentVersion = {
  * decisions of 5 December 2026). The Payment Terms get a section 4a for it; the Host Agreement says that the host
  * carries the loss of a payment that fails (8.7, decision 11) and pays the fixed card fee for every part (6.2,
  * decision 18); the Terms' short version no longer says of every call that the card is held before it. These words
- * are in before the switch `callNowPayAfter` is turned on. A document cannot have two versions that take effect on
+ * were in before a call now began to be paid for afterwards (it had a switch then; since 6 December 2026 it is
+ * the only way for a host who charges). A document cannot have two versions that take effect on
  * one day, so each is named for, and takes effect on, the day after that document's last one (the Payment Terms'
  * last was 3 December, so theirs is the day they were added). A draft follows a draft: nothing was in force.
  */

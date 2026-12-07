@@ -3028,7 +3028,19 @@ The questions:
     moved to Sydney, she cannot do that (Stripe checks her address), and the tip waits. Is
     that acceptable, or must there be another way to pay such a tip out?
 
-## 48. A call now is paid for after the call, with nothing reserved beforehand; and one ID for one account (new, plan 85, 5 December 2026; decided by the founder, not built)
+## 48. A call now is paid for after the call, with nothing reserved beforehand; and one ID for one account (new, plan 85, 5 December 2026; decided by the founder; built 6 December 2026)
+
+*6 December 2026:* built, and by the founder's decision of that day it is the only way for a call
+now with a host who charges. There is no switch to go back to holding the price beforehand.
+Two things in the drafts no longer fit and are for the next drafts:
+- The Payment Terms of 6 December still list "an instant call with a length you chose", whose
+  price "is held as soon as the host accepts" (3.2), and say how it is charged (4.2). No such paid
+  call can be made any more. (A call now with a host who does not charge still has a length, but
+  nothing is held or charged for it.)
+- The Terms of Service of 6 and 7 December say in their short version "Your card is held before
+  the call." without the exception; the exception comes with the draft of 8 December, and the Host
+  Agreement's words about the host's loss and the fee with the draft of 10 December. Nothing was
+  in force on those days (the app is not live), but the dates should be looked at together.
 
 From `plans/85-call-now-pay-after.md`. Every other paid call on Connect reserves the full price
 on the customer's card before the call. A call now will not. Ben presses "Call now", his saved

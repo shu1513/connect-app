@@ -59,11 +59,6 @@ export type Switches = {
    */
   sixCountriesOff: boolean;
   /**
-   * A call now has no length and is paid for after the call (plans/85-call-now-pay-after.md). Born off, and off
-   * also where no switch has been saved yet. A request made while it was off keeps the earlier rules to its end.
-   */
-  callNowPayAfter: boolean;
-  /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A): null means off, a moment means on since
    * then. Born off, and off also where no switch has been saved yet. Set by `setPageVisits`, not by `setSwitches`.
    */
@@ -108,8 +103,6 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     faceCheckOff: row?.faceCheckOff ?? false,
     // The six countries are open unless the founder closed them: no row yet means open, like the column's own default.
     sixCountriesOff: row?.sixCountriesOff ?? false,
-    // A call now without a length, paid for afterwards (plans/85): off until the founder turns it on.
-    callNowPayAfter: row?.callNowPayAfter ?? false,
     pageVisitsOnAt: row?.pageVisitsOnAt ?? null,
   };
 }
@@ -137,7 +130,6 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.accountDeletion !== undefined ? { accountDeletion: values.accountDeletion } : {}),
     ...(values.faceCheckOff !== undefined ? { faceCheckOff: values.faceCheckOff } : {}),
     ...(values.sixCountriesOff !== undefined ? { sixCountriesOff: values.sixCountriesOff } : {}),
-    ...(values.callNowPayAfter !== undefined ? { callNowPayAfter: values.callNowPayAfter } : {}),
     updatedAt: new Date(),
   };
   await writer
