@@ -3198,12 +3198,14 @@ made only for a check started under the new notice.
    founder accepted the gap (5 December 2026). Is there a duty to do more, or is catching the
    same document enough?
 
-## 50. The share menu names Facebook, Instagram, TikTok and Linktree (new, plan 87, 6 December 2026; built)
+## 50. The share menu names Instagram, TikTok, X, Facebook and Linktree (new, plan 87, 6 December 2026; built)
 
 A host's "Share your link" button on the website now opens a small menu of Connect's own
-(`plans/87-share-menu.md`). Four of its lines carry the names of other companies' services:
-Facebook, Instagram, TikTok and Linktree. The names are written as plain words. No logo of any
-of them is shown. The Facebook line opens Facebook's own page for writing a post, with the
+(`plans/87-share-menu.md`). Five of its lines carry the names of other companies' services:
+Instagram, TikTok, X (written "X (Twitter)"; added the same day at the founder's wish), Facebook
+and Linktree. The names are written as plain words. No logo of any
+of them is shown. The X line and the Facebook line each open that service's own page for writing
+a post, with the
 address of the host's Connect page handed to it in the link. The other three lines copy that
 address and open the service's website in a new tab, with nothing handed over; the new tab is
 opened so that the service is not told which page the host came from.
@@ -3211,7 +3213,7 @@ opened so that the service is not told which page the host came from.
 Connect collects and keeps nothing new: it does not record whether a host opened the menu or
 which line she chose.
 
-1. **The names.** Is it fine to name these four services in a menu like this, as plain words
+1. **The names.** Is it fine to name these five services in a menu like this, as plain words
    and without logos, or does any of them ask for more (a line that Connect is not connected
    to them, their written leave)?
 2. **Sending hosts there.** A host who follows a line lands on that company's site under that
