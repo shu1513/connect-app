@@ -15769,9 +15769,15 @@ server's own answer). The stricter check showed that a refusal lost her choice, 
 the answer moved beside the button. Not taken: the check script emptying the local table of
 "too many tries", which it did before this plan.
 
+**CodeRabbit** was at its limit of free reviews ("Review limit reached") on pull request 315,
+so Fable read the whole change once more in its place. One point: a host whose account is
+paused while the page is open and who then presses "Keep this time" is sent to the page that
+says so; the browser piece now lets that through instead of holding it for a failed sending.
+
 **How it was checked.** Lint, types, the 2,045 unit tests (6 new). In a real browser,
 `scripts/hosting-browser-check.ts` on a private database (`influencer_app_p97_check`), run
-again after Astra's points: 68 checks, 22 of them new: the card of each of two people with
+again after Astra's points and after Fable's own read: 69 checks, 23 of them new (the last: a
+host paused while the page is open): the card of each of two people with
 one name; no card for a stranger or across a block; a press on the column of hours puts
 nothing; a press, a typed time, a drag to another day; "Keep this time" answers beside the
 button and keeps exactly the block's time; a block on a taken time says so, the server

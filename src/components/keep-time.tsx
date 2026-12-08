@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { type KeepAnswer, keepCardAction, keepTimeAction, keepTimeNow } from "@/app/host/calendar/actions";
 import type { KeepCard, KeepWeek } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
@@ -106,7 +107,9 @@ export function KeepTime({
       let answer: KeepAnswer;
       try {
         answer = await keepTimeNow(owner, { person, start, length });
-      } catch {
+      } catch (error) {
+        // A host paused meanwhile is sent to the page that says so: that is the router's to carry out, not a failure to say here.
+        unstable_rethrow(error);
         answer = { refused: KEPT_WORDS.notSent };
       }
       setSaid(answer);
