@@ -303,11 +303,14 @@ export async function takeCallsAgainAsAdminAction(formData: FormData) {
   const admin = await requireAdmin();
   const userId = String(formData.get("userId") ?? "");
   let membersTold = 0;
+  let lifted = false;
   try {
-    ({ membersTold } = await takeCallsAgain({ hostId: userId, by: "admin", now: new Date() }));
+    ({ membersTold, lifted } = await takeCallsAgain({ hostId: userId, by: "admin", now: new Date() }));
   } catch (error) {
     back(problem(error));
   }
+  // Nothing is written down as done when nothing was: she had lifted it herself meanwhile, or the form was sent twice.
+  if (!lifted) back(MISSED_CALLS_WORDS.adminNothing);
   await recordAdminAction({ adminId: admin.id, action: "host takes calls again", targetUserId: userId, detail: "A pause for missed calls was lifted by an admin." });
   back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0));
 }

@@ -74,7 +74,7 @@ describe("the list of legal documents", () => {
     const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
     const rule = agreement.slice(agreement.indexOf("17.2a **"), agreement.indexOf("17.3 **"));
     expect(rule).toContain("when you are not there at all for two booked calls in a row while the customer or member was in the call");
-    expect(rule).toContain("A call you joined, however late, does not count as missed");
+    expect(rule).toContain("A call you joined during its booked time, however late, does not count as missed");
     expect(rule).toContain("**you can start again yourself**");
     expect(rule).toContain("only we can start it again");
     const members = agreement.slice(agreement.indexOf("10.7a **"), agreement.indexOf("## 11."));

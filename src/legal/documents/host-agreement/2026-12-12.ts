@@ -665,7 +665,7 @@ We may also stop offering hosting in your country, or altogether.
 
 17.2a **Two missed calls in a row.** The Service also stops your hosting by itself, without a
 person deciding, when you are not there at all for two booked calls in a row while the customer
-or member was in the call. A call you joined, however late, does not count as missed, and it
+or member was in the call. A call you joined during its booked time, however late, does not count as missed, and it
 starts the count again. A call that was cancelled, a call nobody came to and a "call now" do
 not count either way. While your hosting is stopped nobody can book you or ask you for a call,
 requests waiting for your answer end, calls that have not started are cancelled at no charge to

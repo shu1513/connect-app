@@ -3385,7 +3385,8 @@ What is built:
   that was not used then goes back to the member's card, and none of it goes to the host, also
   if she has started again in the meantime. A month whose money was only held is not charged.
   No new month begins while she is paused: the membership is paused, not ended, and the member
-  can resume once she takes calls again, at the price they had.
+  can resume once she takes calls again, with the time they had, at the price they had or at
+  her member price of that day if that is lower.
 - **The way back.** She gets an email and a box on her home page that name the two calls. She
   starts again herself with one button. If she is then not there for her next booked call, she
   is paused again and only an admin can start her again; she is told where to write.

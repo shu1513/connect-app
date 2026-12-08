@@ -38,8 +38,9 @@ export async function cancelOutcomeFor(
   if (byTheClock !== "late_charge") return byTheClock;
   // The same when this call's host has had her page suspended: the step that suspends her cancels her coming calls
   // at no charge, and a customer who cancels one by hand first gets what that step would have given.
-  const [hostPage] = await reader.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.call.hostId));
-  const cannotGoAhead = hostPage?.status === "suspended" || !(await mayStillAct(input.call.hostId, input.call.customerId, reader));
+  // And when she is paused for missed calls (plans/99-host-misses-calls.md): that pause cancels her coming calls at no charge too.
+  const [hostPage] = await reader.select({ status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.call.hostId));
+  const cannotGoAhead = hostPage?.status === "suspended" || Boolean(hostPage?.callsPausedAt) || !(await mayStillAct(input.call.hostId, input.call.customerId, reader));
   return cancellationOutcome({ ...facts, cannotGoAhead });
 }
 

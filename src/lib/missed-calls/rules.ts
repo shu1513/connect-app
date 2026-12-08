@@ -11,6 +11,9 @@
 /** How many booked calls in a row a host may miss before her hosting is paused. */
 export const MISSES_TO_PAUSE = 2;
 
+/** The kinds of booking that are "a booked call": a customer's accepted request and a member's booking. */
+export const BOOKED_SOURCES = ["customer", "member"];
+
 /** Who can lift a pause: the host herself, or only an admin. */
 export type PauseLift = "host" | "admin";
 
@@ -38,7 +41,7 @@ export function judgeCall(call: {
 }): Judgement {
   // Only a call that was booked for a time: a customer's accepted request or a member's booking. Not a call from
   // "Available now", not one a check script made ("admin"), and not a call with no booking at all.
-  if ((call.source !== "customer" && call.source !== "member") || call.cancelled) return "neither";
+  if (call.source === null || !BOOKED_SOURCES.includes(call.source) || call.cancelled) return "neither";
   if (!call.recordComplete || call.hostSeconds === null || call.customerSeconds === null) return "neither";
   if (call.hostSeconds > 0) return "came";
   return call.customerSeconds > 0 ? "missed" : "neither";

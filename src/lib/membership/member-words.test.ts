@@ -80,7 +80,7 @@ describe("the sentences of a member's own membership, word for word as the websi
   it("paused with an account: the same sentence whichever of the two accounts it was, and what resuming brings back", () => {
     expect(plain(MEMBER_WORDS.paused("account", "Maya"))).toBe("*Paused, because one of the two accounts was paused.* It costs nothing and gives no member time. You can resume once that pause is over; we write to you then.");
     // The host was paused for missed calls (plans/99): the page says the truth of the moment, and never why she was paused.
-    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya"))).toBe("*Paused, because the host is not taking calls at the moment.* It costs nothing and gives no member time. You can resume once Maya takes calls again; we write to you then.");
+    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya", false))).toBe("*Paused, because the host is not taking calls at the moment.* It costs nothing and gives no member time. You can resume once Maya takes calls again; we write to you then.");
     expect(plain(MEMBER_WORDS.paused("host_calls", "Maya", true))).toBe("*Paused, because Maya was not taking calls for a while.* It costs nothing and gives no member time. Maya is taking calls again.");
     expect(plain(MEMBER_WORDS.paused("payment", "Maya", true))).toBe(plain(MEMBER_WORDS.paused("payment", "Maya")));
     expect(MEMBER_WORDS.resumeNotTakingCalls("Maya", "host_calls")).toBe("Maya is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing. We write to you when Maya takes calls again.");
