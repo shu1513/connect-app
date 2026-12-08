@@ -16041,6 +16041,11 @@ the payer's own card is now in the sweep; "All time" must be a whole number). Th
 the plan. After them: the app's 383 tests, `app-sweep-check` (75) and `app-people-check` (105)
 again.
 
+**CodeRabbit** was at its limit when asked on the pull request of part 2 (#321; "next review
+in 42 minutes", after its full review of part 1 an hour before). As agreed for that case,
+Fable read the whole change once more instead: the screen's reading and page turning, the
+reader, the server's answer field by field, the address, the checks. Nothing more was found.
+
 **Not checked.** The Android test phone (the screen is made of pieces it already draws). A
 photo on a card in the app (the rule for it is checked in `follow-check`, and the app's
 picture address asks that same rule). An app that is already installed: it does not read the
