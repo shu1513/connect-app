@@ -37,10 +37,15 @@ Astra's second check"). The founder never confirmed them.
    is 9 minutes before the chat, a customer wants to reserve the host, he can't and he should
    know the reason". Added after the plan was merged; rule 9.)
 
+6. **After a decline the customer can ask the same host again at once.** Until now he could
+   not ask her for 7 days, a number of Fable's from the first booking module. The founder: "is
+   that a bit much?" Fable recommended taking the wait away altogether; the founder: "if you
+   think that is the best", and asked whether a host can still block a person so that he
+   cannot ask her again. She can, as today (rule 10).
+
 The founder also asked: "Hana can answer until 2:55 PM - so if she doesn't answer, that would
 be the same as decline and customer would be notified yes?" Yes, as today: the request ends by
-itself and Sam gets an email and an alert on his phone. One thing differs from a decline: after
-a decline Sam cannot ask Hana again for 7 days; after no answer he can ask again at once.
+itself and Sam gets an email and an alert on his phone.
 
 ## What happens, told with Hana and Sam
 
@@ -89,9 +94,7 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
    very last second: if Hana said yes at 2:59 PM, Sam, who gave up at 2:58, would owe money for
    a call he no longer expects. At 5 minutes before, the room opens, so a request that is still
    unanswered then is over, and Sam knows. Once that moment has passed she can neither accept
-   nor decline the request: it ends as "not answered". (Today a decline still goes through in
-   the seconds before the app ends the request, and a decline keeps Sam from asking her again
-   for 7 days.)
+   nor decline the request: it ends as "not answered".
 3. **When the money must be held.** By the later of two moments: 24 hours before the start (as
    today), and 15 minutes after the host's yes. And never later than the start. So a yes two
    days ahead leaves the day-before rule as it is; a yes one second before the day-before
@@ -137,7 +140,16 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
      longer open", as today, whatever its start. For that person the 10 minutes of rule 6
      count, not her notice.
 
-"Available now" (a call that starts at once and is paid for afterwards) is not touched.
+10. **A decline is a no to that time, not to that person** (the founder's decision 6). After
+    Hana declines his request for 3:00 PM, Sam can ask her for 5:00 PM right away. What keeps
+    a person from asking too often stays as it is: at most 3 requests to one host in 24 hours,
+    and at most 3 waiting with her at one time. A host who does not want a person at all
+    blocks him, as today: on the request's own page, after a call, or with "Decline and block"
+    on a request for a call now. A blocked person can never ask her again, and his waiting
+    requests end.
+
+"Available now" (a call that starts at once and is paid for afterwards) is not touched. Its
+own rule after a declined call now (15 minutes) stays too.
 
 ## Fable's choices (not confirmed one by one)
 
@@ -154,6 +166,8 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
 - **A host is told at once** about a request due within the hour (rule 5), by email and phone
   alert. It does not ring like a request for a call now.
 - **The words of rule 9**, and that the line with her notice stands with her times always.
+- **No wait at all after a decline**, where a shorter one (1 day) was the other choice. The
+  founder left it to Fable.
 - **The words of the booking page get a new version number** (`CARD_CONSENT_VERSION`
   "2026-12-e"), because the points a customer reads beside the card box change. Nothing about
   the card itself changes. The new version is added to both lists that decide how a booking is
@@ -223,6 +237,11 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   choices and a new line under "Shortest notice": "How close to its start a time can still be
   asked for. You answer a request within 24 hours, and no later than 5 minutes before the
   start." The old line about paid calls needing longer goes.
+- Rule 10: the 7-day look in the step that makes a request (`bookings.ts`, "declinedLately")
+  and its number (`LIMITS.declineCooldownDays`) are removed, with the sentence "This host is
+  not taking requests from you at the moment." The email a customer gets after a decline ends
+  with "You are welcome to ask for another time." Nothing changes in the phone apps: the
+  refusal came from the server.
 - Rule 9, on the website and in what the server tells the phone apps:
   - The host's page shows the line with her notice, with her times and also when the list is
     empty. The list of open times itself is not changed: every time in it can be asked for.
@@ -272,7 +291,8 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   released; the helper that stood still past a short unpaid call's end still cancels it and
   tells both; a time 9 minutes ahead is refused with "too soon" for a customer who may see
   her times, and with "no longer open" for a person she has blocked and for a kept time that
-  is someone else's.
+  is someone else's; a customer whose request was declined asks the same host for another
+  time at once, and his fourth request to her within 24 hours is refused.
 - A walk in a browser and on both phones.
 
 ## What Astra said about this plan, and what was done with it
