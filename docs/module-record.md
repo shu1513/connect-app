@@ -16335,3 +16335,59 @@ it. A test phone with an older build therefore shows the line until it gets the 
 private check database, the four check scripts that name the heading: `app-requests-check`,
 `app-people-check`, `home-check` and `hosting-browser-check`. No Astra and no CodeRabbit, by the
 standing rule for a change of words only.
+
+## Plan 101, part 1: a call can be booked on short notice (8 December 2026)
+
+**What it is.** Until now a paid call had to be asked for more than a day ahead: the host's
+shortest notice was 1 day, and on top of that the app kept 6 hours for her answer and 8 hours
+for a card that failed. The founder called that "ridiculous" for someone who sees a host open
+in the next hour. Now Sam can ask Hana for a time until 10 minutes before it starts, Hana can
+say yes or no until 5 minutes before the start (the moment the room opens), and a request she
+does not answer by then ends by itself and Sam is told. The plan is
+`plans/101-booking-on-short-notice.md`. This part is the rules, the website and what the
+server tells the phone apps; part 2 is the apps' own screens.
+
+**What changed for a host.** Her "Shortest notice" has six choices: 10 minutes, 1 hour, 4
+hours, 1 day, 2 days, 3 days. A host who had 1 day is moved to 10 minutes; 2 and 3 days stay
+(database change 0114, a new column `notice_minutes`). A request that must be answered within
+the hour is emailed to her at once, also when she got an email about requests a moment ago.
+
+**What changed for a customer.**
+- The host's page says until when he can ask ("You can ask Hana for a time until 10 minutes
+  before it starts."). A time that is only too close is no longer "no longer open": he reads
+  "This time starts too soon. Hana takes requests until 10 minutes before a time." A person
+  she has blocked, and anyone looking at a time kept for someone else, still reads only "no
+  longer open".
+- When he asks after her time for free cancelling has passed, the asking page says so before
+  he asks: cancelling is free only until the price is held, which happens right after her yes.
+- After a decline he can ask her again at once (the 7-day wait is gone). The day's limit of 3
+  requests to one host stays, and she can block him.
+- When his card cannot be held he has 24 hours to fix it, counted from the moment the card is
+  due to be tried (2 days before the call, or her yes if that is later), but no later than 1
+  hour before the call; when that leaves less than 15 minutes he has 15 minutes, never past
+  the start. The moment is written down at her yes and shown on the call's page. After it the
+  call is cancelled at no cost and both are told.
+
+**Which points are whose.** The founder's (8 December 2026): ask until 10 minutes before;
+answer until shortly before; hosts on 1 day move to 10 minutes; the asking page must say when
+cancelling is no longer free; a customer who cannot ask because a time is too close is told
+why; no wait after a decline; 24 hours for a failed card. Fable's: 5 minutes before the start
+as "shortly before"; 2 and 3 days stay; the six choices; "no later than 1 hour before" and the
+15 minutes for a failed card (both told to the founder); the at-once email to the host.
+
+**What is not built, and why.** See the plan's own list: no email to the hosts who were moved,
+the old column `notice_hours` stays, a time that is too close is not shown in grey, a
+short-notice request does not ring, nothing is held when the customer asks. Part 2 (the phone
+apps' own screens) follows in its own pull request; until then an installed app shows the new
+words the server sends, and its calendar settings still save under the old name, which the
+server reads.
+
+**How it was checked.** Types, lint and 2,092 unit tests. Against a private check database and
+Stripe's test mode: the new `scripts/short-notice-check.ts` (a paid call asked for about 20
+minutes ahead, accepted and held; Stripe's failing test card, cancelled 15 minutes after the
+yes with both told; a helper that stood still past the time to pay by, and past the call's
+end; answering until 5 minutes before; "too soon" for a customer, "no longer open" for a
+blocked person and for someone else's kept time; asking again after a decline up to the day's
+limit), and the changed `booking-check`, `kept-time-check`, `app-booking-check`,
+`app-calendar-check` and the reminders part of `notifications-check`. A walk in a browser on
+a private copy of the website.

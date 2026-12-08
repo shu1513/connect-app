@@ -80,10 +80,10 @@ async function main() {
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
   }
   /** Asks the way the summary page does: saying which price and cancelling rule were on screen. */
-  const ask = async (customer: { id: string; name: string; email: string }, hostId: string, startsAt: Date, at: Date) => {
+  const ask = async (customer: { id: string; name: string; email: string }, hostId: string, startsAt: Date, at: Date, keptTimeId?: string) => {
     const offer = await B.offerOf(hostId);
     const seen = { pricePer15Cents: offer?.pricePer15Cents ?? -1, freeCancelMinutes: offer?.freeCancelMinutes ?? -1 };
-    return B.askForCall({ customer, hostId, startsAt, lengthMinutes: 30, note: "check", requestKey: randomUUID(), agreedToCardTerms: true, seen, now: at });
+    return B.askForCall({ customer, hostId, startsAt, lengthMinutes: 30, note: "check", requestKey: randomUUID(), agreedToCardTerms: true, seen, now: at, keptTimeId });
   };
   /** The first open half hours of a host that start at least so many minutes after `at`. */
   const timesFrom = async (hostId: string, at: Date, minutesAhead: number) => (await B.openTimes((await B.offerOf(hostId))!, 30, at)).filter((t) => t.getTime() >= at.getTime() + minutesAhead * MINUTE);
@@ -278,7 +278,7 @@ async function main() {
     {
       const host = await freeHost("host6");
       const hostName = (await B.offerOf(host.id))!.displayName;
-      const [slot, , , other] = await timesFrom(host.id, base, 3 * 60);
+      const [slot, , , other, , , keptAt] = await timesFrom(host.id, base, 3 * 60);
       const kim = await customer("kim");
       const nine = new Date(slot.getTime() - 9 * MINUTE);
       const seen = await page(kim, host.id, slot, nine);
@@ -294,6 +294,17 @@ async function main() {
       const closeBy = new Date(other.getTime() - 9 * MINUTE);
       const blockedSaid = await refusal(ask(ben, host.id, other, closeBy));
       check("a person she has blocked is not told that it is too soon", (await page(ben, host.id, other, closeBy)).kind === "gone" && blockedSaid !== null && !/too soon/.test(blockedSaid), blockedSaid);
+
+      // A time she keeps for Kim: 9 minutes before it Kim is told why, and anyone else learns nothing.
+      const [kept] = await db.insert(schema.keptTimes).values({ hostId: host.id, customerId: kim.id, startsAt: keptAt, lengthMinutes: 30 }).returning();
+      const beforeKept = new Date(keptAt.getTime() - 9 * MINUTE);
+      const keptPage = (who: { id: string }) => gatherBookPage(who, { userId: host.id }, { start: undefined, length: undefined, kept: kept.id }, beforeKept);
+      const keptSeen = await keptPage(kim);
+      check("a time kept for him, 9 minutes before it: too soon, in the words for a kept time", keptSeen.kind === "too_soon" && keptSeen.kept === true && (await refusal(ask(kim, host.id, keptAt, beforeKept, kept.id))) === BOOK_WORDS.tooSoonKept, keptSeen.kind);
+      const dan = await customer("dan");
+      const danSaid = await refusal(ask(dan, host.id, keptAt, beforeKept, kept.id));
+      check("for anyone else that kept time is only \"no longer open\"", (await keptPage(dan)).kind === "gone" && danSaid !== null && !/too soon/.test(danSaid), danSaid);
+      await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, kept.id));
 
       // A host who wants a day's notice: the sentence names her own notice.
       const dayHost = await freeHost("host6b", 1440);
