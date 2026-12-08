@@ -134,4 +134,5 @@ No change to the database.
   Calendar page and "Your account" themselves, signed in: placing the test host's login in the
   browser was refused in that session. The two pages hand the list the same two things as
   before, and the code that saves is unchanged.
-- Not looked at on a phone.
+- Not looked at on a phone: the test build on the iPhone simulator was not signed in, and
+  signing a test person in was not possible in that session.

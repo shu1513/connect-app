@@ -15583,3 +15583,10 @@ asks for a choice and cannot send it as a zone. In the apps a zone picked from t
 a ticked row of its own when the list is opened again before saving. And a test now pins each
 line's name to its zone (Astra had swapped Brisbane and Darwin and every test still passed).
 The tests, types, lint and the look in the browser were run again after the fixes.
+
+**CodeRabbit** was at its review limit, so Fable read the change in its place, line by line.
+Nothing more came of it.
+
+**The phone screens were not seen on a phone.** The test build on the iPhone simulator was
+opened on this change, but it was not signed in, and signing a test person in was not possible
+in that session. What stands for the phone screens: their tests, the types, and the bundle.
