@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isTimeZone, timeZones, zoneAtSignUp, zoneChoices, zoneCity, zoneList, ZONE_GROUPS } from "./time-zones";
+import { hourInZone, isTimeZone, OLD_ZONE_DATA_WORDS, placesWithOldClocks, timeZones, zoneAtSignUp, zoneChoices, zoneCity, zoneList, ZONE_GROUPS } from "./time-zones";
 
 describe("the time zones we accept", () => {
   it("has today's names, which phones report, also where the runtime lists only an older one", () => {
@@ -161,5 +161,50 @@ describe("the short list of time zones (plans/96)", () => {
       expect(new Set(zones).size, String(own)).toBe(zones.length);
       if (own) expect(zones, own).toContain(own);
     }
+  });
+});
+
+describe("zone data that does not know the clocks of 2026 (plans/96, second part)", () => {
+  // The hours on the three provinces' clocks at 18:00 UTC on 15 January 2027, by data of 2026 and by older data.
+  const since2026: Record<string, number> = { "America/Winnipeg": 13, "America/Edmonton": 12, "America/Vancouver": 11 };
+  const before: Record<string, number> = { "America/Winnipeg": 12, "America/Edmonton": 11, "America/Vancouver": 10 };
+
+  it("reads the hour on a zone's clocks at the moment it is asked about, as a plain number", () => {
+    // Places whose clocks did not change their rules in these years, in winter and in summer.
+    const winter = new Date(Date.UTC(2027, 0, 15, 18));
+    const summer = new Date(Date.UTC(2027, 6, 15, 18));
+    expect(hourInZone("UTC", winter)).toBe(18);
+    expect(hourInZone("Asia/Tokyo", winter)).toBe(3);
+    expect(hourInZone("America/New_York", winter)).toBe(13);
+    expect(hourInZone("America/New_York", summer)).toBe(14);
+    expect(hourInZone("Asia/Kolkata", new Date(Date.UTC(2027, 0, 15, 18, 30)))).toBe(0);
+  });
+
+  it("names nobody on a machine that knows the clocks of 2026, and all three on one from before", () => {
+    expect(placesWithOldClocks((zone) => since2026[zone])).toEqual([]);
+    expect(placesWithOldClocks((zone) => before[zone])).toEqual(["Manitoba", "Alberta", "British Columbia"]);
+  });
+
+  it("names only the provinces a machine gets wrong: the changes came into the data one after another", () => {
+    expect(placesWithOldClocks((zone) => (zone === "America/Winnipeg" ? before : since2026)[zone])).toEqual(["Manitoba"]);
+    expect(placesWithOldClocks((zone) => (zone === "America/Vancouver" ? since2026 : before)[zone])).toEqual(["Manitoba", "Alberta"]);
+  });
+
+  it("asks about a winter moment, when the old and the new clocks differ", () => {
+    const asked: Date[] = [];
+    placesWithOldClocks((zone, at) => (asked.push(at), since2026[zone]));
+    expect(asked.map((at) => at.toISOString())).toEqual(Array(3).fill("2027-01-15T18:00:00.000Z"));
+  });
+
+  it("agrees with what this machine itself says about the three provinces", () => {
+    const winter = new Date(Date.UTC(2027, 0, 15, 18));
+    const wrongHere = Object.keys(since2026).filter((zone) => hourInZone(zone, winter) !== since2026[zone]);
+    expect(placesWithOldClocks()).toHaveLength(wrongHere.length);
+  });
+
+  it("says which provinces, in words", () => {
+    expect(OLD_ZONE_DATA_WORDS.words(["Manitoba"])).toContain("the clocks in Manitoba no longer change");
+    expect(OLD_ZONE_DATA_WORDS.words(["Manitoba", "Alberta"])).toContain("the clocks in Manitoba and Alberta no longer change");
+    expect(OLD_ZONE_DATA_WORDS.log(["Manitoba", "Alberta", "British Columbia"])).toContain("the clocks in Manitoba, Alberta and British Columbia,");
   });
 });

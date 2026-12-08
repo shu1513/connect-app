@@ -21,14 +21,16 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
   const [draft, setDraft] = useState<Date | null>(null);
   // When the form is emptied (its step was done), wheels that are still open are closed with it.
   const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    if (!value) setDraft(null);
-  }
   const shown = kind === "clock" ? clockRead(value) : kind === "day" ? dayRead(value) : stampWords(value);
   // (A day alone is kept as noon of that day while it is being chosen, and written back without the time.)
   const start = () => (kind === "clock" ? clockDate(value) : stampDate(kind === "day" && value ? `${value}T12:00` : value));
   const written = (chosen: Date) => (kind === "clock" ? clockOf(chosen) : kind === "day" ? stampOf(chosen).slice(0, 10) : stampOf(chosen));
+  if (seen !== value) {
+    setSeen(value);
+    if (!value) setDraft(null);
+    // The time was set from outside (a tap on a calendar beside this field) while the wheels were open: they turn to it, so that "Done" does not write the old time back.
+    else if (draft && written(draft) !== value) setDraft(start());
+  }
 
   function choose() {
     if (Platform.OS !== "android") {

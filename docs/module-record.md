@@ -15811,6 +15811,101 @@ about twenty lines that move three pieces within one box, and no rule changes. C
 asked on pull request 316 and answered "Review limit reached", so by the standing rule for
 that case the read was mine, line by line: nothing to change.
 
+## Plan 97, part 2: the person's card and a small calendar in the phone apps (7 December 2026)
+
+The plan: `plans/97-keep-a-time-on-a-calendar.md`, Part 2. Pull request 315 was part 1.
+
+**What a host sees in the app.** On "Available hours", in "A time for one person", Anna
+chooses Ben from the list. Under his name stands his card: letters or photo, "2 calls with
+you · last call Dec 2, 2026", his rating or "New: not enough ratings yet", "ID confirmed", and
+her own note under "About Ben Rivers". Under it is a small calendar of three days, from the
+first day a kept time may start. A tap puts the call there (an orange block with her break as
+a pale tail); what she is taken for is grey; too soon or too far ahead is faint. The
+day-and-time field under it always holds the same time. A block on something grey turns red
+and the line under the calendar says why, in the server's sentence. "Keep this time" works as
+before.
+
+**What was built.**
+
+- The server's answer for the screen (`calendarFor`) sends `kept.week`: what she is taken for,
+  the first and last start, her break, today, her time zone and the words. A new step
+  `kept-about` answers with one person's card (`keepCardForApp`): it is sent the mark the app
+  already uses for a person, looks it up among the people she can keep a time for right now,
+  and then asks `keepCardFor`, the website's own rule. It reads and saves nothing.
+- `mobile/src/hosting/keep-week.tsx`: the small calendar, by the rules the website's calendar
+  uses (`src/lib/home/keep-draft.ts`).
+- `mobile/src/app/hosting/calendar.tsx`: the card and the calendar in the section.
+  `mobile/src/ui/when.tsx`: open wheels follow a time set from outside.
+- An app that is already installed reads none of the new pieces and keeps its form. The new
+  app on a server without `kept.week` shows the form alone and asks for no card.
+
+**Not built in the apps, and why:** dragging (a drag scrolls the screen), seven days (a phone
+is narrow), the note folded (the app shows a note in full beside a request too).
+
+**Astra's check** (gpt-6.2-astra, effort high): "ready with changes", nine points, all taken;
+they are listed in the plan.
+
+**How it was checked.** Types and lint for the website and the app; the app's 381 unit tests
+(new ones for reading `kept.week` and a card); `npx expo export` to prove the phone bundle
+builds. `scripts/app-calendar-check.ts` on a private database (`influencer_app_p97_check`),
+run again after Astra's points: 105 checks, 8 of them new (the calendar she is sent; the card
+bare and with a note and a confirmed ID; no card for a stranger, another host's mark or
+across a block; who is refused; a look at a card makes no calendar; the first allowed minute
+is kept and the minute before it refused). Walked on the iPhone 18 Pro simulator and on the
+Android test phone with a test host and two past customers: the card, a tap, "Keep this
+time", the kept time drawn grey, the red warning on a taken time, and on the iPhone the
+wheels following a tap and a far day coming into view.
+
+**CodeRabbit** read the whole change after Astra: two small points, both taken (someone who
+left her list and comes back is chosen anew, and her old card is not shown; a chosen time is
+in view when the calendar is drawn again). They are in the plan. After them: the app's types,
+lint and 381 tests, `npx expo export`, and `scripts/app-calendar-check.ts` once more (105
+checks).
+
+**Not checked.** A real phone in a hand. The night the clocks change (left as it is, see the
+plan). CodeRabbit's two points were not walked on a phone again: they change what the screen
+remembers, not what it sends.
+
+
+## A server with old time zone data says so (plan 96, second part, 7 December 2026)
+
+The founder asked for a check of the live server's time zone data, then said "Yes, do both"
+to Fable's two recommendations (`plans/96-short-time-zone-list.md`, "Second part").
+
+**Found.** There is no live server yet; the website runs only on the founder's Mac. Its Node
+was 23.9 with zone data of 2024, and the code that works out open times answered one hour off
+for a January day in Winnipeg, Edmonton and Vancouver.
+
+**Done on the Mac.** Node 24.23 (zone data 2026e) installed and made the one that starts. The
+old one stays on the disk; websites already running use it until they are started again.
+
+**Built.** `placesWithOldClocks` in `src/lib/time-zones.ts` asks the machine the winter hour
+in the three provinces and names the ones it gets wrong. While there is one: `/api/health`
+answers "not healthy" and the log says why, and the Admin page shows a red box that names
+them, with what to do (`src/components/old-zone-data-box.tsx`). `package.json` now says Node 24
+or newer.
+
+**Checked.** 2,051 tests of the website, types, lint. In a real browser the same code was
+started under the old Node (box shown, the log names the zone data) and under Node 24 (no box,
+not named). Not seen on the Admin page itself, signed in. One test of pictures
+(`src/lib/projects/copy.test.ts`, "fits under 1 MB") ran out of its 5 seconds once in four
+runs; it is not part of this change.
+
+**Astra** (gpt-6.2-astra, effort high) read the change and named three points; all three were
+taken. With zone data from the middle of 2026 only Manitoba is wrong, and the box and the log
+said all three: they now name the provinces the machine really gets wrong, and say "the newest
+Node", since the first versions of Node 24 are older than these changes. A test demanded
+current data of the machine it ran on, so on an old machine a correct warning would have been
+a failed test: taken out. And no test tried the real reading of a clock: one now does, on
+places whose rules did not change. Astra found nothing wrong with the check scripts that read
+the health list, with the Admin page, or with `engines`. The tests, types and lint were run
+again, and the look in the browser under the old Node.
+
+**CodeRabbit** was at its hourly limit (pull request 318), so Fable read the whole change in
+its place: the question to the machine, the words, the health line, the box on the Admin
+page, `engines` and the tests. Nothing to change was found. The checks on GitHub, which run
+on a Node that knows the clocks of 2026, passed.
+
 ## Plan 98, part 1: a host sees her followers (7 December 2026)
 
 The founder asked where "followers" should go on a host's home page, was told that a host saw
