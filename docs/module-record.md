@@ -16401,3 +16401,56 @@ pictures taken from the browser.
 the end of the plan). Astra on the code: "ready with changes", eight points, seven taken and
 one part of one left out, with the reason, also at the end of the plan.
 
+
+## Plan 102, part 2: the same calendar in the phone apps (8 December 2026)
+
+**What it is.** "Propose another time" in the apps (on "Requests", on a single request and in
+the box over the home calendar) now shows the app's own calendar above the day-and-time field:
+three days, grey for what she is taken for, a dashed orange outline for every request that
+still waits for her, and a tap puts the call there, as long as the person asked for. The line
+under the calendar and the field always say the same time. "Propose this time" sends it, as
+before. It is in the same pull request as part 1, so that one review reads both.
+
+**How it is made.** One new question to the server, asked when she opens the form:
+`POST /api/app/bookings/[id]/propose-week` (`proposeWeekFor` in
+`src/lib/app-door/requests.ts`). It answers with the calendar's numbers for a proposal on that
+request: the taken times, the earliest and latest start, the break, today, the time zone, the
+length asked for, the requested times, the words. Only the host of that request is answered:
+the customer can read their own request and must never be sent her calendar. A request for a
+call right now and a request that no longer waits are refused in words. The numbers are the
+ones `calendarFor` already sent for "A time for one person" (`keepWeekForApp`, taken out of it,
+its answer unchanged). The app reads the answer with `proposeWeekOf`
+(`mobile/src/lib/calendar-rules.ts`), which gives nothing unless the answer is whole and in
+the time zone the form names; without it (no connection, an older server) the form is the
+field alone, as before. The app's calendar (`mobile/src/hosting/keep-week.tsx`) learned three
+things that "A time for one person" does not use: the outlines, their line in the key, and a
+day to open on. An app that is already installed keeps working: nothing it reads changed.
+
+**Which points are whose.** The founder asked for the calendar; that every feature goes into
+the phone apps too is the founder's standing rule. Fable's: three days and a tap (the app's
+calendar of plan 97, not a new one), the numbers fetched when the form is opened, not sent
+with every list of requests.
+
+**What is not built, and why.** As in part 1. In the apps a refusal is said the way it was
+said before (the screen's own red line), because the app's form already stayed open on a
+refusal.
+
+**How it was checked.** Types, lint and the app's unit tests (one new, for `proposeWeekOf`).
+`app-booking-check` against a private check database, with new checks: what the answer holds
+and that it names nobody; the customer of the request and a stranger get "not found", a
+signed-out caller "not signed in"; a request for a call right now and an ended request are
+refused in words; after a proposal the calendar for the other request shows the kept time as
+taken. `app-calendar-check` (the calendar screen's answer is what it was). The bundle for both
+phones was built (`npx expo export`). A look on the iPhone simulator, as a test host with two
+requests for the same time and one kept time: the calendar opened on the day asked for, with
+the outline at the time asked for and the kept time in grey; a tap at 5 PM put a 30-minute
+block there, the line said "Thursday, December 10, 5:00 PM, for 30 minutes." and the field
+the same; "Propose this time" answered "Proposed." and the request left the list. Not walked
+on the Android test phone. Noticed and not changed: the heading of a request says its time by
+the phone's clock ("10:00 AM PST" on a phone set to California), while the calendar and the
+field work in the host's own time zone and say so ("America/New York"); that was so before.
+
+**Review.** Astra (effort high), second round, on the first round's fixes and on this part:
+"ready with changes", six points, five taken and one not, with the reason (listed at the end of
+the plan). After the fixes `app-booking-check` and `home-browser-check` were run again against
+the private check database and passed, with the website's unit tests, types and lint.

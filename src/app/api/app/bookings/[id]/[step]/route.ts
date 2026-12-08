@@ -70,7 +70,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   // Entering a card and accepting a request are for someone who may act. Finishing what is under way, taking a
   // request back, declining, the note and blocking are also for a paused person, as on the website. So is the step
   // "propose", as far as this door goes: a paused host is refused by the shared function, in the website's own sentence.
-  const asked = await appRequest(request, step === "card" || step === "accept" || step === "finish" ? "active" : "member");
+  // The calendar for a proposal is for someone who may make one: a paused host is not offered the form, and is not sent it.
+  const asked = await appRequest(request, step === "card" || step === "accept" || step === "finish" || step === "propose-week" ? "active" : "member");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const now = new Date();

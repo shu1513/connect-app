@@ -1206,6 +1206,8 @@ async function main() {
 
       // The calendar she chooses the time on (plans/102-propose-on-a-calendar.md, part 2): asked for when she opens the form.
       const weekOf = (id: string, jar?: Jar) => asApp(`/api/app/bookings/${id}/propose-week`, { jar, body: {} });
+      /** A time asked for as the calendar is sent it: when it starts and ends, and nothing about who asked. */
+      const askedPart = (minutes: number) => ({ startsAt: new Date(asked).toISOString(), endsAt: new Date(Date.parse(asked) + minutes * MINUTE).toISOString() });
       const pickerReply = await weekOf(ravis, pia.jar);
       const picker = pickerReply.status === 200 ? (pickerReply.json as AppProposeWeek) : null;
       const rule = await K.keepWeekFor(pia.id, new Date());
@@ -1224,10 +1226,18 @@ async function main() {
           picker.minutes === 30 &&
           picker.lengthWords === "30 minutes" &&
           picker.askedFor === new Date(asked).toISOString() &&
-          picker.asked.length === 2 &&
-          picker.asked.every((one) => one.startsAt === new Date(asked).toISOString() && Date.parse(one.endsAt) - Date.parse(one.startsAt) === 30 * MINUTE) &&
+          JSON.stringify(picker.asked) === JSON.stringify([askedPart(30), askedPart(30)]) &&
           picker.askedKey === "Asked for, not answered yet",
         `${pickerReply.status} ${pickerReply.text.slice(0, 200)}`,
+      );
+      // The length and the times asked for are each request's own: Sana's request, made 15 minutes long for a moment.
+      await db.update(schema.bookings).set({ lengthMinutes: 15, endsAt: new Date(Date.parse(asked) + 15 * MINUTE) }).where(eq(schema.bookings.id, sanas));
+      const shortPicker = (await weekOf(sanas, pia.jar)).json as AppProposeWeek | null;
+      await db.update(schema.bookings).set({ lengthMinutes: 30, endsAt: new Date(Date.parse(asked) + 30 * MINUTE) }).where(eq(schema.bookings.id, sanas));
+      check(
+        "a request for 15 minutes gets a calendar for 15 minutes, and is drawn 15 minutes long beside the other's 30",
+        shortPicker?.minutes === 15 && shortPicker.lengthWords === "15 minutes" && JSON.stringify([...(shortPicker.asked ?? [])].sort((a, b) => a.endsAt.localeCompare(b.endsAt))) === JSON.stringify([askedPart(15), askedPart(30)]),
+        JSON.stringify(shortPicker?.asked),
       );
       const weekNotTheirs = await Promise.all([weekOf(ravis, ravi.jar), weekOf(ravis, sana.jar), weekOf(randomUUID(), pia.jar)]);
       check(
@@ -1241,10 +1251,11 @@ async function main() {
       const pausedPage = (await requestPage(ravis, pia.jar)).body?.host?.answer;
       const pausedSays = await websiteSays(ravis, wall(offered), ZONE);
       const pausedPress = await propose(ravis, { start: wall(offered), zone: ZONE }, pia.jar);
+      const pausedWeek = await weekOf(ravis, pia.jar);
       check(
-        "a paused host is not offered the form on the request's screen (nor Accept; Decline stays), and a press is refused in the website's sentence",
-        pausedPage?.propose === null && pausedPage.accept === null && pausedPage.decline === "Decline" && pausedSays === "Your host profile is not active, so you cannot propose a time." && refusal(pausedPress) === "not_valid" && sentence(pausedPress) === pausedSays && (await row(ravis))?.stage === "waiting" && (await keptFor(ravi.id)).length === 0,
-        `${JSON.stringify(pausedPage?.propose)} ${pausedPress.status} "${sentence(pausedPress)}"`,
+        "a paused host is not offered the form on the request's screen (nor Accept; Decline stays), a press is refused in the website's sentence, and no calendar is sent",
+        pausedPage?.propose === null && pausedPage.accept === null && pausedPage.decline === "Decline" && pausedSays === "Your host profile is not active, so you cannot propose a time." && refusal(pausedPress) === "not_valid" && sentence(pausedPress) === pausedSays && refusal(pausedWeek) === "paused" && !pausedWeek.text.includes("taken") && (await row(ravis))?.stage === "waiting" && (await keptFor(ravi.id)).length === 0,
+        `${JSON.stringify(pausedPage?.propose)} ${pausedPress.status} "${sentence(pausedPress)}" ${pausedWeek.status} ${refusal(pausedWeek)}`,
       );
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, pia.id));
 
@@ -1277,7 +1288,13 @@ async function main() {
         const endedWeek = await weekOf(ravis, pia.jar);
         check(
           "afterwards the calendar of the request that still waits has the proposed time among what she is taken for and one time asked for; the request that ended gets no calendar",
-          kept !== undefined && (pickerAfter?.week?.taken ?? []).some((one) => one.startsAt === kept.startsAt.toISOString()) && pickerAfter?.asked.length === 1 && refusal(endedWeek) === "not_valid" && sentence(endedWeek) === KEPT_WORDS.proposeNotWaiting,
+          kept !== undefined &&
+            // The whole list a proposal is held to, the kept time in it from its start to the end of its call or later (the break).
+            JSON.stringify(pickerAfter?.week?.taken) === JSON.stringify((await K.keepWeekFor(pia.id, new Date())).taken) &&
+            (pickerAfter?.week?.taken ?? []).some((one) => one.startsAt === kept.startsAt.toISOString() && Date.parse(one.endsAt) >= kept.startsAt.getTime() + 30 * MINUTE) &&
+            JSON.stringify(pickerAfter?.asked) === JSON.stringify([askedPart(30)]) &&
+            refusal(endedWeek) === "not_valid" &&
+            sentence(endedWeek) === KEPT_WORDS.proposeNotWaiting,
           `${JSON.stringify(pickerAfter?.week?.taken)} ${endedWeek.status}`,
         );
         check(

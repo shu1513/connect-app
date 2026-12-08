@@ -53,8 +53,12 @@ export function ProposeTime({
   week: KeepWeek;
 }) {
   const [start, setStart] = useState("");
-  /** The server's refusal of one time: shown while that time is the one chosen. (She may move the block while the answer is on its way.) */
-  const [answer, setAnswer] = useState<{ start: string; refused: string } | null>(null);
+  /**
+   * The server's refusal of one time: shown while that time is the one chosen. (She may move the block while the
+   * answer is on its way.) With no `start` it is not about a time at all: nothing came back, so the request may
+   * already have ended, and that is said until she sends again, wherever the block is by then.
+   */
+  const [answer, setAnswer] = useState<{ start: string | null; refused: string } | null>(null);
   const [sending, startSend] = useTransition();
   // The calendar is drawn once the form is first in sight: the forms of all requests are on the page folded shut,
   // and a list of many requests would otherwise draw as many calendars nobody opened.
@@ -80,11 +84,11 @@ export function ProposeTime({
       } catch (error) {
         // Being sent on to another page is the router's to carry out, not a failure to say here.
         unstable_rethrow(error);
-        setAnswer({ start, refused: WAITING_WORDS.proposeNotSent });
+        setAnswer({ start: null, refused: WAITING_WORDS.proposeNotSent });
       }
     });
   };
-  const refused = answer !== null && answer.start === start ? answer.refused : null;
+  const refused = answer !== null && (answer.start === null || answer.start === start) ? answer.refused : null;
 
   const begun = startOfField(start);
   const hint = hintOf(week, start, minutes, timeZone);

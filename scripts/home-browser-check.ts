@@ -417,6 +417,7 @@ async function main() {
           days: days.dataset.keepDays.split(","),
           asked: asked.length,
           askedParts: outlines.map((one) => one.dataset.keepAsked),
+          askedDrawn: outlines.map((one) => { const at = one.getBoundingClientRect(); return [at.top - one.closest("[data-keep-column]").getBoundingClientRect().top, at.height]; }),
           askedDashed: outlines.every((one) => getComputedStyle(one).borderTopStyle === "dashed"),
           askedInSight: asked.some((one) => one.top >= hours.top && one.top < hours.bottom),
           taken: [...root.querySelectorAll('[data-keep-column="${day}"] [data-keep-taken]')].map((one) => one.dataset.keepTaken),
@@ -430,15 +431,17 @@ async function main() {
           key: root.textContent.includes("Asked for, not answered yet"),
           open: document.querySelector('[data-propose-fold="${bob.id}"]').open,
         };
-      })())`).then((text) => JSON.parse(text) as { columns: string; days: string[]; asked: number; askedParts: string[]; askedDashed: boolean; askedInSight: boolean; taken: string[]; block: string; blockInSight: boolean; red: boolean; field: string; said: string; words: string; refused: string; key: boolean; open: boolean });
+      })())`).then((text) => JSON.parse(text) as { columns: string; days: string[]; asked: number; askedParts: string[]; askedDrawn: number[][]; askedDashed: boolean; askedInSight: boolean; taken: string[]; block: string; blockInSight: boolean; red: boolean; field: string; said: string; words: string; refused: string; key: boolean; open: boolean });
     await until(async () => (await looks()).askedInSight);
     const atFirst = await looks();
     // Where the outline must lie: the minutes of the time asked for on the clock of her calendar's time zone, for 30 minutes (or up to midnight).
     const slotClock = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(slot);
     const slotMinute = Number(slotClock.find((part) => part.type === "hour")?.value) * 60 + Number(slotClock.find((part) => part.type === "minute")?.value) + Number(slotClock.find((part) => part.type === "second")?.value) / 60;
-    const outlineRight = atFirst.askedParts.some((part) => {
+    // And where it is drawn: as far down its day as those minutes, and as tall (measured on the page, to 2 pixels).
+    const outlineRight = atFirst.askedParts.some((part, index) => {
       const [from, to] = part.split("-").map(Number);
-      return Math.abs(from - slotMinute) < 1 && Math.abs(to - Math.min(1440, slotMinute + 30)) < 1;
+      const [top, height] = atFirst.askedDrawn[index] ?? [-1, -1];
+      return Math.abs(from - slotMinute) < 1 && Math.abs(to - Math.min(1440, slotMinute + 30)) < 1 && Math.abs(top - (from / 60) * CALENDAR.hourPixels) <= 2 && Math.abs(height - ((to - from) / 60) * CALENDAR.hourPixels) <= 2;
     });
     check("\"Propose another time\" opens a week of her calendar that holds the time asked for: that time is a dashed outline at its own minutes, in sight, named in the key, and no time is chosen yet", drawn && atFirst.columns === "7" && atFirst.days.includes(slotDay) && !atFirst.days.includes(day) && atFirst.asked >= 1 && outlineRight && atFirst.askedDashed && atFirst.askedInSight && atFirst.key && atFirst.block === "" && atFirst.field === "", `${slotMinute} ${JSON.stringify(atFirst)}`);
     // A time typed into the field, ten minutes into the first proposal: its days come into view, and the block says it is taken before anything is sent.

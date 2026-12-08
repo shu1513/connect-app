@@ -55,8 +55,11 @@ export function Propose({
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    if (!next) return;
+    // Closed: an answer still on its way is dropped, and the calendar is forgotten, so that a form opened again never
+    // shows what she was taken for a while ago. Until the fresh numbers arrive it is the field alone.
     const mine = ++newest.current;
+    setPicker(null);
+    if (!next) return;
     void ask<AppProposeWeek>(`/api/app/bookings/${bookingId}/propose-week`, { body: {} }).then((got) => {
       if (mine !== newest.current) return;
       // Anything but a whole answer for the form's own time zone: the field alone.

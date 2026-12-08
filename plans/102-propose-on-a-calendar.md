@@ -172,6 +172,11 @@ the one the customer asked for.
 - **Changing the length in a proposal.** The founder asked and agreed: the host chooses only the
   start, the length stays the one the customer asked for. A proposal has no price of its own:
   the person pays the host's price on the day they book it, as with any kept time (plan 56).
+- **In the apps, the calendar does not jump to the hour that was asked for.** It opens on the
+  right day; the hours are part of the screen she scrolls, from 7 AM down (Astra, second round:
+  a request for late evening lies far down). On the website the calendar has its own window of
+  hours, which opens on that hour. In the app the same would mean moving the whole screen for
+  her, on three different screens; "A time for one person" in the app does not do it either.
 - **Names on the grey blocks.** They say only that she is taken, as on "A time for one person";
   who it is with is on the calendar of her home page.
 
@@ -202,3 +207,19 @@ another week). Not taken, one part of the last point: a booked call seeded with 
 for the grey block. The grey list is `keepWeekFor`'s, untouched by this plan and checked for
 calls by plan 97's own checks; here the grey block is the first proposal, which reaches the
 calendar by the same list.
+
+## What Astra found in the second round (8 December 2026)
+
+Read: how the first round's points were worked in, and part 2 (the phone apps). "Ready with
+changes", six points, read by Fable, who decides. The fixes of the first round held. Taken,
+five: a paused host could still be sent her calendar for a proposal she cannot make (the new
+question now needs an account that may act, like Accept); in the app, a form closed and opened
+again showed the calendar of the first opening until the fresh numbers came (closing now
+forgets it); on the website, "Connect could not tell whether that was sent" disappeared when
+she moved the block after pressing the button (it now stays until she sends again, because it
+is about the request, not about one time); the app's check could pass with the wrong times
+asked for, with something more than times in them, or with the kept time cut short (it now
+compares the exact times, asks for a 15-minute request's calendar, and compares what she is
+taken for with the list a proposal is held to); the browser check could pass with the outline
+drawn at the wrong height (it is now measured on the page). Not taken, one: in the apps the
+calendar does not move to the hour asked for; the reason is under "What is not built".
