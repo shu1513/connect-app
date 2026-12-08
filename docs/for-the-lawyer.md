@@ -3426,3 +3426,36 @@ Questions:
 5. **Monthly contributions to her project keep running** while she is paused as a host of
    calls. Is that right, given that a contribution buys no call time?
 
+
+## 55. A call can be booked on short notice (new, plan 101, 8 December 2026; decided by the founder; a plan only, nothing is built)
+
+The founder decided on 8 December 2026 that a customer can ask a host for a time until 10
+minutes before it starts, and that the host can answer until shortly before it (planned: until
+5 minutes before the start). Until now a paid call had to be asked for 32 hours ahead. Example:
+at 2:15 PM Sam asks Hana for a call at 3:00 PM; she accepts at 2:30 PM; the price is held on
+his card at once.
+
+What is planned:
+
+- **Cancelling.** The host's own rule is unchanged (free until the start, or until 1, 12 or 24
+  hours before it). A customer who asks after that time has passed reads, before he asks: "This
+  call starts sooner than Hana's time for free cancelling. So cancelling is free only until
+  the price is held on your card, which happens right after she accepts. After that it costs
+  the full booked price."
+- **A card that fails.** When the host's yes comes less than a day before the call, the
+  customer has up to 15 minutes to confirm his card, and never past the start of the call;
+  after that the call is cancelled at no cost.
+- **Hosts of today.** Every calendar started with a shortest notice of 1 day. Those hosts are
+  moved to 10 minutes by Connect; a host who chose 2 or 3 days keeps it. Any host can change it.
+
+Questions:
+
+1. **A customer who asks inside the host's no-free-cancelling time** owes the full booked price
+   from the moment the host has accepted and the price is held, with no time after that in which
+   he could cancel for free. Is
+   the sentence on the asking page enough, in the United States and for customers in the United
+   Kingdom and Europe (section 12 of the Payment Terms, the 14-day right)? Must the Payment
+   Terms say it too?
+2. **Connect changes a setting of existing hosts by itself** (their shortest notice, from 1 day
+   to 10 minutes). Does the Host Agreement allow that as it stands, and must hosts be told
+   beforehand? (No email is planned while Connect has no hosts with real customers.)
