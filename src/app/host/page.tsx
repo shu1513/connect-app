@@ -38,6 +38,7 @@ import { runningProjectOf, startProblem } from "@/lib/projects/projects";
 import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
+import { CallsPauseBox } from "@/components/calls-pause-box";
 import {
   answerHostBoxAction,
   addSocial,
@@ -239,6 +240,9 @@ export default async function HostPage(props: PageProps<"/host">) {
           </Link>
         </p>
       )}
+
+      {/* Paused for missed calls (plans/99-host-misses-calls.md): why, and the way back. */}
+      {profile && !user.paused && <CallsPauseBox hostId={user.id} from="hosting" />}
 
       {!allDone && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm">

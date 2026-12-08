@@ -23,6 +23,9 @@ This box is a summary to help you. It is not the agreement; the numbered section
 - **Some steps are taken by the Service itself,** without a person: a pause after several
   reports or a very low star average, and a refund when your connection was clearly bad. You
   can always ask a person to look.
+- **Be there for your booked calls.** If you are not there at all for two booked calls in a
+  row, your hosting is stopped until you start it again yourself. If you then miss your next
+  booked call, only we can start it again: section 17.2a.
 - **If you are based in Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore,** the
   customer's card is charged in your own name, your fee is not the one above but Stripe's price
   in your country plus our 2%, and your earnings wait in your own Stripe account, for 75 days
@@ -146,7 +149,8 @@ connected), so time you miss is time you are not paid for.
 
 4.3 **Cancel early if you must.** If you cancel a call the customer pays nothing. Cancel as
 early as you can. Repeated late cancellations or missed calls are a reason to pause a host
-page.
+page, and two booked calls in a row that you are not there for stop your hosting by
+themselves (section 17.2a).
 
 4.4 **Be honest about yourself.** Do not claim a qualification, a licence, an experience or a
 result you do not have.
@@ -476,6 +480,14 @@ or your price of that day if that is lower. A member can also cancel a first mem
 you within 14 days of joining (Payment Terms, section 10.2); what they paid, less the time they
 used, is then given back out of your share and our fee.
 
+10.7a **Memberships while your hosting is stopped for missed calls (section 17.2a).** A
+member's month that is running goes on to its end. The price of the time the member has not
+used by then is paid back to them and is not paid to you, also if you have started taking
+calls again in the meantime. A month whose amount was only held on the member's card is not
+charged. No new month begins while your hosting is stopped: the membership is paused and not
+ended, and once you take calls again the member can resume it at the price they had, or your
+price of that day if that is lower.
+
 ## 11. Projects, the diary and contributions
 
 Projects, the diary, contributions and tips are offered only where we have switched them on,
@@ -536,9 +548,8 @@ ask you to charge the same on Connect as anywhere else.
 
 12.5 **What information you can get.** On your own pages you can see your profile, your
 requests and bookings, what customers gave you for a call, your own notes, your members and
-contributors, your followers (how many, and each one's name, photo if they have one, the day
-they began to follow you, and their own host page while it is open to everyone), your ratings
-as averages, and your earnings. You do not get
+contributors, your followers (how many, and each one's name, photo if they have one, and the
+day they began to follow you), your ratings as averages, and your earnings. You do not get
 card numbers, identity documents, whom your followers follow besides you, other hosts'
 information, or the data behind
 suggestions. We use the information of the Service as the Privacy Policy says and do not sell
@@ -651,6 +662,19 @@ more. You are told by email which rule it was. Write to [HOST COMPLAINTS EMAIL] 
 looks at it.
 
 We may also stop offering hosting in your country, or altogether.
+
+17.2a **Two missed calls in a row.** The Service also stops your hosting by itself, without a
+person deciding, when you are not there at all for two booked calls in a row while the customer
+or member was in the call. A call you joined during its booked time, however late, does not count as missed, and it
+starts the count again. A call that was cancelled, a call nobody came to and a "call now" do
+not count either way. While your hosting is stopped nobody can book you or ask you for a call,
+requests waiting for your answer end, calls that have not started are cancelled at no charge to
+the customers, and section 10.7a applies to your memberships. Everything else about your
+account, your earnings and monthly contributions to your project stays as it is. You are told
+by email, and on your home page, which calls they were, and **you can start again yourself**
+with the button shown there. **If you are then not there for your next booked call, your
+hosting is stopped again, and only we can start it again:** write to [HOST COMPLAINTS EMAIL]
+and a person looks at it.
 
 17.3 **What happens then.** Requests waiting for your answer end. Calls that have not started
 are cancelled at no charge to the customers. Your memberships and monthly contributions are

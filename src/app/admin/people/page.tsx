@@ -12,11 +12,12 @@ import { removalState, type RemovalState } from "@/lib/profiles/wiping";
 import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { KEPT_WORDS, refusedForStaff } from "@/lib/safety/id-claims";
+import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 import { identityState } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { HIGHEST_TOP_PRICE_PER_15_CENTS, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { closeAccountAction, decideProfileAction, decideSocialAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction } from "./actions";
+import { closeAccountAction, decideProfileAction, decideSocialAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Hosts and accounts" };
@@ -249,6 +250,12 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                         ID check not done yet: she cannot accept a call.
                       </span>
                     )}
+                    {/* Paused for missed calls (plans/99): the second pause in a row is lifted only here. */}
+                    {profile.callsPausedAt && (
+                      <span className="block opacity-80" data-calls-paused={profile.callsPauseLift ?? ""}>
+                        {MISSED_CALLS_WORDS.adminLine(profile.callsPauseLift)}
+                      </span>
+                    )}
                     {profile.status === "pending" && (
                       <span className="block opacity-80" data-missing>
                         {stuck(profile, pausedAt !== null)
@@ -298,6 +305,14 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                         </button>
                       )}
                     </form>
+                    {profile.callsPausedAt && (
+                      <form action={takeCallsAgainAsAdminAction} className="mt-2">
+                        <input type="hidden" name="userId" value={profile.userId} />
+                        <button type="submit" className="underline underline-offset-2" data-take-calls-again>
+                          {MISSED_CALLS_WORDS.adminButton}
+                        </button>
+                      </form>
+                    )}
                   </td>
                 </tr>
               ))}

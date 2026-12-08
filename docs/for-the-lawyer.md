@@ -3356,7 +3356,7 @@ What is built:
 - **The documents:** a new draft of the Privacy Policy (9 December) and of the Host Agreement
   (11 December; sections 12.5, 15.1 and 15.2). For the follower's own host page, one more draft
   of each: the Privacy Policy of 10 December (the short version, sections 3 and 4.1) and the
-  Host Agreement of 12 December (section 12.5).
+  Host Agreement of 13 December (section 12.5).
 
 Questions:
 
@@ -3376,3 +3376,53 @@ Questions:
    follower or to use it to contact them outside Connect, "unless that person has clearly asked
    you to". Is that enough, is the exception too wide, or should a host be told more about
    what she may do with her list of followers?
+
+## 54. A host who misses two booked calls in a row is paused as a host (new, plan 99, 7 December 2026; decided by the founder; the website is built)
+
+The founder decided on 7 December 2026: a host who is not there for two booked calls in a row
+stops taking calls, by the Service itself, with no person deciding. Example: Hana has a call
+with Dan on Friday and a call with her member Cory on Monday. Both wait in the room, and Hana
+is there for zero seconds both times.
+
+What is built:
+
+- **What counts as missed.** The other person was in the room and the host was there for zero
+  seconds, by the same record the charge uses. A call she joined, however late, is not missed
+  and puts the count back to zero. A cancelled call, a call nobody came to and a call from
+  "Available now" count neither way.
+- **What the pause does.** Only her hosting of calls: nobody can book her or ask her for a
+  call, requests waiting for her answer end, and calls that have not started are cancelled at
+  no charge. Her account, her earnings, her own bookings with other hosts and the monthly
+  contributions to her project stay as they are.
+- **Her members.** A member's month that is running goes on to its end; all the money in it
+  that was not used then goes back to the member's card, and none of it goes to the host, also
+  if she has started again in the meantime. A month whose money was only held is not charged.
+  No new month begins while she is paused: the membership is paused, not ended, and the member
+  can resume once she takes calls again, with the time they had, at the price they had or at
+  her member price of that day if that is lower.
+- **The way back.** She gets an email and a box on her home page that name the two calls. She
+  starts again herself with one button. If she is then not there for her next booked call, she
+  is paused again and only an admin can start her again; she is told where to write.
+- **What others are told.** "Hana is not taking calls at the moment." Never that she missed
+  calls.
+- **The documents.** A new draft of the Host Agreement (12 December): the short version,
+  section 4.3, and the new sections 10.7a and 17.2a. The Payment Terms are not changed yet.
+
+Questions:
+
+1. **May the Service stop a host's bookings by itself** after two missed calls, and is the new
+   section 17.2a enough notice? For hosts in the UK and Europe: is the email with the two
+   calls, sent at the moment of the pause, the statement of reasons the platform rules ask for?
+2. **A host whose own connection failed** is counted as "not there". Is the way back (her own
+   button the first time, a person the second time) enough, or must there be a way to contest
+   the first pause too?
+3. **The member's unused money goes back to the member, not to the host,** for a month in which
+   the host was paused, even if she started again within the month. Elsewhere unused time runs
+   out to the host. Does section 10.7a say this clearly enough for the host to be bound by it?
+4. **The Payment Terms (10.6 and 10.11) and the words a member agrees to when joining** do not
+   say this rule yet: they say unused time is gone, with one exception. The member now gets
+   more than they were told. Is that acceptable until the next version of the Payment Terms,
+   or must it be said before the rule runs?
+5. **Monthly contributions to her project keep running** while she is paused as a host of
+   calls. Is that right, given that a contribution buys no call time?
+

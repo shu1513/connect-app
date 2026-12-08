@@ -372,6 +372,21 @@ export const hostProfiles = pgTable("host_profiles", {
    */
   decidedReason: text("decided_reason"),
   /**
+   * Since when this host is not taking calls, because she was not there for booked calls
+   * (plans/99-host-misses-calls.md). Empty for everyone else. Only her hosting of calls is paused: nobody
+   * can book her or ask her, her members cannot use their time, and everything else about her account
+   * is as before. Written only by missed-calls/missed-calls.ts.
+   */
+  callsPausedAt: timestamp("calls_paused_at", { withTimezone: true }),
+  /** Who can lift that pause: "host" (she herself, after two missed calls in a row) or "admin" (she missed her next booked call after lifting it). Empty while she is not paused. */
+  callsPauseLift: text("calls_pause_lift"),
+  /** How many booked calls in a row she was not there for, among the calls that were judged. Back to zero when she is in the room, and at every pause. */
+  missedInARow: integer("missed_in_a_row").notNull().default(0),
+  /** True from the moment she lifted a pause herself until her next booked call is judged: that call decides (came: all is reset; missed: paused, and only an admin lifts it). */
+  callsOnTrial: boolean("calls_on_trial").notNull().default(false),
+  /** Calls that were to start before this moment are not counted: the moment her last pause was lifted. Empty for a host who was never paused this way. */
+  callsCountFrom: timestamp("calls_count_from", { withTimezone: true }),
+  /**
    * Whether the host offers calls as a business or as a private person: her own statement, which Connect does not
    * check (plans/46, decision 10). "business" or "private". Empty for a host who has not said yet: the app never
    * makes it up, and her page shows neither until she answers.
@@ -1089,11 +1104,24 @@ export const calls = pgTable(
      * the decision. Empty until then. Decided once: a call is never looked at again.
      */
     followCheckedAt: timestamp("follow_checked_at", { withTimezone: true }),
+    /**
+     * When it was judged whether the host was there for this call (plans/99-host-misses-calls.md), whatever
+     * the judgement. Empty until then. Judged once: a call is never looked at again.
+     */
+    missCheckedAt: timestamp("miss_checked_at", { withTimezone: true }),
+    /**
+     * The judgement: true when the other person was in the room and the host was there for zero seconds,
+     * false when the host was in the room at all, empty when the call counts neither way (cancelled, both
+     * missed, the record not complete, a call from "Available now") or was not judged yet.
+     */
+    hostMissed: boolean("host_missed"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("calls_host_idx").on(t.hostId),
     index("calls_customer_idx").on(t.customerId),
+    // The few calls whose room is closed and that were not judged yet (plans/99): what the helper asks for each round.
+    index("calls_miss_due_idx").on(t.startsAt).where(sql`${t.missCheckedAt} is null and ${t.closedAt} is not null`),
     // The few calls whose room is closed and whose follow has not been decided yet: what the helper asks for each round.
     index("calls_follow_due_idx").on(t.endsAt).where(sql`${t.followCheckedAt} is null and ${t.closedAt} is not null`),
     check("calls_ended_now_by", sql`${t.endedNowBy} is null or (${t.endedNowBy} in ('host', 'customer', 'customer_untold') and ${t.safetyEndedAt} is not null and ${t.safetyEndedBy} is not null)`),
@@ -2528,6 +2556,12 @@ export const membershipMonths = pgTable(
     paidBackCents: integer("paid_back_cents").notNull().default(0),
     /** The part of freeCents that came back because of the host. Paid back, not expired, at the month's end. */
     hostCausedCents: integer("host_caused_cents").notNull().default(0),
+    /**
+     * Set when the host was paused for missed calls while this month was running
+     * (plans/99-host-misses-calls.md), and kept when she takes calls again. At the month's end all of its
+     * free money goes back to the member's card then; none of it runs out to the host.
+     */
+    hostCallsPausedAt: timestamp("host_calls_paused_at", { withTimezone: true }),
     /** The month's fixed 30 cents is placed once, on the first amount that is used or expires. */
     fixedFeePlaced: boolean("fixed_fee_placed").notNull().default(false),
     /** none, open, won or lost. Open and lost freeze the month. */

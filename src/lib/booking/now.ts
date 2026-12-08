@@ -68,6 +68,12 @@ async function startsSoon(reader: Pick<typeof db, "select">, hostId: string, now
   return bookedSoon(await takenAsHost(reader, hostId, now), now);
 }
 
+/** Whether this host is paused for missed calls (plans/99-host-misses-calls.md). */
+async function notTakingCalls(reader: Pick<typeof db, "select">, hostId: string): Promise<boolean> {
+  const [row] = await reader.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  return Boolean(row?.callsPausedAt);
+}
+
 /**
  * Switches "available now" on, or off. Only a host who can be booked at all can switch it on.
  *
@@ -86,6 +92,8 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
   let zone: string | undefined;
   if (input.on) {
     const offer = await offerOf(hostId);
+    // Paused for missed calls (plans/99-host-misses-calls.md): said as what it is, not as a profile that is not set up.
+    if (!offer && (await notTakingCalls(db, hostId))) throw new BookingError(NOW_WORDS.notTakingCalls);
     if (!offer) throw new BookingError("Your profile must be approved, with a calendar set up, before you can be available now.");
     zone = offer.timeZone;
     if (!offer.canTakePaid) throw new BookingError("Finish your payout setup before you can be available now.");
@@ -115,6 +123,9 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
   const calendar = await db.transaction(async (tx) => {
     await lockCalendars(tx, [hostId]);
     if (until) {
+      // Asked again under her calendar's lock: the pause for missed calls is made under that lock too, so a
+      // switch-on can never land after it.
+      if (await notTakingCalls(tx, hostId)) throw new BookingError(NOW_WORDS.notTakingCalls);
       // Not in the 10 minutes before something she is taken for (plans/85, decision 12). Read under her calendar's
       // lock: a call accepted a moment ago is seen, and its sliding her off is not undone by this. The time is said by her calendar's clock.
       const soon = await startsSoon(tx, hostId, now);

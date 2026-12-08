@@ -166,7 +166,8 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
   // Asked "for a member" (only after membership/access.ts has said this person is a member of this host),
   // a hidden page does not stand in the way: a host who hides her page from the public keeps her members.
   // Everything else is refused exactly as for anyone.
-  if (!row || row.profile.status !== "approved" || (row.profile.hidden && !opts.forMember) || row.closedAt || row.pausedAt) return null;
+  // A host who is paused for missed calls cannot be booked by anyone, her members included (plans/99-host-misses-calls.md).
+  if (!row || row.profile.status !== "approved" || (row.profile.hidden && !opts.forMember) || row.closedAt || row.pausedAt || row.profile.callsPausedAt) return null;
   const lengths = readLengths(row.calendar.lengths);
   const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
   const dates = await ownDaysOf(reader, hostId);
@@ -1196,7 +1197,7 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
 
   // Both people must still be able to take part. (A hidden profile can still accept what it was asked.)
   const [parties] = await tx
-    .select({ hostClosed: schema.user.closedAt, status: schema.hostProfiles.status, payoutsReady: schema.hostSettings.payoutsReady })
+    .select({ hostClosed: schema.user.closedAt, status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt, payoutsReady: schema.hostSettings.payoutsReady })
     .from(schema.user)
     .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
     .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.user.id))
@@ -1204,6 +1205,7 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   const [customer] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.hostId));
   if (!parties || parties.hostClosed || parties.status !== "approved" || me?.pausedAt) throw new BookingError("Your host profile is not active, so you cannot accept requests.");
+  if (parties.callsPausedAt) throw new BookingError("You are not taking calls at the moment, so you cannot accept requests.");
   if (!customer || customer.closedAt || customer.pausedAt) throw new BookingError("This customer's account is no longer active.");
   if (await isBlockedEitherWay(booking.hostId, booking.customerId, tx)) throw new BookingError("This request can no longer be accepted.");
   // Her page may be live before the identity check, but no call is fixed for a host who has not passed it

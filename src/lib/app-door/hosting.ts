@@ -37,6 +37,7 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
+import { callsPauseFor } from "./calls-pause";
 import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppPart } from "./types";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
@@ -44,7 +45,7 @@ type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 /** Where each step of "Getting started" is done from the app: its own screens ("website" is for a step whose screen is not built; none is left). */
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 
-export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null): Promise<AppHosting> {
+export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null, membersNamed = true): Promise<AppHosting> {
   // A move whose new payout account Stripe has finished checking is switched before anything is read, as on the
   // website's Hosting page (profiles/move.ts, plans/83 part 2). She is told in writing by that step.
   await settleMove(person.id);
@@ -85,6 +86,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
 
   return {
     paused: person.paused ? HOSTING_WORDS.paused : null,
+    callsPause: profile ? await callsPauseFor(person, membersNamed) : null,
     start: steps.every((step) => step.done)
       ? null
       : {

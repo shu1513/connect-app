@@ -190,7 +190,8 @@ The rules:
    ("A host you follow can see your name and your photo, that you follow them, and your host
    page if you have one that is open to everyone."), and a new draft of each of the two
    documents this plan changed: the Privacy Policy of 10 December (the short version, the
-   table in section 3 and section 4.1) and the Host Agreement of 12 December (section 12.5),
+   table in section 3 and section 4.1) and the Host Agreement of 13 December (section 12.5; the
+   draft of 12 December is plan 99's, merged a little earlier, and this one is built on it),
    each with its note of what changed. The drafts of 9 and 11 December are left as they are: a
    version that has been merged is never edited (`docs/legal/README.md`).
 6. **In the phone apps too**, in the same pull request, because the change is small: the

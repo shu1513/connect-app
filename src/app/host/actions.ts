@@ -35,6 +35,8 @@ import { INSTAGRAM_OFF, startInstagramLogin } from "@/lib/profiles/instagram-log
 import { TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { startTikTokLogin, TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
+import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
+import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 
 function back(text: string): never {
   redirect(withNotice("/host", text));
@@ -242,6 +244,24 @@ export async function answerHostBoxAction(formData: FormData) {
     notice = problem(error);
   }
   back(notice);
+}
+
+/**
+ * "Take calls again": a host who was paused for two missed calls in a row lifts that pause herself
+ * (plans/99-host-misses-calls.md). From the box on her home page or her Hosting page; she is back where she pressed.
+ */
+export async function takeCallsAgainAction(formData: FormData) {
+  const user = await requireActiveUser();
+  const to = formData.get("from") === "home" ? "/" : "/host";
+  let notice: string;
+  try {
+    const { membersTold } = await takeCallsAgain({ hostId: user.id, by: "host", now: new Date() });
+    notice = MISSED_CALLS_WORDS.takingAgain(membersTold > 0);
+  } catch (error) {
+    if (!(error instanceof MissedCallsError)) throw error;
+    notice = error.message;
+  }
+  redirect(withNotice(to, notice));
 }
 
 export async function setHidden(formData: FormData) {

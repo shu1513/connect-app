@@ -29,6 +29,7 @@ import { hostPageAddress } from "@/lib/profiles/host-page";
 import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
+import { CallsPauseBox } from "@/components/calls-pause-box";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 
@@ -225,6 +226,9 @@ export default async function HomePage(props: PageProps<"/">) {
           </Link>
         </p>
       )}
+
+      {/* Paused for missed calls (plans/99-host-misses-calls.md): the first thing she reads when she next opens Connect. */}
+      {ownProfile && !user.paused && <CallsPauseBox hostId={user.id} from="home" />}
 
       {notice && !saidInCalendar && (
         <p role="status" className="mt-6 rounded border border-neutral-400 p-3 text-sm">

@@ -5,6 +5,7 @@ import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/ty
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting, shownOf, tickWords } from "@/lib/hosting-rules";
+import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { useOpening } from "@/lib/opening";
 import { openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
@@ -114,6 +115,8 @@ export default function HostingScreen() {
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}
+      {/* Not taking calls after missed calls (plans/99-host-misses-calls.md): why, and the way back, as on the website's Hosting page. */}
+      {page.callsPause ? <CallsPauseBox box={page.callsPause} busy={busy === "take-calls-again"} onPress={() => void step("take-calls-again", {})} /> : null}
 
       {start ? (
         <Card>

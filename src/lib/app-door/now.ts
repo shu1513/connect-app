@@ -8,6 +8,8 @@
  * down comes with the server's own "now".
  */
 import "server-only";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { offerOf, payAfterFor } from "@/lib/booking/bookings";
 import { BOOK_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
 import { liveForHost } from "@/lib/booking/now";
@@ -37,7 +39,8 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
   // In the website's order: no page yet, then the identity check, then payouts. A host who has done neither of the
   // last two sees the greyed slide with the way to the check, not the sentence about payouts (plans/82, part 2).
   const idNeeded = offer ? hostIdNeededWords(hostIdStand(await identityState(host.id)), HOST_ID_WORDS.toUse) : null;
-  const cannot = !offer ? NOW_WORDS.notApproved : !idNeeded && !offer.canTakePaid ? NOW_WORDS.noPayout("app") : null;
+  const [paused] = offer ? [] : await db.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
+  const cannot = !offer ? (paused?.callsPausedAt ? NOW_WORDS.notTakingCalls : NOW_WORDS.notApproved) : !idNeeded && !offer.canTakePaid ? NOW_WORDS.noPayout("app") : null;
   return {
     serverNow: now.toISOString(),
     title: NOW_WORDS.title,

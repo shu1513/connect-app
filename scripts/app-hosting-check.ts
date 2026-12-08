@@ -194,7 +194,7 @@ async function main() {
     await db.update(schema.user).set({ timeZone: "Asia/Kolkata" }).where(eq(schema.user.id, hana.id));
     check("and on no country for a time zone where hosts cannot be paid", (await read(hana)).form.countryStart === null);
     await db.update(schema.user).set({ timeZone: "America/New_York" }).where(eq(schema.user.id, hana.id));
-    check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "accounts,agreements,box,coming,form,paused,photo,profile,rules,seller,start" && empty.accounts === null && empty.photo === null);
+    check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "accounts,agreements,box,callsPause,coming,form,paused,photo,profile,rules,seller,start" && empty.accounts === null && empty.photo === null);
 
     // ----------------------------------------------------------------------
     console.log("\n2. Applying");
