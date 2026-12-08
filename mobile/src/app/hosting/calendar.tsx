@@ -144,6 +144,8 @@ export default function HostCalendarScreen() {
     const refused = !answer.ok && answer.code !== "unreachable";
     const words = done && "said" in done ? done.said : refused ? answer.message : NOT_KNOWN;
     if (refused && answer.code !== "not_valid") void askOpening();
+    // Saved: nothing is held any more, also if the reading that follows fails (leaving must not ask about hours that are saved).
+    if (done && "said" in done) setHeld(null);
     setCut(null);
     if (!refused && !(await read())) setPage(null);
     setSaid(words);

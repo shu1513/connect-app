@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCalendar } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
@@ -62,6 +62,8 @@ type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; m
 function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boolean) => void; onMove: (points: number) => void; onDone: (points: number | null) => void }) {
   /** Where on the screen the finger came down. */
   const from = useRef(0);
+  // An edge taken off the screen while it is held (her hours drawn anew) lets the page scroll again.
+  useEffect(() => () => onHold(false), [onHold]);
   return (
     <View
       onStartShouldSetResponder={() => true}

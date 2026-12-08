@@ -15620,3 +15620,23 @@ Both cure themselves when the screen is opened again; a fix would mean the app w
 
 After the fixes: lint, types and unit tests for the website and the app, and
 `scripts/app-calendar-check.ts` again: 97 checks, all passed.
+
+### My own review of part 3, in CodeRabbit's place (7 December 2026)
+
+CodeRabbit answered "Review rate limited" on pull request 312. The standing rule for that case
+(the founder, 19 November 2026) is not to wait and to read the change myself, so I read the
+whole of part 3 line by line. This part moves no money, so the exception for money code does
+not apply. Two small things, both taken:
+
+- **After a Save that worked and a reading that then failed, leaving asked about unsaved
+  changes** although her hours were saved. What she painted is let go as soon as the server
+  says "saved".
+- **An edge taken off the screen while her finger held it could leave the page unable to
+  scroll** (her hours drawn anew in that moment). An edge that goes away now gives the page
+  its scrolling back.
+
+After the fixes: lint, types and the 377 unit tests of the app, and once more on the iPhone
+simulator: an edge dragged up by an hour (the box showed the new end), the page scrolled
+again, Save answered "Your hours are saved. Calls already booked still happen.", and "Back"
+then left without asking. Not walked again on the Android test phone after Astra's points and
+these two; it was walked there before them.
