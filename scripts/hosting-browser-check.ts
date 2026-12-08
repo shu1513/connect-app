@@ -485,7 +485,7 @@ async function main() {
       `(() => { const card = document.querySelector("[data-keep-card]"); const note = card.querySelector("details[data-host-note]"); return { words: card.innerText.replace(/\\s+/g, " "), letter: card.querySelector("[data-host-letter]") !== null, note: note?.textContent ?? "", open: note?.open ?? true }; })()`,
     );
     check("choosing a person shows their card: the name, how often the two have talked and when last, and that they have no ratings yet", newerCard.letter && newerCard.words.includes(NAME) && newerCard.words.includes(`1 call with you · last call ${dayInZone(ZONE, newer.lastCall)}`) && newerCard.words.includes(WAITING_WORDS.newCustomer), newerCard.words);
-    check("her own note about them is on the card, folded", newerCard.note.includes("Likes to talk about sourdough.") && newerCard.note.includes(`What to remember about ${NAME}`) && !newerCard.open, `${newerCard.note} open ${newerCard.open}`);
+    check("her own note about them is on the card, folded", newerCard.note.includes("Likes to talk about sourdough.") && newerCard.note.includes(`My notes with ${NAME}`) && !newerCard.open, `${newerCard.note} open ${newerCard.open}`);
     await fill(person, older.id);
     await there(`[data-keep-card="${older.id}"]`);
     const olderCard = await inPage<{ words: string; note: boolean }>(`(() => { const card = document.querySelector("[data-keep-card]"); return { words: card.innerText.replace(/\\s+/g, " "), note: card.querySelector("[data-host-note]") !== null }; })()`);

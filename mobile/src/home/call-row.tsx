@@ -27,14 +27,13 @@ export function AboutLines({ name, about, short = false }: { name: string; about
       {about.note ? (
         // Folded: a list is on show for a long time, and a host may be showing her screen to someone.
         <View style={[styles.note, { borderColor: colors.edge }]}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`What to remember about ${name}`} onPress={() => setOpen(!open)} style={styles.noteHead}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`My notes with ${name}`} onPress={() => setOpen(!open)} style={styles.noteHead}>
             <Text style={[styles.small, styles.bold, { color: colors.text }]}>
-              {open ? "▾" : "▸"} What to remember about {name}
+              {open ? "▾" : "▸"} My notes with {name}
             </Text>
           </Pressable>
           {open ? (
             <View style={styles.noteBody}>
-              <Text style={[styles.small, { color: colors.soft }]}>Your private notes. Only you can see them.</Text>
               <Text style={[styles.small, { color: colors.text }]}>{about.note}</Text>
             </View>
           ) : null}

@@ -117,7 +117,6 @@ export default function HostFollowersScreen() {
                 {one.asked?.note && noteOpen ? (
                   <>
                     <Heading>{one.asked.note.title}</Heading>
-                    <Words soft>{one.asked.note.hint}</Words>
                     <Words>{one.asked.note.text}</Words>
                   </>
                 ) : null}

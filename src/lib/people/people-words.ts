@@ -100,7 +100,7 @@ export const FOLLOWERS_WORDS = {
   none: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
   /** A follower whose name may not be shown: none, or one that holds an email address. */
   nameless: "A follower",
-  /** The same follower inside a title: "What to remember about this follower". */
+  /** The same follower inside a title: "My notes with this follower". */
   namelessInWords: "this follower",
   /** "Follows you since": the day follows. */
   since: "Follows you since",

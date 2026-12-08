@@ -352,7 +352,6 @@ export default function HostCalendarScreen() {
                   {shownCard.card.note ? (
                     <>
                       <Heading>{shownCard.card.note.title}</Heading>
-                      <Words soft>{shownCard.card.note.hint}</Words>
                       <Words>{shownCard.card.note.text}</Words>
                     </>
                   ) : null}
