@@ -121,10 +121,12 @@ that opens over the home calendar when she presses a requested time (plan 93).
 
 "Propose another time" in the apps (`mobile/src/requests/propose.tsx`, used on the screens
 "Requests", a single request, and the box over the home calendar) gets the app's own calendar
-(`mobile/src/hosting/keep-week.tsx`: three days, a tap puts the block, no dragging), in a pull
-request of its own right after part 1.
+(`mobile/src/hosting/keep-week.tsx`: three days, a tap puts the block, no dragging). First
+planned as a pull request of its own; it is in the same pull request as part 1, so that one
+review reads both.
 
-- The server gets one new question for the app: the calendar's numbers for a proposal on one
+- The server gets one new question for the app (`POST /api/app/bookings/[id]/propose-week`,
+  `proposeWeekFor` in `src/lib/app-door/requests.ts`): the calendar's numbers for a proposal on one
   request (taken times, earliest, latest, break, today, the time zone, the length asked for,
   the requested times, the words). The app asks it when she opens the form, so the numbers are
   fresh and the lists of requests carry nothing more than today. It is answered to the host of
@@ -136,8 +138,9 @@ request of its own right after part 1.
 - The day-and-time field stays, in step with the block. Without an answer to that question (no
   connection, an older server) the app shows the field alone, as today.
 - An app that is already installed keeps its form: nothing it reads changes.
-- Checks: `scripts/app-requests-check.ts` (or `app-booking-check.ts`) for the server's answer,
-  unit tests for the app's rule of that answer, and a walk on the iPhone simulator.
+- Checks: `scripts/app-booking-check.ts` for the server's answer (what it holds, who gets it,
+  that asking changes nothing), a unit test for the app's rule of that answer
+  (`proposeWeekOf`), and a look on the iPhone simulator.
 
 ## Which points are whose
 

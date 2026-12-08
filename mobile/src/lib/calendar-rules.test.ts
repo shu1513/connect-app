@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
+import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -114,6 +114,29 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
     expect(isCalendar(calendar)).toBe(true);
     for (const broken of [{ ...week, earliest: undefined }, { ...week, taken: [{ startsAt: "x" }] }, { ...week, keys: {} }, { ...week, hints: { taken: "x" } }, { ...week, breakMinutes: "5" }, null]) {
       expect(isCalendar({ ...calendar, kept: { ...calendar.kept, week: broken } })).toBe(false);
+    }
+  });
+
+  it("the calendar of \"Propose another time\": taken whole and for the form's own time zone, and not otherwise (plans/102)", () => {
+    const week = {
+      timeZone: "Europe/Berlin",
+      today: "2026-12-08",
+      taken: [{ startsAt: "2026-12-10T14:00:00.000Z", endsAt: "2026-12-10T14:35:00.000Z" }],
+      earliest: "2026-12-08T22:00:00.000Z",
+      latest: "2027-03-08T14:00:00.000Z",
+      breakMinutes: 5,
+      how: "Tap a time on the calendar.",
+      keys: { taken: "You are taken", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
+      hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept at most 90 days ahead." },
+      noCard: "Nothing can be shown about this person right now.",
+    };
+    const answer = { week, minutes: 30, lengthWords: "30 minutes", askedFor: "2026-12-09T18:00:00.000Z", asked: [{ startsAt: "2026-12-09T18:00:00.000Z", endsAt: "2026-12-09T18:30:00.000Z" }], askedKey: "Asked for, not answered yet" };
+    expect(proposeWeekOf(answer, "Europe/Berlin")).toEqual(answer);
+    expect(proposeWeekOf({ ...answer, asked: [] }, "Europe/Berlin")?.asked).toEqual([]);
+    // Her calendar has another time zone than the form names: a time chosen on it would be read as another hour.
+    expect(proposeWeekOf(answer, "America/New_York")).toBeNull();
+    for (const broken of [{ ...answer, week: { ...week, taken: [{ startsAt: "x" }] } }, { ...answer, week: null }, { ...answer, minutes: "30" }, { ...answer, minutes: 0 }, { ...answer, lengthWords: undefined }, { ...answer, askedFor: null }, { ...answer, asked: [{ startsAt: "x" }] }, { ...answer, asked: null }, { ...answer, askedKey: 5 }, null, "week"]) {
+      expect(proposeWeekOf(broken, "Europe/Berlin")).toBeNull();
     }
   });
 

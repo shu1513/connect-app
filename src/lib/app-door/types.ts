@@ -611,6 +611,26 @@ export type AppAnswer = {
 };
 
 /**
+ * The calendar on which a host chooses the time she proposes in place of one request
+ * (plans/102-propose-on-a-calendar.md, part 2). The app asks for it when she opens "Propose another time"
+ * (POST /api/app/bookings/[id]/propose-week), and only the host of that request is answered: the customer can read
+ * their own request, and is never sent her calendar. `week` is the calendar of "A time for one person"
+ * (`AppCalendar["kept"]["week"]`): what she is taken for, without names, the first and the last start, and its words.
+ */
+export type AppProposeWeek = {
+  week: NonNullable<AppCalendar["kept"]["week"]>;
+  /** How long a call the person asked for, in minutes and in words: the block is that long, and she cannot change it. */
+  minutes: number;
+  lengthWords: string;
+  /** The moment this request asked for: the calendar opens on its day. */
+  askedFor: string;
+  /** The times of every request that still waits for her answer, this one included: outlines, which stand in the way of nothing. */
+  asked: Array<{ startsAt: string; endsAt: string }>;
+  /** What the outlines are, for the key under the calendar. */
+  askedKey: string;
+};
+
+/**
  * The answer of GET /api/app/hosts/[handle]/book: what a customer reads before asking a host for
  * a call at a time. Every word and number is the server's; the app adds nothing up.
  *

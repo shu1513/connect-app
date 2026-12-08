@@ -16381,8 +16381,7 @@ price per 15 minutes on the day they book the proposed time, for the length they
 with any kept time (plan 56). If the host changes her price in between, the total changes with
 it.
 
-**What is not built, and why.** The phone apps: part 2, in a pull request of its own right
-after this one. No calendar for a request for a call right now, which has no "Propose another
+**What is not built, and why.** No calendar for a request for a call right now, which has no "Propose another
 time" (plan 69). No names on the grey blocks. No change of the length in a proposal.
 
 **How it was checked.** Types, lint and the website's unit tests. Against a private check

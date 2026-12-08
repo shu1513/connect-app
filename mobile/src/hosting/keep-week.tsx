@@ -17,6 +17,8 @@ const GRID_TEXT = 1.3;
 const TAKEN = "#a8a29e";
 const SHUT = "rgba(120,113,108,0.22)";
 const BLOCK = { fill: "#c2410c", stopped: "#b91c1c", ink: "#ffffff", rest: "rgba(255,237,213,0.7)", line: "#9a3412" } as const;
+/** A time somebody asked for that she has not answered yet: an outline, because it takes none of her time. */
+const ASKED = { fill: "rgba(255,237,213,0.4)", line: "#c2410c" } as const;
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
@@ -28,7 +30,9 @@ type Week = NonNullable<AppCalendar["kept"]["week"]>;
 /**
  * The calendar on which a host chooses the time she keeps for one person, in the app
  * (plans/97-keep-a-time-on-a-calendar.md, part 2), by the rules the website's calendar uses
- * (`src/lib/home/keep-draft`).
+ * (`src/lib/home/keep-draft`). "Propose another time" on a request chooses its time on the same calendar
+ * (plans/102-propose-on-a-calendar.md, part 2): there it also draws the requests that still wait for her (`asked`,
+ * outlines that stand in the way of nothing) and opens on the day of the time that was asked for (`opensOn`).
  *
  * Three days across, the hours down, in her calendar's time zone. Grey is what she is taken for (the break after
  * each call included); the faint part is too soon or too far ahead. A tap puts the call where it landed, on the
@@ -38,7 +42,30 @@ type Week = NonNullable<AppCalendar["kept"]["week"]>;
  * What it says about "taken" and "too soon" is a hint from what the screen was sent: the server decides when she
  * presses "Keep this time". The calendar is for the eye; a screen reader has the field and the line under it.
  */
-export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart }: { week: Week; /** "2026-12-10T15:00", or empty. */ start: string; minutes: number; lengthWords: string; disabled: boolean; onStart: (start: string) => void }) {
+export function KeepWeek({
+  week,
+  start,
+  minutes,
+  lengthWords,
+  disabled,
+  onStart,
+  asked,
+  askedKey,
+  opensOn,
+}: {
+  week: Week;
+  /** "2026-12-10T15:00", or empty. */
+  start: string;
+  minutes: number;
+  lengthWords: string;
+  disabled: boolean;
+  onStart: (start: string) => void;
+  /** Times somebody asked her for that still wait for her answer, and what the key calls them. */
+  asked?: { startsAt: string; endsAt: string }[];
+  askedKey?: string;
+  /** A moment whose day is in view when the calendar is first drawn (the time a request asked for). */
+  opensOn?: string;
+}) {
   const colors = useColors();
   const { today, timeZone } = week;
   const earliest: KeepStart = { day: dayOf(new Date(week.earliest), timeZone), minute: minuteOfDay(new Date(week.earliest), timeZone) };
@@ -50,7 +77,10 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
   const [whole, setWhole] = useState(false);
 
   // The days first shown begin with the earliest start: the days before it are all too soon. A day that has passed is never the first in view.
-  const wanted = shown ?? (earliest.day > today ? earliest.day : today);
+  // A later day asked to open on (the time of a request) comes first.
+  const soonest = earliest.day > today ? earliest.day : today;
+  const opensDay = opensOn ? dayOf(new Date(opensOn), timeZone) : null;
+  const wanted = shown ?? (opensDay && opensDay > soonest && opensDay <= latest.day ? opensDay : soonest);
   const days = daysInView(wanted < today ? today : wanted, 3, 0);
   const firstDay = days[0];
   // A time chosen in the field under the calendar, on a day that is not in view, brings its days into view.
@@ -71,6 +101,11 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
   const blockParts = begun ? partsOf(begun, 0, minutes) : [];
   const restParts = begun ? partsOf(begun, minutes, minutes + week.breakMinutes) : [];
   const takenParts = segmentsOf(taken, days, timeZone);
+  const askedParts = segmentsOf(
+    (asked ?? []).map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) })),
+    days,
+    timeZone,
+  );
   const shut = segmentsOf(
     [
       { startsAt: new Date(Date.parse(week.earliest) - 10 * DAY), endsAt: new Date(week.earliest) },
@@ -79,8 +114,8 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
     days,
     timeZone,
   );
-  // The hours drawn: daytime, and as much earlier or later as the call she is placing reaches.
-  const drawn = [...blockParts, ...restParts].filter((part) => days.includes(part.day));
+  // The hours drawn: daytime, and as much earlier or later as the call she is placing, or a time that was asked for, reaches.
+  const drawn = [...blockParts, ...restParts, ...askedParts].filter((part) => days.includes(part.day));
   const fromHour = whole ? 0 : Math.min(DAYTIME.from, ...drawn.map((part) => Math.floor(part.from / 60)));
   const toHour = whole ? 24 : Math.max(DAYTIME.to, ...drawn.map((part) => Math.ceil(part.to / 60)));
   const height = (toHour - fromHour) * HOUR;
@@ -148,6 +183,12 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
                   const where = place(part);
                   return where ? <View key={`taken${index}`} pointerEvents="none" style={[styles.block, where, { backgroundColor: TAKEN }]} /> : null;
                 })}
+              {askedParts
+                .filter((part) => part.day === one)
+                .map((part, index) => {
+                  const where = place(part);
+                  return where ? <View key={`asked${index}`} pointerEvents="none" style={[styles.block, styles.asked, where]} /> : null;
+                })}
               {restParts
                 .filter((part) => part.day === one)
                 .map((part) => {
@@ -175,6 +216,7 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
       <View style={styles.keys}>
         <Key fill={TAKEN} words={week.keys.taken} />
         <Key fill={SHUT} words={week.keys.shut} />
+        {asked && askedKey ? <Key fill={ASKED.fill} line={ASKED.line} words={askedKey} /> : null}
         <Key fill={BLOCK.fill} words={week.keys.block} />
       </View>
       {begun ? (
@@ -186,11 +228,11 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
   );
 }
 
-function Key({ fill, words }: { fill: string; words: string }) {
+function Key({ fill, line, words }: { fill: string; /** A dashed edge, for what is only an outline on the calendar. */ line?: string; words: string }) {
   const colors = useColors();
   return (
     <View style={styles.key}>
-      <View style={[styles.keyBox, { backgroundColor: fill }]} />
+      <View style={[styles.keyBox, { backgroundColor: fill }, line ? { borderWidth: 1, borderStyle: "dashed", borderColor: line } : null]} />
       <Text style={[styles.tiny, { color: colors.soft }]}>{words}</Text>
     </View>
   );
@@ -218,6 +260,7 @@ const styles = StyleSheet.create({
   band: { position: "absolute", left: 0, right: 0 },
   block: { position: "absolute", left: 1, right: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
   rest: { backgroundColor: BLOCK.rest, borderWidth: 1, borderStyle: "dashed", borderColor: BLOCK.line },
+  asked: { backgroundColor: ASKED.fill, borderWidth: 2, borderStyle: "dashed", borderColor: ASKED.line },
   blockWords: { fontSize: 11, lineHeight: 13, fontWeight: "700", color: BLOCK.ink },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },
