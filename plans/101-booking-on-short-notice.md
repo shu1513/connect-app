@@ -119,7 +119,9 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
 3. **When the money must be held: within 24 hours of the try with the card** (the founder's
    decision 7). The app tries the card 2 days before the call, or right at the host's yes if
    the call is sooner, as today. From that moment the customer has 24 hours to get the money
-   held, but no later than 1 hour before the start.
+   held, but no later than 1 hour before the start. The 24 hours count from the moment the
+   card is due to be tried, not from the try itself: if the try comes later (Hana's payout
+   account was not ready yet, or the helper stood still), the moment does not move with it.
    - A yes 2 days or more ahead: the card is tried 2 days before, so he has until 24 hours
      before. That is today's rule, the founder's of 19 November, unchanged.
    - A yes 30 hours before: 24 hours, until 6 hours before the call.
@@ -129,10 +131,13 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
      2:54 PM for 3:00 PM: until 3:00 PM.
    - So Hana never holds a time for an unpaid call longer than she does today: 24 hours at
      most. For a call less than a day away she knows 1 hour before whether it takes place.
+     The one exception is a yes she gives herself in the last hour and a quarter: then she
+     knows 15 minutes after her yes, and at the start of the call at the latest.
    The moment is written down when she says yes and does not move afterwards. Everything else
    is as today: one try with the card; a customer whose card fails is told at once and can
    confirm the card on the call's page; he is reminded once (12 hours before the moment, and
-   never sooner than 6 hours after the first email); money not held in time means the call is
+   never sooner than 6 hours after the first email; when he has less time than that, no
+   reminder is sent, as today); money not held in time means the call is
    cancelled at no cost, and both are told. Hana is not told that a card failed (the founder's
    decision of 19 November), only that a call was cancelled.
 4. **Cancelling.** The host's own rule is unchanged, and so is this: while no money is held,
@@ -256,8 +261,10 @@ own rule after a declined call now (15 minutes) stays too.
     once, with no answer to wait for: "This call starts sooner than Hana's time for free
     cancelling. Cancelling it uses all the time you booked."
   - The card point: "If your card cannot be held, we email you at once and you have 24 hours
-    to fix it on the call's page, but no later than 1 hour before the call. The call's page
-    shows until when. After that an unpaid call is cancelled at no cost." For a time less
+    to fix it on the call's page, but no later than 1 hour before the call. If Hana says yes
+    close to the call, you have at least 15 minutes, but never past its start. The call's
+    page shows until when. After that an unpaid call is cancelled at no
+    cost." For a time less
     than 75 minutes ahead: "… you have 15 minutes to fix it on the call's page, and never
     past the start of the call." For a time more than 3 days ahead the yes always comes 2
     days or more before it, so the page names the moment as today: "… you can fix it until
@@ -382,7 +389,7 @@ merged; same day, same model). Verdict: "ready with changes". Six points, all ta
 
 ## What CodeRabbit said about this plan, and what was done with it
 
-One review, on 8 December 2026: four points.
+Two reviews, on 8 December 2026. The first: four points.
 
 - **Taken: the sentence about cancelling** (two points, in the plan and in the lawyer file). It
   said the time to cancel for free "has already passed", which reads as if cancelling cost
@@ -397,6 +404,18 @@ One review, on 8 December 2026: four points.
   is what her screen showed when she pressed Save, and she can change it. Telling such a form
   apart from a host who wants 1 day would need a version stamp on the form, for a few seconds
   on the day of the change.
+
+The second review, of the three later additions: four points, all taken.
+
+- **Taken: from which moment the 24 hours count.** The rule said both "fixed at the yes" and
+  "24 hours from the try". Those differ when the try comes late. It now says: from the moment
+  the card is due to be tried, and a later try does not move it.
+- **Taken: "she knows 1 hour before".** Not true for a yes in the last hour and a quarter.
+  The exception is now named.
+- **Taken: the reminder.** The rule now says that no reminder is sent when the customer has
+  too little time for one.
+- **Taken: the card sentence on the asking page.** "No later than 1 hour before the call" is
+  wrong when the host says yes close to the call. The sentence now names the 15 minutes.
 
 ## What is not built, and why (kept up to date)
 
