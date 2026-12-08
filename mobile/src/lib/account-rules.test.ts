@@ -49,6 +49,8 @@ describe("the Account screen's answer", () => {
   it("an answer that is not whole is treated as not reached", () => {
     for (const broken of [null, [], "x", {}, { error: { code: "not_signed_in" } }, { ...account(), close: "" }, { ...account(), close: undefined }]) expect(isAccount(broken)).toBe(false);
     const whole = account();
+    // A server from before the short list of time zones (plans/96) sends none: the screen is still read.
+    expect(isAccount({ ...whole, details: { ...whole.details, zone: { ...whole.details.zone, common: undefined } } })).toBe(true);
     for (const part of [
       { details: null },
       { details: { ...whole.details, email: "" } },
@@ -56,7 +58,6 @@ describe("the Account screen's answer", () => {
       { details: { ...whole.details, name: { ...whole.details.name, max: "50" } } },
       { details: { ...whole.details, zone: { ...whole.details.zone, zones: [] } } },
       { details: { ...whole.details, zone: { ...whole.details.zone, zones: "UTC" } } },
-      { details: { ...whole.details, zone: { ...whole.details.zone, common: undefined } } },
       { details: { ...whole.details, zone: { ...whole.details.zone, common: [{ zone: "UTC" }] } } },
       { details: { ...whole.details, zone: { ...whole.details.zone, saved: undefined } } },
       { ratings: { ...whole.ratings, lines: "As a host" } },

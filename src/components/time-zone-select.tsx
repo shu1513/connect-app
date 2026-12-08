@@ -13,8 +13,11 @@ function browserZone(): string {
   }
 }
 
-/** The two lines of the list that are not time zones. Neither can be a zone's name. */
-const MORE = "more";
+/**
+ * The two lines of the list that are not time zones. "More time zones…" carries no value: where the page's
+ * script did not load, the browser then asks for a choice and sends nothing that is not a zone.
+ */
+const MORE = "";
 const SHORT = "short";
 
 /**

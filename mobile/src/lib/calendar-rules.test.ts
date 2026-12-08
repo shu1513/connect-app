@@ -77,7 +77,6 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       { ...calendar, kept: { ...calendar.kept, list: [{ id: "t1" }] } },
       { ...calendar, choices: { ...calendar.choices, break: { ...calendar.choices.break, saved: "5" } } },
       { ...calendar, choices: { ...calendar.choices, zone: { ...calendar.choices.zone, zones: [1] } } },
-      { ...calendar, choices: { ...calendar.choices, zone: { ...calendar.choices.zone, common: undefined } } },
       { ...calendar, choices: { ...calendar.choices, zone: { ...calendar.choices.zone, common: [{ zone: "UTC", name: "" }] } } },
       { ...calendar, choices: { ...calendar.choices, lengths: { ...calendar.choices.lengths, choices: [{ value: "15", words: "15 minutes" }] } } },
     ])

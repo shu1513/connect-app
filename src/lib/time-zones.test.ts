@@ -74,6 +74,32 @@ describe("the short list of time zones (plans/96)", () => {
     expect(new Set(lines.map((line) => line.name)).size).toBe(lines.length);
   });
 
+  it("saves the right zone for each line", () => {
+    expect(lines.map((line) => [line.name, line.zone])).toEqual([
+      ["Eastern Time (New York, Toronto)", "America/New_York"],
+      ["Central Time (Chicago, Winnipeg)", "America/Chicago"],
+      ["Mountain Time (Denver, Edmonton)", "America/Denver"],
+      ["Arizona (Phoenix)", "America/Phoenix"],
+      ["Pacific Time (Los Angeles)", "America/Los_Angeles"],
+      ["Alaska (Anchorage)", "America/Anchorage"],
+      ["Hawaii (Honolulu)", "Pacific/Honolulu"],
+      ["Atlantic Time (Halifax)", "America/Halifax"],
+      ["Newfoundland (St. John's)", "America/St_Johns"],
+      ["Saskatchewan (Regina)", "America/Regina"],
+      ["Western Europe (London, Dublin, Lisbon)", "Europe/London"],
+      ["Central Europe (Paris, Berlin, Madrid, Rome)", "Europe/Paris"],
+      ["Eastern Europe (Athens, Helsinki, Bucharest)", "Europe/Athens"],
+      ["Singapore, Hong Kong", "Asia/Singapore"],
+      ["Japan (Tokyo)", "Asia/Tokyo"],
+      ["Australia (Sydney, Melbourne)", "Australia/Sydney"],
+      ["Australia (Brisbane)", "Australia/Brisbane"],
+      ["Australia (Adelaide)", "Australia/Adelaide"],
+      ["Australia (Darwin)", "Australia/Darwin"],
+      ["Australia (Perth)", "Australia/Perth"],
+      ["New Zealand (Auckland)", "Pacific/Auckland"],
+    ]);
+  });
+
   it("offers only zones Connect accepts", () => {
     for (const zone of everyZone) expect(isTimeZone(zone), zone).toBe(true);
   });

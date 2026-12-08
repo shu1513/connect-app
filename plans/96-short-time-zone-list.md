@@ -88,8 +88,13 @@ sent, and nobody's saved zone is changed by this.
   first.
 - **The full list keeps the technical names** ("America/Los Angeles"), in the order of the
   alphabet, as before.
-- **In the phone apps** the 21 lines are plain rows under "Change", with "More time zones"
-  last, which opens the search box that was there before.
+- **In the phone apps** the 21 lines are rows under "Change", the current one ticked, with
+  "More time zones" last, which opens the search box that was there before. A zone picked from
+  the search and not saved yet has a ticked row of its own, first.
+- **"More time zones…" carries no value on the website.** Where the page's script did not
+  load, the browser asks for a choice; nothing that is not a zone is sent.
+- **An app with this change still reads a server from before it** (no short list is sent
+  then): it shows the search alone, as before.
 
 ## What is built
 
@@ -123,5 +128,10 @@ No change to the database.
   a whole year; a person's own zone is kept as the line's value; a zone outside the list comes
   first by its city.
 - The phones' own tests for what they are sent, and the app's bundle (`npx expo export`).
-- A look in the browser at both pages: short list, own zone chosen, "More time zones…", back,
-  and a save.
+- A look in a real browser at the list itself, on a throwaway page with four people (Los
+  Angeles, Vienna, Mumbai, nothing saved): the short list, the own zone chosen, what the form
+  would send, "More time zones…", a pick from the full list, and back. Not looked at on the
+  Calendar page and "Your account" themselves, signed in: placing the test host's login in the
+  browser was refused in that session. The two pages hand the list the same two things as
+  before, and the code that saves is unchanged.
+- Not looked at on a phone.

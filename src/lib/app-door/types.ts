@@ -2122,8 +2122,8 @@ export type AppCalendar = {
   };
   choices: {
     title: string;
-    /** `common`: the short list, as finished lines (plans/96). `zones`: every name the server accepts, for "More time zones". */
-    zone: { label: string; hint: string; saved: string; zones: string[]; common: AppZoneChoice[] };
+    /** `common`: the short list, as finished lines (plans/96); a server from before it sends none. `zones`: every name the server accepts, for "More time zones". */
+    zone: { label: string; hint: string; saved: string; zones: string[]; common?: AppZoneChoice[] };
     lengths: { label: string; shortestLabel: string; longestLabel: string; hint: string; choices: AppNumberChoice[]; shortest: number; longest: number };
     notice: { label: string; hint: string; choices: AppNumberChoice[]; saved: number };
     horizon: { label: string; choices: AppNumberChoice[]; saved: number };
@@ -2193,8 +2193,8 @@ export type AppAccount = {
     /** Their own email address, and how it is changed. */
     email: string;
     name: { label: string; value: string; min: number; max: number };
-    /** `saved` is null for an account with no time zone yet. `common`: the short list, as finished lines (plans/96). `zones`: every name the server accepts, for "More time zones". */
-    zone: { label: string; saved: string | null; zones: string[]; common: AppZoneChoice[] };
+    /** `saved` is null for an account with no time zone yet. `common`: the short list, as finished lines (plans/96); a server from before it sends none. `zones`: every name the server accepts, for "More time zones". */
+    zone: { label: string; saved: string | null; zones: string[]; common?: AppZoneChoice[] };
     save: string;
   };
   photo: { title: string; onHosting: string | null; own: AppHostingPhoto | null; open: string | null };

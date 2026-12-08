@@ -15541,3 +15541,45 @@ two readings a moment apart; to differ, she would have to save in another window
 moment, and loading the page again cures it. Save checks the whole set again in any case.
 
 After the fixes: lint, types, the unit tests, and the browser check again: 46 checks, all passed.
+
+## A short list of time zones (plan 96, 7 December 2026)
+
+The founder: "the Calendar time zone, there are so many choices. shouldn't we just have fewer,
+but common choices such as pacific time, etc?" The list had every zone in the world, about 420
+technical names. Fable proposed a short list built from the countries a host can be based in;
+the founder asked how many zones there are and whether all 38 clock times should be listed,
+went with the short list, and said "build it" (`plans/96-short-time-zone-list.md`, which also
+says which points are Fable's).
+
+**Built, on the website and in the phone apps.** 21 lines in three groups (United States and
+Canada, Europe, Asia and Pacific) under plain names such as "Pacific Time (Los Angeles)", and
+"More time zones…" for the full list.
+- `src/lib/time-zones.ts`: `ZONE_GROUPS` (the lines, and for each the zones of host countries
+  that keep exactly its clock), `zoneChoices` and `zoneList` (the list for one person). A line
+  that stands for a person's own zone carries their zone: Jonas in Vienna sees "Central Europe"
+  chosen and keeps "Europe/Vienna" when he saves. A zone with no line comes first, by its city.
+- `src/components/time-zone-select.tsx`: the list on the Calendar page and on "Your account".
+- The apps are sent the short list as finished lines (`common`) beside the full list, and show
+  it as ticked rows (`mobile/src/ui/zone-list.tsx`, used by Account and by a host's calendar).
+
+Which zones Connect accepts did not change, and nobody's saved zone is changed. No change to
+the database.
+
+**Not built** (the plan says why): the sentences that name a zone still print the technical
+name ("Times are in your calendar's time zone (America/Los Angeles)"); plain names in the full
+list.
+
+**Checked.** 2,038 tests of the website and 380 of the apps, types, lint, and the apps' bundle.
+The new tests pin each line's name and zone, and compare the clock of every zone under a line
+with the line's own through all of 2027. Seen in a real browser on a throwaway page with four
+people (Los Angeles, Vienna, Mumbai, nothing saved): the list, the chosen line, what the form
+would send, "More time zones…", a pick from the full list, and back. Not seen on the two real
+pages signed in (placing the test host's login in the browser was refused), and not on a phone.
+
+**Astra** (gpt-6.2-astra, effort high) read the change and named four points; all four were
+taken. An app with this change now still reads a server from before it (no short list: the
+search alone). "More time zones…" carries no value, so a browser whose script did not load
+asks for a choice and cannot send it as a zone. In the apps a zone picked from the search has
+a ticked row of its own when the list is opened again before saving. And a test now pins each
+line's name to its zone (Astra had swapped Brisbane and Darwin and every test still passed).
+The tests, types, lint and the look in the browser were run again after the fixes.

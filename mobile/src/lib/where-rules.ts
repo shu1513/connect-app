@@ -47,7 +47,7 @@ export function isZoneChoices(data: unknown): data is AppZoneChoice[] {
 }
 
 /** The words a zone is shown by: its line of the short list where it has one, otherwise its own name. */
-export function zoneShown(zone: string, common: readonly AppZoneChoice[]): string {
+export function zoneShown(zone: string, common: readonly AppZoneChoice[] = []): string {
   return common.find((one) => one.zone === zone)?.name ?? zone.replace(/_/g, " ");
 }
 
