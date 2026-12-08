@@ -15640,3 +15640,54 @@ simulator: an edge dragged up by an hour (the box showed the new end), the page 
 again, Save answered "Your hours are saved. Calls already booked still happen.", and "Back"
 then left without asking. Not walked again on the Android test phone after Astra's points and
 these two; it was walked there before them.
+
+## Plan 97, part 1: "A time for one person" with the person's card and a calendar (7 December 2026)
+
+The plan: `plans/97-keep-a-time-on-a-calendar.md`, Part 1 (the website).
+
+**Why.** The founder read the section on "Available hours" and did not understand it, asked
+whether a kept time repeats every week (it does not), and then: "maybe the host gets to see
+this user's profile? also the slot itself, can it be a calendar drag and drop thing? like the
+most recent pull requests for plan 94?"
+
+**What a host sees.** Anna chooses Ben under "For". A card appears: his photo or letter, his
+name, "2 calls with you · last call Dec 2, 2026", his rating from other hosts or "New: not
+enough ratings yet", "ID confirmed" when it is, and her own private note about him, folded.
+Under it is a week of her calendar (three days on a narrow screen) in her calendar's time
+zone. Grey is what she is taken for, striped is too soon or too far ahead. She presses
+Thursday at 3 PM and an orange block stands there, with her break as a pale tail; with a mouse
+she drags it to another time or day; a finger taps. The typed "Start" field stays under the
+calendar and always holds the same time as the block. A line under it says the time in words,
+and, in the server's own sentence, when the block touches something taken or is too soon. The
+section's words now say: "It is for one date only and does not repeat every week."
+
+**What was built.**
+
+- `keepCardFor` and `keepWeekFor` in `src/lib/booking/kept-times.ts`. The card is only for
+  someone on her list (`peopleToKeepFor`), each piece comes from the function that decides it
+  beside a request, and whether the two may still act with each other is asked once more,
+  last. `keepCardAction` in the page's actions hands it to the browser for one person at a
+  time; it changes nothing.
+- `src/components/keep-time.tsx`: the fields of the form. The form itself and the step it
+  sends to (`keepTimeAction`, `keepTime`) are unchanged, so every rule of plan 56 is checked
+  by the code that checked it before. After a time is kept the piece starts empty again.
+- `src/lib/home/keep-draft.ts`, with tests: the block's small rules, for the website and
+  later the phone app.
+- The list of people begins with "Choose a person": nobody is chosen until she chooses.
+
+**Whose points.** The founder's: the person's profile, and a calendar with drag and drop. All
+else is Fable's and listed in the plan (A to G), not confirmed.
+
+**Astra's check of the plan** (gpt-6.2-astra, effort high): "ready with changes", six points;
+four taken, two not, with the reasons, in the plan.
+
+**How it was checked.** Lint, types, the 2,035 unit tests (6 new). In a real browser,
+`scripts/hosting-browser-check.ts` on a private database (`influencer_app_p97_check`): 66
+checks, 20 of them new: the card of each of two people with one name; no card for a stranger
+or across a block; a press, a typed time, a drag to another day; "Keep this time" keeps
+exactly the block's time; a block on a taken time says so and the server refuses it; too
+soon; on a phone three days, a tap, and the card inside the screen. Pictures were looked at by
+eye, on a computer and at a phone's width.
+
+**Not checked.** A real finger on a real phone's browser. The night the clocks change (see the
+plan: left as it is).

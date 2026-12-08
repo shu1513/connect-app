@@ -6,7 +6,7 @@ import type { AppCalendarCut } from "@/lib/app-door/types";
 import { addTimeOff, CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, removeTimeOff, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
 import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { cutAnswerForSet } from "@/lib/booking/cut-answer";
-import { keepTime, removeKeptTime } from "@/lib/booking/kept-times";
+import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { lengthRange } from "@/lib/booking/rules";
 import { withNotice } from "@/lib/notice";
@@ -85,6 +85,18 @@ export async function keepTimeAction(formData: FormData) {
     notice = problem(error);
   }
   back(notice);
+}
+
+/**
+ * The card of the person she chose in "A time for one person" (plans/97-keep-a-time-on-a-calendar.md). It reads and
+ * changes nothing. Asked without sending the browser to the sign-in page; null when there is nothing to show: she is
+ * not signed in any more, or the person is not one she can keep a time for (the rule is `keepCardFor`'s).
+ */
+export async function keepCardAction(personId: string): Promise<KeepCard | null> {
+  const user = await getUser();
+  if (!user || user.paused || typeof personId !== "string") return null;
+  const calendar = await calendarOf(user.id, user.timeZone);
+  return keepCardFor(user.id, personId, calendar.timeZone, new Date());
 }
 
 export async function removeKeptAction(formData: FormData) {

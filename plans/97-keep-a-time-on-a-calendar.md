@@ -40,19 +40,23 @@ decided by the same function that decides it there (`photosForHost`, `averagesFo
 never holds the cards of everyone on the list.
 
 **2. She chooses the time on a calendar.** Under the card is one week of her calendar (three
-days on a narrow screen), the hours down, in her calendar's time zone, with arrows to other
-weeks. It is drawn like the calendar of "Available hours" above it.
+days on a narrow screen), the hours down, in her calendar's time zone, with arrows to the week
+(or the three days) before and after. It is drawn like the calendar of "Available hours" above it.
 
 - **Grey blocks, "Taken":** every time she is already taken for: her calls with the break after
   each, calls and requests of her own with other hosts, and the other times she keeps. No names:
   those are on the calendar of her home page. A kept time may not touch any of these.
-- **A shaded part, "Too soon":** from now until the earliest moment a kept time may start for
-  her (32 hours for a host who charges, 2 hours for a free one; the server's number).
+- **A striped part, too soon or too far ahead:** from now until the earliest moment a kept time
+  may start for her (the server's own moment: for a host who charges, at least 32 hours ahead
+  with the usual cancelling rule; for a free one, more than 2 hours), and everything later than
+  90 days from now.
 - **Her block:** Anna presses Thursday at 3 PM. An orange block appears there, as long as the
   length chosen under "Length", and says "3:00 – 3:30 PM". She can drag it with the mouse to any
   other time, also to another day of the week in view ("drag and drop"). Under a finger a drag
   scrolls the page, so a finger taps where the block should go. What she drags snaps to a
-  quarter of an hour. Changing "Length" makes the block longer or shorter.
+  quarter of an hour. Changing "Length" makes the block longer or shorter. Her break after the
+  call is drawn as a pale tail under the block, because it may not touch anything grey either.
+  A call that runs past midnight is drawn on in the next day.
 - **The typed field stays:** "Start" is still there, under the calendar. The block and the
   field always show the same time: moving one moves the other. The field is the way without a
   mouse (a keyboard, a screen reader) and the way to a time that is not on a quarter of an hour.
@@ -74,11 +78,15 @@ for one date only and does not repeat every week."
 - `src/lib/booking/kept-times.ts`: `keepCardFor(hostId, customerId, now)`: the card of one
   person she can keep a time for, or null. It asks `peopleToKeepFor` first (so never a closed
   account, a blocked person, or someone who was not her customer), then the four functions
-  named above for that one person. `peopleToKeepFor` also hands back how many calls the two
-  have had (it already reads them).
+  named above for that one person, and last asks once more whether the two may still act with
+  each other (`mayStillAct`): a block or a closed account written down meanwhile gives no card
+  at all, as beside a request. `peopleToKeepFor` also hands back how many calls the two have had
+  (it already reads them).
 - `src/lib/booking/kept-times.ts`: `keepWeekFor(hostId, now)`: what the calendar needs: the
   times she is taken for (`takenAsHost`, the list `keepTime` itself checks against), the
-  earliest and the latest start (`keptLeadHours`, `KEPT.daysAhead`), her break.
+  earliest and the latest start (`keptLeadHours`, `KEPT.daysAhead`), her break. The earliest
+  start is sent as the first minute that is allowed: for a host who charges the cut-off itself
+  counts, for a free one only the minute after it (the rule's own two edges).
 - `src/lib/home/keep-draft.ts`: the small rules the website and the phone app share, with
   tests: where a press lands (snapped, kept inside the day), the block moved to another time
   or day, "2026-12-10T15:00" to a day and a minute and back, whether a block touches something
@@ -104,13 +112,16 @@ pull request of its own right after part 1.
 
 - The server's answer for that screen (`src/lib/app-door/calendar.ts`) gets, inside `kept`, a
   new piece `week` (taken times, earliest, latest, break, today, the time zone) and the new
-  words. A new step "kept-about" answers with one person's card, as finished words.
+  words. A new step "kept-about" answers with one person's card, as finished words. It is sent
+  the same mark of a person the app already sends to keep a time (`personKey`), and looks that
+  mark up in the list of people she can keep a time for right now.
 - The app draws the card under the chosen person, and a small week (three days, as the app's
   calendar of hours) where a tap puts the block. No dragging in the apps: a drag scrolls the
   screen, as on the calendar of hours there. The day-and-time field stays, in step with the
   block.
 - An app that is already installed is sent the same `kept` as before plus pieces it does not
-  read; it keeps its form. The new app, on a server without `week`, shows the form alone.
+  read; it keeps its form. The new app, on a server without `week`, shows the form alone and
+  asks for no card.
 - Checks: `scripts/app-calendar-check.ts` for the server's answers, unit tests for the app's
   rules, and a walk on the iPhone simulator and the Android test phone.
 
@@ -131,9 +142,36 @@ on a calendar, by drag and drop, like plan 94's.
 - F. The added sentence about one date.
 - G. In the apps: a tap, no dragging; three days.
 
+## What Astra's check of the plan changed (7 December 2026)
+
+Astra (gpt-6.2-astra, effort high) read the plan before anything was built: "ready with
+changes", six points. Taken:
+
+- **The card asks once more, last, whether the two may still act with each other,** and gives
+  nothing if not: the request list's own last look.
+- **The earliest start has two edges** (a paid call may start exactly at its cut-off, a free
+  one only after it): the server sends the first minute that is allowed, so the hint is held to
+  the rule's own edge.
+- **A call that runs past midnight** is drawn on in the next day, and her break is added once,
+  to the block she is placing (the grey already holds the breaks of what she has).
+- **The phone apps:** the card is asked for with the mark the app already sends, and the new
+  app asks for no card where the server sends no week.
+
+Not taken, and why:
+
+- **The night the clocks change.** A time typed or pressed in the hour that does not exist
+  (2:30 AM on the spring night) is read by the server as an hour later, and in the hour that
+  comes twice as the first of the two; the calendar would show the time as pressed. This is so
+  today with the typed field, it is two hours of two nights a year, and the list "Times you are
+  keeping" says the time that was kept. Working it out in the browser as the server does would
+  need the server's time-zone rules there.
+- **The arrows** already move by what is in view (`dayToMoveTo`); only the plan's sentence said
+  "weeks".
+
 ## What is not built, and why (kept up to date)
 
-Nothing is built yet.
+Part 1, the website, is built. Part 2, the phone apps, is not built yet: in the apps the
+section still has its list of names and its typed day and time, and works as before.
 
 Left out on purpose:
 

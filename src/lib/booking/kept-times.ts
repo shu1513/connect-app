@@ -11,12 +11,15 @@ import { db, schema } from "@/db";
 import type { KeptTime } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
 import { queueConnectWrote } from "@/lib/notifications/phone-notices";
-import { contactsOf } from "@/lib/people/contacts";
-import { identityState } from "@/lib/safety/identity";
+import { contactsOf, hostNotesAbout } from "@/lib/people/contacts";
+import { photosForHost } from "@/lib/profiles/photo";
+import { averagesFor } from "@/lib/ratings/ratings";
+import type { ShownAverage } from "@/lib/ratings/rules";
+import { identityState, verifiedAmong } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
-import { CalendarError, momentIn } from "./calendar";
+import { CalendarError, dayInZone, momentIn } from "./calendar";
 import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { isUuid, KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, proposalExpiresAt, touches } from "./rules";
@@ -33,13 +36,83 @@ const DAY = 24 * 3_600_000;
  * with the start of the last call the two had: it is written beside the name, so that two people
  * with one name can be told apart (plans/75-easier-to-use.md, choice U).
  */
-export async function peopleToKeepFor(hostId: string, now: Date): Promise<Array<{ userId: string; name: string; lastCallAt: Date }>> {
+export async function peopleToKeepFor(hostId: string, now: Date): Promise<Array<{ userId: string; name: string; calls: number; lastCallAt: Date }>> {
   const customers = (await contactsOf(hostId, now)).filter((contact) => contact.wasMyCustomer && contact.userId !== hostId);
   const may = await mayActWith(
     hostId,
     customers.map((contact) => contact.userId),
   );
-  return customers.filter((contact) => may.has(contact.userId)).map(({ userId, name, lastCallAt }) => ({ userId, name, lastCallAt }));
+  return customers.filter((contact) => may.has(contact.userId)).map(({ userId, name, calls, lastCallAt }) => ({ userId, name, calls, lastCallAt }));
+}
+
+/** What a host is shown about the person she is about to keep a time for (plans/97-keep-a-time-on-a-calendar.md). */
+export type KeepCard = {
+  name: string;
+  photoId: string | null;
+  /** "2 calls with you · last call Dec 2, 2026", the day in her calendar's time zone. */
+  line: string;
+  /** How other hosts have rated them as a customer; null while there is too little to show. */
+  rating: ShownAverage | null;
+  idConfirmed: boolean;
+  /** Her own private note about them, or null. */
+  note: string | null;
+};
+
+/**
+ * The card of one person a host can keep a time for, or null. Connect has no profile page for a customer: the card
+ * holds what a host may see about a customer beside a request, each piece from the function that decides it there
+ * (`aboutWaiting`), and nothing else.
+ *
+ * Only for someone on her list (`peopleToKeepFor`: her customer in a call that happened, an open account, no block,
+ * neither paused). And, as beside a request, whether the two may still act with each other is asked once more,
+ * last: a block or a closed account written down while the pieces were read gives no card at all.
+ */
+export async function keepCardFor(hostId: string, customerId: string, timeZone: string, now: Date): Promise<KeepCard | null> {
+  const person = (await peopleToKeepFor(hostId, now)).find((one) => one.userId === customerId);
+  if (!person) return null;
+  const [ratings, confirmed, notes, photos] = await Promise.all([averagesFor([customerId], "customer", now), verifiedAmong([customerId]), hostNotesAbout(hostId, [customerId]), photosForHost(hostId, [customerId])]);
+  if (!(await mayStillAct(hostId, customerId))) return null;
+  return {
+    name: person.name,
+    photoId: photos.get(customerId) ?? null,
+    line: KEPT_WORDS.cardLine(person.calls, dayInZone(timeZone, person.lastCallAt)),
+    rating: ratings.get(customerId) ?? null,
+    idConfirmed: confirmed.has(customerId),
+    note: notes.get(customerId) ?? null,
+  };
+}
+
+/** What the calendar she chooses the time on is drawn from (plans/97). Moments are written out, as a page sends them. */
+export type KeepWeek = {
+  /** Every stretch she is taken for from now on, the break after each included: the list `keepTime` checks against. */
+  taken: Array<{ startsAt: string; endsAt: string }>;
+  /** The first minute a kept time may start at, and the last. */
+  earliest: string;
+  latest: string;
+  /** Her break after a call: it is part of what a kept time takes of her. */
+  breakMinutes: number;
+  /** How far ahead a kept time must start, for the sentence that says so; null for a host who cannot be booked. */
+  lead: { hours: number; paid: boolean } | null;
+};
+
+/**
+ * The calendar's numbers for a host. A hint for her eye: `keepTime` decides, under its locks, when she presses
+ * "Keep this time". The earliest start is the first whole minute the rule allows: a paid call may start exactly at
+ * its cut-off, a free one only after it (`keptStartBookable`).
+ */
+export async function keepWeekFor(hostId: string, now: Date): Promise<KeepWeek> {
+  const [offer, taken] = await Promise.all([offerOf(hostId), takenAsHost(db, hostId, now)]);
+  const terms = offer ? { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes } : null;
+  const cutOff = now.getTime() + (terms ? keptLeadHours(terms) * 3_600_000 : 0);
+  const minute = 60_000;
+  const earliest = terms && !terms.paid ? (Math.floor(cutOff / minute) + 1) * minute : Math.ceil(cutOff / minute) * minute;
+  return {
+    taken: taken.map((one) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() })),
+    earliest: new Date(earliest).toISOString(),
+    latest: new Date(Math.floor((now.getTime() + KEPT.daysAhead * DAY) / minute) * minute).toISOString(),
+    breakMinutes: offer?.breakMinutes ?? 0,
+    lead: terms ? { hours: keptLeadHours(terms), paid: terms.paid } : null,
+  };
 }
 
 /**
