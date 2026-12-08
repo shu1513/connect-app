@@ -3439,17 +3439,20 @@ What is planned:
 
 - **Cancelling.** The host's own rule is unchanged (free until the start, or until 1, 12 or 24
   hours before it). A customer who asks after that time has passed reads, before he asks: "The
-  time to cancel for free has already passed. Once Hana accepts, cancelling costs the full
-  booked price. Until then you can take the request back for free."
+  time to cancel for free has already passed. Once Hana has accepted and the price is held on
+  your card, cancelling costs the full booked price. Until she accepts you can take the request
+  back for free."
 - **A card that fails.** When the host's yes comes less than a day before the call, the
-  customer has 15 minutes to confirm his card; after that the call is cancelled at no cost.
+  customer has up to 15 minutes to confirm his card, and never past the start of the call;
+  after that the call is cancelled at no cost.
 - **Hosts of today.** Every calendar started with a shortest notice of 1 day. Those hosts are
   moved to 10 minutes by Connect; a host who chose 2 or 3 days keeps it. Any host can change it.
 
 Questions:
 
 1. **A customer who asks inside the host's no-free-cancelling time** owes the full booked price
-   from the moment the host accepts, with no time at all in which he could cancel for free. Is
+   from the moment the host has accepted and the price is held, with no time after that in which
+   he could cancel for free. Is
    the sentence on the asking page enough, in the United States and for customers in the United
    Kingdom and Europe (section 12 of the Payment Terms, the 14-day right)? Must the Payment
    Terms say it too?

@@ -41,9 +41,10 @@ before the start", and her shortest notice is 10 minutes. Sam is a customer.
 
 **The good case.** It is 2:15 PM. Sam sees that Hana is open at 3:00 PM and asks for 15 minutes.
 His page says, before he sends it: he will have an answer by 2:55 PM; the time to cancel for
-free has already passed, so once Hana accepts, cancelling costs the full $20; until she accepts
-he can take the request back for free. Hana gets an email and an alert on her phone at once. At
-2:30 PM she accepts. Within seconds $20 is held on Sam's card, and he is told the call is
+free has already passed, so once Hana accepts and the $20 is held on his card, cancelling costs
+the full $20; until she accepts he can take the request back for free. Hana gets an email and
+an alert on her phone at once (unless a call of hers is under way or about to start, rule 5).
+At 2:30 PM she accepts. Within seconds $20 is held on Sam's card, and he is told the call is
 booked. At 2:55 PM the room opens.
 
 **Hana does not answer.** At 2:55 PM Sam's request ends by itself and he is told. Nothing was
@@ -53,6 +54,10 @@ held. He is not left guessing until 3:00 PM.
 told at once, by email and on his phone, and can confirm his card on the call's page until
 2:45 PM. If the money is still not held then, the call is cancelled at no cost and both are
 told. The room cannot be entered while the money is not held, as today.
+
+**A yes at the last moment.** Hana accepts at 2:54 PM. Sam has until 3:00 PM, the start, not
+until 3:09 PM: money is never held after a call has started. Nobody gets "Your room is open"
+at 2:55 PM while the money is not held.
 
 **A call booked days ahead is as before.** Sam asks on Monday for Friday at 3:00 PM. Hana
 accepts on Tuesday. The money is held on Wednesday at 3:00 PM (2 days before). If it fails, Sam
@@ -69,20 +74,28 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
    before the start, whichever comes first. The same for a paid and a free call. Why not the
    very last second: if Hana said yes at 2:59 PM, Sam, who gave up at 2:58, would owe money for
    a call he no longer expects. At 5 minutes before, the room opens, so a request that is still
-   unanswered then is over, and Sam knows.
-3. **When the money must be held.** 24 hours before the start, as today. When the host's yes
-   comes too late for that, 15 minutes after her yes, and never later than the start. The
-   moment is fixed when she says yes and does not move afterwards. Everything else is as today:
+   unanswered then is over, and Sam knows. Once that moment has passed she can neither accept
+   nor decline the request: it ends as "not answered". (Today a decline still goes through in
+   the seconds before the app ends the request, and a decline keeps Sam from asking her again
+   for 7 days.)
+3. **When the money must be held.** By the later of two moments: 24 hours before the start (as
+   today), and 15 minutes after the host's yes. And never later than the start. So a yes two
+   days ahead leaves the day-before rule as it is; a yes one second before the day-before
+   moment still leaves 15 minutes; a yes at 2:54 PM for 3:00 PM leaves 6 minutes. The moment is
+   written down when she says yes and does not move afterwards. Everything else is as today:
    the hold is tried once by the app, 2 days before the call or right away if the call is
    sooner; a customer whose card fails is told and can confirm the card on the call's page;
    money not held in time means the call is cancelled at no cost, and both are told.
-4. **Cancelling.** The host's own rule is unchanged. A customer who asks after the time for
-   free cancelling has passed is told so before he asks (the founder's decision 4).
+4. **Cancelling.** The host's own rule is unchanged, and so is this: while no money is held,
+   cancelling costs nothing. A customer who asks after the time for free cancelling has passed
+   is told before he asks that cancelling costs the full price once the host has accepted and
+   the money is held (the founder's decision 4).
 5. **A host is told at once about a request she must answer within the hour.** Today a host
    gets at most one email an hour about new requests. A request for a call in 30 minutes would
    often run out before she hears of it. So a request whose answer is due within the hour does
    not wait for that hour to pass. The other rule stays: she is not written to while a call of
-   hers is under way or starts within 15 minutes.
+   hers is under way or starts within 15 minutes. So a host who is in a call may not hear of a
+   short-notice request before it ends. That is accepted: she could not have answered anyway.
 6. **A time a host keeps for one person, and a time she proposes,** follow rule 1 with 10
    minutes (her own notice does not count there, as today): it can be kept, and booked, until
    10 minutes before its start. Booking it is her yes, so rule 3 counts from that moment.
@@ -109,7 +122,10 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   alert. It does not ring like a request for a call now.
 - **The words of the booking page get a new version number** (`CARD_CONSENT_VERSION`
   "2026-12-e"), because the points a customer reads beside the card box change. Nothing about
-  the card itself changes.
+  the card itself changes. The new version is added to both lists that decide how a booking is
+  treated (`CARD_KEPT_FOR_THE_CALL`, `WHOLE_BOOKING_SAID`). Left out of them, a new booking
+  would lose its saved card as soon as the money is held, and "End call now" would be charged
+  by the older rule.
 
 ## What gets built
 
@@ -121,27 +137,60 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
 - Database change `0114`: a new column `notice_minutes` on a host's calendar, starting at 10.
   Filled from today's setting: 1 day becomes 10 minutes, 2 and 3 days stay (as 2,880 and 4,320
   minutes).
+  A host who has no calendar row yet is read as 10 minutes too (today: 1 day).
 - `src/lib/booking/bookings.ts`: the host's yes (`acceptInStep`) writes the pay-by moment of
-  rule 3. Until the yes a request has none.
-- `src/lib/booking/jobs.ts`: rule 5 in `tellHostsAboutNewRequests`. The jobs that hold the
-  card, remind and cancel are read again against a pay-by that is minutes away, and changed
-  only where they do not hold.
+  rule 3, in the same step that makes the paid call, always. Until the yes a request has none
+  (today one is stored when the request is made; the two check scripts that expect it there
+  are changed). A request that was waiting when this goes live gets its moment at the yes like
+  any other. An accepted paid call without that moment would be missed by the hold and by the
+  cancelling, so a unit test pins that the yes always writes it. `decline` refuses once the
+  time to answer has passed (rule 2).
+- `src/lib/booking/jobs.ts` and the money code, read again against a pay-by that is minutes
+  away instead of a day away:
+  - Rule 5 in `tellHostsAboutNewRequests`. Its email goes out of date at the deadline it names,
+    so a late email never says "please answer" about a request that is over.
+  - The one try with the saved card looks again, at the moment it claims the try, whether the
+    call still stands and its pay-by has not passed. A hold that lands in time keeps the call,
+    also when Stripe reports it late; a hold that lands after the pay-by or after the call was
+    cancelled is released without a charge. The app has these guards (`tooLateToHold`, the last
+    question to Stripe before an unpaid call is cancelled); a check script runs both outcomes
+    with minutes between the yes and the pay-by.
+  - "Your card needs your attention" is not sent once the pay-by has passed or the call no
+    longer stands, and goes out of date at the pay-by.
+  - No "Your room is open" (email or phone) for a call whose money is not held.
+  - The always-on helper does the payment work first. If it stood still past a short call's
+    end, that work closes the unpaid payment and the cancelling no longer finds the call: it
+    would stay "accepted" and nobody would be told. An unpaid booked call past its pay-by goes
+    through the unpaid cancelling first.
 - The page where a customer asks (`book-page.ts`, `book-words.ts`), on the website and, from
   the same words, in the phone apps:
   - "You will have an answer by …" with the new deadline.
   - When the time for free cancelling has already passed: "The time to cancel for free has
-    already passed. Once Hana accepts, cancelling costs the full booked price. Until then you
-    can take the request back for free." For a member: "… cancelling uses all the time you
-    booked." For a kept time: "Once you book …".
+    already passed. Once Hana has accepted and the price is held on your card, cancelling costs
+    the full booked price. Until she accepts you can take the request back for free." For a
+    kept time: "Once the price is held on your card …". This stands in the point about
+    cancelling that is in view from the start, not under "Full details".
+  - A member's page (`MEMBER_BOOK_WORDS`, website and app). A member's booking is a call at
+    once, with no answer to wait for: "The time to cancel for free has already passed.
+    Cancelling this call uses all the time you booked."
   - The card point: "If your card cannot be held, we email you and you can fix it until
-    [24 hours before]. If Hana accepts later than that, you have 15 minutes from her yes. After
-    that an unpaid call is cancelled at no cost." When 24 hours before has already passed, only
-    the 15 minutes are said.
+    [24 hours before]. If Hana accepts later than that, you have up to 15 minutes from her yes,
+    and never past the start of the call. After that an unpaid call is cancelled at no cost."
+    When 24 hours before has already passed, only the second sentence is said.
+  - The card step. A customer has 30 minutes to enter a card before a paid request is sent.
+    For a time that is close, that would promise more than he has ("Enter your card by 3:10"
+    for a 3:00 call that can be asked for until 2:50). The moment shown, on the website and in
+    the app, is the earlier of the two.
+- The call's page, when a card has to be confirmed after a yes, shows the pay-by that was
+  written down and stops offering the card once it has passed.
 - The host's calendar settings (website page, and what the server sends the app): the new
   choices and a new line under "Shortest notice": "How close to its start a time can still be
-  asked for. You can answer a request until 5 minutes before the start." The old line about
-  paid calls needing longer goes.
-- The sentence a host reads when a time she wants to keep is too soon, in minutes.
+  asked for. You answer a request within 24 hours, and no later than 5 minutes before the
+  start." The old line about paid calls needing longer goes.
+- A time a host keeps or proposes (`kept-times.ts`, `kept-words.ts`): the calendar she picks
+  it on, the refusal "too soon" and the booking all use the same 10 minutes. A proposal still
+  lasts 24 hours at most. A proposal that would have no time left is refused before the
+  customer's old request is ended, not after.
 - Unit tests for every rule, and the check scripts that use these deadlines brought up to date
   (`booking-check`, `kept-time-check`, `app-booking-check`, `app-calendar-check`,
   `notifications-check` and the others that set a notice).
@@ -151,6 +200,11 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
 
 - The calendar settings screen sends the notice in minutes (`noticeMinutes`). The choices and
   their words come from the server already.
+- An app installed before this change sends its whole calendar form under the old name
+  (`noticeHours`), also when only the time zone was changed. The server keeps reading that
+  name: 24, 48 and 72 are hours as before, and a value from the new list is minutes (such an
+  app only sends back a value the server gave it, and no number is in both lists). So nobody's
+  save is refused in the days between the server change and the new app.
 - The asking screen shows the server's points, so its words change with part 1. Looked at on
   the iPhone simulator and the Android test phone: asking for a time 20 minutes ahead,
   accepting it as the host, and the card that fails.
@@ -158,13 +212,48 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
 ## How it is checked
 
 - Unit tests of the rules, with the examples above as cases (2:15 PM for 3:00 PM, the yes at
-  2:30 PM, the pay-by at 2:45 PM; a yes 4 minutes before the start is refused; Friday's call
-  keeps Thursday 3:00 PM).
+  2:30 PM, the pay-by at 2:45 PM; a yes at 2:54 PM gives 3:00 PM; a yes 4 minutes before the
+  start is refused; Friday's call keeps Thursday 3:00 PM; a yes one second before, exactly at,
+  and one second after Thursday 3:00 PM).
 - A check script against a private check database and Stripe's test mode: a paid request for a
   time 20 minutes ahead is sent, accepted, and held; one with Stripe's failing test card is
   cancelled after 15 minutes and both are told; an unanswered one ends 5 minutes before the
-  start.
+  start and can then be neither accepted nor declined; a hold that lands after the pay-by is
+  released; the helper that stood still past a short unpaid call's end still cancels it and
+  tells both.
 - A walk in a browser and on both phones.
+
+## What Astra said about this plan, and what was done with it
+
+One round, on 8 December 2026 (gpt-6.2-astra, effort high, read-only). Its verdict: "ready
+with changes". Fable took every point, because each was either a mistake in the plan's own
+words or a place where a deadline of minutes meets code written for a deadline of a day. None
+adds a new mechanism. The plan was not sent a second time: the code of each part gets its own
+rounds when it is built.
+
+Taken, and now in the plan above:
+
+- Rule 3 said "when the yes comes too late" without saying how it is counted. A yes one second
+  before the day-before moment would have left the card one second. Now: the later of the two
+  moments, never past the start.
+- The race between the one try with the card and the cancelling of an unpaid call, with
+  minutes instead of a day between them: looked at again when the try is claimed, and run by a
+  check script both ways.
+- The new version of the booking words must be added to the two lists.
+- "Once Hana accepts, cancelling costs the full price" was wrong: while no money is held,
+  cancelling is free. The sentence now says "accepted and the price is held".
+- No "Your room is open" while the money is not held.
+- "Your card needs your attention" not after the pay-by, and out of date at the pay-by.
+- The helper that stood still past a short call's end.
+- A request has no pay-by until the yes; the yes always writes one; the two check scripts.
+- The 30 minutes of the card step can be longer than the time left to ask.
+- The member's booking page gets its own sentence about cancelling.
+- An app installed before the change still saves its calendar; a host without a calendar row.
+- The calendar a kept time is picked on, and a proposal with no time left.
+- A decline after the time to answer has passed.
+- The host's email about new requests goes out of date at the deadline it names.
+- The asking page promised 15 minutes where rule 3 gives fewer; the calendar's hint left out
+  the 24 hours; "at once" has an exception.
 
 ## What is not built, and why (kept up to date)
 
