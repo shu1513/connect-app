@@ -265,10 +265,10 @@ notice; we answer within 30 days.
   photo if there is one, and the day the follow began. If you are a host yourself and your host
   page is open to everyone, the host you follow also sees that you are a host, with a link to
   your page. A host page that is hidden, or not approved, is not shown to them. If you have also
-  asked that host for a call, they see beside it what they see about you as their customer. A host does not see
-  whom else a follower follows, and nobody else sees a host's followers. Only you see the list
-  of hosts you follow. When you unfollow a host, or either of you blocks the other, you are no
-  longer among that host's followers.
+  asked that host for a call, they see beside it what they see about you as their customer. A
+  host does not see whom else a follower follows, and nobody else sees a host's followers. Only
+  you see the list of hosts you follow. When you unfollow a host, or either of you blocks the
+  other, you are no longer among that host's followers.
 - **A host sees the number of visits to their own page,** as totals, never who visited.
 - **With a refund request whose reason is the connection,** you and the host both see the
   summary of the connection grades of that call.
