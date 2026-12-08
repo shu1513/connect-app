@@ -15865,3 +15865,43 @@ checks).
 **Not checked.** A real phone in a hand. The night the clocks change (left as it is, see the
 plan). CodeRabbit's two points were not walked on a phone again: they change what the screen
 remembers, not what it sends.
+
+
+## A server with old time zone data says so (plan 96, second part, 7 December 2026)
+
+The founder asked for a check of the live server's time zone data, then said "Yes, do both"
+to Fable's two recommendations (`plans/96-short-time-zone-list.md`, "Second part").
+
+**Found.** There is no live server yet; the website runs only on the founder's Mac. Its Node
+was 23.9 with zone data of 2024, and the code that works out open times answered one hour off
+for a January day in Winnipeg, Edmonton and Vancouver.
+
+**Done on the Mac.** Node 24.23 (zone data 2026e) installed and made the one that starts. The
+old one stays on the disk; websites already running use it until they are started again.
+
+**Built.** `placesWithOldClocks` in `src/lib/time-zones.ts` asks the machine the winter hour
+in the three provinces and names the ones it gets wrong. While there is one: `/api/health`
+answers "not healthy" and the log says why, and the Admin page shows a red box that names
+them, with what to do (`src/components/old-zone-data-box.tsx`). `package.json` now says Node 24
+or newer.
+
+**Checked.** 2,051 tests of the website, types, lint. In a real browser the same code was
+started under the old Node (box shown, the log names the zone data) and under Node 24 (no box,
+not named). Not seen on the Admin page itself, signed in. One test of pictures
+(`src/lib/projects/copy.test.ts`, "fits under 1 MB") ran out of its 5 seconds once in four
+runs; it is not part of this change.
+
+**Astra** (gpt-6.2-astra, effort high) read the change and named three points; all three were
+taken. With zone data from the middle of 2026 only Manitoba is wrong, and the box and the log
+said all three: they now name the provinces the machine really gets wrong, and say "the newest
+Node", since the first versions of Node 24 are older than these changes. A test demanded
+current data of the machine it ran on, so on an old machine a correct warning would have been
+a failed test: taken out. And no test tried the real reading of a clock: one now does, on
+places whose rules did not change. Astra found nothing wrong with the check scripts that read
+the health list, with the Admin page, or with `engines`. The tests, types and lint were run
+again, and the look in the browser under the old Node.
+
+**CodeRabbit** was at its hourly limit (pull request 318), so Fable read the whole change in
+its place: the question to the machine, the words, the health line, the box on the Admin
+page, `engines` and the tests. Nothing to change was found. The checks on GitHub, which run
+on a Node that knows the clocks of 2026, passed.

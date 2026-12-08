@@ -20,6 +20,7 @@ import { requireAdmin } from "@/lib/session";
 import { keptRecords } from "@/lib/kept-for-case";
 import { refundAction } from "../calls/[id]/actions";
 import { chargeReviewed, finalCollection, releaseReviewed } from "./actions";
+import { OldZoneDataBox } from "@/components/old-zone-data-box";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -102,6 +103,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   return (
     <SitePage className="mx-auto w-full max-w-5xl px-4 py-10">
       <h1 className="text-2xl font-semibold">Admin</h1>
+      <OldZoneDataBox />
       <p className="mt-2 text-sm">
         <Link href="/admin/people" className="underline underline-offset-2">
           Hosts and accounts
