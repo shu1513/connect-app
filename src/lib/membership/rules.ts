@@ -99,6 +99,22 @@ export const ACCOUNT_PAUSE = "account";
 export const HOST_CALLS_PAUSE = "host_calls";
 
 /**
+ * Why a membership gets no new month whatever else is true, or null: the member stopped it, the host stopped it,
+ * the host switched her membership off, or an offer of less time was not taken. Such a reason comes before a pause
+ * of the host for missed calls: a member who had stopped does not come back "with the time they had" because of it.
+ */
+export function earlierStop(membership: { memberStoppedAt: Date | null; hostStoppedAt: Date | null; offerStoppedAt: Date | null; offerId: string | null; pausedReason: string | null }): string | null {
+  if (membership.memberStoppedAt) return "member";
+  // (A member who said "No thanks" to an offer of less time is stopped with that as the reason.)
+  if (membership.hostStoppedAt) return membership.pausedReason === "offer" ? "offer" : "host";
+  // The host switched her membership off during this month, and the member has not kept theirs since.
+  if (membership.offerStoppedAt) return "offer_off";
+  // An offer of less time that was not accepted before the month ended.
+  if (membership.offerId) return "offer";
+  return null;
+}
+
+/**
  * The reason a membership is ended with when the member's bank disputes one of its payments
  * (ending.ts, recordMonthDispute). The member is told it. The host never is: her copy of the email
  * about the ending says neutral words in its place (emails.ts), as her pages do.

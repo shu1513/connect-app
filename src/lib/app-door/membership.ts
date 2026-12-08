@@ -158,7 +158,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
           lines: [],
           ...agreement(hostName, invited.host.pricePer15Cents, invited.offer.pricePer15Cents, minutes),
           invite: membership.inviteId!,
-          times: { title: MEMBER_WORDS.openTimesTitle(hostName), none: times.length === 0 ? MEMBER_WORDS.noOpenTimes(hostName, invited.host.canBook) : null, starts: times.map((time) => time.toISOString()) },
+          times: { title: MEMBER_WORDS.openTimesTitle(hostName), none: times.length === 0 ? MEMBER_WORDS.noOpenTimes(hostName, invited.host.canBook, invited.host.notTakingCalls) : null, starts: times.map((time) => time.toISOString()) },
           button: MEMBER_WORDS.join,
           small: MEMBER_WORDS.joinSmall,
         };

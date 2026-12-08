@@ -193,12 +193,12 @@ export const MEMBER_WORDS = {
 
   // ---- Paused.
   /** `hostTakesCalls`: for a membership paused because the host was not taking calls, whether she is taking calls again by now. */
-  paused: (reason: string | null, hostName: string, hostTakesCalls = false): Part[] =>
+  paused: (reason: string | null, hostName: string, hostTakesCalls = true): Part[] =>
     reason === HOST_CALLS_PAUSE && hostTakesCalls
       ? [bold(`Paused, because ${hostName} was not taking calls for a while.`), ` It costs nothing and gives no member time. ${hostName} is taking calls again.`]
       : [
           bold(`Paused${reason && PAUSED_WHY[reason] ? `, because ${PAUSED_WHY[reason]}` : ""}.`),
-          ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : reason === HOST_CALLS_PAUSE ? `You can resume once ${hostName} takes calls again; we write to you then.` : `You can still book ${hostName} like any customer.`}`,
+          ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : reason === HOST_CALLS_PAUSE ? `You can resume once ${hostName} takes calls again; we write to you then.` : hostTakesCalls ? `You can still book ${hostName} like any customer.` : `${hostName} is not taking calls at the moment.`}`,
         ],
   pausedResuming: (reason: string | null, hostName: string) =>
     reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
@@ -271,7 +271,8 @@ export const MEMBER_WORDS = {
   inviteRanOutTitle: "This invitation has run out",
   inviteRanOut: (hostName: string) => `An invitation is open for 24 hours. Nothing was charged. If you would still like to join, ask ${hostName} to invite you again.`,
   openTimesTitle: (hostName: string) => `${hostName}'s next open times`,
-  noOpenTimes: (hostName: string, canBook: boolean) => (canBook ? "There are no open times right now. New ones appear on their page." : `${hostName}'s page is being checked at the moment, so no times can be booked right now.`),
+  noOpenTimes: (hostName: string, canBook: boolean, notTakingCalls = false) =>
+    canBook ? "There are no open times right now. New ones appear on their page." : notTakingCalls ? `${hostName} is not taking calls at the moment, so no times can be booked right now.` : `${hostName}'s page is being checked at the moment, so no times can be booked right now.`,
   join: "Join",
   joinSmall: "The next page asks for your card. Nothing is held before that.",
 

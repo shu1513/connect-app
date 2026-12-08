@@ -12,7 +12,7 @@
  * order, then their months in id order. Every change to the pause is made under her calendar's
  * lock, so a booking, a month's end and a switch-on of "Available now" each see it settled.
  */
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, notInArray, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Membership } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
@@ -23,11 +23,11 @@ import { queueEmail } from "@/lib/email";
 import { giveUpInStep, letHoldGo } from "@/lib/membership/charge";
 import { queueHostNotTakingCallsEmail, queueHostTakesCallsAgainEmail } from "@/lib/membership/emails";
 import { lockCalendar, lockMembership, lockMonth } from "@/lib/membership/locks";
-import { HOST_CALLS_PAUSE } from "@/lib/membership/rules";
+import { earlierStop, HOST_CALLS_PAUSE } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { tellFounders } from "@/lib/projects/picture-steps";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { afterJudgement, judgeCall, MISSES_TO_PAUSE, type PauseLift } from "./rules";
+import { afterJudgement, BOOKED_SOURCES, judgeCall, MISSES_TO_PAUSE, type PauseLift } from "./rules";
 import { founderEmail, MISSED_CALLS_WORDS, pauseEmail, type MissedCall } from "./words";
 
 /** A press that is refused, in words for the person who pressed. */
@@ -36,6 +36,8 @@ export class MissedCallsError extends Error {}
 type HostProfile = typeof schema.hostProfiles.$inferSelect;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** For how many days the helper goes on finishing what a pause left to do (a coming call that could not be cancelled yet). */
+const FINISH_DAYS = 7;
 const profiles = schema.hostProfiles;
 const calls = schema.calls;
 
@@ -111,7 +113,9 @@ async function pauseInStep(tx: Tx, profile: HostProfile, lift: PauseLift, trigge
       if (!month.hostCallsPausedAt) await tx.update(schema.membershipMonths).set({ hostCallsPausedAt: now, updatedAt: now }).where(eq(schema.membershipMonths.id, month.id));
       if (membership.status === "active" && membership.currentMonthId === month.id) await queueHostNotTakingCallsEmail(tx, membership, month, now);
     } else if ((month.status === "to_pay" || month.status === "held") && !month.endedHow) {
-      if (await giveUpInStep(tx, { membership, month }, HOST_CALLS_PAUSE, now, HOST_CALLS_PAUSE)) givenUp.push(month.id);
+      // The month is given up because of her pause. The membership's reason is an earlier stop where there is one
+      // (a member who had stopped the renewal, say), as at a month's end (`whyNoRenewal`).
+      if (await giveUpInStep(tx, { membership, month }, HOST_CALLS_PAUSE, now, earlierStop(membership) ?? HOST_CALLS_PAUSE)) givenUp.push(month.id);
     }
   }
 
@@ -184,6 +188,18 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
     // Counted now, a miss from before a call she came to would begin a new row of misses.
     const [countedSince] = await tx.select({ id: calls.id }).from(calls).where(and(eq(calls.hostId, hostId), isNotNull(calls.hostMissed), gt(calls.startsAt, call.startsAt))).limit(1);
     if (countedSince) return ((judgement = "neither"), await written(), "done" as const);
+    // And a miss is not counted while an earlier booked call of hers is still not judged (its room was never written
+    // down as closed, and the day it could hold her calls back is over): she may have been there for that one, and
+    // then this miss and the one before it were not in a row. A call she came to counts as always.
+    if (judgement === "missed") {
+      const [notJudged] = await tx
+        .select({ id: calls.id })
+        .from(calls)
+        .innerJoin(schema.bookings, eq(schema.bookings.callId, calls.id))
+        .where(and(eq(calls.hostId, hostId), isNull(calls.missCheckedAt), isNull(calls.cancelledAt), lt(calls.startsAt, call.startsAt), inArray(schema.bookings.source, BOOKED_SOURCES)))
+        .limit(1);
+      if (notJudged) return ((judgement = "neither"), await written(), "done" as const);
+    }
 
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
     const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
@@ -213,7 +229,7 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
 
 /**
  * One round: every call whose room is closed and that was not judged yet, in the order the calls
- * were to start; then what a pause of the last day left to finish. `only` keeps a check script to
+ * were to start; then what a pause of the last seven days left to finish. `only` keeps a check script to
  * its own hosts on a database it shares.
  */
 export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): Promise<void> {
@@ -223,16 +239,18 @@ export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): P
   // before it and one after it would read as two in a row.) After 24 hours such a call no longer holds anything up.
   const notClosedYet = and(isNull(calls.closedAt), isNull(calls.cancelledAt), lte(calls.endsAt, now), gte(calls.endsAt, new Date(now.getTime() - DAY_MS)));
   const due = await db
-    .select({ id: calls.id, hostId: calls.hostId, closedAt: calls.closedAt })
+    .select({ id: calls.id, hostId: calls.hostId, closedAt: calls.closedAt, source: schema.bookings.source })
     .from(calls)
+    .leftJoin(schema.bookings, eq(schema.bookings.callId, calls.id))
     .where(and(isNull(calls.missCheckedAt), or(isNotNull(calls.closedAt), notClosedYet), only ? inArray(calls.hostId, only.hostIds) : undefined))
     .orderBy(asc(calls.startsAt), asc(calls.id))
     .limit(100);
   /** Hosts with a call that could not be judged yet: their later calls wait, so the order holds. */
   const waiting = new Set<string>();
   for (const call of due) {
-    if (!call.closedAt) waiting.add(call.hostId);
-    if (waiting.has(call.hostId)) continue;
+    // (Only a booked call holds her later calls back: a call from "Available now" counts neither way, closed or not.)
+    if (!call.closedAt && call.source !== null && BOOKED_SOURCES.includes(call.source)) waiting.add(call.hostId);
+    if (!call.closedAt || waiting.has(call.hostId)) continue;
     const result = await judge(call.id, call.hostId, now).catch((error) => {
       console.error(`[missed calls] could not judge call ${call.id}; will retry`, error);
       return "later" as const;
@@ -242,7 +260,7 @@ export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): P
   const paused = await db
     .select({ hostId: profiles.userId, pausedAt: profiles.callsPausedAt })
     .from(profiles)
-    .where(and(isNotNull(profiles.callsPausedAt), gte(profiles.callsPausedAt, new Date(now.getTime() - DAY_MS)), only ? inArray(profiles.userId, only.hostIds) : undefined));
+    .where(and(isNotNull(profiles.callsPausedAt), gte(profiles.callsPausedAt, new Date(now.getTime() - FINISH_DAYS * DAY_MS)), only ? inArray(profiles.userId, only.hostIds) : undefined));
   for (const host of paused) {
     // The clock is read again here: a call that began while this round ran is under way, not "coming".
     if (host.pausedAt) await finishPause(host.hostId, host.pausedAt, new Date(Math.max(now.getTime(), Date.now()))).catch((error) => console.error(`[missed calls] could not finish the pause of host ${host.hostId}; will retry`, error));
@@ -261,12 +279,12 @@ export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): P
  * membership was paused meanwhile can resume, which only they can do. Calls that were cancelled
  * stay cancelled. Pressing twice does nothing the second time.
  */
-export async function takeCallsAgain(input: { hostId: string; by: "host" | "admin"; now: Date }): Promise<{ membersTold: number }> {
+export async function takeCallsAgain(input: { hostId: string; by: "host" | "admin"; now: Date }): Promise<{ membersTold: number; lifted: boolean }> {
   const { hostId, by, now } = input;
   return db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
-    if (!profile?.callsPausedAt) return { membersTold: 0 };
+    if (!profile?.callsPausedAt) return { membersTold: 0, lifted: false };
     if (by === "host") {
       if (profile.callsPauseLift !== "host") throw new MissedCallsError(MISSED_CALLS_WORDS.onlyConnect(SUPPORT_EMAIL));
       const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, hostId));
@@ -286,6 +304,6 @@ export async function takeCallsAgain(input: { hostId: string; by: "host" | "admi
       else continue;
       membersTold++;
     }
-    return { membersTold };
+    return { membersTold, lifted: true };
   });
 }

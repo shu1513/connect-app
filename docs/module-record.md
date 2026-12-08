@@ -16112,11 +16112,12 @@ the money he has not used goes back to his card and none of it runs out to Hana,
 has started again by then. Eve's month, whose money was only held, is given up: the hold is
 let go and nothing is charged. No new month begins while Hana is paused: the membership is
 paused with the reason "the host is not taking calls at the moment", and the member resumes
-by themselves once she takes calls again, at the price they had.
+by themselves once she takes calls again, at the price they had (or at her member price of
+that day, if that is lower).
 
 **How it is made.** Migration 0113 (the pause, the count and "next call decides" on
-`host_profiles`; the judgement on `calls`; the mark on `membership_months`; calls already over
-are marked as looked at, so nobody is judged for the past). `src/lib/missed-calls/rules.ts`
+`host_profiles`; the judgement on `calls`; the mark on `membership_months`; calls that have already
+started are marked as looked at, so nobody is judged for the past). `src/lib/missed-calls/rules.ts`
 judges one call and says what it does to the count, as plain functions. `missed-calls.ts` is
 the helper's round (about once a minute, from `worker/closer.ts`), the pause and the two ways
 to lift it. A call is judged once, after its record is final, by the same record the charge
@@ -16132,7 +16133,7 @@ pause; unused money back to the member at the month's end and never to the host,
 started again; she lifts the first pause herself and sees why; a miss right after means admin
 only; taking the next call resets everything; no rule for a host nobody books; what "missed"
 means. Fable's, not confirmed: a call from "Available now" never counts; the helper keeps
-finishing a pause for 24 hours; an admin's lift is a fresh start with no call on trial; while
+finishing a pause for seven days; an admin's lift is a fresh start with no call on trial; while
 she is paused a judged call changes nothing; contributions to her project keep running; a
 member resumes at the price they had; others are told only "is not taking calls at the
 moment"; the founder is emailed only at the second pause.
@@ -16170,6 +16171,19 @@ after the pause; the member's page promises the "takes calls again" email only t
 get it, and no longer says "you can resume now"). Three were not taken, with the reasons in
 the plan. After the fixes: the unit tests and the whole real check again, now 63 points in six
 journeys.
+
+**CodeRabbit** read pull request 324 after its hourly limit was over (the wait was kept
+because the change touches members' money): 7 major and about 20 minor points. Taken: a miss
+is not counted while an earlier booked call of hers is still not judged (a room that never
+closes could otherwise pause her wrongly); an unclosed "Available now" call holds nothing
+back; a coming call that could not be cancelled is tried again for seven days; an earlier
+stop of a membership wins also for a month that was only held; a customer who cancels by hand
+right after her pause pays no late fee; the Admin page records a lift only when one happened;
+and a handful of sentences (the invitation page, the member's page, the Host Agreement's
+"during its booked time", the summary, the lawyer's file). Not taken, with the reasons in the
+plan: a visit of under one second, a loop of its own for the judging, a saved mark for
+clean-up still owed, and the check script's leftovers in Stripe's test mode. After the fixes:
+2,080 unit tests and the whole real check, now 65 points.
 
 **Not built.** The Payment Terms and the words a member ticks still say that unused time is
 gone at the month's end, with one exception; the member now gets more than they say. A new

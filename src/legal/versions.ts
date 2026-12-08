@@ -354,7 +354,7 @@ const MISSED_CALLS_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-07",
   draft: true,
   summary:
-    "New section 17.2a: if you are not there at all for two booked calls in a row, your hosting is stopped by the Service itself; you can start it again yourself, and if you then miss your next booked call only we can start it again. New section 10.7a: while your hosting is stopped, a member's unused time of the running month is paid back to them and no new month begins. The short version and section 4.3 point to it.",
+    "New section 17.2a: if you are not there at all for two booked calls in a row, your hosting is stopped by the Service itself; you can start it again yourself, and if you then miss your next booked call only we can start it again. New section 10.7a: a member's unused time of a month in which your hosting was stopped is paid back to them at the month's end, also if you have started again by then, and no new month begins while your hosting is stopped. The short version and section 4.3 point to it.",
 };
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {

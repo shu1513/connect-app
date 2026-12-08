@@ -132,14 +132,14 @@ told by email. Her next booked call decides:
   or "admin"), the count (`missed_in_a_row`), "next call decides" (`calls_on_trial`) and the
   moment counting starts again (`calls_count_from`); on `calls` the judgement
   (`miss_checked_at`, `host_missed`); on `membership_months` the mark (`host_calls_paused_at`).
-  Calls that are over on the day of the migration are marked as looked at: nobody is judged for
+  Calls that have started by the moment of the migration are marked as looked at: nobody is judged for
   the past.
 - `src/lib/missed-calls/rules.ts`: the judgement of one call and what it does to the count, as
   plain functions with tests. `src/lib/missed-calls/missed-calls.ts`: the round of the helper,
   the pause, and the two ways to lift it. The pause is one saved step under her calendar's
   lock: her profile, the mark on every running month, and the giving up of every month that is
   not paid for yet or only held (so no payment and no member booking can start from one). What
-  is left to do after that step is safe to run again, and the helper does so for 24 hours:
+  is left to do after that step is safe to run again, and the helper does so for seven days:
   "Available now" off, waiting requests ended, her coming calls cancelled at no charge (only
   what was made before the pause).
 - `offerOf` (`src/lib/booking/bookings.ts`) answers "cannot be booked" for a paused host: that
@@ -279,6 +279,53 @@ it found sound. Fable decided.
   the pause.* Resuming is the member's own press, with a card. Nothing happens to them unasked.
 - *A member paused for a card that failed still reads "You can still book Hana like any
   customer" while Hana is paused.* The booking page tells them she is not taking calls.
+
+## What CodeRabbit said about part 1, and what was done with it
+
+CodeRabbit read pull request 324 and named 7 major and about 20 minor things. Fable decided.
+
+**Taken:**
+
+- *A room that never closes could still pause her wrongly.* Hana misses a call, is there for
+  the next one, whose room stays open in the records for more than a day, and misses a third.
+  Now a miss is not counted while an earlier booked call of hers is still not judged. (A call
+  she came to counts as always.)
+- *A call from "Available now" whose room is not closed yet* no longer makes her booked calls
+  wait: it counts neither way, closed or not.
+- *A coming call that could not be cancelled* is tried again for seven days, not one.
+- *A member who had stopped the renewal, and whose first month was only held:* the membership
+  is paused with the member's own reason, as at a month's end. (Astra had named this too.)
+- *A customer who cancels a coming call by hand in the moment after her pause* is not charged
+  the late fee: the pause would have cancelled it at no charge.
+- *The Admin page writes down a lift only when one happened.* If she had lifted it herself
+  meanwhile, the admin reads "She is already taking calls."
+- *Words.* Someone invited who presses Join while she is paused is no longer promised an email
+  nobody sends. An invitation's page says "is not taking calls" and not "her page is being
+  checked". A member paused for another reason no longer reads "You can still book Hana" while
+  she is paused. The Host Agreement says "joined during its booked time, however late", and
+  its summary says the unused time goes back also if she has started again. The lawyer's file
+  and the record say "at the price they had, or her member price of that day if lower". The
+  plan and the record say the migration skips calls that have already started.
+- *The check script:* Cory's missed call is a member's booking; the mark is compared across two
+  pauses; the member's pause email is checked for its sentence about the money.
+
+**Not taken, and why:**
+
+- *A host who joins and leaves within the same second counts as not there.* The record gives
+  whole seconds, and the founder's rule is "there for zero seconds".
+- *Run the judging in its own loop.* The helper's round already waits for the membership work,
+  which talks to Stripe as well; a pause is rare and its own Stripe work is short.
+- *Calls not yet cancelled when she lifts the pause* (three points, one of them Astra's): a
+  late try may still cancel them at no charge, or they stay booked with a host who is taking
+  calls again. Nobody loses money either way. A saved "clean-up still owed" mark was not built.
+- *A month that ended a minute before she lifted the pause, and is closed a minute after:* the
+  member gets a new month with a host who is taking calls. That is what both want.
+- *A call that starts in the very millisecond she lifts the pause; a booking that waits through
+  a whole pause and its lift:* too narrow to matter.
+- *The check script's leftovers at Stripe's test mode* (test customers, a hold whose release
+  could not be confirmed), *an admin row it needs, and its test emails:* it runs only on a
+  local test database, as its header says.
+- *"Calls that have not started are cancelled" in the Host Agreement:* already says it.
 
 ## What building it changed
 

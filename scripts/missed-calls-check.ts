@@ -264,12 +264,15 @@ async function main() {
     const nobody = await pastCall(hana, cory, { hoursAgo: 48 });
     const cancelled = await pastCall(hana, cory, { hoursAgo: 46, customer: WAITED, cancelled: true });
     const instant = await pastCall(hana, cory, { hoursAgo: 44, customer: WAITED, source: "now" });
-    const open = await pastCall(hana, cory, { hoursAgo: 43, customer: WAITED, closed: false });
+    const open = await pastCall(hana, cory, { hoursAgo: 43, closed: false });
     await round(hana);
     check("a call nobody came to, a cancelled call and a call from Available now count neither way", (await count(hana)) === "taking count:1 trial:false", await count(hana));
     const judged = await Promise.all([a, nobody, cancelled, instant, open].map(callNow));
     check("each of them is written down as what it was", judged.map((call) => String(call.hostMissed)).join(",") === "true,null,null,null,null" && judged.slice(0, 4).every((call) => call.missCheckedAt !== null), judged.map((call) => `${call.hostMissed}/${Boolean(call.missCheckedAt)}`).join(" "));
     check("a call whose room is still open is not judged yet", (await callNow(open)).missCheckedAt === null);
+    // Its room is closed now (nobody came to it). While it stood open, a miss after it would not have been counted:
+    // the last journey shows that.
+    await db.update(schema.calls).set({ closedAt: new Date(open.endsAt.getTime() + MIN) }).where(eq(schema.calls.id, open.id));
 
     const b = await missed(hana, cory, 40);
     await round(hana);
@@ -308,7 +311,8 @@ async function main() {
     check("before: Eve's month is only held", (await M(eve.monthId)).status === "held");
 
     await missed(hana, dan, 30);
-    await missed(hana, cory.member, 26);
+    // (Cory's is a member's booking: the judging reads the booking's kind from the database.)
+    await pastCall(hana, cory.member, { hoursAgo: 26, customer: WAITED, source: "member" });
     await round(hana);
     check("two missed calls in a row pause her", (await count(hana)) === "paused:host count:0 trial:false", await count(hana));
 
@@ -317,7 +321,7 @@ async function main() {
     check("Cory's running month goes on and is marked; his membership stays active", marked.status === "running" && marked.hostCallsPausedAt !== null && coryNow.status === "active", `${marked.status} ${coryNow.status}`);
     check("Cory's coming call is cancelled, and its $15.00 is free again", (await callNow(coming)).cancelledAt !== null && marked.setAsideCents === 0 && marked.freeCents === 6000, `${marked.freeCents}/${marked.setAsideCents}`);
     const toCory = await emails(cory.member.email, "");
-    check("Cory is told that she is not taking calls and that his unused money comes back", toCory.some((text) => text.includes("not taking calls")), toCory.map((text) => text.slice(0, 80)));
+    check("Cory is told that she is not taking calls and that his unused money comes back", toCory.some((text) => text.includes("not taking calls") && text.includes("Whatever you have not used when the month ends goes back to your card.")), toCory.map((text) => text.slice(0, 80)));
     check("Cory cannot book with his time while she is paused", (await B.memberBookingView(cory.member.id, hana.id, new Date())) === null || (await hostForMember(cory.member.id, hana.id))?.canBook === false);
 
     const eveMonth = await M(eve.monthId);
@@ -419,6 +423,7 @@ async function main() {
     await missed(ines, dan, 30);
     await missed(ines, dan, 26);
     await round(ines);
+    const markedFirst = (await M(cory.monthId)).hostCallsPausedAt;
     await takeCallsAgain({ hostId: ines.id, by: "host", now: lifted });
     const trial = await missed(ines, cory.member, 8);
     await round(ines);
@@ -428,7 +433,7 @@ async function main() {
     check("she is emailed that her hosting is paused again", (await emails(ines.email, "Your hosting on Connect is paused again")).length === 1);
     const admins = await db.select({ id: schema.admins.userId }).from(schema.admins);
     check("the founder is written to, once for each admin", (await founderEmails(ines)) === admins.length && admins.length > 0, `${await founderEmails(ines)} of ${admins.length}`);
-    check("the member's running month is marked once, at the first pause", (await M(cory.monthId)).hostCallsPausedAt !== null);
+    check("the member's running month is marked once, at the first pause", markedFirst !== null && (await M(cory.monthId)).hostCallsPausedAt?.getTime() === markedFirst.getTime());
     check("the member is told at each of the two pauses", (await emails(cory.member.email, "is not taking calls at the moment")).length === 2, (await emails(cory.member.email, "is not taking calls at the moment")).length);
     check("she cannot lift this pause herself, and is told where to write", ((await refused(takeCallsAgain({ hostId: ines.id, by: "host", now: new Date() }))) ?? "").startsWith("Only Connect can start your hosting again.") && (await count(ines)) === "paused:admin count:0 trial:false");
 
@@ -496,6 +501,21 @@ async function main() {
     await missed(uma, eve, 10);
     await round(uma);
     check("closed that late, the old call is looked at and counts neither way: one miss after a call she came to, no pause", (await count(uma)) === "taking count:1 trial:false" && (await callNow(late)).missCheckedAt !== null && (await callNow(late)).hostMissed === null, await count(uma));
+
+    // A call she was there for, whose room is still not written down as closed after a day, stands between two misses.
+    const ora = await newHost();
+    await missed(ora, dan, 70);
+    await pastCall(ora, cory, { hoursAgo: 50, host: [0, 1800], customer: [0, 1800], closed: false });
+    const after = await missed(ora, eve, 10);
+    await round(ora);
+    check("a miss is not counted while an earlier booked call of hers is still not judged: one miss, no pause", (await count(ora)) === "taking count:1 trial:false" && (await callNow(after)).missCheckedAt !== null && (await callNow(after)).hostMissed === null, await count(ora));
+    // A call from "Available now" whose room is not closed holds nothing back.
+    const pia = await newHost();
+    await missed(pia, dan, 20);
+    await pastCall(pia, cory, { hoursAgo: 16, customer: WAITED, source: "now", closed: false });
+    await missed(pia, eve, 12);
+    await round(pia);
+    check("an \"Available now\" call that is not closed yet does not make her booked calls wait: two misses, paused", (await count(pia)) === "paused:host count:0 trial:false", await count(pia));
 
     // A call a check script made ("admin") is nobody's booking.
     const ada = await newHost();

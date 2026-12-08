@@ -30,6 +30,8 @@ export const MISSED_CALLS_WORDS = {
   takingAgain: (membersTold: boolean) => (membersTold ? "You are taking calls again. Your members have been told." : "You are taking calls again."),
   /** After an admin's press. */
   adminLifted: (membersTold: boolean) => `She can take calls again.${membersTold ? " Her members have been told." : ""} Her count of missed calls starts from zero.`,
+  /** An admin's press on a host who is taking calls already (she lifted it herself a moment ago, say). */
+  adminNothing: "She is already taking calls. Nothing was changed.",
   /** A press that is refused: only Connect can lift this pause. */
   onlyConnect: (supportEmail: string) => `Only Connect can start your hosting again. Write to ${supportEmail}.`,
   accountPaused: "Your account is paused, so you cannot start taking calls again at the moment.",

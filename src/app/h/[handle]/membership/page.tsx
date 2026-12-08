@@ -268,7 +268,7 @@ async function Invitation(props: { invite: string; host: HostForMember; offer: M
       <section className="mt-5 text-sm">
         <h2 className="font-semibold">{MEMBER_WORDS.openTimesTitle(host.displayName)}</h2>
         {times.length === 0 ? (
-          <p className="mt-1 opacity-70">{MEMBER_WORDS.noOpenTimes(host.displayName, host.canBook)}</p>
+          <p className="mt-1 opacity-70">{MEMBER_WORDS.noOpenTimes(host.displayName, host.canBook, host.notTakingCalls)}</p>
         ) : (
           <ul className="mt-1 list-disc space-y-1 pl-5">
             {times.map((time) => (

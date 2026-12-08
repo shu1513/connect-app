@@ -16,7 +16,7 @@ import { owedAfterEnding } from "./ending";
 import { isCurrent, lockForMonth } from "./locks";
 import { closeAtEnd, finishIfSettled } from "./months";
 import { keepsPlace } from "./room";
-import { HOST_CALLS_PAUSE } from "./rules";
+import { earlierStop, HOST_CALLS_PAUSE } from "./rules";
 import { pauseMembership } from "./state";
 
 const months = schema.membershipMonths;
@@ -26,13 +26,8 @@ const months = schema.membershipMonths;
  * when a renewal is allowed. The caller holds the host's calendar lock and the membership's lock.
  */
 async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: string } | { pricePer15Cents: number; includedMinutes: number; agreementId: string }> {
-  if (membership.memberStoppedAt) return { pause: "member" };
-  // (A member who said "No thanks" to an offer of less time is stopped with that as the reason.)
-  if (membership.hostStoppedAt) return { pause: membership.pausedReason === "offer" ? "offer" : "host" };
-  // The host switched her membership off during this month, and the member has not kept theirs since.
-  if (membership.offerStoppedAt) return { pause: "offer_off" };
-  // An offer of less time that was not accepted before the month ended.
-  if (membership.offerId) return { pause: "offer" };
+  const stopped = earlierStop(membership);
+  if (stopped) return { pause: stopped };
   // The host is paused for missed calls (plans/99-host-misses-calls.md): no new month is charged while she is. After
   // the reasons above: a member who stopped, or who did not take an offer of less time, does not come back with the
   // time they had because of this.
