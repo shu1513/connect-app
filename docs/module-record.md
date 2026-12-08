@@ -15668,9 +15668,11 @@ section's words now say: "It is for one date only and does not repeat every week
   beside a request, and whether the two may still act with each other is asked once more,
   last. `keepCardAction` in the page's actions hands it to the browser for one person at a
   time; it changes nothing.
-- `src/components/keep-time.tsx`: the fields of the form. The form itself and the step it
-  sends to (`keepTimeAction`, `keepTime`) are unchanged, so every rule of plan 56 is checked
-  by the code that checked it before. After a time is kept the piece starts empty again.
+- `src/components/keep-time.tsx`: the form. The rule it sends to (`keepTime`) is unchanged,
+  so every rule of plan 56 is checked by the code that checked it before. "Keep this time"
+  now answers beside the button (`keepTimeNow`), without a new load of the page: after "Kept"
+  the fields are empty; after a refusal her person, block and length stay. Without the page's
+  script the form goes to `keepTimeAction` as before.
 - `src/lib/home/keep-draft.ts`, with tests: the block's small rules, for the website and
   later the phone app.
 - The list of people begins with "Choose a person": nobody is chosen until she chooses.
@@ -15681,13 +15683,22 @@ else is Fable's and listed in the plan (A to G), not confirmed.
 **Astra's check of the plan** (gpt-6.2-astra, effort high): "ready with changes", six points;
 four taken, two not, with the reasons, in the plan.
 
+**Astra's check of the code:** "ready with changes", seven points; Fable took six (the card
+and the keeping only for the account the page was drawn for; a person who leaves the list is
+no longer chosen; the fields are emptied only after a real "Kept"; the part past midnight is
+not grabbed; a press on the column of hours puts nothing; the refusal check asks for the
+server's own answer). The stricter check showed that a refusal lost her choice, which is why
+the answer moved beside the button. Not taken: the check script emptying the local table of
+"too many tries", which it did before this plan.
+
 **How it was checked.** Lint, types, the 2,035 unit tests (6 new). In a real browser,
-`scripts/hosting-browser-check.ts` on a private database (`influencer_app_p97_check`): 66
-checks, 20 of them new: the card of each of two people with one name; no card for a stranger
-or across a block; a press, a typed time, a drag to another day; "Keep this time" keeps
-exactly the block's time; a block on a taken time says so and the server refuses it; too
-soon; on a phone three days, a tap, and the card inside the screen. Pictures were looked at by
-eye, on a computer and at a phone's width.
+`scripts/hosting-browser-check.ts` on a private database (`influencer_app_p97_check`), run
+again after Astra's points: 68 checks, 22 of them new: the card of each of two people with
+one name; no card for a stranger or across a block; a press on the column of hours puts
+nothing; a press, a typed time, a drag to another day; "Keep this time" answers beside the
+button and keeps exactly the block's time; a block on a taken time says so, the server
+refuses it and her choice stays; too soon; on a phone three days, a tap, and the card inside
+the screen. Pictures were looked at by eye, on a computer and at a phone's width.
 
 **Not checked.** A real finger on a real phone's browser. The night the clocks change (see the
 plan: left as it is).

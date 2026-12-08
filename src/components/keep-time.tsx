@@ -1,7 +1,7 @@
 "use client";
 
-import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { keepCardAction } from "@/app/host/calendar/actions";
+import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { type KeepAnswer, keepCardAction, keepTimeAction, keepTimeNow } from "@/app/host/calendar/actions";
 import type { KeepCard, KeepWeek } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -37,8 +37,11 @@ const place = (part: { from: number; to: number }) => ({ top: (part.from / 60) *
  * The fields of "A time for one person" (plans/97-keep-a-time-on-a-calendar.md; the founder, 7 December 2026: "maybe
  * the host gets to see this user's profile? also the slot itself can it be a calendar drag and drop thing?").
  *
- * The form around these fields, and the step it sends to, are the page's and are what they were: a person, a start
- * ("2026-12-10T15:00", read in her calendar's time zone) and a length. This piece only helps her choose them:
+ * The form sends what it always sent: a person, a start ("2026-12-10T15:00", read in her calendar's time zone) and
+ * a length, to the step that holds them to every rule of plans/56 (`keepTime`). With the page's script it is sent
+ * without loading the page anew: the server's answer stands beside the button, and after a refusal what she chose is
+ * still there to change; after a time is kept the fields are empty again. Without the script the form is sent as a
+ * plain form, as before. This piece helps her choose:
  *
  * - Under the list of people stands a card of the person chosen: what a host may see about a customer beside a
  *   request, fetched for that one person when she chooses them.
@@ -53,6 +56,7 @@ const place = (part: { from: number; to: number }) => ({ top: (part.from / 60) *
  * and no card, only the fields.
  */
 export function KeepTime({
+  owner,
   people,
   timeZone,
   today,
@@ -61,6 +65,8 @@ export function KeepTime({
   firstLength,
   week,
 }: {
+  /** Whose page this is. It goes with the question for a card: a tab left open while someone else signed in in this browser is shown no card. */
+  owner: string;
   /** Who she can keep a time for: the value that is sent, and the words of the list (the name, and the day of the last call). */
   people: Array<{ id: string; words: string }>;
   /** Her calendar's time zone, and today's date in it. */
@@ -76,26 +82,51 @@ export function KeepTime({
     () => window.matchMedia(WIDE).matches,
     () => null,
   );
-  const [person, setPerson] = useState("");
+  const [picked, setPerson] = useState("");
+  // Someone who is no longer on the list (a block, a pause or a closed account, seen when the page was drawn again) is no longer chosen, and their card goes with them.
+  const person = people.some((one) => one.id === picked) ? picked : "";
   const [card, setCard] = useState<{ of: string; card: KeepCard | null } | null>(null);
   const [, startLook] = useTransition();
   const [start, setStart] = useState("");
   const [length, setLength] = useState(firstLength ?? lengths[0]?.minutes ?? 0);
   const [shown, setShown] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ pointer: number; grab: number } | null>(null);
+  /** What the server answered to "Keep this time", until she changes something. */
+  const [said, setSaid] = useState<KeepAnswer | null>(null);
+  const [sending, startSend] = useTransition();
   const grid = useRef<HTMLDivElement>(null);
   const hoursWindow = useRef<HTMLDivElement>(null);
   // A mouse drags; a finger taps.
   const lastPointer = useRef("mouse");
 
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    if (sending) return;
+    startSend(async () => {
+      let answer: KeepAnswer;
+      try {
+        answer = await keepTimeNow(owner, { person, start, length });
+      } catch {
+        answer = { refused: KEPT_WORDS.notSent };
+      }
+      setSaid(answer);
+      // Kept: the fields start empty again. Refused: what she chose stays.
+      if ("kept" in answer) {
+        setPerson("");
+        setCard(null);
+        setStart("");
+      }
+    });
+  };
   const choose = (id: string) => {
+    setSaid(null);
     setPerson(id);
     setCard(null);
     if (!id) return;
     startLook(async () => {
       let got: KeepCard | null = null;
       try {
-        got = await keepCardAction(id);
+        got = await keepCardAction(owner, id);
       } catch {
         // Shown as "nothing to show": the list and the form work without the card.
       }
@@ -133,14 +164,19 @@ export function KeepTime({
   })();
 
   // ---- Putting and dragging the block. Everything is found from where the pointer is: the day by the column under it, the minute by how far down that column.
-  const columnAt = (clientX: number): { day: string; top: number } | null => {
+  /** The day's column under the pointer. `near`: for a drag that has left the days, the nearest one; a press or a tap must land on a day itself (not on the hours beside them). */
+  const columnAt = (clientX: number, near = false): { day: string; top: number } | null => {
     const all = [...(grid.current?.querySelectorAll<HTMLElement>("[data-keep-column]") ?? [])];
     if (all.length === 0) return null;
-    const under = all.find((one) => clientX < one.getBoundingClientRect().right) ?? all[all.length - 1];
-    return { day: under.dataset.keepColumn ?? "", top: under.getBoundingClientRect().top };
+    const inside = all.find((one) => clientX >= one.getBoundingClientRect().left && clientX < one.getBoundingClientRect().right);
+    const under = inside ?? (near ? (clientX < all[0].getBoundingClientRect().left ? all[0] : all[all.length - 1]) : null);
+    return under ? { day: under.dataset.keepColumn ?? "", top: under.getBoundingClientRect().top } : null;
   };
   const minuteAt = (clientY: number, top: number) => ((clientY - top) / HOUR) * 60;
-  const put = (next: KeepStart) => setStart(fieldOfStart(next));
+  const put = (next: KeepStart) => {
+    setSaid(null);
+    setStart(fieldOfStart(next));
+  };
   const pointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     lastPointer.current = event.pointerType;
     if (drag || event.pointerType !== "mouse" || event.button !== 0) return;
@@ -156,7 +192,7 @@ export function KeepTime({
   };
   const pointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!drag || drag.pointer !== event.pointerId) return;
-    const at = columnAt(event.clientX);
+    const at = columnAt(event.clientX, true);
     if (!at || !canPut(at.day)) return;
     put({ day: at.day, minute: startAt(minuteAt(event.clientY, at.top) - drag.grab) });
   };
@@ -190,7 +226,7 @@ export function KeepTime({
   const about = card && card.of === person ? card : null;
 
   return (
-    <div className="mt-4 text-sm" data-keep-time>
+    <form action={keepTimeAction} onSubmit={send} className="mt-4 text-sm" data-keep-time>
       <label className="block max-w-full">
         {KEPT_WORDS.person}
         {/* Never wider than the screen: a long name with its date would push the list past the edge of a phone. */}
@@ -280,16 +316,21 @@ export function KeepTime({
                       ))}
                     {blockParts
                       .filter((part) => part.day === one)
-                      .map((part) => (
-                        <div
-                          key={`block${part.from}`}
-                          className={`absolute right-px left-px overflow-hidden rounded-md px-1 text-[11px] leading-[13px] font-semibold text-white ${hint ? "bg-[#b91c1c]" : "bg-[#c2410c]"} ${drag ? "cursor-grabbing opacity-80" : "cursor-grab"}`}
-                          style={place(part)}
-                          data-keep-block={`${part.from}-${part.to}`}
-                        >
-                          {begun && part.day === begun.day ? clockWords(begun.minute) : ""}
-                        </div>
-                      ))}
+                      .map((part) =>
+                        begun && part.day === begun.day ? (
+                          <div
+                            key="block"
+                            className={`absolute right-px left-px overflow-hidden rounded-md px-1 text-[11px] leading-[13px] font-semibold text-white ${hint ? "bg-[#b91c1c]" : "bg-[#c2410c]"} ${drag ? "cursor-grabbing opacity-80" : "cursor-grab"}`}
+                            style={place(part)}
+                            data-keep-block={`${part.from}-${part.to}`}
+                          >
+                            {clockWords(begun.minute)}
+                          </div>
+                        ) : (
+                          // What runs past midnight, in the next day: drawn, not held. A press there puts the call there, as on any empty time.
+                          <div key="past" className={`pointer-events-none absolute right-px left-px rounded-md ${hint ? "bg-[#b91c1c]" : "bg-[#c2410c]"} opacity-80`} style={place(part)} data-keep-past={`${part.from}-${part.to}`} />
+                        ),
+                      )}
                   </div>
                 ))}
               </div>
@@ -313,6 +354,7 @@ export function KeepTime({
             value={start}
             className={`${field} block`}
             onChange={(event) => {
+              setSaid(null);
               setStart(event.target.value);
               // A time typed for another week brings that week into view.
               const typed = startOfField(event.target.value);
@@ -322,7 +364,7 @@ export function KeepTime({
         </label>
         <label>
           {KEPT_WORDS.length}
-          <select name="length" value={length} className={`${field} block`} onChange={(event) => setLength(Number(event.target.value))}>
+          <select name="length" value={length} className={`${field} block`} onChange={(event) => (setSaid(null), setLength(Number(event.target.value)))}>
             {lengths.map((one) => (
               <option key={one.minutes} value={one.minutes}>
                 {one.words}
@@ -330,15 +372,21 @@ export function KeepTime({
             ))}
           </select>
         </label>
-        <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
+        <button type="submit" disabled={sending} className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
           {KEPT_WORDS.keep}
         </button>
       </div>
+      {/* The server's answer, where she is looking: by the button. */}
+      {said && (
+        <p role={"refused" in said ? "alert" : "status"} className={`mt-3 max-w-xl rounded border p-3 ${"refused" in said ? "border-red-600" : "border-neutral-400"}`} data-keep-answer={"refused" in said ? "refused" : "kept"}>
+          {"refused" in said ? said.refused : said.kept}
+        </p>
+      )}
       {/* What is chosen, in words, and what stands in its way: said aloud too, since the calendar is for the eye. */}
       <p className={`mt-2 ${hint ? "font-semibold text-[#b91c1c]" : "text-[#57534e]"}`} role="status" data-keep-said={hint ? "hint" : begun ? "chosen" : ""}>
         {begun ? `${KEPT_WORDS.chosen(dayLong(begun.day), clockWords(begun.minute), lengths.find((one) => one.minutes === length)?.words ?? "")}${hint ? ` ${hint}` : ""}` : ""}
       </p>
-    </div>
+    </form>
   );
 }
 

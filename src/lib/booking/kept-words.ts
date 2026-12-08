@@ -20,8 +20,12 @@ export const KEPT_WORDS = {
   /** The card of the person chosen: how often the two have talked, and when last (in her calendar's time zone). */
   cardLine: (calls: number, lastCall: string) => `${calls} ${calls === 1 ? "call" : "calls"} with you · last call ${lastCall}`,
   noCard: "Nothing can be shown about this person right now.",
+  /** The press never reached the server, or its answer never came. */
+  notSent: "That could not be sent. Check your connection, look at the list of times you are keeping, and try again if it is not there.",
   /** Over the calendar she chooses the time on. */
   gridHow: "Press a time on the calendar to put the call there. With a mouse you can drag it to another time or day. Or type the day and time under the calendar.",
+  /** The same in the phone apps, where a drag scrolls the screen. */
+  gridHowPhone: "Tap a time on the calendar to put the call there, or choose the day and time under the calendar.",
   keyTaken: "You are taken",
   keyShut: "Too soon, or too far ahead",
   keyBlock: "The time you are choosing",

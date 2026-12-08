@@ -64,9 +64,14 @@ days on a narrow screen), the hours down, in her calendar's time zone, with arro
   under the calendar says so at once, in the server's own sentence. The button still sends: the
   server decides, as today, and what the browser shows is only a hint that may be a minute old.
 
-Then she presses "Keep this time", exactly as today. The form sends the same three things
-(person, start, length) to the same step (`keepTimeAction`, `keepTime`), so every rule of
-plan 56 is checked by the code that checks it today.
+Then she presses "Keep this time", as today. The same three things (person, start, length) go
+to the same rule (`keepTime`), so every rule of plan 56 is checked by the code that checks it
+today. What is new is where the answer appears: beside the button, without the page being
+loaded anew. "Kept. They have been told." empties the fields and the new time is in the list
+and grey on the calendar. A refusal ("You already have something at that time.") leaves the
+person, the block and the length as she chose them, so she moves the block and presses again.
+(The old way, a new load of the page with the sentence at its top, lost what she had chosen
+after a refusal. It stays for a browser where the page's script does not run.)
 
 **3. The words say that it is one date.** One sentence is added to the section's words: "It is
 for one date only and does not repeat every week."
@@ -91,12 +96,15 @@ for one date only and does not repeat every week."
   tests: where a press lands (snapped, kept inside the day), the block moved to another time
   or day, "2026-12-10T15:00" to a day and a minute and back, whether a block touches something
   taken or is too soon.
-- `src/app/host/calendar/actions.ts`: `keepCardAction(personId)`: for the logged-in host,
-  the card as plain data. It changes nothing.
-- `src/components/keep-time.tsx` (a browser piece): the fields of the form (the list of people,
-  the card, the calendar, "Start", "Length", the button). The page keeps the `<form>` and its
-  action. Before the page's script runs, and in a browser where it never does, the form is the
-  one of today: a list, a day-and-time field, a length, a button.
+- `src/app/host/calendar/actions.ts`: `keepCardAction(owner, personId)`: for the logged-in
+  host, the card as plain data. It changes nothing. `keepTimeNow(owner, chosen)`: keeps the
+  time through `keepTime` and answers with the sentence ("kept" or the refusal) instead of
+  loading the page anew. Both are sent the account the page was drawn for and do nothing if
+  the browser is signed in to another one by now.
+- `src/components/keep-time.tsx` (a browser piece): the form itself (the list of people, the
+  card, the calendar, "Start", "Length", the button, the answer beside the button). Before
+  the page's script runs, and in a browser where it never does, the form is the one of today:
+  a list, a day-and-time field, a length, a button, sent to `keepTimeAction`.
 - `src/lib/booking/kept-words.ts`: the added sentence, and the few new words (the card's line,
   "Taken", "Too soon", the hint above the calendar).
 - `scripts/hosting-browser-check.ts`: new checks in a real browser: choosing a person shows
@@ -167,6 +175,26 @@ Not taken, and why:
   need the server's time-zone rules there.
 - **The arrows** already move by what is in view (`dayToMoveTo`); only the plan's sentence said
   "weeks".
+
+## What Astra's check of the code changed (7 December 2026)
+
+Astra read the built website part: "ready with changes", seven points. Fable took six:
+
+- **The card and the keeping are for the account the page was drawn for.** If she signs in to
+  another account in a second tab, the first tab gets no card and keeps nothing.
+- **A person who leaves the list** (blocked, account closed) while the page is open is no
+  longer chosen, and their card goes.
+- **The fields are emptied only after a time was really kept,** not after any new load.
+- **The part of a block drawn past midnight** cannot be grabbed; a press there puts the call
+  there, like a press on any empty time.
+- **A press beside the days** (on the column of hours) puts nothing.
+- **The browser check of a refusal** asks for the server's own answer, not only the hint.
+
+That last one, once strict, showed a fault of Fable's own: after a refusal the page was loaded
+anew and her choice was gone. That is why the answer now appears beside the button (above).
+
+Not taken: the check script empties the whole local table of "too many tries" before it runs.
+It did so before this plan, and only on a test database.
 
 ## What is not built, and why (kept up to date)
 

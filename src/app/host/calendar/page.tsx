@@ -18,7 +18,7 @@ import { profileCountry } from "@/lib/payments/hosts";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
-import { addOff, keepTimeAction, removeKeptAction, removeOff, saveChoices } from "./actions";
+import { addOff, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Available hours" };
@@ -140,21 +140,18 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         {keepFor.length === 0 ? (
           <p className="mt-3 text-sm">{KEPT_WORDS.noPeople}</p>
         ) : (
-          // The form and the step it sends to are what they were (plans/56). Its fields are a piece that helps her choose: the
-          // person's card, and a calendar for the time (plans/97). After a time is kept she is taken for more, and the piece starts empty again.
-          <form action={keepTimeAction}>
-            <KeepTime
-              key={JSON.stringify(keepWeek.taken)}
-              // The date of the last call stands beside the name, so two people with one name can be told apart (plans/75-easier-to-use.md, choice U). Who is chosen is the value, never the words.
-              people={keepFor.map((person) => ({ id: person.userId, words: KEPT_WORDS.personLine(person.name, dayInZone(calendar.timeZone, person.lastCallAt)) }))}
-              timeZone={calendar.timeZone}
-              today={today}
-              startLabel={KEPT_WORDS.start(calendar.timeZone)}
-              lengths={lengths.map((minutes) => ({ minutes, words: lengthWords(minutes) }))}
-              firstLength={firstLength(lengths)}
-              week={keepWeek}
-            />
-          </form>
+          // The person's card, and a calendar for the time (plans/97). What it sends is held to every rule of plans/56 by the step it always was.
+          <KeepTime
+            owner={user.id}
+            // The date of the last call stands beside the name, so two people with one name can be told apart (plans/75-easier-to-use.md, choice U). Who is chosen is the value, never the words.
+            people={keepFor.map((person) => ({ id: person.userId, words: KEPT_WORDS.personLine(person.name, dayInZone(calendar.timeZone, person.lastCallAt)) }))}
+            timeZone={calendar.timeZone}
+            today={today}
+            startLabel={KEPT_WORDS.start(calendar.timeZone)}
+            lengths={lengths.map((minutes) => ({ minutes, words: lengthWords(minutes) }))}
+            firstLength={firstLength(lengths)}
+            week={keepWeek}
+          />
         )}
         {keptTimes.length > 0 && (
           <>

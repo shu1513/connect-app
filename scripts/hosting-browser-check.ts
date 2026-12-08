@@ -506,6 +506,9 @@ async function main() {
     const keepDay = addDays(today, 3);
     await bringIntoView(keepDay);
     const length = Number(await valueOf('[data-kept-times] select[name="length"]'));
+    const hoursBeside = await boxOf("[data-keep-grid]");
+    await dragAcross({ x: hoursBeside.left + 10, y: (await pointAt(keepDay, 13)).y }, { x: hoursBeside.left + 10, y: (await pointAt(keepDay, 13)).y });
+    check("a press on the hours beside the days puts nothing", (await valueOf(startField)) === "" && (await gone("[data-keep-block]")), await valueOf(startField));
     const pressed = await pointAt(keepDay, 15 + 10 / 60);
     await dragAcross(pressed, pressed);
     check("a press on the calendar puts the call there, on the quarter of an hour before, and fills the typed field", (await valueOf(startField)) === `${keepDay}T15:00` && (await there(`${keepColumn(keepDay)} [data-keep-block="900-${900 + length}"]`)), await valueOf(startField));
@@ -518,13 +521,14 @@ async function main() {
     check("and the line under the calendar says the time in words, with nothing in its way", (await wordsOf("[data-keep-said]")).startsWith(`${dayLong(otherDay)}, 10:00 AM, for `) && (await there('[data-keep-said="chosen"]')), await wordsOf("[data-keep-said]"));
     await keepPicture("keep-computer.png");
 
-    await press('[data-kept-times] form button[type="submit"]');
-    await until(`document.body.innerText.includes(${JSON.stringify(KEPT_WORDS.kept)})`);
+    // (A real press of the button, so the form is sent the way the page's script sends it.)
+    const submit = '[data-kept-times] form[data-keep-time] button[type="submit"]';
+    await press(submit);
+    check("the server's answer stands beside the button, and the page was not loaded anew", (await there('[data-keep-answer="kept"]')) && (await wordsOf("[data-keep-answer]")) === KEPT_WORDS.kept && !(await inPage<boolean>(`location.search.includes("notice")`)), await wordsOf("[data-keep-answer]"));
     let kept = await keptOf();
     check('"Keep this time" keeps exactly the time of the block, for the person chosen, in her calendar\'s time zone', kept.length === 1 && kept[0].customerId === newer.id && kept[0].startsAt.getTime() === momentIn(ZONE, `${otherDay}T10:00`)!.getTime() && kept[0].lengthMinutes === length, kept.map((one) => `${one.customerId} ${one.startsAt.toISOString()} ${one.lengthMinutes}`).join());
-    await there("[data-keep-grid]");
     await bringIntoView(otherDay);
-    check("after that the piece starts empty again, and the kept time is drawn as taken", (await valueOf(person)) === "" && (await valueOf(startField)) === "" && (await there(`${keepColumn(otherDay)} [data-keep-taken^="600-"]`)), `${await valueOf(person)} / ${await valueOf(startField)}`);
+    check("after that the fields are empty again, the time is in the list of those she keeps, and it is drawn as taken", (await until(`document.querySelector("[data-kept-times]").innerText.includes(${JSON.stringify(KEPT_WORDS.listTitle)})`)) && (await valueOf(person)) === "" && (await valueOf(startField)) === "" && (await there(`${keepColumn(otherDay)} [data-keep-taken^="600-"]`)), `${await valueOf(person)} / ${await valueOf(startField)}`);
 
     // A second time on top of the first: the page says so at once, and the server refuses it.
     await fill(person, older.id);
@@ -533,10 +537,10 @@ async function main() {
     await dragAcross(onTaken, onTaken);
     check("a block on a time she is taken for says so under the calendar, in the server's own sentence", (await there('[data-keep-said="hint"]')) && (await wordsOf("[data-keep-said]")).endsWith(KEPT_WORDS.taken), await wordsOf("[data-keep-said]"));
     await keepPicture("keep-computer-taken.png");
-    await press('[data-kept-times] form button[type="submit"]');
-    await until(`document.body.innerText.includes(${JSON.stringify(KEPT_WORDS.taken)}) && document.querySelector('p[role="status"]:not([data-keep-said])') !== null`);
+    await press(submit);
+    await there('[data-keep-answer="refused"]');
     kept = await keptOf();
-    check("and the server refuses it: still one kept time, and what she chose is still there to change", kept.length === 1 && (await valueOf(person)) === older.id && (await valueOf(startField)) === `${otherDay}T10:00`, `${kept.length} kept, ${await valueOf(person)} / ${await valueOf(startField)}`);
+    check("and the server refuses it, beside the button: still one kept time, and what she chose is still there to change", (await wordsOf("[data-keep-answer]")) === KEPT_WORDS.taken && kept.length === 1 && (await valueOf(person)) === older.id && (await valueOf(startField)) === `${otherDay}T10:00` && (await there(`[data-keep-card="${older.id}"]`)), `${await wordsOf("[data-keep-answer]")} / ${kept.length} kept, ${await valueOf(person)} / ${await valueOf(startField)}`);
     await fill(startField, `${today}T00:00`);
     check("a time that is too soon says so too", (await there('[data-keep-said="hint"]')) && (await wordsOf("[data-keep-said]")).endsWith(KEPT_WORDS.tooSoon(2, false)), await wordsOf("[data-keep-said]"));
 
