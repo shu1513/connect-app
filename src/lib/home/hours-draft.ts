@@ -8,7 +8,7 @@
  * stand in place of the usual week on that date.
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
-import { addDays, weekdayOf } from "./calendar";
+import { weekdayOf } from "./calendar";
 
 /** Hours inside one day, in minutes from midnight. An end of 1440 is midnight at the end of the day. */
 export type Block = { startMinute: number; endMinute: number; membersOnly: boolean };
@@ -35,8 +35,6 @@ export const HOURS_GRID = {
   tapMinutes: 60,
   /** The most separate hours one day can have, as the server allows. */
   mostADay: 6,
-  /** A date can be given its own hours up to this many days ahead (the server allows a calendar year). */
-  daysAhead: 365,
   /** The hour the window of hours opens at, when none of her hours is earlier. */
   opensAtHour: 8,
 } as const;
@@ -136,8 +134,11 @@ export function tappedBlock(minute: number): { startMinute: number; endMinute: n
   return { startMinute, endMinute: Math.min(1440, startMinute + HOURS_GRID.tapMinutes) };
 }
 
-/** The last date that can be given its own hours, counted from today. */
-export const lastOwnDay = (today: string) => addDays(today, HOURS_GRID.daysAhead);
+/** The last date that can be given its own hours: the same date a year from today, as the server counts it (from 29 February: the 28th). */
+export function lastOwnDay(today: string): string {
+  const next = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`;
+  return next.endsWith("-02-29") ? `${next.slice(0, 4)}-02-28` : next;
+}
 
 const plain = (block: Block): Block => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly });
 const inOrder = <B extends Block>(blocks: B[]): B[] => [...blocks].sort((a, b) => a.startMinute - b.startMinute || a.endMinute - b.endMinute);

@@ -65,6 +65,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {!anyHours && <p className="mt-4 text-sm">You have no hours yet, so nobody can book you.</p>}
       <HoursGrid
+        owner={user.id}
         timeZone={calendar.timeZone}
         today={today}
         weekly={hours.map((h) => ({ id: h.id, weekday: h.weekday, startMinute: h.startMinute, endMinute: h.endMinute, membersOnly: h.membersOnly }))}

@@ -91,7 +91,10 @@ export function HoursGrid({
   dates,
   off,
   forMembers,
+  owner,
 }: {
+  /** Whose calendar this is. It goes back with Save: a tab left open while someone else signed in in this browser must not save its hours to that other account. */
+  owner: string;
   /** Her calendar's time zone. */
   timeZone: string;
   /** Today's date in that time zone. */
@@ -120,7 +123,7 @@ export function HoursGrid({
     startTransition(async () => {
       let answer: HoursAnswer;
       try {
-        answer = await saveHoursAction(set, choices);
+        answer = await saveHoursAction(owner, set, choices);
       } catch {
         answer = { refused: GRID_WORDS.notSent };
       }
@@ -163,7 +166,8 @@ export function HoursGrid({
         />
       )}
       {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
-      <div hidden={asked !== null}>
+      {/* While a save is on its way nothing here answers: a block painted then was not sent, and would be gone when the saved hours are drawn. */}
+      <div hidden={asked !== null} inert={pending}>
         <Painter key={stamp} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
       </div>
     </div>
@@ -187,7 +191,7 @@ function SaidLine({ said }: { said: Said | null }) {
 /** The box of one block, while it is open: what its fields hold. `ref` null is a block that does not exist yet. */
 type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date"; weekdays: number[]; pickDay: boolean; problem: string | null };
 /** What is being dragged: a new block painted on empty time, or an edge of a block, or the block itself. */
-type Paint = { kind: "paint"; day: string; anchor: number; at: number };
+type Paint = { kind: "paint"; day: string; anchor: number; at: number; fromY: number; moved: boolean };
 type Pull = { kind: "start" | "end" | "move"; day: string; ref: BlockRef; block: Block; startMinute: number; endMinute: number; grab: number; fromY: number; moved: boolean };
 
 function Painter({
@@ -233,12 +237,12 @@ function Painter({
   const swallowClick = useRef(false);
   const changed = isChanged(saved, draft);
 
-  // Leaving with changes that are not saved asks first: closing or reloading the page (the browser's own question), and a link inside Connect.
+  // Leaving with changes that are not saved asks first: closing or reloading the page (the browser's own question), a link inside Connect, and "Sign out" (marked `data-leaves`).
   useEffect(() => {
     if (!changed) return;
     const closing = (event: BeforeUnloadEvent) => event.preventDefault();
     const leaving = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves]") : null;
       if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
       if (!window.confirm(GRID_WORDS.leave)) {
         event.preventDefault();
@@ -355,8 +359,8 @@ function Painter({
   const pulledTo = (pull: Pull, event: ReactPointerEvent<HTMLElement>): Pull => {
     const at = minuteAt(event);
     const moved = pull.moved || Math.abs(event.clientY - pull.fromY) > 4;
-    if (pull.kind === "start") return { ...pull, moved, startMinute: Math.min(snapped(at), pull.block.endMinute - step) };
-    if (pull.kind === "end") return { ...pull, moved, endMinute: Math.max(snapped(at), pull.block.startMinute + step) };
+    if (pull.kind === "start") return { ...pull, moved, startMinute: Math.max(0, Math.min(snapped(at), pull.block.endMinute - step)) };
+    if (pull.kind === "end") return { ...pull, moved, endMinute: Math.min(1440, Math.max(snapped(at), pull.block.startMinute + step)) };
     if (!moved) return pull;
     const length = pull.block.endMinute - pull.block.startMinute;
     // The block keeps its length, and its own minutes when it is not moved at all: only what she drags snaps.
@@ -386,27 +390,37 @@ function Painter({
     },
     onPointerCancel: () => setDrag(null),
   });
+  /**
+   * A press on a block, or on one of its edges, with no drag: its box. (An edge too: under a finger, a block of a
+   * quarter of an hour is all edge. And on the click, not when the finger lifts: the click of a tap comes after, and
+   * would land beside the box that had just opened, and close it.)
+   */
+  const pressed = (day: string, ref: BlockRef, block: Block) => () => {
+    if (swallowClick.current) return void (swallowClick.current = false);
+    openBox(day, ref, block);
+  };
   const paintedBlock = (paint: Paint) => {
     const from = Math.min(paint.anchor, paint.at);
     const to = Math.max(paint.anchor, paint.at);
-    // A press with no drag to speak of is a tap: one hour.
-    return to - from < step ? tappedBlock(paint.anchor) : { startMinute: from, endMinute: to };
+    // A press with no drag to speak of is a tap: one hour. (Told by how far the pointer went, not by the minutes: a press that stays where it is can lie on either side of a quarter of an hour.)
+    return !paint.moved || to - from < step ? tappedBlock(paint.anchor) : { startMinute: from, endMinute: to };
   };
+  const paintedTo = (paint: Paint, event: ReactPointerEvent<HTMLElement>): Paint => ({ ...paint, at: snapped(minuteAt(event)), moved: paint.moved || Math.abs(event.clientY - paint.fromY) > 4 });
   const paint = (day: string) => ({
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
       lastPointer.current = event.pointerType;
       if (event.pointerType !== "mouse" || event.button !== 0 || event.target !== event.currentTarget) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       const anchor = tappedBlock(minuteAt(event)).startMinute;
-      setDrag({ kind: "paint", day, anchor, at: anchor });
+      setDrag({ kind: "paint", day, anchor, at: anchor, fromY: event.clientY, moved: false });
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-      if (drag?.kind === "paint") setDrag({ ...drag, at: snapped(minuteAt(event)) });
+      if (drag?.kind === "paint") setDrag(paintedTo(drag, event));
     },
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
       if (drag?.kind !== "paint") return;
       setDrag(null);
-      openBox(day, null, { ...paintedBlock({ ...drag, at: snapped(minuteAt(event)) }), membersOnly: false });
+      openBox(day, null, { ...paintedBlock(paintedTo(drag, event)), membersOnly: false });
     },
     onPointerCancel: () => setDrag(null),
     // A finger (or a pen) taps: one hour where it tapped. A mouse has painted already.
@@ -536,19 +550,16 @@ function Painter({
                               className={`${frame} ${look} cursor-grab focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                               // As tall as its hours are long: the site's least size for a button is set aside, as on the calendar of calls.
                               style={{ minHeight: 0, minWidth: 0 }}
-                              onClick={() => {
-                                if (swallowClick.current) return void (swallowClick.current = false);
-                                openBox(one, block.ref, block);
-                              }}
+                              onClick={pressed(one, block.ref, block)}
                               {...pull("move", one, block.ref, block)}
                             >
                               {inside}
                             </button>
                             {/* The two edges: a strip to drag, over the block's edge. Under a finger it does not scroll the page. */}
-                            <span aria-hidden className="absolute inset-x-0 -top-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-top-2 [@media(pointer:coarse)]:h-4" data-hours-handle="start" {...pull("start", one, block.ref, block)}>
+                            <span aria-hidden className="absolute inset-x-0 -top-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-top-2 [@media(pointer:coarse)]:h-4" data-hours-handle="start" onClick={pressed(one, block.ref, block)} {...pull("start", one, block.ref, block)}>
                               <span className="mx-auto mt-1.5 block h-0.5 w-5 rounded-full bg-[#9a3412]/40 [@media(pointer:coarse)]:mt-2.5" />
                             </span>
-                            <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-bottom-2 [@media(pointer:coarse)]:h-4" data-hours-handle="end" {...pull("end", one, block.ref, block)}>
+                            <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-bottom-2 [@media(pointer:coarse)]:h-4" data-hours-handle="end" onClick={pressed(one, block.ref, block)} {...pull("end", one, block.ref, block)}>
                               <span className="mx-auto mt-0.5 block h-0.5 w-5 rounded-full bg-[#9a3412]/40 [@media(pointer:coarse)]:mt-1" />
                             </span>
                           </>

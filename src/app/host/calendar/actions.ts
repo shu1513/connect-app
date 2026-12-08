@@ -116,10 +116,12 @@ export type HoursAnswer = { saved: string } | { ask: AppCalendarCut } | { refuse
  * for each of them with the mark of what she was shown. Saved together or not at all; every rule is `saveHours`'s,
  * which reads all of what is sent here as something anyone could have sent.
  */
-export async function saveHoursAction(set: HoursSet, choices?: { mark: string; members: MemberChoice[] }): Promise<HoursAnswer> {
+export async function saveHoursAction(owner: string, set: HoursSet, choices?: { mark: string; members: MemberChoice[] }): Promise<HoursAnswer> {
   // Asked without sending the browser to the sign-in page: someone whose sign-in ran out while painting keeps what she painted.
   const user = await getUser();
   if (!user) return { refused: "You are not signed in any more. Sign in again in another tab, then come back here and press Save." };
+  // The calendar she painted on was someone else's: this browser was signed in to another account meanwhile. Hours she adds name no row, so nothing else would stop them.
+  if (user.id !== owner) return { refused: "This browser is signed in to another account now, so nothing was saved. Load this page again to see that account's hours." };
   if (user.paused) redirect("/paused");
   try {
     await calendarOf(user.id, user.timeZone);

@@ -31,7 +31,8 @@ describe("the calendar a host paints her hours on (plans/94)", () => {
     expect([clockWords(0), clockWords(725), clockWords(1110)]).toEqual(["12:00 AM", "12:05 PM", "6:30 PM"]);
     expect([clockField(570), clockField(1440)]).toEqual(["09:30", "00:00"]);
     expect([minutesOfField("09:30"), minutesOfField("00:00"), minutesOfField("00:00", true), minutesOfField("24:00"), minutesOfField("9")]).toEqual([570, 0, 1440, null, null]);
-    expect(lastOwnDay("2026-12-07")).toBe("2027-12-07");
+    // A year ahead as the server counts it: the same date, also across a leap day.
+    expect([lastOwnDay("2026-12-07"), lastOwnDay("2027-03-01"), lastOwnDay("2028-02-29")]).toEqual(["2027-12-07", "2028-03-01", "2029-02-28"]);
   });
 
   it("what she drags snaps to 15 minutes, and a tap makes one hour", () => {

@@ -299,7 +299,11 @@ the box opens after every paint and drag, and nothing changes without "Done"; a 
 hours equal her usual week's follows the usual week again; days that have passed cannot be
 changed and the arrows stop at this week and a year ahead; a link inside Connect asks before
 she leaves unsaved changes; the page is as wide as the home page, so seven days have room; the
-sentence "Your hours are saved. Calls already booked still happen."; the colours of the blocks.
+sentence "Your hours are saved. Calls already booked still happen."; the colours of the blocks;
+a new block on a date that already has its own hours can only be for that date (Astra's check
+of Part 2 wanted "every week" offered there too; not taken, because that date no longer
+follows the usual week, so such a block would not be drawn on the day she painted it); "Sign
+out" asks before she leaves unsaved changes too.
 
 ## What Astra's check changed (7 December 2026)
 

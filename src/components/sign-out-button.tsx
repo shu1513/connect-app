@@ -10,6 +10,8 @@ export function SignOutButton() {
   return (
     <button
       type="button"
+      // A page with changes that are not saved asks before this press is answered (the calendar of "Available hours").
+      data-leaves
       className="text-sm underline underline-offset-2 opacity-70 hover:opacity-100"
       onClick={async () => {
         // A host who is available in this tab is switched off first, while she is still signed in (plans/89).

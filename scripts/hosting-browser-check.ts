@@ -277,6 +277,16 @@ async function main() {
     check("the opening sentence and the old form with its list are gone, and the page says which time zone its times are in", !first.words.includes("People can ask you for a call in the hours you set here") && !first.oldForm && first.words.includes("Times are in your calendar's time zone (America/New York)."), `sentence ${first.words.includes("People can ask you")} form ${first.oldForm}`);
     check("a host with no hours is told nobody can book her", first.words.includes(CALENDAR_WORDS.noHours));
 
+    // A press of the mouse that does not move, ten minutes past the hour: one hour from the quarter before, never a sliver of fifteen minutes.
+    await inPage(`document.querySelector("[data-hours-window]").scrollIntoView({ block: "center" })`);
+    await pause(200);
+    let column = await boxOf(`[data-hours-column="${today}"]`);
+    await dragMouse(column.left + column.width / 2, column.top + (9 + 10 / 60) * HOUR, column.top + (9 + 10 / 60) * HOUR);
+    check("a press of the mouse that does not move makes one hour: 9:00 to 10:00 AM", (await there('[data-hours-box="new"]')) && (await valueOf('[data-hours-box] input[name="from"]')) === "09:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "10:00", `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+    await press("[data-calendar-close]");
+    // (Until the page itself has put the box away: the next press must not come before that.)
+    await gone("[data-hours-box]");
+
     // Without any dragging: "Add hours" opens the box, with the day as a field.
     await press("[data-hours-add]");
     await there('[data-hours-box="new"]');
@@ -292,7 +302,7 @@ async function main() {
     check("the week after shows the same hours on the same weekday", (await there(`[data-hours-column="${inAWeek}"] [data-hours-block="540-720"][data-hours-kind="usual"]`)));
     await inPage(`document.querySelector("[data-hours-window]").scrollIntoView({ block: "center" })`);
     await pause(200);
-    let column = await boxOf(`[data-hours-column="${inAWeek}"]`);
+    column = await boxOf(`[data-hours-column="${inAWeek}"]`);
     await dragMouse(column.left + column.width / 2, column.top + 14 * HOUR + 2, column.top + (16 + 10 / 60) * HOUR);
     await there('[data-hours-box="new"]');
     check("pressing on empty time and dragging paints a block, to the quarter of an hour: 2:00 to 4:15 PM", (await valueOf('[data-hours-box] input[name="from"]')) === "14:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "16:15", `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
@@ -323,6 +333,10 @@ async function main() {
     await press('a[href="/host"]');
     await pause(400);
     check("a link that leads away asks first while something is not saved, and staying keeps what she painted", asked.join() === GRID_WORDS.leave && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null`)), `${asked.join()} / ${await inPage<string>("location.pathname")}`);
+    asked.length = 0;
+    await press("[data-leaves]");
+    await pause(400);
+    check('"Sign out" asks first too, and staying keeps her signed in with what she painted', asked.join() === GRID_WORDS.leave && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null`)), `${asked.join()} / ${await inPage<string>("location.pathname")}`);
     await press("[data-hours-undo]");
     check('"Undo my changes" puts everything back as it is saved', (await gone("[data-hours-unsaved]")) && (await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]`)));
 
@@ -365,6 +379,20 @@ async function main() {
     check("its box fits the phone's screen", boxFits.left >= 0 && boxFits.left + boxFits.width <= 390, `${Math.round(boxFits.left)} to ${Math.round(boxFits.left + boxFits.width)}`);
     await press("[data-calendar-close]");
     check("closing the box without Done leaves nothing painted", (await gone("dialog[open]")) && (await until(`document.querySelector("[data-hours-unsaved]") === null && document.querySelector("[data-hours-new]") === null`)), await inPage<string>(`"open " + (document.querySelector("dialog[open]") !== null) + " unsaved " + (document.querySelector("[data-hours-unsaved]") !== null) + " new " + (document.querySelector("[data-hours-new]") !== null)`));
+    // A block of a quarter of an hour is all edge under a finger: a tap on its edge opens its box, so it can be changed and removed.
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [tap] });
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await there('[data-hours-box="new"]');
+    await fill('[data-hours-box] input[name="to"]', "10:30");
+    await press("[data-hours-done]");
+    await there('[data-hours-block="615-630"]');
+    const lowEdge = await boxOf('[data-hours-block="615-630"] [data-hours-handle="end"]');
+    const onEdge = { x: Math.round(lowEdge.left + lowEdge.width / 2), y: Math.round(lowEdge.top + lowEdge.height / 2) };
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [onEdge] });
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    check("a tap on the edge of a block of 15 minutes opens that block's box, with Remove", (await there('[data-hours-box="change"]')) && (await valueOf('[data-hours-box] input[name="from"]')) === "10:15" && (await valueOf('[data-hours-box] input[name="to"]')) === "10:30" && (await there("[data-hours-remove]")), `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+    await press("[data-hours-remove]");
+    check("Remove takes it away again, and nothing is left unsaved", (await gone("dialog[open]")) && (await until(`document.querySelector("[data-hours-unsaved]") === null && document.querySelector("[data-hours-block]") === null`)));
     await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: false });
     if (process.env.HOURS_PICTURES) {
       // For a look by eye: pictures of the page on a phone and on a computer, with hours on it.

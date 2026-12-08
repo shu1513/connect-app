@@ -15468,7 +15468,7 @@ dragging with a finger, a look on a real phone, and the browser's back button.
 - Lint, types, 2,028 unit tests (12 new for the rules of the calendar), and the phone app's own
   lint, types and 378 tests.
 - `scripts/hosting-browser-check.ts`, new part, in a hidden Chrome set to Tokyo while her
-  calendar is New York's, with real mouse presses: 43 checks in all, all passed. It paints,
+  calendar is New York's, with real mouse presses, all passed. It paints,
   drags an edge, saves for one date and for every week, reads the rows back from the database,
   looks at the time off band, closes a date, tries to leave, undoes, walks the step for her
   members (refused, then saved with the member paused), and on a phone taps for one hour.
@@ -15478,3 +15478,34 @@ dragging with a finger, a look on a real phone, and the browser's back button.
   after the refusal sentences moved) and `npm run build`: all passed.
 - Pictures of the page on a computer and on a phone were looked at by eye.
 - All of it ran on a private test database, not the shared one.
+
+**Astra's check of the code** (commit `df7e911f`, reading only). Eight points; six taken:
+
+- **A press of the mouse that does not move could make 15 minutes instead of an hour** (pressed
+  at 9:10, the start was read as 9:00 and the end as 9:15). Now a press is a drag only when the
+  pointer really moved.
+- **On a phone a block of 15 minutes could not be opened**: its two edges covered all of it. A
+  tap on an edge now opens the block's box, as a tap on the block does. (On the click, not when
+  the finger lifts: the first try opened the box and the tap's own click then closed it again.
+  The browser check found that.)
+- **Dragging the lower edge of a very short block near midnight** gave an end after midnight,
+  which "Done" refused. The edges now stop at the day's two ends.
+- **A block painted while Save was on its way was lost** when the saved hours were drawn. While
+  a save is on its way the calendar does not answer.
+- **"Sign out" did not ask** about changes that are not saved. It asks now, like a link.
+- **A tab left open while another account signed in in the same browser** could save the hours
+  painted there to that other account. Save now says whose calendar it was painted on, and the
+  server refuses when that is not who is signed in.
+- **The last date for "Only this date"** was a day early across a leap day (365 days against
+  the server's calendar year). Now the same date a year on, as the server counts.
+
+Not taken: **a new block on a date that already has its own hours can only be for that date.**
+Astra read the founder's rule (a new block is for every week) as holding there too. But that
+date does not follow the usual week any more, so a block for every week would not be drawn on
+the very day she painted it. The box says so, and how to put the date back to her usual week.
+This point is mine.
+
+After the fixes: lint, types, the unit tests, and the browser check again with four new checks
+(the press that does not move, "Sign out", the tap on an edge, Remove): 45 checks, all passed.
+The refusal for another account and the calendar standing still during a save were not tried
+in a browser.
