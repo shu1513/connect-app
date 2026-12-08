@@ -16454,3 +16454,6 @@ field work in the host's own time zone and say so ("America/New York"); that was
 "ready with changes", six points, five taken and one not, with the reason (listed at the end of
 the plan). After the fixes `app-booking-check` and `home-browser-check` were run again against
 the private check database and passed, with the website's unit tests, types and lint.
+CodeRabbit was asked for a full review on pull request 331 and answered that its limit was
+reached for the next hour. By the standing rule Fable read the whole change itself instead and
+found nothing more to change. The pull request's own checks were green.
