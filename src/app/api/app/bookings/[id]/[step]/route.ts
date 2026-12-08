@@ -1,5 +1,6 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { bookingPageFor, detailsWithheld, mayBlockThrough, mayEnterCard } from "@/lib/app-door/booking";
+import { proposeWeekFor } from "@/lib/app-door/requests";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCardStep, AppNoteSaved } from "@/lib/app-door/types";
@@ -7,6 +8,7 @@ import { accept, BookingError, cardStepOf, decline, finishCardStep, takeBack } f
 import { gatherRequest } from "@/lib/booking/request-page";
 import { CalendarError } from "@/lib/booking/calendar";
 import { keptTimeOver, proposeAsTyped } from "@/lib/booking/kept-times";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { REQUEST_WORDS, stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -21,7 +23,7 @@ const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
 /** What the customer of a request does, what its host does, and what either of them can do. */
 const FOR_CUSTOMER = ["card", "card-saved", "take-back", "finish"];
-const FOR_HOST = ["accept", "decline", "propose", "note"];
+const FOR_HOST = ["accept", "decline", "propose", "propose-week", "note"];
 const FOR_EITHER = ["block"];
 
 /**
@@ -44,6 +46,9 @@ const FOR_EITHER = ["block"];
  *                                            ("2026-12-05T17:00"), read in her calendar's time zone; `zone` is the
  *                                            time zone her screen named beside the field. The request ends, the new
  *                                            time is kept for the person, and they are told
+ *   POST /api/app/bookings/[id]/propose-week the calendar she chooses that time on (plans/102-propose-on-a-calendar.md,
+ *                                            part 2): what she is taken for, the first and last start, the length
+ *                                            that was asked for, the requests that still wait. It changes nothing
  *   POST /api/app/bookings/[id]/note         { text, shown }: save her private note about the customer
  * Either of them, once the request was sent:
  *   POST /api/app/bookings/[id]/block        block the other person
@@ -54,7 +59,7 @@ const FOR_EITHER = ["block"];
  * may no longer act, no card is asked for and the host's note is neither sent nor changed
  * (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 6). What the app says happened in
  * Stripe's sheet is never believed, and nothing here holds or charges money. Every step but
- * "card" and "note" answers with the request's page as it stands afterwards.
+ * "card", "note" and "propose-week" answers with the request's page as it stands afterwards.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/bookings/[id]/[step]">) {
   const { id, step } = await ctx.params;
@@ -65,7 +70,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   // Entering a card and accepting a request are for someone who may act. Finishing what is under way, taking a
   // request back, declining, the note and blocking are also for a paused person, as on the website. So is the step
   // "propose", as far as this door goes: a paused host is refused by the shared function, in the website's own sentence.
-  const asked = await appRequest(request, step === "card" || step === "accept" || step === "finish" ? "active" : "member");
+  // The calendar for a proposal is for someone who may make one: a paused host is not offered the form, and is not sent it.
+  const asked = await appRequest(request, step === "card" || step === "accept" || step === "finish" || step === "propose-week" ? "active" : "member");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const now = new Date();
@@ -141,6 +147,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       return refuse("not_valid", error instanceof BookingError ? error.message : WRONG);
     }
     return page(step === "take-back" ? REQUEST_WORDS.takenBack : step === "accept" ? WAITING_WORDS.acceptedOthersTold : WAITING_WORDS.declined);
+  }
+
+  if (step === "propose-week") {
+    // Her own calendar, for her eye: never for the customer of the request (the roles were told apart above).
+    const week = await proposeWeekFor(me.id, booking, now);
+    return week ? answer(week) : refuse("not_valid", booking.source === "now" ? KEPT_WORDS.proposeNotNow : KEPT_WORDS.proposeNotWaiting);
   }
 
   if (step === "propose") {

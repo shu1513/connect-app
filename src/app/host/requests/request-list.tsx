@@ -1,26 +1,34 @@
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
+import { ProposeTime } from "@/components/propose-time";
 import { Rating } from "@/components/rating";
 import { SlotStrip } from "@/components/slot-strip";
 import { db, schema } from "@/db";
 import { openKeptTimesOf } from "@/lib/booking/bookings";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { keepWeekFor } from "@/lib/booking/kept-times";
+import { lengthWords } from "@/lib/booking/rules";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { callsBeforeWords } from "@/lib/home/rules";
+import { callsBeforeWords, dayOf } from "@/lib/home/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
-import { acceptAction, declineAction, proposeAction } from "../../bookings/[id]/actions";
+import { acceptAction, declineAction } from "../../bookings/[id]/actions";
 
 /** "Propose another time" drawn as Decline is: the outlined pill the site's style gives a plain button (`warm-secondary`). */
 const answerButton = "warm-secondary inline-flex items-center";
+
+/**
+ * The numbers of the calendar of "Propose another time" (plans/102), asked for once while one page is drawn: the home
+ * page draws the requests twice, in its list and in the boxes of its calendar.
+ */
+const pickWeekOf = cache((hostId: string) => keepWeekFor(hostId, new Date()));
 
 /** How many different times a list of requests asks for: what `times` below counts. */
 export { timesAskedFor } from "@/lib/booking/waiting-list";
@@ -46,7 +54,10 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  *
  * "Propose another time" (plans/69-home-page-in-order.md, decision 4) is on every waiting request but one for a call
  * right now: a third button beside Accept and Decline (the founder, 7 December 2026; a link under them before), which
- * unfolds a small form with a day and time under the three, read in her calendar's time zone.
+ * unfolds a form under the three: a week of her calendar on which she presses the new time, and a typed day and time,
+ * read in her calendar's time zone (`ProposeTime`; plans/102-propose-on-a-calendar.md). The call stays as long as the
+ * person asked for. The calendar shows what she is taken for, and as outlines the times of every request that still
+ * waits for her: `everyone`, when `waiting` is only a part of them (the home page's first few, one time's people).
  *
  * Each request is one short row (the founder, 7 December 2026: the boxes were big): the person, their words and the
  * time to answer by on the left, the three answers on the right. Where the two do not fit side by side (a phone, the
@@ -61,7 +72,7 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * `from` names the page the buttons are on, so the answer comes back to it. `times` shows only the
  * first few times asked for; a time several people asked for counts as one.
  */
-export async function RequestList(props: { hostId: string; waiting: Waiting; from: "requests" | "home"; times?: number }) {
+export async function RequestList(props: { hostId: string; waiting: Waiting; everyone?: Waiting; from: "requests" | "home"; times?: number }) {
   const boxes = await requestBoxes(props);
   if (boxes.length === 0) return null;
   return (
@@ -76,7 +87,7 @@ export async function RequestList(props: { hostId: string; waiting: Waiting; fro
  * one under the other; the calendar on the home page shows the box of one time when its block is pressed
  * (plans/93-calendar-pop-up.md), naming itself `calendar:<the day in view>` so the answer comes back to those days.
  */
-export async function requestBoxes({ hostId, waiting, from, times }: { hostId: string; waiting: Waiting; from: "requests" | "home" | `calendar:${string}`; times?: number }): Promise<Array<{ start: string; box: ReactNode }>> {
+export async function requestBoxes({ hostId, waiting, everyone = waiting, from, times }: { hostId: string; waiting: Waiting; everyone?: Waiting; from: "requests" | "home" | `calendar:${string}`; times?: number }): Promise<Array<{ start: string; box: ReactNode }>> {
   const newest = byTime(waiting).slice(0, times);
   const drawn = newest.flatMap(([, rows]) => rows);
   if (drawn.length === 0) return [];
@@ -126,6 +137,12 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   // A host who has not passed the identity check can be asked, and can decline, but cannot accept or propose yet
   // (plans/82-id-check-before-the-first-call.md): the line and the way to the check stand where Accept would be.
   const idStand = hostIdStand(await identityState(hostId));
+  // The calendar of "Propose another time" (plans/102): asked for once, and only when a request here can be given
+  // another time. Its numbers are the list a proposal is itself checked against; a hint for her eye.
+  const proposing = calendar !== undefined && idStand === "passed" && drawn.some(({ booking }) => booking.source !== "now");
+  const pickWeek = proposing ? await pickWeekOf(hostId) : null;
+  const today = calendar ? dayOf(now, calendar.timeZone) : "";
+  const askedTimes = everyone.map(({ booking }) => ({ startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString() }));
 
   return groups.map(([start, rows]) => ({
     start,
@@ -207,29 +224,18 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     </p>
                   )}
                   {calendar && booking.source !== "now" && idStand === "passed" && (
-                    <details data-propose-fold={booking.id}>
+                    // (Her calendar's time zone is its key, as it is the form's below: when the zone changes, the fold is shut again with the form.)
+                    <details key={calendar.timeZone} data-propose-fold={booking.id}>
                       <summary className={`${answerButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{WAITING_WORDS.propose}</summary>
                     </details>
                   )}
                 </div>
                 {/* Not any open fold in the row: her note about the person is a fold too. */}
-                {calendar && booking.source !== "now" && idStand === "passed" && (
-                      <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>
-                        <form action={proposeAction} className="flex flex-wrap items-end gap-2">
-                          <input type="hidden" name="id" value={booking.id} />
-                          <input type="hidden" name="from" value={from} />
-                          {/* The time zone shown beside the field: the step refuses if her calendar has another one by then. */}
-                          <input type="hidden" name="zone" value={calendar.timeZone} />
-                          <label>
-                            {KEPT_WORDS.start(calendar.timeZone)}
-                            <input name="start" type="datetime-local" required className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" />
-                          </label>
-                          <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
-                            {WAITING_WORDS.proposeSend}
-                          </button>
-                        </form>
-                        <p className="mt-1 opacity-70">{KEPT_WORDS.proposeHint}</p>
-                      </div>
+                {calendar && pickWeek && booking.source !== "now" && (
+                  <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>
+                    {/* Her calendar's time zone is the form's key: a time chosen under one zone is never sent under another (the page is drawn again every so often). */}
+                    <ProposeTime key={calendar.timeZone} bookingId={booking.id} from={from} timeZone={calendar.timeZone} today={today} minutes={booking.lengthMinutes} lengthWords={lengthWords(booking.lengthMinutes)} askedFor={booking.startsAt.toISOString()} asked={askedTimes} week={pickWeek} />
+                  </div>
                 )}
               </li>
               );

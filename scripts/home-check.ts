@@ -665,7 +665,7 @@ async function main() {
         // Eight requests waited; six are left. (The time two people asked for is now one person's.)
         // The number the page itself says (the home page in its link to all of them, the requests page in its heading), and on the requests page the rows drawn.
         check("  nor in its number", (path === "/" ? shown.words.includes("See all 6 requests") : shown.words.includes("Requests for calls (6)") && count(html, "data-request=") === 6) && !shown.words.includes("2 people asked for this time. Choose one."), `${count(html, "data-request=")} shown`);
-        check("  and the open request beside them is still there, with its details", html.includes(`data-request="${sameTime[0].id}"`) && words(openRow).includes(`Request words 0 ${RUN}`) && openRow.includes("ratings"));
+        check("  and the open request beside them is still there, with its details", html.includes(`data-request="${sameTime[0].id}"`) && words(openRow).includes(`Request words 0 ${RUN}`) && openRow.includes("Rating: New"));
       }
       await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, asking[1].id));
       await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, regular.id), eq(schema.blocks.blockedId, bri.id)));

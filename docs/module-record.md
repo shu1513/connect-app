@@ -16335,3 +16335,125 @@ it. A test phone with an older build therefore shows the line until it gets the 
 private check database, the four check scripts that name the heading: `app-requests-check`,
 `app-people-check`, `home-check` and `hosting-browser-check`. No Astra and no CodeRabbit, by the
 standing rule for a change of words only.
+
+## Plan 102, part 1: "Propose another time" on a calendar (8 December 2026)
+
+**What it is.** The founder pressed "Propose another time" on a request and got one typed
+field: "I wonder if instead of this, I can get a mini calendar where I can just click on that
+calendar and then confirm to propose the new time. The calendar would include all my existing
+books and such so I don't/can't overlap the proposed time." Fable answered that the calendar
+of "A time for one person" (plan 97) could be used; the founder asked whether the length stays
+the customer's (it does) and said "yes build it, you know the flow with Astra and CodeRabbit".
+Under the three buttons of a request the form now shows one week of her calendar (three days
+on a narrow screen): grey for what she is taken for, striped for too soon or too far ahead, a
+dashed orange outline for every request that still waits for her. A press puts an orange block
+there, as long as the person asked for; a mouse drags it, a finger taps. The typed field
+"Start" stays under it and always holds the same time. "Propose this time" sends it, as before.
+Nothing about what a proposal is changes: `proposeAsTyped` and `proposeTime` are untouched and
+decide everything. Plan: `plans/102-propose-on-a-calendar.md`.
+
+**How it is made.** The calendar was taken out of `src/components/keep-time.tsx` into
+`src/components/pick-week.tsx`, so "A time for one person" and a proposal use one piece. New in
+it: the outlines, the day and hour it opens on (the time asked for), how tall its window of
+hours is, and a time typed into the field bringing its hour into sight. The form of one request
+is `src/components/propose-time.tsx`; it draws the calendar when its fold is first opened. A
+new server step, `proposeNow` (`src/app/bookings/[id]/actions.ts`), answers a refusal as a
+sentence that the form shows beside the button, with the calendar still open and her block
+where she put it; a proposal that goes through draws the page anew with its sentence, as
+before, and so does the refusal for a changed time zone. The list of requests
+(`src/app/host/requests/request-list.tsx`) asks for the calendar's numbers (`keepWeekFor`, the
+list a proposal is itself checked against) once per page, and only when a request on it can be
+given another time. Without the page's script the form is the typed field and the button of
+before.
+
+**Which points are whose.** The founder's: a calendar to click on, then a confirmation; what
+she already has is on it, so a proposed time cannot overlap; the length stays the customer's.
+Fable's, listed as A to H in the plan and not confirmed one by one: the calendar of plan 97,
+not a new design; waiting requests as outlines that block nothing, all with one look; it opens
+on the week and hour of the time asked for, in a window of about six hours; the typed field
+stays; a block on a taken time turns red and says why, but the button is not switched off (the
+server decides); a refusal is said beside the button; on "Available hours" too, a typed time
+now brings its hour into sight.
+
+**Said to the founder and put right here.** Fable first told the founder that "the price stays
+the same too". That was not exact: a proposal carries no price. The person pays the host's
+price per 15 minutes on the day they book the proposed time, for the length they asked for, as
+with any kept time (plan 56). If the host changes her price in between, the total changes with
+it.
+
+**What is not built, and why.** No calendar for a request for a call right now, which has no "Propose another
+time" (plan 69). No names on the grey blocks. No change of the length in a proposal.
+
+**How it was checked.** Types, lint and the website's unit tests. Against a private check
+database, in a real browser: `home-browser-check` with new checks (the calendar opens on the
+week of the time asked for, with that time as a dashed outline at its own minutes and in sight;
+a typed time in another week brings that week and hour into view; a time that touches an
+earlier proposal makes the block red and says so; proposing it is refused beside the button,
+once, with the request still waiting and the block still there; a press of the mouse at 4 PM
+puts a 30-minute block there and fills the field; "Propose this time" then keeps exactly that
+time; after a changed time zone the form is folded and empty) and `hosting-browser-check`
+(nothing on "Available hours" changed); and `home-check`, which reads the form as the server
+sends it. One line of `home-check` had been failing on main since the words "Rating: New"
+(pull request 328): it still looked for the old words, and is put right here. By eye, on
+pictures taken from the browser.
+
+**Review.** Astra (gpt-6.2-astra, effort high) on the plan: seven points, all taken (listed at
+the end of the plan). Astra on the code: "ready with changes", eight points, seven taken and
+one part of one left out, with the reason, also at the end of the plan.
+
+
+## Plan 102, part 2: the same calendar in the phone apps (8 December 2026)
+
+**What it is.** "Propose another time" in the apps (on "Requests", on a single request and in
+the box over the home calendar) now shows the app's own calendar above the day-and-time field:
+three days, grey for what she is taken for, a dashed orange outline for every request that
+still waits for her, and a tap puts the call there, as long as the person asked for. The line
+under the calendar and the field always say the same time. "Propose this time" sends it, as
+before. It is in the same pull request as part 1, so that one review reads both.
+
+**How it is made.** One new question to the server, asked when she opens the form:
+`POST /api/app/bookings/[id]/propose-week` (`proposeWeekFor` in
+`src/lib/app-door/requests.ts`). It answers with the calendar's numbers for a proposal on that
+request: the taken times, the earliest and latest start, the break, today, the time zone, the
+length asked for, the requested times, the words. Only the host of that request is answered:
+the customer can read their own request and must never be sent her calendar. A request for a
+call right now and a request that no longer waits are refused in words. The numbers are the
+ones `calendarFor` already sent for "A time for one person" (`keepWeekForApp`, taken out of it,
+its answer unchanged). The app reads the answer with `proposeWeekOf`
+(`mobile/src/lib/calendar-rules.ts`), which gives nothing unless the answer is whole and in
+the time zone the form names; without it (no connection, an older server) the form is the
+field alone, as before. The app's calendar (`mobile/src/hosting/keep-week.tsx`) learned three
+things that "A time for one person" does not use: the outlines, their line in the key, and a
+day to open on. An app that is already installed keeps working: nothing it reads changed.
+
+**Which points are whose.** The founder asked for the calendar; that every feature goes into
+the phone apps too is the founder's standing rule. Fable's: three days and a tap (the app's
+calendar of plan 97, not a new one), the numbers fetched when the form is opened, not sent
+with every list of requests.
+
+**What is not built, and why.** As in part 1. In the apps a refusal is said the way it was
+said before (the screen's own red line), because the app's form already stayed open on a
+refusal.
+
+**How it was checked.** Types, lint and the app's unit tests (one new, for `proposeWeekOf`).
+`app-booking-check` against a private check database, with new checks: what the answer holds
+and that it names nobody; the customer of the request and a stranger get "not found", a
+signed-out caller "not signed in"; a request for a call right now and an ended request are
+refused in words; after a proposal the calendar for the other request shows the kept time as
+taken. `app-calendar-check` (the calendar screen's answer is what it was). The bundle for both
+phones was built (`npx expo export`). A look on the iPhone simulator, as a test host with two
+requests for the same time and one kept time: the calendar opened on the day asked for, with
+the outline at the time asked for and the kept time in grey; a tap at 5 PM put a 30-minute
+block there, the line said "Thursday, December 10, 5:00 PM, for 30 minutes." and the field
+the same; "Propose this time" answered "Proposed." and the request left the list. Not walked
+on the Android test phone. Noticed and not changed: the heading of a request says its time by
+the phone's clock ("10:00 AM PST" on a phone set to California), while the calendar and the
+field work in the host's own time zone and say so ("America/New York"); that was so before.
+
+**Review.** Astra (effort high), second round, on the first round's fixes and on this part:
+"ready with changes", six points, five taken and one not, with the reason (listed at the end of
+the plan). After the fixes `app-booking-check` and `home-browser-check` were run again against
+the private check database and passed, with the website's unit tests, types and lint.
+CodeRabbit was asked for a full review on pull request 331 and answered that its limit was
+reached for the next hour. By the standing rule Fable read the whole change itself instead and
+found nothing more to change. The pull request's own checks were green.
