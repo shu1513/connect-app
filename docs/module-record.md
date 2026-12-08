@@ -16296,6 +16296,11 @@ all taken: the apps' home screen ordered its list but did not say why (it now ca
 and shows the line); the website check could have passed with the line on the wrong person; a
 check that stopped half-way could leave a call behind; a unit test looked at the wrong list. No
 defect in the order, the count or what is shown across a block or of a closed account.
-CodeRabbit was at its limit when asked on pull request 326 ("next included review in 17
-minutes"), so by the standing rule Fable read the whole change line by line in its place and
-found nothing more to change.
+CodeRabbit was at its limit when first asked on pull request 326, and Fable read the whole
+change line by line in its place and found nothing more. The founder asked CodeRabbit again
+twenty minutes later and said to see its comments before merging. It read all 18 files and had
+one point, a minor one, which was taken: on the apps' home screen the row of a request has a
+label of its own for screen readers, and that label did not say the new line about earlier
+calls. It now does ("Sam, Dec 10, 6:00 PM. 3 calls before, the last on Nov 16, 2026. Open this
+request."). The Requests screen needed no change: there the line stands outside the pressable
+part. The check scripts were not run again after this: only that label changed, in the app.

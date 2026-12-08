@@ -44,25 +44,24 @@ export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toA
               {localTime(time.startsAt)}
               {time.requests.length > 1 ? ` · ${time.requests.length} people asked` : ""}
             </Text>
-            {time.requests.map((request) => (
-              <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.asker}>
+            {time.requests.map((request) => {
+              // She has talked with this person before (plans/100): how often, and when last. Nothing for someone new.
+              const before = request.callsBefore > 0 ? `${callsBeforeWords(request.callsBefore)}${request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}` : null;
+              return (
+              // The row's label is what a screen reader says in place of its words, so it says the line about earlier calls too.
+              <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}.${before ? ` ${before}.` : ""} Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.asker}>
                 <Text style={[styles.small, { color: colors.text }]}>
                   <Text style={styles.bold}>{request.name}</Text> · {typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes · ${request.price}`}
                 </Text>
-                {/* She has talked with this person before (plans/100): how often, and when last. Nothing for someone new. */}
-                {request.callsBefore > 0 ? (
-                  <Text style={[styles.small, { color: colors.soft }]}>
-                    {callsBeforeWords(request.callsBefore)}
-                    {request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}
-                  </Text>
-                ) : null}
+                {before ? <Text style={[styles.small, { color: colors.soft }]}>{before}</Text> : null}
                 {request.respondBy ? (
                   <Text style={[styles.small, { color: colors.accentDeep }]}>
                     {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
                   </Text>
                 ) : null}
               </Pressable>
-            ))}
+              );
+            })}
           </View>
         ))}
         {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
