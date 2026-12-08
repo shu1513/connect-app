@@ -15718,3 +15718,26 @@ founder: a live server with zone data older than 2026 would still move those pro
 **The phone screens were not seen on a phone.** The test build on the iPhone simulator was
 opened on this change, but it was not signed in, and signing a test person in was not possible
 in that session. What stands for the phone screens: their tests, the types, and the bundle.
+
+## Plan 94: "Done" stays in view in the box for her hours (8 December 2026)
+
+The founder, after the walk on the Android test phone: "Yes, fix it". In the phone apps the
+box "New hours" grows taller than the screen when "Every week" shows its seven weekdays, and
+"Done" was at the end of what scrolls, out of sight.
+
+- `CalendarBox` (`mobile/src/home/calendar-box.tsx`) takes a `foot`: what stays under the part
+  that scrolls, with a line over it. Without a `foot` the box is as it was, so the home
+  calendar's boxes are not changed.
+- The box for her hours (`mobile/src/hosting/hours-grid.tsx`) hands it "Done", "Remove" and the
+  sentence about what is wrong with her times. The box of a day's name and the box of a locked
+  members-only block have no strip: they have no "Done".
+
+Tried on the Android test phone and on an iPhone 17 simulator (the usual iPhone 18 Pro
+simulator was in use by another session): the tall box shows "Done" at once, the weekdays
+scroll above it down to "Only Wednesday, December 9", "Done" puts the block on the calendar,
+and the box of a block shows "Done" and "Remove" in the strip. Not tried: the sentence about
+wrong times in the strip (it is the same piece, moved).
+
+Checks: types, lint and the 379 unit tests of the app. Astra was not asked for this one: it is
+about twenty lines that move three pieces within one box, and no rule changes. CodeRabbit was
+asked on the pull request.
