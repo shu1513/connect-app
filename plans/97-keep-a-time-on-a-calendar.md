@@ -198,8 +198,14 @@ It did so before this plan, and only on a test database.
 
 ## What is not built, and why (kept up to date)
 
-Part 1, the website, is built. Part 2, the phone apps, is not built yet: in the apps the
-section still has its list of names and its typed day and time, and works as before.
+Both parts are built: the website (part 1) and the phone apps (part 2).
+
+In the apps, not built and why:
+
+- **Her notes folded to one line.** The card in the app shows her note in full under "About
+  Ben": the app has no folding piece for a note, and beside a request the app shows it in
+  full as well.
+- **Seven days side by side.** A phone is narrow: three days, as the app's calendar of hours.
 
 Left out on purpose:
 
