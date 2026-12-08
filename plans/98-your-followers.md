@@ -134,6 +134,25 @@ the app's door that answers with finished words. An app already installed is sen
 one piece more, which it does not read. The founder's rule: everything on the website is in the
 apps too.
 
+As built (7 December 2026):
+
+- **The home screen.** A host who has at least one follower reads "5 followers" under "Share
+  your link" (and the lines about visits). A touch opens the list. Nothing at 0. The words come
+  from the server in the home answer (`hosting.followers`).
+- **The screen "Your followers"** (`mobile/src/app/hosting/followers.tsx`). The title, the
+  number, the website's sentence, then a card for each follower, the newest first: photo, name,
+  "Follows you since Dec 6, 2026". For a follower who asked her for a call, under it: "2 calls
+  with you, the last on Dec 3, 2026" (or "Has asked you for a call"), the rating, "ID
+  confirmed", "Your member", and a link "Your notes" that opens her own note in place. Under
+  the cards: "Newer followers" and "Older followers" where there are such pages.
+- **The server's address** `GET /api/app/hosting/followers` (and `?page=2`), listed in
+  `addresses.ts`, answered by `src/lib/app-door/followers.ts` from the same two functions the
+  website's page asks. Every sentence and every day is written by the server; the day is in the
+  time zone saved on her account. A card holds no account id and no mark; a page is asked for
+  by its number.
+- **Nothing can be changed on the screen.** Her note is changed where it always was: "People
+  you have talked to", a request, a call.
+
 ## Which points are whose
 
 **The founder's:** a host sees her number of followers; she sees each follower's profile; nobody
@@ -153,6 +172,10 @@ sees who a follower follows.
 - G. 50 to a page, newest first, by page number (`?page=2`).
 - H. The sentence the customer reads, and where.
 - I. A name that holds an email address shows as "A follower".
+- J. (Part 2.) In the apps her note about a follower is closed until she touches "Your notes",
+  as it is folded on the website: she may be showing her screen to someone.
+- K. (Part 2.) "Your member" is not said in the apps while memberships are switched off for the
+  apps, as with the lines about visits to her page.
 
 ## What Astra's check of the plan changed (7 December 2026)
 
@@ -232,9 +255,16 @@ Not taken, and why:
 
 ## What is not built, and why (kept up to date)
 
-Part 1, the website, is built. Part 2, the phone apps, is not built yet: in the apps a host
-does not see her followers, and the apps' own sentences about who sees a follow and a photo
-come from the server, so they are already the new ones.
+Part 1, the website, and part 2, the phone apps, are both built.
+
+Not built in part 2:
+
+- **A phone that is already installed does not get the screen** until its next version: it is
+  sent the number with its home answer and does not read it. Nothing can be done about that
+  from the server.
+- **The look on the Android test phone.** The screen was looked at on the iPhone simulator
+  only; it is made of pieces the Android app already draws elsewhere (the card beside a
+  request, the note under "A time for one person").
 
 Not built in part 1, against the plan as first written:
 

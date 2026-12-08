@@ -78,6 +78,8 @@ export function isHome(data: unknown): data is AppHome {
   const hosting = data.hosting;
   if (hosting === null) return true;
   if (!isThing(hosting) || !isTextOrNull(hosting.page) || !(hosting.shareUrl === undefined || isTextOrNull(hosting.shareUrl))) return false;
+  // (`followers`, "5 followers", came with plans/98: the same. The screen then draws no link.)
+  if (!(hosting.followers === undefined || isTextOrNull(hosting.followers))) return false;
   return hosting.visits === undefined || hosting.visits === null || (Array.isArray(hosting.visits) && hosting.visits.every(isText));
 }
 

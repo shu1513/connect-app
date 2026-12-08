@@ -7,7 +7,7 @@
  * No rule is here: who is on a list, who may be invited, who is available, and every sentence are
  * the server's.
  */
-import type { AppContacts, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+import type { AppContacts, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
 import { isDatedNotes } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -61,6 +61,31 @@ export function isFollowing(value: unknown): value is AppFollowing {
     // A host's own choice is only drawn with the words of the form, and the form only for hosts that carry a choice.
     if (choice !== null && (emails === null || !(isThing(choice) && isLabel(choice.title) && typeof choice.tellOnline === "boolean" && isHourOrNull(choice.from) && isHourOrNull(choice.to)))) return false;
     return true;
+  });
+}
+
+/** A page of a list, as its number: a whole number from 1 up. */
+const isPageNumber = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1;
+const isPageLink = (value: unknown): boolean => value === null || (isThing(value) && isPageNumber(value.page) && isLabel(value.label));
+
+/**
+ * Whether the server's answer really is one page of "Your followers" (plans/98-your-followers.md,
+ * part 2), with the parts the screen reads. A follower who asked this host for a call carries
+ * more: checked piece by piece, so a card is never drawn half.
+ */
+export function isFollowers(value: unknown): value is AppFollowers {
+  if (!isThing(value) || !isLabel(value.title) || !isText(value.intro) || !isTextOrNull(value.count) || !isTextOrNull(value.none) || !Array.isArray(value.people)) return false;
+  if (!isPageNumber(value.page) || !isPageLink(value.newer) || !isPageLink(value.older) || !hasLabels(value.labels, ["note", "closeNote"])) return false;
+  // An empty first page says so, and a page with someone on it does not say "nobody follows you". (A later page can be
+  // empty without a word: its last follower left meanwhile, and the way back is under it.)
+  if (value.people.length > 0 ? value.none !== null : value.page === 1 && !isLabel(value.none)) return false;
+  return value.people.every((one) => {
+    if (!isThing(one) || !isLabel(one.name) || !isTextOrNull(one.photoId) || !isLabel(one.since)) return false;
+    const asked = one.asked;
+    if (asked === null) return true;
+    if (!isThing(asked) || !isLabel(asked.line) || !isTextOrNull(asked.ratingWords) || typeof asked.idConfirmed !== "boolean" || !isTextOrNull(asked.member)) return false;
+    if (asked.rating !== null && !(isThing(asked.rating) && typeof asked.rating.average === "number" && typeof asked.rating.count === "number")) return false;
+    return asked.note === null || (hasLabels(asked.note, ["title", "text"]) && isText(asked.note.hint));
   });
 }
 

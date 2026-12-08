@@ -199,6 +199,8 @@ const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "num
   // "You will have an answer by …": 24 hours from the moment of the reading (`answerDeadline`, counted from `now`).
   // Exactly that one moment, in the second point of the summary; the other moments there hang on the call's start.
   { label: "asking Maya for a time", path: /^points\[1\]\[1\]\.time$/, kind: "clock" },
+  // The week she can keep a time in (plans/97): its two ends are counted from the moment of the reading.
+  { label: "hosting/calendar", path: /^kept\.week\.(earliest|latest)$/, kind: "clock" },
 ];
 /** Which of the named places this one is ("Maya: home > serverNow"), or nothing. */
 const moveOf = (place: string) => {
@@ -541,6 +543,7 @@ async function main() {
       get("hosting/disputes/[id]", `hosting/disputes/${disputeId}`, "a bank dispute"),
       get("contacts", "contacts"),
       get("following", "following"),
+      get("hosting/followers", "hosting/followers"),
       get("conversations", "conversations"),
       get("conversations/count", "conversations/count"),
       get("conversations/[id]", `conversations/${conversation.id}`, "the conversation"),
@@ -664,8 +667,13 @@ async function main() {
     for (const [name, who] of people) check(`${name}'s phone was written nothing new`, (await noticesOf(who)) === noticesBefore.get(name), `${noticesBefore.get(name)} before, ${await noticesOf(who)} after`);
     const second = await readAll();
     const changed = compare(first, second);
-    const elsewhere = changed.filter((place) => !place.startsWith(`${EARNINGS} > `) && !place.startsWith(`${DELETING} > `));
-    check("every answer is what it was: the same fields, numbers, counts, links and refusals (Maya's earnings apart, on her earnings screen and on the screen before deleting)", elsewhere.length === 0, elsewhere);
+    // "All time" in the line over her calendar (plans/95) is one sum of everything she has earned, so it is part of
+    // "Maya's earnings": it may grow, by exactly Ben's two amounts, and it names neither (looked at below).
+    const ALL_TIME = "Maya: home > calendar.allTimeCents";
+    const elsewhere = changed.filter((place) => !place.startsWith(`${EARNINGS} > `) && !place.startsWith(`${DELETING} > `) && place !== ALL_TIME);
+    check("every answer is what it was: the same fields, numbers, counts, links and refusals (Maya's earnings apart: on her earnings screen, on the screen before deleting, and in the one sum \"All time\" over her calendar)", elsewhere.length === 0, elsewhere);
+    const allTime = (reading: typeof first) => (reading.get("Maya: home")?.body as { calendar?: { allTimeCents?: number } } | undefined)?.calendar?.allTimeCents ?? Number.NaN;
+    check("\"All time\" over her calendar grew by exactly Ben's two amounts, as one sum with no name to it", allTime(second) - allTime(first) === expected, `${allTime(first)} before, ${allTime(second)} after, ${expected} expected`);
     check("a number made afresh still has its shape", badNumbers(first, second).length === 0, badNumbers(first, second));
     check("Ben's own words are still there, unchanged", [`Ben: the conversation`, `Maya: the conversation`].every((key) => JSON.stringify(second.get(key)?.body ?? "").includes(BEN_WROTE)));
 

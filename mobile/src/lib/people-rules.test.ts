@@ -1,5 +1,5 @@
-import type { AppContact, AppContacts, AppFollowedHost, AppFollowing } from "../../../src/lib/app-door/types";
-import { choicesBody, hourWords, isContacts, isFollowing, seeAllWords } from "./people-rules";
+import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing } from "../../../src/lib/app-door/types";
+import { choicesBody, hourWords, isContacts, isFollowers, isFollowing, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
 const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
@@ -121,5 +121,54 @@ describe("hosts you follow, in the app", () => {
     expect(hourWords(hours, null, "any time")).toBe("any time");
     expect(seeAllWords(7, 5)).toBe("See all 7");
     expect(seeAllWords(3, 3)).toBe("See all");
+  });
+});
+
+const asked: NonNullable<AppFollower["asked"]> = { line: "2 calls with you, the last on Dec 3, 2026", rating: { average: 4.8, count: 6 }, ratingWords: null, idConfirmed: true, member: "Your member", note: { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings." } };
+const follower = (over: Partial<AppFollower> = {}): AppFollower => ({ name: "Ben", photoId: null, since: "Follows you since Dec 1, 2026", asked: null, ...over });
+const followers = (over: Partial<AppFollowers> = {}): AppFollowers => ({
+  title: "Your followers",
+  count: "2 followers",
+  intro: "The people who follow you.",
+  none: null,
+  people: [follower(), follower({ name: "A follower", photoId: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", asked })],
+  page: 1,
+  newer: null,
+  older: null,
+  labels: { note: "Your notes", closeNote: "Close your notes" },
+  ...over,
+});
+
+describe("your followers, in the app", () => {
+  it("a whole answer is taken: a list, a later page, an empty list, an empty later page", () => {
+    expect(isFollowers(followers())).toBe(true);
+    expect(isFollowers(followers({ page: 2, newer: { page: 1, label: "Newer followers" }, older: { page: 3, label: "Older followers" } }))).toBe(true);
+    expect(isFollowers(followers({ count: null, people: [], none: "Nobody follows you yet." }))).toBe(true);
+    // The last follower of a later page left meanwhile: nothing is said, and the way back is there.
+    expect(isFollowers(followers({ page: 2, people: [], newer: { page: 1, label: "Newer followers" } }))).toBe(true);
+    expect(isFollowers(followers({ people: [follower({ asked: { ...asked, rating: null, ratingWords: "New: not enough ratings yet", member: null, note: null } })] }))).toBe(true);
+  });
+
+  it("an answer that is not whole is treated as not reached", () => {
+    for (const broken of [null, [], "x", {}, { ...followers(), title: "" }, { ...followers(), intro: 3 }, { ...followers(), count: 2 }, { ...followers(), people: "nobody" }, { ...followers(), page: 0 }, { ...followers(), page: 1.5 }, { ...followers(), labels: { note: "Your notes" } }])
+      expect(isFollowers(broken)).toBe(false);
+    // An empty first page that does not say so, and a list with someone on it that says "nobody".
+    expect(isFollowers(followers({ people: [], none: null }))).toBe(false);
+    expect(isFollowers(followers({ none: "Nobody follows you yet." }))).toBe(false);
+    for (const link of [{ page: 0, label: "Newer followers" }, { page: 2, label: "" }, { page: "2", label: "Older followers" }, 2]) expect(isFollowers({ ...followers(), older: link })).toBe(false);
+    for (const one of [
+      { ...follower(), name: "" },
+      { ...follower(), since: "" },
+      { ...follower(), photoId: 3 },
+      { name: "Ben", photoId: null, since: "Follows you since Dec 1, 2026" },
+      { ...follower(), asked: "yes" },
+      { ...follower(), asked: { ...asked, line: "" } },
+      { ...follower(), asked: { ...asked, idConfirmed: "yes" } },
+      { ...follower(), asked: { ...asked, rating: { average: "4.8", count: 6 } } },
+      { ...follower(), asked: { ...asked, member: true } },
+      { ...follower(), asked: { ...asked, note: { title: "About Ben", hint: "Only you.", text: "" } } },
+      { ...follower(), asked: { ...asked, note: "Likes mornings." } },
+    ])
+      expect(isFollowers({ ...followers(), people: [one] })).toBe(false);
   });
 });

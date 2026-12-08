@@ -15969,3 +15969,47 @@ compares are read from the same place the page reads them. A real phone's browse
 
 **Not built.** Part 2, the phone apps. See the plan's last section for what was left out on
 purpose.
+
+## Plan 98, part 2: a host sees her followers in the phone apps (7 December 2026)
+
+**What it is.** The founder's rule that everything on the website is in the apps too. A host
+who has followers reads "5 followers" on the app's home screen, under "Share your link". A
+touch opens the screen "Your followers": the number, and a card for each follower, the newest
+first, with what the website's page shows. Her own note about a follower opens with a touch.
+Nothing can be changed there.
+
+**How it is made.** One new address for the apps, `GET /api/app/hosting/followers` (with
+`?page=2` for the next page), answered by `src/lib/app-door/followers.ts` from the same two
+functions the website's page asks (`followerCountOf`, `followersOf`), so who counts as a
+follower and what a card may hold is decided once. The number travels in the home answer
+(`hosting.followers`). Every sentence and every day is written by the server. A card holds no
+account id; a page is named by its number. The page number is read by one function for both
+(`followersPageAsked`). "Your member" is left out while memberships are off for the apps. A
+follower without a name to show has "About this follower" over her note, on the website too.
+
+**Which points are whose.** The founder's: everything on the website is in the apps. Fable's,
+not confirmed (J and K in the plan): the note is closed until touched; no "Your member" while
+memberships are off for the apps.
+
+**How it was checked.** Types and lint for the website and the app; 2,052 unit tests and the
+app's 383 (new ones for the reader of the new answer). Against the private database and a test
+website on it: `app-people-check` with its new section 8b (105 checks: whose list it is, the
+order, the parts of a card and nothing else, "A follower", the member line and the apps'
+switch, pages by number, a block either way, a pause, an unfollow), `app-home-check` (164),
+and `app-sweep-check` (74), which reads every address of the apps before and after a tip and a
+contribution. The app's bundle was built (`npx expo export`). Looked at by eye on the iPhone
+simulator as a host with four followers: the number on the home screen, the list, the card of
+someone who asked her, the note opened.
+
+**An older check was brought up to date.** `scripts/app-sweep-check.ts` had not been run since
+plans 95 and 97 and failed on two things of theirs, not of this change: the two ends of the
+week a time can be kept in move with the clock (now named among the places that move), and
+"All time" over the calendar grows when a tip comes in. The founder's rule of plan 95 is that
+"All time" counts everything as one sum, so the check now allows exactly that: the sum may grow
+by the two amounts and by nothing else, and still names neither.
+
+**Not checked.** The Android test phone (the screen is made of pieces it already draws). A
+photo on a card in the app (the rule for it is checked in `follow-check`, and the app's
+picture address asks that same rule). An app that is already installed: it does not read the
+new number, and gets the screen with its next version.
+
