@@ -338,6 +338,46 @@ CodeRabbit read pull request 324 and named 7 major and about 20 minor things. Fa
 - The public host page needed no change: it already says "Hana is not taking calls at the
   moment" for a host who cannot be booked, on the website and in the apps.
 
+## Part 2: the phone apps, as built
+
+The server hands the apps the website's own box, as finished sentences (`callsPauseFor` in
+`src/lib/app-door/calls-pause.ts` uses `pauseBox`), on the home screen's answer and the Hosting
+screen's answer. The apps draw it (`mobile/src/hosting/calls-pause-box.tsx`): the title, the
+sentences with the two calls in the phone's own time, and the button "Take calls again" when
+she may lift it herself. The button sends the step `take-calls-again`, which runs the same
+`takeCallsAgain` as the website's button and answers in the website's words. While the box is
+on the home screen, the slide "Available now" is not drawn, as on the website. An app from
+before this change ignores the new part; this app reads an older server that does not send it.
+
+Astra read part 2 and named six things ("ready with changes"). Fable decided.
+
+**Taken:**
+
+- *A person with no host profile was told "You are taking calls again."* The step now answers
+  "You do not have a host profile yet."
+- *The home screen left the box out for a host whose page is not approved at the moment and who
+  has nothing else to host*, where the website and the Hosting screen show it. The home answer
+  now carries the box for anyone with a host profile.
+- *A sign-in that ran out during the press* left the page, with the names in the box, on the
+  screen. It is now taken off at once, as for every other step of the home screen.
+- *An account paused as a whole during the press* could bring the slide back. The app now asks
+  the opening question again after the press.
+
+**Not taken, and why:**
+
+- *The press went through but the page could not be read again*: the old box stays with the
+  line that a newer answer did not come. Pressing again does nothing and says the same.
+- *"We could not confirm that" is the app's own sentence* for a press whose answer was lost.
+  Every step of the Hosting screen has such a sentence; the server cannot send one when it
+  cannot be reached.
+
+CodeRabbit was at its hourly limit when pull request 325 was opened. Part 2 moves no money,
+so Fable read the whole change line by line in its place, as the standing rule says. One
+thing was found and fixed: the box said "your members cannot use their time", and the answer
+after the press "Your members have been told", also while memberships are switched off for
+the apps. Every other screen of the apps names no members then. Now the box and the answer
+leave members out while that switch is off.
+
 ## What is not built, and why
 
 - **No rule for a host nobody books.** The founder's decision: such members choose to give.
@@ -352,7 +392,7 @@ CodeRabbit read pull request 324 and named 7 major and about 20 minor things. Fa
   lawyer's file.
 - **A missed call still reads "Finished" on her calendar,** and counts in "1 call hosted". That
   is how the calendar has always shown a call nobody was charged for; the box names the calls.
-- **The phone apps** are part 2.
+- **A walk on the Android phone.** Part 2 was looked at on the iPhone simulator only.
 
 ## For the lawyer (each is in `docs/for-the-lawyer.md`)
 

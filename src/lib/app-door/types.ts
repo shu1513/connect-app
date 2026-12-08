@@ -366,6 +366,14 @@ export type AppDatedNotes = {
 /** The answer of the steps "dated-note" and "dated-note-remove": what was done, in the website's sentence. The screen then reads its page again. */
 export type AppDatedNoteDone = { said: string };
 
+/**
+ * The box of a host who is not taking calls after missed calls (plans/99-host-misses-calls.md, part 2), as the
+ * website draws it on her home page and her Hosting page: every sentence is the server's, a moment is a part of
+ * its own (the phone writes it in its own time). `button`: "Take calls again", or null when only Connect can lift
+ * the pause. The press goes to POST /api/app/hosting/take-calls-again.
+ */
+export type AppCallsPause = { title: string; paragraphs: AppPart[][]; button: string | null };
+
 /** The answer of GET /api/app/home: the home page of someone who is signed in. No diary, no project, no tip. */
 export type AppHome = {
   /** The server's clock when this was put together: what the countdown counts from. */
@@ -377,9 +385,10 @@ export type AppHome = {
    * `visits`: the lines about visits to her page, written by the server and shown as they are under "Share your link"
    * (plans/72-page-visits.md, part 2); null with `page`, and while the founder's switch for counting visits is off.
    * `followers`: "5 followers", the way to the screen "Your followers" (plans/98-your-followers.md, part 2); null while
-   * nobody follows her.
+   * nobody follows her. `callsPause`: the box of a host who is not taking calls after missed calls (plans/99, part 2);
+   * null for everyone else, and for a paused account (its own notice stands in its place, as on the website).
    */
-  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null } | null;
+  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; callsPause?: AppCallsPause | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /**
@@ -1722,6 +1731,8 @@ export type AppHostingProfile = {
 export type AppHosting = {
   /** Said to a paused account, which can read all of this and change none of it. */
   paused: string | null;
+  /** The box of a host who is not taking calls after missed calls (plans/99-host-misses-calls.md, part 2); null or absent for everyone else. */
+  callsPause?: AppCallsPause | null;
   /** "Getting started", while a step is still to do. */
   start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string } | null;
   /**

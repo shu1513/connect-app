@@ -342,7 +342,36 @@ async function main() {
       // "Share your link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
       // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      check("with her page's full address to share, the one the website's \"Share your link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "followers,page,shareUrl,visits", JSON.stringify(body?.hosting));
+      check("with her page's full address to share, the one the website's \"Share your link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,page,shareUrl,visits", JSON.stringify(body?.hosting));
+      // Not taking calls after missed calls (plans/99-host-misses-calls.md, part 2): the website's box, and its button's step.
+      check("a host who is taking calls has no box about a pause", body?.hosting?.callsPause === null);
+      const pauseOf = async () => (await home(hostC.jar)).body?.hosting?.callsPause;
+      const liftStep = (jar: Jar) => asApp("/api/app/hosting/take-calls-again", { jar, body: {} });
+      const profileNow = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostC.id)))[0];
+      try {
+        await db.update(schema.hostProfiles).set({ callsPausedAt: new Date(), callsPauseLift: "host" }).where(eq(schema.hostProfiles.userId, hostC.id));
+        const first = await pauseOf();
+        check("paused for two missed calls: the box with its title, its sentences and the button", first?.title === "You are not taking calls at the moment." && first.button === "Take calls again" && first.paragraphs.length === 2 && JSON.stringify(first.paragraphs).includes("only Connect can start it again"), JSON.stringify(first));
+        // While memberships are switched off for the apps, the box says nothing about members, as every screen of the apps.
+        const memberWords = JSON.stringify(first?.paragraphs ?? "").includes("your members cannot use their time");
+        await setSwitches({ appMemberships: "off" });
+        const quiet = JSON.stringify((await pauseOf())?.paragraphs ?? "");
+        await setSwitches({ appMemberships: switchBefore.appMemberships });
+        check("with memberships off for the apps the box does not name her members", (memberWords || switchBefore.appMemberships === "off" || switchBefore.memberships === "off") && quiet.includes("the calls you had coming were cancelled") && !quiet.includes("member"), quiet.slice(0, 200));
+        const strangers = await liftStep(cust.jar);
+        check("someone else's press lifts nothing of hers, and a person who is no host is told so", (await profileNow()).callsPausedAt !== null && strangers.status !== 200 && strangers.text.includes("You do not have a host profile yet."), `${strangers.status} ${strangers.text.slice(0, 120)}`);
+        const lifted = await liftStep(hostC.jar);
+        const after = await profileNow();
+        check("her own press lifts it: the website's sentence, the box gone, and her next booked call decides", lifted.status === 200 && (lifted.json as { said?: string }).said === "You are taking calls again." && after.callsPausedAt === null && after.callsOnTrial && (await pauseOf()) === null, `${lifted.status} ${lifted.text.slice(0, 120)}`);
+        await db.update(schema.hostProfiles).set({ callsPausedAt: new Date(), callsPauseLift: "admin", callsOnTrial: false }).where(eq(schema.hostProfiles.userId, hostC.id));
+        const second = await pauseOf();
+        check("paused again after starting again: the box has no button and says where to write", second?.button === null && JSON.stringify(second?.paragraphs).includes("Only Connect can start your hosting again."), JSON.stringify(second));
+        const refusedLift = await liftStep(hostC.jar);
+        check("her press is refused in the website's words, and she stays paused", refusedLift.status !== 200 && refusedLift.text.includes("Only Connect can start your hosting again.") && (await profileNow()).callsPausedAt !== null, `${refusedLift.status} ${refusedLift.text.slice(0, 120)}`);
+      } finally {
+        await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null, missedInARow: 0, callsOnTrial: false, callsCountFrom: null }).where(eq(schema.hostProfiles.userId, hostC.id));
+        await setSwitches({ appMemberships: switchBefore.appMemberships });
+      }
       // "5 followers", the way to her list (plans/98-your-followers.md, part 2): nothing while nobody follows her.
       await db.insert(schema.follows).values({ followerId: cust.id, hostId: hostC.id, how: "self" });
       const withFollower = (await home(hostC.jar)).body?.hosting;

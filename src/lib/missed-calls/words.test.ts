@@ -32,6 +32,13 @@ describe("the box of a host who is not taking calls (plans/99)", () => {
 
   it("with no call to name, the sentence stands without a list", () => {
     expect(pauseBox({ lift: "host", missed: [], supportEmail: SUPPORT }).paragraphs[0][0]).toBe("You were not there for two booked calls in a row. ");
+    // In the phone apps while memberships are switched off for them: nothing about members.
+    for (const lift of ["host", "admin"] as const) {
+      expect(JSON.stringify(pauseBox({ lift, missed: [cory], supportEmail: SUPPORT }).paragraphs)).toContain("your members cannot use their time");
+      const quiet = JSON.stringify(pauseBox({ lift, missed: [cory], supportEmail: SUPPORT, membersNamed: false }).paragraphs);
+      expect(quiet).not.toContain("member");
+      expect(quiet).toContain("So nobody can book you, and the calls you had coming were cancelled.");
+    }
     expect(pauseBox({ lift: "admin", missed: [], supportEmail: SUPPORT }).paragraphs[0][0]).toBe("After you started taking calls again, you were not there for your next booked call. ");
   });
 });
