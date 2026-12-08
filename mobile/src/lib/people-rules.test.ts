@@ -149,7 +149,7 @@ describe("your followers, in the app", () => {
     expect(isFollowers(followers({ people: [follower({ asked: { ...asked, rating: null, ratingWords: "New: not enough ratings yet", member: null, note: null } })] }))).toBe(true);
     // Part 3: a follower whose own host page is open to everyone, whether or not they asked her for a call.
     const hostPage = { handle: "bentalks", label: "Also a host: Ben Talks" };
-    expect(isFollowers(followers({ people: [follower({ hostPage }), follower({ asked: null, hostPage }), follower({ hostPage: null })] }))).toBe(true);
+    expect(isFollowers(followers({ people: [follower({ asked, hostPage }), follower({ asked: null, hostPage }), follower({ hostPage: null })] }))).toBe(true);
     for (const broken of [{ handle: "bentalks" }, { label: "Also a host: Ben Talks" }, { handle: "", label: "Also a host: Ben Talks" }, { handle: "bentalks", label: "" }, { handle: 7, label: "Also a host: Ben Talks" }, "bentalks", true])
       expect(isFollowers(followers({ people: [follower({ asked: null, hostPage: broken as never })] }))).toBe(false);
   });

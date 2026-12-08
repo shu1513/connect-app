@@ -16083,4 +16083,7 @@ first card only, and the link opens the page. Not checked: the Android test phon
 **Review.** Astra (gpt-6.2-astra, effort high) on the plan: "ready with changes", five points,
 all taken (new versions of the two documents instead of a correction in place; the host page
 read in the last look; two passages of the lawyer file; the app's reader; four checks that said
-the opposite).
+the opposite). Astra on the code: "ready with changes", two points, both taken, both about checks
+that tested less than their label said (the reader's test of a follower who asked her and has a
+host page; Sam's card, which may hold no photo). No bug in the code, and no way to a page that
+is not open to everyone.
