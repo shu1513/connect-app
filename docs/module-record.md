@@ -15906,6 +15906,26 @@ its place: the question to the machine, the words, the health line, the box on t
 page, `engines` and the tests. Nothing to change was found. The checks on GitHub, which run
 on a Node that knows the clocks of 2026, passed.
 
+## The fee sentence says whose charge the 25 cents is (7 December 2026)
+
+**Asked by the founder:** "say in that sentence the 25 cents is Stripe's charge."
+
+**Built.** The last sentence of the paragraph under "Getting paid" (the website and the phone
+apps read the same words from `feeRuleWords` in `src/lib/payments/fee-parts.ts`) now reads:
+"Each collection costs 25 cents, which is Stripe's charge." Nothing else changed: no amount,
+no rule, no agreement.
+
+**Looked up the same day** (stripe.com/connect/pricing): Stripe takes "0.25% + 25¢ per payout
+sent" from Connect, and "$2 per monthly active account", where "an account is active in any
+month payouts are sent to its bank account or debit card". So a host who collects nothing in
+a month costs Connect no $2 for that month. The host pays only the 25 cents; the 0.25% and
+the $2 stay Connect's.
+
+**Checked.** The tests of the three files that hold the sentence, types and lint. Words only,
+so no Astra and no CodeRabbit round. The lawyer's file has the question (section on the fee's
+two parts): the page says "Stripe's charge", the Host Agreement says Connect's collection
+charge.
+
 ## Plan 98, part 1: a host sees her followers (7 December 2026)
 
 The founder asked where "followers" should go on a host's home page, was told that a host saw
@@ -15947,6 +15967,12 @@ sentences the customer reads; "A follower" for a name with an email address.
 **Reviews.** Astra (gpt-6.2-astra, effort high) on the plan: "ready with changes", eight
 points, seven taken. On the code: "ready with changes", seven points, five taken. What was not
 taken, and why, is in the plan.
+
+**CodeRabbit** (its full review, after two waits at its limit): eight small points, all
+taken; they are told in the plan. One was real on the page: a note left open stayed open over
+another follower on the next page. One was an older check, `agreements-check`, which fails on
+any day a real draft is still to come; it now sets those aside for its counting (100 checks
+pass). `follow-check` was run again afterwards.
 
 **How it was checked.** Types, lint, 2,046 unit tests. Against a private database
 (`influencer_app_p98_check`) and a test website on it: `follow-check` with its new section 6b

@@ -89,9 +89,10 @@ call and in their own notes (section 6).
   Community Rules you accepted, and when; for a host, the same for the Host Agreement; for an
   identity check, the same for the Identity Check Notice; and for each membership, contribution,
   tip and saved card, the wording version you saw, the amount, and the moment.
-- **Follows:** which hosts you follow, and since when. A call with a host that took place makes
-  you follow that host; you can unfollow at any time, and a host you unfollowed is not followed
-  again for you. A host you follow sees that you do (section 4.1).
+- **Follows:** which hosts you follow, and since when. You follow a host by pressing "Follow"
+  on their page. A call with a host that took place also makes you follow that host, unless you
+  choose "Don't follow" on the page after the call. You can unfollow at any time, and a host you
+  unfollowed is not followed again for you. A host you follow sees that you do (section 4.1).
 - **Suggestions:** which hosts were suggested to you, which of them you were shown, whether
   you opened a host's page from a suggestion, and which suggestions you hid.
 - **Visits to a host's page.** When you open a host's page, we count the visit, so that the
@@ -403,7 +404,9 @@ breach is likely to put you at risk, we will tell you and the authorities as the
 ### 9.1 What you can do yourself
 
 On your account page you can change your name, photo and time zone; remove your photo;
-unfollow hosts; switch off reminders and emails about hosts you follow; and hide suggestions.
+switch off reminders and emails about hosts you follow; and hide suggestions. On the page
+"Hosts you follow" you can unfollow a host; that host then no longer sees you among their
+followers.
 In a conversation you can stop a host from writing to you. Notifications from a Connect app are
 switched on and off in your phone's settings. A host can remove a confirmed social account, a
 diary post or a picture.

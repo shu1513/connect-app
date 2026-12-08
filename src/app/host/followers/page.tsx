@@ -60,8 +60,10 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
           {cards.map((card, at) => {
             const name = card.name ?? FOLLOWERS_WORDS.nameless;
             return (
-              // The place in the list is the key: a follower's account id is never put on the page.
-              <li key={at} className={`${warm.card} text-sm`} data-follower>
+              // A follower's account id is never put on the page, so the key is the page, the place, the name and the day.
+              // When someone else comes to stand at a place (another page, a new follower), the card is drawn afresh,
+              // and a note that was open there is closed again.
+              <li key={`${page}:${at}:${name}:${day(card.since)}`} className={`${warm.card} text-sm`} data-follower>
                 <div className="flex items-start gap-3">
                   <HostPhoto photoId={card.photoId} name={name} small />
                   <div className="min-w-0 flex-1">

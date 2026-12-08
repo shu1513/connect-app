@@ -11,7 +11,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
     expect(EARNINGS_WORDS.title).toBe("Your earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and Connect's part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents.",
+      "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and Connect's part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.",
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(EARNINGS_WORDS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");

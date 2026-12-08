@@ -309,6 +309,13 @@ async function main() {
       const coming = { version: "2099-01-01", effectiveFrom: day(40), addedOn: day(0), draft: false, summary: "Refunds are explained in section 4. Made up for this check." };
       const later = { version: "2099-02-01", effectiveFrom: day(80), addedOn: day(0), draft: false, summary: "Made up for this check, the second change." };
       const comingHost = { version: "2099-01-01", effectiveFrom: day(40), addedOn: day(0), draft: false, summary: "Made up for this check." };
+      // Real versions that are still to come on the day of this run (a draft named for a later day) are set aside for
+      // this section and put back after it: what is counted here is the made-up versions only, on whatever day it runs.
+      const setAside: Array<{ list: Array<{ effectiveFrom: string }>; at: number; version: { effectiveFrom: string } }> = [];
+      for (const document of Object.values(R.DOCUMENTS)) {
+        const list = document.versions as Array<{ effectiveFrom: string }>;
+        for (let at = list.length - 1; at >= 0; at--) if (list[at].effectiveFrom > day(0)) setAside.push({ list, at, version: list.splice(at, 1)[0] });
+      }
       payments.push(inForce, coming, later);
       hosting.push(comingHost);
       const madeUp = [["payment-terms", inForce], ["payment-terms", coming], ["payment-terms", later], ["host-agreement", comingHost]] as const;
@@ -452,6 +459,8 @@ async function main() {
         for (const version of [inForce, coming, later]) payments.splice(payments.indexOf(version), 1);
         hosting.splice(hosting.indexOf(comingHost), 1);
         for (const [name, version] of madeUp) delete R.TEXTS[name][version.version];
+        // Each back at its own place: the last one taken out goes in first.
+        for (const { list, at, version } of setAside.reverse()) list.splice(at, 0, version);
       }
       check("(afterwards the list of documents is as it was, and what is coming is what was coming before)", R.registryProblems().length === 0 && JSON.stringify(N.comingVersions(now).map((c) => [c.name, c.version.version, c.version.effectiveFrom])) === comingBefore);
     }

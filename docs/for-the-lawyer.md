@@ -2607,6 +2607,12 @@ is settled.
    difference to Stripe's own bill is Connect's; the host still pays exactly the stated rates.
    It also no longer names the 2 days after a refund request, only "or later if the customer
    has not paid yet or asks for a refund". Must either sentence come back?
+   **Changed since (7 December 2026, the founder's wish):** the last sentence now reads "Each
+   collection costs 25 cents, which is Stripe's charge." Stripe's price list of that day says
+   "0.25% + 25¢ per payout sent", taken from Connect; the host pays only the 25 cents, and
+   Connect pays the 0.25% out of its own part. May the page call the 25 cents "Stripe's
+   charge" while the Host Agreement (6.4) calls it Connect's collection charge, and must the
+   sentence change if Stripe changes its price for Connect?
 6. **Tax, for the accountant too.** As seller of record the host sells from Australia,
    Singapore, New Zealand, Japan, Hong Kong or Gibraltar. Does the host owe goods and services
    tax or consumption tax on calls, does Connect owe it on its fee to that host or on the
@@ -3334,8 +3340,11 @@ What is built:
   about the follow on the page after a call, the Account page's words about the photo, and the
   Privacy Policy (the short version, sections 2.2, 3 and 4.1). Nothing is said beside the
   "Follow" button itself.
-- **It ends** when the person unfollows, when either blocks the other, and while the
-  follower's account is paused or closed.
+- **It ends** when the person unfollows. A follower is also left off the host's list, without
+  the follow itself ending, while there is a block between the two and while the follower's
+  account is paused or closed. Example: Anna blocks her follower Cara. Cara is off Anna's list
+  at once, but Cara's follow is not ended (a block ends only the blocker's own follow). If Anna
+  later lifts the block, Cara is on the list again without following anew.
 - **The documents:** a new draft of the Privacy Policy (9 December) and of the Host Agreement
   (11 December; sections 12.5, 15.1 and 15.2).
 
@@ -3351,5 +3360,6 @@ Questions:
    one photo for her account, so a host who knows her public page can recognise her. Is that a
    problem?
 4. **The Host Agreement, 15.2,** now forbids a host to share or publish anything about a
-   follower or to use it to contact them outside Connect. Is that enough, or should a host be
-   told more about what she may do with her list of followers?
+   follower or to use it to contact them outside Connect, "unless that person has clearly asked
+   you to". Is that enough, is the exception too wide, or should a host be told more about
+   what she may do with her list of followers?
