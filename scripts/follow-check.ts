@@ -404,6 +404,85 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
+    console.log("\n6b. A host's own followers (plans/98)");
+    {
+      const { followerCountOf, followersOf, FOLLOWERS } = await import("../src/lib/follows/followers");
+      const { photoFor, photosForHost } = await import("../src/lib/profiles/photo");
+      const anna = await host("fanna", "Host Anna");
+      const other = await host("fotherhost", "Host Other");
+      // Ben asked Anna for a call and had it; Cara only pressed Follow; Dan follows and is paused; Eve's name is her email address.
+      const [ben, cara, dan, eve, gone] = [await person("fben"), await person("fcara"), await person("fdan"), await person("feve", { name: "eve@example.test" }), await person("fgone")];
+      const photo = async (userId: string) =>
+        (await db.insert(schema.hostPhotos).values({ userId, network: "upload", sha256: `fw-${RUN}-${userId}`, bytes: Buffer.from([255, 216, 255]), takenAt: now, checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 }).returning({ id: schema.hostPhotos.id }))[0].id;
+      const [benPhoto, caraPhoto] = [await photo(ben.id), await photo(cara.id)];
+      check("nobody follows her yet: the number is 0 and the list is empty", (await followerCountOf(anna.id)) === 0 && (await followersOf(anna.id, 1, now)).cards.length === 0);
+      check("before Cara follows, Anna is not handed her photo", !(await photosForHost(anna.id, [cara.id])).has(cara.id) && (await photoFor({ id: anna.id, admin: false }, caraPhoto)) === null);
+
+      await call({ hostId: anna.id, customerId: ben.id, endedMinutesAgo: 30 });
+      await db.insert(schema.hostNotes).values({ hostId: anna.id, customerId: ben.id, text: "Likes chess." });
+      const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * MINUTE);
+      await F.follow({ followerId: ben.id, handle: anna.handle, now: at(50) });
+      await F.follow({ followerId: cara.id, handle: anna.handle, now: at(40) });
+      await F.follow({ followerId: dan.id, handle: anna.handle, now: at(30) });
+      await F.follow({ followerId: eve.id, handle: anna.handle, now: at(20) });
+      await F.follow({ followerId: gone.id, handle: anna.handle, now: at(10) });
+      await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, dan.id));
+      await db.update(schema.user).set({ closedAt: now }).where(eq(schema.user.id, gone.id));
+
+      const list = async (hostId = anna.id, page = 1) => followersOf(hostId, page, now);
+      let { cards } = await list();
+      check("the number and the list agree: Ben, Cara and Eve; not Dan (paused), not the closed account", (await followerCountOf(anna.id)) === 3 && cards.length === 3, `${await followerCountOf(anna.id)} / ${cards.length}`);
+      check("the newest first; a name that holds an email address is not shown", cards[0]?.name === null && cards[1]?.name === "Check fcara" && cards[2]?.name === "Check fben", cards.map((c) => c.name).join(", "));
+      const [, caraCard, benCard] = cards;
+      check("Cara, who never asked Anna: her photo and the day, and nothing more", caraCard?.photoId === caraPhoto && caraCard.asked === null && Math.abs(caraCard.since.getTime() - at(40).getTime()) < 1000);
+      check("Ben, who asked her and had a call: also 1 call, her note, no membership", benCard?.photoId === benPhoto && benCard.asked?.calls === 1 && benCard.asked.lastCallAt !== null && benCard.asked.note === "Likes chess." && benCard.asked.member === false && benCard.asked.idConfirmed === false);
+      check("a card holds no id, no email, and nothing about whom else they follow", cards.every((card) => Object.keys(card).sort().join() === "asked,name,photoId,since" && !JSON.stringify(card).includes("fw-") && !JSON.stringify(card).includes("@")));
+      check("the photo's own address hands Cara's photo to Anna, and to no other host", (await photoFor({ id: anna.id, admin: false }, caraPhoto)) !== null && (await photoFor({ id: other.id, admin: false }, caraPhoto)) === null && (await photoFor(null, caraPhoto)) === null);
+      check("another host reads nothing of Anna's followers", (await followerCountOf(other.id)) === 0 && (await list(other.id)).cards.length === 0);
+
+      // A follower who was once ANNA's host, and never asked her: no line of calls.
+      const hank = await host("fhank", "Host Hank");
+      await call({ hostId: hank.id, customerId: anna.id, endedMinutesAgo: 60 });
+      await F.follow({ followerId: hank.id, handle: anna.handle, now: at(5) });
+      cards = (await list()).cards;
+      check("a follower who was once her host is shown like Cara: no calls, and not as a host", cards[0]?.name === "Check fhank" && cards[0].asked === null && !JSON.stringify(cards[0]).includes(hank.handle) && !JSON.stringify(cards[0]).includes("Host Hank"));
+      await F.unfollow({ followerId: hank.id, hostId: anna.id, now });
+
+      // Anna blocks Cara: Cara's line stays as it is, and she is gone from the number, the list and the photo.
+      await block({ blockerId: anna.id, blockedId: cara.id, now });
+      const [line] = await db.select().from(schema.follows).where(and(eq(schema.follows.followerId, cara.id), eq(schema.follows.hostId, anna.id)));
+      check("when Anna blocks Cara, Cara's line is not ended, yet she is in neither the number nor the list", line?.unfollowedAt === null && (await followerCountOf(anna.id)) === 2 && !(await list()).cards.some((card) => card.name === "Check fcara"));
+      check("and Anna is no longer handed her photo", (await photoFor({ id: anna.id, admin: false }, caraPhoto)) === null && !(await photosForHost(anna.id, [cara.id])).has(cara.id));
+      await unblock(anna.id, cara.id);
+      check("after the block is lifted she is back", (await followerCountOf(anna.id)) === 3 && (await photoFor({ id: anna.id, admin: false }, caraPhoto)) !== null);
+
+      await F.unfollow({ followerId: cara.id, hostId: anna.id, now });
+      check("Cara unfollows: out of the number and the list, and her photo leaves Anna", (await followerCountOf(anna.id)) === 2 && !(await list()).cards.some((card) => card.name === "Check fcara") && (await photoFor({ id: anna.id, admin: false }, caraPhoto)) === null);
+      await F.unfollow({ followerId: ben.id, hostId: anna.id, now });
+      check("Ben unfollows: out of the list, but his photo stays with Anna, whom he asked for a call (as before this plan)", (await followerCountOf(anna.id)) === 1 && (await photoFor({ id: anna.id, admin: false }, benPhoto)) !== null);
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, dan.id));
+      check("Dan is no longer paused: he is a follower again", (await followerCountOf(anna.id)) === 2 && (await list()).cards.some((card) => card.name === "Check fdan"));
+      await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, anna.id));
+      check("a paused host still reads her own list", (await followerCountOf(anna.id)) === 2 && (await list()).cards.length === 2);
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
+
+      // Pages: more followers than one page holds, all written at one moment, as the helper writes a round.
+      const crowd = await host("fcrowd", "Host Crowd");
+      const many = FOLLOWERS.perPage + 3;
+      const people = Array.from({ length: many }, (_, i) => ({ id: `fw-${RUN}-m${String(i).padStart(3, "0")}`, name: `Many ${i}`, email: `followcheck-${RUN}-m${i}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION }));
+      await db.insert(schema.user).values(people);
+      made.push(...people.map((p) => p.id));
+      await db.insert(schema.follows).values(people.map((p) => ({ followerId: p.id, hostId: crowd.id, how: "self", createdAt: now })));
+      const [first, second, third] = [await list(crowd.id, 1), await list(crowd.id, 2), await list(crowd.id, 3)];
+      const names = new Set([...first.cards, ...second.cards].map((card) => card.name));
+      check(`${many} followers: a full first page that says older ones follow, the rest on the second, nobody twice, nobody missing`, first.cards.length === FOLLOWERS.perPage && first.older && second.cards.length === 3 && !second.older && names.size === many && (await followerCountOf(crowd.id)) === many);
+      check("a page past the end is empty, and a page number that is no number is the first page", third.cards.length === 0 && !third.older && (await followersOf(crowd.id, Number.NaN, now)).cards.length === FOLLOWERS.perPage);
+      // The first follower of the first page is paused: the page is still full, because the condition is asked before the page is cut.
+      await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, people[0].id));
+      check("with one of them paused, the first page is still full", (await list(crowd.id, 1)).cards.length === FOLLOWERS.perPage && (await followerCountOf(crowd.id)) === many - 1);
+    }
+
+    // ----------------------------------------------------------------------
     if (!APP) {
       console.log("\n7. The pages themselves: skipped (run with --app=http://localhost:3000 and the app running)");
     } else {
@@ -469,6 +548,8 @@ async function main() {
     await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
+    await db.delete(schema.hostNotes).where(inArray(schema.hostNotes.hostId, ids));
+    await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await removeTestsOf(ids);
     await db.delete(schema.user).where(inArray(schema.user.id, ids));

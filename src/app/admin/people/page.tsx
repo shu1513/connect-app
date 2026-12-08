@@ -455,7 +455,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       <h2 id="photos" className="mt-10 text-lg font-semibold">Photos ({shownPhotos.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         A photo is a picture the person uploaded, or for a host the profile picture of their confirmed Instagram or TikTok account, checked by an outside service before it was shown.
-        A customer&apos;s photo is seen only by hosts they have asked for a call. &quot;Remove&quot; deletes it; the person can choose one again. &quot;Remove and report&quot; is for a photo
+        A customer&apos;s photo is seen only by hosts they have asked for a call and hosts they follow. &quot;Remove&quot; deletes it; the person can choose one again. &quot;Remove and report&quot; is for a photo
         you suspect of showing child abuse: nobody sees it again, it is kept exactly as it is, and the person can choose no other.
       </p>
       {shownPhotos.length === 0 ? (

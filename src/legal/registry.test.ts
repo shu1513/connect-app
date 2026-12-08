@@ -54,10 +54,10 @@ describe("the list of legal documents", () => {
   // The draft of 6 December said it first; the one of 7 December, plans/82, changed only the identity check's sentences,
   // the one of 8 December, plans/83, only section 2.2 on the host's country, and the one of 9 December, plans/78,
   // added section 21 for hosts in six more countries; the one of 10 December, plans/85, a call now with no fixed
-  // length: sections 4.12, 6.2 and 8.7.)
+  // length: sections 4.12, 6.2 and 8.7; the one of 11 December, plans/98, a host's followers: sections 12.5 and 15.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-10");
+    expect(newest.version).toBe("2026-12-11");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -65,6 +65,20 @@ describe("the list of legal documents", () => {
     expect(text).toContain("We keep the same 25 cents each time we send your earnings for you: after 90 days without a sign of life, or once your account is closed, by you or by us (section 7.7). If 25 cents or less is all that is ready in a closed account, we send it whole and keep nothing.");
     expect(text).toContain("and 25 cents each time you collect your earnings, or we send them for you: after 90 days without a sign of life from you, or once your account is closed, by you or by us.");
     expect(text).not.toContain("without the collection charge");
+  });
+
+  // plans/98-your-followers.md (the founder's decision of 7 December 2026): a host sees her followers. The drafts
+  // before said "A host is not told who follows them or how many people do" and "You do not get ... who follows you".
+  it("the newest Privacy Policy and Host Agreement say that a host sees her followers, and no longer that she does not", () => {
+    const privacy = textOf("privacy-policy", DOCUMENTS["privacy-policy"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    expect(privacy).toContain("**A host sees who follows them:** how many people do, and for each follower the name, the photo if there is one, and the day the follow began.");
+    expect(privacy).toContain("A host does not see whom else a follower follows");
+    expect(privacy).toContain("is shown only to hosts you have asked for a call and to hosts you follow");
+    expect(privacy).not.toContain("is not told who follows them");
+    const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    expect(agreement).toContain("your followers (how many, and each one's name, photo if they have one, and the day they began to follow you)");
+    expect(agreement).toContain("You do not get card numbers, identity documents, whom your followers follow besides you");
+    expect(agreement).not.toContain("identity documents, who follows you");
   });
 
   // plans/83-a-host-changes-her-country.md, part 1 (the founder's decision of 4 December 2026): a host changes a wrong

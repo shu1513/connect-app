@@ -64,8 +64,8 @@ and the Host Agreement, which both promise the opposite today, get a new draft v
    blocked her or was paused in between is dropped. The number and the list are two reads, so
    for a moment they can differ by one.
 2. **Only her own.** The page and the number are made for the logged-in person from her own id;
-   nothing a browser sends chooses whose followers are read. A person without a host profile
-   gets the page's "not a host" answer and no number.
+   nothing a browser sends chooses whose followers are read. A person who is no host has no
+   followers, and reads what a host with none reads.
 3. **A follower's name** is the name of their account, as on a request. A name that holds an
    email address is not shown: the card says "A follower" (`shownName`, the rule the apps'
    lists of people have). The card does not say that a follower is a host too, and has no link
@@ -201,7 +201,16 @@ showing a follower to the host, or does following need to say so at the button?
 
 ## What is not built, and why (kept up to date)
 
-Nothing is built yet.
+Part 1, the website, is built. Part 2, the phone apps, is not built yet: in the apps a host
+does not see her followers, and the apps' own sentences about who sees a follow and a photo
+come from the server, so they are already the new ones.
+
+Not built in part 1, against the plan as first written:
+
+- **The page has no "not a host" answer.** Someone who is no host has no followers and reads
+  "Nobody follows you yet.", like a host nobody follows. One page, one rule.
+- **"Your member" is not in the check script.** A membership needs Stripe to be made; the line
+  is read by the same query as on the home page (`customerDetailsFor`).
 
 Left out on purpose:
 

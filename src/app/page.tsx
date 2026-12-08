@@ -23,6 +23,7 @@ import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
+import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { readNotice } from "@/lib/notice";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { firstLines } from "@/lib/projects/rules";
@@ -135,7 +136,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -188,6 +189,12 @@ export default async function HomePage(props: PageProps<"/">) {
             <Link href="/host" className={plainLink}>
               Hosting settings
             </Link>
+            {/* How many people follow her, and the way to them (plans/98-your-followers.md). Never a "0". */}
+            {followerCount > 0 && (
+              <Link href="/host/followers" className={plainLink} data-follower-count={followerCount}>
+                {FOLLOWERS_WORDS.count(followerCount)}
+              </Link>
+            )}
           </p>
           {ownProfile && ownPageOpen && (
             <p className="text-[#57534e]">
