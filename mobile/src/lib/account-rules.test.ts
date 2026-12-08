@@ -21,7 +21,7 @@ const account = (over: Partial<AppAccount> = {}): AppAccount => ({
     title: "Your details",
     email: "Email: hana@example.test. To change your email address, write to support@connect.example.",
     name: { label: "Your name", value: "Hana", min: 2, max: 50 },
-    zone: { label: "Your time zone (used for the times in your emails)", saved: "America/New_York", zones: ["America/New_York", "Europe/Berlin", "UTC"] },
+    zone: { label: "Your time zone (used for the times in your emails)", saved: "America/New_York", zones: ["America/New_York", "Europe/Berlin", "UTC"], common: [{ zone: "America/New_York", name: "Eastern Time (New York, Toronto)" }, { zone: "Europe/Berlin", name: "Central Europe (Paris, Berlin, Madrid, Rome)" }] },
     save: "Save",
   },
   photo: { title: "Your photo", onHosting: null, own: ownPhoto(), open: "Add, change or remove your photo" },
@@ -49,6 +49,8 @@ describe("the Account screen's answer", () => {
   it("an answer that is not whole is treated as not reached", () => {
     for (const broken of [null, [], "x", {}, { error: { code: "not_signed_in" } }, { ...account(), close: "" }, { ...account(), close: undefined }]) expect(isAccount(broken)).toBe(false);
     const whole = account();
+    // A server from before the short list of time zones (plans/96) sends none: the screen is still read.
+    expect(isAccount({ ...whole, details: { ...whole.details, zone: { ...whole.details.zone, common: undefined } } })).toBe(true);
     for (const part of [
       { details: null },
       { details: { ...whole.details, email: "" } },
@@ -56,6 +58,7 @@ describe("the Account screen's answer", () => {
       { details: { ...whole.details, name: { ...whole.details.name, max: "50" } } },
       { details: { ...whole.details, zone: { ...whole.details.zone, zones: [] } } },
       { details: { ...whole.details, zone: { ...whole.details.zone, zones: "UTC" } } },
+      { details: { ...whole.details, zone: { ...whole.details.zone, common: [{ zone: "UTC" }] } } },
       { details: { ...whole.details, zone: { ...whole.details.zone, saved: undefined } } },
       { ratings: { ...whole.ratings, lines: "As a host" } },
       { ratings: { ...whole.ratings, lines: [""] } },

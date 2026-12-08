@@ -15653,3 +15653,68 @@ box, "Back to my usual hours" put Monday back, and "Leave" left. All of it worke
 One thing seen and not changed: in "New hours" with "Every week" chosen, the list of seven
 weekdays makes the box taller than the screen, so "Done" is out of sight until she scrolls
 inside the box. Reported to the founder and asked; written into the plan.
+
+## A short list of time zones (plan 96, 7 December 2026)
+
+The founder: "the Calendar time zone, there are so many choices. shouldn't we just have fewer,
+but common choices such as pacific time, etc?" The list had every zone in the world, about 420
+technical names. Fable proposed a short list built from the countries a host can be based in;
+the founder asked how many zones there are and whether all 38 clock times should be listed,
+went with the short list, and said "build it" (`plans/96-short-time-zone-list.md`, which also
+says which points are Fable's).
+
+**Built, on the website and in the phone apps.** 24 lines in three groups (United States and
+Canada, Europe, Asia and Pacific) under plain names such as "Pacific Time (Los Angeles)", and
+"More time zones…" for the full list.
+- `src/lib/time-zones.ts`: `ZONE_GROUPS` (the lines, and for each the zones of host countries
+  that keep exactly its clock), `zoneChoices` and `zoneList` (the list for one person). A line
+  that stands for a person's own zone carries their zone: Jonas in Vienna sees "Central Europe"
+  chosen and keeps "Europe/Vienna" when he saves. A zone with no line comes first, by its city.
+- `src/components/time-zone-select.tsx`: the list on the Calendar page and on "Your account".
+- The apps are sent the short list as finished lines (`common`) beside the full list, and show
+  it as ticked rows (`mobile/src/ui/zone-list.tsx`, used by Account and by a host's calendar).
+
+Which zones Connect accepts did not change, and nobody's saved zone is changed. No change to
+the database.
+
+**Not built** (the plan says why): the sentences that name a zone still print the technical
+name ("Times are in your calendar's time zone (America/Los Angeles)"); plain names in the full
+list; and in the phone apps, a person with no saved zone sees their phone's zone under its
+technical name ("Asia/Kolkata", not "Kolkata") until they save.
+
+**Checked.** 2,039 tests of the website and 379 of the apps (after main was merged in), types,
+lint, and the apps' bundle. The new tests pin each line's name and zone, and compare the clock of every zone under a line
+with the line's own through all of 2027. Seen in a real browser on a throwaway page with four
+people (Los Angeles, Vienna, Mumbai, nothing saved): the list, the chosen line, what the form
+would send, "More time zones…", a pick from the full list, and back. Not seen on the two real
+pages signed in (placing the test host's login in the browser was refused), and not on a phone.
+
+**Astra** (gpt-6.2-astra, effort high) read the change and named four points; all four were
+taken. An app with this change now still reads a server from before it (no short list: the
+search alone). "More time zones…" is never sent as a zone (how: see CodeRabbit below). In the apps a zone picked from the search has
+a ticked row of its own when the list is opened again before saving. And a test now pins each
+line's name to its zone (Astra had swapped Brisbane and Darwin and every test still passed).
+The tests, types, lint and the look in the browser were run again after the fixes.
+
+**CodeRabbit** was at its review limit, so Fable read the change in its place, line by line.
+Nothing more came of it. When the limit was over CodeRabbit was asked again and named three
+points, all taken. The real one: without the page's script, "More time zones…" could still be
+chosen and was sent as an empty zone, which the save refuses (a browser only asks for a choice
+when the empty line is the FIRST of a list; Fable's fix after Astra's point had assumed
+otherwise). That line now cannot be chosen until the script runs. The other two were this
+record's own words: the sentence about that fix, and the phone case under "Not built" above.
+Seen again in the browser after the fix: the line is grey in the page as the server sends it,
+and works once the page is alive.
+
+**The automatic checks found what nobody had seen.** The first list had Winnipeg under
+"Central Time" and Edmonton under "Mountain Time". The test that compares clocks passed on
+Fable's machine (zone data of 2024) and failed on GitHub (data of 2026): Manitoba, Alberta and
+British Columbia stopped changing their clocks in 2026, which this Mac's own zone data (2026f)
+confirms. Each of the three now has its own line, which made the list 24 lines; none of them
+stands under another line, so the list is right on a machine with older data too. Open for the
+founder: a live server with zone data older than 2026 would still move those provinces' clocks
+(not looked at here).
+
+**The phone screens were not seen on a phone.** The test build on the iPhone simulator was
+opened on this change, but it was not signed in, and signing a test person in was not possible
+in that session. What stands for the phone screens: their tests, the types, and the bundle.
