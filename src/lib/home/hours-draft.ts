@@ -181,10 +181,12 @@ function problemOf(blocks: Block[], name: string): string | null {
 function withDate(saved: SavedHours, draft: Draft, day: string, list: Block[] | null): Draft {
   const dates = { ...draft.dates };
   const usual = usualOn(draft, day).map(plain);
-  // Its own hours are exactly her usual week's (also: none, on a day she is usually closed): the date follows the usual week.
-  const next = list && !sameList(list, usual) ? list : null;
   const was = saved.dates[day] ?? null;
-  if (next === null ? was === null : was !== null && sameList(next, was)) delete dates[day];
+  // Exactly the hours saved for this date: no change, also when her usual week has come to say the same.
+  const asSaved = list !== null && was !== null && sameList(list, was);
+  // Otherwise, hours that are exactly her usual week's (also: none, on a day she is usually closed): the date follows the usual week.
+  const next = asSaved || (list && !sameList(list, usual)) ? list : null;
+  if (asSaved || (next === null && was === null)) delete dates[day];
   else dates[day] = next;
   return { ...draft, dates };
 }

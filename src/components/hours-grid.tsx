@@ -191,8 +191,9 @@ function SaidLine({ said }: { said: Said | null }) {
 /** The box of one block, while it is open: what its fields hold. `ref` null is a block that does not exist yet. */
 type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date"; weekdays: number[]; pickDay: boolean; problem: string | null };
 /** What is being dragged: a new block painted on empty time, or an edge of a block, or the block itself. */
-type Paint = { kind: "paint"; day: string; anchor: number; at: number; fromY: number; moved: boolean };
-type Pull = { kind: "start" | "end" | "move"; day: string; ref: BlockRef; block: Block; startMinute: number; endMinute: number; grab: number; fromY: number; moved: boolean };
+/** (`pointer`: the finger or mouse that began the drag. Only it moves and ends it.) */
+type Paint = { kind: "paint"; pointer: number; day: string; anchor: number; at: number; fromY: number; moved: boolean };
+type Pull = { kind: "start" | "end" | "move"; pointer: number; day: string; ref: BlockRef; block: Block; startMinute: number; endMinute: number; grab: number; fromY: number; moved: boolean };
 
 function Painter({
   saved,
@@ -244,6 +245,8 @@ function Painter({
     const leaving = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves]") : null;
       if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
+      // A link opened in a new tab or window leaves this page where it is.
+      if (link.matches("a[href]") && (event.metaKey || event.ctrlKey || event.shiftKey)) return;
       if (!window.confirm(GRID_WORDS.leave)) {
         event.preventDefault();
         event.stopPropagation();
@@ -303,7 +306,9 @@ function Painter({
   }
 
   const columns = wide ? 7 : 3;
-  const days = daysInView(shown, columns, weekStart());
+  // Three days never begin before today (a week does: it is shown whole). So a narrower window, coming from a week, is not left on days that have passed.
+  const first = columns === 3 && shown < today ? today : shown;
+  const days = daysInView(first, columns, weekStart());
   const last = lastOwnDay(today);
   const canChange = (day: string) => day >= today;
   const offParts = segmentsOf(
@@ -356,11 +361,17 @@ function Painter({
     return column ? ((event.clientY - column.getBoundingClientRect().top) / HOUR) * 60 : 0;
   };
   const step = HOURS_GRID.stepMinutes;
+  const dragCancelled = (event: ReactPointerEvent<HTMLElement>) => {
+    if (drag?.pointer === event.pointerId) setDrag(null);
+  };
+  /** The block's own button takes the focus before its box opens, so the focus comes back to it when the box closes. (A browser does not always focus what is clicked, and an edge cannot hold the focus.) */
+  const focusBlock = (from: Element) => from.closest("[data-hours-block]")?.querySelector("button")?.focus({ preventScroll: true });
   const pulledTo = (pull: Pull, event: ReactPointerEvent<HTMLElement>): Pull => {
     const at = minuteAt(event);
     const moved = pull.moved || Math.abs(event.clientY - pull.fromY) > 4;
-    if (pull.kind === "start") return { ...pull, moved, startMinute: Math.max(0, Math.min(snapped(at), pull.block.endMinute - step)) };
-    if (pull.kind === "end") return { ...pull, moved, endMinute: Math.min(1440, Math.max(snapped(at), pull.block.startMinute + step)) };
+    // An edge stops a quarter of an hour from the other one. (A block typed shorter than that keeps its edge there: dragging inward never makes it longer.)
+    if (pull.kind === "start") return { ...pull, moved, startMinute: Math.max(0, Math.min(snapped(at), Math.max(pull.block.startMinute, pull.block.endMinute - step))) };
+    if (pull.kind === "end") return { ...pull, moved, endMinute: Math.min(1440, Math.max(snapped(at), Math.min(pull.block.endMinute, pull.block.startMinute + step))) };
     if (!moved) return pull;
     const length = pull.block.endMinute - pull.block.startMinute;
     // The block keeps its length, and its own minutes when it is not moved at all: only what she drags snaps.
@@ -371,32 +382,35 @@ function Painter({
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
       lastPointer.current = event.pointerType;
       // The block itself is dragged with a mouse only: under a finger, a drag scrolls the page. Its edges have handles for both.
-      if (event.button !== 0 || (kind === "move" && event.pointerType !== "mouse")) return;
+      if (drag || event.button !== 0 || (kind === "move" && event.pointerType !== "mouse")) return;
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
-      setDrag({ kind, day, ref, block, startMinute: block.startMinute, endMinute: block.endMinute, grab: minuteAt(event) - block.startMinute, fromY: event.clientY, moved: false });
+      setDrag({ kind, pointer: event.pointerId, day, ref, block, startMinute: block.startMinute, endMinute: block.endMinute, grab: minuteAt(event) - block.startMinute, fromY: event.clientY, moved: false });
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-      if (drag && drag.kind !== "paint") setDrag(pulledTo(drag, event));
+      if (drag && drag.kind !== "paint" && drag.pointer === event.pointerId) setDrag(pulledTo(drag, event));
     },
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
-      if (!drag || drag.kind === "paint") return;
+      if (!drag || drag.kind === "paint" || drag.pointer !== event.pointerId) return;
       const end = pulledTo(drag, event);
       setDrag(null);
       if (!end.moved) return;
       swallowClick.current = true;
       window.setTimeout(() => (swallowClick.current = false), 100);
-      if (end.startMinute !== end.block.startMinute || end.endMinute !== end.block.endMinute) openBox(day, ref, { ...end.block, startMinute: end.startMinute, endMinute: end.endMinute });
+      if (end.startMinute === end.block.startMinute && end.endMinute === end.block.endMinute) return;
+      focusBlock(event.currentTarget);
+      openBox(day, ref, { ...end.block, startMinute: end.startMinute, endMinute: end.endMinute });
     },
-    onPointerCancel: () => setDrag(null),
+    onPointerCancel: dragCancelled,
   });
   /**
    * A press on a block, or on one of its edges, with no drag: its box. (An edge too: under a finger, a block of a
    * quarter of an hour is all edge. And on the click, not when the finger lifts: the click of a tap comes after, and
    * would land beside the box that had just opened, and close it.)
    */
-  const pressed = (day: string, ref: BlockRef, block: Block) => () => {
+  const pressed = (day: string, ref: BlockRef, block: Block) => (event: ReactMouseEvent<HTMLElement>) => {
     if (swallowClick.current) return void (swallowClick.current = false);
+    focusBlock(event.currentTarget);
     openBox(day, ref, block);
   };
   const paintedBlock = (paint: Paint) => {
@@ -409,20 +423,20 @@ function Painter({
   const paint = (day: string) => ({
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
       lastPointer.current = event.pointerType;
-      if (event.pointerType !== "mouse" || event.button !== 0 || event.target !== event.currentTarget) return;
+      if (drag || event.pointerType !== "mouse" || event.button !== 0 || event.target !== event.currentTarget) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       const anchor = tappedBlock(minuteAt(event)).startMinute;
-      setDrag({ kind: "paint", day, anchor, at: anchor, fromY: event.clientY, moved: false });
+      setDrag({ kind: "paint", pointer: event.pointerId, day, anchor, at: anchor, fromY: event.clientY, moved: false });
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-      if (drag?.kind === "paint") setDrag(paintedTo(drag, event));
+      if (drag?.kind === "paint" && drag.pointer === event.pointerId) setDrag(paintedTo(drag, event));
     },
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
-      if (drag?.kind !== "paint") return;
+      if (drag?.kind !== "paint" || drag.pointer !== event.pointerId) return;
       setDrag(null);
       openBox(day, null, { ...paintedBlock(paintedTo(drag, event)), membersOnly: false });
     },
-    onPointerCancel: () => setDrag(null),
+    onPointerCancel: dragCancelled,
     // A finger (or a pen) taps: one hour where it tapped. A mouse has painted already.
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
       if (lastPointer.current === "mouse" || event.target !== event.currentTarget) return;
@@ -445,13 +459,13 @@ function Painter({
           {months}
         </p>
         <div className="flex items-center gap-2">
-          <button type="button" className={arrow} aria-label={columns === 7 ? "The week before" : "The three days before"} disabled={days[0] <= today} onClick={() => onShow(dayToMoveTo(shown, columns, -1))} data-hours-before>
+          <button type="button" className={arrow} aria-label={columns === 7 ? "The week before" : "The three days before"} disabled={days[0] <= today} onClick={() => onShow(dayToMoveTo(first, columns, -1))} data-hours-before>
             ‹
           </button>
           <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-[#d6d3d1] px-4 text-sm hover:bg-[#f5f5f4]" onClick={() => onShow(today)} data-hours-today>
             {columns === 7 ? GRID_WORDS.thisWeek : GRID_WORDS.today}
           </button>
-          <button type="button" className={arrow} aria-label={columns === 7 ? "The week after" : "The three days after"} disabled={addDays(days[0], columns) > last} onClick={() => onShow(dayToMoveTo(shown, columns, 1))} data-hours-after>
+          <button type="button" className={arrow} aria-label={columns === 7 ? "The week after" : "The three days after"} disabled={addDays(days[0], columns) > last} onClick={() => onShow(dayToMoveTo(first, columns, 1))} data-hours-after>
             ›
           </button>
         </div>
@@ -831,12 +845,12 @@ function MemberStep({
                 ))}
                 <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
                   <label className="flex min-h-11 items-center gap-2">
-                    <input type="radio" name={name} value="keep" checked={pick.choice === "keep"} onChange={() => onPick(member.membershipId, { ...pick, choice: "keep" })} /> {member.keep}
+                    <input type="radio" name={name} value="keep" disabled={pending} checked={pick.choice === "keep"} onChange={() => onPick(member.membershipId, { ...pick, choice: "keep" })} /> {member.keep}
                   </label>
                   {member.less && (
                     <label className="flex min-h-11 flex-wrap items-center gap-2">
-                      <input type="radio" name={name} value="less" checked={pick.choice === "less"} onChange={() => onPick(member.membershipId, { ...pick, choice: "less" })} /> {member.less.label}
-                      <select value={pick.minutes} aria-label="The smaller time to offer" className="rounded border border-neutral-400 bg-transparent px-2 py-1" onChange={(event) => onPick(member.membershipId, { choice: "less", minutes: Number(event.target.value) })}>
+                      <input type="radio" name={name} value="less" disabled={pending} checked={pick.choice === "less"} onChange={() => onPick(member.membershipId, { ...pick, choice: "less" })} /> {member.less.label}
+                      <select value={pick.minutes} disabled={pending} aria-label="The smaller time to offer" className="rounded border border-neutral-400 bg-transparent px-2 py-1" onChange={(event) => onPick(member.membershipId, { choice: "less", minutes: Number(event.target.value) })}>
                         {member.less.choices.map((choice) => (
                           <option key={choice.value} value={choice.value}>
                             {choice.words}
@@ -847,7 +861,7 @@ function MemberStep({
                     </label>
                   )}
                   <label className="flex min-h-11 items-center gap-2">
-                    <input type="radio" name={name} value="pause" checked={pick.choice === "pause"} onChange={() => onPick(member.membershipId, { ...pick, choice: "pause" })} /> {member.pause}
+                    <input type="radio" name={name} value="pause" disabled={pending} checked={pick.choice === "pause"} onChange={() => onPick(member.membershipId, { ...pick, choice: "pause" })} /> {member.pause}
                   </label>
                 </div>
               </li>

@@ -27,7 +27,7 @@ export class CalendarError extends Error {}
 
 const includes = (choices: readonly number[], value: number) => choices.includes(value);
 
-const CHANGED_MEANWHILE = 'Those hours were changed in the meantime. Please look at "Available hours" again.';
+export const CHANGED_MEANWHILE = 'Those hours were changed in the meantime. Please look at "Available hours" again.';
 /**
  * What her choices for her members are refused with when they were made on facts that have changed since: the step she
  * was shown is out of date, and she must be shown it again as things stand now. (The page asks by these sentences.)

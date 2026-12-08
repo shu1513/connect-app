@@ -15509,3 +15509,35 @@ After the fixes: lint, types, the unit tests, and the browser check again with f
 (the press that does not move, "Sign out", the tap on an edge, Remove): 45 checks, all passed.
 The refusal for another account and the calendar standing still during a save were not tried
 in a browser.
+
+### CodeRabbit's review of part 2 (7 December 2026)
+
+Twelve points, all small. Taken:
+
+- **Hours changed in another window while the step for her members was open** left that step
+  with a Save that could never work. That refusal now closes the step too; what she painted
+  stays.
+- **The step for her members could still be changed while Save was on its way.** Its choices
+  stand still now, like its buttons.
+- **A date's saved hours, touched and put back exactly as saved,** could be sent as "follow my
+  usual week" when her usual week had come to say the same. Put back as saved is now no change.
+- **A block typed shorter than a quarter of an hour grew** when its edge was dragged inward. It
+  keeps its edge now.
+- **A second finger on another edge** could take over a drag. A drag now belongs to the finger
+  or mouse that began it.
+- **A link opened in a new tab** (Ctrl or Cmd held) asked about unsaved changes although the
+  page stays open. It does not ask now.
+- **A window made narrower while a week was shown** could show three days that had all passed.
+  Three days never begin before today.
+- **The block's own button takes the focus before its box opens,** also from an edge, so the
+  focus comes back to it when the box closes.
+- In the check script: the browser's clock for this part is now one whose date is another date
+  than New York's at that moment (checked), so "today is hers" is proved at any hour; and the
+  pictures for a look by eye stop the run when Chrome gives none.
+- In the unit tests: a refused change is checked to leave the draft as it was.
+
+Not taken: **her usual week and her dates' own hours read in one database snapshot.** They are
+two readings a moment apart; to differ, she would have to save in another window in that very
+moment, and loading the page again cures it. Save checks the whole set again in any case.
+
+After the fixes: lint, types, the unit tests, and the browser check again: 46 checks, all passed.
