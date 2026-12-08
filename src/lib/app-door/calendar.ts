@@ -241,8 +241,10 @@ export async function keepCardForApp(person: Host, sent: Record<string, unknown>
   if (!text(sent.person)) throw new CalendarError(CALENDAR_WORDS.needsAll);
   const chosen = (await peopleToKeepFor(person.id, now)).find((one) => personKey(person.id, one.userId) === sent.person);
   if (!chosen) return { card: null };
-  const calendar = await calendarOf(person.id, person.timeZone);
-  const card = await keepCardFor(person.id, chosen.userId, calendar.timeZone, now);
+  // Her calendar's time zone, read as the reading of this screen reads it: a look at a card saves no calendar.
+  const [saved] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
+  const zone = saved?.timeZone ?? (person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York");
+  const card = await keepCardFor(person.id, chosen.userId, zone, now);
   if (!card) return { card: null };
   return {
     card: {

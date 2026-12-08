@@ -414,6 +414,10 @@ async function main() {
         const mayasAnswer = await get(maya);
         const olgasAnswer = await get(olga);
         const olgasKey = (olgasAnswer.json as AppCalendar).kept.people.find(lineOf(ben))?.key ?? "";
+        // Olga has no calendar yet (she never saved one). A look at a card (plans/97, part 2) makes none.
+        const olgaHadNone = (await calendarOf(olga)) === undefined;
+        const olgasFirstLook = ((await post(olga, "kept-about", { person: olgasKey })).json as AppKeepCard).card;
+        check("a look at a card makes no calendar for a host who has none", olgaHadNone && olgasFirstLook?.name === ben.name && (await calendarOf(olga)) === undefined, `${olgaHadNone} ${olgasFirstLook?.name}`);
         check("another host is sent her own choice for the same person, and neither host can use the other's", olgasKey.length > 20 && olgasKey !== bensKey && said(await post(olga, "kept", { person: bensKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && said(await keep({ person: olgasKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && (await keptOf()).length === 0);
         // With her own choice Olga is let past "who": she is then refused for the start she typed. (Maya's own choice is used for real below.)
         check("each can use her own", said(await post(olga, "kept", { person: olgasKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}`);
@@ -462,8 +466,8 @@ async function main() {
         const fieldIn = (at: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at).replace(" ", "T");
         const week = (await read(maya)).kept.week;
         check(
-          "she is sent the calendar to choose the time on: her zone, today, a first start on a whole minute, a last start 90 days ahead, and the website's words",
-          week !== undefined && week.timeZone === "Europe/Berlin" && week.today === dayIn(0) && Date.parse(week.earliest) % MINUTE === 0 && Date.parse(week.earliest) > Date.now() + 2 * 60 * MINUTE && Math.abs(Date.parse(week.latest) - Date.now() - KEPT.daysAhead * DAY) < 5 * MINUTE && week.how === KEPT_WORDS.gridHowPhone && week.keys.taken === KEPT_WORDS.keyTaken && week.keys.shut === KEPT_WORDS.keyShut && week.keys.block === KEPT_WORDS.keyBlock && week.hints.taken === KEPT_WORDS.taken && week.hints.tooFar === KEPT_WORDS.tooFar && (week.hints.tooSoon ?? "").startsWith("That is too soon") && week.noCard === KEPT_WORDS.noCard,
+          "she is sent the calendar to choose the time on: her zone, today, a first start on a whole minute, a last start 90 days ahead, the break she saved, and the website's words",
+          week !== undefined && week.timeZone === "Europe/Berlin" && week.today === dayIn(0) && Date.parse(week.earliest) % MINUTE === 0 && Date.parse(week.earliest) > Date.now() + 2 * 60 * MINUTE && Math.abs(Date.parse(week.latest) - Date.now() - KEPT.daysAhead * DAY) < 5 * MINUTE && week.how === KEPT_WORDS.gridHowPhone && week.keys.taken === KEPT_WORDS.keyTaken && week.keys.shut === KEPT_WORDS.keyShut && week.keys.block === KEPT_WORDS.keyBlock && week.hints.taken === KEPT_WORDS.taken && week.hints.tooFar === KEPT_WORDS.tooFar && week.noCard === KEPT_WORDS.noCard && week.breakMinutes === (await calendarOf(maya))?.breakMinutes,
           JSON.stringify(week),
         );
         const bare = await about(maya, { person: bensKey });
@@ -486,20 +490,26 @@ async function main() {
         check("after he blocked her she is shown no card of his", acrossBlock === null, JSON.stringify(acrossBlock));
         await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, ben.id));
         await db.delete(schema.hostNotes).where(eq(schema.hostNotes.hostId, maya.id));
-        // The first start she is sent is the rule's own edge. (The minute may pass between the reading and the keeping: then once more, from a fresh reading.)
-        let edge = new Date(week?.earliest ?? 0);
-        const early = said(await keep({ person: bensKey, start: fieldIn(new Date(edge.getTime() - MINUTE)), length: 30 }));
-        let atEdge = said(await keep({ person: bensKey, start: fieldIn(edge), length: 30 }));
-        if (atEdge !== KEPT_WORDS.kept) {
-          edge = new Date((await read(maya)).kept.week?.earliest ?? 0);
+        // The first start she is sent is the rule's own edge: a minute before it is refused, in the sentence she is sent as the hint, and that minute is kept.
+        // (The minute may pass between the reading and the keeping: then the whole look is made once more, from a fresh reading.)
+        const savedBreak = (await calendarOf(maya))?.breakMinutes ?? -1;
+        let edge = new Date(0);
+        let early = "";
+        let atEdge = "";
+        let hintSent: string | null = null;
+        for (let tries = 0; tries < 2 && atEdge !== KEPT_WORDS.kept; tries++) {
+          const fresh = (await read(maya)).kept.week;
+          edge = new Date(fresh?.earliest ?? 0);
+          hintSent = fresh?.hints.tooSoon ?? null;
+          early = said(await keep({ person: bensKey, start: fieldIn(new Date(edge.getTime() - MINUTE)), length: 30 }));
           atEdge = said(await keep({ person: bensKey, start: fieldIn(edge), length: 30 }));
         }
         const edgeRow = (await keptOf()).find((one) => one.endedAt === null);
         const takenNow = (await read(maya)).kept.week?.taken ?? [];
         check(
-          "a minute before the first start she is sent is too soon, that minute is kept, and it is then among what she is taken for, with her break after it",
-          early.startsWith("refused: That is too soon") && atEdge === KEPT_WORDS.kept && edgeRow?.startsAt.getTime() === edge.getTime() && takenNow.some((one) => Date.parse(one.startsAt) === edge.getTime() && Date.parse(one.endsAt) === edge.getTime() + (30 + (week?.breakMinutes ?? 0)) * MINUTE),
-          `${early} / ${atEdge} / ${fieldIn(edge)} / ${JSON.stringify(takenNow)}`,
+          "a minute before the first start she is sent is too soon, in the very sentence she is sent as the hint; that minute is kept, and is then among what she is taken for, with the break she saved after it",
+          hintSent !== null && early === `refused: ${hintSent}` && atEdge === KEPT_WORDS.kept && edgeRow?.startsAt.getTime() === edge.getTime() && savedBreak >= 0 && takenNow.some((one) => Date.parse(one.startsAt) === edge.getTime() && Date.parse(one.endsAt) === edge.getTime() + (30 + savedBreak) * MINUTE),
+          `${early} / ${atEdge} / ${fieldIn(edge)} / break ${savedBreak} / ${JSON.stringify(takenNow)}`,
         );
         if (edgeRow) await post(maya, "kept-remove", { id: edgeRow.id });
       }

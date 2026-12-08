@@ -196,6 +196,23 @@ anew and her choice was gone. That is why the answer now appears beside the butt
 Not taken: the check script empties the whole local table of "too many tries" before it runs.
 It did so before this plan, and only on a test database.
 
+## What Astra's check of the apps part changed (7 December 2026)
+
+Astra read the phone-apps part: "ready with changes", nine points. Fable took all nine: each
+was small and inside what the founder asked for.
+
+- **A late answer cannot put a card back.** Only the answer to the question asked last is
+  shown, also when two questions were about the same person.
+- **Someone who has left her list is no longer chosen.** The screen says "not chosen yet" and
+  the button sends nobody, where before it could still send the person it no longer showed.
+- **Open time wheels follow a tap on the calendar** (iPhone), so "Done" does not write the old
+  time back.
+- **A day chosen in the field comes into view** on the calendar above it.
+- **A look at a card saves no calendar** for a host who has never saved one.
+- **No card where the server sends no calendar** (an older server).
+- **Three checks made stricter:** the "too soon" sentence must be the server's own refusal;
+  the first allowed minute is tested against one reading only; the break is the one she saved.
+
 ## What is not built, and why (kept up to date)
 
 Both parts are built: the website (part 1) and the phone apps (part 2).

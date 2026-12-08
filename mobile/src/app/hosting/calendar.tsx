@@ -66,7 +66,7 @@ export default function HostCalendarScreen() {
   const [keeping, setKeeping] = useState<{ person: string | null; start: string; length: number | null }>({ person: null, start: "", length: null });
   /** The card of the person chosen there (plans/97): whose it is, and what the server said (null: nothing may be shown). Only the card of the person chosen now is ever drawn. */
   const [card, setCard] = useState<{ of: string; card: AppKeepCard["card"] } | null>(null);
-  const cardFor = useRef<string | null>(null);
+  const cardAsked = useRef(0);
   /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -112,12 +112,12 @@ export default function HostCalendarScreen() {
     setKeeping((was) => ({ ...was, person: key }));
     setOpen(null);
     setCard(null);
-    cardFor.current = key;
+    const asked = ++cardAsked.current;
     if (!withCard) return;
     const answer = await ask<unknown>("/api/app/hosting/calendar/kept-about", { body: { person: key } });
     const got = answer.ok ? keepCardOf(answer.data) : undefined;
-    // Only the answer about the person chosen last is kept: an earlier one that comes late would wipe it.
-    if (got !== undefined && cardFor.current === key) setCard({ of: key, card: got });
+    // Only the answer to the question asked last is kept: an earlier one that comes late (also about the same person) would put back what a later one took away.
+    if (got !== undefined && cardAsked.current === asked) setCard({ of: key, card: got });
   }
 
   /**
@@ -273,8 +273,10 @@ export default function HostCalendarScreen() {
   const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]);
   const change = (next: Partial<ChoicesForm>) => setChanged({ ...changed, ...next });
   // The card of the person chosen now, and the length chosen now (null: the one the server starts with).
-  // A person who is no longer on the list she was sent (a block, a closed account) is shown no card.
-  const shownCard = card !== null && card.of === keeping.person && page.kept.people.some((one) => one.key === card.of) ? card : null;
+  // Someone who is no longer on the list she was sent (a block, a closed account) is no longer chosen: not shown, not sent, and no card.
+  const keptPerson = page.kept.people.some((one) => one.key === keeping.person) ? keeping.person : null;
+  // (No card either where the server sends no calendar for this part: an older one.)
+  const shownCard = card !== null && card.of === keptPerson && page.kept.week !== undefined ? card : null;
   const keptLength = keeping.length;
   // What a press in "A time for one person" was answered with is said beside its button (where the form is shown).
   const atKept = said !== null && saidFor !== null && saidFor.startsWith("kept") && !page.kept.none;
@@ -333,10 +335,10 @@ export default function HostCalendarScreen() {
         ) : (
           <>
             <Words>
-              {page.kept.labels.person}: {page.kept.people.find((one) => one.key === keeping.person)?.name ?? "not chosen yet"}
+              {page.kept.labels.person}: {page.kept.people.find((one) => one.key === keptPerson)?.name ?? "not chosen yet"}
             </Words>
             {off_ ? null : <TextLink label={open === "kept:person" ? "Close the list" : `Choose (${page.kept.labels.person.toLowerCase()})`} onPress={() => toggle("kept:person")} />}
-            {open === "kept:person" ? page.kept.people.map((one) => <Tick key={one.key} label={one.name} checked={one.key === keeping.person} onChange={() => void choosePerson(one.key, page.kept.week !== undefined)} />) : null}
+            {open === "kept:person" ? page.kept.people.map((one) => <Tick key={one.key} label={one.name} checked={one.key === keptPerson} onChange={() => void choosePerson(one.key, page.kept.week !== undefined)} />) : null}
             {/* Who it is for, as she may know them (plans/97): what stands beside a request of theirs, and her own note. */}
             {shownCard ? (
               shownCard.card ? (
@@ -367,7 +369,7 @@ export default function HostCalendarScreen() {
               label={page.kept.labels.keep}
               busy={busy === "kept"}
               disabled={off_}
-              onPress={() => void step("kept", "kept", { person: keeping.person ?? undefined, start: keeping.start, length: keeping.length ?? page.kept.lengthStart ?? undefined }, () => (setKeeping({ person: null, start: "", length: null }), setCard(null)))}
+              onPress={() => void step("kept", "kept", { person: keptPerson ?? undefined, start: keeping.start, length: keeping.length ?? page.kept.lengthStart ?? undefined }, () => (setKeeping({ person: null, start: "", length: null }), setCard(null)))}
             />
           </>
         )}

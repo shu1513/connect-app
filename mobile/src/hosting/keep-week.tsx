@@ -52,6 +52,12 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
   const days = daysInView(wanted < today ? today : wanted, 3, 0);
   const firstDay = days[0];
   const canPut = (day: string) => day >= today && day <= latest.day;
+  // A time chosen in the field under the calendar, on a day that is not in view, brings its days into view.
+  const [seen, setSeen] = useState(start);
+  if (seen !== start) {
+    setSeen(start);
+    if (begun && canPut(begun.day) && !days.includes(begun.day)) setShown(begun.day);
+  }
   const taken = week.taken.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
 
   const hint = (() => {
