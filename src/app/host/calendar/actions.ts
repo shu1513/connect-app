@@ -6,7 +6,7 @@ import type { AppCalendarCut } from "@/lib/app-door/types";
 import { addTimeOff, CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, removeTimeOff, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
 import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { cutAnswerForSet } from "@/lib/booking/cut-answer";
-import { keepTime, removeKeptTime } from "@/lib/booking/kept-times";
+import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { lengthRange } from "@/lib/booking/rules";
 import { withNotice } from "@/lib/notice";
@@ -85,6 +85,44 @@ export async function keepTimeAction(formData: FormData) {
     notice = problem(error);
   }
   back(notice);
+}
+
+/**
+ * The card of the person she chose in "A time for one person" (plans/97-keep-a-time-on-a-calendar.md). It reads and
+ * changes nothing. Asked without sending the browser to the sign-in page; null when there is nothing to show: she is
+ * not signed in any more, or the person is not one she can keep a time for (the rule is `keepCardFor`'s).
+ *
+ * `owner`: whose page asks. A tab left open while someone else signed in in this browser is shown nothing: the card
+ * holds a host's private note, and it must never stand on a page that was drawn for another host.
+ */
+export async function keepCardAction(owner: string, personId: string): Promise<KeepCard | null> {
+  const user = await getUser();
+  if (!user || user.id !== owner || user.paused || typeof personId !== "string") return null;
+  const calendar = await calendarOf(user.id, user.timeZone);
+  return keepCardFor(user.id, personId, calendar.timeZone, new Date());
+}
+
+export type KeepAnswer = { kept: string } | { refused: string };
+
+/**
+ * "Keep this time" as the page's script sends it (plans/97): the same step as the form's (`keepTime`, with every
+ * rule of plans/56), answered on the spot and not with a page loaded anew, so the answer stands beside the button
+ * and, after a refusal, what she chose is still there to change. Kept: the page is drawn again in the same answer,
+ * with the time among those she keeps. `owner`: whose page sends, as for Save on the calendar of hours.
+ */
+export async function keepTimeNow(owner: string, chosen: { person: string; start: string; length: number }): Promise<KeepAnswer> {
+  const user = await getUser();
+  if (!user) return { refused: "You are not signed in any more. Sign in again in another tab, then come back here and press the button again." };
+  if (user.id !== owner) return { refused: "This browser is signed in to another account now, so nothing was kept. Load this page again." };
+  if (user.paused) redirect("/paused");
+  try {
+    const calendar = await calendarOf(user.id, user.timeZone);
+    await keepTime({ hostId: user.id, customerId: String(chosen?.person ?? ""), startsAt: momentIn(calendar.timeZone, String(chosen?.start ?? "")), lengthMinutes: Number(chosen?.length), now: new Date() });
+    refresh();
+    return { kept: KEPT_WORDS.kept };
+  } catch (error) {
+    return { refused: problem(error) };
+  }
 }
 
 export async function removeKeptAction(formData: FormData) {

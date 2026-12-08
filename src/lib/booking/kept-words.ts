@@ -10,11 +10,27 @@ export const KEPT_WORDS = {
   // --- The host's calendar page
   title: "A time for one person",
   words:
-    "Keep a time for someone who has been your customer in a call. Nobody else can ask you for that time, and they can book it without waiting for your answer: by keeping it you have already said yes. They pay your usual price. Your weekly hours and your time off do not limit a time you keep.",
+    "Keep a time for someone who has been your customer in a call. It is for one date only and does not repeat every week. Nobody else can ask you for that time, and they can book it without waiting for your answer: by keeping it you have already said yes. They pay your usual price. Your weekly hours and your time off do not limit a time you keep.",
   noPeople: "There is nobody you can keep a time for right now. You can keep one for someone who has been your customer in a call, while the two of you can still book with each other.",
   person: "For",
   /** One person to choose; `lastCall` is the day of their last call, in her calendar's time zone. It tells two people with one name apart. */
   personLine: (name: string, lastCall: string) => `${name} (last call ${lastCall})`,
+  /** The first line of the list of people: nobody is chosen until she chooses (plans/97-keep-a-time-on-a-calendar.md). */
+  choose: "Choose a person",
+  /** The card of the person chosen: how often the two have talked, and when last (in her calendar's time zone). */
+  cardLine: (calls: number, lastCall: string) => `${calls} ${calls === 1 ? "call" : "calls"} with you · last call ${lastCall}`,
+  noCard: "Nothing can be shown about this person right now.",
+  /** The press never reached the server, or its answer never came. */
+  notSent: "That could not be sent. Check your connection, look at the list of times you are keeping, and try again if it is not there.",
+  /** Over the calendar she chooses the time on. */
+  gridHow: "Press a time on the calendar to put the call there. With a mouse you can drag it to another time or day. Or type the day and time under the calendar.",
+  /** The same in the phone apps, where a drag scrolls the screen. */
+  gridHowPhone: "Tap a time on the calendar to put the call there, or choose the day and time under the calendar.",
+  keyTaken: "You are taken",
+  keyShut: "Too soon, or too far ahead",
+  keyBlock: "The time you are choosing",
+  /** What is chosen, in words, under the calendar. */
+  chosen: (day: string, clock: string, length: string) => `${day}, ${clock}, for ${length}.`,
   start: (timeZone: string) => `Start (${timeZone.replace(/_/g, " ")})`,
   length: "Length",
   keep: "Keep this time",
