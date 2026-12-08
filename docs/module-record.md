@@ -16304,3 +16304,34 @@ label of its own for screen readers, and that label did not say the new line abo
 calls. It now does ("Sam, Dec 10, 6:00 PM. 3 calls before, the last on Nov 16, 2026. Open this
 request."). The Requests screen needed no change: there the line stands outside the pressable
 part. The check scripts were not run again after this: only that label changed, in the app.
+
+## The host's note is headed "My notes with Sam" (8 December 2026)
+
+**What it is.** A change of words only. The founder, on the pictures of a host's note beside a
+request and a call: "instead of 'Your notes with {customer name}', maybe a better way of saying
+it? ... something that doesn't seem so transitional". Fable offered "What to remember about
+Sam" and the founder first chose it; on seeing a picture of it the founder decided: 'use "My
+notes with {customer name}" and remove "Your private notes. Only you can see them."' The note
+had three headings: "Your notes about Sam" on lists, "Your note" in the apps' lists of
+requests, and "About Sam" where the note is open or written. All three are now "My notes with
+Sam", on the website and in the phone apps: beside a request, on the card and the row of a
+coming call, in the waiting room, on "Your followers", on the card of a kept time, and over the
+box she writes the note in. The line under the heading, "Your private notes. Only you can see
+them.", is drawn nowhere any more. A note for a day on the calendar ("Note: Sam") is another
+thing and keeps its words, and so does its own line ("A note shows on your calendar on its
+day. Only you can see it."): the founder named the one line only.
+
+**Which points are whose.** The founder's: the words, and removing the line. Fable's: one
+heading for all three places. Fable said before building that "with" can be read as notes
+shared with Sam and that, with the line gone, nothing on the screen says the note is private;
+the founder chose these words knowing that.
+
+**What is not built, and why.** The server still sends the removed line to the phone apps
+(`WAITING_WORDS.noteHint`, the field `hint` of a note). An app installed before this change
+refuses a note that comes without it, so the field stays and the new app simply does not draw
+it. A test phone with an older build therefore shows the line until it gets the next build.
+
+**How it was checked.** Types, lint and unit tests for the website and the app. Against a
+private check database, the four check scripts that name the heading: `app-requests-check`,
+`app-people-check`, `home-check` and `hosting-browser-check`. No Astra and no CodeRabbit, by the
+standing rule for a change of words only.

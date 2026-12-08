@@ -90,7 +90,6 @@ export function NoteBox({ path, note, reading, onSettled }: { path: string; note
         numberOfLines={5}
         textAlignVertical="top"
       />
-      <Words soft>{note.hint}</Words>
       {left <= SAY_ROOM_LEFT_FROM ? (
         <Text style={{ fontSize: type.small, lineHeight: 20, color: colors.soft }}>
           {Math.max(0, left)} {left === 1 ? "character" : "characters"} left.

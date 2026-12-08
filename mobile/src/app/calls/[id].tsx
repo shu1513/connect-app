@@ -388,12 +388,7 @@ function OneCall({ id }: { id: string }) {
               {aboutOpen ? "▾" : "▸"} {page.about.title}
             </Text>
           </Pressable>
-          {aboutOpen ? (
-            <>
-              <Words soft>Your private notes. Only you can see them.</Words>
-              <Words>{page.about.text}</Words>
-            </>
-          ) : null}
+          {aboutOpen ? <Words>{page.about.text}</Words> : null}
         </Card>
       ) : null}
 

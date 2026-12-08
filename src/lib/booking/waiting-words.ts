@@ -35,7 +35,8 @@ export const WAITING_WORDS = {
   nowElsewhere: 'A request for a call right now is answered in the box that pops up while "Available now" is on.',
   theirNote: "Their note",
   /** The host's own notepad about a customer. */
-  noteTitle: (name: string) => `About ${name}`,
+  noteTitle: (name: string) => `My notes with ${name}`,
+  /** No longer drawn anywhere (the founder, 8 December 2026). Still sent, because an app installed before that day refuses a note without it. */
   noteHint: "Your private notes. Only you can see them.",
   noteSave: "Save",
   noteSaved: "Saved.",
