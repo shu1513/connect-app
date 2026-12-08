@@ -10,7 +10,9 @@ field ("Start", a day and a time) and the button "Propose this time". The founde
 Fable answered that the calendar already exists (the one under "A time for one person" on
 "Available hours", plan 97) and described the change below. The founder then asked: "the
 customer requested the length, so the host can't change the length right? the host can only
-propose a different time yes?" Yes: that is how it is today, and it stays. The founder: "yes
+propose a different time yes?" Yes: that is how it is today, and it stays (the price is the
+host's price per 15 minutes on the day the person books the proposed time, for the length they
+asked for; a proposal carries no price of its own). The founder: "yes
 build it, you know the flow with Astra and CodeRabbit". That is the go-ahead for this plan.
 
 **Nothing about what a proposal is changes** (plan 69, decision 4): which requests can be given
@@ -55,10 +57,22 @@ turns red and the line says why, at once, in the server's own sentence ("You are
 at that time: …"). If she presses the button all the same, the server refuses, as it does today.
 
 **After the press.** When the time is proposed, the page is drawn anew with "Proposed. Their
-request for the old time has ended, …" at its top, as today. When the server refuses (the time
-is taken, too soon, the very time Ava asked for, …), its sentence now stands beside the button
-and the calendar stays open with her block where she put it, so she moves the block and presses
-again. (Today a refusal draws the page anew, the form folds shut, and what she typed is gone.)
+request for the old time has ended, …" where it is said today: at the top of the page, or, from
+the box over the home calendar, in that box or over the days (the way back is the one of today,
+`backTo`). When the server refuses (the time is taken, too soon, the very time Ava asked for, …),
+its sentence now stands beside the button and the calendar stays open with her block where she
+put it, so she moves the block and presses again. (Today a refusal draws the page anew, the form
+folds shut, and what she typed is gone.)
+
+One refusal still draws the page anew: her calendar has another time zone than the form named
+(she changed it in another tab). Every press from that form would be refused again, and a time
+chosen under the old zone must never be sent under the new one. So the page comes back with the
+new zone, the form empty and folded, and the sentence at its top, as today. The form is also
+started again whenever the page is drawn with another time zone.
+
+If the press gets no answer at all (the connection dropped), the form does not say "not sent":
+the time may have been proposed all the same. It says that Connect could not tell, and to load
+the page again and look whether the request is still there.
 
 The same piece is drawn wherever a request is: the home page, the page "Requests", and the box
 that opens over the home calendar when she presses a requested time (plan 93).
@@ -81,13 +95,16 @@ that opens over the home calendar when she presses a requested time (plan 93).
   form is the one of today: a typed field and a button, sent to `proposeAction`.
 - `src/app/bookings/[id]/actions.ts`: `proposeNow({ id, from, start, zone })`: proposes through
   `proposeAsTyped`, the function of today. Proposed: it goes to the same page with the same
-  sentence as `proposeAction`. Refused: it answers with the sentence and changes nothing.
+  sentence as `proposeAction`. Refused: it answers with the sentence and changes nothing (a
+  changed time zone: the page anew, as above).
 - `src/app/host/requests/request-list.tsx`: asks once for the calendar's numbers
   (`keepWeekFor`, the list `proposeTime` itself checks against) when at least one request on
   the list can be given another time, and hands each request's form its length and the times
-  asked for.
+  asked for. Those times are those of every request that waits for her, also where the list
+  shows only a part of them (the home page's first few; the people of one time in the box over
+  the calendar): the home page hands the list all of them (`everyone`).
 - Words: "Asked for, not answered yet" (the key under the calendar) and the sentence for a
-  press that did not reach the server.
+  press that got no answer.
 - `scripts/home-browser-check.ts`: in a real browser: opening "Propose another time" shows the
   calendar on the week of the time asked for, with her call grey and the requested time
   outlined; a press puts a 30-minute block there and fills "Start"; a block on a taken time
@@ -105,7 +122,12 @@ request of its own right after part 1.
 - The server gets one new question for the app: the calendar's numbers for a proposal on one
   request (taken times, earliest, latest, break, today, the time zone, the length asked for,
   the requested times, the words). The app asks it when she opens the form, so the numbers are
-  fresh and the lists of requests carry nothing more than today.
+  fresh and the lists of requests carry nothing more than today. It is answered to the host of
+  that request only: the customer can read their own request, and must never be sent her
+  calendar.
+- The three screens hand the form the request it is for and the time that was asked for; the
+  app's calendar learns to open on a given day and to draw the outlines of requested times. It
+  is drawn only while the time zone of its numbers is the one the form names.
 - The day-and-time field stays, in step with the block. Without an answer to that question (no
   connection, an older server) the app shows the field alone, as today.
 - An app that is already installed keeps its form: nothing it reads changes.
@@ -137,7 +159,18 @@ the one the customer asked for.
 
 - **A request for a call right now** has no "Propose another time", as before (plan 69): it is
   answered within minutes, and a kept time must start hours ahead.
-- **Changing the length or the price in a proposal.** The founder asked and agreed it stays the
-  customer's.
+- **Changing the length in a proposal.** The founder asked and agreed: the host chooses only the
+  start, the length stays the one the customer asked for. A proposal has no price of its own:
+  the person pays the host's price on the day they book it, as with any kept time (plan 56).
 - **Names on the grey blocks.** They say only that she is taken, as on "A time for one person";
   who it is with is on the calendar of her home page.
+
+## What Astra found in the plan (8 December 2026)
+
+Seven points, read against the code by Fable, who decides. Taken: the price is not "kept" by a
+proposal (the wording above); the outlines come from every waiting request, not only the ones a
+list shows; a changed time zone draws the page anew instead of leaving a form that can only be
+refused; where the success sentence stands from the box over the calendar; the app's question is
+for the host only, and the app's screens must hand over the request and its time; the browser
+check must type the way a person does, press the form's own button, and look for the refusal in
+the server's own line; a press without an answer must not say "not sent". None was left out.
