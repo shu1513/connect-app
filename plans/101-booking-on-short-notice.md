@@ -33,6 +33,14 @@ Astra's second check"). The founder never confirmed them.
 3. **Hosts who are on a notice of 1 day today move to 10 minutes.** ("move them to 10 minutes")
 4. **The page where the customer asks must say when cancelling is no longer free.** Fable had
    written "The booking page would have to say so before he asks"; the founder: "I agree".
+5. **A customer who cannot ask because the time is too close must be told why.** ("also if it
+   is 9 minutes before the chat, a customer wants to reserve the host, he can't and he should
+   know the reason". Added after the plan was merged; rule 9.)
+
+The founder also asked: "Hana can answer until 2:55 PM - so if she doesn't answer, that would
+be the same as decline and customer would be notified yes?" Yes, as today: the request ends by
+itself and Sam gets an email and an alert on his phone. One thing differs from a decline: after
+a decline Sam cannot ask Hana again for 7 days; after no answer he can ask again at once.
 
 ## What happens, told with Hana and Sam
 
@@ -50,6 +58,12 @@ booked. At 2:55 PM the room opens.
 
 **Hana does not answer.** At 2:55 PM Sam's request ends by itself and he is told. Nothing was
 held. He is not left guessing until 3:00 PM.
+
+**Sam is too late.** At 2:51 PM Dan opens Hana's page. Her 3:00 PM time is shown in grey and
+cannot be pressed. Under her times he reads: "You can ask Hana for a time until 10 minutes
+before it starts." Sam, who opened the page at 2:45 PM and presses 3:00 PM only at 2:51 PM,
+reads: "This time starts too soon. Hana takes requests until 10 minutes before a time. Please
+choose a later one."
 
 **Sam's card fails.** Hana accepts at 2:30 PM, and the hold on Sam's card does not work. Sam is
 told at once, by email and on his phone, and can confirm his card on the call's page until
@@ -105,6 +119,22 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
 8. **Hosts of today.** A host on "1 day" moves to "10 minutes". A host on "2 days" or "3 days"
    keeps it.
 
+9. **A customer learns why a close time cannot be asked for** (the founder's decision 5).
+   - Her page says, with her times, how close a time can be asked for: "You can ask Hana for a
+     time until 10 minutes before it starts." With her own notice: "… until 1 day before it
+     starts."
+   - A time of hers that is open but already too close is shown in grey and cannot be pressed.
+     Only such times of the next 24 hours are shown that way, so a host with a notice of 3 days
+     does not get three days of grey times.
+   - A customer who presses a time that has become too close since his page was loaded, or who
+     reaches the asking page or the card step for it, reads: "This time starts too soon. Hana
+     takes requests until 10 minutes before a time. Please choose a later one." Today he reads
+     "That time is no longer open", which is what every other reason says too.
+   - The clock is asked first, before anything else about the time. So the answer "too soon" is
+     the same for everyone and says nothing about whether the time was ever open, or about a
+     block between the two: a person Hana has blocked reads "too soon" for a time that is too
+     close, as anyone would, and "no longer open" for every other time, as today.
+
 "Available now" (a call that starts at once and is paid for afterwards) is not touched.
 
 ## Fable's choices (not confirmed one by one)
@@ -121,6 +151,9 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   never chose it. 2 or 3 days is always a choice she made herself.
 - **A host is told at once** about a request due within the hour (rule 5), by email and phone
   alert. It does not ring like a request for a call now.
+- **Grey times, and only for the next 24 hours** (rule 9). The founder asked that he know the
+  reason; the line and the refusal give it. The grey times are Fable's addition, so that he
+  also sees which time he missed.
 - **The words of the booking page get a new version number** (`CARD_CONSENT_VERSION`
   "2026-12-e"), because the points a customer reads beside the card box change. Nothing about
   the card itself changes. The new version is added to both lists that decide how a booking is
@@ -190,6 +223,14 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   choices and a new line under "Shortest notice": "How close to its start a time can still be
   asked for. You answer a request within 24 hours, and no later than 5 minutes before the
   start." The old line about paid calls needing longer goes.
+- Rule 9, on the website and in what the server tells the phone apps:
+  - The list of a host's open times (`openTimes` in `bookings.ts`, `slots.ts`) also gives the
+    times of the next 24 hours that are open in every other way but start before the earliest
+    start. The host's page draws them in grey, and shows the line with her notice.
+  - The asking page (`gatherBookPage`) and the step that sends a request tell "too soon" apart
+    from "no longer open", by the clock alone and before anything else is looked at. The words
+    are in `book-words.ts`, for the website and the app.
+  - For a member, the same with the host's notice (a member's booking has no other lead).
 - A time a host keeps or proposes (`kept-times.ts`, `kept-words.ts`): the calendar she picks
   it on, the refusal "too soon" and the booking all use the same 10 minutes. A proposal still
   lasts 24 hours at most. A proposal that would have no time left is refused before the
@@ -208,6 +249,8 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   name: 24, 48 and 72 are hours as before, and a value from the new list is minutes (such an
   app only sends back a value the server gave it, and no number is in both lists). So nobody's
   save is refused in the days between the server change and the new app.
+- A host's screen shows the line with her notice and the grey times (rule 9), and the asking
+  screen shows the "too soon" refusal. All three come from the server.
 - The asking screen shows the server's points, so its words change with part 1. Looked at on
   the iPhone simulator and the Android test phone: asking for a time 20 minutes ahead,
   accepting it as the host, and the card that fails.
@@ -223,7 +266,8 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   cancelled after 15 minutes and both are told; an unanswered one ends 5 minutes before the
   start and can then be neither accepted nor declined; a hold that lands after the pay-by is
   released; the helper that stood still past a short unpaid call's end still cancels it and
-  tells both.
+  tells both; a time 9 minutes ahead is refused with "too soon", for a stranger and for a
+  person the host has blocked alike, and a time that was never open reads the same.
 - A walk in a browser and on both phones.
 
 ## What Astra said about this plan, and what was done with it
