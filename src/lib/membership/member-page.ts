@@ -179,7 +179,8 @@ export const pausingAfterMonth = (membership: Membership, open: boolean): boolea
  */
 export async function resumeView(host: HostForMember, membership: Membership): Promise<{ offer: MembershipOffer | null; open: boolean; terms: { pricePer15Cents: number; includedMinutes: number; kept: boolean } }> {
   const offer = await offerOfHost(db, host.userId);
-  const open = Boolean(offer?.on) && (await membershipsOnFor(host.userId));
+  // Nobody resumes with a host who is paused for missed calls (plans/99-host-misses-calls.md, rule 10).
+  const open = Boolean(offer?.on) && !host.notTakingCalls && (await membershipsOnFor(host.userId));
   // What they come back with: the same rule the resuming itself uses (plans/55).
   const terms = offer ? resumeTerms(membership, offer) : { pricePer15Cents: 0, includedMinutes: 0, kept: false };
   return { offer, open, terms };

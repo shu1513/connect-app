@@ -19,7 +19,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
 import { formatMoney } from "@/lib/payments/access";
 import type { OwnFourteenDays } from "./fourteen-days";
-import { ACCOUNT_PAUSE, isFrozen, timeWords } from "./rules";
+import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, timeWords } from "./rules";
 
 const time = (at: Date): Part => ({ time: at.toISOString() });
 const bold = (words: string): Part => ({ bold: words });
@@ -28,6 +28,8 @@ const bold = (words: string): Part => ({ bold: words });
 export const PAUSED_WHY: Record<string, string> = {
   // Never which of the two, and never why that account was paused.
   [ACCOUNT_PAUSE]: "one of the two accounts was paused",
+  // Never why she is not taking calls (plans/99-host-misses-calls.md, rule 12).
+  [HOST_CALLS_PAUSE]: "the host is not taking calls at the moment",
   payment: "the monthly payment did not go through",
   cancel_now: "you cancelled it",
   member: "you cancelled it, and the month you paid for has ended",
@@ -113,6 +115,16 @@ export const MEMBER_WORDS = {
     ".",
   ],
   cannotBook: (hostName: string) => `No new bookings can be made at the moment, because ${hostName}'s page is being checked. Your membership, your time and your receipts stay as they are.`,
+  /** The host is paused for missed calls (plans/99-host-misses-calls.md). Never why. */
+  hostNotTakingCalls: (hostName: string, endsAt: Date): Part[] => [
+    bold(`${hostName} is not taking calls at the moment`),
+    `, so you cannot book for now. If ${hostName} takes calls again before `,
+    time(endsAt),
+    ", you can use your time as before. Whatever you have not used by then goes back to your card.",
+  ],
+  /** She takes calls again, in a month in which she was paused: what is not used still goes back. */
+  unusedGoesBack: (hostName: string, endsAt: Date): Part[] => [`${hostName} was not taking calls for part of this month. So whatever you have not used by `, time(endsAt), " goes back to your card."],
+  noNextWhileNotTaking: (hostName: string) => `No new month is charged while ${hostName} is not taking calls. If that is still so when this month ends, your membership is paused then, and you can resume once ${hostName} takes calls again.`,
   book: "Book a call with your membership",
 
   // ---- Whether it renews.
@@ -182,10 +194,10 @@ export const MEMBER_WORDS = {
   // ---- Paused.
   paused: (reason: string | null, hostName: string): Part[] => [
     bold(`Paused${reason && PAUSED_WHY[reason] ? `, because ${PAUSED_WHY[reason]}` : ""}.`),
-    ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : `You can still book ${hostName} like any customer.`}`,
+    ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : reason === HOST_CALLS_PAUSE ? `You can resume once ${hostName} takes calls again; we write to you then.` : `You can still book ${hostName} like any customer.`}`,
   ],
   pausedResuming: (reason: string | null, hostName: string) =>
-    reason === ACCOUNT_PAUSE
+    reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
       ? `When you resume you come back with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
       : `Resuming is like joining again: you get ${hostName}'s membership as it is then, tick the box, enter a card, and a new month starts.`,
   resumeButton: "Resume membership",

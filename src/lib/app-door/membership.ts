@@ -194,12 +194,16 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     // the bank's question said just above): the screen says so, with no button. Pressing would only be refused.
     if (page.fourteen?.asked && page.fourteen.blockedBy) lines.push({ words: [MEMBER_WORDS.fourteenBlocked(page.fourteen.asked, page.fourteen.blockedBy)] });
     if (running.held && !running.troubled) lines.push({ words: MEMBER_WORDS.held(month.totalCents, running.cancelNowUntil) });
-    if (!(host?.canBook ?? false)) lines.push({ words: [MEMBER_WORDS.cannotBook(hostName)] });
+    // Paused for missed calls (plans/99-host-misses-calls.md): said in its own words, never why.
+    if (host?.notTakingCalls) lines.push({ words: MEMBER_WORDS.hostNotTakingCalls(hostName, endsAt) });
+    else if (!(host?.canBook ?? false)) lines.push({ words: [MEMBER_WORDS.cannotBook(hostName)] });
     // The first booking of a month that is only held takes the month's money: only where the apps may take it.
     else if (running.canBook && host && mayStart(running.held ? "book_held" : "book_paid")) book = { label: MEMBER_WORDS.book, handle: host.handle };
 
+    if (month.hostCallsPausedAt && !host?.notTakingCalls) lines.push({ words: MEMBER_WORDS.unusedGoesBack(hostName, endsAt) });
+
     const renews: AppPart[][] = [];
-    if (!running.stopped) renews.push([!open ? MEMBER_WORDS.notRenewing : membership.offerId ? MEMBER_WORDS.renewsIfAccepted(hostName) : MEMBER_WORDS.nextPayment(nextCents, running.time, running.price)]);
+    if (!running.stopped) renews.push([host?.notTakingCalls ? MEMBER_WORDS.noNextWhileNotTaking(hostName) : !open ? MEMBER_WORDS.notRenewing : membership.offerId ? MEMBER_WORDS.renewsIfAccepted(hostName) : MEMBER_WORDS.nextPayment(nextCents, running.time, running.price)]);
     if (membership.memberStoppedAt) renews.push([MEMBER_WORDS.youCancelled.before, { bold: MEMBER_WORDS.youCancelled.stress }, { time: endsAt.toISOString() }, MEMBER_WORDS.youCancelled.after]);
     if (membership.offerStoppedAt) renews.push([MEMBER_WORDS.offerSwitchedOff(hostName)]);
     if (running.saidNo) renews.push([MEMBER_WORDS.saidNo(hostName)]);

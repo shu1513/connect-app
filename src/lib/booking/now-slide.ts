@@ -33,8 +33,10 @@ export type NowSlide =
  */
 export const nowSlideOf = cache(async (userId: string, paused: boolean): Promise<NowSlide | null> => {
   if (paused) return null;
-  const [profile] = await db.select({ status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+  const [profile] = await db.select({ status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   if (profile?.status !== "approved") return null;
+  // Paused for missed calls (plans/99-host-misses-calls.md): no slide. The box on her home page says why, and has the way back.
+  if (profile.callsPausedAt) return null;
   const offer = await offerOf(userId);
   const idStand = hostIdStand(await identityState(userId));
   const payAfter = Boolean(offer && payAfterFor(offer));

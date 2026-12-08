@@ -16,6 +16,7 @@ import { owedAfterEnding } from "./ending";
 import { isCurrent, lockForMonth } from "./locks";
 import { closeAtEnd, finishIfSettled } from "./months";
 import { keepsPlace } from "./room";
+import { HOST_CALLS_PAUSE } from "./rules";
 import { pauseMembership } from "./state";
 
 const months = schema.membershipMonths;
@@ -26,6 +27,9 @@ const months = schema.membershipMonths;
  */
 async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: string } | { pricePer15Cents: number; includedMinutes: number; agreementId: string }> {
   if (membership.memberStoppedAt) return { pause: "member" };
+  // The host is paused for missed calls (plans/99-host-misses-calls.md): no new month is charged while she is.
+  const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  if (hostPage?.callsPausedAt) return { pause: HOST_CALLS_PAUSE };
   // (A member who said "No thanks" to an offer of less time is stopped with that as the reason.)
   if (membership.hostStoppedAt) return { pause: membership.pausedReason === "offer" ? "offer" : "host" };
   // The host switched her membership off during this month, and the member has not kept theirs since.

@@ -144,6 +144,9 @@ async function main() {
     // Identity checks are read back on their own rhythm (about once a minute), so slow answers from
     // Stripe never hold up closing rooms or the money jobs.
     if (stripeConfigured() && passes % 12 === 0) await refreshPendingIdentityChecks().catch((error) => console.error("[identity] refresh failed; will retry", error));
+    // About once a minute: each finished call is judged once, whether its host was there (plans/99-host-misses-calls.md).
+    // Two booked calls in a row that she missed pause her hosting; the round also finishes what such a pause left to do.
+    if (passes % 12 === 0) await runMissedCalls(now).catch((error) => console.error("[missed calls] the round failed; will retry", error));
     // About once a minute: what a pause or a closure left behind when the server stopped in the middle of it.
     if (passes % 12 === 0) await finishPausesAndClosures(now).catch((error) => console.error("[accounts] finishing pauses and closures failed; will retry", error));
     // About once an hour: a payout account that a host's change of country left behind and that Stripe could not
