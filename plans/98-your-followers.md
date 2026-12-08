@@ -70,7 +70,8 @@ and the Host Agreement, which both promise the opposite today, get a new draft v
 3. **A follower's name** is the name of their account, as on a request. A name that holds an
    email address is not shown: the card says "A follower" (`shownName`, the rule the apps'
    lists of people have). The card does not say that a follower is a host too, and has no link
-   to a host page (the rule of "People you have talked to": that is theirs to tell). One
+   to a host page (the rule of "People you have talked to": that is theirs to tell). **Taken
+   back by the founder on 8 December 2026 for a follower whose host page is public: part 3.** One
    account has one photo, though: a follower who is a host is shown with the photo of her
    public page, so someone who knows that page can recognise her.
 4. **What more she sees about a follower** hangs on one question first: did this follower
@@ -90,7 +91,7 @@ and the Host Agreement, which both promise the opposite today, get a new draft v
 7. **Paused host.** A paused host may still read her list (her own pause is set aside), as she
    may still read her requests.
 
-## What is built, in two parts
+## What is built, in three parts
 
 ### Part 1: the website
 
@@ -155,6 +156,62 @@ As built (7 December 2026):
 - **Nothing can be changed on the screen.** Her note is changed where it always was: "People
   you have talked to", a request, a call.
 
+### Part 3: a follower who has a public host page (8 December 2026)
+
+The founder, on reading point E ("a follower who is a host too is not shown as one, and there
+is no link to their host page"): "I feel that if the follower's schedule is public, not
+unlisted, then the host or anyone should be able to see this person's booking schedule." Asked
+whether to build the link, the founder said "Yes, build it". This takes back point E and the
+second half of rule 3.
+
+Told with Anna. Ben follows Anna. Ben is a host himself: his page "Ben Talks" is approved and
+he has not hidden it, so anyone can open it and see his open times. On Anna's list, Ben's card
+now has one line more, under "Follows you since Dec 6, 2026": "Also a host: Ben Talks", and
+"Ben Talks" leads to his page. There Anna sees what everyone sees, and can book him like
+anyone. Dana follows Anna too and is a host whose page is hidden (or still waiting, declined
+or suspended). Dana's card is as before: nothing says she is a host, and there is no link.
+
+The rules:
+
+1. **Only a public page.** The line is there exactly when the follower's host page is
+   approved and not hidden. Their account is open and not paused already, or they would not be
+   on the list (rule 1 above). It is the rule the page's own address goes by
+   (`publicProfile` in `src/lib/profiles/profiles.ts`), so the link never leads to a page that
+   is not there, except for the moment in which a page is hidden while her list is on the
+   screen.
+2. **For every such follower,** whether or not they ever asked her for a call. The page is
+   open to everyone; nothing private about the follower is needed to show it.
+3. **What is said:** "Also a host:" and the name of the host page, which is the link. The name
+   on top of the card stays the name of the account, as on a request. Nothing else of the host
+   page is on the card (no price, no rating as a host, no open times): those are on the page.
+4. **Still never said:** whom else the follower follows, how many hosts they follow, their
+   email, their account's id, and that they are a host when their page is not public.
+5. **The sentences people read are changed to say so:** the sentence on "Hosts you follow"
+   ("A host you follow can see your name and your photo, that you follow them, and your host
+   page if you have a public one."), and the two drafts this plan added on 7 December, which
+   are not in force yet (the Privacy Policy of 9 December: the short version, the table in
+   section 3 and section 4.1; the Host Agreement of 11 December: section 12.5), with their
+   notes of what changed. They are changed in place: a draft that nobody has been shown as in
+   force is corrected, and no third version is added.
+6. **In the phone apps too**, in the same pull request, because the change is small: the
+   answer of `GET /api/app/hosting/followers` gives each person `hostPage`, null or
+   `{ handle, label }`, where the label is the whole line ("Also a host: Ben Talks"). The app
+   shows it as a link that opens the host's page in the app (`/h/[handle]`), the screen every
+   other list of hosts opens. The app's reader takes an answer without the piece too.
+
+How it is made: `followersOf` asks one question more, for the public host pages among the
+followers on the page shown, and puts `hostPage: { handle, name } | null` on each card. Still a
+fixed number of questions.
+
+Which points are whose. The founder's: a follower with a public host page is shown as a host,
+with a way to that page; a page that is not public is not. Fable's, not confirmed:
+
+- L. The words "Also a host:" and that the name of the host page is the link.
+- M. The name on top of the card stays the account's name.
+- N. The line is there for a follower who never asked her for a call as well.
+- O. The two drafts of 7 December are corrected in place, with no new version.
+- P. One pull request for the website and the apps.
+
 ## Which points are whose
 
 **The founder's:** a host sees her number of followers; she sees each follower's profile; nobody
@@ -169,7 +226,8 @@ sees who a follower follows.
 - C. The card is the profile, all on one page; no page of its own for one follower.
 - D. What a card holds, and that a follower who never asked her shows only photo, name and
   "Follows you since".
-- E. A follower who is a host too is not shown as one.
+- E. A follower who is a host too is not shown as one. (Taken back by the founder on 8 December
+  2026 for a public host page: part 3.)
 - F. A paused or closed follower is left out of list and number.
 - G. 50 to a page, newest first, by page number (`?page=2`).
 - H. The sentence the customer reads, and where.
@@ -318,7 +376,9 @@ Left out on purpose:
 
 - **The number of followers on a host's public page.** The founder asked for the host to see
   it. Showing it to everyone is a different decision (small numbers look poor on a new page).
-- **A link from a follower to their own host page.** Rule 3.
+- **A link from a follower to a host page of theirs that is not public** (hidden, waiting,
+  declined, suspended). The founder asked for the public page only; that someone is a host whose
+  page is out of sight stays theirs to tell. (The link to a public page is part 3.)
 - **Writing to a follower.** Messages have their own rule (plan 49): a host writes to someone
   who was her customer, from "People you have talked to".
 - **An email or a note "Ben started following you".** Not asked for.
