@@ -318,7 +318,8 @@ async function main() {
     };
     const row = async (id: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.id, id)))[0];
     const keptFor = (customerId: string) => db.select().from(schema.keptTimes).where(and(eq(schema.keptTimes.hostId, maria.id), eq(schema.keptTimes.customerId, customerId)));
-    const day = dayOf(new Date(Date.now() + 4 * DAY), ZONE);
+    // (Eleven days ahead: always in another week than the time the three asked for, three days ahead.)
+    const day = dayOf(new Date(Date.now() + 11 * DAY), ZONE);
 
     // The time the three asked for, on her calendar (plans/93-calendar-pop-up.md).
     const askBlock = "[data-calendar-ask]";
@@ -391,7 +392,7 @@ async function main() {
     await db.update(schema.hostCalendars).set({ timeZone: "America/Chicago" }).where(eq(schema.hostCalendars.userId, maria.id));
     await proposeInForm(ann.id, `${day}T15:00`);
     const refused = await until(() => said("Your calendar's time zone has changed since this page was opened. Nothing was proposed."));
-    check("a form that showed another time zone than her calendar has now proposes nothing: she is told, the request still waits, and the page now shows the new zone", refused && (await row(ann.id)).stage === "waiting" && (await keptFor(ann.customerId)).length === 0 && plain(await htmlOf(box(ann.id))).includes("Start (America/Chicago)"));
+    check("a form that showed another time zone than her calendar has now proposes nothing: she is told, the request still waits, and the page now shows the new zone, with the form folded shut and empty again", refused && (await row(ann.id)).stage === "waiting" && (await keptFor(ann.customerId)).length === 0 && plain(await htmlOf(box(ann.id))).includes("Start (America/Chicago)") && (await inPage<boolean>(`!document.querySelector('[data-propose-fold="${ann.id}"]').open && document.querySelector('${box(ann.id)} input[name="start"]').value === ""`)));
     await db.update(schema.hostCalendars).set({ timeZone: ZONE }).where(eq(schema.hostCalendars.userId, maria.id));
 
     await open(1280);
@@ -408,12 +409,15 @@ async function main() {
         const root = document.querySelector('${box(bob.id)}');
         const days = root.querySelector("[data-keep-days]");
         const hours = root.querySelector("[data-keep-window]").getBoundingClientRect();
-        const asked = [...root.querySelectorAll('[data-keep-column="${slotDay}"] [data-keep-asked]')].map((one) => one.getBoundingClientRect());
+        const outlines = [...root.querySelectorAll('[data-keep-column="${slotDay}"] [data-keep-asked]')];
+        const asked = outlines.map((one) => one.getBoundingClientRect());
         const block = root.querySelector("[data-keep-block]");
         return {
           columns: days.dataset.keepColumns,
           days: days.dataset.keepDays.split(","),
           asked: asked.length,
+          askedParts: outlines.map((one) => one.dataset.keepAsked),
+          askedDashed: outlines.every((one) => getComputedStyle(one).borderTopStyle === "dashed"),
           askedInSight: asked.some((one) => one.top >= hours.top && one.top < hours.bottom),
           taken: [...root.querySelectorAll('[data-keep-column="${day}"] [data-keep-taken]')].map((one) => one.dataset.keepTaken),
           block: block?.dataset.keepBlock ?? "",
@@ -426,14 +430,22 @@ async function main() {
           key: root.textContent.includes("Asked for, not answered yet"),
           open: document.querySelector('[data-propose-fold="${bob.id}"]').open,
         };
-      })())`).then((text) => JSON.parse(text) as { columns: string; days: string[]; asked: number; askedInSight: boolean; taken: string[]; block: string; blockInSight: boolean; red: boolean; field: string; said: string; words: string; refused: string; key: boolean; open: boolean });
+      })())`).then((text) => JSON.parse(text) as { columns: string; days: string[]; asked: number; askedParts: string[]; askedDashed: boolean; askedInSight: boolean; taken: string[]; block: string; blockInSight: boolean; red: boolean; field: string; said: string; words: string; refused: string; key: boolean; open: boolean });
+    await until(async () => (await looks()).askedInSight);
     const atFirst = await looks();
-    check("\"Propose another time\" opens a week of her calendar that holds the time asked for: that time is an outline, in sight, named in the key, and no time is chosen yet", drawn && atFirst.columns === "7" && atFirst.days.includes(slotDay) && atFirst.asked >= 1 && atFirst.askedInSight && atFirst.key && atFirst.block === "" && atFirst.field === "", JSON.stringify(atFirst));
+    // Where the outline must lie: the minutes of the time asked for on the clock of her calendar's time zone, for 30 minutes (or up to midnight).
+    const slotClock = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(slot);
+    const slotMinute = Number(slotClock.find((part) => part.type === "hour")?.value) * 60 + Number(slotClock.find((part) => part.type === "minute")?.value) + Number(slotClock.find((part) => part.type === "second")?.value) / 60;
+    const outlineRight = atFirst.askedParts.some((part) => {
+      const [from, to] = part.split("-").map(Number);
+      return Math.abs(from - slotMinute) < 1 && Math.abs(to - Math.min(1440, slotMinute + 30)) < 1;
+    });
+    check("\"Propose another time\" opens a week of her calendar that holds the time asked for: that time is a dashed outline at its own minutes, in sight, named in the key, and no time is chosen yet", drawn && atFirst.columns === "7" && atFirst.days.includes(slotDay) && !atFirst.days.includes(day) && atFirst.asked >= 1 && outlineRight && atFirst.askedDashed && atFirst.askedInSight && atFirst.key && atFirst.block === "" && atFirst.field === "", `${slotMinute} ${JSON.stringify(atFirst)}`);
     // A time typed into the field, ten minutes into the first proposal: its days come into view, and the block says it is taken before anything is sent.
     await fill(picker('input[name="start"]'), `${day}T15:10`);
     await until(async () => (await looks()).block !== "");
     const onTaken = await looks();
-    check("a time that touches the first proposal: its day and its hour come into view with that proposal grey, the block is 30 minutes long and red, and the line under the calendar says she is taken", onTaken.days.includes(day) && onTaken.taken.some((part) => part.startsWith("900-")) && onTaken.block === "910-940" && onTaken.blockInSight && onTaken.red && onTaken.said === "hint" && onTaken.words.includes("You are already taken at that time"), JSON.stringify(onTaken));
+    check("a time that touches the first proposal: its day and its hour come into view with that proposal grey, the block is 30 minutes long and red, and the line under the calendar says she is taken", onTaken.days.includes(day) && !onTaken.days.includes(slotDay) && onTaken.taken.some((part) => part.startsWith("900-")) && onTaken.block === "910-940" && onTaken.blockInSight && onTaken.red && onTaken.said === "hint" && onTaken.words.includes("You are already taken at that time"), JSON.stringify(onTaken));
     await sendForm(bob.id);
     const touching = await until(async () => (await looks()).refused.includes("You are already taken at that time"));
     const afterNo = await looks();

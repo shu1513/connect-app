@@ -86,13 +86,17 @@ that opens over the home calendar when she presses a requested time (plan 93).
   and striped parts, the block, press, drag, tap), so that both places use one piece. New in it:
   the dashed outlines of requested times, the day and the hour it opens on, and how tall its
   window of hours is (about six hours for a proposal, since it stands inside a request; nine on
-  "Available hours", as now). It opens its hours when it first has a size, so it also works
-  inside a part of the page that is folded shut when the page arrives.
+  "Available hours", as now). One thing is new on "Available hours" too: a time typed into
+  "Start" whose block would be out of sight brings its hour into sight (before, only its days
+  came into view).
 - `src/components/keep-time.tsx`: uses that piece; nothing she sees on "Available hours" changes.
 - `src/components/propose-time.tsx` (new, a browser piece): the form of one request: the
   calendar, "Start", "Propose this time", the server's refusal beside the button, the line that
   says what is chosen. Before the page's script runs, and in a browser where it never does, the
-  form is the one of today: a typed field and a button, sent to `proposeAction`.
+  form is the one of today: a typed field and a button, sent to `proposeAction`. The calendar
+  is drawn when the form is first opened: every request's form is on the page folded shut, and a
+  host with fifty requests would otherwise be sent fifty calendars nobody looks at. A refusal is
+  shown only while the time it refused is the one chosen.
 - `src/app/bookings/[id]/actions.ts`: `proposeNow({ id, from, start, zone })`: proposes through
   `proposeAsTyped`, the function of today. Proposed: it goes to the same page with the same
   sentence as `proposeAction`. Refused: it answers with the sentence and changes nothing (a
@@ -102,7 +106,8 @@ that opens over the home calendar when she presses a requested time (plan 93).
   the list can be given another time, and hands each request's form its length and the times
   asked for. Those times are those of every request that waits for her, also where the list
   shows only a part of them (the home page's first few; the people of one time in the box over
-  the calendar): the home page hands the list all of them (`everyone`).
+  the calendar): the home page hands the list all of them (`everyone`). The numbers are asked
+  for once while a page is drawn, though the home page draws the requests twice.
 - Words: "Asked for, not answered yet" (the key under the calendar) and the sentence for a
   press that got no answer.
 - `scripts/home-browser-check.ts`: in a real browser: opening "Propose another time" shows the
@@ -154,6 +159,8 @@ the one the customer asked for.
 - F. A refusal is said beside the button without drawing the page anew; a proposal that went
   through draws the page anew with the sentence at its top, as today.
 - G. In the apps: three days, a tap, and the numbers fetched when the form is opened.
+- H. On "Available hours" too, a time typed into "Start" now brings its hour into sight (the
+  calendar is one piece for both).
 
 ## What is not built, and why (kept up to date)
 
@@ -174,3 +181,21 @@ refused; where the success sentence stands from the box over the calendar; the a
 for the host only, and the app's screens must hand over the request and its time; the browser
 check must type the way a person does, press the form's own button, and look for the refusal in
 the server's own line; a press without an answer must not say "not sent". None was left out.
+
+## What Astra found in the code of part 1 (8 December 2026)
+
+"Ready with changes", eight points, read by Fable, who decides. Taken, seven: a refusal that
+arrives after she has moved the block was shown beside the new time (it is now tied to the time
+it refused); every folded request drew its own calendar (drawn on first opening now); on
+"Available hours" a typed day no longer became the first of the three days on a phone when it
+was already in view (put back as it was), and the hours follow a typed time only, never a press
+or a drag; after a changed time zone the form came back empty but still unfolded (the fold now
+starts again with the form); a waiting request for a call right now was left out of the outlines
+(every waiting request is drawn); the home page asked for the calendar's numbers twice in one
+draw (once now); the browser check could read the calendar before its hours had opened, and
+could have passed with the outline at the wrong hour or with a calendar that never changes
+weeks (it now waits, measures the outline's minutes and its dashed edge, and types a day in
+another week). Not taken, one part of the last point: a booked call seeded with its busy entry
+for the grey block. The grey list is `keepWeekFor`'s, untouched by this plan and checked for
+calls by plan 97's own checks; here the grey block is the first proposal, which reaches the
+calendar by the same list.

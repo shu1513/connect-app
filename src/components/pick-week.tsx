@@ -108,35 +108,35 @@ export function PickWeek({
   const canPut = (day: string) => day >= today && day <= latest.day;
 
   const drawn = wide !== null;
-  // Where the window of hours opens: an hour before the time asked for, or at 8 in the morning. Inside a part of the
-  // page that is folded shut the window has no size yet, and a place to scroll to would be lost: it is set when the
-  // window first has a size.
+  // Where the window of hours opens: an hour before the time asked for, or at 8 in the morning. (The calendar is only
+  // drawn where it can be seen: a window inside a part of the page that is folded shut has no size, and could not be
+  // scrolled. The form of a proposal draws it when its fold is first opened.)
   const opensAtHour = opens ? Math.max(0, Math.floor(opens.minute / 60) - 1) : HOURS_GRID.opensAtHour;
   useLayoutEffect(() => {
-    const box = hoursWindow.current;
-    if (!drawn || !box) return;
-    const open = () => {
-      if (box.clientHeight === 0) return false;
-      box.scrollTop = opensAtHour * HOUR;
-      return true;
-    };
-    if (open()) return;
-    const sized = new ResizeObserver(() => {
-      if (open()) sized.disconnect();
-    });
-    sized.observe(box);
-    return () => sized.disconnect();
+    if (drawn && hoursWindow.current) hoursWindow.current.scrollTop = opensAtHour * HOUR;
   }, [drawn, opensAtHour]);
 
-  // A time typed in the field whose block begins out of sight brings its hour into sight. (A block that is put or
-  // dragged is under the pointer, and is left where it is while it is held.)
+  // A time that comes from the field (typed, not put on the calendar: a press or a drag writes down what it handed
+  // over itself, in `put`) brings its days into view, that day first. Counted, so the hours can follow below.
+  const [seen, setSeen] = useState(start);
+  const [typed, setTyped] = useState(0);
+  if (seen !== start) {
+    setSeen(start);
+    setTyped(typed + 1);
+    if (begun && canPut(begun.day)) setShown(begun.day);
+  }
+  // And when its block would begin out of sight, its hour comes into sight. A block put or dragged on the calendar is
+  // under the pointer, and the hours stay where they are.
   const begunMinute = begun?.minute ?? null;
+  const followed = useRef(0);
   useLayoutEffect(() => {
+    if (followed.current === typed) return;
+    followed.current = typed;
     const box = hoursWindow.current;
-    if (!box || box.clientHeight === 0 || begunMinute === null || drag) return;
+    if (!box || box.clientHeight === 0 || begunMinute === null) return;
     const top = (begunMinute / 60) * HOUR;
     if (top < box.scrollTop || top >= box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - HOUR);
-  }, [begunMinute, start, drag]);
+  }, [typed, begunMinute]);
 
   const columns = wide ? 7 : 3;
   // The days first shown hold the earliest start: the days before it are all "too soon". A later day asked to open on (the time of a request) comes first. Three days never begin before today.
@@ -144,12 +144,6 @@ export function PickWeek({
   const wanted = shown ?? (opens && opens.day > soonest && opens.day <= latest.day ? opens.day : soonest);
   const first = columns === 3 && wanted < today ? today : wanted;
   const days = drawn ? daysInView(first, columns, weekStart()) : [];
-  // A time typed in the field, on a day that is not in view, brings its days into view.
-  const [seen, setSeen] = useState(start);
-  if (seen !== start) {
-    setSeen(start);
-    if (begun && canPut(begun.day) && !days.includes(begun.day)) setShown(begun.day);
-  }
 
   const hint = hintOf(week, start, minutes, timeZone);
 
@@ -163,7 +157,11 @@ export function PickWeek({
     return under ? { day: under.dataset.keepColumn ?? "", top: under.getBoundingClientRect().top } : null;
   };
   const minuteAt = (clientY: number, top: number) => ((clientY - top) / HOUR) * 60;
-  const put = (next: KeepStart) => onStart(fieldOfStart(next));
+  const put = (next: KeepStart) => {
+    const field = fieldOfStart(next);
+    setSeen(field);
+    onStart(field);
+  };
   const pointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     lastPointer.current = event.pointerType;
     if (drag || event.pointerType !== "mouse" || event.button !== 0) return;

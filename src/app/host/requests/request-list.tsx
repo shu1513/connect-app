@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
@@ -23,6 +23,12 @@ import { acceptAction, declineAction } from "../../bookings/[id]/actions";
 
 /** "Propose another time" drawn as Decline is: the outlined pill the site's style gives a plain button (`warm-secondary`). */
 const answerButton = "warm-secondary inline-flex items-center";
+
+/**
+ * The numbers of the calendar of "Propose another time" (plans/102), asked for once while one page is drawn: the home
+ * page draws the requests twice, in its list and in the boxes of its calendar.
+ */
+const pickWeekOf = cache((hostId: string) => keepWeekFor(hostId, new Date()));
 
 /** How many different times a list of requests asks for: what `times` below counts. */
 export { timesAskedFor } from "@/lib/booking/waiting-list";
@@ -134,9 +140,9 @@ export async function requestBoxes({ hostId, waiting, everyone = waiting, from, 
   // The calendar of "Propose another time" (plans/102): asked for once, and only when a request here can be given
   // another time. Its numbers are the list a proposal is itself checked against; a hint for her eye.
   const proposing = calendar !== undefined && idStand === "passed" && drawn.some(({ booking }) => booking.source !== "now");
-  const pickWeek = proposing ? await keepWeekFor(hostId, now) : null;
+  const pickWeek = proposing ? await pickWeekOf(hostId) : null;
   const today = calendar ? dayOf(now, calendar.timeZone) : "";
-  const askedTimes = everyone.filter(({ booking }) => booking.source !== "now").map(({ booking }) => ({ startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString() }));
+  const askedTimes = everyone.map(({ booking }) => ({ startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString() }));
 
   return groups.map(([start, rows]) => ({
     start,
@@ -218,7 +224,8 @@ export async function requestBoxes({ hostId, waiting, everyone = waiting, from, 
                     </p>
                   )}
                   {calendar && booking.source !== "now" && idStand === "passed" && (
-                    <details data-propose-fold={booking.id}>
+                    // (Her calendar's time zone is its key, as it is the form's below: when the zone changes, the fold is shut again with the form.)
+                    <details key={calendar.timeZone} data-propose-fold={booking.id}>
                       <summary className={`${answerButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{WAITING_WORDS.propose}</summary>
                     </details>
                   )}

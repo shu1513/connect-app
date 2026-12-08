@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { proposeAction, proposeNow } from "@/app/bookings/[id]/actions";
 import type { KeepWeek } from "@/lib/booking/kept-times";
@@ -53,9 +53,22 @@ export function ProposeTime({
   week: KeepWeek;
 }) {
   const [start, setStart] = useState("");
-  /** The server's refusal, until she changes something. */
-  const [refused, setRefused] = useState<string | null>(null);
+  /** The server's refusal of one time: shown while that time is the one chosen. (She may move the block while the answer is on its way.) */
+  const [answer, setAnswer] = useState<{ start: string; refused: string } | null>(null);
   const [sending, startSend] = useTransition();
+  // The calendar is drawn once the form is first in sight: the forms of all requests are on the page folded shut,
+  // and a list of many requests would otherwise draw as many calendars nobody opened.
+  const form = useRef<HTMLFormElement>(null);
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    const box = form.current;
+    if (!box || opened) return;
+    const sized = new ResizeObserver(() => {
+      if (box.clientHeight > 0) setOpened(true);
+    });
+    sized.observe(box);
+    return () => sized.disconnect();
+  }, [opened]);
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -63,19 +76,15 @@ export function ProposeTime({
     startSend(async () => {
       try {
         // Proposed: the server sends the browser to the page with the sentence, and nothing comes back here.
-        setRefused((await proposeNow({ id: bookingId, from, start, zone: timeZone })).refused);
+        setAnswer({ start, refused: (await proposeNow({ id: bookingId, from, start, zone: timeZone })).refused });
       } catch (error) {
         // Being sent on to another page is the router's to carry out, not a failure to say here.
         unstable_rethrow(error);
-        setRefused(WAITING_WORDS.proposeNotSent);
+        setAnswer({ start, refused: WAITING_WORDS.proposeNotSent });
       }
     });
   };
-  /** The block was put or moved, or a time was typed. */
-  const startChosen = (next: string) => {
-    setRefused(null);
-    setStart(next);
-  };
+  const refused = answer !== null && answer.start === start ? answer.refused : null;
 
   const begun = startOfField(start);
   const hint = hintOf(week, start, minutes, timeZone);
@@ -84,16 +93,16 @@ export function ProposeTime({
 
   return (
     <>
-      <form action={proposeAction} onSubmit={send} data-propose-form>
+      <form ref={form} action={proposeAction} onSubmit={send} data-propose-form>
         <input type="hidden" name="id" value={bookingId} />
         <input type="hidden" name="from" value={from} />
         {/* The time zone shown beside the field: the step refuses if her calendar has another one by then. */}
         <input type="hidden" name="zone" value={timeZone} />
-        <PickWeek timeZone={timeZone} today={today} week={week} minutes={minutes} start={start} onStart={startChosen} asked={asked} opensOn={askedFor} hours={6} />
+        {opened && <PickWeek timeZone={timeZone} today={today} week={week} minutes={minutes} start={start} onStart={setStart} asked={asked} opensOn={askedFor} hours={6} />}
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <label>
             {KEPT_WORDS.start(timeZone)}
-            <input name="start" type="datetime-local" required value={start} className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" onChange={(event) => startChosen(event.target.value)} />
+            <input name="start" type="datetime-local" required value={start} className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" onChange={(event) => setStart(event.target.value)} />
           </label>
           <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
             {WAITING_WORDS.proposeSend}
