@@ -357,6 +357,29 @@ const MISSED_CALLS_HOST_AGREEMENT: DocumentVersion = {
     "New section 17.2a: if you are not there at all for two booked calls in a row, your hosting is stopped by the Service itself; you can start it again yourself, and if you then miss your next booked call only we can start it again. New section 10.7a: a member's unused time of a month in which your hosting was stopped is paid back to them at the month's end, also if you have started again by then, and no new month begins while your hosting is stopped. The short version and section 4.3 point to it.",
 };
 
+/**
+ * A follower who has a host page that is open to everyone is shown to the host they follow as a host, with a link
+ * to that page (plans/98-your-followers.md, part 3; the founder's decision of 7 December 2026). The drafts of the
+ * same day listed what a host sees of a follower without it. Each is named for, and takes effect on, the day after
+ * that document's last one (the Host Agreement's last was plan 99's, of 12 December). A draft follows a draft:
+ * nothing was in force.
+ */
+const FOLLOWER_HOST_PAGE_PRIVACY: DocumentVersion = {
+  version: "2026-12-10",
+  effectiveFrom: "2026-12-10",
+  addedOn: "2026-12-07",
+  draft: true,
+  summary:
+    "If you are a host and your host page is open to everyone, a host you follow now also sees that you are a host, with a link to your page (the short version, sections 3 and 4.1). A host page that is hidden or not approved is not shown to them.",
+};
+const FOLLOWER_HOST_PAGE_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-13",
+  effectiveFrom: "2026-12-13",
+  addedOn: "2026-12-07",
+  draft: true,
+  summary: "Section 12.5: among your followers you now also see who is a host with a page that is open to everyone, with a link to that page.",
+};
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
   "terms-of-service": {
     title: "Terms of Service",
@@ -372,8 +395,8 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */

@@ -3335,8 +3335,16 @@ What is built:
 - **How a person comes to follow a host:** by pressing "Follow" on her page, or by itself after
   a call with her that took place (they can say "Don't follow" on the page after the call, and
   unfollow at any time).
+- **A follower who is a host herself, with a page that is open to everyone** (added the same
+  day, the founder's decision: "if the follower's schedule is public, not unlisted, then the
+  host or anyone should be able to see this person's booking schedule"). The host she follows
+  reads on her card "Also a host: Ben Talks", with a link to that page. So the host learns
+  that the account "Ben Miller" and the public host page "Ben Talks" are one person. A host
+  page that is hidden, waiting for approval, declined or suspended is not shown, and nothing
+  says that such a follower is a host.
 - **Where the person is told:** the page "Hosts you follow" ("A host you follow can see your
-  name and your photo, and that you follow them. Nobody sees whom else you follow."), the box
+  name and your photo, that you follow them, and your host page if you have one that is open
+  to everyone. Nobody sees whom else you follow."), the box
   about the follow on the page after a call, the Account page's words about the photo, and the
   Privacy Policy (the short version, sections 2.2, 3 and 4.1). Nothing is said beside the
   "Follow" button itself.
@@ -3346,7 +3354,9 @@ What is built:
   at once, but Cara's follow is not ended (a block ends only the blocker's own follow). If Anna
   later lifts the block, Cara is on the list again without following anew.
 - **The documents:** a new draft of the Privacy Policy (9 December) and of the Host Agreement
-  (11 December; sections 12.5, 15.1 and 15.2).
+  (11 December; sections 12.5, 15.1 and 15.2). For the follower's own host page, one more draft
+  of each: the Privacy Policy of 10 December (the short version, sections 3 and 4.1) and the
+  Host Agreement of 13 December (section 12.5).
 
 Questions:
 
@@ -3356,9 +3366,12 @@ Questions:
 2. **The legal ground for people in the UK and Europe.** The Privacy Policy names "legitimate
    interest" for showing a follower to the host. Is that right, or is consent needed, at least
    for the follow that comes by itself after a call?
-3. **A follower who is a host herself.** Her card does not say so and has no link, but she has
-   one photo for her account, so a host who knows her public page can recognise her. Is that a
-   problem?
+3. **A follower who is a host herself.** If her host page is open to everyone, the host she
+   follows is shown that page beside her account's name, so the two names are tied together
+   for that host. She is told so on "Hosts you follow" and in the Privacy Policy, but she is
+   not asked. Is the notice enough, or must she be able to follow without her host page being
+   shown? (If her page is not open to everyone, her card says nothing about it; but she has one
+   photo for her account, so a host who knows her page can still recognise her.)
 4. **The Host Agreement, 15.2,** now forbids a host to share or publish anything about a
    follower or to use it to contact them outside Connect, "unless that person has clearly asked
    you to". Is that enough, is the exception too wide, or should a host be told more about

@@ -55,10 +55,11 @@ describe("the list of legal documents", () => {
   // the one of 8 December, plans/83, only section 2.2 on the host's country, and the one of 9 December, plans/78,
   // added section 21 for hosts in six more countries; the one of 10 December, plans/85, a call now with no fixed
   // length: sections 4.12, 6.2 and 8.7; the one of 11 December, plans/98, a host's followers: sections 12.5 and 15;
-  // the one of 12 December, plans/99, two missed calls in a row: sections 4.3, 10.7a and 17.2a.)
+  // the one of 12 December, plans/99, two missed calls in a row: sections 4.3, 10.7a and 17.2a; the one of
+  // 13 December, plans/98, part 3, a follower's own host page: section 12.5.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-12");
+    expect(newest.version).toBe("2026-12-13");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -91,7 +92,10 @@ describe("the list of legal documents", () => {
     expect(privacy).toContain("is shown only to hosts you have asked for a call and to hosts you follow");
     expect(privacy).not.toContain("is not told who follows them");
     const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(agreement).toContain("your followers (how many, and each one's name, photo if they have one, and the day they began to follow you)");
+    // Part 3 (the founder, 7 December 2026): a follower's own host page too, while it is open to everyone.
+    expect(privacy).toContain("If you are a host yourself and your host page is open to everyone, the host you follow also sees that you are a host, with a link to your page. A host page that is hidden, or not approved, is not shown to them.");
+    expect(privacy).toContain("**A host you follow sees** that you follow them, your name, your photo if you have one, and your own host page if you have one that is open to everyone.");
+    expect(agreement).toContain("your followers (how many, and each one's name, photo if they have one, the day they began to follow you, and their own host page while it is open to everyone)");
     expect(agreement).toContain("You do not get card numbers, identity documents, whom your followers follow besides you");
     expect(agreement).not.toContain("identity documents, who follows you");
   });

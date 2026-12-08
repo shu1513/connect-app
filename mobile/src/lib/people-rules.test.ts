@@ -147,6 +147,11 @@ describe("your followers, in the app", () => {
     // The last follower of a later page left meanwhile: nothing is said, and the way back is there.
     expect(isFollowers(followers({ page: 2, people: [], newer: { page: 1, label: "Newer followers" } }))).toBe(true);
     expect(isFollowers(followers({ people: [follower({ asked: { ...asked, rating: null, ratingWords: "New: not enough ratings yet", member: null, note: null } })] }))).toBe(true);
+    // Part 3: a follower whose own host page is open to everyone, whether or not they asked her for a call.
+    const hostPage = { handle: "bentalks", label: "Also a host: Ben Talks" };
+    expect(isFollowers(followers({ people: [follower({ asked, hostPage }), follower({ asked: null, hostPage }), follower({ hostPage: null })] }))).toBe(true);
+    for (const broken of [{ handle: "bentalks" }, { label: "Also a host: Ben Talks" }, { handle: "", label: "Also a host: Ben Talks" }, { handle: "bentalks", label: "" }, { handle: 7, label: "Also a host: Ben Talks" }, "bentalks", true])
+      expect(isFollowers(followers({ people: [follower({ asked: null, hostPage: broken as never })] }))).toBe(false);
   });
 
   it("an answer that is not whole is treated as not reached", () => {

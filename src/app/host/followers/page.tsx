@@ -71,6 +71,15 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
                     <p className="opacity-80">
                       {FOLLOWERS_WORDS.since} {day(card.since)}
                     </p>
+                    {/* Their own host page, while it is open to everyone (part 3 of the plan). */}
+                    {card.hostPage && (
+                      <p className="mt-1" data-follower-host>
+                        {FOLLOWERS_WORDS.alsoHost}{" "}
+                        <Link href={`/h/${card.hostPage.handle}`} className={link}>
+                          {card.hostPage.name}
+                        </Link>
+                      </p>
+                    )}
                     {card.asked && (
                       <div data-follower-asked>
                         <p className="mt-1">

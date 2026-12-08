@@ -16220,3 +16220,43 @@ moves no money, so the review in its place was Fable's own, line by line. It fou
 the box and the answer after the press named her members also while memberships are switched
 off for the apps. Fixed (`membersNamed`), with a unit test and a point in
 `scripts/app-home-check.ts`; both app checks were run again after it.
+
+## Plan 98, part 3: a follower who has a public host page (7 December 2026)
+
+**What it is.** The founder, on reading that a follower who is a host too was not shown as one:
+"I feel that if the follower's schedule is public, not unlisted, then the host or anyone should
+be able to see this person's booking schedule", and then "Yes, build it". On "Your followers",
+the card of a follower whose own host page is open to everyone (approved and not hidden) has
+one line more: "Also a host: Ben Talks", and the name leads to that page. A follower whose
+page is hidden, waiting, declined or suspended is shown as before. On the website and in the
+phone apps, in one pull request.
+
+**How it is made.** `followersOf` (`src/lib/follows/followers.ts`) ends with a last look at who
+is still a follower; that question now also reads each one's public host page, and the card
+carries `hostPage: { handle, name } | null`. The apps' answer gives `hostPage: { handle, label }`
+and the screen opens the host's page in the app. The sentence on "Hosts you follow" says it,
+and there is a new draft of the Privacy Policy (10 December) and of the Host Agreement
+(13 December; the draft of 12 December is plan 99's, merged a little earlier, and this one is
+built on it). The lawyer file, section 53, has the new point and a new question 3.
+
+**Which points are whose.** The founder's: a follower with a public host page is shown as a
+host, with a way to that page; a page that is not public is not. Fable's, not confirmed (L to
+O in the plan): the words "Also a host:", the account's name stays on top, the line is there
+for a follower who never asked her too, one pull request for both.
+
+**How it was checked.** Types and lint for the website and the app; 2,052 unit tests and the
+app's 383. Against the private database: `follow-check`, `agreements-check`,
+`app-people-check` (109) and `app-sweep-check`. By eye in the browser and on the iPhone
+simulator with three followers (a public page, a hidden page, no page): the line is on the
+first card only, and the link opens the page. Not checked: the Android test phone.
+
+**Review.** Astra (gpt-6.2-astra, effort high) on the plan: "ready with changes", five points,
+all taken (new versions of the two documents instead of a correction in place; the host page
+read in the last look; two passages of the lawyer file; the app's reader; four checks that said
+the opposite). Astra on the code: "ready with changes", two points, both taken, both about checks
+that tested less than their label said (the reader's test of a follower who asked her and has a
+host page; Sam's card, which may hold no photo). No bug in the code, and no way to a page that
+is not open to everyone. CodeRabbit was at its limit twice (other pull requests had its turn)
+and read the change at the third ask: "No actionable comments". After the merge of main, with
+the sign-in fix in, the real checks were run once more on Node 24.23.0: `follow-check` (122),
+`app-door-check` (140), `app-people-check` (109) and `app-home-check` (164).

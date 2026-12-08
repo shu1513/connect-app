@@ -13,7 +13,8 @@ import { BackLink, Card, Heading, Loading, Notice, Page, Problem, TextLink, Titl
  * "Your followers" (plans/98-your-followers.md, part 2): the website's page /host/followers on a
  * phone. How many people follow this host, and a card for each, the newest first: the photo, the
  * name and the day the follow began. For a follower who asked her for a call, also what stands
- * beside a request of theirs, and her own note about them, which opens with a touch.
+ * beside a request of theirs, and her own note about them, which opens with a touch. A follower
+ * whose own host page is open to everyone has a link to it (part 3).
  *
  * Who is on the list, what a card holds and every sentence are the server's. The app is never
  * sent a follower's account id: a card has none, and a page is asked for by its number. Nothing
@@ -108,6 +109,8 @@ export default function HostFollowersScreen() {
                   ratingWords={one.asked?.ratingWords ?? null}
                   idConfirmed={one.asked?.idConfirmed ?? false}
                 />
+                {/* Their own host page, while it is open to everyone: the screen every list of hosts opens. */}
+                {one.hostPage ? <TextLink label={one.hostPage.label} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.hostPage!.handle } })} /> : null}
                 {one.asked?.member ? <Words>{one.asked.member}</Words> : null}
                 {/* Her private note about them is closed until she opens it: she may be showing her screen to someone. */}
                 {one.asked?.note ? <TextLink label={noteOpen ? page.labels.closeNote : page.labels.note} onPress={() => setNotes(noteOpen ? notes.filter((open) => open !== at) : [...notes, at])} /> : null}
