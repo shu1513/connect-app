@@ -16090,3 +16090,6 @@ which requests are touched unchanged, and that the login tool reads the body fro
 remark, nothing to change: for a website reached as `127.0.0.1`, the copy's address now says
 `localhost`, because it is read the way Next gives it, which is also how the login tool reads
 every request from the website itself. The path and what follows it are the same.
+CodeRabbit was at its limit at the first ask; asked again when its minutes were over, it read
+the whole change and wrote "No actionable comments were generated". No code changed after the
+checks above, so they were not repeated.
