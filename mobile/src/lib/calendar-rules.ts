@@ -138,30 +138,6 @@ export function stampWords(stamp: string): string {
 // What is sent
 // ---------------------------------------------------------------------------
 
-export type HoursForm = { weekday: number; from: string; to: string; membersOnly: boolean };
-
-/** "Add hours": the same hours on every day that is ticked (plans/75-easier-to-use.md, Part 5a). */
-export type AddHoursForm = { weekdays: number[]; from: string; to: string; membersOnly: boolean };
-export const emptyAdding: AddHoursForm = { weekdays: [], from: "", to: "", membersOnly: false };
-
-/** The ticked days after one of them was ticked or unticked: each day once, in the week's order. */
-export function tickDay(weekdays: readonly number[], day: number, on: boolean): number[] {
-  return [...new Set(on ? [...weekdays, day] : weekdays.filter((one) => one !== day))].sort((a, b) => a - b);
-}
-
-/** Hours added on the ticked days, as the server reads it: all of them are saved, or none. The "Members only" tick is sent only where it was offered. */
-export function addHoursBody(form: AddHoursForm, withTick: boolean): Record<string, unknown> {
-  return { add: { weekdays: form.weekdays, from: form.from, to: form.to, ...(withTick ? { membersOnly: form.membersOnly } : {}) } };
-}
-
-/** A stretch removed, or replaced in one go (one day), as the server reads it. The tick is sent only where it was offered. */
-export function hoursBody(change: { remove?: string; add?: HoursForm }, withTick: boolean): Record<string, unknown> {
-  return {
-    ...(change.remove ? { remove: change.remove } : {}),
-    ...(change.add ? { add: { weekday: change.add.weekday, from: change.add.from, to: change.add.to, ...(withTick ? { membersOnly: change.add.membersOnly } : {}) } } : {}),
-  };
-}
-
 /** What is chosen for one member in the step for a cut. */
 export type Pick = { choice: "keep" | "less" | "pause"; minutes: number | null };
 

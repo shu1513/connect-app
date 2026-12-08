@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { addHoursBody, choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursBody, hoursStamp, isCalendar, savedHoursOf, stampDate, stampOf, stampWords, startPicks, tickDay, wordsOf } from "./calendar-rules";
+import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -145,27 +145,6 @@ describe("times are taken as the hands stand, whatever zone the phone is in", ()
 });
 
 describe("what the calendar screen sends", () => {
-  it("hours added: a list of the ticked days, each once and in the week's order; the tick only where it was offered", () => {
-    expect(tickDay([], 3, true)).toEqual([3]);
-    expect(tickDay([3, 5], 1, true)).toEqual([1, 3, 5]);
-    expect(tickDay([1, 3, 5], 3, true)).toEqual([1, 3, 5]);
-    expect(tickDay([1, 3, 5], 3, false)).toEqual([1, 5]);
-    expect(tickDay([1], 1, false)).toEqual([]);
-    const form = { weekdays: [1, 2, 3, 4, 5], from: "09:00", to: "17:00", membersOnly: true };
-    expect(addHoursBody(form, false)).toEqual({ add: { weekdays: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" } });
-    expect(addHoursBody(form, true)).toEqual({ add: { weekdays: [1, 2, 3, 4, 5], from: "09:00", to: "17:00", membersOnly: true } });
-    // No day ticked is sent as it is: the server says to choose a day.
-    expect(addHoursBody({ ...form, weekdays: [] }, false)).toEqual({ add: { weekdays: [], from: "09:00", to: "17:00" } });
-  });
-
-  it("a stretch removed, or replaced in one go (one day); the tick only where it was offered", () => {
-    const add = { weekday: 3, from: "10:00", to: "12:30", membersOnly: true };
-    expect(hoursBody({ add }, false)).toEqual({ add: { weekday: 3, from: "10:00", to: "12:30" } });
-    expect(hoursBody({ add }, true)).toEqual({ add: { weekday: 3, from: "10:00", to: "12:30", membersOnly: true } });
-    expect(hoursBody({ remove: "h1" }, true)).toEqual({ remove: "h1" });
-    expect(hoursBody({ remove: "h1", add }, false)).toEqual({ remove: "h1", add: { weekday: 3, from: "10:00", to: "12:30" } });
-  });
-
   it("the step for a cut starts with the server's suggestions, and sends her choices with its mark", () => {
     const picks = startPicks(cut);
     expect(picks).toEqual({ m1: { choice: "keep", minutes: 90 }, m2: { choice: "pause", minutes: null } });

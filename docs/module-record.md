@@ -15541,3 +15541,52 @@ two readings a moment apart; to differ, she would have to save in another window
 moment, and loading the page again cures it. Save checks the whole set again in any case.
 
 After the fixes: lint, types, the unit tests, and the browser check again: 46 checks, all passed.
+
+## Plan 94, part 3: "Available hours" in the phone apps (7 December 2026)
+
+The plan: `plans/94-available-hours-calendar.md`, Part 3.
+
+**What a host sees.** Anna opens "Available hours" in the app. The list and the form are gone.
+She sees three days of her calendar, in her calendar's time zone. She taps an empty time on
+Tuesday and gets one hour there, in a box where she can change the times and choose "Every
+week" or "Only Tuesday, December 8". She drags the lower edge of Monday's block down to make it
+longer. She taps a block to change or remove it. She taps a day's name to close that date or
+to put it back to her usual week. Nothing is saved until she presses Save, and if she leaves
+before that, the app asks: "Stay" or "Leave".
+
+**What was built.**
+
+- The server: one new step, `POST /api/app/hosting/calendar/set` (`saveSetFor` in
+  `src/lib/app-door/calendar.ts`), which saves a whole set through the website's own
+  `saveHours`. The screen's reading carries `grid` (her time zone, today, her usual week, her
+  dates' own hours, her time off, and whether members-only hours are locked in the app). Every
+  old field and the old step stay as they are, for installed apps.
+- The app's rule for members, in the door: while memberships are not fully on for the apps, a
+  set may not add, change or remove anything "members only" (a weekly stretch, or a date's
+  list before and after), and a set that the server would answer with the step for her members
+  is refused. Hours for everyone beside members-only hours are saved.
+- The screen: `mobile/src/hosting/hours-grid.tsx` (the calendar and its boxes) and
+  `mobile/src/app/hosting/calendar.tsx` (Save, the step for her members, leaving).
+- Shared with the website: the words and rules in `src/lib/home/hours-draft.ts` (new there:
+  `edgeDragged`, used by both calendars), and `cutAnswerForSet` in
+  `src/lib/booking/cut-answer.ts`, which words the step for her members for the page and for
+  the app.
+- Removed: the app's rules for the old list and form (`tickDay`, `addHoursBody`, `hoursBody`).
+
+**What the look on the phones found** (iPhone simulator and Android test phone, a real test
+host on a private database):
+
+- **"Leave" did not leave.** It asked again, for ever. This router lets a screen go only once
+  nothing holds it back: "Leave" now drops what she painted and then goes on (`repeat`).
+- The question read twice ("You have changes that are not saved." as heading and again in the
+  sentence under it). The sentence under it is now only "Leave this page without saving them?".
+- "Your hours are saved." stayed on the screen after she had painted again. It goes away with
+  the next change.
+
+Everything else worked at the first try on both phones: the calendar as drawn, a tap for a new
+hour, an edge dragged by an hour, a block of a quarter of an hour opened and removed, a day's
+name, Save.
+
+**Checks.** `scripts/app-calendar-check.ts` on a private database, with a new part for the
+calendar and new checks in the part about members: 95 checks, all passed. Lint, types and unit
+tests for the website and the app; the website build; `npx expo export` for both phones.
