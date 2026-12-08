@@ -53,7 +53,7 @@ describe("the fee as its two parts", () => {
 describe("the fee in words", () => {
   it("the paragraph under Getting paid, to the letter", () => {
     expect(feeRuleWords()).toBe(
-      "The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and Connect's part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents.",
+      "The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and Connect's part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.",
     );
   });
 
