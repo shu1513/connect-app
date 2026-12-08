@@ -15,6 +15,7 @@ import { membershipHealthProblems } from "@/lib/membership/health";
 import { moneyTiming } from "@/lib/payments/rules";
 import { isFrozen } from "@/lib/membership/rules";
 import { commonExpiry, heldOrdinary, holdEndFor, isDecided, isMemberCall } from "@/lib/payments/take";
+import { OLD_ZONE_DATA_WORDS, zoneDataIsOld } from "@/lib/time-zones";
 
 /** The helper's last finished round of payment work may be this old. */
 export const BEAT_MAX_AGE_MS = 10 * 60_000;
@@ -107,6 +108,10 @@ export async function healthProblems(now: Date): Promise<string[]> {
   problems.push(...(await membershipHealthProblems(now)));
   problems.push(...(await contributionHealthProblems(now)));
   problems.push(...(await disputeHealthProblems(now)));
+
+  // Not money work, but watched here too: a server that shows people a wrong time must be noticed at once, and
+  // this is the one address something outside asks (plans/96, second part).
+  if (zoneDataIsOld()) problems.push(OLD_ZONE_DATA_WORDS.log);
 
   return problems;
 }

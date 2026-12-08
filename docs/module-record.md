@@ -15786,3 +15786,27 @@ the screen. Pictures were looked at by eye, on a computer and at a phone's width
 
 **Not checked.** A real finger on a real phone's browser. The night the clocks change (see the
 plan: left as it is).
+
+
+## A server with old time zone data says so (plan 96, second part, 7 December 2026)
+
+The founder asked for a check of the live server's time zone data, then said "Yes, do both"
+to Fable's two recommendations (`plans/96-short-time-zone-list.md`, "Second part").
+
+**Found.** There is no live server yet; the website runs only on the founder's Mac. Its Node
+was 23.9 with zone data of 2024, and the code that works out open times answered one hour off
+for a January day in Winnipeg, Edmonton and Vancouver.
+
+**Done on the Mac.** Node 24.23 (zone data 2026e) installed and made the one that starts. The
+old one stays on the disk; websites already running use it until they are started again.
+
+**Built.** `zoneDataIsOld` in `src/lib/time-zones.ts` asks the machine the winter hour in the
+three provinces. While it is old: `/api/health` answers "not healthy" and the log says why,
+and the Admin page shows a red box with the reason and what to do
+(`src/components/old-zone-data-box.tsx`). `package.json` now says Node 24 or newer.
+
+**Checked.** 2,049 tests of the website, types, lint. In a real browser the same code was
+started under the old Node (box shown, the log names the zone data) and under Node 24 (no box,
+not named). Not seen on the Admin page itself, signed in. One test of pictures
+(`src/lib/projects/copy.test.ts`, "fits under 1 MB") ran out of its 5 seconds once in four
+runs; it is not part of this change.

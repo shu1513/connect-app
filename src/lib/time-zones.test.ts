@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isTimeZone, timeZones, zoneAtSignUp, zoneChoices, zoneCity, zoneList, ZONE_GROUPS } from "./time-zones";
+import { isTimeZone, timeZones, zoneAtSignUp, zoneChoices, zoneCity, zoneDataIsOld, zoneList, ZONE_GROUPS } from "./time-zones";
 
 describe("the time zones we accept", () => {
   it("has today's names, which phones report, also where the runtime lists only an older one", () => {
@@ -161,5 +161,30 @@ describe("the short list of time zones (plans/96)", () => {
       expect(new Set(zones).size, String(own)).toBe(zones.length);
       if (own) expect(zones, own).toContain(own);
     }
+  });
+});
+
+describe("zone data from before 2026 (plans/96, second part)", () => {
+  // The hours on the three provinces' clocks at 18:00 UTC on 15 January 2027, by data of 2026 and by older data.
+  const since2026: Record<string, number> = { "America/Winnipeg": 13, "America/Edmonton": 12, "America/Vancouver": 11 };
+  const before: Record<string, number> = { "America/Winnipeg": 12, "America/Edmonton": 11, "America/Vancouver": 10 };
+
+  it("is not what this machine has: the tests, and the website started here, know the clocks of 2026", () => {
+    expect(zoneDataIsOld()).toBe(false);
+  });
+
+  it("is seen by the hour in Manitoba, Alberta and British Columbia in winter", () => {
+    expect(zoneDataIsOld((zone) => since2026[zone])).toBe(false);
+    expect(zoneDataIsOld((zone) => before[zone])).toBe(true);
+  });
+
+  it("is seen when only one of the three provinces is still on its old clock", () => {
+    for (const zone of Object.keys(since2026)) expect(zoneDataIsOld((asked) => (asked === zone ? before : since2026)[asked]), zone).toBe(true);
+  });
+
+  it("asks about a winter moment, when the old and the new clocks differ", () => {
+    const asked: Date[] = [];
+    zoneDataIsOld((zone, at) => (asked.push(at), since2026[zone]));
+    expect(new Set(asked.map((at) => at.toISOString()))).toEqual(new Set(["2027-01-15T18:00:00.000Z"]));
   });
 });
