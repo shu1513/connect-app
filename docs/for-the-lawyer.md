@@ -3442,9 +3442,10 @@ What is planned:
   call starts sooner than Hana's time for free cancelling. So cancelling is free only until
   the price is held on your card, which happens right after she accepts. After that it costs
   the full booked price."
-- **A card that fails.** When the host's yes comes less than a day before the call, the
-  customer has up to 15 minutes to confirm his card, and never past the start of the call;
-  after that the call is cancelled at no cost.
+- **A card that fails.** The customer is told at once and has half of the time that is left
+  before the call to confirm his card (at least 15 minutes, never past the start). For a call
+  accepted 2 days or more ahead that is 24 hours before the call, as before. After that the
+  call is cancelled at no cost.
 - **Hosts of today.** Every calendar started with a shortest notice of 1 day. Those hosts are
   moved to 10 minutes by Connect; a host who chose 2 or 3 days keeps it. Any host can change it.
 
