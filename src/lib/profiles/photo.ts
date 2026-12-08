@@ -687,7 +687,8 @@ export type Viewer = { id: string; admin: boolean } | null;
  * A photo's bytes for this viewer, or null. The whole rule (plans/29, "Who sees it"; plans/35):
  *
  *   the photo's owner                                  visitor   a host the owner   the owner   the founder
- *                                                                has asked
+ *                                                                has asked, or
+ *                                                                follows
  *   has a host page open to everyone                     yes       yes                yes         yes
  *   anyone else: a customer, or a host whose page is
  *   hidden, waiting, declined or suspended               no        yes                yes         yes
@@ -695,8 +696,9 @@ export type Viewer = { id: string; admin: boolean } | null;
  *
  * "A host the owner has asked" is the rule a host's notes go by (hasAskedHost): the owner really
  * sent this viewer a request, neither has blocked the other, and the owner's account is not
- * closed. For a photo there is one thing more (`handedTo`): the owner's account is not paused
- * either. It is asked afresh each time, after the read that brought the bytes: a "yes" that
+ * closed. "Follows" (plans/98-your-followers.md): the owner follows this viewer, and the follow is
+ * not ended. For a photo there is one thing more, for both (`handedTo`): the owner's account is
+ * not paused either, and there is no block either way. It is asked afresh each time, after the read that brought the bytes: a "yes" that
  * became a "no" in between is at most a moment old (a phone may still hold the photo's id).
  *
  * `open` says whether the answer went to someone who could see the photo without being logged
@@ -722,15 +724,24 @@ export async function photoFor(viewer: Viewer, photoId: string): Promise<{ bytes
 
 /**
  * Of these people, those whose private photo this host is handed: they really asked her for a call
- * (haveAskedHost), and the two may still act with her own pause set aside: their account is open and
+ * (haveAskedHost) or they follow her, and the two may still act with her own pause set aside: their account is open and
  * not paused, and there is no block either way (plans/45-phone-apps/09a, decision 6). The one test
  * for the photo's own address and for the ids on a host's pages, so the two cannot differ.
  */
 async function handedTo(hostId: string, ownerIds: string[]): Promise<Set<string>> {
-  const asked = await haveAskedHost(hostId, ownerIds);
-  if (asked.size === 0) return asked;
-  const may = await mayActWith(hostId, [...asked], undefined, { ownPauseAside: true });
-  return new Set([...asked].filter((id) => may.has(id)));
+  const ids = [...new Set(ownerIds)].filter((id) => id !== hostId);
+  if (ids.length === 0) return new Set();
+  const asked = await haveAskedHost(hostId, ids);
+  // Or they follow her (plans/98-your-followers.md, rule 5): a line that is not ended. Whether the two may still
+  // act is asked below for both kinds. `haveAskedHost` itself is left as it is: a host's notes go by it.
+  const following = await db
+    .select({ id: schema.follows.followerId })
+    .from(schema.follows)
+    .where(and(eq(schema.follows.hostId, hostId), inArray(schema.follows.followerId, ids), isNull(schema.follows.unfollowedAt)));
+  const either = new Set([...asked, ...following.map((row) => row.id)]);
+  if (either.size === 0) return either;
+  const may = await mayActWith(hostId, [...either], undefined, { ownPauseAside: true });
+  return new Set([...either].filter((id) => may.has(id)));
 }
 
 /**

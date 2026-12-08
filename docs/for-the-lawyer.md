@@ -3316,3 +3316,50 @@ Questions:
    back after a lost bank dispute. Is a figure that can be higher than what she was finally
    paid a problem, for her tax records for instance, given that the Earnings page is the place
    named for those?
+
+## 53. A host sees who follows her (new, plan 98, 7 December 2026; decided by the founder; the website is built)
+
+Until now a host was told nothing about her followers, not even how many, and the Privacy
+Policy and the Host Agreement both said so. The founder decided on 7 December 2026 that a host
+sees the number and "each follower's profile", and that nobody sees whom a follower follows.
+
+What is built:
+
+- **The host sees:** how many people follow her, and for each follower the name of their
+  account (not a name that holds an email address), their photo if they have one, and the day
+  the follow began. If the follower has also asked her for a call, she sees beside it what she
+  already saw about that person as her customer (calls, "ID confirmed", "Your member", the
+  average rating, her own note).
+- **A customer's photo** was shown only to hosts they had asked for a call. It is now also
+  shown to hosts they follow.
+- **How a person comes to follow a host:** by pressing "Follow" on her page, or by itself after
+  a call with her that took place (they can say "Don't follow" on the page after the call, and
+  unfollow at any time).
+- **Where the person is told:** the page "Hosts you follow" ("A host you follow can see your
+  name and your photo, and that you follow them. Nobody sees whom else you follow."), the box
+  about the follow on the page after a call, the Account page's words about the photo, and the
+  Privacy Policy (the short version, sections 2.2, 3 and 4.1). Nothing is said beside the
+  "Follow" button itself.
+- **It ends** when the person unfollows. A follower is also left off the host's list, without
+  the follow itself ending, while there is a block between the two and while the follower's
+  account is paused or closed. Example: Anna blocks her follower Cara. Cara is off Anna's list
+  at once, but Cara's follow is not ended (a block ends only the blocker's own follow). If Anna
+  later lifts the block, Cara is on the list again without following anew.
+- **The documents:** a new draft of the Privacy Policy (9 December) and of the Host Agreement
+  (11 December; sections 12.5, 15.1 and 15.2).
+
+Questions:
+
+1. **Is the notice enough,** given that a call makes a customer follow the host by itself? Or
+   must the page after a call, or the "Follow" button, say more plainly that the host will see
+   the person among her followers before the follow begins?
+2. **The legal ground for people in the UK and Europe.** The Privacy Policy names "legitimate
+   interest" for showing a follower to the host. Is that right, or is consent needed, at least
+   for the follow that comes by itself after a call?
+3. **A follower who is a host herself.** Her card does not say so and has no link, but she has
+   one photo for her account, so a host who knows her public page can recognise her. Is that a
+   problem?
+4. **The Host Agreement, 15.2,** now forbids a host to share or publish anything about a
+   follower or to use it to contact them outside Connect, "unless that person has clearly asked
+   you to". Is that enough, is the exception too wide, or should a host be told more about
+   what she may do with her list of followers?

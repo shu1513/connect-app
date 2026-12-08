@@ -57,7 +57,9 @@ export function membershipStanding(link: Link | null, canInvite: boolean, now: D
 
 export const FOLLOWING_WORDS = {
   title: "Hosts you follow",
-  intro: 'Only you see this list. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
+  /** Who sees what (plans/98-your-followers.md): a host sees her followers, and nobody sees the list of one person. */
+  intro:
+    'A host you follow can see your name and your photo, and that you follow them. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
   none: 'You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.',
   findHost: "Find a host",
   available: "Available now",
@@ -86,6 +88,30 @@ export const FOLLOWING_WORDS = {
   wentWrong: "Something went wrong. Nothing was changed. Please try again.",
 } as const;
 
+/**
+ * A host's own page "Your followers", and the link to it on her home page
+ * (plans/98-your-followers.md). The website's page and the app's screen say the same.
+ */
+export const FOLLOWERS_WORDS = {
+  title: "Your followers",
+  /** The link in the line "Hosting", and the page's own count: "1 follower", "128 followers". */
+  count: (followers: number) => `${followers} ${followers === 1 ? "follower" : "followers"}`,
+  intro: "The people who follow you. They see on their home page when you are available now. You see a follower's name and photo, never whom else they follow.",
+  none: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
+  /** A follower whose name may not be shown: none, or one that holds an email address. */
+  nameless: "A follower",
+  /** "Follows you since": the day follows. */
+  since: "Follows you since",
+  /** "2 calls with you, the last on": the day follows. */
+  calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"} with you, the last on`,
+  /** Someone who asked her for a call that has not taken place (yet). */
+  askedOnly: "Has asked you for a call",
+  member: "Your member",
+  older: "Older followers",
+  newer: "Newer followers",
+  toHome: "← Home",
+} as const;
+
 /** The 24 hours a follower can choose between, by name: "12 am", "1 am", up to "11 pm". */
 export const HOUR_NAMES = Array.from({ length: 24 }, (_, hour) => ({ hour, label: `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}` }));
 
@@ -99,9 +125,22 @@ export const ownZoneWords = (timeZone: string | null) => `The hours are in your 
 export const appEmailNote = (timeZone: string | null) =>
   `You can get an availability email from a host at most once in ${EMAILS.perHostHours} hours, and at most ${EMAILS.perDay} emails about hosts you follow in any 24 hours. ${ownZoneWords(timeZone)}`;
 
+/** Anything that reads as an email address, wherever it stands in a name. */
+const LIKE_AN_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+
+/**
+ * A person's name as another person may be shown it, or null where a list says "A member" or "A
+ * follower" instead: for an account that gives no name, and for a name with an email address in
+ * it. A person can save their address as their name, and nobody is handed another person's
+ * address that way.
+ */
+export function shownName(name: string | null): string | null {
+  return name && name.trim() !== "" && !LIKE_AN_EMAIL.test(name) ? name : null;
+}
+
 /**
  * What a person is called where their name may not be shown, because it holds an email address
- * (src/lib/app-door/host-membership.ts, shownName): as a heading, and inside a button or a title.
+ * (`shownName` above): as a heading, and inside a button or a title.
  */
 export const NAMELESS = {
   customer: { name: "A customer", inWords: "this customer" },

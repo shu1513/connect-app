@@ -21,23 +21,15 @@ import { gatherHostMembership, gatherOfferChange, MEMBERSHIP_TIMES, type HostMem
 import { HOST_APP_WORDS, HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
-import { CONTACTS_WORDS } from "@/lib/people/people-words";
+import { CONTACTS_WORDS, shownName } from "@/lib/people/people-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
 import { mayInApp } from "./rules";
 import type { AppHostMember, AppHostMembership, AppHostOfferChange, AppHostPauseFor, AppMemberships, AppPart, AppSure } from "./types";
 
-/** Anything that reads as an email address, wherever it stands in a name. */
-const LIKE_AN_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
-
-/**
- * A member's name as the app may be sent it, or null where the list says "A member": for an
- * account that gives no name, and for a name with an email address in it. A person can save their
- * address as their name, and a host is never sent a member's address by the app.
- */
-export function shownName(name: string | null): string | null {
-  return name && name.trim() !== "" && !LIKE_AN_EMAIL.test(name) ? name : null;
-}
+// A member's name as the app may be sent it, or null where the list says "A member". The rule itself is plain words
+// and lives with the other rules about people's names, so a page and a check script can ask it too.
+export { shownName };
 
 const sure = (title: string, words: AppPart[], yes: string): AppSure => ({ title, words, yes, no: MEMBER_WORDS.sureNo });
 

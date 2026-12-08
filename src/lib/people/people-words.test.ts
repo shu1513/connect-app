@@ -23,7 +23,9 @@ describe("the two lists of people, as the website and the app both say them", ()
 
   it("the sentences the website's Following page has always shown, to the letter", () => {
     expect(FOLLOWING_WORDS.title).toBe("Hosts you follow");
-    expect(FOLLOWING_WORDS.intro).toBe('Only you see this list. A host is shown as available while they have switched "Available now" on; this page looks again every minute.');
+    expect(FOLLOWING_WORDS.intro).toBe(
+      'A host you follow can see your name and your photo, and that you follow them. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
+    );
     expect(FOLLOWING_WORDS.none).toBe('You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.');
     expect([FOLLOWING_WORDS.findHost, FOLLOWING_WORDS.available, FOLLOWING_WORDS.callNow, FOLLOWING_WORDS.notTaking]).toEqual(["Find a host", "Available now", "Call now", "Not taking calls at the moment."]);
     expect([FOLLOWING_WORDS.nextCall, FOLLOWING_WORDS.goToCall]).toEqual(["Your next call:", "Go to the call"]);
