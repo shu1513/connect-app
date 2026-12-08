@@ -15769,7 +15769,7 @@ server's own answer). The stricter check showed that a refusal lost her choice, 
 the answer moved beside the button. Not taken: the check script emptying the local table of
 "too many tries", which it did before this plan.
 
-**How it was checked.** Lint, types, the 2,035 unit tests (6 new). In a real browser,
+**How it was checked.** Lint, types, the 2,045 unit tests (6 new). In a real browser,
 `scripts/hosting-browser-check.ts` on a private database (`influencer_app_p97_check`), run
 again after Astra's points: 68 checks, 22 of them new: the card of each of two people with
 one name; no card for a stranger or across a block; a press on the column of hours puts
