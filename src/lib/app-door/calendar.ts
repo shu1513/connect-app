@@ -58,7 +58,7 @@ import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { isCalendarZone } from "@/lib/booking/slots";
 import { hostMinutes } from "@/lib/membership/room";
-import { timeZones } from "@/lib/time-zones";
+import { timeZones, zoneList } from "@/lib/time-zones";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCalendar, AppCalendarDone, AppMemberships } from "./types";
@@ -144,7 +144,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     },
     choices: {
       title: CALENDAR_WORDS.choicesTitle,
-      zone: { label: CALENDAR_WORDS.zoneLabel, hint: CALENDAR_WORDS.zoneHint, saved: zone, zones: timeZones() },
+      zone: { label: CALENDAR_WORDS.zoneLabel, hint: CALENDAR_WORDS.zoneHint, saved: zone, zones: timeZones(), common: zoneList(zone) },
       lengths: {
         label: CALENDAR_WORDS.lengthsLabel,
         shortestLabel: CALENDAR_WORDS.shortest,

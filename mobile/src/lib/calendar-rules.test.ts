@@ -31,7 +31,7 @@ const calendar: AppCalendar = {
   },
   choices: {
     title: "Your choices",
-    zone: { label: "Calendar time zone", hint: "Changing this moves your future open times.", saved: "Europe/Berlin", zones: ["UTC", "Europe/Berlin"] },
+    zone: { label: "Calendar time zone", hint: "Changing this moves your future open times.", saved: "Europe/Berlin", zones: ["UTC", "Europe/Berlin"], common: [{ zone: "America/New_York", name: "Eastern Time (New York, Toronto)" }, { zone: "Europe/Berlin", name: "Central Europe (Paris, Berlin, Madrid, Rome)" }] },
     lengths: { label: "Call lengths you offer", shortestLabel: "Shortest call", longestLabel: "Longest call", hint: "A customer picks any length.", choices: [choice(15, "15 minutes"), choice(60, "1 hour")], shortest: 15, longest: 60 },
     notice: { label: "Shortest notice", hint: "Paid calls need longer.", choices: [choice(24, "1 day")], saved: 24 },
     horizon: { label: "How far ahead", choices: [choice(4, "4 weeks")], saved: 4 },
@@ -77,6 +77,8 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       { ...calendar, kept: { ...calendar.kept, list: [{ id: "t1" }] } },
       { ...calendar, choices: { ...calendar.choices, break: { ...calendar.choices.break, saved: "5" } } },
       { ...calendar, choices: { ...calendar.choices, zone: { ...calendar.choices.zone, zones: [1] } } },
+      { ...calendar, choices: { ...calendar.choices, zone: { ...calendar.choices.zone, common: undefined } } },
+      { ...calendar, choices: { ...calendar.choices, zone: { ...calendar.choices.zone, common: [{ zone: "UTC", name: "" }] } } },
       { ...calendar, choices: { ...calendar.choices, lengths: { ...calendar.choices.lengths, choices: [{ value: "15", words: "15 minutes" }] } } },
     ])
       expect(isCalendar(broken)).toBe(false);

@@ -2059,6 +2059,9 @@ export type AppDisputeChosen = { said: string };
 // A host's hours and rules (plans/45-phone-apps/15-a-hosts-hours.md)
 // ---------------------------------------------------------------------------
 
+/** One line of the short list of time zones (plans/96): the zone that is sent when it is chosen, and the words shown for it. */
+export type AppZoneChoice = { zone: string; name: string };
+
 /** One choice of a list whose values are numbers (minutes, hours, weeks). */
 export type AppNumberChoice = { value: number; words: string };
 
@@ -2119,7 +2122,8 @@ export type AppCalendar = {
   };
   choices: {
     title: string;
-    zone: { label: string; hint: string; saved: string; zones: string[] };
+    /** `common`: the short list, as finished lines (plans/96). `zones`: every name the server accepts, for "More time zones". */
+    zone: { label: string; hint: string; saved: string; zones: string[]; common: AppZoneChoice[] };
     lengths: { label: string; shortestLabel: string; longestLabel: string; hint: string; choices: AppNumberChoice[]; shortest: number; longest: number };
     notice: { label: string; hint: string; choices: AppNumberChoice[]; saved: number };
     horizon: { label: string; choices: AppNumberChoice[]; saved: number };
@@ -2189,8 +2193,8 @@ export type AppAccount = {
     /** Their own email address, and how it is changed. */
     email: string;
     name: { label: string; value: string; min: number; max: number };
-    /** `saved` is null for an account with no time zone yet. `zones`: every name the server accepts. */
-    zone: { label: string; saved: string | null; zones: string[] };
+    /** `saved` is null for an account with no time zone yet. `common`: the short list, as finished lines (plans/96). `zones`: every name the server accepts, for "More time zones". */
+    zone: { label: string; saved: string | null; zones: string[]; common: AppZoneChoice[] };
     save: string;
   };
   photo: { title: string; onHosting: string | null; own: AppHostingPhoto | null; open: string | null };

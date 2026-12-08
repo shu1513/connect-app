@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isTimeZone, timeZones, zoneAtSignUp } from "./time-zones";
+import { isTimeZone, timeZones, zoneAtSignUp, zoneChoices, zoneCity, zoneList, ZONE_GROUPS } from "./time-zones";
 
 describe("the time zones we accept", () => {
   it("has today's names, which phones report, also where the runtime lists only an older one", () => {
@@ -46,5 +46,88 @@ describe("the time zone kept at the end of signing up", () => {
 
   it("keeps none when nothing usable was sent, and never refuses", () => {
     for (const sent of ["", "Mars/Olympus", "america/new_york ", "Etc/Unknown"]) expect(zoneAtSignUp(null, sent), sent).toBeNull();
+  });
+});
+
+describe("the short list of time zones (plans/96)", () => {
+  const lines = ZONE_GROUPS.flatMap((group) => group.lines);
+  const everyZone = lines.flatMap((line) => [line.zone, ...(line.also ?? [])]);
+
+  /** Every sixth hour of 2027: enough to see a clock that changes on another day, or not at all. */
+  const moments = Array.from({ length: 365 * 4 }, (_, index) => new Date(Date.UTC(2027, 0, 1, index * 6)));
+  /** A zone's clock through that year: how far it is from UTC at each of those moments, in minutes. */
+  function clockOf(zone: string): string {
+    const format = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    return moments
+      .map((at) => {
+        const parts = format.formatToParts(at);
+        const part = (type: string) => Number(parts.find((one) => one.type === type)?.value);
+        return (Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute")) - at.getTime()) / 60000;
+      })
+      .join(",");
+  }
+
+  it("has 21 lines in three groups, and names no zone and no line twice", () => {
+    expect(ZONE_GROUPS.map((group) => group.title)).toEqual(["United States and Canada", "Europe", "Asia and Pacific"]);
+    expect(lines).toHaveLength(21);
+    expect(new Set(everyZone).size).toBe(everyZone.length);
+    expect(new Set(lines.map((line) => line.name)).size).toBe(lines.length);
+  });
+
+  it("offers only zones Connect accepts", () => {
+    for (const zone of everyZone) expect(isTimeZone(zone), zone).toBe(true);
+  });
+
+  it("puts a zone under a line only when it keeps the line's clock through a whole year", () => {
+    for (const line of lines) {
+      const clock = clockOf(line.zone);
+      for (const zone of line.also ?? []) expect(clockOf(zone), `${zone} under ${line.name}`).toBe(clock);
+    }
+  });
+
+  it("keeps apart the places that do not change their clocks in summer", () => {
+    expect(clockOf("America/Phoenix")).not.toBe(clockOf("America/Denver"));
+    expect(clockOf("America/Regina")).not.toBe(clockOf("America/Chicago"));
+    expect(clockOf("Australia/Brisbane")).not.toBe(clockOf("Australia/Sydney"));
+    expect(clockOf("Australia/Darwin")).not.toBe(clockOf("Australia/Adelaide"));
+  });
+
+  it("is the plain list for someone with no zone", () => {
+    const { first, groups } = zoneChoices(null);
+    expect(first).toBeNull();
+    expect(groups.flatMap((group) => group.choices)).toEqual(lines.map(({ zone, name }) => ({ zone, name })));
+    expect(zoneList(null)).toHaveLength(21);
+  });
+
+  it("is the same list for someone whose zone is a line's own", () => {
+    expect(zoneChoices("America/Los_Angeles")).toEqual(zoneChoices(null));
+    expect(zoneList("America/Los_Angeles")).toContainEqual({ zone: "America/Los_Angeles", name: "Pacific Time (Los Angeles)" });
+  });
+
+  it("lets a line stand for the person's own zone, and keeps their zone as what is saved", () => {
+    const list = zoneList("Europe/Vienna");
+    expect(list).toHaveLength(21);
+    expect(list).toContainEqual({ zone: "Europe/Vienna", name: "Central Europe (Paris, Berlin, Madrid, Rome)" });
+    expect(list.map((one) => one.zone)).not.toContain("Europe/Paris");
+    expect(zoneChoices("Europe/Vienna").first).toBeNull();
+    expect(zoneList("America/Toronto")).toContainEqual({ zone: "America/Toronto", name: "Eastern Time (New York, Toronto)" });
+    expect(zoneList("Asia/Hong_Kong")).toContainEqual({ zone: "Asia/Hong_Kong", name: "Singapore, Hong Kong" });
+  });
+
+  it("puts a zone that has no line first, by its city", () => {
+    expect(zoneChoices("Asia/Kolkata").first).toEqual({ zone: "Asia/Kolkata", name: "Kolkata" });
+    const list = zoneList("Asia/Kolkata");
+    expect(list[0]).toEqual({ zone: "Asia/Kolkata", name: "Kolkata" });
+    expect(list.slice(1)).toEqual(zoneList(null));
+    expect(zoneCity("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
+    expect(zoneCity("UTC")).toBe("UTC");
+  });
+
+  it("never names a zone twice, whoever it is for", () => {
+    for (const own of [null, ...timeZones()]) {
+      const zones = zoneList(own).map((one) => one.zone);
+      expect(new Set(zones).size, String(own)).toBe(zones.length);
+      if (own) expect(zones, own).toContain(own);
+    }
   });
 });
