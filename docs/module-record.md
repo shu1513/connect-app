@@ -15948,6 +15948,12 @@ sentences the customer reads; "A follower" for a name with an email address.
 points, seven taken. On the code: "ready with changes", seven points, five taken. What was not
 taken, and why, is in the plan.
 
+**CodeRabbit** (its full review, after two waits at its limit): eight small points, all
+taken; they are told in the plan. One was real on the page: a note left open stayed open over
+another follower on the next page. One was an older check, `agreements-check`, which fails on
+any day a real draft is still to come; it now sets those aside for its counting (100 checks
+pass). `follow-check` was run again afterwards.
+
 **How it was checked.** Types, lint, 2,046 unit tests. Against a private database
 (`influencer_app_p98_check`) and a test website on it: `follow-check` with its new section 6b
 and the pages (115 checks), `home-check` (196), `photo-check` (293), `app-home-check` (163),

@@ -59,10 +59,11 @@ and the Host Agreement, which both promise the opposite today, get a new draft v
    (When Anna blocks Cara, Cara's line stays as it is: only the blocker's own follow is ended.
    So the block is asked each time, never read off the line.) The number and the list go by
    the same one condition, written once and asked of the database before a page of 50 is cut,
-   so a page is never short while older followers wait. After a page's details are gathered
-   the condition is asked once more, last, as the list of requests does: a follower who left,
-   blocked her or was paused in between is dropped. The number and the list are two reads, so
-   for a moment they can differ by one.
+   so a page is not short while older followers wait and nothing changes. After a page's
+   details are gathered the condition is asked once more, last, as the list of requests does:
+   a follower who left, blocked her or was paused in between is dropped, and the page is then
+   shorter by that card (it is not filled up from the next page). The number and the list are
+   two reads, so for a moment they can differ by as many followers as came or left in between.
 2. **Only her own.** The page and the number are made for the logged-in person from her own id;
    nothing a browser sends chooses whose followers are read. A person who is no host has no
    followers, and reads what a host with none reads.
@@ -94,7 +95,8 @@ and the Host Agreement, which both promise the opposite today, get a new draft v
 ### Part 1: the website
 
 - `src/lib/follows/followers.ts` (new): `followerCountOf(hostId)` and
-  `followersOf(hostId, { before, limit }, now)`, both on the condition of rule 1, written once.
+  `followersOf(hostId, page, now)` (pages are counted from 1), both on the condition of rule
+  1, written once.
   The list comes with each card's details (rule 4) in a fixed number of questions to the
   database, however many followers.
 - `src/lib/profiles/photo.ts`: `handedTo` also takes the people who follow this viewer (rule 5).
@@ -229,6 +231,24 @@ Not taken, and why:
   she lifts the block between two questions of one request for the photo): the photo is handed
   out once more. The comment on `photoFor` already accepts a yes that is a moment old, and
   until her block she was handed that photo anyway.
+
+## What CodeRabbit's review of part 1 changed (7 December 2026)
+
+Eight small points, all taken:
+
+- **A note that was open could stay open over another follower.** Anna opens her note on the
+  first card and goes to "Older followers": the first card there is someone else, and its note
+  came up open. The card is now drawn afresh whenever someone else stands at its place.
+- **The Privacy Policy** said one unfollows on the Account page; it is on "Hosts you follow".
+  And its line about follows now says both ways a follow begins ("Follow" on the host's page;
+  by itself after a call unless one chooses "Don't follow").
+- **The lawyer's file:** a block or a pause takes a follower off the list without ending the
+  follow; and the question about the Host Agreement's 15.2 now names its exception.
+- **This plan:** rule 1 says what happens when followers come or leave during a read, and the
+  file list names `followersOf(hostId, page, now)` as it is.
+- **An older check, `scripts/agreements-check.ts`,** counted the notices about coming versions
+  and so failed on any day a real draft was still to come (as now, with the drafts of 9 and 11
+  December). It sets the real coming versions aside for that section and puts them back.
 
 ## What is not built, and why (kept up to date)
 

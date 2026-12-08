@@ -3334,8 +3334,11 @@ What is built:
   about the follow on the page after a call, the Account page's words about the photo, and the
   Privacy Policy (the short version, sections 2.2, 3 and 4.1). Nothing is said beside the
   "Follow" button itself.
-- **It ends** when the person unfollows, when either blocks the other, and while the
-  follower's account is paused or closed.
+- **It ends** when the person unfollows. A follower is also left off the host's list, without
+  the follow itself ending, while there is a block between the two and while the follower's
+  account is paused or closed. Example: Anna blocks her follower Cara. Cara is off Anna's list
+  at once, but Cara's follow is not ended (a block ends only the blocker's own follow). If Anna
+  later lifts the block, Cara is on the list again without following anew.
 - **The documents:** a new draft of the Privacy Policy (9 December) and of the Host Agreement
   (11 December; sections 12.5, 15.1 and 15.2).
 
@@ -3351,5 +3354,6 @@ Questions:
    one photo for her account, so a host who knows her public page can recognise her. Is that a
    problem?
 4. **The Host Agreement, 15.2,** now forbids a host to share or publish anything about a
-   follower or to use it to contact them outside Connect. Is that enough, or should a host be
-   told more about what she may do with her list of followers?
+   follower or to use it to contact them outside Connect, "unless that person has clearly asked
+   you to". Is that enough, is the exception too wide, or should a host be told more about
+   what she may do with her list of followers?
