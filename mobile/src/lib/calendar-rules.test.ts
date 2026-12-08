@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { addHoursBody, choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursBody, isCalendar, stampDate, stampOf, stampWords, startPicks, tickDay, wordsOf } from "./calendar-rules";
+import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -15,6 +15,14 @@ const calendar: AppCalendar = {
     labels: { day: "Day", from: "From", to: "To", add: "Add hours", change: "Change these hours", save: "Save", remove: "Remove" },
     midnight: "To end at midnight, enter 00:00.",
     membersTick: null,
+  },
+  grid: {
+    timeZone: "Europe/Berlin",
+    today: "2026-12-07",
+    weekly: [{ id: "h1", weekday: 1, startMinute: 1080, endMinute: 1260, membersOnly: false }],
+    dates: [{ day: "2026-12-14", hours: [] }],
+    off: [{ startsAt: "2026-12-24T08:00:00.000Z", endsAt: "2026-12-26T08:00:00.000Z" }],
+    membersLocked: null,
   },
   own: null,
   off: { title: "Time off", words: "A holiday.", list: [], labels: { from: "From", to: "To", add: "Add time off", remove: "Remove" } },
@@ -72,6 +80,11 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       { ...calendar, hours: { ...calendar.hours, labels: { ...calendar.hours.labels, remove: undefined } } },
       { ...calendar, off: { ...calendar.off, list: [{ id: 1, words: "x" }] } },
       { ...calendar, own: { title: "x" } },
+      { ...calendar, grid: undefined },
+      { ...calendar, grid: { ...calendar.grid, today: 7 } },
+      { ...calendar, grid: { ...calendar.grid, weekly: [{ ...calendar.grid.weekly[0], startMinute: "1080" }] } },
+      { ...calendar, grid: { ...calendar.grid, dates: [{ day: "2026-12-14", hours: null }] } },
+      { ...calendar, grid: { ...calendar.grid, off: [{ startsAt: "2026-12-24T08:00:00.000Z" }] } },
       { ...calendar, kept: undefined },
       { ...calendar, kept: { ...calendar.kept, people: [{ key: 1, name: "Ben" }] } },
       { ...calendar, kept: { ...calendar.kept, list: [{ id: "t1" }] } },
@@ -80,6 +93,14 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       { ...calendar, choices: { ...calendar.choices, lengths: { ...calendar.choices.lengths, choices: [{ value: "15", words: "15 minutes" }] } } },
     ])
       expect(isCalendar(broken)).toBe(false);
+  });
+
+  it("her hours are read as the calendar's rules read them, and named so that a save is noticed", () => {
+    expect(savedHoursOf(calendar.grid)).toEqual({ weekly: calendar.grid.weekly, dates: { "2026-12-14": [] } });
+    // The same hours sent again are the same thing; other hours are not; time off is no part of it.
+    expect(hoursStamp({ ...calendar.grid, off: [] })).toBe(hoursStamp(calendar.grid));
+    expect(hoursStamp({ ...calendar.grid, dates: [] })).not.toBe(hoursStamp(calendar.grid));
+    expect(hoursStamp(undefined)).toBe("");
   });
 
   it("a step's answer is a sentence, the step for a cut, or nothing that can be read", () => {
@@ -124,27 +145,6 @@ describe("times are taken as the hands stand, whatever zone the phone is in", ()
 });
 
 describe("what the calendar screen sends", () => {
-  it("hours added: a list of the ticked days, each once and in the week's order; the tick only where it was offered", () => {
-    expect(tickDay([], 3, true)).toEqual([3]);
-    expect(tickDay([3, 5], 1, true)).toEqual([1, 3, 5]);
-    expect(tickDay([1, 3, 5], 3, true)).toEqual([1, 3, 5]);
-    expect(tickDay([1, 3, 5], 3, false)).toEqual([1, 5]);
-    expect(tickDay([1], 1, false)).toEqual([]);
-    const form = { weekdays: [1, 2, 3, 4, 5], from: "09:00", to: "17:00", membersOnly: true };
-    expect(addHoursBody(form, false)).toEqual({ add: { weekdays: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" } });
-    expect(addHoursBody(form, true)).toEqual({ add: { weekdays: [1, 2, 3, 4, 5], from: "09:00", to: "17:00", membersOnly: true } });
-    // No day ticked is sent as it is: the server says to choose a day.
-    expect(addHoursBody({ ...form, weekdays: [] }, false)).toEqual({ add: { weekdays: [], from: "09:00", to: "17:00" } });
-  });
-
-  it("a stretch removed, or replaced in one go (one day); the tick only where it was offered", () => {
-    const add = { weekday: 3, from: "10:00", to: "12:30", membersOnly: true };
-    expect(hoursBody({ add }, false)).toEqual({ add: { weekday: 3, from: "10:00", to: "12:30" } });
-    expect(hoursBody({ add }, true)).toEqual({ add: { weekday: 3, from: "10:00", to: "12:30", membersOnly: true } });
-    expect(hoursBody({ remove: "h1" }, true)).toEqual({ remove: "h1" });
-    expect(hoursBody({ remove: "h1", add }, false)).toEqual({ remove: "h1", add: { weekday: 3, from: "10:00", to: "12:30" } });
-  });
-
   it("the step for a cut starts with the server's suggestions, and sends her choices with its mark", () => {
     const picks = startPicks(cut);
     expect(picks).toEqual({ m1: { choice: "keep", minutes: 90 }, m2: { choice: "pause", minutes: null } });

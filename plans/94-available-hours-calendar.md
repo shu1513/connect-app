@@ -284,6 +284,39 @@ Every feature goes into the apps too (the founder's standing rule).
 - The files the app's bundler reads (`src/lib/home`, `app-door`, `connection`) must import
   nothing outside those folders; the bundle is proved with `npx expo export` after the change.
 
+#### Part 3 as built (7 December 2026)
+
+- **One new step, "set"** (`POST /api/app/hosting/calendar/set`, `saveSetFor` in the door): a
+  whole set (`remove`, `add`, `dates`, and from the step for her members `cut`) saved through
+  the website's own `saveHours`. The reading of the screen also carries `grid`: her calendar's
+  time zone, today there, her usual week as minutes, her dates' own hours from today on, her
+  time off, and `membersLocked` (a sentence, or nothing).
+- **The app's rule for members** is kept in the door: while memberships are not fully on for the
+  apps, a set that adds, changes or removes anything "members only" is refused, and so is one
+  the server would answer with the step for her members. Hours for everyone beside such hours
+  can still be saved. On the screen a members-only block cannot be dragged, and its box says
+  why.
+- **The screen**: three days from today (never a day that has passed), the hours from 7 AM to
+  10 PM, widened to her earliest and latest hours, with "Show the whole day" under it. A tap
+  on an empty time makes one hour and opens the box; a block's upper and lower edge can be
+  dragged; a tap on a block opens its box (times, "Every week" with the weekdays or "Only this
+  date", "Members only" where it is offered, Done, Remove); a day's name opens "Add hours",
+  "Back to my usual hours" and "Close this date"; "Add hours" under the calendar is the way
+  without tapping the calendar. One Save sends everything; "Undo my changes" drops it.
+- **Leaving with hours that are not saved asks first** (the link back, the phone's own way
+  back, a swipe): "Stay" or "Leave".
+- **The step for her members** opens from Save on the same screen. A refusal of her choices
+  closes it; what she painted stays, and Save shows the step again as things stand then.
+- **Different from the plan above:** the app is sent the calendar's data, not its words. The
+  words and the rules of the calendar are the website's own file
+  (`src/lib/home/hours-draft.ts`), which the app's bundler reads, as it does the home
+  calendar's rules. One set of words, and nothing to keep in step.
+- The app's old rules for the list and the form (`tickDay`, `addHoursBody`, `hoursBody`) are
+  removed: nothing used them any more. The server's old step stays for installed apps.
+- Tried on the iPhone simulator and on the Android test phone, with a real test host: the
+  calendar as drawn, a tap for a new hour, an edge dragged, a block of a quarter of an hour
+  opened and removed, a day's name, Save, and leaving with and without "Leave".
+
 ## Which points are whose
 
 **The founder's:** the name "Available hours"; the opening sentence removed; a real calendar to
@@ -303,7 +336,11 @@ sentence "Your hours are saved. Calls already booked still happen."; the colours
 a new block on a date that already has its own hours can only be for that date (Astra's check
 of Part 2 wanted "every week" offered there too; not taken, because that date no longer
 follows the usual week, so such a block would not be drawn on the day she painted it); "Sign
-out" asks before she leaves unsaved changes too.
+out" asks before she leaves unsaved changes too. And in Part 3 (the phone apps): the hours
+from 7 AM to 10 PM with "Show the whole day"; leaving asks with "Stay" and "Leave"; the
+sentence about the last save goes away when she paints again; a members-only block is locked
+in the app while memberships are not fully on there; the app reads the calendar's words from
+the website's own file instead of being sent them.
 
 ## What Astra's check changed (7 December 2026)
 
@@ -338,8 +375,7 @@ Not taken, and why:
 
 ## What is not built, and why (kept up to date)
 
-Parts 1 and 2 are built. **Part 3 is not built yet:** the phone apps' screen (the grid in place
-of the list and the form there). It is the next pull request; nothing stands in its way.
+All three parts are built.
 
 Left out on purpose, and why:
 
@@ -358,6 +394,16 @@ Left out on purpose, and why:
   usual block dropped on a date that has its own hours; left out until someone misses it.
 - **Painting by dragging with a finger.** A finger taps for one hour and drags the two edges; a
   drag on empty time scrolls the page, as everywhere on a phone.
+- **In the apps, a block is not moved by dragging it, and empty time is not painted by
+  dragging.** A drag there scrolls the screen, as on the website under a finger. A tap makes
+  the hour, and the two edges are dragged.
+- **In the apps, members-only hours cannot be changed** while memberships are not fully on for
+  the apps (the rule for the app stores, plan 45). They are changed on the website.
+- **In the apps, a screen left open across midnight** (in her time zone) still shows yesterday
+  as today until it is opened again, and drops unsaved painting if yesterday had its own hours.
+  Astra's check raised both; left as they are, because opening the screen again cures them.
+- **An installed app that is not updated** keeps its list and form; it does not show a date's
+  own hours. It gets the calendar with the next build of the apps.
 - **A look on a real phone with a real finger.** The check script taps and drags in a hidden
   Chrome that pretends to be a phone. How the handles feel under a thumb is for the founder's
   look or a phone walk.

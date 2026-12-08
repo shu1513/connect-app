@@ -1,10 +1,12 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, usePreventRemove } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import type { AppCalendar, AppCalendarCut, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { addHoursBody, choicesOf, cutBody, doneOf, emptyAdding, hoursBody, isCalendar, startPicks, tickDay, wordsOf, type AddHoursForm, type ChoicesForm, type HoursForm, type Pick } from "@/lib/calendar-rules";
+import { GRID_WORDS, isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
+import { HoursGrid } from "@/hosting/hours-grid";
+import { choicesOf, cutBody, doneOf, hoursStamp, isCalendar, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
 import { useOpening } from "@/lib/opening";
 import { zonesMatching } from "@/lib/where-rules";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
@@ -30,14 +32,20 @@ function Chooser({ label, choices, value, open, onToggle, onPick, disabled }: { 
 }
 
 /**
- * A host's calendar (plans/45-phone-apps/15-a-hosts-hours.md): her weekly hours, time off, and
- * her choices, as on the website's calendar page, on the same functions.
+ * A host's calendar (plans/45-phone-apps/15-a-hosts-hours.md): her hours, time off, and her
+ * choices, as on the website's page "Available hours", on the same functions.
  *
- * The app holds no rule of its own. Every list of choices and every sentence is the server's;
- * every time is in the calendar's own time zone, which the screen names, and no time is converted
- * on the phone. A cut in hours that would touch her members is not saved by the first press: the
- * server answers with what it would do, she chooses for each member, and her choices go back with
- * the mark of what she was shown.
+ * Her hours are set on a calendar she paints on (plans/94-available-hours-calendar.md, part 3;
+ * `hosting/hours-grid.tsx`), by the rules the website's calendar uses. Nothing she paints counts
+ * until she presses Save: then all of it goes to the server as one set, and is saved together or
+ * not at all. What she painted is kept here, so it is still there after the step for her members
+ * and after the screen was read again; leaving the screen with changes that are not saved asks first.
+ *
+ * Every list of choices and every sentence of the server is the server's; every time is in the
+ * calendar's own time zone, which the screen names, and no time is converted on the phone. A cut
+ * in hours that would touch her members is not saved by the first press: the server answers with
+ * what it would do, she chooses for each member, and her choices go back with the mark of what she
+ * was shown.
  */
 export default function HostCalendarScreen() {
   const { refresh: askOpening } = useOpening();
@@ -48,8 +56,8 @@ export default function HostCalendarScreen() {
   const [saidFor, setSaidFor] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
-  const [adding, setAdding] = useState<AddHoursForm>(emptyAdding);
-  const [editing, setEditing] = useState<{ id: string; form: HoursForm } | null>(null);
+  /** What she painted on the calendar of hours and has not saved, with the name of the saved hours it was painted on: once the server holds other hours, it is gone. */
+  const [held, setHeld] = useState<{ stamp: string; draft: Draft; changed: boolean } | null>(null);
   const [off, setOff] = useState({ from: "", to: "" });
   /** A time kept for one person: who (the server's choice, as it came), when, and how long (null: the length the server starts with). */
   const [keeping, setKeeping] = useState<{ person: string | null; start: string; length: number | null }>({ person: null, start: "", length: null });
@@ -57,8 +65,8 @@ export default function HostCalendarScreen() {
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [typedZone, setTypedZone] = useState("");
-  /** The step for a cut in hours: the change it is about, what the server said it does, and her choices so far. */
-  const [cut, setCut] = useState<{ change: { remove: string; add?: HoursForm }; ask: AppCalendarCut; picks: Record<string, Pick>; notice: string | null } | null>(null);
+  /** The step for a cut in hours: the set it is about, what the server said it does, and her choices so far. */
+  const [cut, setCut] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, Pick> } | null>(null);
   /** The reading that was started last: only its answer is put on the screen. */
   const newest = useRef<Promise<boolean> | null>(null);
   const working = useRef(false);
@@ -91,64 +99,88 @@ export default function HostCalendarScreen() {
   );
 
   /**
-   * One step: what it sends, the server's sentence about it, and everything read again. `change` is given for a
-   * stretch removed or changed, which the server may answer with the step for a cut. `onSettled` runs when the step
-   * was done, and also when it is not known whether it was: what the screen then shows must be the server's.
+   * One step: what it sends, the server's sentence about it, and everything read again. `onSettled` runs when the
+   * step was done, and also when it is not known whether it was: what the screen then shows must be the server's.
    */
-  async function step(key: string, name: string, body: unknown, onSettled?: () => void, change?: { remove: string; add?: HoursForm }) {
+  async function step(key: string, name: string, body: unknown, onSettled?: () => void) {
     if (working.current) return;
     working.current = true;
     setBusy(key);
     setSaidFor(key);
     const answer = await ask<unknown>(`/api/app/hosting/calendar/${name}`, { body });
     const done = answer.ok ? doneOf(answer.data) : null;
-    if (done && "ask" in done && change) {
-      // Nothing was saved. She is shown what the cut would do, and chooses.
-      setCut({ change, ask: done.ask, picks: startPicks(done.ask), notice: null });
-      setSaid(null);
-      working.current = false;
-      setBusy(null);
-      return;
-    }
     // An answer that cannot be read, or that never came, is "not known". A refusal is the server's own sentence.
     const refused = !answer.ok && answer.code !== "unreachable";
     const words = done && "said" in done ? done.said : refused ? answer.message : NOT_KNOWN;
     if (!refused) onSettled?.();
     if (refused && answer.code !== "not_valid") void askOpening();
-    if (refused && key === "cut" && change) {
-      // Her choices were not taken (something about her members changed meanwhile, or they do not fit). She is
-      // shown the step again as things stand now. This asks only to look: nothing is saved by it.
-      const again = await ask<unknown>("/api/app/hosting/calendar/hours", { body: { ...hoursBody(change, page?.hours.membersTick != null), look: true } });
-      const fresh = again.ok ? doneOf(again.data) : null;
-      if (fresh && "ask" in fresh) {
-        setCut({ change, ask: fresh.ask, picks: startPicks(fresh.ask), notice: words });
-        working.current = false;
-        setBusy(null);
-        return;
-      }
-      if (again.ok || again.code === "unreachable") {
-        // The look itself got no answer that can be read. The step stays as it was, with the refusal said: pressing
-        // "Save" again is refused again and looks again; nothing can be saved from it that she was not shown.
-        setCut((now) => (now ? { ...now, notice: words } : now));
-        working.current = false;
-        setBusy(null);
-        return;
-      }
-      // The step can no longer be shown, and the server says why (the hours are gone, or the week is no longer made shorter).
-      setCut(null);
-      if (!(await read())) setPage(null);
-      setSaid(again.message);
-      working.current = false;
-      setBusy(null);
-      return;
-    }
-    // The step for a cut is over: a new press shows it as things stand then.
-    setCut(null);
     if (!(await read())) setPage(null);
     setSaid(words);
     working.current = false;
     setBusy(null);
   }
+
+  /**
+   * Save on the calendar of hours: everything she painted as one set, and from the step for her members her choices
+   * with it. Saved: the screen is read again, and the calendar starts from what is saved. Answered with the step for
+   * her members: nothing was saved, she is shown it, and what she painted stays. Refused: nothing was saved and what
+   * she painted stays, with the server's sentence; a refusal of her choices closes the step, and Save shows it again
+   * as things stand then. Not known: the screen is read again, and what the server holds decides.
+   */
+  async function saveSet(set: HoursToSave, choices?: ReturnType<typeof cutBody>) {
+    if (working.current) return;
+    working.current = true;
+    setBusy(choices ? "cut" : "set");
+    setSaidFor("set");
+    const answer = await ask<unknown>("/api/app/hosting/calendar/set", { body: choices ? { ...set, cut: choices } : set });
+    const done = answer.ok ? doneOf(answer.data) : null;
+    if (done && "ask" in done) {
+      setCut({ set, ask: done.ask, picks: startPicks(done.ask) });
+      setSaid(null);
+      working.current = false;
+      setBusy(null);
+      return;
+    }
+    const refused = !answer.ok && answer.code !== "unreachable";
+    const words = done && "said" in done ? done.said : refused ? answer.message : NOT_KNOWN;
+    if (refused && answer.code !== "not_valid") void askOpening();
+    // Saved: nothing is held any more, also if the reading that follows fails (leaving must not ask about hours that are saved).
+    if (done && "said" in done) setHeld(null);
+    setCut(null);
+    if (!refused && !(await read())) setPage(null);
+    setSaid(words);
+    working.current = false;
+    setBusy(null);
+  }
+
+  // Her hours as the server holds them, and what she painted on them. (Before the early answers below: leaving the screen asks about it.)
+  const stamp = hoursStamp(page?.grid);
+  const savedHours = page ? savedHoursOf(page.grid) : { weekly: [], dates: {} };
+  const draft = held && held.stamp === stamp ? held.draft : startDraft(savedHours);
+  // (When the screen could not be read again after a step, what she painted is still held: leaving asks then too.)
+  const painted = page !== null ? isChanged(savedHours, draft) : held?.changed === true;
+  const [holding, setHolding] = useState(false);
+  /** She painted something: the sentence about the last step no longer describes what she sees. */
+  const paint = (next: Draft) => {
+    if (busy) return;
+    setSaid(null);
+    setHeld({ stamp, draft: next, changed: isChanged(savedHours, next) });
+  };
+  // Leaving with hours that are not saved asks first: the link back, the phone's own way back, and a swipe.
+  // ("Leave" drops what she painted and then goes where she was going: this router only lets a screen go once nothing is held back.)
+  usePreventRemove(painted, ({ repeat }) =>
+    Alert.alert(GRID_WORDS.unsaved, GRID_WORDS.leaveAsk, [
+      { text: "Stay", style: "cancel" },
+      {
+        text: "Leave",
+        style: "destructive",
+        onPress: () => {
+          setHeld(null);
+          repeat();
+        },
+      },
+    ]),
+  );
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   if (!page) {
@@ -165,7 +197,6 @@ export default function HostCalendarScreen() {
   const off_ = Boolean(busy) || page.paused !== null;
   const { hours, choices } = page;
   const tick = hours.membersTick;
-  const days: AppNumberChoice[] = hours.days.map((words, index) => ({ value: index + 1, words }));
   const toggle = (key: string) => setOpen(open === key ? null : key);
 
   if (cut) {
@@ -173,10 +204,9 @@ export default function HostCalendarScreen() {
     // While her choices are on their way, nothing on this step answers: what she sees stays what was sent.
     const pick = (id: string, next: Partial<Pick>) => (busy ? undefined : setCut({ ...cut, picks: { ...picks, [id]: { ...picks[id], ...next } } }));
     return (
-      <Page said={cut.notice ?? shown.mark}>
+      <Page said={shown.mark}>
         <BackLink onBack={() => (busy ? undefined : setCut(null))} />
         <Title>{shown.title}</Title>
-        {cut.notice ? <Notice>{cut.notice}</Notice> : null}
         <Words>{shown.change}</Words>
         {shown.lines.map((line) => (
           <Words key={line}>• {line}</Words>
@@ -210,7 +240,7 @@ export default function HostCalendarScreen() {
             • {line}
           </Words>
         ))}
-        <Button label={shown.save} busy={busy === "cut"} disabled={off_} onPress={() => void step("cut", "hours", { ...hoursBody(cut.change, tick !== null), cut: cutBody(shown, picks) }, () => setEditing(null), cut.change)} />
+        <Button label={shown.save} busy={busy === "cut"} disabled={off_} onPress={() => void saveSet(cut.set, cutBody(shown, picks))} />
         <Button label={shown.cancel} kind="plain" disabled={Boolean(busy)} onPress={() => setCut(null)} />
       </Page>
     );
@@ -221,20 +251,11 @@ export default function HostCalendarScreen() {
   const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]);
   const change = (next: Partial<ChoicesForm>) => setChanged({ ...changed, ...next });
   const zones = zonesMatching(typedZone, choices.zone.zones);
-  /** The fields of one stretch: its day, from, to, and the "Members only" tick where the server offers it. */
-  const stretch = (key: string, value: HoursForm, set: (next: HoursForm) => void) => (
-    <>
-      <Chooser label={hours.labels.day} choices={days} value={value.weekday} open={open === `${key}:day`} onToggle={() => toggle(`${key}:day`)} onPick={(weekday) => (set({ ...value, weekday }), setOpen(null))} disabled={off_} />
-      <WhenField label={hours.labels.from} kind="clock" value={value.from} onChange={(from) => set({ ...value, from })} disabled={off_} />
-      <WhenField label={hours.labels.to} kind="clock" value={value.to} onChange={(to) => set({ ...value, to })} disabled={off_} />
-      {tick ? <Tick label={tick.label} checked={value.membersOnly} onChange={(membersOnly) => set({ ...value, membersOnly })} /> : null}
-    </>
-  );
-
   // What a press in "A time for one person" was answered with is said beside its button (where the form is shown).
   const atKept = said !== null && saidFor !== null && saidFor.startsWith("kept") && !page.kept.none;
   return (
     <Page
+      still={holding}
       said={atKept ? null : said}
       refreshing={pulling}
       onRefresh={() => {
@@ -251,45 +272,9 @@ export default function HostCalendarScreen() {
       {/* The opening sentence was taken out (the founder, 7 December 2026): the server sends no words for it. */}
       {page.intro ? <Words soft>{page.intro}</Words> : null}
 
-      <Card>
-        {/* "Add hours" stands above the list, with a tick for each day: the same hours on several days in one go (plans/75-easier-to-use.md, Part 5a). */}
-        <Heading>{hours.labels.add}</Heading>
-        <Words soft>{hours.zoneWords}</Words>
-        {/* While a step is on its way the ticks do not answer: a day ticked then would be lost when the form is emptied. */}
-        {days.map((day) => (
-          <Tick key={day.value} label={day.words} checked={adding.weekdays.includes(day.value)} onChange={(on) => (busy ? undefined : setAdding({ ...adding, weekdays: tickDay(adding.weekdays, day.value, on) }))} />
-        ))}
-        <WhenField label={hours.labels.from} kind="clock" value={adding.from} onChange={(from) => setAdding({ ...adding, from })} disabled={off_} />
-        <WhenField label={hours.labels.to} kind="clock" value={adding.to} onChange={(to) => setAdding({ ...adding, to })} disabled={off_} />
-        {tick ? <Tick label={tick.label} checked={adding.membersOnly} onChange={(membersOnly) => (busy ? undefined : setAdding({ ...adding, membersOnly }))} /> : null}
-        <Words soft>{hours.midnight}</Words>
-        {tick ? <Words soft>{tick.hint}</Words> : null}
-        <Button label={hours.labels.add} busy={busy === "add"} disabled={off_} onPress={() => void step("add", "hours", addHoursBody(adding, tick !== null), () => setAdding(emptyAdding))} />
-
-        <Heading>{hours.title}</Heading>
-        {hours.none ? <Words>{hours.none}</Words> : null}
-        {hours.list.map((one) => (
-          <Card key={one.id}>
-            <Words>
-              {one.words}
-              {one.tag ? ` (${one.tag})` : ""}
-            </Words>
-            {one.locked ? <Words soft>{one.locked}</Words> : null}
-            {one.locked || off_ ? null : editing?.id === one.id ? (
-              <>
-                {stretch(`edit:${one.id}`, editing.form, (next) => setEditing({ id: one.id, form: next }))}
-                <Button label={hours.labels.save} busy={busy === `edit:${one.id}`} disabled={off_} onPress={() => void step(`edit:${one.id}`, "hours", hoursBody({ remove: one.id, add: editing.form }, tick !== null), () => setEditing(null), { remove: one.id, add: editing.form })} />
-                <TextLink label="Do not change" onPress={() => setEditing(null)} />
-              </>
-            ) : (
-              <>
-                <TextLink label={hours.labels.change} onPress={() => setEditing({ id: one.id, form: { weekday: one.weekday, from: one.from, to: one.to, membersOnly: one.membersOnly } })} />
-                <TextLink label={`${hours.labels.remove} (${one.words})`} onPress={() => void step(`remove:${one.id}`, "hours", hoursBody({ remove: one.id }, false), undefined, { remove: one.id })} />
-              </>
-            )}
-          </Card>
-        ))}
-      </Card>
+      {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
+      {hours.none ? <Words>{hours.none}</Words> : null}
+      <HoursGrid grid={page.grid} saved={savedHours} draft={draft} onDraft={paint} tick={tick} saving={busy === "set"} disabled={off_} onSave={() => void saveSet(setOf(savedHours, draft))} onHold={setHolding} />
 
       {page.own ? (
         <Card>

@@ -16,7 +16,7 @@ import { shape, type, useColors } from "./theme";
  * is long. When the keyboard is up the page ends above it, so the field being typed in, and what
  * is under it, can be scrolled into sight. With `onRefresh`, pulling the page down asks again.
  */
-export function Page({ title, children, refreshing, onRefresh, said, place }: { title?: string; children: ReactNode; refreshing?: boolean; onRefresh?: () => void; /** What the page has to say at its top about a step just taken: when it changes to something, the page goes to its top, where that is. */ said?: string | null; /** A place further down the page that the screen asks for (a button that leads to a part of the page): how far down it begins. Each new one given brings the page there. */ place?: { y: number } | null }) {
+export function Page({ title, children, refreshing, onRefresh, said, place, still }: { title?: string; children: ReactNode; refreshing?: boolean; onRefresh?: () => void; /** The page does not scroll for now: something on it is being dragged. */ still?: boolean; /** What the page has to say at its top about a step just taken: when it changes to something, the page goes to its top, where that is. */ said?: string | null; /** A place further down the page that the screen asks for (a button that leads to a part of the page): how far down it begins. Each new one given brings the page there. */ place?: { y: number } | null }) {
   const colors = useColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // A long page whose button is far down: what became of the press is said at the top, so the page goes there.
@@ -53,6 +53,7 @@ export function Page({ title, children, refreshing, onRefresh, said, place }: { 
           ref={scroll}
           contentContainerStyle={styles.page}
           keyboardShouldPersistTaps="handled"
+          scrollEnabled={!still}
           onScrollEndDrag={moved}
           onMomentumScrollEnd={moved}
           onContentSizeChange={moved}
