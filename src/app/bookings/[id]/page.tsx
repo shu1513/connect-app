@@ -102,7 +102,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
           <div>
             <dt className="opacity-70">Their rating as a customer</dt>
             <dd className="font-medium">
-              <Rating shown={customerRating} newText="New: not enough ratings yet" />
+              <Rating shown={customerRating} newText="New" />
             </dd>
           </div>
         )}

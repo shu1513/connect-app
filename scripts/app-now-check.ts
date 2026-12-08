@@ -411,7 +411,7 @@ async function main() {
 
       const hers = await nowOf(hana.jar);
       const one = hers.body?.requests.list[0];
-      check("the host's screen shows who is asking: what the website's panel shows", hers.body?.requests.heading === "Asking for a call now (1)" && hers.body.requests.list.length === 1 && one?.id === waitingId && one.name === cust.name && one.line === "15 minutes, free" && one.rating === null && one.ratingWords === "New: not enough ratings yet" && one.idConfirmed === true && one.respondBy === made.respondBy?.toISOString() && one.blockSure === NOW_WORDS.blockSure(cust.name, "app") && !one.blockSure.includes("account page"), hers.reply.text.slice(0, 200));
+      check("the host's screen shows who is asking: what the website's panel shows", hers.body?.requests.heading === "Asking for a call now (1)" && hers.body.requests.list.length === 1 && one?.id === waitingId && one.name === cust.name && one.line === "15 minutes, free" && one.rating === null && one.ratingWords === "Rating: New" && one.idConfirmed === true && one.respondBy === made.respondBy?.toISOString() && one.blockSure === NOW_WORDS.blockSure(cust.name, "app") && !one.blockSure.includes("account page"), hers.reply.text.slice(0, 200));
       check("each request has exactly the parts the app knows, with the buttons' words beside the list", keys(one) === "blockSure,id,idConfirmed,line,name,note,photoId,rating,ratingWords,respondBy" && hers.body?.words.accept === "Accept and start" && hers.body.words.block === "Decline and block");
       check("no account id and no email address travels", !hers.reply.text.includes(cust.id) && !hers.reply.text.includes(hana.id) && !hers.reply.text.includes("@example.test") && !waiting.reply.text.includes(hana.id));
       check("somebody else cannot answer it, and it is not answered the booked way", refusal((await nowStep("accept", other.jar, { id: waitingId })).reply) === "not_found" && refusal((await nowStep("accept", cust.jar, { id: waitingId })).reply) === "not_found" && refusal((await nowStep("decline", hana.jar, { id: "7" })).reply) === "not_found" && refusal(await asApp(`/api/app/bookings/${waitingId}/accept`, { jar: hana.jar, body: {} })) === "not_valid" && (await row(waitingId)).stage === "waiting");
@@ -576,7 +576,7 @@ async function main() {
       // The host herself is paused a moment ago.
       const open = (await requestPage(booked.id, hana.jar)).body;
       const web = await asBrowser(`/bookings/${booked.id}`, { jar: hana.jar });
-      check("before the pause, one request's own screen has the customer's ID mark and rating line, in the app and on the website", open?.host?.idConfirmed === true && open.host.ratingWords === "New: not enough ratings yet" && web.status === 200 && web.text.includes("Their ID") && web.text.includes("Their rating as a customer"));
+      check("before the pause, one request's own screen has the customer's ID mark and rating line, in the app and on the website", open?.host?.idConfirmed === true && open.host.ratingWords === "Rating: New" && web.status === 200 && web.text.includes("Their ID") && web.text.includes("Their rating as a customer"));
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hana.id));
       const hersList = await asApp("/api/app/requests", { jar: hana.jar });
       const hersBooked = (await requestPage(booked.id, hana.jar)).body;

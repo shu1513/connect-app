@@ -857,7 +857,7 @@ export type AppWaitingOne = {
   known: boolean;
   /** How other hosts have rated them; null when there are too few ratings. Only when `known`. */
   rating: { average: number; count: number } | null;
-  /** What to say when there is no rating to show ("New: not enough ratings yet"); null when nothing may be said about them. */
+  /** What to say when there is no rating to show ("Rating: New"); null when nothing may be said about them. */
   ratingWords: string | null;
   /** Only a yes or no. */
   idConfirmed: boolean;

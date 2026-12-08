@@ -118,7 +118,7 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
   });
 
   it("the card of the person chosen: a card, nothing to show, or an answer that cannot be read (plans/97)", () => {
-    const card = { name: "Ben", photoId: null, line: "2 calls with you · last call Dec 2, 2026", rating: null, ratingWords: "New: not enough ratings yet", idConfirmed: true, note: { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes sourdough." } };
+    const card = { name: "Ben", photoId: null, line: "2 calls with you · last call Dec 2, 2026", rating: null, ratingWords: "Rating: New", idConfirmed: true, note: { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes sourdough." } };
     expect(keepCardOf({ card })).toEqual(card);
     expect(keepCardOf({ card: { ...card, rating: { average: 4.8, count: 21 }, ratingWords: null, note: null } })?.rating).toEqual({ average: 4.8, count: 21 });
     expect(keepCardOf({ card: null })).toBeNull();

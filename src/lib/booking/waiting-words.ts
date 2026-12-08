@@ -11,7 +11,7 @@ export const WAITING_WORDS = {
   nowLine: `A request for a call right now is listed here too, but it needs your answer within ${NOW.answerMinutes} minutes. While "Available now" is on, it pops up wherever you are in Connect.`,
   empty: "Nothing is waiting for your answer.",
   many: (people: number) => `${people} people asked for this time. Choose one.`,
-  newCustomer: "New: not enough ratings yet",
+  newCustomer: "Rating: New",
   idConfirmed: "ID confirmed",
   accept: "Accept",
   decline: "Decline",
