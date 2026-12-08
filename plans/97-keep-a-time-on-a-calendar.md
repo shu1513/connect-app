@@ -196,10 +196,45 @@ anew and her choice was gone. That is why the answer now appears beside the butt
 Not taken: the check script empties the whole local table of "too many tries" before it runs.
 It did so before this plan, and only on a test database.
 
+## What Astra's check of the apps part changed (7 December 2026)
+
+Astra read the phone-apps part: "ready with changes", nine points. Fable took all nine: each
+was small and inside what the founder asked for.
+
+- **A late answer cannot put a card back.** Only the answer to the question asked last is
+  shown, also when two questions were about the same person.
+- **Someone who has left her list is no longer chosen.** The screen says "not chosen yet" and
+  the button sends nobody, where before it could still send the person it no longer showed.
+- **Open time wheels follow a tap on the calendar** (iPhone), so "Done" does not write the old
+  time back.
+- **A day chosen in the field comes into view** on the calendar above it.
+- **A look at a card saves no calendar** for a host who has never saved one.
+- **No card where the server sends no calendar** (an older server).
+- **Three checks made stricter:** the "too soon" sentence must be the server's own refusal;
+  the first allowed minute is tested against one reading only; the break is the one she saved.
+
+## What CodeRabbit's read of the apps part changed (7 December 2026)
+
+CodeRabbit read the phone-apps part and had two small points. Fable took both.
+
+- **Someone who left her list and comes back is chosen anew.** Before, the screen hid Ben's
+  card while he was off her list (he had blocked her, say) but kept it; back on the list, the
+  old card showed again without being asked for. Now a reading that no longer lists him
+  forgets him and his card.
+- **A chosen time is in view when the calendar is drawn again.** If the screen went to another
+  step and came back, the field still held the time but the calendar had gone back to its
+  first days. It now opens on the day of the chosen time.
+
 ## What is not built, and why (kept up to date)
 
-Part 1, the website, is built. Part 2, the phone apps, is not built yet: in the apps the
-section still has its list of names and its typed day and time, and works as before.
+Both parts are built: the website (part 1) and the phone apps (part 2).
+
+In the apps, not built and why:
+
+- **Her notes folded to one line.** The card in the app shows her note in full under "About
+  Ben": the app has no folding piece for a note, and beside a request the app shows it in
+  full as well.
+- **Seven days side by side.** A phone is narrow: three days, as the app's calendar of hours.
 
 Left out on purpose:
 
