@@ -618,6 +618,8 @@ async function main() {
       // (plans/69, choice O3: Accept ends the other requests for a time at once, so she proposes first and accepts last.)
       check("where two people asked for one time, and only there, a line says to propose another time before accepting", count(list, "data-propose-first") === 1 && words(list).includes("To offer someone a different time, propose it before you accept."));
       check("people who asked for the same time sit together", words(list).includes("2 people asked for this time. Choose one."));
+      // (plans/100: the regular has had two calls with her that count; the two who share a time have had none.)
+      check("a request from someone she has talked with says how often, and only that one does", count(list, "data-calls-before=") === 1 && list.slice(list.indexOf(`data-request="${fromRegular.id}"`)).includes('data-calls-before="2"') && words(list).includes("2 calls before, the last on"), `${count(list, "data-calls-before=")} lines`);
       check("with the customer's words, and her note folded", words(list).includes(`Request words 0 ${RUN}`) && list.slice(list.indexOf(`data-request="${fromRegular.id}"`)).includes('data-host-note="folded"'));
       const more = await Promise.all([5, 6, 7, 8, 9].map((days, i) => waitingRequest(bri.id, asking[0].id, days * 24 * 60 + i, `More ${i} ${RUN}`)));
       const many = await page("/", bri.jar);
@@ -636,12 +638,13 @@ async function main() {
         };
         const home = await shownOn("/");
         check(`with seven times asked for, the time with the newest request is the first of the ${HOME.requestTimesShown} shown, though it is the latest by date; the time that was fifth is no longer shown`, home.order[0] === more[4].id && home.order.length === HOME.requestTimesShown + 1 && !home.order.includes(more[2].id) && !home.order.includes(more[3].id), home.order.map((id) => id.slice(0, 4)).join());
-        check("one new request moves its whole time up, and inside a time the newest request is first", home.order[1] === sameTime[1].id && home.order[2] === sameTime[0].id);
+        // (plans/100: inside a time, whoever has had the most calls with her; these two have had none, so whoever asked first.)
+        check("one new request moves its whole time up, and inside a time two new people stand in the order they asked", home.order[1] === sameTime[0].id && home.order[2] === sameTime[1].id);
         const list = home.html.slice(home.html.indexOf("data-request-list="));
         check("each with who asked", [asking[0].name, asking[1].name, regular.name].every((name) => words(list).includes(name)));
         check('under the heading "Requests for you", above the calendar', home.html.includes("data-requests-to-answer") && words(home.html).includes("Requests for you") && home.html.indexOf("data-requests-to-answer") < home.html.indexOf("data-calendar") && home.html.indexOf("data-next-call") < home.html.indexOf("data-requests-to-answer") && home.html.indexOf("data-next-call") >= 0);
         const all = await shownOn("/host/requests");
-        check("the requests page uses the same order, for all eight", all.order.length === 8 && all.order.slice(0, 3).join() === [more[4].id, sameTime[1].id, sameTime[0].id].join() && all.order.slice(3).join() === [fromRegular.id, more[0].id, more[1].id, more[2].id, more[3].id].join(), all.order.map((id) => id.slice(0, 4)).join());
+        check("the requests page uses the same order, for all eight", all.order.length === 8 && all.order.slice(0, 3).join() === [more[4].id, sameTime[0].id, sameTime[1].id].join() && all.order.slice(3).join() === [fromRegular.id, more[0].id, more[1].id, more[2].id, more[3].id].join(), all.order.map((id) => id.slice(0, 4)).join());
         await db.update(schema.bookings).set({ requestedAt: now }).where(inArray(schema.bookings.id, [more[4].id, sameTime[1].id]));
       }
       // A request that is still waiting although the account was closed, or a block was made (ending it can fail). Its

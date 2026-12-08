@@ -255,12 +255,19 @@ describe("a request's page for its host, and her list", () => {
     expect(isBooking({ ...forHost, block: { label: "Block Ann" } })).toBe(false);
     expect(isBooking({ ...forHost, role: "admin" })).toBe(false);
   });
-  const one = { id: ID, kind: "booked", name: "Ann", minutes: 30, price: "free", respondBy: "2026-11-21T14:18:00.913Z", known: true, rating: { average: 4.5, count: 6 }, ratingWords: null, idConfirmed: true, words: "", note: null, photoId: null, answer: host.answer };
+  const one = { id: ID, kind: "booked", name: "Ann", minutes: 30, price: "free", respondBy: "2026-11-21T14:18:00.913Z", known: true, rating: { average: 4.5, count: 6 }, ratingWords: null, idConfirmed: true, words: "", note: null, photoId: null, callsBefore: 0, lastCallAt: null, answer: host.answer };
   const requests = { title: "Requests for calls (1)", intro: ["Several people may ask…"], empty: null, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [one] }], refreshSeconds: 15 };
   it("takes the list, and refuses one with a part missing or of the wrong kind", () => {
     expect(isRequests(requests)).toBe(true);
     expect(isRequests({ ...requests, groups: [], empty: "Nothing is waiting for your answer." })).toBe(true);
     expect(isRequests({ ...requests, refreshSeconds: 0 })).toBe(false);
+    // How many calls the two have had before (plans/100): a count, with the day of the last call only when there was one.
+    const before = (part: object) => ({ ...requests, groups: [{ ...requests.groups[0], requests: [{ ...one, ...part }] }] });
+    expect(isRequests(before({ callsBefore: 3, lastCallAt: "2026-11-16T18:00:00.000Z" }))).toBe(true);
+    expect(isRequests(before({ callsBefore: undefined }))).toBe(false);
+    expect(isRequests(before({ callsBefore: 1.5 }))).toBe(false);
+    expect(isRequests(before({ callsBefore: 0, lastCallAt: "2026-11-16T18:00:00.000Z" }))).toBe(false);
+    expect(isRequests(before({ callsBefore: 2, lastCallAt: "lately" }))).toBe(false);
     // Where several people asked for one time, the line "propose before you accept" comes with it; the part itself is always there.
     expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: "2 people asked for this time. Choose one.", proposeFirst: "Accepting one ends the others.", requests: [one, one] }] })).toBe(true);
     expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, requests: [one] }] })).toBe(false);

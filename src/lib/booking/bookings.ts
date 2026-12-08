@@ -1545,8 +1545,8 @@ export async function requestWithKeySettled(customerId: string, requestKey: stri
 }
 
 /**
- * The requests a host has to answer, soonest call first. (The lists that show them put them in their own order,
- * newest first: `byTime` in waiting-list.ts.)
+ * The requests a host has to answer, soonest call first. (The lists that show them put them in their own order:
+ * the times newest first, `byTime` in waiting-list.ts, and inside a time her regular first, `regularsFirst` there.)
  *
  * A request whose two people may no longer act (an account closed or paused, or a block between them) is not on
  * the list at all, nor in its number: as if the tidying-up that ends such a request had already run

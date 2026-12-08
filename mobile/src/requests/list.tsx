@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isBooking, isRequests } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
-import { localTime } from "@/lib/home-rules";
+import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { IdNeeded } from "@/requests/id-needed";
 import { Propose } from "@/requests/propose";
@@ -130,6 +130,13 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
             <Asker name={request.name} photoId={request.photoId} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request)} />
             <Text style={[styles.small, { color: colors.accent }]}>›</Text>
           </Pressable>
+          {/* She has talked with this person before (plans/100): how often, and when last. Nothing for someone new. */}
+          {request.callsBefore > 0 ? (
+            <Text style={[styles.small, { color: colors.soft }]}>
+              {callsBeforeWords(request.callsBefore)}
+              {request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}
+            </Text>
+          ) : null}
           {request.words ? <Text style={[styles.small, { color: colors.text }]}>“{request.words}”</Text> : null}
           {request.note ? (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={`Your private note about ${request.name}`} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>

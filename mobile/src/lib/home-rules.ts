@@ -71,7 +71,7 @@ export function isHome(data: unknown): data is AppHome {
   if (!isListOf(calendar.kept, (kept) => isText(kept.id) && isText(kept.name) && isMoment(kept.startsAt) && isMoment(kept.endsAt))) return false;
   const toAnswer = data.toAnswer;
   if (!isThing(toAnswer) || typeof toAnswer.count !== "number" || typeof toAnswer.times !== "number") return false;
-  if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)))) return false;
+  if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)) && Number.isInteger(r.callsBefore) && (r.callsBefore as number) >= 0 && (r.lastCallAt === null || isMoment(r.lastCallAt)) && !(r.callsBefore === 0 && r.lastCallAt !== null))) return false;
   if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean")) return false;
   const followed = data.followed;
   if (!isThing(followed) || typeof followed.total !== "number") return false;
@@ -181,7 +181,8 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
 }
 
 /**
- * The requests to answer, as the server sent them (newest first, the requests for one time together), put under one
+ * The requests to answer, as the server sent them (the times newest first, the requests for one time together and in
+ * the server's order: whoever has had the most calls with her first, plans/100), put under one
  * heading for each time asked for: when several people asked for a time, the heading says how many.
  */
 export function byTimeAsked<T extends { startsAt: string }>(requests: T[]): { startsAt: string; requests: T[] }[] {

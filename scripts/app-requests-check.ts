@@ -204,20 +204,48 @@ async function main() {
       check("nobody signed in, and a browser, get nothing", refusal((await list()).reply) === "not_signed_in" && refusal(await asBrowser("/api/app/requests", { jar: hana.jar })) === "not_the_app");
       const empty = await list(cust.jar);
       check("someone nobody has asked has an empty list, and is told so", empty.reply.status === 200 && empty.body?.groups.length === 0 && empty.body.empty === "Nothing is waiting for your answer." && empty.body.title === "Requests for calls (0)");
-      // Newest first (plans/69-home-page-in-order.md, choice E): the time whose latest request is the newest comes first,
-      // and inside a time the newest request. Ben, who asked last, asked for the earliest of the three times; Cy asked before the app's customer.
+      // Newest first (plans/69-home-page-in-order.md, choice E): the time whose latest request is the newest comes first.
+      // Ben, who asked last, asked for the earliest of the three times; Cy asked before the app's customer. Inside a time
+      // (plans/100-regulars-first-on-requests.md): whoever has had the most calls with her, and here, where neither has had one, whoever asked first: Ann.
       for (const [id, minutesAgo] of [[annAsk.id, 4], [cyAsk.id, 3], [custAsk.id, 2], [benAsk.id, 1]] as const) await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() - minutesAgo * 60_000) }).where(eq(schema.bookings.id, id));
       const { reply, body } = await list(hana.jar);
       check("the host's list: its title, its lines, and how often to ask again", reply.status === 200 && body?.title === "Requests for calls (4)" && body.empty === null && body.intro.length === 2 && body.intro[0].startsWith("Several people may ask for the same time.") && body.intro[1].includes('While "Available now" is on, it pops up wherever you are in Connect.') && body.refreshSeconds > 0, JSON.stringify(body).slice(0, 160));
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "empty,groups,intro,refreshSeconds,title" && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
-      check("grouped by the time asked for, the newest request first; a time two people asked for is one group and says so", body?.groups.length === 3 && body.groups[0].startsAt === sameTime.toISOString() && body.groups[0].requests.map((request) => request.id).join() === [benAsk.id, annAsk.id].join() && body.groups[0].many === "2 people asked for this time. Choose one." && body.groups[1].many === null && body.groups[1].requests[0].id === custAsk.id && body.groups[2].requests[0].id === cyAsk.id, body?.groups.map((group) => group.requests.map((request) => request.name.split(" ")[0]).join("+")).join(" | "));
+      check("grouped by the time asked for, the time with the newest request first; a time two people asked for is one group and says so, and of two new people the one who asked first is first", body?.groups.length === 3 && body.groups[0].startsAt === sameTime.toISOString() && body.groups[0].requests.map((request) => request.id).join() === [annAsk.id, benAsk.id].join() && body.groups[0].many === "2 people asked for this time. Choose one." && body.groups[1].many === null && body.groups[1].requests[0].id === custAsk.id && body.groups[2].requests[0].id === cyAsk.id, body?.groups.map((group) => group.requests.map((request) => request.name.split(" ")[0]).join("+")).join(" | "));
       const one = everyRequest(body).find((request) => request.id === annAsk.id);
       check("one request: who, how long, the price, by when", one?.name === ann.name && one.minutes === 30 && one.price === "free" && one.kind === "booked" && one.respondBy === annAsk.respondBy?.toISOString());
       check("and what the host may know: no rating yet (said in words), ID confirmed, what they wrote", one?.known === true && one.rating === null && one.ratingWords === "New: not enough ratings yet" && one.idConfirmed === true && one.words === "About my garden." && one.note === null && one.photoId === null);
-      check("each request has exactly the parts the app knows", keys(one) === "answer,id,idConfirmed,kind,known,minutes,name,note,photoId,price,rating,ratingWords,respondBy,words" && one?.answer.kind === "booked" && one.answer.accept === "Accept" && one.answer.sure.length === 3, keys(one));
+      check("and that the two have not talked before: no calls, and no day of a last one", one?.callsBefore === 0 && one.lastCallAt === null);
+      check("each request has exactly the parts the app knows", keys(one) === "answer,callsBefore,id,idConfirmed,kind,known,lastCallAt,minutes,name,note,photoId,price,rating,ratingWords,respondBy,words" && one?.answer.kind === "booked" && one.answer.accept === "Accept" && one.answer.sure.length === 3, keys(one));
       check("no account id and no email address travels", !reply.text.includes(ann.id) && !reply.text.includes(hana.id) && !reply.text.includes("@example.test"));
       const web = await asBrowser("/host/requests", { jar: hana.jar });
       check("the website's page says the same sentences, from the same place", web.status === 200 && web.text.includes("2 people asked for this time. Choose one.") && web.text.includes("New: not enough ratings yet") && web.text.includes("Requests for calls (") && web.text.includes(ann.name), `${web.status}`);
+
+      // Plans/100: Ben has had one call with her (both joined it). He now stands first for the time he shares with Ann,
+      // though Ann asked first, and his request says so, in the app and on the website. Ann's says nothing of the kind.
+      {
+        const beganAt = new Date(now.getTime() - 3 * 24 * 60 * 60_000);
+        const [before] = await db.insert(schema.calls).values({ hostId: hana.id, customerId: ben.id, startsAt: beganAt, endsAt: new Date(beganAt.getTime() + 30 * 60_000), roomName: `appreq-${RUN}-before`, closedAt: new Date(beganAt.getTime() + 31 * 60_000) }).returning();
+        const [beforeBooking] = await db
+          .insert(schema.bookings)
+          .values({ hostId: hana.id, customerId: ben.id, startsAt: before.startsAt, endsAt: before.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: before.id })
+          .returning();
+        await db.insert(schema.attendanceEvents).values([hana.id, ben.id].map((id) => ({ provider: "appreqcheck", providerEventId: randomUUID(), callId: before.id, type: "participant_joined", participantIdentity: id, providerTime: beganAt, payload: "{}" })));
+        const after = await list(hana.jar);
+        const first = after.body?.groups[0].requests ?? [];
+        check("someone she has had a call with stands first for a time two people asked for, though the other asked first", first.map((request) => request.id).join() === [benAsk.id, annAsk.id].join(), first.map((request) => request.name.split(" ")[0]).join("+"));
+        check("his request says how often they have talked and when last; the other's says nothing", first[0]?.callsBefore === 1 && first[0].lastCallAt === beganAt.toISOString() && first[1]?.callsBefore === 0 && first[1].lastCallAt === null, JSON.stringify([first[0]?.callsBefore, first[0]?.lastCallAt]));
+        const site = await asBrowser("/host/requests", { jar: hana.jar });
+        const order = [...site.text.matchAll(/data-request="([^"]+)"/g)].map((m) => m[1]);
+        const inApp = everyRequest(after.body).map((request) => request.id);
+        const rowOf = (id: string) => site.text.slice(site.text.indexOf(`data-request="${id}"`)).split("data-request=")[1] ?? "";
+        check("the website's page has the same order as the app, for all of them", order.length === 4 && order.join() === inApp.join(), order.map((id) => id.slice(0, 4)).join());
+        check("and the line stands in his row, and in no other", rowOf(benAsk.id).includes('data-calls-before="1"') && rowOf(benAsk.id).includes("1 call before, on") && site.text.split("data-calls-before=").length === 2 && !rowOf(annAsk.id).includes("data-calls-before"));
+        // Taken away again: what follows was written for people who have never talked with her.
+        await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, before.id));
+        await db.delete(schema.bookings).where(eq(schema.bookings.id, beforeBooking.id));
+        await db.delete(schema.calls).where(eq(schema.calls.id, before.id));
+      }
 
       // A request left over from a customer whose account is closed or paused, or across a block, before the step that
       // ends it has run: it is not on the list at all, nor in its number (plans/45-phone-apps/09a, decision 6). (Until
@@ -474,9 +502,13 @@ async function main() {
     const ids = made.length ? made : ["-"];
     const mine = await db.select({ id: schema.bookings.id, callId: schema.bookings.callId }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, ids), inArray(schema.bookings.hostId, ids)));
     const bookingIds = mine.length ? mine.map((b) => b.id) : [randomUUID()];
-    const callIds = mine.flatMap((b) => (b.callId ? [b.callId] : []));
+    // The calls of this run's people, also one whose booking was never written (a check that stopped half-way).
+    const callsOfMine = await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.customerId, ids), inArray(schema.calls.hostId, ids)));
+    const callIds = [...new Set([...mine.flatMap((b) => (b.callId ? [b.callId] : [])), ...callsOfMine.map((c) => c.id)])];
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
     await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
+    // (What the video service said about a call of this run, should a check have stopped before taking it away.)
+    if (callIds.length) await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids)));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));

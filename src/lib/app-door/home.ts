@@ -10,7 +10,7 @@
 import "server-only";
 import type { ListedCall } from "@/components/call-row";
 import { NOW_WORDS } from "@/lib/booking/now-words";
-import { byTime } from "@/lib/booking/waiting-list";
+import { aboutWaiting, byTime, regularsFirst } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { CALENDAR } from "@/lib/home/calendar";
@@ -61,6 +61,13 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // The times asked for, newest first, each with the people who asked for it; the first few times are listed. The
   // order is the website's own, from the one function that groups them (plans/69, choice E).
   const times = byTime(home.toAnswer);
+  // The first few times are listed. Inside a time several people asked for, whoever has had the most calls with her
+  // is first, and a person she has talked with has a line that says so, as on the website (plans/100). Asked only
+  // for the requests that are listed, from the place that answers it for the website's list.
+  const listedTimes = times.slice(0, HOME.requestTimesShown);
+  const listedRows = listedTimes.flatMap(([, rows]) => rows);
+  const aboutListed = listedRows.length > 0 ? await aboutWaiting(person.id, listedRows, home.drawn) : new Map<string, { callsBefore: number; lastCallAt: Date | null }>();
+  const listed = regularsFirst(listedTimes, aboutListed);
   // Her page's handle, while the page is approved and not hidden: only then is there a link to share (plans/70, choice O).
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
@@ -108,8 +115,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     toAnswer: {
       count: home.toAnswer.length,
       times: times.length,
-      shown: times
-        .slice(0, HOME.requestTimesShown)
+      shown: listed
         .flatMap(([, rows]) => rows)
         .map(({ booking, customerName }) => ({
           id: booking.id,
@@ -119,6 +125,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           price: booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free",
           name: customerName,
           respondBy: booking.respondBy ? booking.respondBy.toISOString() : null,
+          callsBefore: aboutListed.get(booking.id)?.callsBefore ?? 0,
+          lastCallAt: aboutListed.get(booking.id)?.lastCallAt?.toISOString() ?? null,
           // A request without a length (plans/85): the 15 minutes and their price above are only the call's first part.
           ...(booking.payAfter ? { line: NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) } : {}),
         })),

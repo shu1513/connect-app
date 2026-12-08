@@ -10,7 +10,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { waitingForHost } from "@/lib/booking/bookings";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
-import { aboutWaiting, byTime, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
+import { aboutWaiting, byTime, regularsFirst, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
@@ -77,6 +77,8 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     words: about.words,
     note: about.note,
     photoId: about.photoId,
+    callsBefore: about.callsBefore,
+    lastCallAt: about.lastCallAt ? about.lastCallAt.toISOString() : null,
     answer: answerFor(booking, zone, idNeeded),
   };
 }
@@ -91,7 +93,8 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
     title: WAITING_WORDS.title(waiting.length),
     intro: [WAITING_WORDS.intro, WAITING_WORDS.nowLine],
     empty: waiting.length === 0 ? WAITING_WORDS.empty : null,
-    groups: byTime(waiting).map(([startsAt, rows]) => ({
+    // Inside a time: whoever has had the most calls with her first, as on the website (plans/100).
+    groups: regularsFirst(byTime(waiting), about).map(([startsAt, rows]) => ({
       startsAt,
       many: rows.length > 1 ? WAITING_WORDS.many(rows.length) : null,
       proposeFirst: rows.length > 1 ? WAITING_WORDS.proposeFirst : null,

@@ -111,6 +111,8 @@ function isAnswer(answer: unknown): boolean {
 function isWaitingOne(value: unknown): value is AppWaitingOne {
   if (!isThing(value) || !isId(value.id) || !(value.kind === "booked" || value.kind === "now") || !isText(value.name) || !isWhole(value.minutes) || !isText(value.price)) return false;
   if (!(value.respondBy === null || isMoment(value.respondBy)) || typeof value.known !== "boolean" || !isRating(value.rating) || !isTextOrNull(value.ratingWords)) return false;
+  // How many calls the two have had before (plans/100): a whole number, and the day of the last one only when there was one.
+  if (!isWhole(value.callsBefore) || !(value.lastCallAt === null || isMoment(value.lastCallAt)) || (value.callsBefore === 0 && value.lastCallAt !== null)) return false;
   return typeof value.idConfirmed === "boolean" && isText(value.words) && isTextOrNull(value.note) && isTextOrNull(value.photoId) && isAnswer(value.answer);
 }
 

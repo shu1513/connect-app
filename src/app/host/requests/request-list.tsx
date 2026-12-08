@@ -11,8 +11,9 @@ import { openKeptTimesOf } from "@/lib/booking/bookings";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { NOW_WORDS } from "@/lib/booking/now-words";
-import { aboutWaiting, byTime, type Waiting } from "@/lib/booking/waiting-list";
+import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { callsBeforeWords } from "@/lib/home/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
@@ -27,7 +28,9 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
 /**
  * The requests a host has to answer, with Accept and Decline: on the requests page, and on the
  * home page (plans/38), drawn by this one piece so the two can never differ. Requests for the same
- * time sit together, so the host can compare the people who asked for it.
+ * time sit together, so the host can compare the people who asked for it: the person she has had the
+ * most calls with first, and each such person with a line that says so, "3 calls before, the last on
+ * Nov 16, 2026" (plans/100-regulars-first-on-requests.md). Someone she has never talked with has no such line.
  *
  * `waiting` is this host's own list (`waitingForHost`), asked for by the page with the logged-in
  * person's id. What is shown about each customer is asked for here, and only for the requests that
@@ -74,12 +77,14 @@ export async function RequestList(props: { hostId: string; waiting: Waiting; fro
  * (plans/93-calendar-pop-up.md), naming itself `calendar:<the day in view>` so the answer comes back to those days.
  */
 export async function requestBoxes({ hostId, waiting, from, times }: { hostId: string; waiting: Waiting; from: "requests" | "home" | `calendar:${string}`; times?: number }): Promise<Array<{ start: string; box: ReactNode }>> {
-  const groups = byTime(waiting).slice(0, times);
-  const drawn = groups.flatMap(([, rows]) => rows);
+  const newest = byTime(waiting).slice(0, times);
+  const drawn = newest.flatMap(([, rows]) => rows);
   if (drawn.length === 0) return [];
   // What may be shown about each customer: nothing but the name for a closed account or across a block.
   const now = new Date();
   const about = await aboutWaiting(hostId, drawn, now);
+  // Inside a time: whoever has had the most calls with her first (plans/100).
+  const groups = regularsFirst(newest, about);
   // What she already has in the weeks of the times asked for, for the small week beside each: her calls (as host
   // or as customer) and the times she keeps for one person. One look for the whole list.
   const starts = groups.map(([start]) => Date.parse(start));
@@ -155,6 +160,17 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     )}
                     {them.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                   </p>
+                  {them.callsBefore > 0 && (
+                    <p className="opacity-70" data-calls-before={them.callsBefore}>
+                      {callsBeforeWords(them.callsBefore)}
+                      {them.lastCallAt && (
+                        <>
+                          {" "}
+                          <LocalTime iso={them.lastCallAt.toISOString()} dateOnly />
+                        </>
+                      )}
+                    </p>
+                  )}
                   {them.words && <p className="opacity-80">&ldquo;{them.words}&rdquo;</p>}
                   {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
                   {booking.respondBy && (
