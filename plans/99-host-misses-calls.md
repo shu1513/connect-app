@@ -207,11 +207,56 @@ Astra read the plan before any code was written and named ten things. Fable deci
   and the same window as the charge, so "missed" can never disagree with what was charged.
 - *An interrupted "Resume" keeping its old reason for the pause.* Nothing is lost either way.
 
+## What Astra said about the code of part 1, and what was done with it
+
+Astra read the code and named twelve things ("not ready"). Fable decided.
+
+**Taken:**
+
+- *A deadlock with the settling of a member's call.* The judging held the call's line and then
+  asked for the member's membership; the settling of that same call holds the membership and
+  asks for the call. Now the call's line is written last, after her memberships and months,
+  which is the order the settling uses. Every judgement of one host already waits for her
+  calendar's lock, so the call's own line need not be held.
+- *The moment of the pause.* A round of the helper that began a while ago dated the pause at its
+  own start, so a call booked since would never have been cancelled. The moment is now read
+  once her calendar's lock is held.
+- *The box and the email could name different calls* when three misses were judged in one
+  round. With the moment read afresh for each judgement, a call judged after the pause is
+  dated after it, and the box names the same two calls as the email.
+- *A call that is over but whose room is not written down as closed yet* now makes her later
+  calls wait, for 24 hours at most. Without this, a missed call before it and one after it
+  could have read as two in a row although she was there in between.
+- *A reason that was already there wins.* A member who stopped, or who did not take an offer of
+  less time, is paused for that reason and not for "the host is not taking calls", so they do
+  not come back with the time they had.
+- *The member is told at every pause,* not only at the first one in their month.
+- *Only a customer's request and a member's booking count.* A call a check script made, or a
+  call with no booking, counts neither way.
+- *The member's pages say the truth of the moment.* While she is paused: "cannot be resumed
+  now", not "you can still book her like any customer". Once she takes calls again: "you can
+  resume now", not "once she takes calls again".
+- *The check script removes only what its own run made.*
+
+**Not taken, and why:**
+
+- *A capture that was written down and not yet sent when the month is given up.* This is how
+  giving a month up has always worked, for "Cancel now" and for a paused account too; a charge
+  that still arrives for a given-up month is written down as owed back and refunded. Changing
+  it is a change to the membership's money code, not to this rule.
+- *Calls that were not cancelled yet when she lifts the pause.* They stay booked with a host
+  who is taking calls again. Nobody loses a call or money.
+- *The helper's later tries switching "Available now" off in the same instant she lifts the
+  pause and switches it on.* She switches it on again.
+
 ## What building it changed
 
 - "Your members have been told" is said after the button only when a member was written to.
 - `missed-calls.ts` is loaded by the helper (`worker/closer.ts`), so it must not carry the
   website's "server-only" mark: the real check found this, the unit tests could not.
+- Because the call that sets a pause off is written down last (the deadlock above), the pause
+  email adds that call itself to the misses written before it. The real check caught the email
+  naming the wrong call when this was first changed.
 - The public host page needed no change: it already says "Hana is not taking calls at the
   moment" for a host who cannot be booked, on the website and in the apps.
 

@@ -16051,3 +16051,78 @@ photo on a card in the app (the rule for it is checked in `follow-check`, and th
 picture address asks that same rule). An app that is already installed: it does not read the
 new number, and gets the screen with its next version.
 
+## Plan 99, part 1: a host who misses two booked calls in a row is paused as a host (7 December 2026)
+
+**What it is.** The founder's rule of 7 December 2026. Hana has a call with Dan on Friday and
+a call with her member Cory on Monday. Both wait in the room, and Hana is there for zero
+seconds both times. The helper then stops her hosting by itself: nobody can book her or ask
+her for a call, the calls she had coming are cancelled at no charge, and her members cannot
+use their time. Only her hosting is paused: her account, her earnings and her own bookings
+with other hosts stay as they are. She gets an email and a red box on her home page and her
+Hosting page that names the two calls and has the button "Take calls again". If she presses
+it and is there for her next booked call, everything is reset. If she is not there for it, she
+is paused again, the box has no button, the founder gets one email, and only the Admin page's
+"Let her take calls again" starts her again.
+
+**Her members.** Cory's month ($60.00, paid) goes on to its end and is marked. At its end all
+the money he has not used goes back to his card and none of it runs out to Hana, also if she
+has started again by then. Eve's month, whose money was only held, is given up: the hold is
+let go and nothing is charged. No new month begins while Hana is paused: the membership is
+paused with the reason "the host is not taking calls at the moment", and the member resumes
+by themselves once she takes calls again, at the price they had.
+
+**How it is made.** Migration 0113 (the pause, the count and "next call decides" on
+`host_profiles`; the judgement on `calls`; the mark on `membership_months`; calls already over
+are marked as looked at, so nobody is judged for the past). `src/lib/missed-calls/rules.ts`
+judges one call and says what it does to the count, as plain functions. `missed-calls.ts` is
+the helper's round (about once a minute, from `worker/closer.ts`), the pause and the two ways
+to lift it. A call is judged once, after its record is final, by the same record the charge
+uses, in the order the calls were to start, under the host's calendar lock. The pause is one
+saved step under that lock: her profile, the mark on every running month, and the giving up of
+every month not paid for yet (memberships locked in id order, then months in id order, as
+plans/20 asks). "Cannot be booked" is answered in one place, `offerOf`, which requests,
+members' bookings, kept times and "Available now" all ask; accepting a request, joining and
+resuming are refused too.
+
+**Which points are whose.** The founder's: two in a row; only her hosting; all memberships
+pause; unused money back to the member at the month's end and never to the host, also if she
+started again; she lifts the first pause herself and sees why; a miss right after means admin
+only; taking the next call resets everything; no rule for a host nobody books; what "missed"
+means. Fable's, not confirmed: a call from "Available now" never counts; the helper keeps
+finishing a pause for 24 hours; an admin's lift is a fresh start with no call on trial; while
+she is paused a judged call changes nothing; contributions to her project keep running; a
+member resumes at the price they had; others are told only "is not taking calls at the
+moment"; the founder is emailed only at the second pause.
+
+**How it was checked.** Types, lint and 2,074 unit tests (new ones for the judgement, the
+count, the box, the emails, the money rule and the Host Agreement draft). For real, against a
+private database with Stripe's test mode: `scripts/missed-calls-check.ts`, in six journeys
+(which calls count; the pause with a paid month, a held month and a coming call, then
+the month's end, where Stripe paid Cory's $60.00 back; she starts again before the month's
+end; her next call decides, both ways, and the admin's lift; paused and closed accounts). By
+eye in a browser as Hana: the box with the two calls and the button, the press, the box after
+a second pause with no button, and as the test admin the line and the button on the Admin
+page.
+
+**What the real check found.** `missed-calls.ts` carried the website's "server-only" mark, and
+the helper loads that file: the helper would have stopped at its first round. The unit tests
+could not see this. The mark is gone.
+
+**Review.** Astra (through the Codex helper, effort high) read the plan before any code (ten
+points; seven taken, told in the plan) and then the code of part 1: "not ready", twelve points.
+Nine were taken: a deadlock between the judging and the settling of the same member call (the
+call's line is now written last); the moment of the pause is read once her calendar's lock is
+held; the box and the email name the same calls after a catch-up; a call whose room is not
+closed yet makes her later calls wait; an older reason for no new month wins; the member is
+told at every pause; only a customer's request and a member's booking count; the member's
+pages say whether she is taking calls now; the check script removes only its own run's data.
+Three were not taken, with the reasons in the plan (a saved capture of a given-up month, which
+is how giving a month up has always worked and is refunded; calls not yet cancelled when she
+lifts the pause; a slide switched off in the same instant she switches it on). After the
+fixes: the unit tests and the whole real check again, now 61 points in six journeys.
+
+**Not built.** The Payment Terms and the words a member ticks still say that unused time is
+gone at the month's end, with one exception; the member now gets more than they say. A new
+Payment Terms version asks everyone to accept again, so the sentence waits for the next change
+to that document (the lawyer's file, point 54). The phone apps are part 2.
+

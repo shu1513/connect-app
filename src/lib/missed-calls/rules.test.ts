@@ -26,6 +26,10 @@ describe("judging one call (plans/99)", () => {
     expect(judgeCall({ ...booked, recordComplete: false })).toBe("neither");
     expect(judgeCall({ ...booked, hostSeconds: null, customerSeconds: null })).toBe("neither");
     expect(judgeCall({ ...booked, source: "now" })).toBe("neither");
+    // Nor a call a check script made, or one with no booking: neither a miss nor "she came".
+    expect(judgeCall({ ...booked, source: "admin" })).toBe("neither");
+    expect(judgeCall({ ...booked, source: null })).toBe("neither");
+    expect(judgeCall({ ...booked, source: null, hostSeconds: 600 })).toBe("neither");
   });
 });
 

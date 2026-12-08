@@ -170,10 +170,10 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
       {notice && <Notice text={notice} />}
       <p className="mt-4 text-sm">{MEMBER_WORDS.resumePaused}</p>
       {!offer || !open ? (
-        <p className="mt-2 text-sm">{MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
+        <p className="mt-2 text-sm">{host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(host.displayName) : MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
       ) : (
         <>
-          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
+          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
           <Terms host={host} offer={offer} minutes={terms.includedMinutes} pricePer15Cents={terms.pricePer15Cents} />
           <form action={resumeAction} className="mt-5 text-sm">
             <input type="hidden" name="handle" value={host.handle} />

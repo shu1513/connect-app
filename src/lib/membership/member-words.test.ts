@@ -79,6 +79,12 @@ describe("the sentences of a member's own membership, word for word as the websi
 
   it("paused with an account: the same sentence whichever of the two accounts it was, and what resuming brings back", () => {
     expect(plain(MEMBER_WORDS.paused("account", "Maya"))).toBe("*Paused, because one of the two accounts was paused.* It costs nothing and gives no member time. You can resume once that pause is over; we write to you then.");
+    // The host was paused for missed calls (plans/99): the page says the truth of the moment, and never why she was paused.
+    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya"))).toBe("*Paused, because the host is not taking calls at the moment.* It costs nothing and gives no member time. You can resume once Maya takes calls again; we write to you then.");
+    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya", true))).toBe("*Paused, because Maya was not taking calls for a while.* It costs nothing and gives no member time. Maya is taking calls again, so you can resume now.");
+    expect(plain(MEMBER_WORDS.paused("payment", "Maya", true))).toBe(plain(MEMBER_WORDS.paused("payment", "Maya")));
+    expect(MEMBER_WORDS.resumeNotTakingCalls("Maya")).toBe("Maya is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing. We write to you when Maya takes calls again.");
+    expect(MEMBER_WORDS.resumeKept("Maya", "host_calls")).toBe("Your membership was paused because Maya was not taking calls, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
     expect(MEMBER_WORDS.pausedResuming("account", "Maya")).toBe("When you resume you come back with the time you had, at the price you had (or at Maya's member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.");
     expect(MEMBER_WORDS.pausedResuming("payment", "Maya")).toBe("Resuming is like joining again: you get Maya's membership as it is then, tick the box, enter a card, and a new month starts.");
     expect(MEMBER_WORDS.resumeKept("Maya")).toBe("Your membership was paused because one of the two accounts was paused, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");

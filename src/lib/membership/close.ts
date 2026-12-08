@@ -27,15 +27,17 @@ const months = schema.membershipMonths;
  */
 async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: string } | { pricePer15Cents: number; includedMinutes: number; agreementId: string }> {
   if (membership.memberStoppedAt) return { pause: "member" };
-  // The host is paused for missed calls (plans/99-host-misses-calls.md): no new month is charged while she is.
-  const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-  if (hostPage?.callsPausedAt) return { pause: HOST_CALLS_PAUSE };
   // (A member who said "No thanks" to an offer of less time is stopped with that as the reason.)
   if (membership.hostStoppedAt) return { pause: membership.pausedReason === "offer" ? "offer" : "host" };
   // The host switched her membership off during this month, and the member has not kept theirs since.
   if (membership.offerStoppedAt) return { pause: "offer_off" };
   // An offer of less time that was not accepted before the month ended.
   if (membership.offerId) return { pause: "offer" };
+  // The host is paused for missed calls (plans/99-host-misses-calls.md): no new month is charged while she is. After
+  // the reasons above: a member who stopped, or who did not take an offer of less time, does not come back with the
+  // time they had because of this.
+  const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  if (hostPage?.callsPausedAt) return { pause: HOST_CALLS_PAUSE };
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
   if (!offer || !offer.on || !membership.ownPricePer15Cents || !membership.ownMinutes || !membership.agreementId) return { pause: "offer_off" };
   if (!(await membershipsOnFor(membership.hostId, tx))) return { pause: "switch" };

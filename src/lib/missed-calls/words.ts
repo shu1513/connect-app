@@ -33,8 +33,6 @@ export const MISSED_CALLS_WORDS = {
   /** A press that is refused: only Connect can lift this pause. */
   onlyConnect: (supportEmail: string) => `Only Connect can start your hosting again. Write to ${supportEmail}.`,
   accountPaused: "Your account is paused, so you cannot start taking calls again at the moment.",
-  /** The phone app, when the press got no answer. */
-  notKnown: "We could not confirm that. Open this screen again to see whether you are taking calls.",
 
   /** On the Admin page's list of people. */
   adminLine: (lift: string | null) => (lift === "admin" ? "Not taking calls: missed her next call after starting again. Only an admin can lift this." : "Not taking calls: missed two booked calls in a row. She can lift this herself."),

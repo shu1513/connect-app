@@ -266,18 +266,18 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   }
 
   if (membership.status === "paused") {
-    lines.push({ words: MEMBER_WORDS.paused(membership.pausedReason, hostName) });
+    lines.push({ words: MEMBER_WORDS.paused(membership.pausedReason, hostName, Boolean(host && !host.notTakingCalls)) });
     // What resuming is, and the way to it, only where the apps may resume: nothing says where else to.
     if (may("resume")) {
       lines.push({ words: [MEMBER_WORDS.pausedResuming(membership.pausedReason, hostName)], soft: true });
       if (!host) lines.push({ words: [MEMBER_WORDS.cannotResume] });
       else if (!person.paused) {
         const { offer, open: resumable, terms } = await resumeView(host, membership);
-        if (!offer || !resumable) lines.push({ words: [MEMBER_WORDS.resumeNotOffered(hostName)] });
+        if (!offer || !resumable) lines.push({ words: [host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(hostName) : MEMBER_WORDS.resumeNotOffered(hostName)] });
         else {
           resume = {
             title: MEMBER_WORDS.resumeTitle(hostName),
-            lines: [[terms.kept ? MEMBER_WORDS.resumeKept(hostName) : MEMBER_WORDS.resumeAnew(hostName)]],
+            lines: [[terms.kept ? MEMBER_WORDS.resumeKept(hostName, membership.pausedReason) : MEMBER_WORDS.resumeAnew(hostName)]],
             ...agreement(hostName, host.pricePer15Cents, terms.pricePer15Cents, terms.includedMinutes),
             // What the screen showed beside the box: sent back as it is, and always checked (plans/55).
             offerVersion: offer.version,

@@ -161,8 +161,9 @@ async function main() {
     );
 
   // ------------------------------------------------------------------------
-  // Cleaning up: only this script's own people (ids starting "mx-")
+  // Cleaning up: only what this run made (ids starting "mx-" and this run's own mark), never another run's
   // ------------------------------------------------------------------------
+  const MINE = `mx-${RUN}-%`;
   let cleanUpFailures = 0;
   async function letGoAtStripe(intentId: string) {
     try {
@@ -181,10 +182,10 @@ async function main() {
         cleanUpFailures++;
         console.log(`   (clean-up: ${error instanceof Error ? error.message.split("\n")[0] : error})`);
       });
-    const ids = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(like(schema.memberships.hostId, "mx-%"), like(schema.memberships.customerId, "mx-%")))).map((row) => row.id);
+    const ids = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(like(schema.memberships.hostId, MINE), like(schema.memberships.customerId, MINE)))).map((row) => row.id);
     const theirMonths = ids.length > 0 ? await db.select().from(months).where(inArray(months.membershipId, ids)) : [];
     const monthIds = theirMonths.map((month) => month.id);
-    const theirCalls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(like(schema.calls.hostId, "mx-%"), like(schema.calls.customerId, "mx-%")))).map((row) => row.id);
+    const theirCalls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(like(schema.calls.hostId, MINE), like(schema.calls.customerId, MINE)))).map((row) => row.id);
     // Nothing stays held on a test card.
     for (const month of theirMonths) {
       if (month.stripePaymentIntentId && (month.status === "to_pay" || month.status === "held")) await letGoAtStripe(month.stripePaymentIntentId);
@@ -200,7 +201,7 @@ async function main() {
       await quiet(() => db.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, paymentIds)));
       await quiet(() => db.delete(schema.payments).where(inArray(schema.payments.id, paymentIds)));
     }
-    const theirBookings = (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(like(schema.bookings.hostId, "mx-%"), like(schema.bookings.customerId, "mx-%")))).map((row) => row.id);
+    const theirBookings = (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(like(schema.bookings.hostId, MINE), like(schema.bookings.customerId, MINE)))).map((row) => row.id);
     if (theirBookings.length > 0) {
       await quiet(() => db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, theirBookings)));
       await quiet(() => db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, theirBookings)));
@@ -224,17 +225,17 @@ async function main() {
     }
     if (!everything) return;
     const steps: Array<() => Promise<unknown>> = [
-      () => db.delete(schema.adminActions).where(like(schema.adminActions.targetUserId, "mx-%")),
-      () => db.delete(schema.weeklyHours).where(like(schema.weeklyHours.hostId, "mx-%")),
-      () => db.delete(schema.hostCalendars).where(like(schema.hostCalendars.userId, "mx-%")),
-      () => db.delete(schema.membershipOffers).where(like(schema.membershipOffers.hostId, "mx-%")),
-      () => db.delete(schema.hostSettings).where(like(schema.hostSettings.userId, "mx-%")),
-      () => db.delete(schema.hostProfiles).where(like(schema.hostProfiles.userId, "mx-%")),
-      () => db.delete(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, "mx-%")),
-      () => db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.to, "missedcalls-%"), like(schema.emailOutbox.dedupeKey, "calls-paused:mx-%"))),
-      () => db.delete(schema.session).where(like(schema.session.userId, "mx-%")),
-      () => db.delete(schema.identityChecks).where(like(schema.identityChecks.userId, "mx-%")),
-      () => db.delete(schema.user).where(like(schema.user.id, "mx-%")),
+      () => db.delete(schema.adminActions).where(like(schema.adminActions.targetUserId, MINE)),
+      () => db.delete(schema.weeklyHours).where(like(schema.weeklyHours.hostId, MINE)),
+      () => db.delete(schema.hostCalendars).where(like(schema.hostCalendars.userId, MINE)),
+      () => db.delete(schema.membershipOffers).where(like(schema.membershipOffers.hostId, MINE)),
+      () => db.delete(schema.hostSettings).where(like(schema.hostSettings.userId, MINE)),
+      () => db.delete(schema.hostProfiles).where(like(schema.hostProfiles.userId, MINE)),
+      () => db.delete(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, MINE)),
+      () => db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.to, `missedcalls-${RUN}-%`), like(schema.emailOutbox.dedupeKey, `calls-paused:mx-${RUN}-%`))),
+      () => db.delete(schema.session).where(like(schema.session.userId, MINE)),
+      () => db.delete(schema.identityChecks).where(like(schema.identityChecks.userId, MINE)),
+      () => db.delete(schema.user).where(like(schema.user.id, MINE)),
     ];
     for (const step of steps) await quiet(step);
   }
@@ -428,6 +429,7 @@ async function main() {
     const admins = await db.select({ id: schema.admins.userId }).from(schema.admins);
     check("the founder is written to, once for each admin", (await founderEmails(ines)) === admins.length && admins.length > 0, `${await founderEmails(ines)} of ${admins.length}`);
     check("the member's running month is marked once, at the first pause", (await M(cory.monthId)).hostCallsPausedAt !== null);
+    check("the member is told at each of the two pauses", (await emails(cory.member.email, "is not taking calls at the moment")).length === 2, (await emails(cory.member.email, "is not taking calls at the moment")).length);
     check("she cannot lift this pause herself, and is told where to write", ((await refused(takeCallsAgain({ hostId: ines.id, by: "host", now: new Date() }))) ?? "").startsWith("Only Connect can start your hosting again.") && (await count(ines)) === "paused:admin count:0 trial:false");
 
     await takeCallsAgain({ hostId: ines.id, by: "admin", now: new Date(Date.now() - 3 * HOUR) });
@@ -457,11 +459,45 @@ async function main() {
     check("a closed account is not counted or paused, and gets no email", (await count(gone)) === "taking count:0 trial:false" && (await emails(gone.email, "")).length === 0, await count(gone));
   });
 
+  // ========================================================================
+  journey("When the helper catches up: the order of the calls holds", async () => {
+    // Three missed calls are judged in one round: the second pauses her, and the box and the email name the first two.
+    const hana = await newHost();
+    const dan = await person("customer");
+    const cory = await person("customer");
+    const eve = await person("customer");
+    const one = await missed(hana, dan, 30);
+    const two = await missed(hana, cory, 26);
+    const three = await missed(hana, eve, 22);
+    await round(hana);
+    const pause = await callsPauseOf(hana.id);
+    check("three misses in one round: she is paused, and her box names the first two, as her email does", pause?.missed.length === 2 && pause.missed[0].startsAt.getTime() === one.startsAt.getTime() && pause.missed[1].startsAt.getTime() === two.startsAt.getTime() && (await callNow(three)).hostMissed === true, pause);
+    const text = (await emails(hana.email, "You are not taking calls on Connect at the moment"))[0] ?? "";
+    check("her email names the same two calls", text.includes(`with ${dan.name} on `) && text.includes(`with ${cory.name} on `) && !text.includes(eve.name), text.slice(0, 200));
+
+    // A call she was there for, whose room is not written down as closed yet, stands between two misses.
+    const ines = await newHost();
+    await missed(ines, dan, 20);
+    const between = await pastCall(ines, cory, { hoursAgo: 16, host: [0, 1800], customer: [0, 1800], closed: false });
+    const later = await missed(ines, eve, 12);
+    await round(ines);
+    check("a call that is over but not closed yet makes her later calls wait: one miss, no pause", (await count(ines)) === "taking count:1 trial:false" && (await callNow(later)).missCheckedAt === null, await count(ines));
+    await db.update(schema.calls).set({ closedAt: new Date(between.endsAt.getTime() + MIN) }).where(eq(schema.calls.id, between.id));
+    await round(ines);
+    check("once it is closed the calls are judged in their order: she came in between, so the two misses are not in a row", (await count(ines)) === "taking count:1 trial:false" && (await callNow(between)).hostMissed === false && (await callNow(later)).hostMissed === true, await count(ines));
+
+    // A call a check script made ("admin") is nobody's booking.
+    const ada = await newHost();
+    await missed(ada, dan, 20);
+    const test = await pastCall(ada, cory, { hoursAgo: 16, customer: WAITED, source: "admin" });
+    await round(ada);
+    check("a call that was not booked by a customer or a member counts neither way", (await count(ada)) === "taking count:1 trial:false" && (await callNow(test)).hostMissed === null, await count(ada));
+  });
+
   if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);
   const position = await switches();
   if (position.memberships !== "everyone" || position.requestsOff) throw new Error('This script needs memberships on for everyone and "no new requests" off. It changes no switch itself.');
   try {
-    await wipe(true);
     for (const [index, [title, run]] of journeys.entries()) {
       if (only && !only.includes(index + 1)) continue;
       console.log(`\n${index + 1}. ${title}`);

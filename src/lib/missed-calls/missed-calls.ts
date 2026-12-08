@@ -85,7 +85,7 @@ export async function callsPauseOf(hostId: string): Promise<{ lift: PauseLift; m
  *
  * Returns the months that were given up: their holds are let go after the step is saved.
  */
-async function pauseInStep(tx: Tx, profile: HostProfile, lift: PauseLift, now: Date): Promise<string[]> {
+async function pauseInStep(tx: Tx, profile: HostProfile, lift: PauseLift, trigger: Pick<Call, "customerId" | "startsAt">, now: Date): Promise<string[]> {
   const hostId = profile.userId;
   const [paused] = await tx.update(profiles).set({ callsPausedAt: now, callsPauseLift: lift, missedInARow: 0, callsOnTrial: false, updatedAt: now }).where(eq(profiles.userId, hostId)).returning();
 
@@ -105,8 +105,10 @@ async function pauseInStep(tx: Tx, profile: HostProfile, lift: PauseLift, now: D
     // Read again for each month: giving one up changes its membership.
     const [membership] = await tx.select().from(schema.memberships).where(eq(schema.memberships.id, month.membershipId));
     if (month.status === "running") {
-      if (!month.endsAt || month.endsAt <= now || month.hostCallsPausedAt) continue;
-      await tx.update(schema.membershipMonths).set({ hostCallsPausedAt: now, updatedAt: now }).where(eq(schema.membershipMonths.id, month.id));
+      if (!month.endsAt || month.endsAt <= now) continue;
+      // Marked once, at the first pause in the month. The member is told at every pause: after "she takes calls
+      // again", a second pause in the same month would otherwise reach them only as cancelled calls.
+      if (!month.hostCallsPausedAt) await tx.update(schema.membershipMonths).set({ hostCallsPausedAt: now, updatedAt: now }).where(eq(schema.membershipMonths.id, month.id));
       if (membership.status === "active" && membership.currentMonthId === month.id) await queueHostNotTakingCallsEmail(tx, membership, month, now);
     } else if ((month.status === "to_pay" || month.status === "held") && !month.endedHow) {
       if (await giveUpInStep(tx, { membership, month }, HOST_CALLS_PAUSE, now, HOST_CALLS_PAUSE)) givenUp.push(month.id);
@@ -115,7 +117,11 @@ async function pauseInStep(tx: Tx, profile: HostProfile, lift: PauseLift, now: D
 
   const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, hostId));
   if (host) {
-    const missed = (await missedCallsOf(tx, paused)).map((call) => ({ name: call.name, when: whenFor(host, call.startsAt) }));
+    // The calls this pause is about. The call that set it off is written down as missed only at the end of this
+    // step (after her memberships and months, see `judge`), so it is added here to the misses written before it.
+    const [waited] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, trigger.customerId));
+    const earlier = (await missedCallsOf(tx, paused)).slice(lift === "admin" ? 1 : -(MISSES_TO_PAUSE - 1));
+    const missed = [...earlier, { name: waited?.name ?? "", startsAt: trigger.startsAt }].map((call) => ({ name: call.name, when: whenFor(host, call.startsAt) }));
     const toHost = pauseEmail({ name: host.name, lift, missed, supportEmail: SUPPORT_EMAIL, homeUrl: `${appUrl()}/` });
     await queueEmail(tx, { to: host.email, subject: toHost.subject, text: toHost.text, key: `calls-paused:${hostId}:${now.getTime()}` });
     if (lift === "admin") {
@@ -149,14 +155,17 @@ async function finishPause(hostId: string, pausedAt: Date, now: Date): Promise<v
  */
 async function judge(callId: string, hostId: string, now: Date): Promise<"done" | "later" | "paused"> {
   let givenUp: string[] = [];
+  let at = now;
   const result = await db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
-    const [call]: Call[] = await tx
-      .select()
-      .from(calls)
-      .where(and(eq(calls.id, callId), isNull(calls.missCheckedAt), isNotNull(calls.closedAt)))
-      .for("update", { skipLocked: true });
-    if (!call) return "later" as const;
+    // The moment of this judgement, read once her calendar is ours: a round that began a while ago must not date a
+    // pause before a booking that was made since (what is cancelled afterwards is "what was made before the pause"),
+    // and a call judged after a pause is dated after it.
+    at = new Date(Math.max(now.getTime(), Date.now()));
+    // Every judgement of this host is made under her calendar's lock, so the call's own line is not locked here.
+    // It is written last, after her memberships and their months: the order a member call's settling uses.
+    const [call]: Call[] = await tx.select().from(calls).where(and(eq(calls.id, callId), isNull(calls.missCheckedAt), isNotNull(calls.closedAt)));
+    if (!call) return "done" as const;
     // The record the charge uses, read inside this step.
     const attendance = await loadAttendance(call, now, undefined, tx);
     if (!attendance.final) return "later" as const;
@@ -168,26 +177,28 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
       hostSeconds: attendance.result.totals?.hostSeconds ?? null,
       customerSeconds: attendance.result.totals?.customerSeconds ?? null,
     });
-    await tx.update(calls).set({ missCheckedAt: now, hostMissed: judgement === "missed" ? true : judgement === "came" ? false : null }).where(eq(calls.id, call.id));
-    if (judgement === "neither") return "done" as const;
+    const written = () => tx.update(calls).set({ missCheckedAt: at, hostMissed: judgement === "missed" ? true : judgement === "came" ? false : null }).where(eq(calls.id, call.id));
+    if (judgement === "neither") return (await written(), "done" as const);
 
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
     const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
     // A closed account hosts nothing any more: there is nothing to count or to pause.
-    if (!profile || !person || person.closedAt) return "done" as const;
+    if (!profile || !person || person.closedAt) return (await written(), "done" as const);
     const effect = afterJudgement({ pausedAt: profile.callsPausedAt, missedInARow: profile.missedInARow, onTrial: profile.callsOnTrial, countFrom: profile.callsCountFrom }, call, judgement);
-    if (!effect) return "done" as const;
+    if (!effect) return (await written(), "done" as const);
     if (!effect.pause) {
-      await tx.update(profiles).set({ missedInARow: effect.missedInARow, callsOnTrial: effect.onTrial, updatedAt: now }).where(eq(profiles.userId, hostId));
+      await tx.update(profiles).set({ missedInARow: effect.missedInARow, callsOnTrial: effect.onTrial, updatedAt: at }).where(eq(profiles.userId, hostId));
+      await written();
       return "done" as const;
     }
-    givenUp = await pauseInStep(tx, profile, effect.pause, now);
+    givenUp = await pauseInStep(tx, profile, effect.pause, call, at);
+    await written();
     return "paused" as const;
   });
   if (result === "paused") {
     // The holds of the months that were given up. (If this does not get that far, the membership helper lets them go.)
-    for (const monthId of givenUp) await letHoldGo(monthId, now).catch((error) => console.error(`[missed calls] could not let go of month ${monthId} yet; the helper will retry`, error));
-    await finishPause(hostId, now, now).catch((error) => console.error(`[missed calls] could not finish the pause of host ${hostId} yet; the helper will retry`, error));
+    for (const monthId of givenUp) await letHoldGo(monthId, at).catch((error) => console.error(`[missed calls] could not let go of month ${monthId} yet; the helper will retry`, error));
+    await finishPause(hostId, at, at).catch((error) => console.error(`[missed calls] could not finish the pause of host ${hostId} yet; the helper will retry`, error));
   }
   return result;
 }
@@ -199,15 +210,20 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
  */
 export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): Promise<void> {
   if (only && only.hostIds.length === 0) return;
+  // Also a call that ended in the last 24 hours and whose room is not written down as closed yet: it cannot be
+  // judged, and her later calls wait behind it. (She may have been there for it: judged without it, a missed call
+  // before it and one after it would read as two in a row.) After 24 hours such a call no longer holds anything up.
+  const notClosedYet = and(isNull(calls.closedAt), isNull(calls.cancelledAt), lte(calls.endsAt, now), gte(calls.endsAt, new Date(now.getTime() - DAY_MS)));
   const due = await db
-    .select({ id: calls.id, hostId: calls.hostId })
+    .select({ id: calls.id, hostId: calls.hostId, closedAt: calls.closedAt })
     .from(calls)
-    .where(and(isNull(calls.missCheckedAt), isNotNull(calls.closedAt), only ? inArray(calls.hostId, only.hostIds) : undefined))
+    .where(and(isNull(calls.missCheckedAt), or(isNotNull(calls.closedAt), notClosedYet), only ? inArray(calls.hostId, only.hostIds) : undefined))
     .orderBy(asc(calls.startsAt), asc(calls.id))
     .limit(100);
   /** Hosts with a call that could not be judged yet: their later calls wait, so the order holds. */
   const waiting = new Set<string>();
   for (const call of due) {
+    if (!call.closedAt) waiting.add(call.hostId);
     if (waiting.has(call.hostId)) continue;
     const result = await judge(call.id, call.hostId, now).catch((error) => {
       console.error(`[missed calls] could not judge call ${call.id}; will retry`, error);

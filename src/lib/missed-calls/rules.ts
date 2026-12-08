@@ -20,7 +20,8 @@ export type Judgement = "missed" | "came" | "neither";
 /**
  * Judges one call whose record is final.
  *
- * - A call from "Available now" was not booked for a time, so it never counts.
+ * - Only a customer's accepted request and a member's booking count. A call from "Available now"
+ *   was not booked for a time; a check script's call and a call with no booking are nobody's.
  * - A cancelled call, and a record that is not complete, say nothing.
  * - She was in the room for any time, however late: she came.
  * - She was there for zero seconds and the other person was in the room: missed.
@@ -35,7 +36,9 @@ export function judgeCall(call: {
   hostSeconds: number | null;
   customerSeconds: number | null;
 }): Judgement {
-  if (call.source === "now" || call.cancelled) return "neither";
+  // Only a call that was booked for a time: a customer's accepted request or a member's booking. Not a call from
+  // "Available now", not one a check script made ("admin"), and not a call with no booking at all.
+  if ((call.source !== "customer" && call.source !== "member") || call.cancelled) return "neither";
   if (!call.recordComplete || call.hostSeconds === null || call.customerSeconds === null) return "neither";
   if (call.hostSeconds > 0) return "came";
   return call.customerSeconds > 0 ? "missed" : "neither";

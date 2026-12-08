@@ -192,10 +192,14 @@ export const MEMBER_WORDS = {
   cancelUnpaid: "If the payment is still open when you press this, it is cancelled, your membership is paused at once and nothing is charged. If it has gone through by then, that month is yours, and your membership ends when it is over.",
 
   // ---- Paused.
-  paused: (reason: string | null, hostName: string): Part[] => [
-    bold(`Paused${reason && PAUSED_WHY[reason] ? `, because ${PAUSED_WHY[reason]}` : ""}.`),
-    ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : reason === HOST_CALLS_PAUSE ? `You can resume once ${hostName} takes calls again; we write to you then.` : `You can still book ${hostName} like any customer.`}`,
-  ],
+  /** `hostTakesCalls`: for a membership paused because the host was not taking calls, whether she is taking calls again by now. */
+  paused: (reason: string | null, hostName: string, hostTakesCalls = false): Part[] =>
+    reason === HOST_CALLS_PAUSE && hostTakesCalls
+      ? [bold(`Paused, because ${hostName} was not taking calls for a while.`), ` It costs nothing and gives no member time. ${hostName} is taking calls again, so you can resume now.`]
+      : [
+          bold(`Paused${reason && PAUSED_WHY[reason] ? `, because ${PAUSED_WHY[reason]}` : ""}.`),
+          ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : reason === HOST_CALLS_PAUSE ? `You can resume once ${hostName} takes calls again; we write to you then.` : `You can still book ${hostName} like any customer.`}`,
+        ],
   pausedResuming: (reason: string | null, hostName: string) =>
     reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
       ? `When you resume you come back with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
@@ -296,8 +300,9 @@ export const MEMBER_WORDS = {
   resumeTitle: (hostName: string) => `Resume your membership with ${hostName}`,
   resumePaused: "Your membership is paused. It costs nothing and gives no member time.",
   resumeNotOffered: (hostName: string) => `${hostName} is not offering a membership at the moment, so yours cannot be resumed now. It stays paused, and you can still book ${hostName} like any customer.`,
-  resumeKept: (hostName: string) =>
-    `Your membership was paused because one of the two accounts was paused, so you come back as you were: with the time you had, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
+  resumeNotTakingCalls: (hostName: string) => `${hostName} is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing. We write to you when ${hostName} takes calls again.`,
+  resumeKept: (hostName: string, reason: string | null = ACCOUNT_PAUSE) =>
+    `Your membership was paused because ${reason === HOST_CALLS_PAUSE ? `${hostName} was not taking calls` : "one of the two accounts was paused"}, so you come back as you were: with the time you had, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
   resumeAnew: (hostName: string) => `Resuming is like joining again: you get ${hostName}'s membership as it is now, and a new month starts today.`,
   resumeSmall: (hostName: string) => `The next page asks for your card. Nothing is held before that. Resuming needs room in ${hostName}'s hours; if there is none right now, you are told and nothing changes.`,
 
