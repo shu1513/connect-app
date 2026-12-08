@@ -375,7 +375,21 @@ export function HoursGrid({
         </>
       ) : null}
 
-      <CalendarBox open={box !== null || dayBox !== null} title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""} onClose={closeBoxes}>
+      <CalendarBox
+        open={box !== null || dayBox !== null}
+        title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""}
+        onClose={closeBoxes}
+        // "Done" stays in view: with seven weekdays the box is taller than a phone's screen, and she would have to find out that it scrolls.
+        foot={
+          box && !box.locked ? (
+            <>
+              {box.problem ? <Notice>{box.problem}</Notice> : null}
+              <Button label={GRID_WORDS.done} onPress={done} />
+              {box.ref ? <Button label={GRID_WORDS.remove} kind="plain" onPress={() => change(null)} /> : null}
+            </>
+          ) : undefined
+        }
+      >
         {box?.locked ? (
           <>
             <Words>
@@ -421,9 +435,6 @@ export function HoursGrid({
                 <Words soft>{tick.hint}</Words>
               </>
             ) : null}
-            {box.problem ? <Notice>{box.problem}</Notice> : null}
-            <Button label={GRID_WORDS.done} onPress={done} />
-            {box.ref ? <Button label={GRID_WORDS.remove} kind="plain" onPress={() => change(null)} /> : null}
           </>
         ) : dayBox && dayShown ? (
           <>

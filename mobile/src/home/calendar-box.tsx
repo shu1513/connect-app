@@ -9,8 +9,11 @@ import { useColors } from "@/ui/theme";
  * The box a tapped block of the home screen's calendar opens (plans/93-calendar-pop-up.md): over the screen, with
  * the screen behind dimmed, as the box for a call right now is. The X, a tap beside the box and Android's back
  * button close it, and she is where she was on the home screen.
+ *
+ * `foot`: what stays in view under the part that scrolls, for a box that can grow taller than the screen (the
+ * "Done" of the box for her hours, hosting/hours-grid.tsx).
  */
-export function CalendarBox({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+export function CalendarBox({ open, title, onClose, foot, children }: { open: boolean; title: string; onClose: () => void; foot?: ReactNode; children: ReactNode }) {
   const colors = useColors();
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
@@ -29,6 +32,7 @@ export function CalendarBox({ open, title, onClose, children }: { open: boolean;
             </View>
             {children}
           </ScrollView>
+          {foot ? <View style={[styles.foot, { borderColor: colors.line }]}>{foot}</View> : null}
         </View>
       </View>
     </Modal>
@@ -104,6 +108,7 @@ const styles = StyleSheet.create({
   dim: { flex: 1, justifyContent: "center", padding: 16, backgroundColor: "rgba(0,0,0,0.5)" },
   box: { maxHeight: "90%", borderWidth: 1, borderRadius: 24, overflow: "hidden" },
   inside: { padding: 20, gap: 12 },
+  foot: { paddingHorizontal: 20, paddingVertical: 12, gap: 12, borderTopWidth: 1 },
   head: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
   title: { flex: 1, paddingTop: 8 },
   close: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
