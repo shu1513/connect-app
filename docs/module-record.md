@@ -16118,8 +16118,15 @@ told at every pause; only a customer's request and a member's booking count; the
 pages say whether she is taking calls now; the check script removes only its own run's data.
 Three were not taken, with the reasons in the plan (a saved capture of a given-up month, which
 is how giving a month up has always worked and is refunded; calls not yet cancelled when she
-lifts the pause; a slide switched off in the same instant she switches it on). After the
-fixes: the unit tests and the whole real check again, now 61 points in six journeys.
+lifts the pause; a slide switched off in the same instant she switches it on). Astra then
+read the fixes once more: the new order of locks is sound, six more points. Five were taken (the
+helper's later try reads the clock again, so it cannot cancel a call that has just begun; a
+room written down as closed more than a day late no longer counts once a later call of hers
+was counted, which could have paused her wrongly; a call judged while she is paused is dated
+after the pause; the member's page promises the "takes calls again" email only to those who
+get it, and no longer says "you can resume now"). Three were not taken, with the reasons in
+the plan. After the fixes: the unit tests and the whole real check again, now 63 points in six
+journeys.
 
 **Not built.** The Payment Terms and the words a member ticks still say that unused time is
 gone at the month's end, with one exception; the member now gets more than they say. A new

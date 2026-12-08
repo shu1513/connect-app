@@ -12,7 +12,7 @@
  * order, then their months in id order. Every change to the pause is made under her calendar's
  * lock, so a booking, a month's end and a switch-on of "Available now" each see it settled.
  */
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, notInArray, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Membership } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
@@ -170,7 +170,7 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
     const attendance = await loadAttendance(call, now, undefined, tx);
     if (!attendance.final) return "later" as const;
     const [booking] = await tx.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
-    const judgement = judgeCall({
+    let judgement = judgeCall({
       source: booking?.source ?? null,
       cancelled: Boolean(call.cancelledAt),
       recordComplete: attendance.result.status === "complete",
@@ -179,11 +179,19 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
     });
     const written = () => tx.update(calls).set({ missCheckedAt: at, hostMissed: judgement === "missed" ? true : judgement === "came" ? false : null }).where(eq(calls.id, call.id));
     if (judgement === "neither") return (await written(), "done" as const);
+    // Her calls are counted in the order they were to start. A call whose room was written down as closed more than
+    // a day late (see `runMissedCalls`) comes up after a later call of hers was counted: it says nothing any more.
+    // Counted now, a miss from before a call she came to would begin a new row of misses.
+    const [countedSince] = await tx.select({ id: calls.id }).from(calls).where(and(eq(calls.hostId, hostId), isNotNull(calls.hostMissed), gt(calls.startsAt, call.startsAt))).limit(1);
+    if (countedSince) return ((judgement = "neither"), await written(), "done" as const);
 
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
     const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
     // A closed account hosts nothing any more: there is nothing to count or to pause.
     if (!profile || !person || person.closedAt) return (await written(), "done" as const);
+    // A call judged while she is paused is dated after that pause, whatever this computer's clock says: her box
+    // names the misses up to the pause's moment.
+    if (profile.callsPausedAt && at.getTime() <= profile.callsPausedAt.getTime()) at = new Date(profile.callsPausedAt.getTime() + 1);
     const effect = afterJudgement({ pausedAt: profile.callsPausedAt, missedInARow: profile.missedInARow, onTrial: profile.callsOnTrial, countFrom: profile.callsCountFrom }, call, judgement);
     if (!effect) return (await written(), "done" as const);
     if (!effect.pause) {
@@ -236,7 +244,8 @@ export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): P
     .from(profiles)
     .where(and(isNotNull(profiles.callsPausedAt), gte(profiles.callsPausedAt, new Date(now.getTime() - DAY_MS)), only ? inArray(profiles.userId, only.hostIds) : undefined));
   for (const host of paused) {
-    if (host.pausedAt) await finishPause(host.hostId, host.pausedAt, now).catch((error) => console.error(`[missed calls] could not finish the pause of host ${host.hostId}; will retry`, error));
+    // The clock is read again here: a call that began while this round ran is under way, not "coming".
+    if (host.pausedAt) await finishPause(host.hostId, host.pausedAt, new Date(Math.max(now.getTime(), Date.now()))).catch((error) => console.error(`[missed calls] could not finish the pause of host ${host.hostId}; will retry`, error));
   }
 }
 

@@ -195,7 +195,7 @@ export const MEMBER_WORDS = {
   /** `hostTakesCalls`: for a membership paused because the host was not taking calls, whether she is taking calls again by now. */
   paused: (reason: string | null, hostName: string, hostTakesCalls = false): Part[] =>
     reason === HOST_CALLS_PAUSE && hostTakesCalls
-      ? [bold(`Paused, because ${hostName} was not taking calls for a while.`), ` It costs nothing and gives no member time. ${hostName} is taking calls again, so you can resume now.`]
+      ? [bold(`Paused, because ${hostName} was not taking calls for a while.`), ` It costs nothing and gives no member time. ${hostName} is taking calls again.`]
       : [
           bold(`Paused${reason && PAUSED_WHY[reason] ? `, because ${PAUSED_WHY[reason]}` : ""}.`),
           ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : reason === HOST_CALLS_PAUSE ? `You can resume once ${hostName} takes calls again; we write to you then.` : `You can still book ${hostName} like any customer.`}`,
@@ -300,7 +300,9 @@ export const MEMBER_WORDS = {
   resumeTitle: (hostName: string) => `Resume your membership with ${hostName}`,
   resumePaused: "Your membership is paused. It costs nothing and gives no member time.",
   resumeNotOffered: (hostName: string) => `${hostName} is not offering a membership at the moment, so yours cannot be resumed now. It stays paused, and you can still book ${hostName} like any customer.`,
-  resumeNotTakingCalls: (hostName: string) => `${hostName} is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing. We write to you when ${hostName} takes calls again.`,
+  /** The email is promised only to a membership that was paused for this reason: only those are written to. */
+  resumeNotTakingCalls: (hostName: string, reason: string | null) =>
+    `${hostName} is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing.${reason === HOST_CALLS_PAUSE ? ` We write to you when ${hostName} takes calls again.` : ""}`,
   resumeKept: (hostName: string, reason: string | null = ACCOUNT_PAUSE) =>
     `Your membership was paused because ${reason === HOST_CALLS_PAUSE ? `${hostName} was not taking calls` : "one of the two accounts was paused"}, so you come back as you were: with the time you had, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
   resumeAnew: (hostName: string) => `Resuming is like joining again: you get ${hostName}'s membership as it is now, and a new month starts today.`,

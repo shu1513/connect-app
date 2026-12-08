@@ -170,7 +170,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
       {notice && <Notice text={notice} />}
       <p className="mt-4 text-sm">{MEMBER_WORDS.resumePaused}</p>
       {!offer || !open ? (
-        <p className="mt-2 text-sm">{host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(host.displayName) : MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
+        <p className="mt-2 text-sm">{host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
       ) : (
         <>
           <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>

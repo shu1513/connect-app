@@ -486,6 +486,17 @@ async function main() {
     await round(ines);
     check("once it is closed the calls are judged in their order: she came in between, so the two misses are not in a row", (await count(ines)) === "taking count:1 trial:false" && (await callNow(between)).hostMissed === false && (await callNow(later)).hostMissed === true, await count(ines));
 
+    // A room written down as closed more than a day late: a later call of hers was counted meanwhile, so it says nothing any more.
+    const uma = await newHost();
+    const late = await pastCall(uma, dan, { hoursAgo: 60, customer: WAITED, closed: false });
+    await held(uma, cory, 40);
+    await round(uma);
+    check("a room still not closed after a day no longer holds her later calls up", (await count(uma)) === "taking count:0 trial:false" && (await callNow(late)).missCheckedAt === null, await count(uma));
+    await db.update(schema.calls).set({ closedAt: new Date(late.endsAt.getTime() + MIN) }).where(eq(schema.calls.id, late.id));
+    await missed(uma, eve, 10);
+    await round(uma);
+    check("closed that late, the old call is looked at and counts neither way: one miss after a call she came to, no pause", (await count(uma)) === "taking count:1 trial:false" && (await callNow(late)).missCheckedAt !== null && (await callNow(late)).hostMissed === null, await count(uma));
+
     // A call a check script made ("admin") is nobody's booking.
     const ada = await newHost();
     await missed(ada, dan, 20);

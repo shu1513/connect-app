@@ -273,7 +273,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
       if (!host) lines.push({ words: [MEMBER_WORDS.cannotResume] });
       else if (!person.paused) {
         const { offer, open: resumable, terms } = await resumeView(host, membership);
-        if (!offer || !resumable) lines.push({ words: [host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(hostName) : MEMBER_WORDS.resumeNotOffered(hostName)] });
+        if (!offer || !resumable) lines.push({ words: [host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(hostName, membership.pausedReason) : MEMBER_WORDS.resumeNotOffered(hostName)] });
         else {
           resume = {
             title: MEMBER_WORDS.resumeTitle(hostName),

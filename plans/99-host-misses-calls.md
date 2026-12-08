@@ -234,8 +234,8 @@ Astra read the code and named twelve things ("not ready"). Fable decided.
 - *Only a customer's request and a member's booking count.* A call a check script made, or a
   call with no booking, counts neither way.
 - *The member's pages say the truth of the moment.* While she is paused: "cannot be resumed
-  now", not "you can still book her like any customer". Once she takes calls again: "you can
-  resume now", not "once she takes calls again".
+  now", not "you can still book her like any customer". Once she takes calls again: "Hana is
+  taking calls again", not "once she takes calls again".
 - *The check script removes only what its own run made.*
 
 **Not taken, and why:**
@@ -248,6 +248,37 @@ Astra read the code and named twelve things ("not ready"). Fable decided.
   who is taking calls again. Nobody loses a call or money.
 - *The helper's later tries switching "Available now" off in the same instant she lifts the
   pause and switches it on.* She switches it on again.
+
+### Astra's second look, at the fixes
+
+Astra read the fix commit once more and named six things ("not ready"); the new order of locks
+it found sound. Fable decided.
+
+**Taken:**
+
+- *The helper's later try could cancel a call that had just begun.* The later try used the
+  moment its round began. If a call of hers began while the round ran, it looked like a coming
+  call. The clock is now read again for the later try.
+- *A room written down as closed more than a day late could pause her wrongly.* Hana misses a
+  call whose room stays open in the records for more than a day, is there for her next call,
+  and misses the one after. The old call was then counted late, as the first of a new row. Now
+  a call that comes up after a later call of hers was counted says nothing any more.
+- *A call judged while she is paused is dated after the pause*, whatever the clock says, so her
+  box cannot name a call her email did not.
+- *"We write to you when Hana takes calls again"* is now said only to a member whose membership
+  was paused for that reason: only those are written to.
+- *"so you can resume now"* is gone from the paused member's page: the button below, or "It
+  cannot be resumed at the moment", says it (Hana may have her membership switched off).
+
+**Not taken, and why:**
+
+- *One hundred calls that cannot be judged yet could fill a round.* That needs a hundred rooms
+  that ended and were not closed, which means the helper that closes rooms is broken; then
+  nothing is judged anyway, and it is caught up afterwards.
+- *A member who had stopped the renewal, and whose first month was only held, can resume after
+  the pause.* Resuming is the member's own press, with a card. Nothing happens to them unasked.
+- *A member paused for a card that failed still reads "You can still book Hana like any
+  customer" while Hana is paused.* The booking page tells them she is not taking calls.
 
 ## What building it changed
 
