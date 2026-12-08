@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { randomUUID } from "node:crypto";
 import * as z from "zod";
 import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
-import { APP_ORIGIN, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
+import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
@@ -50,10 +50,8 @@ const phoneApp = {
   id: "connect-phone-app",
   async onRequest(request: Request) {
     // Any "where from" that is there at all is left alone, an empty one too.
-    if (request.headers.has("origin") || request.headers.get("expo-origin") !== APP_ORIGIN) return;
-    const headers = new Headers(request.headers);
-    headers.set("origin", APP_ORIGIN);
-    return { request: new Request(request, { headers }) };
+    const fromTheApp = asFromTheApp(request);
+    return fromTheApp ? { request: fromTheApp } : undefined;
   },
 };
 
