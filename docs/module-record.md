@@ -15845,3 +15845,8 @@ a failed test: taken out. And no test tried the real reading of a clock: one now
 places whose rules did not change. Astra found nothing wrong with the check scripts that read
 the health list, with the Admin page, or with `engines`. The tests, types and lint were run
 again, and the look in the browser under the old Node.
+
+**CodeRabbit** was at its hourly limit (pull request 318), so Fable read the whole change in
+its place: the question to the machine, the words, the health line, the box on the Admin
+page, `engines` and the tests. Nothing to change was found. The checks on GitHub, which run
+on a Node that knows the clocks of 2026, passed.
