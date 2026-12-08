@@ -15719,6 +15719,74 @@ founder: a live server with zone data older than 2026 would still move those pro
 opened on this change, but it was not signed in, and signing a test person in was not possible
 in that session. What stands for the phone screens: their tests, the types, and the bundle.
 
+## Plan 97, part 1: "A time for one person" with the person's card and a calendar (7 December 2026)
+
+The plan: `plans/97-keep-a-time-on-a-calendar.md`, Part 1 (the website).
+
+**Why.** The founder read the section on "Available hours" and did not understand it, asked
+whether a kept time repeats every week (it does not), and then: "maybe the host gets to see
+this user's profile? also the slot itself, can it be a calendar drag and drop thing? like the
+most recent pull requests for plan 94?"
+
+**What a host sees.** Anna chooses Ben under "For". A card appears: his photo or letter, his
+name, "2 calls with you · last call Dec 2, 2026", his rating from other hosts or "New: not
+enough ratings yet", "ID confirmed" when it is, and her own private note about him, folded.
+Under it is a week of her calendar (three days on a narrow screen) in her calendar's time
+zone. Grey is what she is taken for, striped is too soon or too far ahead. She presses
+Thursday at 3 PM and an orange block stands there, with her break as a pale tail; with a mouse
+she drags it to another time or day; a finger taps. The typed "Start" field stays under the
+calendar and always holds the same time as the block. A line under it says the time in words,
+and, in the server's own sentence, when the block touches something taken or is too soon. The
+section's words now say: "It is for one date only and does not repeat every week."
+
+**What was built.**
+
+- `keepCardFor` and `keepWeekFor` in `src/lib/booking/kept-times.ts`. The card is only for
+  someone on her list (`peopleToKeepFor`), each piece comes from the function that decides it
+  beside a request, and whether the two may still act with each other is asked once more,
+  last. `keepCardAction` in the page's actions hands it to the browser for one person at a
+  time; it changes nothing.
+- `src/components/keep-time.tsx`: the form. The rule it sends to (`keepTime`) is unchanged,
+  so every rule of plan 56 is checked by the code that checked it before. "Keep this time"
+  now answers beside the button (`keepTimeNow`), without a new load of the page: after "Kept"
+  the fields are empty; after a refusal her person, block and length stay. Without the page's
+  script the form goes to `keepTimeAction` as before.
+- `src/lib/home/keep-draft.ts`, with tests: the block's small rules, for the website and
+  later the phone app.
+- The list of people begins with "Choose a person": nobody is chosen until she chooses.
+
+**Whose points.** The founder's: the person's profile, and a calendar with drag and drop. All
+else is Fable's and listed in the plan (A to G), not confirmed.
+
+**Astra's check of the plan** (gpt-6.2-astra, effort high): "ready with changes", six points;
+four taken, two not, with the reasons, in the plan.
+
+**Astra's check of the code:** "ready with changes", seven points; Fable took six (the card
+and the keeping only for the account the page was drawn for; a person who leaves the list is
+no longer chosen; the fields are emptied only after a real "Kept"; the part past midnight is
+not grabbed; a press on the column of hours puts nothing; the refusal check asks for the
+server's own answer). The stricter check showed that a refusal lost her choice, which is why
+the answer moved beside the button. Not taken: the check script emptying the local table of
+"too many tries", which it did before this plan.
+
+**CodeRabbit** was at its limit of free reviews ("Review limit reached") on pull request 315,
+so Fable read the whole change once more in its place. One point: a host whose account is
+paused while the page is open and who then presses "Keep this time" is sent to the page that
+says so; the browser piece now lets that through instead of holding it for a failed sending.
+
+**How it was checked.** Lint, types, the 2,045 unit tests (6 new). In a real browser,
+`scripts/hosting-browser-check.ts` on a private database (`influencer_app_p97_check`), run
+again after Astra's points and after Fable's own read: 69 checks, 23 of them new (the last: a
+host paused while the page is open): the card of each of two people with
+one name; no card for a stranger or across a block; a press on the column of hours puts
+nothing; a press, a typed time, a drag to another day; "Keep this time" answers beside the
+button and keeps exactly the block's time; a block on a taken time says so, the server
+refuses it and her choice stays; too soon; on a phone three days, a tap, and the card inside
+the screen. Pictures were looked at by eye, on a computer and at a phone's width.
+
+**Not checked.** A real finger on a real phone's browser. The night the clocks change (see the
+plan: left as it is).
+
 ## Plan 94: "Done" stays in view in the box for her hours (8 December 2026)
 
 The founder, after the walk on the Android test phone: "Yes, fix it". In the phone apps the

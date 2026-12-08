@@ -15,6 +15,10 @@
  *     name; a link that leads away asking first; the step for her members shown on the same page, refused and then
  *     saved; and on a phone three days and a tap that makes one hour.
  *     (HOURS_PICTURES=/a/folder also writes pictures of the page there, for a look by eye.)
+ *   - "A time for one person" (plans/97-keep-a-time-on-a-calendar.md): choosing a person shows their card, and only
+ *     for someone she can keep a time for; a press on the calendar puts the call there and fills the typed field; a
+ *     typed time moves the block; the block is dragged to another day; "Keep this time" keeps exactly that time; a
+ *     block on a taken time, or too soon, says so, and the server refuses it; on a phone three days and a tap.
  *
  * It makes one host (a real sign-up; the rest written straight to the database) and two customers, needs no Stripe,
  * and removes what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
@@ -109,7 +113,7 @@ async function main() {
       const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
       const [call] = await db.insert(schema.calls).values({ hostId: maria.id, customerId: id, startsAt, endsAt, roomName: `hostingbrowser-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(endsAt.getTime() + MINUTE) }).returning();
       callIds.push(call.id);
-      await db.insert(schema.bookings).values({ hostId: maria.id, customerId: id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id });
+      await db.insert(schema.bookings).values({ hostId: maria.id, customerId: id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id, requestedAt: new Date(startsAt.getTime() - DAY) });
       for (const who of [maria.id, id]) {
         await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type: "participant_joined", roomSessionId: "RM_hostingbrowser", participantIdentity: who, participantSessionId: `PA_${randomUUID().slice(0, 8)}`, providerTime: startsAt, payload: "{}" });
       }
@@ -211,7 +215,9 @@ async function main() {
     check('the page itself is called "Available hours", in its heading and in the browser\'s tab', named.heading === "Available hours" && named.title.startsWith("Available hours"), `${named.heading} / ${named.title}`);
 
     console.log("\nTwo customers with one name");
-    const options = await inPage<Array<{ value: string; words: string }>>(`[...document.querySelectorAll('[data-kept-times] select[name="person"] option')].map((o) => ({ value: o.value, words: o.textContent.trim() }))`);
+    const listed = await inPage<Array<{ value: string; words: string }>>(`[...document.querySelectorAll('[data-kept-times] select[name="person"] option')].map((o) => ({ value: o.value, words: o.textContent.trim() }))`);
+    check('the list begins with "Choose a person", which chooses nobody (plans/97)', listed[0]?.value === "" && listed[0]?.words === "Choose a person", `${listed[0]?.value} / ${listed[0]?.words}`);
+    const options = listed.slice(1);
     check("both are in the list, the latest call first, each with the day of their own last call", options.length === 2 && options[0].words === `${NAME} (last call ${dayInZone(ZONE, newer.lastCall)})` && options[1].words.startsWith(`${NAME} (last call `) && options[0].words !== options[1].words, options.map((one) => one.words).join(" | "));
     // Written out, not worked out with the page's own helper: a call at 2:00 by the world clock on January 15 was on January 14 for her.
     check("the day is the day in her calendar's time zone (New York), not the browser's (Tokyo) and not the world clock's", options[1]?.words === `${NAME} (last call Jan 14, 2026)`, options[1]?.words);
@@ -420,10 +426,161 @@ async function main() {
       await pause(300);
       await picture("hours-box.png");
     }
+
+    // ----------------------------------------------------------------------
+    // "A time for one person": the person's card, and a calendar to choose the time on (plans/97-keep-a-time-on-a-calendar.md).
+    console.log("\nA time for one person: the card and the calendar");
+    const { keepCardFor } = await import("../src/lib/booking/kept-times");
+    const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
+    const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
+    // She can be booked (hours every day, and the identity check passed), and she has a note about the newer customer.
+    await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maria.id));
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((day) => ({ hostId: maria.id, weekday: day, startMinute: 540, endMinute: 1020 })));
+    await db.insert(schema.identityChecks).values({ userId: maria.id, stripeSessionId: `vs_hostingbrowser_${randomUUID()}`, status: "verified", adult: true, verifiedName: maria.name, checkedAt: now });
+    await db.insert(schema.hostNotes).values({ hostId: maria.id, customerId: newer.id, text: "Likes to talk about sourdough." });
+    const keepPicture = async (name: string) => {
+      if (!process.env.HOURS_PICTURES) return;
+      const { writeFileSync } = await import("node:fs");
+      await inPage(`document.querySelector("[data-kept-times]").scrollIntoView({ block: "start" })`);
+      await pause(300);
+      const { data } = await chromeDo("Page.captureScreenshot", { format: "png" });
+      if (typeof data === "string" && data.length > 0) writeFileSync(join(process.env.HOURS_PICTURES, name), Buffer.from(data, "base64"));
+    };
+    const person = '[data-kept-times] select[name="person"]';
+    const startField = '[data-kept-times] input[name="start"]';
+    const keepColumn = (day: string) => `[data-keep-column="${day}"]`;
+    /** The days in view are moved on until this day is among them. */
+    const bringIntoView = async (day: string) => {
+      for (let i = 0; i < 3 && !(await inPage<boolean>(`document.querySelector(${JSON.stringify(keepColumn(day))}) !== null`)); i++) {
+        await press("[data-keep-after]");
+        await pause(200);
+      }
+      await inPage(`document.querySelector("[data-keep-window]").scrollIntoView({ block: "center" })`);
+      await pause(200);
+    };
+    /** A real press of the mouse, dragged anywhere on the page, and let go. */
+    const dragAcross = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseMoved", ...from, button: "none", buttons: 0 });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mousePressed", ...from, button: "left", buttons: 1, clickCount: 1 });
+      for (let step = 1; step <= 6; step++) await chromeDo("Input.dispatchMouseEvent", { type: "mouseMoved", x: from.x + ((to.x - from.x) * step) / 6, y: from.y + ((to.y - from.y) * step) / 6, button: "left", buttons: 1 });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseReleased", ...to, button: "left", buttons: 0, clickCount: 1 });
+    };
+    /** A point in a day's column, at a time on its clock. */
+    const pointAt = async (day: string, hour: number) => {
+      const box = await boxOf(keepColumn(day));
+      return { x: box.left + box.width / 2, y: box.top + hour * HOUR };
+    };
+    const keptOf = () => db.select().from(schema.keptTimes).where(eq(schema.keptTimes.hostId, maria.id));
+
+    await open(1280, "/host/calendar", "[data-keep-grid]");
+    const keepFirst = await inPage<{ chosen: string; card: boolean; columns: string; days: string; words: string }>(
+      `(() => { const part = document.querySelector("[data-kept-times]"); return { chosen: part.querySelector('select[name="person"]').value, card: part.querySelector("[data-keep-card]") !== null, columns: part.querySelector("[data-keep-days]").dataset.keepColumns, days: part.querySelector("[data-keep-days]").dataset.keepDays, words: part.innerText }; })()`,
+    );
+    check("the section says that a kept time is for one date and does not repeat", keepFirst.words.includes("It is for one date only and does not repeat every week."));
+    check("nobody is chosen at first, no card is shown, and the calendar shows seven days", keepFirst.chosen === "" && !keepFirst.card && keepFirst.columns === "7", `${keepFirst.chosen} ${keepFirst.card} ${keepFirst.columns}`);
+
+    await fill(person, newer.id);
+    await there(`[data-keep-card="${newer.id}"]`);
+    const newerCard = await inPage<{ words: string; letter: boolean; note: string; open: boolean }>(
+      `(() => { const card = document.querySelector("[data-keep-card]"); const note = card.querySelector("details[data-host-note]"); return { words: card.innerText.replace(/\\s+/g, " "), letter: card.querySelector("[data-host-letter]") !== null, note: note?.textContent ?? "", open: note?.open ?? true }; })()`,
+    );
+    check("choosing a person shows their card: the name, how often the two have talked and when last, and that they have no ratings yet", newerCard.letter && newerCard.words.includes(NAME) && newerCard.words.includes(`1 call with you · last call ${dayInZone(ZONE, newer.lastCall)}`) && newerCard.words.includes(WAITING_WORDS.newCustomer), newerCard.words);
+    check("her own note about them is on the card, folded", newerCard.note.includes("Likes to talk about sourdough.") && newerCard.note.includes(`Your notes about ${NAME}`) && !newerCard.open, `${newerCard.note} open ${newerCard.open}`);
+    await fill(person, older.id);
+    await there(`[data-keep-card="${older.id}"]`);
+    const olderCard = await inPage<{ words: string; note: boolean }>(`(() => { const card = document.querySelector("[data-keep-card]"); return { words: card.innerText.replace(/\\s+/g, " "), note: card.querySelector("[data-host-note]") !== null }; })()`);
+    check("another person has their own card: their own last call, in her calendar's time zone, and no note where she has none", olderCard.words.includes("1 call with you · last call Jan 14, 2026") && !olderCard.note, olderCard.words);
+
+    // The card is only for someone she can keep a time for: asked of the rule itself.
+    const stranger = `hj-${RUN}-stranger`;
+    await db.insert(schema.user).values({ id: stranger, name: "Stranger", email: `hostingbrowser-${RUN}-stranger@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE });
+    made.push(stranger);
+    check("there is no card of someone who was never her customer", (await keepCardFor(maria.id, stranger, ZONE, new Date())) === null && (await keepCardFor(maria.id, newer.id, ZONE, new Date())) !== null);
+    await db.insert(schema.blocks).values({ blockerId: older.id, blockedId: maria.id });
+    check("and none of a past customer once either has blocked the other", (await keepCardFor(maria.id, older.id, ZONE, new Date())) === null);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockedId, maria.id));
+
+    // The calendar. Three days from today is never too soon for her (a free host: more than 2 hours ahead).
+    await fill(person, newer.id);
+    await there(`[data-keep-card="${newer.id}"]`);
+    const keepDay = addDays(today, 3);
+    await bringIntoView(keepDay);
+    const length = Number(await valueOf('[data-kept-times] select[name="length"]'));
+    const hoursBeside = await boxOf("[data-keep-grid]");
+    await dragAcross({ x: hoursBeside.left + 10, y: (await pointAt(keepDay, 13)).y }, { x: hoursBeside.left + 10, y: (await pointAt(keepDay, 13)).y });
+    check("a press on the hours beside the days puts nothing", (await valueOf(startField)) === "" && (await gone("[data-keep-block]")), await valueOf(startField));
+    const pressed = await pointAt(keepDay, 15 + 10 / 60);
+    await dragAcross(pressed, pressed);
+    check("a press on the calendar puts the call there, on the quarter of an hour before, and fills the typed field", (await valueOf(startField)) === `${keepDay}T15:00` && (await there(`${keepColumn(keepDay)} [data-keep-block="900-${900 + length}"]`)), await valueOf(startField));
+    await fill(startField, `${keepDay}T14:00`);
+    check("a time typed in the field moves the block", await there(`${keepColumn(keepDay)} [data-keep-block="840-${840 + length}"]`), await valueOf(startField));
+    // Dragged by the mouse to another day and another time: held ten minutes into the block, let go at 10:10, so it starts at 10:00.
+    const otherDay = (await inPage<boolean>(`document.querySelector(${JSON.stringify(keepColumn(addDays(keepDay, 1)))}) !== null`)) ? addDays(keepDay, 1) : addDays(keepDay, -1);
+    await dragAcross(await pointAt(keepDay, 14 + 10 / 60), await pointAt(otherDay, 10 + 10 / 60));
+    check("the block is dragged to another day and time, and the typed field follows", (await valueOf(startField)) === `${otherDay}T10:00` && (await there(`${keepColumn(otherDay)} [data-keep-block="600-${600 + length}"]`)) && (await gone(`${keepColumn(keepDay)} [data-keep-block]`)), await valueOf(startField));
+    check("and the line under the calendar says the time in words, with nothing in its way", (await wordsOf("[data-keep-said]")).startsWith(`${dayLong(otherDay)}, 10:00 AM, for `) && (await there('[data-keep-said="chosen"]')), await wordsOf("[data-keep-said]"));
+    await keepPicture("keep-computer.png");
+
+    // (A real press of the button, so the form is sent the way the page's script sends it.)
+    const submit = '[data-kept-times] form[data-keep-time] button[type="submit"]';
+    await press(submit);
+    check("the server's answer stands beside the button, and the page was not loaded anew", (await there('[data-keep-answer="kept"]')) && (await wordsOf("[data-keep-answer]")) === KEPT_WORDS.kept && !(await inPage<boolean>(`location.search.includes("notice")`)), await wordsOf("[data-keep-answer]"));
+    let kept = await keptOf();
+    check('"Keep this time" keeps exactly the time of the block, for the person chosen, in her calendar\'s time zone', kept.length === 1 && kept[0].customerId === newer.id && kept[0].startsAt.getTime() === momentIn(ZONE, `${otherDay}T10:00`)!.getTime() && kept[0].lengthMinutes === length, kept.map((one) => `${one.customerId} ${one.startsAt.toISOString()} ${one.lengthMinutes}`).join());
+    await bringIntoView(otherDay);
+    check("after that the fields are empty again, the time is in the list of those she keeps, and it is drawn as taken", (await until(`document.querySelector("[data-kept-times]").innerText.includes(${JSON.stringify(KEPT_WORDS.listTitle)})`)) && (await valueOf(person)) === "" && (await valueOf(startField)) === "" && (await there(`${keepColumn(otherDay)} [data-keep-taken^="600-"]`)), `${await valueOf(person)} / ${await valueOf(startField)}`);
+
+    // A second time on top of the first: the page says so at once, and the server refuses it.
+    await fill(person, older.id);
+    await there(`[data-keep-card="${older.id}"]`);
+    const onTaken = await pointAt(otherDay, 10 + 10 / 60);
+    await dragAcross(onTaken, onTaken);
+    check("a block on a time she is taken for says so under the calendar, in the server's own sentence", (await there('[data-keep-said="hint"]')) && (await wordsOf("[data-keep-said]")).endsWith(KEPT_WORDS.taken), await wordsOf("[data-keep-said]"));
+    await keepPicture("keep-computer-taken.png");
+    await press(submit);
+    await there('[data-keep-answer="refused"]');
+    kept = await keptOf();
+    check("and the server refuses it, beside the button: still one kept time, and what she chose is still there to change", (await wordsOf("[data-keep-answer]")) === KEPT_WORDS.taken && kept.length === 1 && (await valueOf(person)) === older.id && (await valueOf(startField)) === `${otherDay}T10:00` && (await there(`[data-keep-card="${older.id}"]`)), `${await wordsOf("[data-keep-answer]")} / ${kept.length} kept, ${await valueOf(person)} / ${await valueOf(startField)}`);
+    await fill(startField, `${today}T00:00`);
+    check("a time that is too soon says so too", (await there('[data-keep-said="hint"]')) && (await wordsOf("[data-keep-said]")).endsWith(KEPT_WORDS.tooSoon(2, false)), await wordsOf("[data-keep-said]"));
+
+    // On a phone: three days, and a tap puts the block.
+    await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    await open(390, "/host/calendar", "[data-keep-grid]");
+    const keepNarrow = await inPage<{ columns: string; days: string; page: number }>(`({ columns: document.querySelector("[data-keep-days]").dataset.keepColumns, days: document.querySelector("[data-keep-days]").dataset.keepDays, page: document.documentElement.scrollWidth })`);
+    check("on a phone the calendar shows three days, and the page is no wider than the screen", keepNarrow.columns === "3" && keepNarrow.days.split(",").length === 3 && keepNarrow.page <= 390, `${keepNarrow.columns} ${keepNarrow.days} ${keepNarrow.page}`);
+    const tapDay = keepNarrow.days.split(",")[2];
+    await inPage(`document.querySelector("[data-keep-window]").scrollIntoView({ block: "center" })`);
+    await pause(200);
+    const at = await pointAt(tapDay, 11 + 20 / 60);
+    const keepTap = { x: Math.round(at.x), y: Math.round(at.y) };
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [keepTap] });
+    await chromeDo("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    check("a tap on the calendar puts the call there: 11:15", (await until(`document.querySelector(${JSON.stringify(startField)}).value === "${tapDay}T11:15"`)) && (await there(`${keepColumn(tapDay)} [data-keep-block="675-${675 + length}"]`)), await valueOf(startField));
+    await fill(person, newer.id);
+    await there(`[data-keep-card="${newer.id}"]`);
+    const cardFits = await boxOf("[data-keep-card]");
+    check("the card fits the phone's screen", cardFits.left >= 0 && cardFits.left + cardFits.width <= 390, `${Math.round(cardFits.left)} to ${Math.round(cardFits.left + cardFits.width)}`);
+    await keepPicture("keep-phone.png");
+    await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: false });
+
+    // Her account is paused while the page is open, with a person and a time chosen: the button takes her to the page that says so.
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, maria.id));
+    const keptBeforePause = (await keptOf()).length;
+    await press(submit);
+    const sentToPaused = await until(`location.pathname === "/paused"`);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, maria.id));
+    check("a host paused while the page was open is taken to the page that says so, and nothing is kept", sentToPaused && (await keptOf()).length === keptBeforePause, await inPage<string>("location.pathname"));
     socket.close();
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
+    // (What "A time for one person" made: the kept time and its message to the person, her passed identity check, her note, a block.)
+    await db.delete(schema.keptTimes).where(inArray(schema.keptTimes.hostId, ids));
+    await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
+    await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
+    await db.delete(schema.hostNotes).where(inArray(schema.hostNotes.hostId, ids));
+    await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     if (callIds.length) {
       await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
