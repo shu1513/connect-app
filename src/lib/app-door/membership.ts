@@ -158,7 +158,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
           lines: [],
           ...agreement(hostName, invited.host.pricePer15Cents, invited.offer.pricePer15Cents, minutes),
           invite: membership.inviteId!,
-          times: { title: MEMBER_WORDS.openTimesTitle(hostName), none: times.length === 0 ? MEMBER_WORDS.noOpenTimes(hostName, invited.host.canBook) : null, starts: times.map((time) => time.toISOString()) },
+          times: { title: MEMBER_WORDS.openTimesTitle(hostName), none: times.length === 0 ? MEMBER_WORDS.noOpenTimes(hostName, invited.host.canBook, invited.host.notTakingCalls) : null, starts: times.map((time) => time.toISOString()) },
           button: MEMBER_WORDS.join,
           small: MEMBER_WORDS.joinSmall,
         };
@@ -194,12 +194,16 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     // the bank's question said just above): the screen says so, with no button. Pressing would only be refused.
     if (page.fourteen?.asked && page.fourteen.blockedBy) lines.push({ words: [MEMBER_WORDS.fourteenBlocked(page.fourteen.asked, page.fourteen.blockedBy)] });
     if (running.held && !running.troubled) lines.push({ words: MEMBER_WORDS.held(month.totalCents, running.cancelNowUntil) });
-    if (!(host?.canBook ?? false)) lines.push({ words: [MEMBER_WORDS.cannotBook(hostName)] });
+    // Paused for missed calls (plans/99-host-misses-calls.md): said in its own words, never why.
+    if (host?.notTakingCalls) lines.push({ words: MEMBER_WORDS.hostNotTakingCalls(hostName, endsAt) });
+    else if (!(host?.canBook ?? false)) lines.push({ words: [MEMBER_WORDS.cannotBook(hostName)] });
     // The first booking of a month that is only held takes the month's money: only where the apps may take it.
     else if (running.canBook && host && mayStart(running.held ? "book_held" : "book_paid")) book = { label: MEMBER_WORDS.book, handle: host.handle };
 
+    if (month.hostCallsPausedAt && !host?.notTakingCalls) lines.push({ words: MEMBER_WORDS.unusedGoesBack(hostName, endsAt) });
+
     const renews: AppPart[][] = [];
-    if (!running.stopped) renews.push([!open ? MEMBER_WORDS.notRenewing : membership.offerId ? MEMBER_WORDS.renewsIfAccepted(hostName) : MEMBER_WORDS.nextPayment(nextCents, running.time, running.price)]);
+    if (!running.stopped) renews.push([host?.notTakingCalls ? MEMBER_WORDS.noNextWhileNotTaking(hostName) : !open ? MEMBER_WORDS.notRenewing : membership.offerId ? MEMBER_WORDS.renewsIfAccepted(hostName) : MEMBER_WORDS.nextPayment(nextCents, running.time, running.price)]);
     if (membership.memberStoppedAt) renews.push([MEMBER_WORDS.youCancelled.before, { bold: MEMBER_WORDS.youCancelled.stress }, { time: endsAt.toISOString() }, MEMBER_WORDS.youCancelled.after]);
     if (membership.offerStoppedAt) renews.push([MEMBER_WORDS.offerSwitchedOff(hostName)]);
     if (running.saidNo) renews.push([MEMBER_WORDS.saidNo(hostName)]);
@@ -262,18 +266,18 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   }
 
   if (membership.status === "paused") {
-    lines.push({ words: MEMBER_WORDS.paused(membership.pausedReason, hostName) });
+    lines.push({ words: MEMBER_WORDS.paused(membership.pausedReason, hostName, Boolean(host && !host.notTakingCalls)) });
     // What resuming is, and the way to it, only where the apps may resume: nothing says where else to.
     if (may("resume")) {
       lines.push({ words: [MEMBER_WORDS.pausedResuming(membership.pausedReason, hostName)], soft: true });
       if (!host) lines.push({ words: [MEMBER_WORDS.cannotResume] });
       else if (!person.paused) {
         const { offer, open: resumable, terms } = await resumeView(host, membership);
-        if (!offer || !resumable) lines.push({ words: [MEMBER_WORDS.resumeNotOffered(hostName)] });
+        if (!offer || !resumable) lines.push({ words: [host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(hostName, membership.pausedReason) : MEMBER_WORDS.resumeNotOffered(hostName)] });
         else {
           resume = {
             title: MEMBER_WORDS.resumeTitle(hostName),
-            lines: [[terms.kept ? MEMBER_WORDS.resumeKept(hostName) : MEMBER_WORDS.resumeAnew(hostName)]],
+            lines: [[terms.kept ? MEMBER_WORDS.resumeKept(hostName, membership.pausedReason) : MEMBER_WORDS.resumeAnew(hostName)]],
             ...agreement(hostName, host.pricePer15Cents, terms.pricePer15Cents, terms.includedMinutes),
             // What the screen showed beside the box: sent back as it is, and always checked (plans/55).
             offerVersion: offer.version,

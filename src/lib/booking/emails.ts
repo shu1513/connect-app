@@ -166,9 +166,14 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   if (booking.source === "member") {
     // Booked from a membership: no request, no answer from the host, and no hold on a card.
     const amount = moneyText(booking.totalCents);
+    // A host who is paused for missed calls cannot be booked for now (plans/99-host-misses-calls.md): the email must not say she can.
+    const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, booking.hostId));
+    const hostNotTakingCalls = Boolean(hostPage?.callsPausedAt);
     const back =
       memberMoney === "free"
-        ? "The time for it is back in your membership and can be booked again."
+        ? hostNotTakingCalls
+          ? "The time for it is back in your membership."
+          : "The time for it is back in your membership and can be booked again."
         : memberMoney === "card"
           ? `The ${amount} of your membership that was set aside for it will be paid back to your card.`
           : memberMoney === "kept"

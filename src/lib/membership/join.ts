@@ -69,11 +69,13 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
     throw new MembershipError(opts.forTheHost ? "This person cannot become a member at the moment." : NOT_AVAILABLE);
   }
   if (!(await membershipsOnFor(hostId, tx))) throw new MembershipError("Memberships are not open at the moment.");
-  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await tx.select({ payoutsReady: schema.hostSettings.payoutsReady, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   if (!profile || profile.status !== "approved" || profile.pricePer15Cents <= 0 || !settings?.payoutsReady || !stripeConfigured()) {
     throw new MembershipError(opts.forTheHost ? "Your host page must be approved and your payout account ready before you can have members." : NOT_AVAILABLE);
   }
+  // A host who is paused for missed calls takes no new member, and nobody resumes with her (plans/99-host-misses-calls.md, rule 10).
+  if (profile.callsPausedAt) throw new MembershipError(opts.forTheHost ? "You are not taking calls at the moment, so nobody can become your member." : "This host is not taking calls at the moment.");
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId));
   if (!offer || !offer.on) throw new MembershipError(opts.forTheHost ? "Switch your membership on first." : "This host is not offering a membership at the moment.");
   if (settings.verifiedOnly && !(await identityState(customerId, tx)).passed) {

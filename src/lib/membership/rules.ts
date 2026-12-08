@@ -92,6 +92,29 @@ export const UNDONE_BOOKINGS_PER_DAY = 5;
 export const ACCOUNT_PAUSE = "account";
 
 /**
+ * Why a membership is paused when its host was paused for missed calls (plans/99-host-misses-calls.md)
+ * and the member's month ended, or was only held, meanwhile. Like a pause with an account, the member
+ * did not choose it, so they come back with the time and the price they had (`resumeTerms`).
+ */
+export const HOST_CALLS_PAUSE = "host_calls";
+
+/**
+ * Why a membership gets no new month whatever else is true, or null: the member stopped it, the host stopped it,
+ * the host switched her membership off, or an offer of less time was not taken. Such a reason comes before a pause
+ * of the host for missed calls: a member who had stopped does not come back "with the time they had" because of it.
+ */
+export function earlierStop(membership: { memberStoppedAt: Date | null; hostStoppedAt: Date | null; offerStoppedAt: Date | null; offerId: string | null; pausedReason: string | null }): string | null {
+  if (membership.memberStoppedAt) return "member";
+  // (A member who said "No thanks" to an offer of less time is stopped with that as the reason.)
+  if (membership.hostStoppedAt) return membership.pausedReason === "offer" ? "offer" : "host";
+  // The host switched her membership off during this month, and the member has not kept theirs since.
+  if (membership.offerStoppedAt) return "offer_off";
+  // An offer of less time that was not accepted before the month ended.
+  if (membership.offerId) return "offer";
+  return null;
+}
+
+/**
  * The reason a membership is ended with when the member's bank disputes one of its payments
  * (ending.ts, recordMonthDispute). The member is told it. The host never is: her copy of the email
  * about the ending says neutral words in its place (emails.ts), as her pages do.
@@ -109,7 +132,7 @@ export function resumeTerms(
   membership: { pausedReason: string | null; ownPricePer15Cents: number | null; ownMinutes: number | null },
   offer: { pricePer15Cents: number; includedMinutes: number },
 ): { pricePer15Cents: number; includedMinutes: number; kept: boolean } {
-  if (membership.pausedReason === ACCOUNT_PAUSE && membership.ownPricePer15Cents && membership.ownMinutes) {
+  if ((membership.pausedReason === ACCOUNT_PAUSE || membership.pausedReason === HOST_CALLS_PAUSE) && membership.ownPricePer15Cents && membership.ownMinutes) {
     return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: membership.ownMinutes, kept: true };
   }
   return { pricePer15Cents: offer.pricePer15Cents, includedMinutes: offer.includedMinutes, kept: false };
@@ -195,8 +218,12 @@ export const sumOfPlaces = (p: Places): number => p.freeCents + p.setAsideCents 
 /**
  * A month's free money at its end (the rulebook's step 5): the part that came back because of the
  * host is paid back to the member's card, and the rest has expired.
+ *
+ * A month in which the host was paused for missed calls (plans/99-host-misses-calls.md) pays all of
+ * it back: none of it runs out to the host, also when she has taken calls again since.
  */
-export function splitAtEnd(month: { freeCents: number; hostCausedCents: number }): { expiredCents: number; payBackCents: number } {
+export function splitAtEnd(month: { freeCents: number; hostCausedCents: number; hostCallsPausedAt?: Date | null }): { expiredCents: number; payBackCents: number } {
+  if (month.hostCallsPausedAt) return { expiredCents: 0, payBackCents: month.freeCents };
   const payBackCents = Math.min(month.hostCausedCents, month.freeCents);
   return { expiredCents: month.freeCents - payBackCents, payBackCents };
 }

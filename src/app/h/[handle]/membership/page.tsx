@@ -170,10 +170,10 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
       {notice && <Notice text={notice} />}
       <p className="mt-4 text-sm">{MEMBER_WORDS.resumePaused}</p>
       {!offer || !open ? (
-        <p className="mt-2 text-sm">{MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
+        <p className="mt-2 text-sm">{host.notTakingCalls ? MEMBER_WORDS.resumeNotTakingCalls(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
       ) : (
         <>
-          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
+          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
           <Terms host={host} offer={offer} minutes={terms.includedMinutes} pricePer15Cents={terms.pricePer15Cents} />
           <form action={resumeAction} className="mt-5 text-sm">
             <input type="hidden" name="handle" value={host.handle} />
@@ -268,7 +268,7 @@ async function Invitation(props: { invite: string; host: HostForMember; offer: M
       <section className="mt-5 text-sm">
         <h2 className="font-semibold">{MEMBER_WORDS.openTimesTitle(host.displayName)}</h2>
         {times.length === 0 ? (
-          <p className="mt-1 opacity-70">{MEMBER_WORDS.noOpenTimes(host.displayName, host.canBook)}</p>
+          <p className="mt-1 opacity-70">{MEMBER_WORDS.noOpenTimes(host.displayName, host.canBook, host.notTakingCalls)}</p>
         ) : (
           <ul className="mt-1 list-disc space-y-1 pl-5">
             {times.map((time) => (

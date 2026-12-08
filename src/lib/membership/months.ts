@@ -218,7 +218,7 @@ export async function closeAtEnd(tx: Tx, month: MembershipMonth, now: Date): Pro
     return closed ?? reread(tx, month.id);
   }
   const { expiredCents, payBackCents } = splitAtEnd(month);
-  if (payBackCents > 0) await owePayBack(tx, month, { amountCents: payBackCents, sourceKey: `monthend:${month.id}`, reason: "Time the host cancelled or was not there for, and that was not used again by the end of the month." });
+  if (payBackCents > 0) await owePayBack(tx, month, { amountCents: payBackCents, sourceKey: `monthend:${month.id}`, reason: month.hostCallsPausedAt ? "The host was not taking calls for part of this month, so the time that was not used by its end goes back." : "Time the host cancelled or was not there for, and that was not used again by the end of the month." });
 
   // What reaches the host of the expired money, by the rulebook's "The fee": the percentages, and the
   // month's fixed part if no amount of this month has carried it yet.

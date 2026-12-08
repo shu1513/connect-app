@@ -89,7 +89,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
           </p>
         )}
 
-        {running && <Running membershipId={membership.id} facts={running} memberStopped={Boolean(membership.memberStoppedAt)} hostStopped={Boolean(membership.hostStoppedAt)} offerStopped={Boolean(membership.offerStoppedAt)} offerOpen={Boolean(membership.offerId)} hostName={hostName} hostHandle={host?.handle ?? null} hostCanBook={host?.canBook ?? false} open={open} offerOn={page.offerOn} nextCents={nextCents} fourteenUntil={fourteen?.lastDay ?? null} fourteenAsked={fourteen?.asked ?? null} fourteenBlockedBy={fourteen?.blockedBy ?? null} />}
+        {running && <Running membershipId={membership.id} facts={running} memberStopped={Boolean(membership.memberStoppedAt)} hostStopped={Boolean(membership.hostStoppedAt)} offerStopped={Boolean(membership.offerStoppedAt)} offerOpen={Boolean(membership.offerId)} hostName={hostName} hostHandle={host?.handle ?? null} hostCanBook={host?.canBook ?? false} hostNotTakingCalls={host?.notTakingCalls ?? false} open={open} offerOn={page.offerOn} nextCents={nextCents} fourteenUntil={fourteen?.lastDay ?? null} fourteenAsked={fourteen?.asked ?? null} fourteenBlockedBy={fourteen?.blockedBy ?? null} />}
 
         {membership.status === "active" && !started && (
           <>
@@ -137,7 +137,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
         {membership.status === "paused" && (
           <>
             <p>
-              <Parts parts={MEMBER_WORDS.paused(membership.pausedReason, hostName)} />
+              <Parts parts={MEMBER_WORDS.paused(membership.pausedReason, hostName, Boolean(host && !host.notTakingCalls))} />
             </p>
             <p className="mt-2 opacity-80">{MEMBER_WORDS.pausedResuming(membership.pausedReason, hostName)}</p>
             {host ? (
@@ -202,7 +202,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
 }
 
 /** A membership with a month that has started: the time, the hold, whether and when it renews, and the buttons. What is offered is worked out in src/lib/membership/member-page.ts (runningFacts). */
-function Running(props: { membershipId: string; facts: RunningFacts; memberStopped: boolean; hostStopped: boolean; offerStopped: boolean; /** An offer of less time is open. */ offerOpen: boolean; hostName: string; hostHandle: string | null; hostCanBook: boolean; open: boolean; offerOn: boolean; nextCents: number; /** The last day (UTC) "Cancel within 14 days" is open for this new membership, or null when it is not. */ fourteenUntil: string | null; /** A request to cancel within 14 days that is on record and not finished: the button stays, also after the last day. */ fourteenAsked: { day: string; inWriting: boolean } | null; /** A rule that stops such a request for now: said on the page, with no button. */ fourteenBlockedBy: string | null }) {
+function Running(props: { membershipId: string; facts: RunningFacts; memberStopped: boolean; hostStopped: boolean; offerStopped: boolean; /** An offer of less time is open. */ offerOpen: boolean; hostName: string; hostHandle: string | null; hostCanBook: boolean; /** The host is paused for missed calls (plans/99). */ hostNotTakingCalls: boolean; open: boolean; offerOn: boolean; nextCents: number; /** The last day (UTC) "Cancel within 14 days" is open for this new membership, or null when it is not. */ fourteenUntil: string | null; /** A request to cancel within 14 days that is on record and not finished: the button stays, also after the last day. */ fourteenAsked: { day: string; inWriting: boolean } | null; /** A rule that stops such a request for now: said on the page, with no button. */ fourteenBlockedBy: string | null }) {
   const { facts, hostName, fourteenUntil, fourteenAsked, fourteenBlockedBy } = props;
   const { month, troubled, held, endsAt, cancelNowUntil, canCancelNow, saidNo, stopped, ownStop, price, time } = facts;
 
@@ -227,7 +227,11 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
           <Parts parts={MEMBER_WORDS.held(month.totalCents, cancelNowUntil)} />
         </p>
       )}
-      {!props.hostCanBook ? (
+      {props.hostNotTakingCalls ? (
+        <p className="mt-2" data-host-not-taking-calls>
+          <Parts parts={MEMBER_WORDS.hostNotTakingCalls(hostName, endsAt)} />
+        </p>
+      ) : !props.hostCanBook ? (
         <p className="mt-2">{MEMBER_WORDS.cannotBook(hostName)}</p>
       ) : facts.canBook ? (
         <p className="mt-2">
@@ -236,9 +240,14 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
           </Link>
         </p>
       ) : null}
+      {month.hostCallsPausedAt && !props.hostNotTakingCalls && (
+        <p className="mt-2" data-unused-goes-back>
+          <Parts parts={MEMBER_WORDS.unusedGoesBack(hostName, endsAt)} />
+        </p>
+      )}
 
       <h2 className="mt-6 text-lg font-semibold">{MEMBER_WORDS.nextTitle(stopped)}</h2>
-      {!stopped && <p className="mt-1">{!props.open ? MEMBER_WORDS.notRenewing : props.offerOpen ? MEMBER_WORDS.renewsIfAccepted(hostName) : MEMBER_WORDS.nextPayment(props.nextCents, time, price)}</p>}
+      {!stopped && <p className="mt-1">{props.hostNotTakingCalls ? MEMBER_WORDS.noNextWhileNotTaking(hostName) : !props.open ? MEMBER_WORDS.notRenewing : props.offerOpen ? MEMBER_WORDS.renewsIfAccepted(hostName) : MEMBER_WORDS.nextPayment(props.nextCents, time, price)}</p>}
       {props.memberStopped && (
         <p className="mt-1">
           {MEMBER_WORDS.youCancelled.before}

@@ -112,7 +112,9 @@ export async function writeMembershipReminders(now: Date): Promise<number> {
   const have = new Set((await db.select({ key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, due.map(({ month }) => keyFor(month.id))))).map((row) => row.key));
   let written = 0;
   for (const { membership, month } of due) {
-    if (have.has(keyFor(month.id)) || !month.endsAt) continue;
+    // A month in which the host was paused for missed calls (plans/99-host-misses-calls.md): its member was told
+    // then what happens at its end, and this reminder's "expires and is not paid back" would be false.
+    if (have.has(keyFor(month.id)) || !month.endsAt || month.hostCallsPausedAt) continue;
     const [member] = await db.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, membership.customerId));
     if (!member || member.closedAt) continue;
     const hostName = await hostNameOf(membership.hostId);
@@ -149,6 +151,7 @@ export async function membershipReminderProblem(monthId: string, subject: string
   if (!row) return "the month is gone";
   const { membership } = row;
   if (membership.status !== "active" || membership.currentMonthId !== monthId) return "the membership is paused, ended or in a later month";
+  if (row.month.hostCallsPausedAt) return "the host was paused for missed calls during this month, so its unused time is paid back";
   const { kind, why } = await standing(membership);
   if (!subject.endsWith(SUBJECT_END[kind])) return "the membership changed after this reminder was written";
   return factsOf(kind, why, membership, row.month).every((fact) => body.includes(fact)) ? null : "what this reminder says about the payment is no longer so";
