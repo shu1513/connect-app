@@ -69,23 +69,29 @@ type ZoneLine = { zone: string; name: string; also?: readonly string[] };
  * `zone` is what is saved when the line is chosen. `also` are the main zones of those countries
  * that keep exactly the same clock, all year: Jonas in Vienna sees "Central Europe" as chosen, and
  * his own "Europe/Vienna" stays what is saved (`zoneChoices`). A place that does not change its
- * clocks in summer while its neighbours do has a line of its own (Arizona, Saskatchewan, Brisbane,
- * Darwin). Which zones Connect accepts is not decided here: `timeZones` above.
+ * clocks in summer while its neighbours do has a line of its own (Arizona, four provinces of Canada,
+ * Brisbane, Darwin). Which zones Connect accepts is not decided here: `timeZones` above.
  */
 export const ZONE_GROUPS: readonly { title: string; lines: readonly ZoneLine[] }[] = [
   {
     title: "United States and Canada",
     lines: [
       { zone: "America/New_York", name: "Eastern Time (New York, Toronto)", also: ["America/Toronto", "America/Detroit", "America/Indiana/Indianapolis", "America/Indianapolis"] },
-      { zone: "America/Chicago", name: "Central Time (Chicago, Winnipeg)", also: ["America/Winnipeg"] },
-      { zone: "America/Denver", name: "Mountain Time (Denver, Edmonton)", also: ["America/Edmonton", "America/Boise"] },
+      { zone: "America/Chicago", name: "Central Time (Chicago)" },
+      { zone: "America/Denver", name: "Mountain Time (Denver)", also: ["America/Boise"] },
       { zone: "America/Phoenix", name: "Arizona (Phoenix)" },
       { zone: "America/Los_Angeles", name: "Pacific Time (Los Angeles)" },
       { zone: "America/Anchorage", name: "Alaska (Anchorage)", also: ["America/Juneau"] },
       { zone: "Pacific/Honolulu", name: "Hawaii (Honolulu)" },
       { zone: "America/Halifax", name: "Atlantic Time (Halifax)", also: ["America/Moncton"] },
       { zone: "America/St_Johns", name: "Newfoundland (St. John's)" },
+      // Manitoba, Alberta and British Columbia stopped changing their clocks in 2026 (zone data 2026f), so they no
+      // longer keep a United States clock all year. Each has its own line, and none stands under another: a
+      // machine with older zone data still gives them their old clocks.
+      { zone: "America/Winnipeg", name: "Manitoba (Winnipeg)" },
       { zone: "America/Regina", name: "Saskatchewan (Regina)" },
+      { zone: "America/Edmonton", name: "Alberta (Edmonton)" },
+      { zone: "America/Vancouver", name: "British Columbia (Vancouver)" },
     ],
   },
   {

@@ -15551,7 +15551,7 @@ the founder asked how many zones there are and whether all 38 clock times should
 went with the short list, and said "build it" (`plans/96-short-time-zone-list.md`, which also
 says which points are Fable's).
 
-**Built, on the website and in the phone apps.** 21 lines in three groups (United States and
+**Built, on the website and in the phone apps.** 24 lines in three groups (United States and
 Canada, Europe, Asia and Pacific) under plain names such as "Pacific Time (Los Angeles)", and
 "More time zones…" for the full list.
 - `src/lib/time-zones.ts`: `ZONE_GROUPS` (the lines, and for each the zones of host countries
@@ -15586,6 +15586,15 @@ The tests, types, lint and the look in the browser were run again after the fixe
 
 **CodeRabbit** was at its review limit, so Fable read the change in its place, line by line.
 Nothing more came of it.
+
+**The automatic checks found what nobody had seen.** The first list had Winnipeg under
+"Central Time" and Edmonton under "Mountain Time". The test that compares clocks passed on
+Fable's machine (zone data of 2024) and failed on GitHub (data of 2026): Manitoba, Alberta and
+British Columbia stopped changing their clocks in 2026, which this Mac's own zone data (2026f)
+confirms. Each of the three now has its own line, which made the list 24 lines; none of them
+stands under another line, so the list is right on a machine with older data too. Open for the
+founder: a live server with zone data older than 2026 would still move those provinces' clocks
+(not looked at here).
 
 **The phone screens were not seen on a phone.** The test build on the iPhone simulator was
 opened on this change, but it was not signed in, and signing a test person in was not possible

@@ -19,20 +19,24 @@ The list is in two places on the website (the host's Calendar page, "Calendar ti
 
 ## The list
 
-Three groups, 21 lines. (Fable said "about 20" to the founder: there are 20 different clocks,
-and Perth, which keeps the same clock as Singapore, has a line of its own with Australia.)
+Three groups, 24 lines. (Fable said "about 20" to the founder, and built 21 first. Then the
+automatic checks on GitHub showed that Manitoba, Alberta and British Columbia stopped changing
+their clocks in 2026, so each needed a line of its own: see "What the checks found" below.)
 
 **United States and Canada**
 - Eastern Time (New York, Toronto)
-- Central Time (Chicago, Winnipeg)
-- Mountain Time (Denver, Edmonton)
+- Central Time (Chicago)
+- Mountain Time (Denver)
 - Arizona (Phoenix)
 - Pacific Time (Los Angeles)
 - Alaska (Anchorage)
 - Hawaii (Honolulu)
 - Atlantic Time (Halifax)
 - Newfoundland (St. John's)
+- Manitoba (Winnipeg)
 - Saskatchewan (Regina)
+- Alberta (Edmonton)
+- British Columbia (Vancouver)
 
 **Europe**
 - Western Europe (London, Dublin, Lisbon)
@@ -49,20 +53,20 @@ and Perth, which keeps the same clock as Singapore, has a line of its own with A
 - Australia (Perth)
 - New Zealand (Auckland)
 
-Arizona, Saskatchewan, Brisbane and Darwin have their own lines because they do not change
-their clocks in summer, while their neighbours do.
+Arizona, the four provinces from Manitoba to British Columbia, Brisbane and Darwin have their
+own lines because they do not change their clocks in summer, while their neighbours do.
 
 ## How it works, with examples
 
 - **Ana in Los Angeles** opens her Calendar page. The list shows "Pacific Time (Los Angeles)",
-  already chosen. She opens it and sees 21 lines in three groups, and "More time zones…" last.
+  already chosen. She opens it and sees 24 lines in three groups, and "More time zones…" last.
 - **Jonas in Vienna.** His phone reported "Europe/Vienna" when he signed up, and that is what
   is saved. Vienna keeps the same clock as Paris, so the list shows "Central Europe (Paris,
   Berlin, Madrid, Rome)" as chosen. When he saves, his zone stays "Europe/Vienna": the line
   stands for his own zone, it does not replace it. (His zone is also how the country shown
   first is guessed when he applies to host, so it must not quietly become France's.)
 - **Priya in Mumbai**, a customer. India is not on the short list. Her own zone is the first
-  line of her list, by its city: "Kolkata", already chosen. The 21 lines follow.
+  line of her list, by its city: "Kolkata", already chosen. The 24 lines follow.
 - **Sam, who is travelling**, wants a zone that is not on the list. He chooses "More time
   zones…". The list becomes the full one, as it was before, and reads "Choose a time zone…"
   until he picks one. "Back to the short list" is its first line.
@@ -78,17 +82,17 @@ sent, and nobody's saved zone is changed by this.
   keep exactly the same clock (for Central Europe: the 21 countries' own zones). A zone that is
   not under a line is shown by its city as the first line (a host in a small place whose phone
   reports a rarer zone name sees that name, and nothing is wrong).
-- **Vancouver is not put under Pacific Time.** Fable believes British Columbia stopped changing
-  its clocks in 2026 but did not confirm it, and this machine's zone data is older. On its own
-  line, by its city, it is right either way.
+- **Manitoba, Alberta and British Columbia each have a line, and none stands under another
+  line**, though Edmonton and Regina keep the same clock today: a machine with older zone data
+  still gives the three their old clocks, and a line of its own is right on every machine.
 - **A zone outside the list is named by its city only** ("Kolkata", not "India (Kolkata)" as
   Fable's example to the founder said): the city comes from the zone's own name, so the website
   and the phones always say the same.
-- **The chosen line stays in its place in the list**; only a zone outside the 21 lines is put
+- **The chosen line stays in its place in the list**; only a zone outside the 24 lines is put
   first.
 - **The full list keeps the technical names** ("America/Los Angeles"), in the order of the
   alphabet, as before.
-- **In the phone apps** the 21 lines are rows under "Change", the current one ticked, with
+- **In the phone apps** the 24 lines are rows under "Change", the current one ticked, with
   "More time zones" last, which opens the search box that was there before. A zone picked from
   the search and not saved yet has a ticked row of its own, first.
 - **"More time zones…" carries no value on the website.** Where the page's script did not
@@ -98,7 +102,7 @@ sent, and nobody's saved zone is changed by this.
 
 ## What is built
 
-- `src/lib/time-zones.ts`: the 21 lines in their groups (`ZONE_GROUPS`), `zoneChoices(own)`
+- `src/lib/time-zones.ts`: the 24 lines in their groups (`ZONE_GROUPS`), `zoneChoices(own)`
   (the list for one person) and `zoneList(own)` (the same as one flat list, for the phones).
 - `src/components/time-zone-select.tsx`: the list on the website, short first, with "More time
   zones…" and "Back to the short list".
@@ -121,9 +125,23 @@ No change to the database.
 - **A full list with plain names.** Naming 420 zones by hand is not worth it for a list few
   people open.
 
+## What the checks found
+
+The first list had "Central Time (Chicago, Winnipeg)" and "Mountain Time (Denver, Edmonton)",
+with Winnipeg and Edmonton standing under those lines. The tests passed on Fable's machine and
+failed on GitHub: its zone data is of 2026, the machine's Node had data of 2024. This Mac's own
+zone data (2026f) says the same as GitHub: Winnipeg is five hours behind London's winter time
+all year, Edmonton six, Vancouver seven. So Manitoba, Alberta and British Columbia stopped
+changing their clocks, and a host in Winnipeg under "Central Time" would have seen a wrong name
+for half the year. Each province now has its own line.
+
+**For the founder to know:** how Connect works out a time in a zone comes from the zone data
+of the machine it runs on. A server whose data is older than 2026 would still move the clocks
+of those three provinces. Which data the live server has was not looked at here.
+
 ## How it is checked
 
-- Unit tests: the list has 21 lines and no zone twice; every zone in it is one Connect accepts
+- Unit tests: the list has 24 lines and no zone twice; each line's name is pinned to its zone; every zone in it is one Connect accepts
   on this machine; every zone under a line keeps the same clock as the line's own zone through
   a whole year; a person's own zone is kept as the line's value; a zone outside the list comes
   first by its city.

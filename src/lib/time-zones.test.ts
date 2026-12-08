@@ -67,9 +67,9 @@ describe("the short list of time zones (plans/96)", () => {
       .join(",");
   }
 
-  it("has 21 lines in three groups, and names no zone and no line twice", () => {
+  it("has 24 lines in three groups, and names no zone and no line twice", () => {
     expect(ZONE_GROUPS.map((group) => group.title)).toEqual(["United States and Canada", "Europe", "Asia and Pacific"]);
-    expect(lines).toHaveLength(21);
+    expect(lines).toHaveLength(24);
     expect(new Set(everyZone).size).toBe(everyZone.length);
     expect(new Set(lines.map((line) => line.name)).size).toBe(lines.length);
   });
@@ -77,15 +77,18 @@ describe("the short list of time zones (plans/96)", () => {
   it("saves the right zone for each line", () => {
     expect(lines.map((line) => [line.name, line.zone])).toEqual([
       ["Eastern Time (New York, Toronto)", "America/New_York"],
-      ["Central Time (Chicago, Winnipeg)", "America/Chicago"],
-      ["Mountain Time (Denver, Edmonton)", "America/Denver"],
+      ["Central Time (Chicago)", "America/Chicago"],
+      ["Mountain Time (Denver)", "America/Denver"],
       ["Arizona (Phoenix)", "America/Phoenix"],
       ["Pacific Time (Los Angeles)", "America/Los_Angeles"],
       ["Alaska (Anchorage)", "America/Anchorage"],
       ["Hawaii (Honolulu)", "Pacific/Honolulu"],
       ["Atlantic Time (Halifax)", "America/Halifax"],
       ["Newfoundland (St. John's)", "America/St_Johns"],
+      ["Manitoba (Winnipeg)", "America/Winnipeg"],
       ["Saskatchewan (Regina)", "America/Regina"],
+      ["Alberta (Edmonton)", "America/Edmonton"],
+      ["British Columbia (Vancouver)", "America/Vancouver"],
       ["Western Europe (London, Dublin, Lisbon)", "Europe/London"],
       ["Central Europe (Paris, Berlin, Madrid, Rome)", "Europe/Paris"],
       ["Eastern Europe (Athens, Helsinki, Bucharest)", "Europe/Athens"],
@@ -104,6 +107,9 @@ describe("the short list of time zones (plans/96)", () => {
     for (const zone of everyZone) expect(isTimeZone(zone), zone).toBe(true);
   });
 
+  // Read from the zone data of the machine the test runs on. It failed on GitHub (data of 2026) and not on a
+  // laptop with data of 2024, when Winnipeg and Edmonton still stood under Chicago and Denver: Manitoba and
+  // Alberta had stopped changing their clocks. That is what this test is for.
   it("puts a zone under a line only when it keeps the line's clock through a whole year", () => {
     for (const line of lines) {
       const clock = clockOf(line.zone);
@@ -122,7 +128,7 @@ describe("the short list of time zones (plans/96)", () => {
     const { first, groups } = zoneChoices(null);
     expect(first).toBeNull();
     expect(groups.flatMap((group) => group.choices)).toEqual(lines.map(({ zone, name }) => ({ zone, name })));
-    expect(zoneList(null)).toHaveLength(21);
+    expect(zoneList(null)).toHaveLength(24);
   });
 
   it("is the same list for someone whose zone is a line's own", () => {
@@ -132,7 +138,7 @@ describe("the short list of time zones (plans/96)", () => {
 
   it("lets a line stand for the person's own zone, and keeps their zone as what is saved", () => {
     const list = zoneList("Europe/Vienna");
-    expect(list).toHaveLength(21);
+    expect(list).toHaveLength(24);
     expect(list).toContainEqual({ zone: "Europe/Vienna", name: "Central Europe (Paris, Berlin, Madrid, Rome)" });
     expect(list.map((one) => one.zone)).not.toContain("Europe/Paris");
     expect(zoneChoices("Europe/Vienna").first).toBeNull();
