@@ -436,7 +436,7 @@ async function main() {
       const [, caraCard, benCard] = cards;
       check("Cara, who never asked Anna: her photo and the day, and nothing more", caraCard?.photoId === caraPhoto && caraCard.asked === null && Math.abs(caraCard.since.getTime() - at(40).getTime()) < 1000);
       check("Ben, who asked her and had a call: also 1 call, her note, no membership", benCard?.photoId === benPhoto && benCard.asked?.calls === 1 && benCard.asked.lastCallAt !== null && benCard.asked.note === "Likes chess." && benCard.asked.member === false && benCard.asked.idConfirmed === false);
-      check("a card holds no id, no email, and nothing about whom else they follow", cards.every((card) => Object.keys(card).sort().join() === "asked,name,photoId,since" && !JSON.stringify(card).includes("fw-") && !JSON.stringify(card).includes("@")));
+      check("a card holds no id, no email, and nothing about whom else they follow", cards.every((card) => Object.keys(card).sort().join() === "asked,hostPage,name,photoId,since" && card.hostPage === null && !JSON.stringify(card).includes("fw-") && !JSON.stringify(card).includes("@")));
       check("the photo's own address hands Cara's photo to Anna, and to no other host", (await photoFor({ id: anna.id, admin: false }, caraPhoto)) !== null && (await photoFor({ id: other.id, admin: false }, caraPhoto)) === null && (await photoFor(null, caraPhoto)) === null);
       check("Dan follows her, but while his account is paused Anna is not handed his photo", (await photoFor({ id: anna.id, admin: false }, danPhoto)) === null && !(await photosForHost(anna.id, [dan.id])).has(dan.id));
       check("another host reads nothing of Anna's followers", (await followerCountOf(other.id)) === 0 && (await list(other.id)).cards.length === 0);
@@ -446,7 +446,19 @@ async function main() {
       await call({ hostId: hank.id, customerId: anna.id, endedMinutesAgo: 60 });
       await F.follow({ followerId: hank.id, handle: anna.handle, now: at(5) });
       cards = (await list()).cards;
-      check("a follower who was once her host is shown like Cara: no calls, and not as a host", cards[0]?.name === "Check fhank" && cards[0].asked === null && !JSON.stringify(cards[0]).includes(hank.handle) && !JSON.stringify(cards[0]).includes("Host Hank"));
+      check("a follower who was once her host is shown like Cara: no line of calls", cards[0]?.name === "Check fhank" && cards[0].asked === null);
+      // Part 3 (the founder, 7 December 2026): Hank's own host page is open to everyone, so Anna is shown the way to it.
+      check("his host page is open to everyone: the card names it, with its handle and nothing else of it", cards[0]?.hostPage?.handle === hank.handle && cards[0].hostPage.name === "Host Hank" && Object.keys(cards[0].hostPage).sort().join() === "handle,name");
+      check("the others, who have no host page, have none on their cards", cards.slice(1).every((card) => card.hostPage === null));
+      const hanksPage = async (set: Partial<typeof schema.hostProfiles.$inferInsert>) => {
+        await db.update(schema.hostProfiles).set(set).where(eq(schema.hostProfiles.userId, hank.id));
+        const card = (await list()).cards[0];
+        return card?.name === "Check fhank" && card.hostPage === null && !JSON.stringify(card).includes(hank.handle) && !JSON.stringify(card).includes("Host Hank");
+      };
+      check("when he hides his page, his card no longer says he is a host", await hanksPage({ hidden: true }));
+      for (const status of ["pending", "declined", "suspended"] as const) check(`nor while his page is ${status}`, await hanksPage({ hidden: false, status }));
+      await db.update(schema.hostProfiles).set({ hidden: false, status: "approved" }).where(eq(schema.hostProfiles.userId, hank.id));
+      check("with the page open again, the way to it is back", (await list()).cards[0]?.hostPage?.handle === hank.handle);
       await F.unfollow({ followerId: hank.id, hostId: anna.id, now });
 
       // Anna blocks Cara: Cara's line stays as it is, and she is gone from the number, the list and the photo.

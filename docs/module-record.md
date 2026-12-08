@@ -16051,3 +16051,36 @@ photo on a card in the app (the rule for it is checked in `follow-check`, and th
 picture address asks that same rule). An app that is already installed: it does not read the
 new number, and gets the screen with its next version.
 
+
+## Plan 98, part 3: a follower who has a public host page (7 December 2026)
+
+**What it is.** The founder, on reading that a follower who is a host too was not shown as one:
+"I feel that if the follower's schedule is public, not unlisted, then the host or anyone should
+be able to see this person's booking schedule", and then "Yes, build it". On "Your followers",
+the card of a follower whose own host page is open to everyone (approved and not hidden) has
+one line more: "Also a host: Ben Talks", and the name leads to that page. A follower whose
+page is hidden, waiting, declined or suspended is shown as before. On the website and in the
+phone apps, in one pull request.
+
+**How it is made.** `followersOf` (`src/lib/follows/followers.ts`) ends with a last look at who
+is still a follower; that question now also reads each one's public host page, and the card
+carries `hostPage: { handle, name } | null`. The apps' answer gives `hostPage: { handle, label }`
+and the screen opens the host's page in the app. The sentence on "Hosts you follow" says it,
+and there is a new draft of the Privacy Policy (10 December) and of the Host Agreement
+(12 December). The lawyer file, section 53, has the new point and a new question 3.
+
+**Which points are whose.** The founder's: a follower with a public host page is shown as a
+host, with a way to that page; a page that is not public is not. Fable's, not confirmed (L to
+O in the plan): the words "Also a host:", the account's name stays on top, the line is there
+for a follower who never asked her too, one pull request for both.
+
+**How it was checked.** Types and lint for the website and the app; 2,052 unit tests and the
+app's 383. Against the private database: `follow-check`, `agreements-check`,
+`app-people-check` (109) and `app-sweep-check`. By eye in the browser and on the iPhone
+simulator with three followers (a public page, a hidden page, no page): the line is on the
+first card only, and the link opens the page. Not checked: the Android test phone.
+
+**Review.** Astra (gpt-6.2-astra, effort high) on the plan: "ready with changes", five points,
+all taken (new versions of the two documents instead of a correction in place; the host page
+read in the last look; two passages of the lawyer file; the app's reader; four checks that said
+the opposite).

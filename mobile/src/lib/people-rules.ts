@@ -84,6 +84,8 @@ export function isFollowers(value: unknown): value is AppFollowers {
   if (value.page === 1 && value.people.length === 0 ? !isLabel(value.none) : value.none !== null) return false;
   return value.people.every((one) => {
     if (!isThing(one) || !isLabel(one.name) || !isTextOrNull(one.photoId) || !isLabel(one.since)) return false;
+    // Their own host page: not there at all (an answer from before part 3), none, or a handle and the link's words.
+    if (one.hostPage !== undefined && one.hostPage !== null && !hasLabels(one.hostPage, ["handle", "label"])) return false;
     const asked = one.asked;
     if (asked === null) return true;
     if (!isThing(asked) || !isLabel(asked.line) || !isTextOrNull(asked.ratingWords) || typeof asked.idConfirmed !== "boolean" || !isTextOrNull(asked.member)) return false;

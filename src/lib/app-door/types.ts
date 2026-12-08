@@ -2014,13 +2014,18 @@ export type AppFollowing = {
  * call". `member`: "Your member", or null (always null while memberships are off for the apps).
  * `note`: her own private note about them, to read.
  *
+ * `hostPage` (part 3): for a follower whose own host page is open to everyone, that page's handle
+ * and the words of the link to it ("Also a host: Ben Talks"). An app must read an answer without
+ * the piece as one with none.
+ *
  * Never in it: the follower's account id or email, whom else they follow, how many hosts they
- * follow, that they are a host themselves.
+ * follow, that they are a host whose page is not open to everyone.
  */
 export type AppFollower = {
   name: string;
   photoId: string | null;
   since: string;
+  hostPage?: { handle: string; label: string } | null;
   asked: {
     line: string;
     rating: { average: number; count: number } | null;

@@ -59,7 +59,7 @@ export const FOLLOWING_WORDS = {
   title: "Hosts you follow",
   /** Who sees what (plans/98-your-followers.md): a host sees her followers, and nobody sees the list of one person. */
   intro:
-    'A host you follow can see your name and your photo, and that you follow them. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
+    'A host you follow can see your name and your photo, that you follow them, and your host page if you have one that is open to everyone. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
   none: 'You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.',
   findHost: "Find a host",
   available: "Available now",
@@ -109,6 +109,8 @@ export const FOLLOWERS_WORDS = {
   /** Someone who asked her for a call that has not taken place (yet). */
   askedOnly: "Has asked you for a call",
   member: "Your member",
+  /** A follower whose own host page is open to everyone (part 3): these words, then the name of that page, which is the link. */
+  alsoHost: "Also a host:",
   older: "Older followers",
   newer: "Newer followers",
   /** In the phone apps: the link that opens and closes her own note about a follower. */

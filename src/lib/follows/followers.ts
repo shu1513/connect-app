@@ -11,8 +11,11 @@
  * follower's line stays as it is (only the blocker's own follow is ended). The host's own pause
  * plays no part, so a paused host still reads her list, as she still reads her requests.
  *
+ * A follower who has a host page of their own that is open to everyone is shown as a host, with
+ * the way to that page (part 3 of the plan; the founder, 7 December 2026).
+ *
  * Never said about a follower: whom else they follow, how many hosts they follow, that they are
- * a host themselves, their email, their account's id.
+ * a host when their page is not open to everyone, their email, their account's id.
  */
 import { and, asc, count, desc, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -77,6 +80,12 @@ export type FollowerCard = {
   /** When the follow began. */
   since: Date;
   /**
+   * Their own host page, while it is open to everyone (approved and not hidden): its handle, for
+   * the link, and its name. Null for everyone else, also for a host whose page is hidden, waiting,
+   * declined or suspended: that someone is such a host stays theirs to tell.
+   */
+  hostPage: { handle: string; name: string } | null;
+  /**
    * What she may already see about someone who really asked her for a call, each piece by the
    * rule it has beside a request. Null for a follower who never asked her.
    */
@@ -138,15 +147,17 @@ export async function followersOf(hostId: string, page: number, now: Date): Prom
   const hasAsked = new Set(asked);
   const member = new Set(members.map((row) => row.customerId));
 
-  // The last look.
-  const still = new Set(
+  // The last look. It also reads each one's own host page, where that page is open to everyone: the rule of the
+  // page's own address (`publicProfile`), whose "account not closed" and the list's "not paused" are in `followerOf`.
+  const still = new Map(
     (
       await db
-        .select({ id: schema.follows.followerId })
+        .select({ id: schema.follows.followerId, handle: schema.hostProfiles.handle, hostName: schema.hostProfiles.displayName })
         .from(schema.follows)
         .innerJoin(schema.user, eq(schema.user.id, schema.follows.followerId))
+        .leftJoin(schema.hostProfiles, and(eq(schema.hostProfiles.userId, schema.follows.followerId), eq(schema.hostProfiles.status, "approved"), eq(schema.hostProfiles.hidden, false)))
         .where(and(followerOf(hostId), inArray(schema.follows.followerId, ids)))
-    ).map((row) => row.id),
+    ).map((row) => [row.id, row.handle !== null && row.hostName !== null ? { handle: row.handle, name: row.hostName } : null]),
   );
 
   return {
@@ -157,6 +168,7 @@ export async function followersOf(hostId: string, page: number, now: Date): Prom
         name: shownName(row.name),
         photoId: photos.get(row.id) ?? null,
         since: row.since,
+        hostPage: still.get(row.id) ?? null,
         asked: hasAsked.has(row.id)
           ? {
               calls: talked.get(row.id)?.calls ?? 0,
