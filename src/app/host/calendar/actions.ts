@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AppCalendarCut } from "@/lib/app-door/types";
-import { addTimeOff, CalendarError, calendarOf, LOOK_AGAIN, momentIn, removeTimeOff, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
+import { addTimeOff, CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, removeTimeOff, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
 import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { cutAnswerForSet } from "@/lib/booking/cut-answer";
 import { keepTime, removeKeptTime } from "@/lib/booking/kept-times";
@@ -133,6 +133,7 @@ export async function saveHoursAction(owner: string, set: HoursSet, choices?: { 
     return { saved: choices ? CALENDAR_WORDS.cutSaved : CALENDAR_WORDS.hoursSaved };
   } catch (error) {
     const refused = problem(error);
-    return { refused, ...(refused === LOOK_AGAIN.members || refused === LOOK_AGAIN.noCut ? { again: true } : {}) };
+    // (Hours changed in the meantime, in another window say: the same choices could never be saved, so the step for her members closes too.)
+    return { refused, ...(refused === LOOK_AGAIN.members || refused === LOOK_AGAIN.noCut || refused === CHANGED_MEANWHILE ? { again: true } : {}) };
   }
 }

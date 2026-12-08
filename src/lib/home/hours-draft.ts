@@ -146,7 +146,9 @@ export function tappedBlock(minute: number): { startMinute: number; endMinute: n
  */
 export function edgeDragged(block: { startMinute: number; endMinute: number }, edge: "start" | "end", minute: number): { startMinute: number; endMinute: number } {
   const step = HOURS_GRID.stepMinutes;
-  return edge === "start" ? { startMinute: Math.max(0, Math.min(snapped(minute), block.endMinute - step)), endMinute: block.endMinute } : { startMinute: block.startMinute, endMinute: Math.min(1440, Math.max(snapped(minute), block.startMinute + step)) };
+  // An edge stops a quarter of an hour from the other one. (A block typed shorter than that keeps its edge there: dragging inward never makes it longer.)
+  if (edge === "start") return { startMinute: Math.max(0, Math.min(snapped(minute), Math.max(block.startMinute, block.endMinute - step))), endMinute: block.endMinute };
+  return { startMinute: block.startMinute, endMinute: Math.min(1440, Math.max(snapped(minute), Math.min(block.endMinute, block.startMinute + step))) };
 }
 
 /** The last date that can be given its own hours: the same date a year from today, as the server counts it (from 29 February: the 28th). */
@@ -196,10 +198,12 @@ function problemOf(blocks: Block[], name: string): string | null {
 function withDate(saved: SavedHours, draft: Draft, day: string, list: Block[] | null): Draft {
   const dates = { ...draft.dates };
   const usual = usualOn(draft, day).map(plain);
-  // Its own hours are exactly her usual week's (also: none, on a day she is usually closed): the date follows the usual week.
-  const next = list && !sameList(list, usual) ? list : null;
   const was = saved.dates[day] ?? null;
-  if (next === null ? was === null : was !== null && sameList(next, was)) delete dates[day];
+  // Exactly the hours saved for this date: no change, also when her usual week has come to say the same.
+  const asSaved = list !== null && was !== null && sameList(list, was);
+  // Otherwise, hours that are exactly her usual week's (also: none, on a day she is usually closed): the date follows the usual week.
+  const next = asSaved || (list && !sameList(list, usual)) ? list : null;
+  if (asSaved || (next === null && was === null)) delete dates[day];
   else dates[day] = next;
   return { ...draft, dates };
 }

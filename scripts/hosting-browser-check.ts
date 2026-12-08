@@ -222,7 +222,7 @@ async function main() {
     check("on a phone the long lines do not push the list past the edge of the screen", fits.page <= 390 && fits.right <= 390, `the page is ${fits.page} wide, the list ends at ${Math.round(fits.right)}, of 390`);
 
     // ----------------------------------------------------------------------
-    // "Available hours" is a calendar she paints on (plans/94-available-hours-calendar.md). Her calendar is New York's; the browser is Tokyo's.
+    // "Available hours" is a calendar she paints on (plans/94-available-hours-calendar.md). Her calendar is New York's; the browser's clock is far from it.
     console.log("\nThe calendar she sets her hours on");
     const { momentIn } = await import("../src/lib/booking/calendar");
     const { CALENDAR_WORDS } = await import("../src/lib/booking/calendar-words");
@@ -230,6 +230,10 @@ async function main() {
     const { addDays } = await import("../src/lib/home/calendar");
     const { dayLong, GRID_WORDS, weekdayName, weekdayOfDay } = await import("../src/lib/home/hours-draft");
     const today = todayIn(ZONE, new Date());
+    // For this part the browser's clock is one whose date is another date than New York's right now (of these two, 25 hours apart, one always is): "today" on the page can then only be her calendar's.
+    const farZone = ["Pacific/Kiritimati", "Pacific/Pago_Pago"].find((zone) => todayIn(zone, new Date()) !== today) ?? BROWSER_ZONE;
+    await chromeDo("Emulation.setTimezoneOverride", { timezoneId: farZone });
+    check("for this part the browser's date is not the date in her calendar's time zone", todayIn(farZone, new Date()) !== today, `${farZone}: ${todayIn(farZone, new Date())}, New York: ${today}`);
     const weekday = weekdayOfDay(today);
     const inAWeek = addDays(today, 7);
     const inTwoWeeks = addDays(today, 14);
@@ -266,14 +270,14 @@ async function main() {
       await press("[data-hours-save]");
       return there('[data-hours-said="saved"]');
     };
-    // Time off in two weeks, 3 to 5 PM by her calendar's clock: the band must lie there, not where Tokyo's clock would put it.
+    // Time off in two weeks, 3 to 5 PM by her calendar's clock: the band must lie there, not where the browser's clock would put it.
     await db.insert(schema.timeOff).values({ hostId: maria.id, startsAt: momentIn(ZONE, `${inTwoWeeks}T15:00`)!, endsAt: momentIn(ZONE, `${inTwoWeeks}T17:00`)! });
 
     await open(1280, "/host/calendar", "[data-hours-window]");
     const first = await inPage<{ columns: string; days: string; todayBold: boolean; words: string; oldForm: boolean }>(
       `({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, todayBold: document.querySelector('[data-hours-day="${today}"]')?.className.includes("font-bold") ?? false, words: document.body.innerText, oldForm: document.querySelector('form input[name="from"][type="time"]:not(dialog *)') !== null || [...document.querySelectorAll("h2")].some((heading) => ["Your weekly hours", "Add hours"].includes(heading.textContent.trim())) })`,
     );
-    check("on a computer the calendar shows seven days, and today is today in her calendar's time zone (New York), whatever the browser's is (Tokyo)", first.columns === "7" && first.days.split(",").includes(today) && first.todayBold, `${first.columns} ${first.days} today ${today}`);
+    check("on a computer the calendar shows seven days, and today is today in her calendar's time zone (New York), whatever the browser's is", first.columns === "7" && first.days.split(",").includes(today) && first.todayBold, `${first.columns} ${first.days} today ${today}`);
     check("the opening sentence and the old form with its list are gone, and the page says which time zone its times are in", !first.words.includes("People can ask you for a call in the hours you set here") && !first.oldForm && first.words.includes("Times are in your calendar's time zone (America/New York)."), `sentence ${first.words.includes("People can ask you")} form ${first.oldForm}`);
     check("a host with no hours is told nobody can book her", first.words.includes(CALENDAR_WORDS.noHours));
 
@@ -397,7 +401,11 @@ async function main() {
     if (process.env.HOURS_PICTURES) {
       // For a look by eye: pictures of the page on a phone and on a computer, with hours on it.
       const { writeFileSync } = await import("node:fs");
-      const picture = async (name: string) => writeFileSync(join(process.env.HOURS_PICTURES!, name), Buffer.from(String((await chromeDo("Page.captureScreenshot", { format: "png" })).data), "base64"));
+      const picture = async (name: string) => {
+        const { data } = await chromeDo("Page.captureScreenshot", { format: "png" });
+        if (typeof data !== "string" || data.length === 0) throw new Error(`Chrome gave no picture for ${name}`);
+        writeFileSync(join(process.env.HOURS_PICTURES!, name), Buffer.from(data, "base64"));
+      };
       await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5].map((day) => ({ hostId: maria.id, weekday: day, startMinute: 540, endMinute: 750 })));
       await db.insert(schema.weeklyHours).values({ hostId: maria.id, weekday: 3, startMinute: 840, endMinute: 1020, membersOnly: true });
       await open(390, "/host/calendar", "[data-hours-block]");

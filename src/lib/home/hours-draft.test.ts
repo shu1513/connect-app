@@ -42,6 +42,9 @@ describe("the calendar a host paints her hours on (plans/94)", () => {
     // A very short block by midnight, and one at the day's start: the edge ends with the day, not past it.
     expect(edgeDragged(block(1430, 1435), "end", 1440)).toEqual({ startMinute: 1430, endMinute: 1440 });
     expect(edgeDragged(block(0, 5), "start", 0)).toEqual({ startMinute: 0, endMinute: 5 });
+    // A block typed shorter than a quarter of an hour: an edge dragged inward stays where it is, and never makes the block longer.
+    expect(edgeDragged(block(540, 545), "end", 500)).toEqual({ startMinute: 540, endMinute: 545 });
+    expect(edgeDragged(block(540, 545), "start", 600)).toEqual({ startMinute: 540, endMinute: 545 });
   });
 
   it("what she drags snaps to 15 minutes, and a tap makes one hour", () => {
@@ -129,6 +132,10 @@ describe("the calendar a host paints her hours on (plans/94)", () => {
     expect(setOf(saved, more).dates).toEqual([{ day: "2026-12-21", hours: [block(600, 720), block(840, 900)] }]);
     // Changed back to what is saved: no change.
     expect(isChanged(saved, changed(saved, more, { day: "2026-12-21", ref: { kind: "date", day: "2026-12-21", index: 1 }, block: null, scope: "date" }))).toBe(false);
+    // Saved hours that her usual week has come to say too, touched and put back as they are saved: still no change (the date is not asked to follow her usual week).
+    const same: SavedHours = { weekly: anna.weekly, dates: { "2026-12-21": [block(540, 720)] } };
+    const touched = changed(same, startDraft(same), { day: "2026-12-21", ref: null, block: block(840, 900), scope: "date" });
+    expect(isChanged(same, changed(same, touched, { day: "2026-12-21", ref: { kind: "date", day: "2026-12-21", index: 1 }, block: null, scope: "date" }))).toBe(false);
     // Put back to her usual week: null is sent. And made the usual week's again by hand: the same.
     expect(setOf(saved, backToUsual(saved, start, "2026-12-21")).dates).toEqual([{ day: "2026-12-21", hours: null }]);
     expect(setOf(saved, changed(saved, start, { day: "2026-12-21", ref: { kind: "date", day: "2026-12-21", index: 0 }, block: block(540, 720), scope: "date" })).dates).toEqual([{ day: "2026-12-21", hours: null }]);
@@ -141,6 +148,7 @@ describe("the calendar a host paints her hours on (plans/94)", () => {
     expect(applyChange(anna, start, { day: "2026-12-21", ref: null, block: block(700, 800), scope: "usual" })).toEqual({ problem: "Those hours overlap hours you already have on Monday." });
     expect(applyChange(anna, start, { day: "2026-12-21", ref: null, block: block(700, 800), scope: "date" })).toEqual({ problem: "Those hours overlap hours you already have on Monday, December 21." });
     expect(applyChange(anna, start, { day: "2026-12-21", ref: null, block: block(800, 800), scope: "usual" })).toEqual({ problem: "The end must be later than the start. To go past midnight, add the rest on the next day." });
+    expect(setOf(anna, start)).toEqual({ remove: [], add: [], dates: [] });
     // Hours that end where others begin do not overlap.
     expect("draft" in applyChange(anna, start, { day: "2026-12-21", ref: null, block: block(720, 800), scope: "usual" })).toBe(true);
     // A seventh block on one day.
