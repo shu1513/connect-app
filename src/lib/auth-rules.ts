@@ -28,6 +28,24 @@ export function isSwitchedOffLoginPath(path: string): boolean {
 export const APP_ORIGIN = "connect://";
 
 /**
+ * A request of the phone app's, as the login tool is to see it: the same request, with the app's
+ * name as its "where from". Null for every other request, which is then left as it came: one that
+ * says where it comes from (an empty answer too), and one that does not name exactly our app.
+ *
+ * The copy is put together from the request's parts and never made from the request itself. Next
+ * hands a route a wrapper around the request, not the request, and from Node 24.23 on a wrapper
+ * cannot be copied whole: "Cannot read private member #state". Its parts can be read as before.
+ */
+export function asFromTheApp(request: Request): Request | null {
+  if (request.headers.has("origin") || request.headers.get("expo-origin") !== APP_ORIGIN) return null;
+  const headers = new Headers(request.headers);
+  headers.set("origin", APP_ORIGIN);
+  const body = request.body;
+  // A body is handed on as it arrives, which Node allows only when the copy says so ("half").
+  return new Request(request.url, { method: request.method, headers, signal: request.signal, ...(body ? { body, duplex: "half" } : {}) });
+}
+
+/**
  * Whether an address the login tool is asked to send someone on to (after confirming an email,
  * after a reset, after an outside login) leads to the website and nowhere else.
  *
