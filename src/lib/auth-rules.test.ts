@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
+import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 
 const google = (profile?: Record<string, unknown>) => ({ method: "oauth", oauth: { providerId: "google", profile } });
 
@@ -123,5 +123,66 @@ describe("the addresses of the login tool that are switched off", () => {
     for (const path of ["/sign-in/email", "/sign-up/email", "/sign-out", "/get-session", "/verify-email", "/send-verification-email", "/request-password-reset", "/reset-password", "/change-password", "/two-factor/verify-totp", "/two-factor/verify-backup-code", "/update-user-extra", "/revoke-sessions-later"]) {
       expect(isSwitchedOffLoginPath(path), path).toBe(false);
     }
+  });
+});
+
+describe("asFromTheApp", () => {
+  const signIn = (headers: Record<string, string>, body: string | null = '{"email":"a@b.test"}') =>
+    new Request("http://localhost/api/auth/sign-in/email?x=1", { method: body === null ? "GET" : "POST", headers, body });
+
+  /**
+   * What a route really gets from Next: a wrapper around the request (proxyNextRequest in
+   * next/dist/server/route-modules/app-route/module.js). Everything read from it is read from the
+   * request inside; the wrapper itself is not a request Node can copy.
+   */
+  const wrapped = (request: Request) =>
+    new Proxy(request, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+  it("gives the app's request the app's name as where it comes from, and keeps the rest", async () => {
+    const copy = asFromTheApp(signIn({ "expo-origin": APP_ORIGIN, "content-type": "application/json", cookie: "a=b" }));
+    expect(copy?.headers.get("origin")).toBe(APP_ORIGIN);
+    expect(copy?.headers.get("content-type")).toBe("application/json");
+    expect(copy?.headers.get("cookie")).toBe("a=b");
+    expect(copy?.url).toBe("http://localhost/api/auth/sign-in/email?x=1");
+    expect(copy?.method).toBe("POST");
+    expect(await copy?.text()).toBe('{"email":"a@b.test"}');
+  });
+
+  it("does so for the wrapper Next hands a route, which the newer Node cannot copy whole", async () => {
+    const copy = asFromTheApp(wrapped(signIn({ "expo-origin": APP_ORIGIN })));
+    expect(copy?.headers.get("origin")).toBe(APP_ORIGIN);
+    expect(copy?.method).toBe("POST");
+    expect(await copy?.text()).toBe('{"email":"a@b.test"}');
+  });
+
+  it("copies a request without a body too", async () => {
+    const copy = asFromTheApp(wrapped(signIn({ "expo-origin": APP_ORIGIN }, null)));
+    expect(copy?.method).toBe("GET");
+    expect(copy?.headers.get("origin")).toBe(APP_ORIGIN);
+    expect(copy?.body).toBeNull();
+  });
+
+  it("ends with the request it copies", () => {
+    const stop = new AbortController();
+    const copy = asFromTheApp(new Request("http://localhost/api/auth/get-session", { headers: { "expo-origin": APP_ORIGIN }, signal: stop.signal }));
+    expect(copy?.signal.aborted).toBe(false);
+    stop.abort();
+    expect(copy?.signal.aborted).toBe(true);
+  });
+
+  it("leaves alone a request that says where it comes from, an empty answer too", () => {
+    expect(asFromTheApp(signIn({ origin: "https://elsewhere.example", "expo-origin": APP_ORIGIN }))).toBeNull();
+    expect(asFromTheApp(signIn({ origin: "", "expo-origin": APP_ORIGIN }))).toBeNull();
+  });
+
+  it("leaves alone a request that does not name exactly our app", () => {
+    expect(asFromTheApp(signIn({}))).toBeNull();
+    expect(asFromTheApp(signIn({ "expo-origin": "connect://elsewhere" }))).toBeNull();
+    expect(asFromTheApp(signIn({ "expo-origin": "https://elsewhere.example" }))).toBeNull();
   });
 });
