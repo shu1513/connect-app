@@ -18,7 +18,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, gt, inArray, like, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, like, lte, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -133,6 +133,15 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n1. A paid call asked for about 20 minutes ahead, accepted at once (the real clock)");
     {
+      // A host with a call under way or about to start is not emailed about new requests (she is told after it). A
+      // call that another check left behind for her would make the checks of that email fail for no reason of theirs.
+      const { HOME } = await import("../src/lib/home/rules");
+      const [inTheWay] = await db
+        .select({ id: schema.calls.id })
+        .from(schema.calls)
+        .where(and(or(eq(schema.calls.hostId, hana.id), eq(schema.calls.customerId, hana.id)), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), gt(schema.calls.endsAt, new Date()), lte(schema.calls.startsAt, new Date(Date.now() + (HOME.urgentMinutes + 10) * MINUTE))))
+        .limit(1);
+      if (inTheWay) throw new Error(`host@test.local has a call under way or about to start (${inTheWay.id}), left by another check. Wait until it is over, or move it into the past, and run this check again.`);
       const requestMails = async () => (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `requests:${hana.id}:%`))).length;
       // Her emails about new requests from earlier runs would count as "told within the hour".
       await db.delete(schema.emailOutbox).where(and(like(schema.emailOutbox.dedupeKey, `requests:${hana.id}:%`), gt(schema.emailOutbox.createdAt, new Date(Date.now() - 2 * HOUR))));
