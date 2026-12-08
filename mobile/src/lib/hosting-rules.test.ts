@@ -36,6 +36,15 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting(hosting())).toBe(true);
     expect(isHosting(hosting({ profile, start: null, box: { title: "One thing", words: "…" }, paused: "Paused." }))).toBe(true);
   });
+
+  it("the box of a host who is not taking calls after missed calls: whole, or not there (plans/99)", () => {
+    const callsPause = { title: "You are not taking calls at the moment.", paragraphs: [["You were not there for your next booked call: ", "with Cory on ", { time: "2027-03-08T10:00:00.000Z" }, "."]], button: null };
+    expect(isHosting(hosting({ profile, callsPause }))).toBe(true);
+    expect(isHosting(hosting({ profile, callsPause: { ...callsPause, button: "Take calls again" } }))).toBe(true);
+    expect(isHosting(hosting({ profile, callsPause: null }))).toBe(true);
+    expect(isHosting({ ...hosting({ profile }), callsPause: { ...callsPause, paragraphs: [] } })).toBe(false);
+    expect(isHosting({ ...hosting({ profile }), callsPause: "paused" })).toBe(false);
+  });
   it("is taken with a host's accounts, each with its sentences, its code and its buttons", () => {
     const accounts = {
       title: "Your social media accounts",

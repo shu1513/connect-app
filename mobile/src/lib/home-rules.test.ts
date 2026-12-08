@@ -109,6 +109,19 @@ describe("the server's answer for the home page", () => {
     }
   });
 
+  it("a host who is not taking calls after missed calls: the server's box, whole or not there; a server from before it is still taken (plans/99)", () => {
+    const hosting = { page: "ada", shareUrl: null, visits: null, followers: null };
+    const box = { title: "You are not taking calls at the moment.", paragraphs: [["You were not there for two booked calls in a row: ", "with Dan on ", { time: "2027-03-05T15:00:00.000Z" }, "."], ["You can start again now."]], button: "Take calls again" };
+    expect(isHome({ ...home, hosting })).toBe(true);
+    expect(isHome({ ...home, hosting: { ...hosting, callsPause: null } })).toBe(true);
+    expect(isHome({ ...home, hosting: { ...hosting, callsPause: box } })).toBe(true);
+    // The pause only Connect can lift has no button.
+    expect(isHome({ ...home, hosting: { ...hosting, callsPause: { ...box, button: null } } })).toBe(true);
+    for (const broken of ["paused", [], {}, { ...box, title: "" }, { ...box, paragraphs: [] }, { ...box, paragraphs: "You were not there." }, { ...box, paragraphs: [[]] }, { ...box, paragraphs: [["on ", { time: "Friday" }]] }, { ...box, button: "" }, { ...box, button: true }, { title: box.title, paragraphs: box.paragraphs }]) {
+      expect(isHome({ ...home, hosting: { ...hosting, callsPause: broken } })).toBe(false);
+    }
+  });
+
   it("a host's link to share: the full address, or none for a page that is hidden or not live; a server from before it is still taken", () => {
     expect(isHome({ ...home, hosting: { page: null, shareUrl: null } })).toBe(true);
     expect(isHome({ ...home, hosting: { page: "ada" } })).toBe(true);

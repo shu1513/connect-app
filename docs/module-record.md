@@ -16133,3 +16133,28 @@ gone at the month's end, with one exception; the member now gets more than they 
 Payment Terms version asks everyone to accept again, so the sentence waits for the next change
 to that document (the lawyer's file, point 54). The phone apps are part 2.
 
+## Plan 99, part 2: the phone apps show the pause for missed calls (7 December 2026)
+
+**What it is.** Hana, paused for two missed calls in a row, opens the app on her phone. Her
+home screen and her Hosting screen show the same box as the website: "You are not taking calls
+at the moment.", the two calls by name and time, what follows a next miss, and the button
+"Take calls again". She presses it and reads "You are taking calls again."; the slide
+"Available now" is back beside her greeting. After the second pause the box has no button and
+says to write to Connect.
+
+**How it is made.** The server hands the apps the website's own box as finished sentences
+(`src/lib/app-door/calls-pause.ts`, in the home answer and the Hosting answer; the type
+`AppCallsPause`). The step `take-calls-again` of `/api/app/hosting/[step]` runs the website's
+own `takeCallsAgain`. In the apps: `mobile/src/hosting/calls-pause-box.tsx`, the home screen
+and the Hosting screen; the readers accept an older server without the new part.
+
+**How it was checked.** Types and lint on both sides, the phone app's 385 unit tests,
+`npx expo export`, and through the app's door against a private database:
+`scripts/app-home-check.ts` (the box, another person's press, her own press, the box without a
+button, the refused press) and `scripts/app-hosting-check.ts`. A look on the iPhone simulator
+at all three states, with the press from both screens. Not walked on the Android phone.
+
+**Review.** Astra (through the Codex helper, effort high): "ready with changes", six points.
+Four taken (a person with no host profile is told so; the home screen shows the box to any
+host profile, as the website does; a sign-in that ran out empties the page at once; the
+opening question is asked again after the press). Two not taken, with the reasons in the plan.

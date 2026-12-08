@@ -26,6 +26,7 @@ import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import { visitLinesFor } from "@/lib/visits/line";
+import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey } from "./people";
 import { mayInApp } from "./rules";
@@ -62,19 +63,23 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   const times = byTime(home.toAnswer);
   // Her page's handle, while the page is approved and not hidden: only then is there a link to share (plans/70, choice O).
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
+  // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
+  // whoever has a host profile, also one whose page is not approved at the moment and who has nothing else to host.
+  const callsPause = home.ownProfile ? await callsPauseFor(person) : null;
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
     // The full address is the one the website's "Share your link" gives (choice N2). The lines about visits to her page
     // are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing while the founder's switch for
     // counting is off, and no members named while memberships are off for the apps, as with "Your member time".
-    hosting: home.hosts
+    hosting: home.hosts || callsPause
       ? {
           page: ownPage,
           shareUrl: ownPage ? hostPageAddress(ownPage) : null,
           visits: ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null,
           // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
           followers: home.followerCount > 0 ? FOLLOWERS_WORDS.count(home.followerCount) : null,
+          callsPause,
         }
       : null,
     calls: home.listed.map(callFor),

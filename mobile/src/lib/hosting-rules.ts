@@ -7,6 +7,7 @@
  * The app shows what it is sent, and the server says what is wrong with what was typed.
  */
 import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
+import { isCallsPauseOrNone } from "./home-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -59,6 +60,8 @@ function isMove(value: unknown): boolean {
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
+  // (The box of a host who is not taking calls came with plans/99: a server from before it sends none.)
+  if (!isCallsPauseOrNone(value.callsPause)) return false;
   const { start, agreements, coming, box, seller, profile, form, rules, accounts, photo } = value;
   if (accounts !== null && !isAccounts(accounts)) return false;
   if (photo !== null && !isPhoto(photo)) return false;

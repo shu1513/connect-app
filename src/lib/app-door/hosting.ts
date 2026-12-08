@@ -37,6 +37,7 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
+import { callsPauseFor } from "./calls-pause";
 import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppPart } from "./types";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
@@ -85,6 +86,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
 
   return {
     paused: person.paused ? HOSTING_WORDS.paused : null,
+    callsPause: profile ? await callsPauseFor(person) : null,
     start: steps.every((step) => step.done)
       ? null
       : {

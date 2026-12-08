@@ -2,12 +2,15 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
+import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { Calendar } from "@/home/calendar";
 import { NextCall } from "@/home/next-call";
 import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
+import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { takeHostPage } from "@/lib/after-sign-in";
+import { ask } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
 import { localTime, phoneZone } from "@/lib/home-rules";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
@@ -15,6 +18,9 @@ import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+
+/** Said when the press of "Take calls again" got no answer that can be read. */
+const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you are taking calls.";
 
 /**
  * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone, in the
@@ -51,6 +57,30 @@ export default function HomePlace() {
     if (handle) router.push({ pathname: "/h/[handle]", params: { handle } });
   }, []);
 
+  // "Take calls again", for a host who is not taking calls after missed calls (plans/99-host-misses-calls.md): the
+  // step is sent, the page is read again, and then the server's sentence about the step is said.
+  const [lifting, setLifting] = useState(false);
+  const [liftSaid, setLiftSaid] = useState<string | null>(null);
+  async function takeCallsAgain() {
+    if (lifting) return;
+    setLifting(true);
+    setLiftSaid(null);
+    const answer = await ask<AppHostingDone>("/api/app/hosting/take-calls-again", { body: {} });
+    // The sign-in ran out, say: the page, with the names in her box, is taken off the screen at once, whatever
+    // becomes of the next reading.
+    if (refused(answer)) return setLifting(false);
+    // An answer that never came, or cannot be read, is "not known": the step may have been done. A refusal is the server's own sentence.
+    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : LIFT_NOT_KNOWN) : answer.code === "unreachable" ? LIFT_NOT_KNOWN : answer.message;
+    await reload();
+    setLiftSaid(words);
+    // The slide for calls right away comes back with the box gone: it asks how things stand. The opening question is
+    // asked too: if her whole account was paused meanwhile, the press was refused, and the slide must stay away.
+    void askOpening();
+    void lookNow();
+    setLifting(false);
+  }
+  useFocusEffect(useCallback(() => () => setLiftSaid(null), []));
+
   if (!home) return problem ? <Problem words={problem} onRetry={() => void reload()} /> : <Loading />;
   // The card of the next call is on the screen only while the server says that call is urgent. Never by the phone's clock.
   const card = home.next?.urgent ? (home.calls.find((call) => call.id === home.next!.id) ?? null) : null;
@@ -62,7 +92,8 @@ export default function HomePlace() {
   // The host's slide for calls right away stands beside the greeting (plans/88-available-now-on-home.md). Not shown while
   // "available now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved.
   // (Pulling the page down asks for it again as well: after a reading that failed, that is her way to try again.)
-  const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused);
+  // Nor to a host who is not taking calls after missed calls: her box stands in its place, as on the website (plans/99).
+  const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused && !home.hosting?.callsPause);
   return (
     <Page title={slide ? undefined : greeting} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), slide ? void lookNow() : undefined)}>
       {slide ? <GreetingWithNow greeting={greeting} /> : null}
@@ -81,6 +112,8 @@ export default function HomePlace() {
           <Notice>{plainWords(home.dispute.words, localTime)}</Notice>
         </Pressable>
       ) : null}
+      {liftSaid ? <Notice>{liftSaid}</Notice> : null}
+      {home.hosting?.callsPause ? <CallsPauseBox box={home.hosting.callsPause} busy={lifting} onPress={() => void takeCallsAgain()} /> : null}
       {home.hosting?.page ? <Words soft>You are a host. Your page: /h/{home.hosting.page}</Words> : null}
       {/* Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R). */}
       {home.hosting?.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: home.hosting!.shareUrl! }).catch(() => {})} /> : null}

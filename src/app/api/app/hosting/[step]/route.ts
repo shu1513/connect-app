@@ -9,6 +9,8 @@ import { PayoutSetupError } from "@/lib/payments/hosts";
 import { countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
 import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
+import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
+import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 
 const NO_PROFILE = "You do not have a host profile yet.";
 
@@ -25,6 +27,7 @@ const NO_PROFILE = "You do not have a host profile yet.";
  *   POST /api/app/hosting/country        { country }: at once while nothing has happened with money; a move after that (plans/83)
  *   POST /api/app/hosting/move-link      Stripe's form for the new payout account of the move that is under way
  *   POST /api/app/hosting/move-cancel    gives the move up (also for a paused account: it only undoes)
+ *   POST /api/app/hosting/take-calls-again  lifts her own pause for missed calls (plans/99), as the website's button does
  *
  * For an account that is not paused, as on the website; the box alone is also for a paused one (a host paused
  * after a report must still be able to accept the new Identity Check Notice). What only the website's form itself
@@ -92,8 +95,15 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       return url ? answer({ said: "", url } satisfies AppHostingDone) : refuse("not_valid", MOVE_WORDS.notStarted);
     }
     if (step === "move-cancel") return done((await cancelMove(me.id)) ? MOVE_WORDS.cancelled : MOVE_WORDS.noMove);
+    if (step === "take-calls-again") {
+      // Whose pause it is comes from the sign-in. A pause only Connect can lift is refused in the shared step's own words.
+      // Someone with no host profile is told so: the shared step would do nothing and this would say that it did.
+      if (!(await hasProfile(me.id))) return refuse("not_valid", NO_PROFILE);
+      const { membersTold } = await takeCallsAgain({ hostId: me.id, by: "host", now: new Date() });
+      return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0));
+    }
   } catch (error) {
-    if (error instanceof ProfileError || error instanceof PayoutSetupError) return refuse("not_valid", error.message);
+    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuse("not_valid", error.message);
     console.error("[app hosting] a step failed", error instanceof Error ? error.message : error);
     return refuse("not_valid", HOSTING_WORDS.wentWrong);
   }

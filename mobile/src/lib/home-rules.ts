@@ -22,6 +22,16 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isSentence = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && ("bold" in part ? isText(part.bold) : isMoment(part.time))));
 const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boolean): boolean => Array.isArray(value) && value.every((item) => isThing(item) && each(item));
 
+/**
+ * The box of a host who is not taking calls after missed calls (plans/99-host-misses-calls.md, part 2): absent
+ * from a server from before it, null for everyone it is not for. A box that is there has a title, at least one
+ * sentence, and a button's label or none.
+ */
+export function isCallsPauseOrNone(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return isThing(value) && isText(value.title) && value.title !== "" && Array.isArray(value.paragraphs) && value.paragraphs.length > 0 && value.paragraphs.every(isSentence) && (value.button === null || (isText(value.button) && value.button !== ""));
+}
+
 const isCents = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 function isCall(value: unknown): value is AppCall {
@@ -80,6 +90,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!isThing(hosting) || !isTextOrNull(hosting.page) || !(hosting.shareUrl === undefined || isTextOrNull(hosting.shareUrl))) return false;
   // (`followers`, "5 followers", came with plans/98: the same. The screen then draws no link.)
   if (!(hosting.followers === undefined || isTextOrNull(hosting.followers))) return false;
+  // (`callsPause`, the box of a host who is not taking calls, came with plans/99: the same. The screen then draws no box.)
+  if (!isCallsPauseOrNone(hosting.callsPause)) return false;
   return hosting.visits === undefined || hosting.visits === null || (Array.isArray(hosting.visits) && hosting.visits.every(isText));
 }
 
