@@ -95,8 +95,9 @@ sent, and nobody's saved zone is changed by this.
 - **In the phone apps** the 24 lines are rows under "Change", the current one ticked, with
   "More time zones" last, which opens the search box that was there before. A zone picked from
   the search and not saved yet has a ticked row of its own, first.
-- **"More time zones…" carries no value on the website.** Where the page's script did not
-  load, the browser asks for a choice; nothing that is not a zone is sent.
+- **"More time zones…" cannot be chosen until the page's script runs** (it is the script that
+  swaps the list). In a browser where the script did not load, the short list still works and
+  that one line stays grey, so it is never sent in place of a zone.
 - **An app with this change still reads a server from before it** (no short list is sent
   then): it shows the search alone, as before.
 

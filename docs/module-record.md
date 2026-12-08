@@ -15666,7 +15666,8 @@ the database.
 
 **Not built** (the plan says why): the sentences that name a zone still print the technical
 name ("Times are in your calendar's time zone (America/Los Angeles)"); plain names in the full
-list.
+list; and in the phone apps, a person with no saved zone sees their phone's zone under its
+technical name ("Asia/Kolkata", not "Kolkata") until they save.
 
 **Checked.** 2,039 tests of the website and 379 of the apps (after main was merged in), types,
 lint, and the apps' bundle. The new tests pin each line's name and zone, and compare the clock of every zone under a line
@@ -15677,14 +15678,20 @@ pages signed in (placing the test host's login in the browser was refused), and 
 
 **Astra** (gpt-6.2-astra, effort high) read the change and named four points; all four were
 taken. An app with this change now still reads a server from before it (no short list: the
-search alone). "More time zones…" carries no value, so a browser whose script did not load
-asks for a choice and cannot send it as a zone. In the apps a zone picked from the search has
+search alone). "More time zones…" is never sent as a zone (how: see CodeRabbit below). In the apps a zone picked from the search has
 a ticked row of its own when the list is opened again before saving. And a test now pins each
 line's name to its zone (Astra had swapped Brisbane and Darwin and every test still passed).
 The tests, types, lint and the look in the browser were run again after the fixes.
 
 **CodeRabbit** was at its review limit, so Fable read the change in its place, line by line.
-Nothing more came of it.
+Nothing more came of it. When the limit was over CodeRabbit was asked again and named three
+points, all taken. The real one: without the page's script, "More time zones…" could still be
+chosen and was sent as an empty zone, which the save refuses (a browser only asks for a choice
+when the empty line is the FIRST of a list; Fable's fix after Astra's point had assumed
+otherwise). That line now cannot be chosen until the script runs. The other two were this
+record's own words: the sentence about that fix, and the phone case under "Not built" above.
+Seen again in the browser after the fix: the line is grey in the page as the server sends it,
+and works once the page is alive.
 
 **The automatic checks found what nobody had seen.** The first list had Winnipeg under
 "Central Time" and Edmonton under "Mountain Time". The test that compares clocks passed on

@@ -13,10 +13,7 @@ function browserZone(): string {
   }
 }
 
-/**
- * The two lines of the list that are not time zones. "More time zones…" carries no value: where the page's
- * script did not load, the browser then asks for a choice and sends nothing that is not a zone.
- */
+/** The two lines of the list that are not time zones. Neither is a zone's name, and neither is ever sent: see `scripted`. */
 const MORE = "";
 const SHORT = "short";
 
@@ -28,6 +25,12 @@ const SHORT = "short";
  */
 export function TimeZoneSelect({ zones, saved }: { zones: string[]; saved: string | null }) {
   const guess = useSyncExternalStore(never, browserZone, () => "");
+  /**
+   * False until the page's script runs. "More time zones…" only works with the script (it swaps the list), so
+   * until then it cannot be chosen: a browser without the script would send it in place of a zone, and the save
+   * would be refused.
+   */
+  const scripted = useSyncExternalStore(never, () => true, () => false);
   const own = saved ?? (zones.includes(guess) ? guess : null);
   /** The zone last picked here, from either list; null while the list was not touched. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -67,7 +70,9 @@ export function TimeZoneSelect({ zones, saved }: { zones: string[]; saved: strin
               ))}
             </optgroup>
           ))}
-          <option value={MORE}>More time zones…</option>
+          <option value={MORE} disabled={!scripted}>
+            More time zones…
+          </option>
         </>
       ) : (
         <>
