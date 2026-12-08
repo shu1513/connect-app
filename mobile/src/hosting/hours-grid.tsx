@@ -59,7 +59,7 @@ type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; m
  * One edge of a block, for a finger: a strip to drag up and down. While it is dragged the page does not scroll. It
  * says how far it was dragged, and where it was let go (`null`: the phone took the touch away, and nothing changes).
  */
-function Edge({ top, onMove, onDone }: { top: number; onMove: (points: number) => void; onDone: (points: number | null) => void }) {
+function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boolean) => void; onMove: (points: number) => void; onDone: (points: number | null) => void }) {
   /** Where on the screen the finger came down. */
   const from = useRef(0);
   return (
@@ -67,14 +67,21 @@ function Edge({ top, onMove, onDone }: { top: number; onMove: (points: number) =
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
-      // (Answering "true" here is what keeps the page from scrolling under the finger.)
+      // The page is told to stand still while the edge is held: on an iPhone the page's own scrolling would otherwise take the drag away.
       onResponderGrant={(event) => {
         from.current = event.nativeEvent.pageY;
+        onHold(true);
         return true;
       }}
       onResponderMove={(event) => onMove(event.nativeEvent.pageY - from.current)}
-      onResponderRelease={(event) => onDone(event.nativeEvent.pageY - from.current)}
-      onResponderTerminate={() => onDone(null)}
+      onResponderRelease={(event) => {
+        onHold(false);
+        onDone(event.nativeEvent.pageY - from.current);
+      }}
+      onResponderTerminate={() => {
+        onHold(false);
+        onDone(null);
+      }}
       style={[styles.edge, { top }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -111,6 +118,7 @@ export function HoursGrid({
   saving,
   disabled,
   onSave,
+  onHold,
 }: {
   grid: AppCalendar["grid"];
   saved: SavedHours;
@@ -123,6 +131,8 @@ export function HoursGrid({
   /** Nothing can be changed now: a paused account, or a step on its way. */
   disabled: boolean;
   onSave: () => void;
+  /** An edge is held under a finger (true) or let go (false): the page must not scroll meanwhile. */
+  onHold: (held: boolean) => void;
 }) {
   const colors = useColors();
   const [shown, setShown] = useState(grid.today);
@@ -197,6 +207,16 @@ export function HoursGrid({
 
   const boxFixed = box ? fixedScope(box.day, box.ref) : null;
   const dayShown = dayBox ? blocksOn(saved, draft, dayBox) : null;
+  // While hours for members cannot be changed here, a date is not closed over such hours, and not put back to a usual week that has other such hours: the server would refuse the whole Save.
+  const membersOf = (blocks: readonly { startMinute: number; endMinute: number; membersOnly: boolean }[]) =>
+    blocks
+      .filter((block) => block.membersOnly)
+      .map((block) => `${block.startMinute}-${block.endMinute}`)
+      .sort()
+      .join();
+  const locked = grid.membersLocked !== null && dayBox !== null && dayShown !== null;
+  const noClose = locked && membersOf(dayShown.blocks) !== "";
+  const noUsual = locked && membersOf(dayShown.blocks) !== membersOf(draft.weekly.filter((one) => one.weekday === weekdayOfDay(dayBox)));
   const round = [styles.round, { borderColor: colors.edge }];
   const firstDay = days[0];
 
@@ -304,8 +324,8 @@ export function HoursGrid({
                       </Pressable>
                       {disabled || fixed ? null : (
                         <>
-                          <Edge top={where.top - EDGE / 2} onMove={(points) => setPull({ key: `${one}:${key}`, ...edgeDragged(block, "start", block.startMinute + (points / HOUR) * 60) })} onDone={(points) => edgeDone(one, block.ref, block, "start", points)} />
-                          <Edge top={where.top + where.height - EDGE / 2} onMove={(points) => setPull({ key: `${one}:${key}`, ...edgeDragged(block, "end", block.endMinute + (points / HOUR) * 60) })} onDone={(points) => edgeDone(one, block.ref, block, "end", points)} />
+                          <Edge top={where.top - EDGE / 2} onHold={onHold} onMove={(points) => setPull({ key: `${one}:${key}`, ...edgeDragged(block, "start", block.startMinute + (points / HOUR) * 60) })} onDone={(points) => edgeDone(one, block.ref, block, "start", points)} />
+                          <Edge top={where.top + where.height - EDGE / 2} onHold={onHold} onMove={(points) => setPull({ key: `${one}:${key}`, ...edgeDragged(block, "end", block.endMinute + (points / HOUR) * 60) })} onDone={(points) => edgeDone(one, block.ref, block, "end", points)} />
                         </>
                       )}
                     </View>
@@ -413,7 +433,7 @@ export function HoursGrid({
               </Words>
             ))}
             <Button label={GRID_WORDS.add} kind="plain" onPress={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: false })} />
-            {dayShown.own ? (
+            {dayShown.own && !noUsual ? (
               <Button
                 label={GRID_WORDS.backToUsual}
                 kind="plain"
@@ -423,7 +443,7 @@ export function HoursGrid({
                 }}
               />
             ) : null}
-            {dayBox <= last && dayShown.blocks.length > 0 ? (
+            {dayBox <= last && dayShown.blocks.length > 0 && !noClose ? (
               <Button
                 label={GRID_WORDS.closeDate}
                 kind="plain"
@@ -433,6 +453,7 @@ export function HoursGrid({
                 }}
               />
             ) : null}
+            {noClose || (dayShown.own && noUsual) ? <Words soft>{grid.membersLocked}</Words> : null}
           </>
         ) : null}
       </CalendarBox>

@@ -521,6 +521,9 @@ async function main() {
           );
           const setLose = await post(maya, "set", { remove: [], add: [], dates: [{ day: saturday, hours: [{ startMinute: 720, endMinute: 780, membersOnly: false }] }] });
           check(`apps' switch "${position}": a date's own list cannot lose its block for members only either`, said(setLose) === `refused: ${CALENDAR_WORDS.touchesMembers}` && (await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id)))[0]?.hours.length === 2, said(setLose));
+          // Its id written in capitals is the same stretch to the database: it cannot be swapped for the same hours for everyone that way.
+          const setCapitals = await post(maya, "set", { remove: [forMembers.id.toUpperCase()], add: [{ weekday: forMembers.weekday, startMinute: forMembers.startMinute, endMinute: forMembers.endMinute, membersOnly: false }], dates: [] });
+          check(`apps' switch "${position}": nor can her hours for members only be swapped for the same hours for everyone by writing their id in capitals`, said(setCapitals) === `refused: ${CALENDAR_WORDS.touchesMembers}` && (await hoursOf(maya)).some((one) => one.id === forMembers.id && one.membersOnly), said(setCapitals));
           await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id));
         }
         const shown = (await read(maya)).hours.list.find((one) => one.id === forMembers.id);

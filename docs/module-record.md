@@ -15590,3 +15590,33 @@ name, Save.
 **Checks.** `scripts/app-calendar-check.ts` on a private database, with a new part for the
 calendar and new checks in the part about members: 95 checks, all passed. Lint, types and unit
 tests for the website and the app; the website build; `npx expo export` for both phones.
+
+### Astra's check of part 3 (7 December 2026)
+
+Six points. Taken:
+
+- **A members-only stretch could be swapped for the same hours for everyone from the app** by
+  sending its id in capital letters: the app's rule compared ids letter by letter, and the
+  database does not. The rule now compares them as the database does. (Not something the
+  screen does; it needs a request written by hand. The check script tries it now.)
+- **A day's name offered "Close this date" and "Back to my usual hours" where the server would
+  refuse the whole Save** (a date with members-only hours, while those are locked in the app).
+  They are not offered there now, and the box says why.
+- **After a Save that got no answer and a reading that failed, leaving did not ask** although
+  what she painted was still held. It asks now.
+- **On an iPhone the page's own scrolling could take an edge's drag away.** The page stands
+  still while an edge is held. Tried on the simulator with a quick swipe on an edge: the block
+  followed, and the page scrolled again afterwards.
+
+Not taken, both need the screen left open across midnight in her time zone:
+
+- A date's own hours for the day that just ended drop out of what the server sends, the screen
+  takes that for changed hours, and what she had painted and not saved is dropped.
+- "Today" on the open screen is still yesterday, so a block painted there for that date is
+  refused by Save, with the server's sentence.
+
+Both cure themselves when the screen is opened again; a fix would mean the app working out
+"today" in her time zone by itself.
+
+After the fixes: lint, types and unit tests for the website and the app, and
+`scripts/app-calendar-check.ts` again: 97 checks, all passed.

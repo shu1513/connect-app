@@ -57,7 +57,7 @@ export default function HostCalendarScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
   /** What she painted on the calendar of hours and has not saved, with the name of the saved hours it was painted on: once the server holds other hours, it is gone. */
-  const [held, setHeld] = useState<{ stamp: string; draft: Draft } | null>(null);
+  const [held, setHeld] = useState<{ stamp: string; draft: Draft; changed: boolean } | null>(null);
   const [off, setOff] = useState({ from: "", to: "" });
   /** A time kept for one person: who (the server's choice, as it came), when, and how long (null: the length the server starts with). */
   const [keeping, setKeeping] = useState<{ person: string | null; start: string; length: number | null }>({ person: null, start: "", length: null });
@@ -155,12 +155,14 @@ export default function HostCalendarScreen() {
   const stamp = hoursStamp(page?.grid);
   const savedHours = page ? savedHoursOf(page.grid) : { weekly: [], dates: {} };
   const draft = held && held.stamp === stamp ? held.draft : startDraft(savedHours);
-  const painted = page !== null && isChanged(savedHours, draft);
+  // (When the screen could not be read again after a step, what she painted is still held: leaving asks then too.)
+  const painted = page !== null ? isChanged(savedHours, draft) : held?.changed === true;
+  const [holding, setHolding] = useState(false);
   /** She painted something: the sentence about the last step no longer describes what she sees. */
   const paint = (next: Draft) => {
     if (busy) return;
     setSaid(null);
-    setHeld({ stamp, draft: next });
+    setHeld({ stamp, draft: next, changed: isChanged(savedHours, next) });
   };
   // Leaving with hours that are not saved asks first: the link back, the phone's own way back, and a swipe.
   // ("Leave" drops what she painted and then goes where she was going: this router only lets a screen go once nothing is held back.)
@@ -251,6 +253,7 @@ export default function HostCalendarScreen() {
   const atKept = said !== null && saidFor !== null && saidFor.startsWith("kept") && !page.kept.none;
   return (
     <Page
+      still={holding}
       said={atKept ? null : said}
       refreshing={pulling}
       onRefresh={() => {
@@ -269,7 +272,7 @@ export default function HostCalendarScreen() {
 
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {hours.none ? <Words>{hours.none}</Words> : null}
-      <HoursGrid grid={page.grid} saved={savedHours} draft={draft} onDraft={paint} tick={tick} saving={busy === "set"} disabled={off_} onSave={() => void saveSet(setOf(savedHours, draft))} />
+      <HoursGrid grid={page.grid} saved={savedHours} draft={draft} onDraft={paint} tick={tick} saving={busy === "set"} disabled={off_} onSave={() => void saveSet(setOf(savedHours, draft))} onHold={setHolding} />
 
       {page.own ? (
         <Card>

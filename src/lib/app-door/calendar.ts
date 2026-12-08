@@ -354,7 +354,9 @@ async function touchesMemberHours(hostId: string, set: HoursSet): Promise<boolea
   if (!set || !Array.isArray(set.remove) || !Array.isArray(set.add) || !Array.isArray(set.dates)) return false;
   if (set.add.some((stretch) => stretch?.membersOnly)) return true;
   const weekly = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
-  if (weekly.some((row) => row.membersOnly && set.remove.includes(row.id))) return true;
+  // (An id is compared as the database compares it: in capitals it is the same stretch.)
+  const removed = new Set(set.remove.map((id) => String(id).toLowerCase()));
+  if (weekly.some((row) => row.membersOnly && removed.has(row.id.toLowerCase()))) return true;
   if (set.dates.length === 0) return false;
   const own = new Map((await ownDaysOf(db, hostId)).map((date) => [date.day, date.hours]));
   return set.dates.some((date) => {

@@ -399,6 +399,9 @@ Left out on purpose, and why:
   the hour, and the two edges are dragged.
 - **In the apps, members-only hours cannot be changed** while memberships are not fully on for
   the apps (the rule for the app stores, plan 45). They are changed on the website.
+- **In the apps, a screen left open across midnight** (in her time zone) still shows yesterday
+  as today until it is opened again, and drops unsaved painting if yesterday had its own hours.
+  Astra's check raised both; left as they are, because opening the screen again cures them.
 - **An installed app that is not updated** keeps its list and form; it does not show a date's
   own hours. It gets the calendar with the next build of the apps.
 - **A look on a real phone with a real finger.** The check script taps and drags in a hidden
