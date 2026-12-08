@@ -317,11 +317,14 @@ Every feature goes into the apps too (the founder's standing rule).
   calendar as drawn, a tap for a new hour, an edge dragged, a block of a quarter of an hour
   opened and removed, a day's name, Save, and leaving with and without "Leave".
 - Tried once more on the Android test phone after the last fixes (8 December 2026); all of it
-  worked. **Seen there and not changed:** in the box "New hours", with "Every week" chosen,
-  the seven weekdays make the box taller than the screen, so "Done" is out of sight until she
-  scrolls inside the box, and nothing shows that the box scrolls. Not changed, because the box
-  is the one the home calendar's boxes use too, and how it should look is the founder's to
-  say: it was reported and asked.
+  worked. Seen there: in the box "New hours", with "Every week" chosen, the seven weekdays
+  made the box taller than the screen, so "Done" was out of sight until she scrolled inside
+  the box, and nothing showed that the box scrolls.
+- **"Done" stays in view (8 December 2026, the founder: "Yes, fix it").** In the box for her
+  hours, "Done", "Remove" and the sentence about what is wrong with her times sit in a strip
+  under the part that scrolls. The weekdays scroll above it, and the list cut off by the strip
+  shows that there is more. The home calendar's boxes use the same box and are not changed:
+  they hand it no strip.
 
 ## Which points are whose
 

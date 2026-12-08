@@ -15787,6 +15787,30 @@ the screen. Pictures were looked at by eye, on a computer and at a phone's width
 **Not checked.** A real finger on a real phone's browser. The night the clocks change (see the
 plan: left as it is).
 
+## Plan 94: "Done" stays in view in the box for her hours (8 December 2026)
+
+The founder, after the walk on the Android test phone: "Yes, fix it". In the phone apps the
+box "New hours" grows taller than the screen when "Every week" shows its seven weekdays, and
+"Done" was at the end of what scrolls, out of sight.
+
+- `CalendarBox` (`mobile/src/home/calendar-box.tsx`) takes a `foot`: what stays under the part
+  that scrolls, with a line over it. Without a `foot` the box is as it was, so the home
+  calendar's boxes are not changed.
+- The box for her hours (`mobile/src/hosting/hours-grid.tsx`) hands it "Done", "Remove" and the
+  sentence about what is wrong with her times. The box of a day's name and the box of a locked
+  members-only block have no strip: they have no "Done".
+
+Tried on the Android test phone and on an iPhone 17 simulator (the usual iPhone 18 Pro
+simulator was in use by another session): the tall box shows "Done" at once, the weekdays
+scroll above it down to "Only Wednesday, December 9", "Done" puts the block on the calendar,
+and the box of a block shows "Done" and "Remove" in the strip. Not tried: the sentence about
+wrong times in the strip (it is the same piece, moved).
+
+Checks: types, lint and the 379 unit tests of the app. Astra was not asked for this one: it is
+about twenty lines that move three pieces within one box, and no rule changes. CodeRabbit was
+asked on pull request 316 and answered "Review limit reached", so by the standing rule for
+that case the read was mine, line by line: nothing to change.
+
 
 ## A server with old time zone data says so (plan 96, second part, 7 December 2026)
 
@@ -15806,7 +15830,7 @@ answers "not healthy" and the log says why, and the Admin page shows a red box t
 them, with what to do (`src/components/old-zone-data-box.tsx`). `package.json` now says Node 24
 or newer.
 
-**Checked.** 2,049 tests of the website, types, lint. In a real browser the same code was
+**Checked.** 2,051 tests of the website, types, lint. In a real browser the same code was
 started under the old Node (box shown, the log names the zone data) and under Node 24 (no box,
 not named). Not seen on the Admin page itself, signed in. One test of pictures
 (`src/lib/projects/copy.test.ts`, "fits under 1 MB") ran out of its 5 seconds once in four
