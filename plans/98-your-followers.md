@@ -1,8 +1,8 @@
 # Plan 98: "Your followers": a host sees how many people follow her, and who they are
 
 Until now a host saw nothing about her followers, not even a number (plan 30, decision 9). The
-reason given then: every customer follows a host by itself after a call, so a follower who is
-missing or gone could point at the customer who reported or blocked her.
+reason given then: a call that really took place makes the customer follow the host by itself,
+so a follower who is missing or gone could point at the customer who reported or blocked her.
 
 On 7 December 2026 the founder asked where on a host's home page "followers" should go, heard
 that reason, and decided against it:
@@ -56,22 +56,35 @@ and the Host Agreement, which both promise the opposite today, get a new draft v
 1. **Who is a follower here.** A line in `follows` for this host that is not ended, of a person
    with whom she may still act when her own pause is set aside (`mayActWith`,
    `ownPauseAside`): the follower's account open and not paused, no block in either direction.
-   The number and the list go by the same one condition, so they can never differ.
+   (When Anna blocks Cara, Cara's line stays as it is: only the blocker's own follow is ended.
+   So the block is asked each time, never read off the line.) The number and the list go by
+   the same one condition, written once and asked of the database before a page of 50 is cut,
+   so a page is never short while older followers wait. After a page's details are gathered
+   the condition is asked once more, last, as the list of requests does: a follower who left,
+   blocked her or was paused in between is dropped. The number and the list are two reads, so
+   for a moment they can differ by one.
 2. **Only her own.** The page and the number are made for the logged-in person from her own id;
    nothing a browser sends chooses whose followers are read. A person without a host profile
    gets the page's "not a host" answer and no number.
-3. **A follower's name** is the name of their account, as on a request. That a follower is a
-   host too is theirs to tell (the rule of "People you have talked to"): no link to a host
-   page, no host name.
-4. **What more she sees about a follower** is decided by the functions that decide it beside a
-   request today, each with its own rule, asked for the followers of the page in view:
-   `haveAskedHost` (did they ask her at all), `talkedBefore`, `verifiedAmong`, the membership
-   that is "active", `averagesFor` and `hostNotesAbout`. A follower who never asked her gets
-   none of them.
+3. **A follower's name** is the name of their account, as on a request. A name that holds an
+   email address is not shown: the card says "A follower" (`shownName`, the rule the apps'
+   lists of people have). The card does not say that a follower is a host too, and has no link
+   to a host page (the rule of "People you have talked to": that is theirs to tell). One
+   account has one photo, though: a follower who is a host is shown with the photo of her
+   public page, so someone who knows that page can recognise her.
+4. **What more she sees about a follower** hangs on one question first: did this follower
+   really ask her for a call (`haveAskedHost`)? Only the followers for whom the answer is yes
+   are handed on to the functions that decide each detail beside a request today:
+   `talkedBefore`, `verifiedAmong`, the membership that is "active", `averagesFor` (as a
+   customer) and `hostNotesAbout`. A follower who never asked her gets none of them, also one
+   who was once HER host.
 5. **The photo** goes through the one rule for a private photo (`handedTo` in
    `src/lib/profiles/photo.ts`), which the photo's own address asks afresh every time. That
    rule becomes: the owner really asked this viewer for a call, OR the owner follows this
    viewer; and, as today, the two may still act. One rule for the page and for the address.
+   `haveAskedHost` itself is not touched: a host's notes go by it. So Cara's photo leaves Anna
+   when Cara unfollows; Ben's stays after he unfollows, because he asked her for calls, as
+   before this plan.
 6. **Nothing is written** by reading the page: no mark of "seen", no new table, no migration.
 7. **Paused host.** A paused host may still read her list (her own pause is set aside), as she
    may still read her requests.
@@ -90,15 +103,22 @@ and the Host Agreement, which both promise the opposite today, get a new draft v
   phone apps' home gets it by the same road, for part 2).
 - `src/app/page.tsx`: the link in the line "Hosting".
 - `src/app/host/followers/page.tsx` (new): the page.
-- `src/lib/people/people-words.ts`: the new words, and the sentence for "Hosts you follow" and
-  for the box after a call.
+- The words, in every place that says the opposite today:
+  `src/lib/people/people-words.ts` ("Only you see this list." on "Hosts you follow");
+  `src/lib/call-page/results-words.ts` ("Only you see who you follow." in the box after a
+  call, which the apps read too); `src/lib/profiles/photo-words.ts` (the Account page's
+  "Hosts you ask for a call see it ... nobody else does", website and apps); the founder's
+  page of people (`src/app/admin/people/page.tsx`, "seen only by hosts they have asked").
 - `src/legal/documents/privacy-policy/` and `host-agreement/`: a new draft version each.
-  Privacy Policy: "A host you follow sees your name, your photo if you have one, since when you
-  follow them, and how many people follow them. Nobody else sees whom you follow." replaces "A
-  host is not told who follows them or how many people do."; the short version gets the same.
-  Host Agreement 12.5: "who follows you" moves from the things she does not get to the things
-  she can see. Both documents are still drafts, so each takes effect on the day it is added,
-  and a host is asked to accept the new Host Agreement once (plan 91).
+  Privacy Policy: a host you follow sees your name, your photo if you have one, and since when
+  you follow them, and sees how many people follow them; nobody else sees whom you follow.
+  That replaces "A host is not told who follows them or how many people do."; the sentence on
+  who sees a customer's photo and the short version get the same. Host Agreement 12.5: "who
+  follows you" moves from the things she does not get to the things she can see. Each
+  document can have one version a day, and days are already taken up to 8 December (Privacy
+  Policy) and 10 December (Host Agreement): the new versions are named for, and take effect
+  on, 9 and 11 December. Both documents are still drafts. On 11 December a host is asked once
+  to accept the new Host Agreement (plan 91).
 - `docs/for-the-lawyer.md`: the point (see below). `docs/module-record.md`: the section.
 - Checks: `scripts/follow-check.ts` gets the cases of this plan against a real database (the
   number equals the list; a paused, closed or blocked follower is in neither; an unfollow takes
@@ -130,8 +150,46 @@ sees who a follower follows.
   "Follows you since".
 - E. A follower who is a host too is not shown as one.
 - F. A paused or closed follower is left out of list and number.
-- G. 50 to a page, newest first.
+- G. 50 to a page, newest first, by page number (`?page=2`).
 - H. The sentence the customer reads, and where.
+- I. A name that holds an email address shows as "A follower".
+
+## What Astra's check of the plan changed (7 December 2026)
+
+Astra (gpt-6.2-astra, effort high) read the plan before anything was built: "ready with
+changes", eight points. Taken:
+
+- **The days of the two new legal versions** (9 and 11 December): the earlier days are taken.
+- **Four more sentences that would have become untrue:** the Account page's words about who
+  sees a photo, the box after a call, the Privacy Policy's sentence on a customer's photo, and
+  the founder's page of people.
+- **The block is asked each time:** a host's block of a follower does not end his line. And the
+  two cases of an unfollow are written down (rule 5).
+- **A public host's photo can give her away** although the card does not say she is a host:
+  rule 3 now says so, instead of promising more than the card can keep.
+- **The condition is asked before the page is cut, and once more last** (rule 1). Pages go by
+  number: a mark made from the day of the follow would need a second key, because the helper
+  writes one moment for all the follows of one round.
+- **A name with an email address in it** is not shown (rule 3).
+- **Only followers who asked her** are handed on to the detail functions (rule 4):
+  `talkedBefore` counts calls in either role, so a follower who once hosted Anna would
+  otherwise have got a line of calls.
+- **"Every customer follows after a call"** was too wide: only a call that really took place
+  (two minutes together, nothing gone wrong) makes a follow.
+
+Not taken, and why:
+
+- **Holding the page back until both new versions are in effect.** The documents are drafts
+  and nothing is in force: every earlier plan that changed them (72, 85, 86) went live on the
+  day it was merged, with its draft named for the next free day. A gate for four days would be
+  a mechanism for a site that is not launched.
+- **A way from the home page for a host who has no line "Hosting"** (her page was declined or
+  suspended and nothing is booked). Such a host has no link to her earnings on the home page
+  either. The page itself still opens for her at its address.
+
+For part 2, as facts: the app's home answer is put together piece by piece
+(`src/lib/app-door/home.ts`), so the number is added there by name; the new step is listed in
+`addresses.ts`; no account id in a row or in a page mark.
 
 ## For the lawyer
 
