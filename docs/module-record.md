@@ -15808,4 +15808,5 @@ wrong times in the strip (it is the same piece, moved).
 
 Checks: types, lint and the 379 unit tests of the app. Astra was not asked for this one: it is
 about twenty lines that move three pieces within one box, and no rule changes. CodeRabbit was
-asked on the pull request.
+asked on pull request 316 and answered "Review limit reached", so by the standing rule for
+that case the read was mine, line by line: nothing to change.
