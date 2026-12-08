@@ -50,7 +50,7 @@ describe("the server's answer for the home page", () => {
         calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null } })],
         calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" }], notes: [{ id: "n1", day: "2026-11-21", name: "Sam Lee", text: "Exam today.", key: "mark-of-sam" }], kept: [{ id: "k1", name: "Ben", startsAt: "2026-11-22T18:00:00.000Z", endsAt: "2026-11-22T18:30:00.000Z" }], cut: false, most: 500 },
         memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true }],
-        toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] },
+        toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z" }] },
         followed: { total: 1, hosts: [{ name: "Maya", handle: null, available: false, photoId: null }] },
         suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", languages: ["English"], seen: false, rating: { average: 4.8, count: 21 }, photoId: null, availableNow: false, nextOpen: null }] },
       }),
@@ -90,6 +90,9 @@ describe("the server's answer for the home page", () => {
       { ...home, calendar: { ...home.calendar, asks: [{ startsAt: "2026-11-20T20:00:00.000Z" }] } },
       { ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), about: { words: "hello" } }] },
       { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1" }] } },
+      // How often the two have talked (plans/100): a count, and the day of the last call only when there was one.
+      { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] } },
+      { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null, callsBefore: 0, lastCallAt: "2026-11-01T20:00:00.000Z" }] } },
       { ...home, followed: { total: 1, hosts: [{ name: "Maya" }] } },
       { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
       { ...home, hosting: { page: 7 } },

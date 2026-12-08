@@ -237,7 +237,10 @@ async function main() {
         check("his request says how often they have talked and when last; the other's says nothing", first[0]?.callsBefore === 1 && first[0].lastCallAt === beganAt.toISOString() && first[1]?.callsBefore === 0 && first[1].lastCallAt === null, JSON.stringify([first[0]?.callsBefore, first[0]?.lastCallAt]));
         const site = await asBrowser("/host/requests", { jar: hana.jar });
         const order = [...site.text.matchAll(/data-request="([^"]+)"/g)].map((m) => m[1]);
-        check("the website's page has the same order, and the line, once", order.indexOf(benAsk.id) >= 0 && order.indexOf(benAsk.id) < order.indexOf(annAsk.id) && site.text.includes('data-calls-before="1"') && site.text.includes("1 call before, on") && site.text.split("data-calls-before=").length === 2, order.map((id) => id.slice(0, 4)).join());
+        const inApp = everyRequest(after.body).map((request) => request.id);
+        const rowOf = (id: string) => site.text.slice(site.text.indexOf(`data-request="${id}"`)).split("data-request=")[1] ?? "";
+        check("the website's page has the same order as the app, for all of them", order.length === 4 && order.join() === inApp.join(), order.map((id) => id.slice(0, 4)).join());
+        check("and the line stands in his row, and in no other", rowOf(benAsk.id).includes('data-calls-before="1"') && rowOf(benAsk.id).includes("1 call before, on") && site.text.split("data-calls-before=").length === 2 && !rowOf(annAsk.id).includes("data-calls-before"));
         // Taken away again: what follows was written for people who have never talked with her.
         await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, before.id));
         await db.delete(schema.bookings).where(eq(schema.bookings.id, beforeBooking.id));
@@ -499,7 +502,9 @@ async function main() {
     const ids = made.length ? made : ["-"];
     const mine = await db.select({ id: schema.bookings.id, callId: schema.bookings.callId }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, ids), inArray(schema.bookings.hostId, ids)));
     const bookingIds = mine.length ? mine.map((b) => b.id) : [randomUUID()];
-    const callIds = mine.flatMap((b) => (b.callId ? [b.callId] : []));
+    // The calls of this run's people, also one whose booking was never written (a check that stopped half-way).
+    const callsOfMine = await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.customerId, ids), inArray(schema.calls.hostId, ids)));
+    const callIds = [...new Set([...mine.flatMap((b) => (b.callId ? [b.callId] : [])), ...callsOfMine.map((c) => c.id)])];
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
     await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
     // (What the video service said about a call of this run, should a check have stopped before taking it away.)

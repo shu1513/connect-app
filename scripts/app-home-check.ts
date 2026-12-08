@@ -398,7 +398,7 @@ async function main() {
       check("rule 3: a call that is not over has earned nothing yet", hosted !== undefined && !("earned" in hosted));
       check("rule 4: a time asked for is a start, an end and a count, and two people asking for one time are one", body?.calendar.asks.length === 1 && body.calendar.asks[0].count === 2 && Object.keys(body.calendar.asks[0]).sort().join(",") === "count,endsAt,startsAt");
       check("the requests to answer: how many, at how many times, each with a name, a length, a price and a time to answer by", body?.toAnswer.count === 2 && body.toAnswer.times === 1 && body.toAnswer.shown.length === 2 && body.toAnswer.shown.every((r) => asks.some((a) => a.id === r.id) && r.minutes === 30 && r.price === "free" && typeof r.respondBy === "string"));
-      check("a request in the list carries nothing more about the person who asked (that is the request's own screen)", body?.toAnswer.shown.every((r) => Object.keys(r).sort().join(",") === "endsAt,id,minutes,name,price,respondBy,startsAt") === true);
+      check("a request in the list carries nothing more about the person who asked than how often the two have talked: here never (the rest is the request's own screen)", body?.toAnswer.shown.every((r) => Object.keys(r).sort().join(",") === "callsBefore,endsAt,id,lastCallAt,minutes,name,price,respondBy,startsAt" && r.callsBefore === 0 && r.lastCallAt === null) === true);
       // Newest first (plans/69-home-page-in-order.md, choice E), from the one function that groups them for the website too.
       // Six times asked for: the one above, four asked for earlier than it, and one asked for a minute ago, the latest by date.
       {
@@ -702,6 +702,22 @@ async function main() {
       const inApp = seen.app?.toAnswer.shown.map((r) => r.id) ?? [];
       check("three requests at two times: the app lists them in the website's order, the time with the newest request first, and inside it whoever asked first", inApp.join() === [r1.id, r2.id, r3.id].join() && onSite.join() === inApp.join() && seen.app?.toAnswer.count === 3 && seen.site.words.includes("You have 3 requests"), `app ${inApp.length}, website ${onSite.length}`);
       check("no welcome line once she has requests to answer, on either", seen.app?.noCall === null && !seen.site.html.includes("data-welcome"));
+      // Plans/100: the customer who asked last has had one call with her that both joined. He now stands first for the
+      // time he shares, in the app and on the website, and his request says so; the other's says nothing.
+      {
+        const before = await call({ hostId: both.id, customerId: cust.id, startsInMinutes: -40 * 24 * 60 });
+        await db.insert(schema.attendanceEvents).values([both.id, cust.id].map((identity) => ({ provider: "apphomecheck", providerEventId: randomUUID(), callId: before.id, type: "participant_joined", participantIdentity: identity, providerTime: before.startsAt, payload: "{}" })));
+        const again = await look();
+        const at = again.site.html.indexOf('data-request-list="home"');
+        const siteOrder = at < 0 ? [] : [...again.site.html.slice(at).matchAll(/data-request="([^"]+)"/g)].map((m) => m[1]);
+        const shown = again.app?.toAnswer.shown ?? [];
+        check("someone she has had a call with stands first for the time he shares, in the app and on the website", shown.map((r) => r.id).join() === [r2.id, r1.id, r3.id].join() && siteOrder.join() === shown.map((r) => r.id).join(), shown.map((r) => r.id.slice(0, 4)).join());
+        check("his request says how often they have talked and when last; the others say nothing", shown[0]?.callsBefore === 1 && shown[0].lastCallAt === before.startsAt.toISOString() && shown.slice(1).every((r) => r.callsBefore === 0 && r.lastCallAt === null), JSON.stringify(shown.map((r) => r.callsBefore)));
+        // Taken away again: what follows was written without it.
+        await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, before.id));
+        await db.delete(schema.bookings).where(eq(schema.bookings.callId, before.id));
+        await db.delete(schema.calls).where(eq(schema.calls.id, before.id));
+      }
 
       // The calendar: the calls, the times asked for, and her own requests that are alive.
       const mineSoon = await waitingRequest(hostB.id, both.id, 3 * 24 * 60, "");

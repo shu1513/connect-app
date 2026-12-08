@@ -43,8 +43,10 @@ Until now the newest request stood first inside a time (plan 69, choice E, a cho
   list and the calendar's box) goes through `regularsFirst` and draws the line.
 - The phone apps: the Requests screen and the calendar's box read `/api/app/requests`, which now
   sends the order and the two new fields (`src/lib/app-door/requests.ts`); the row draws the line
-  (`mobile/src/requests/list.tsx`). The home screen's short list (`src/lib/app-door/home.ts`) has
-  the same order; it asks about the people only when a listed time has more than one.
+  (`mobile/src/requests/list.tsx`). The home screen's short list (`src/lib/app-door/home.ts`,
+  `mobile/src/home/sections.tsx`) has the same order and the same line; it asks about the people
+  of the requests it lists, from the same place as the website's list. (Astra's point: the first
+  build ordered that list but did not say why.)
 
 ## What is not built, and why (kept up to date)
 

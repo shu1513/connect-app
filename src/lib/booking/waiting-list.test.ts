@@ -58,7 +58,8 @@ describe("inside one time, the person she has had the most calls with is first (
   it("the times keep their order, newest request first, and the groups handed in are left as they were", () => {
     const waiting = [request("a", friday, "2026-12-01T10:00:00Z"), request("b", saturday, "2026-12-01T11:00:00Z"), request("c", friday, "2026-12-01T12:00:00Z")];
     const groups = byTime(waiting);
-    expect(order(waiting, { a: 3 })).toBe("04:ac 05:b");
-    expect(groups.map(([, rows]) => rows.map((row) => row.booking.id).join("")).join(" ")).toBe("ca b");
+    const read = (given: Array<[string, Waiting]>) => given.map(([, rows]) => rows.map((row) => row.booking.id).join("")).join(" ");
+    expect(read(regularsFirst(groups, calls({ a: 3 })))).toBe("ac b");
+    expect(read(groups)).toBe("ca b");
   });
 });

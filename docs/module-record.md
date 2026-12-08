@@ -16260,3 +16260,39 @@ is not open to everyone. CodeRabbit was at its limit twice (other pull requests 
 and read the change at the third ask: "No actionable comments". After the merge of main, with
 the sign-in fix in, the real checks were run once more on Node 24.23.0: `follow-check` (122),
 `app-door-check` (140), `app-people-check` (109) and `app-home-check` (164).
+
+## Plan 100: for a time several people asked for, her regular stands first (7 December 2026)
+
+**What it is.** The founder, on pictures of a host's requests where a stranger stood above
+someone the host had talked with: "when a host receives multiple requests for the same time
+slot I think that we should have the existing customer, the customer the host have the most
+call with rank first right?", and, after Fable said what it would build, "Yes, build it".
+Inside one time several people asked for, the person the host has had the most calls with is
+first; with the same number, whoever asked first. Such a request has one line more: "3 calls
+before, the last on Nov 16, 2026". On the requests page, the home page, the calendar's box and
+in the phone apps (the Requests screen, the calendar's box and the home screen's short list),
+in one pull request. Until now the newest request stood first inside a time (plan 69, choice E).
+
+**How it is made.** `aboutWaiting` (`src/lib/booking/waiting-list.ts`) also answers how many
+calls the two have had and when the last began, from `talkedBefore`, the count the card of a
+coming call already shows. A new function there, `regularsFirst`, orders the people inside each
+time; `byTime` still groups them and orders the times. The website's list, the apps' list
+(`/api/app/requests`) and the apps' home screen all go through it.
+
+**Which points are whose.** The founder's: the regular first, the count on the request, website
+and apps. Fable's, said before building and not confirmed one by one: whoever asked first when
+the numbers are the same; the same count and words as on the card of a call; no line for
+someone new (the founder had the request boxes made shorter the same day); members are not put
+first. Not built: the line on the page of one single request.
+
+**How it was checked.** Types and lint for the website and the app; the website's unit tests
+and the app's 385. Against a private check database: `app-requests-check`, `app-home-check` and
+`home-check`, each with a new check of a person who has had a call with the host, run again
+after the review's changes. By eye in a browser on the requests page: the regular first, with
+the line. Not checked: the row on the iPhone simulator and on the Android test phone.
+
+**Review.** Astra (gpt-6.2-astra, effort high) on the code: "ready with changes", four points,
+all taken: the apps' home screen ordered its list but did not say why (it now carries the count
+and shows the line); the website check could have passed with the line on the wrong person; a
+check that stopped half-way could leave a call behind; a unit test looked at the wrong list. No
+defect in the order, the count or what is shown across a block or of a closed account.

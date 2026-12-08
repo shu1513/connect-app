@@ -71,7 +71,7 @@ export function isHome(data: unknown): data is AppHome {
   if (!isListOf(calendar.kept, (kept) => isText(kept.id) && isText(kept.name) && isMoment(kept.startsAt) && isMoment(kept.endsAt))) return false;
   const toAnswer = data.toAnswer;
   if (!isThing(toAnswer) || typeof toAnswer.count !== "number" || typeof toAnswer.times !== "number") return false;
-  if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)))) return false;
+  if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)) && Number.isInteger(r.callsBefore) && (r.callsBefore as number) >= 0 && (r.lastCallAt === null || isMoment(r.lastCallAt)) && !(r.callsBefore === 0 && r.lastCallAt !== null))) return false;
   if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean")) return false;
   const followed = data.followed;
   if (!isThing(followed) || typeof followed.total !== "number") return false;

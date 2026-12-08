@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHome, AppSuggestedHost } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
-import { byTimeAsked, dateOnly, localTime, ratingWords } from "@/lib/home-rules";
+import { byTimeAsked, callsBeforeWords, dateOnly, localTime, ratingWords } from "@/lib/home-rules";
 import { seeAllWords } from "@/lib/people-rules";
 import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -49,6 +49,13 @@ export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toA
                 <Text style={[styles.small, { color: colors.text }]}>
                   <Text style={styles.bold}>{request.name}</Text> · {typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes · ${request.price}`}
                 </Text>
+                {/* She has talked with this person before (plans/100): how often, and when last. Nothing for someone new. */}
+                {request.callsBefore > 0 ? (
+                  <Text style={[styles.small, { color: colors.soft }]}>
+                    {callsBeforeWords(request.callsBefore)}
+                    {request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}
+                  </Text>
+                ) : null}
                 {request.respondBy ? (
                   <Text style={[styles.small, { color: colors.accentDeep }]}>
                     {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
