@@ -59,10 +59,9 @@ booked. At 2:55 PM the room opens.
 **Hana does not answer.** At 2:55 PM Sam's request ends by itself and he is told. Nothing was
 held. He is not left guessing until 3:00 PM.
 
-**Sam is too late.** At 2:51 PM Dan opens Hana's page. Her 3:00 PM time is shown in grey and
-cannot be pressed. Under her times he reads: "You can ask Hana for a time until 10 minutes
-before it starts." Sam, who opened the page at 2:45 PM and presses 3:00 PM only at 2:51 PM,
-reads: "This time starts too soon. Hana takes requests until 10 minutes before a time. Please
+**Too late.** At 2:51 PM Dan opens Hana's page. Her 3:00 PM time is not among her times any
+more. With her times he reads: "You can ask Hana for a time until 10 minutes before it
+starts." Sam, who opened the page at 2:45 PM and presses 3:00 PM only at 2:51 PM, reads: "This time starts too soon. Hana takes requests until 10 minutes before a time. Please
 choose a later one."
 
 **Sam's card fails.** Hana accepts at 2:30 PM, and the hold on Sam's card does not work. Sam is
@@ -123,17 +122,20 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
    - Her page says, with her times, how close a time can be asked for: "You can ask Hana for a
      time until 10 minutes before it starts." With her own notice: "… until 1 day before it
      starts."
-   - A time of hers that is open but already too close is shown in grey and cannot be pressed.
-     Only such times of the next 24 hours are shown that way, so a host with a notice of 3 days
-     does not get three days of grey times.
+     The line is there also when she has no open time at all.
    - A customer who presses a time that has become too close since his page was loaded, or who
      reaches the asking page or the card step for it, reads: "This time starts too soon. Hana
      takes requests until 10 minutes before a time. Please choose a later one." Today he reads
      "That time is no longer open", which is what every other reason says too.
-   - The clock is asked first, before anything else about the time. So the answer "too soon" is
-     the same for everyone and says nothing about whether the time was ever open, or about a
-     block between the two: a person Hana has blocked reads "too soon" for a time that is too
-     close, as anyone would, and "no longer open" for every other time, as today.
+   - Only a person who may see her times is told "too soon". The questions the app asks today
+     before it shows anyone her times come first, unchanged: is her page live, is she taking
+     calls, is there a block between the two, and for a member's hours, is this person a member
+     who may book. Whoever fails one of them reads "That time is no longer open" for every
+     time, as today, so "too soon" never tells a blocked person, or anyone, something they
+     could not already see on her page.
+   - A link to a time Hana keeps for one person: for anyone but that person it answers "no
+     longer open", as today, whatever its start. For that person the 10 minutes of rule 6
+     count, not her notice.
 
 "Available now" (a call that starts at once and is paid for afterwards) is not touched.
 
@@ -151,9 +153,7 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   never chose it. 2 or 3 days is always a choice she made herself.
 - **A host is told at once** about a request due within the hour (rule 5), by email and phone
   alert. It does not ring like a request for a call now.
-- **Grey times, and only for the next 24 hours** (rule 9). The founder asked that he know the
-  reason; the line and the refusal give it. The grey times are Fable's addition, so that he
-  also sees which time he missed.
+- **The words of rule 9**, and that the line with her notice stands with her times always.
 - **The words of the booking page get a new version number** (`CARD_CONSENT_VERSION`
   "2026-12-e"), because the points a customer reads beside the card box change. Nothing about
   the card itself changes. The new version is added to both lists that decide how a booking is
@@ -224,13 +224,16 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   asked for. You answer a request within 24 hours, and no later than 5 minutes before the
   start." The old line about paid calls needing longer goes.
 - Rule 9, on the website and in what the server tells the phone apps:
-  - The list of a host's open times (`openTimes` in `bookings.ts`, `slots.ts`) also gives the
-    times of the next 24 hours that are open in every other way but start before the earliest
-    start. The host's page draws them in grey, and shows the line with her notice.
-  - The asking page (`gatherBookPage`) and the step that sends a request tell "too soon" apart
-    from "no longer open", by the clock alone and before anything else is looked at. The words
-    are in `book-words.ts`, for the website and the app.
-  - For a member, the same with the host's notice (a member's booking has no other lead).
+  - The host's page shows the line with her notice, with her times and also when the list is
+    empty. The list of open times itself is not changed: every time in it can be asked for.
+  - The asking page (`gatherBookPage`), the card step and the step that sends a request tell
+    "too soon" apart from "no longer open", after the checks of who may see her times and
+    before the look at whether the time is still open. A customer who opens his unfinished
+    request at 2:51 PM for 3:00 PM reads the reason at once, although his 30 minutes for the
+    card are not over; finishing a card form that was already open gives the same reason.
+  - A member's page (`member-page.ts`, `membership/book.ts`): the same sentence, after the
+    checks a member's booking has today (a membership that can be used, time left in it).
+  - The words are in `book-words.ts`, for the website and the app.
 - A time a host keeps or proposes (`kept-times.ts`, `kept-words.ts`): the calendar she picks
   it on, the refusal "too soon" and the booking all use the same 10 minutes. A proposal still
   lasts 24 hours at most. A proposal that would have no time left is refused before the
@@ -249,8 +252,9 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   name: 24, 48 and 72 are hours as before, and a value from the new list is minutes (such an
   app only sends back a value the server gave it, and no number is in both lists). So nobody's
   save is refused in the days between the server change and the new app.
-- A host's screen shows the line with her notice and the grey times (rule 9), and the asking
-  screen shows the "too soon" refusal. All three come from the server.
+- A host's screen shows the line with her notice (rule 9). The "too soon" sentence is sent as
+  the title of the answer the app already knows for a time that is gone, so an app installed
+  before this change shows it too, with its "Choose another time" button.
 - The asking screen shows the server's points, so its words change with part 1. Looked at on
   the iPhone simulator and the Android test phone: asking for a time 20 minutes ahead,
   accepting it as the host, and the card that fails.
@@ -266,8 +270,9 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   cancelled after 15 minutes and both are told; an unanswered one ends 5 minutes before the
   start and can then be neither accepted nor declined; a hold that lands after the pay-by is
   released; the helper that stood still past a short unpaid call's end still cancels it and
-  tells both; a time 9 minutes ahead is refused with "too soon", for a stranger and for a
-  person the host has blocked alike, and a time that was never open reads the same.
+  tells both; a time 9 minutes ahead is refused with "too soon" for a customer who may see
+  her times, and with "no longer open" for a person she has blocked and for a kept time that
+  is someone else's.
 - A walk in a browser and on both phones.
 
 ## What Astra said about this plan, and what was done with it
@@ -302,6 +307,20 @@ Taken, and now in the plan above:
 - The asking page promised 15 minutes where rule 3 gives fewer; the calendar's hint left out
   the 24 hours; "at once" has an exception.
 
+**A second, narrow round on rule 9 alone** (the founder's decision 5, added after the plan was
+merged; same day, same model). Verdict: "ready with changes". Six points, all taken:
+
+- "The clock is asked first" would have told a blocked person, or a visitor to a paused host,
+  something today's single answer hides. Now the checks of who may see her times come first.
+- A kept time that is someone else's answers "no longer open", whatever its start.
+- **The grey times are dropped.** Fable had added them. Every list of a host's times means "can
+  be asked for": the month calendar marks and counts them, the asking page accepts them, the
+  suggestions take the first one, and the phone apps let any of them be pressed. The line with
+  her notice and the "too soon" sentence answer the founder's point without them.
+- A member's page gets the sentence after its own checks.
+- The card step tells the reason on opening, not only on sending.
+- The phone apps get the sentence in the answer they already know.
+
 ## What CodeRabbit said about this plan, and what was done with it
 
 One review, on 8 December 2026: four points.
@@ -327,6 +346,9 @@ One review, on 8 December 2026: four points.
   one email to each moved host is added before this goes live.
 - **The old column `notice_hours` stays in the database, unread.** Several sessions share one
   test database, and older code still reads it. It is removed in a later change.
+- **A time that is too close is not shown in grey.** It is left out of her times, as today, and
+  the line with her notice says why (see Astra's second round). If customers still ask why a
+  time vanished, a grey time can be added to the host's page alone.
 - **A short-notice request does not ring.** The ring (plan 90) is for "Available now". The host
   gets an email and a phone alert. A ring can be added if hosts miss these requests.
 - **Nothing is held when the customer asks.** Holding at that moment would make a yes always
