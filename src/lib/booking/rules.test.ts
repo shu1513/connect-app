@@ -34,6 +34,9 @@ describe("payByAtYes: when the money must be held (plans/101, rule 3)", () => {
     expect(payByAtYes({ startsAt: start, at: at("14:30") })).toEqual(at("14:45"));
     expect(payByAtYes({ startsAt: start, at: at("14:54") })).toEqual(start);
     expect(payByAtYes({ startsAt: start, at: at("13:50") })).toEqual(at("14:05"));
+    // A whole second, cut off downwards: Stripe dates a bank's approval to the second only, so a card approved in
+    // the fraction of a second after a moment with such a fraction on it would have counted.
+    expect(payByAtYes({ startsAt: start, at: new Date(at("14:30").getTime() + 400) })).toEqual(at("14:45"));
     // 75 minutes before: the two ways meet (1 hour before the start is 15 minutes after the yes).
     expect(payByAtYes({ startsAt: start, at: at("13:45") })).toEqual(at("14:00"));
   });

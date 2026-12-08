@@ -24,10 +24,13 @@ const CANCEL_RULE: Record<number, string> = {
  * turn on (plans/45-phone-apps/06-asking-for-a-call.md, "Keeping the 4.9%"): a live call between
  * two people that nobody records (the terms forbid recording, and Connect records none). The
  * cancelling rule beside it is the one that holds for this call: a free call can always be
- * cancelled for free, whatever rule the host has set for her paid ones.
+ * cancelled for free, whatever rule the host has set for her paid ones. A paid call that starts sooner than her
+ * time for free cancelling (`cancelPassed`, plans/101-booking-on-short-notice.md, rule 4) gets no rule here: "free
+ * until 24 hours before" would be untrue for a call in half an hour, and the point below says what holds.
  */
-export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number): string {
-  return `A live, private one-to-one video call. It is not recorded. ${CANCEL_RULE[paid ? freeCancelMinutes : 0] ?? ""}`.trim();
+export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number, cancelPassed = false): string {
+  const rule = paid && cancelPassed ? "" : (CANCEL_RULE[paid ? freeCancelMinutes : 0] ?? "");
+  return `A live, private one-to-one video call. It is not recorded. ${rule}`.trim();
 }
 
 export const BOOK_WORDS = {

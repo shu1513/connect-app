@@ -48,6 +48,10 @@ async function main() {
   const { MoneyError } = await import("../src/lib/payments/operations");
   const { cancelCall } = await import("../src/lib/payments/cancel");
   const { settleCancelledCalls, settleFinishedCalls, reconcileOperations } = await import("../src/lib/payments/jobs");
+  const { deliverEmails } = await import("../src/lib/notifications/delivery");
+  const { cardClockOf } = await import("../src/lib/booking/request-page");
+  /** The whole second a time to pay by is cut down to (`payByAtYes`). */
+  const wholeSecond = (ms: number) => Math.floor(ms / 1000) * 1000;
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
 
   /** What a refused request said, or null when it went through. */
@@ -162,7 +166,7 @@ async function main() {
       const yesAt = new Date();
       const { callId } = await B.accept({ bookingId: sent.id, hostId: hana.id, now: yesAt });
       const accepted = await reload(sent.id);
-      check("the yes writes down the time to pay by: 15 minutes after it", accepted.payBy?.getTime() === yesAt.getTime() + 15 * MINUTE && accepted.payBy?.getTime() === payByAtYes({ startsAt: slot, at: yesAt }).getTime(), accepted.payBy?.toISOString());
+      check("the yes writes down the time to pay by: 15 minutes after it, as a whole second", accepted.payBy?.getTime() === wholeSecond(yesAt.getTime() + 15 * MINUTE) && accepted.payBy?.getTime() === payByAtYes({ startsAt: slot, at: yesAt }).getTime(), accepted.payBy?.toISOString());
       await runBookingJobs(yesAt);
       const held = await paymentOf(callId);
       check("the card is tried right away and the money is held", held.status === "held" && (await reload(sent.id)).holdTriedAt !== null, held.status);
@@ -188,7 +192,7 @@ async function main() {
       const payBy = (await reload(sent.id)).payBy!;
       const [told] = await emailsTo(yan.email, "needs your attention");
       check("nothing is held, and the customer is emailed at once", (await paymentOf(callId)).status === "awaiting_payment" && (await reload(sent.id)).holdFailedAt !== null && Boolean(told));
-      check("that email goes out of date at the time to pay by, 15 minutes after the yes", payBy.getTime() === yesAt.getTime() + 15 * MINUTE && told?.expiresAt?.getTime() === payBy.getTime(), told?.expiresAt?.toISOString());
+      check("that email goes out of date at the time to pay by, 15 minutes after the yes", payBy.getTime() === wholeSecond(yesAt.getTime() + 15 * MINUTE) && told?.expiresAt?.getTime() === payBy.getTime(), told?.expiresAt?.toISOString());
       const form = await startHold({ payment: await paymentOf(callId), call: await callOf(callId), customer: yan, now: new Date() });
       check("until then he is given the form to fix his card", "clientSecret" in form);
       await runBookingJobs(new Date(payBy.getTime() - MINUTE));
@@ -203,6 +207,22 @@ async function main() {
       const p = await paymentOf(callId);
       check("and the call is cancelled as a free cancellation; nothing was charged", call.cancelledAt !== null && call.cancelledLate === false && (await reload(sent.id)).stage === "cancelled" && p.status === "closed_uncharged" && p.chargedCents === null, p.status);
       check("both people are told, and the time is open again", (await eventEmail(`cancelled_unpaid:${sent.id}:customer`)) && (await eventEmail(`cancelled_unpaid:${sent.id}:host`)) && (await timesFrom(hana.id, now, 0)).some((t) => t.getTime() === slot.getTime()));
+    }
+
+    {
+      // The email about the card is written at once. The host cancels a moment later, before it has gone out.
+      const now = new Date();
+      const ivo = await customer("ivo");
+      const [slot] = await timesFrom(hana.id, now, 20);
+      const sent = await askPaid(ivo, hana.id, slot, now, "pm_card_chargeCustomerFail");
+      const yesAt = new Date();
+      const { callId } = await B.accept({ bookingId: sent.id, hostId: hana.id, now: yesAt });
+      await runBookingJobs(yesAt);
+      await cancelCall({ call: await callOf(callId), payment: await paymentOf(callId), by: "host", now: new Date() });
+      await settleCancelledCalls();
+      await deliverEmails(new Date(Date.now() + 1000), async () => ({ ok: true, providerId: "short-notice-check" }), { toLike: ivo.email });
+      const [stopped] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `card_problem:${sent.id}:customer`));
+      check("an email about the card that is still waiting when the host cancels is not sent", stopped?.status === "failed" && Boolean(stopped.lastError?.includes("no longer open")), `${stopped?.status} ${stopped?.lastError}`);
     }
 
     // ----------------------------------------------------------------------
@@ -244,6 +264,25 @@ async function main() {
       const p = await paymentOf(callId);
       check("it is cancelled as unpaid, not settled as a call that took place", call.cancelledAt !== null && call.cancelledLate === false && (await reload(sent.id)).stage === "cancelled" && p.status === "closed_uncharged" && p.chargedCents === null, `${p.status}`);
       check("and both people are told", (await eventEmail(`cancelled_unpaid:${sent.id}:customer`)) && (await eventEmail(`cancelled_unpaid:${sent.id}:host`)));
+    }
+    {
+      // The other order: the money work for finished calls looks first (a card try was still being asked about when
+      // the unpaid calls were looked at). It leaves the unpaid booked call alone, and the next look cancels it.
+      const now = new Date();
+      const rex = await customer("rex");
+      const [slot] = await timesFrom(hana.id, now, 20);
+      const sent = await askPaid(rex, hana.id, slot, now);
+      const { callId } = await B.accept({ bookingId: sent.id, hostId: hana.id, now: new Date() });
+      const ended = new Date(slot.getTime() + 40 * MINUTE);
+      await db.update(schema.calls).set({ closedAt: new Date(slot.getTime() + 31 * MINUTE) }).where(eq(schema.calls.id, callId));
+      await settleFinishedCalls(ended, callId);
+      check("the money work does not close a booked call's unpaid payment by itself", (await paymentOf(callId)).status === "awaiting_payment" && (await reload(sent.id)).stage === "accepted");
+      await cancelUnpaidAtCutoff(ended);
+      await reconcileOperations(new Date(Date.now() + 5 * MINUTE));
+      await settleCancelledCalls();
+      const call = await callOf(callId);
+      const p = await paymentOf(callId);
+      check("so it is still cancelled as unpaid, and both are told", call.cancelledAt !== null && (await reload(sent.id)).stage === "cancelled" && p.status === "closed_uncharged" && p.chargedCents === null && (await eventEmail(`cancelled_unpaid:${sent.id}:customer`)) && (await eventEmail(`cancelled_unpaid:${sent.id}:host`)), `${p.status}`);
     }
 
     // From here on a pretend clock: every part chooses its time first and sets the clock before it.
@@ -320,6 +359,17 @@ async function main() {
       const pat = await customer("pat");
       const [paidSlot] = await timesFrom(hana.id, base, 3 * 60);
       const paidSaid = await refusal(ask(pat, hana.id, paidSlot, new Date(paidSlot.getTime() - 9 * MINUTE)));
+      {
+        // A card step begun 12 minutes before the time and left open: the reason stays also once the time has started.
+        const cardHost = await customer("host6c");
+        await makeHost(cardHost, 0);
+        const [t] = await timesFrom(cardHost.id, base, 5 * 60);
+        const draft = { hostId: cardHost.id, customerId: kim.id, createdAt: new Date(t.getTime() - 12 * MINUTE), startsAt: t, source: "customer", keptTimeId: null };
+        const before = await cardClockOf(draft, "Host", new Date(t.getTime() - 11 * MINUTE));
+        const close = await cardClockOf(draft, "Host", new Date(t.getTime() - 9 * MINUTE));
+        const started = await cardClockOf(draft, "Host", new Date(t.getTime() + MINUTE));
+        check("a card step left open: no reason 11 minutes before, the reason 9 minutes before, and still after the start", before.tooSoon === null && before.until.getTime() === t.getTime() - 10 * MINUTE && close.tooSoon === BOOK_WORDS.tooSoon("Host", 10) && started.tooSoon === BOOK_WORDS.tooSoon("Host", 10), `${before.tooSoon} | ${close.tooSoon} | ${started.tooSoon}`);
+      }
       check("for a paid time 9 minutes ahead the same reason, and no card step is begun", paidSaid === BOOK_WORDS.tooSoon(hanaName, 10) && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, pat.id))).length === 0, paidSaid);
     }
 

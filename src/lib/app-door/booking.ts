@@ -69,7 +69,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     minutes: page.minutes,
     hostTime: BOOK_WORDS.hostTime(name, page.hostZoneTime),
     price: BOOK_WORDS.price(page.totalCents, offer.pricePer15Cents),
-    what: whatIsAskedFor(page.paid, offer.freeCancelMinutes),
+    what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed),
     pointsTitle: forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(name),
     seller: await sellerLine(profile.userId, name),
     points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept }),

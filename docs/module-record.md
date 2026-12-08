@@ -16382,12 +16382,26 @@ apps' own screens) follows in its own pull request; until then an installed app 
 words the server sends, and its calendar settings still save under the old name, which the
 server reads.
 
-**How it was checked.** Types, lint and 2,092 unit tests. Against a private check database and
+**What Astra's check of the code changed.** Astra named 14 points; Fable took 7 (the plan
+lists all 14 with the reason for each). An unpaid booked call is now always cancelled and both
+are told, also when the money work looks at it before the booking work (it had stayed
+"accepted" with nobody told if the helper stood still while a card try was being asked about).
+The time to pay by is a whole second, so a card approved a fraction of a second late no
+longer counts. The page no longer says "the call is cancelled" outright in the moments after
+that time. The booking work reads its own clock, so the saved card is not tried seconds too
+late. The first email about a failed card is not sent once the call is cancelled or paid.
+"Too soon" stays the reason at the card step after the time has started. And the app's first
+card no longer says "cancel for free until 24 hours before" for a call half an hour away
+(found on the iPhone before Astra named it). Left, and written under "What is not built": the
+seconds in which the old and the new server run side by side.
+
+**How it was checked.** Types, lint and 2,093 unit tests. Against a private check database and
 Stripe's test mode: the new `scripts/short-notice-check.ts` (a paid call asked for about 20
 minutes ahead, accepted and held; Stripe's failing test card, cancelled 15 minutes after the
 yes with both told; a helper that stood still past the time to pay by, and past the call's
 end; answering until 5 minutes before; "too soon" for a customer, "no longer open" for a
 blocked person and for someone else's kept time; asking again after a decline up to the day's
-limit), and the changed `booking-check`, `kept-time-check`, `app-booking-check`,
+limit; and, after Astra's check, the money work looking before the booking work, an email
+about the card stopped once the host cancelled, and a card step left open past the start), and the changed `booking-check`, `kept-time-check`, `app-booking-check`,
 `app-calendar-check` and the reminders part of `notifications-check`. A walk in a browser on
 a private copy of the website.

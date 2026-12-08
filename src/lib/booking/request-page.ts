@@ -70,8 +70,9 @@ export type CardClock = { until: Date; tooSoon: string | null };
  * The card step of a request, by the clock. A customer has 30 minutes to enter a card, but never longer than the
  * time can be asked for at all: the host's shortest notice before the start, and 10 minutes for a time she keeps
  * for him. Past that moment, while the 30 minutes still run, the reason is said at once ("too soon"), only to a
- * person who may still act with her: whoever may not reads what the page says for them anyway. A call asked for
- * "now" has no start to be too close to.
+ * person who may still act with her: whoever may not reads what the page says for them anyway. It stays the reason
+ * once the time has started: a card entered then could send nothing either. A call asked for "now" has no start
+ * to be too close to.
  */
 export async function cardClockOf(booking: Pick<Booking, "hostId" | "customerId" | "createdAt" | "startsAt" | "source" | "keptTimeId">, hostName: string, now: Date): Promise<CardClock> {
   const byCard = new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000);
@@ -79,7 +80,7 @@ export async function cardClockOf(booking: Pick<Booking, "hostId" | "customerId"
   const [calendar] = booking.keptTimeId ? [] : await db.select({ noticeMinutes: schema.hostCalendars.noticeMinutes }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, booking.hostId));
   const noticeMinutes = calendar?.noticeMinutes ?? SHORTEST_NOTICE_MINUTES;
   const askUntil = booking.keptTimeId ? keptBookableUntil({ startsAt: booking.startsAt }) : latestRequestAt({ startsAt: booking.startsAt, noticeMinutes });
-  const tooClose = now > askUntil && booking.startsAt > now && cardStepOpen(booking.createdAt, now) && (await mayStillAct(booking.hostId, booking.customerId));
+  const tooClose = now > askUntil && cardStepOpen(booking.createdAt, now) && (await mayStillAct(booking.hostId, booking.customerId));
   return { until: askUntil < byCard ? askUntil : byCard, tooSoon: tooClose ? (booking.keptTimeId ? BOOK_WORDS.tooSoonKept : BOOK_WORDS.tooSoon(hostName, noticeMinutes)) : null };
 }
 

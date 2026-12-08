@@ -164,8 +164,11 @@ export const CALL_WORDS = {
   owedSoon: "Your card payment for this call did not go through. What you owe is worked out within a few minutes of the call's end; you can then pay it on this page. Until it is paid you cannot ask for or book a new call.",
   owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. Connect does not pay it in their place.`,
   payTitle: "Confirm your card",
-  /** For the customer, once the time to confirm the card is over and before the helper has cancelled the call. */
-  payOver: "The time to confirm your card for this call has passed. The call is cancelled at no cost to you.",
+  /**
+   * For the customer, once the time to confirm the card is over and before the helper has cancelled the call. It
+   * does not say "is cancelled" outright: a card confirmed in the last seconds may not be written down yet.
+   */
+  payOver: "The time to confirm your card for this call has passed. If your card was not confirmed in time, the call is cancelled at no cost to you.",
   payButton: (bookedPrice: string) => `Hold ${bookedPrice} and confirm the call`,
   payBusy: "Placing the hold…",
   payNotHeld: "Your card could not be held. Please try another card.",

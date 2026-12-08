@@ -186,12 +186,18 @@ export function isUuid(value: string): boolean {
  */
 export const PAY = { triedBeforeStartMs: 48 * HOUR, fixMs: 24 * HOUR, beforeStartMs: HOUR, leastMs: 15 * MINUTE } as const;
 
-/** The moment the money must be held by, for a call whose host says yes at `at`. Written down at the yes; it never moves afterwards. */
+/**
+ * The moment the money must be held by, for a call whose host says yes at `at`. Written down at the yes; it never moves afterwards.
+ *
+ * A whole second, cut off downwards: Stripe gives the moment a bank approved a card to the second only, and a hold
+ * counts when that second lies before this moment (`tooLateToHold`, src/lib/payments/hold.ts). With a fraction of a
+ * second left on it, a card approved in that fraction after the time was over would have counted.
+ */
 export function payByAtYes(input: { startsAt: Date; at: Date }): Date {
   const start = input.startsAt.getTime();
   const tried = Math.max(input.at.getTime(), start - PAY.triedBeforeStartMs);
   const usual = Math.min(tried + PAY.fixMs, start - PAY.beforeStartMs);
-  return new Date(Math.min(start, Math.max(usual, tried + PAY.leastMs)));
+  return new Date(Math.floor(Math.min(start, Math.max(usual, tried + PAY.leastMs)) / 1000) * 1000);
 }
 
 /**

@@ -351,8 +351,8 @@ Where the build differs from the list above, or adds to it:
 - **How the new answers reach an app installed before this change.** "Too soon" is sent as the
   title of the answer it already knows for a time that is gone. A call whose time to confirm
   the card has passed is sent as the state it already knows for a call that cannot be paid,
-  with its own sentence: "The time to confirm your card has passed. This call is being
-  cancelled at no cost to you."
+  with its own sentence: "The time to confirm your card for this call has passed. If your card
+  was not confirmed in time, the call is cancelled at no cost to you."
 - **The host's calendar settings from an older app.** It sends the notice under the old name.
   The server reads 24, 48 and 72 there as hours and any other value as minutes, which is how
   an older app sends back one of the new choices the server gave it.
@@ -364,6 +364,51 @@ Where the build differs from the list above, or adds to it:
 - **Walked in a browser** on a private copy of the website: the host's page with the new line,
   the asking page for a time 40 minutes ahead (the sentence about cancelling), for a time a
   day ahead and one three days ahead, and the page "This time starts too soon".
+
+## What Astra said about the code of part 1, and what was done with it
+
+Astra read the whole change and named 14 points. Fable decided which to take.
+
+- **Taken: an unpaid call that stayed "accepted" with nobody told.** The helper stood still past
+  the end of a short call while a try of the saved card was still being asked about. The money
+  work then closed the unpaid payment, and the job that cancels unpaid calls no longer found
+  the call. Now the money work leaves the unpaid payment of a booked call alone: the booking
+  work cancels that call and tells both people, whichever of the two looks first.
+- **Taken: a card approved a fraction of a second too late counted.** Stripe gives the moment a
+  bank approved a card to the second only. The time to pay by is now a whole second.
+- **Taken: "The call is cancelled" said too early.** In the moments after the time to pay by,
+  a card confirmed in the last seconds may not be written down yet. The sentence now reads:
+  "If your card was not confirmed in time, the call is cancelled at no cost to you."
+- **Taken: the saved card tried a few seconds after the time to pay by.** The booking work used
+  a clock read before the payment work, which can take seconds. It now reads the clock itself.
+  (A hold placed too late never counted and was let go; the customer could have seen it for a
+  short while.)
+- **Taken: the first email about a failed card, sent after the call was cancelled.** It is now
+  looked at once more before it goes out, as its reminder already was: not sent once the call
+  is cancelled or the money is held.
+- **Taken: the card form came back once the time had started.** A customer who left the card
+  step open kept reading "too soon" only until the start. Now the reason stays.
+- **Taken (found on the iPhone first): the app's first card said "cancel for free until 24
+  hours before" for a call half an hour away,** above the point that says cancelling is free
+  only until the price is held. That first line now leaves the rule out for such a call. It is
+  a sentence the server sends, so apps already installed show it right too.
+- **Not taken: a request or a decline that reaches the server in time but waits a second or two
+  inside it.** It arrived in time, so it counts.
+- **Not taken: a request whose time to answer just ran out, ended a moment later by another
+  reason** (the host accepts someone else for that time, or the customer takes it back). The
+  customer is told the truth either way, and nothing was held.
+- **Not taken: the card step names the host's present notice even when she has hidden her page
+  meanwhile.** The notice is a number she shows on her own page; nothing private.
+- **Not taken: "too soon" is said also for a time that is, besides, no longer open** (kept for
+  somebody else, or taken out of her hours). Both reasons are true, and "too soon" tells
+  nothing about anybody else.
+- **Not taken: a time the host proposed cannot be booked in the one instant exactly 10 minutes
+  before it.** One thousandth of a second.
+- **Not taken: the asking page names "24 hours before the call" for a time just over 3 days
+  ahead, and the real moment can be up to half an hour later.** It is never earlier than
+  promised, and the call's page shows the real one.
+- **Not taken: a yes given by the old server in the seconds of the change-over.** See "What is
+  not built".
 
 ## What Astra said about this plan, and what was done with it
 
@@ -456,6 +501,13 @@ The second review, of the three later additions: four points, all taken.
   time vanished, a grey time can be added to the host's page alone.
 - **A short-notice request does not ring.** The ring (plan 90) is for "Available now". The host
   gets an email and a phone alert. A ring can be added if hosts miss these requests.
+- **Nothing for the seconds in which the old and the new server run side by side.** A request
+  sent through the new server and accepted through the old one in those seconds would get no
+  time to pay by: its card would not be tried, and it would not be cancelled as unpaid. Astra
+  named this. It is left, because Connect has no real customers yet (payments run in Stripe's
+  test mode) and it needs a request sent and answered inside those seconds. The same holds if
+  this change is ever taken back: requests waiting at that moment must then be looked at by
+  hand. Before real customers, the fix is small: the helper gives such a call a time to pay by.
 - **Nothing is held when the customer asks.** Holding at that moment would make a yes always
   count, but it would put a hold on the card of everyone who is then declined. The founder's
   rule stays: nothing is held before the host's yes.

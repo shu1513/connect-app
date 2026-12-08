@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The sentences write money with a helper whose file also reads the database: these tests need no database.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { BOOK_WORDS, bookPoints, pointsInView, type Part } from "./book-words";
+import { BOOK_WORDS, bookPoints, pointsInView, type Part, whatIsAskedFor } from "./book-words";
 
 const words = (point: Part[]) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("");
 const fixed = { hostName: "Mia", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: { kind: "day_before" as const, until: new Date("2026-12-03T12:00:00Z") } };
@@ -73,6 +73,13 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
 });
 
 describe("booking on short notice (plans/101-booking-on-short-notice.md)", () => {
+  it("the app's first line leaves the cancelling rule out for a paid call that starts sooner than her time for free cancelling", () => {
+    expect(whatIsAskedFor(true, 1440)).toBe("A live, private one-to-one video call. It is not recorded. You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.");
+    expect(whatIsAskedFor(true, 1440, true)).toBe("A live, private one-to-one video call. It is not recorded.");
+    // A free call can always be cancelled for free, however close it is.
+    expect(whatIsAskedFor(false, 1440, true)).toBe(whatIsAskedFor(false, 1440));
+  });
+
   const all = (input: Parameters<typeof bookPoints>[0]) => bookPoints(input).map(words);
 
   it("a time whose free cancelling has passed says until when cancelling is free, in the point that is in view", () => {
