@@ -155,7 +155,7 @@ export default function HostCalendarScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>Hours and time off</Title>
+        <Title>Available hours</Title>
         {said ? <Notice>{said}</Notice> : null}
         {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
@@ -248,7 +248,8 @@ export default function HostCalendarScreen() {
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said && !atKept ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}
-      <Words soft>{page.intro}</Words>
+      {/* The opening sentence was taken out (the founder, 7 December 2026): the server sends no words for it. */}
+      {page.intro ? <Words soft>{page.intro}</Words> : null}
 
       <Card>
         {/* "Add hours" stands above the list, with a tick for each day: the same hours on several days in one go (plans/75-easier-to-use.md, Part 5a). */}

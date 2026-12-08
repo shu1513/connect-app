@@ -120,6 +120,22 @@ async function main() {
   const { MEMBERSHIP_WORDING_VERSION: WORDING, agreementSentences } = await import("../src/lib/membership/wording");
   const { writeMembershipReminders, membershipReminderProblem } = await import("../src/lib/notifications/membership-reminders");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
+  const { saveHours, CalendarError } = await import("../src/lib/booking/calendar");
+  const { cutAnswer } = await import("../src/lib/booking/cut-answer");
+  /**
+   * Her hours saved as one set, the way the calendar on "Available hours" sends them (plans/94): what the save
+   * answered ("saved", the step for her members, or the sentence it was refused with). The page's own side, a real
+   * press on Save and the step drawn on the page, is walked in scripts/hosting-browser-check.ts.
+   */
+  const noHours = { remove: [] as string[], add: [] as Array<{ weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>, dates: [] };
+  const hoursSave = (hostId: string, set: Partial<typeof noHours>, choices?: { mark: string; members: Array<{ membershipId: string; choice: "keep" | "less" | "pause"; minutes?: number }> }) =>
+    saveHours(hostId, { ...noHours, ...set }, choices).then(
+      (answer) => ("ask" in answer ? { ask: answer.ask, said: "ask" } : { ask: null, said: "saved" }),
+      (error: unknown) => {
+        if (error instanceof CalendarError) return { ask: null, said: error.message };
+        throw error;
+      },
+    );
   const months = schema.membershipMonths;
 
   const up = await send("/login").catch(() => null);
@@ -320,13 +336,13 @@ async function main() {
     const hosting = await page("/host", host);
     check("her Hosting page says the membership is on, and how much room her hours leave", hosting.words.includes("Your membership is on.") && hosting.words.includes("Your weekly hours offer 12 hours a month.") && hosting.words.includes("Room for 6 more members."), hosting.words.match(/Your weekly hours[^.]*\.[^.]*\.[^.]*\./)?.[0]);
 
-    const added = await press(host, "/host/calendar", "Add hours", { weekday: "2", from: "09:00", to: "10:00", membersOnly: "on" });
-    check("she adds an hour on Tuesdays for members only", added.found && (await page("/host/calendar", host)).words.includes("Members only") && (await page("/host", host)).words.includes("Room for 8 more members."), noticeOf(added));
+    const added = await hoursSave(host.id, { add: [{ weekday: 2, startMinute: 540, endMinute: 600, membersOnly: true }] });
+    check("she adds an hour on Tuesdays for members only", added.said === "saved" && (await page("/host/calendar", host)).words.includes("Members only") && (await page("/host", host)).words.includes("Room for 8 more members."), added.said);
 
-    const extra = await press(host, "/host/calendar", "Add hours", { weekday: "4", from: "09:00", to: "10:00" });
+    const extra = await hoursSave(host.id, { add: [{ weekday: 4, startMinute: 540, endMinute: 600, membersOnly: false }] });
     const [thursday] = await db.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, host.id), eq(schema.weeklyHours.weekday, 4)));
-    const quiet = await press(host, "/host/calendar", "Remove", {}, { where: (form) => form.fields.some(([name, value]) => name === "id" && value === thursday?.id) });
-    check("removing hours while she has no members and no invitations is saved at once, with nothing to choose", extra.found && quiet.found && quiet.location.startsWith("/host/calendar?") && /were removed/.test(noticeOf(quiet)) && (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, host.id))).length === 2, `${quiet.location}`);
+    const quiet = await hoursSave(host.id, { remove: [thursday?.id ?? ""] });
+    check("removing hours while she has no members and no invitations is saved at once, with nothing to choose", extra.said === "saved" && quiet.said === "saved" && (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, host.id))).length === 2, quiet.said);
 
     // ----------------------------------------------------------------------
     console.log("\n2. She invites a person she has had a call with");
@@ -617,27 +633,34 @@ async function main() {
     await press(host, "/contacts", `Invite ${frank.name} to your membership`);
     const frankOld = (await emailTo(frank.email, "invites you to a membership"))?.link ?? "";
     check("a sixth person has an open invitation", (await page(frankOld, frank)).status === 200 && (await membershipOf(frank, host))?.status === "invited");
-    const removal = await press(host, "/host/calendar", "Remove", {}, { where: (form) => form.fields.some(([name, value]) => name === "id" && value === monday.id) });
-    check("removing her Monday hours does not save: it sends her to the step where she chooses for her members", removal.found && removal.location.startsWith(`/host/calendar/cut?remove=${monday.id}`) && (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1, removal.location);
-    const cut = await page(removal.location, host);
-    check("the step says what her members need and what she would offer, and lists every member with the three choices", cut.words.includes("Your members need 10 hours a month from their next payment on. With these hours you offer 4 hours.") && [alice, bob.person, carol.person, dave.person, erin.person].every((p) => cut.words.includes(p.name)) && cut.words.includes("Offer less time"), cut.words.slice(0, 500));
-    check("and it names the open invitation that would be taken back", cut.words.includes(`1 open invitation no longer fits and is taken back: ${frank.name}.`));
-    check("another host who opens that address is shown nothing of hers", !(await page(removal.location, otherHost)).words.includes(alice.name));
-    const tooMany = await press(host, removal.location, "Save the new hours and these choices", Object.fromEntries([aliceId, bob.membershipId, carol.membershipId, dave.membershipId, erin.membershipId].map((id) => [`choice:${id}`, "keep"])));
-    check("keeping everyone does not fit, so nothing is saved and she is told", tooMany.found && /need 10 hours a month/.test(noticeOf(tooMany)) && (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1, noticeOf(tooMany));
-    const choices: Record<string, string> = {
-      [`choice:${aliceId}`]: "keep",
-      [`choice:${bob.membershipId}`]: "pause",
-      [`choice:${carol.membershipId}`]: "less",
-      [`minutes:${carol.membershipId}`]: "60",
-      [`choice:${dave.membershipId}`]: "less",
-      [`minutes:${dave.membershipId}`]: "60",
-      [`choice:${erin.membershipId}`]: "pause",
+    const mondayThere = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1;
+    const removal = await hoursSave(host.id, { remove: [monday.id] });
+    check("removing her Monday hours does not save: she is shown the step where she chooses for her members", removal.ask !== null && (await mondayThere()), removal.said);
+    const cut = removal.ask!;
+    // The step's own words, as the page and the app are both sent them.
+    const step = await cutAnswer(host.id, "", cut);
+    const stepWords = [...step.lines, ...step.members.map((member) => `${member.words} ${member.less?.label ?? ""}`)].join(" ");
+    check("the step says what her members need and what she would offer, and lists every member with the three choices", stepWords.includes("Your members need 10 hours a month from their next payment on. With these hours you offer 4 hours.") && [alice, bob.person, carol.person, dave.person, erin.person].every((p) => stepWords.includes(p.name)) && stepWords.includes("Offer less time"), stepWords.slice(0, 500));
+    check("and it names the open invitation that would be taken back", stepWords.includes(`1 open invitation no longer fits and is taken back: ${frank.name}.`));
+    const notHerHours = await hoursSave(otherHost.id, { remove: [monday.id] });
+    check("another host who sends the same change is refused: the hours are not hers, and she is shown nothing", notHerHours.ask === null && notHerHours.said !== "saved" && (await mondayThere()), notHerHours.said);
+    const everyone = [aliceId, bob.membershipId, carol.membershipId, dave.membershipId, erin.membershipId];
+    const tooMany = await hoursSave(host.id, { remove: [monday.id] }, { mark: cut.mark, members: everyone.map((membershipId) => ({ membershipId, choice: "keep" as const })) });
+    check("keeping everyone does not fit, so nothing is saved and she is told", /need 10 hours a month/.test(tooMany.said) && (await mondayThere()), tooMany.said);
+    const choices = {
+      mark: cut.mark,
+      members: [
+        { membershipId: aliceId, choice: "keep" as const },
+        { membershipId: bob.membershipId, choice: "pause" as const },
+        { membershipId: carol.membershipId, choice: "less" as const, minutes: 60 },
+        { membershipId: dave.membershipId, choice: "less" as const, minutes: 60 },
+        { membershipId: erin.membershipId, choice: "pause" as const },
+      ],
     };
-    const cutSaved = await press(host, removal.location, "Save the new hours and these choices", choices);
-    check("with one kept, two offered an hour and two paused, the hours and the choices are saved together", cutSaved.found && cutSaved.location.startsWith("/host/calendar?") && (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 0 && (await MS(carol.membershipId)).offeredMinutes === 60 && (await MS(bob.membershipId)).hostStoppedAt !== null && (await MS(aliceId)).hostStoppedAt === null, noticeOf(cutSaved));
-    const again = await press(host, removal.location, "Save the new hours and these choices", choices, { drawn: cut.text });
-    check("the same form sent a second time changes nothing more", (await MS(carol.membershipId)).offeredMinutes === 60 && !again.location.startsWith("/host/calendar?notice=Your%20hours%20were%20changed"), again.location);
+    const cutSaved = await hoursSave(host.id, { remove: [monday.id] }, choices);
+    check("with one kept, two offered an hour and two paused, the hours and the choices are saved together", cutSaved.said === "saved" && !(await mondayThere()) && (await MS(carol.membershipId)).offeredMinutes === 60 && (await MS(bob.membershipId)).hostStoppedAt !== null && (await MS(aliceId)).hostStoppedAt === null, cutSaved.said);
+    const again = await hoursSave(host.id, { remove: [monday.id] }, choices);
+    check("the same set sent a second time changes nothing more", (await MS(carol.membershipId)).offeredMinutes === 60 && again.said !== "saved", again.said);
 
     const frankGone = await page(frankOld, frank);
     check("the invitation that no longer fits was taken back: its link says so, and offers no \"Join\"", (await membershipOf(frank, host))?.status !== "invited" && frankGone.words.includes("This invitation is no longer open") && frankGone.words.includes("The host took it back.") && !formsOf(frankGone.text).some((f) => f.buttons.includes("Join")), `${frankGone.status} ${frankGone.words.slice(0, 200)}`);
@@ -710,11 +733,11 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n14. The founder's switch is turned off while months are running");
-    const moreHours = await press(host, "/host/calendar", "Add hours", { weekday: "3", from: "09:00", to: "12:00" });
+    const moreHours = await hoursSave(host.id, { add: [{ weekday: 3, startMinute: 540, endMinute: 720, membersOnly: false }] });
     const invitedAgain = await press(host, "/contacts", `Invite ${frank.name} to your membership`);
     const frankLink = `/h/${handle}/membership?invite=${(await membershipOf(frank, host))?.inviteId}`;
     const frankDrawn = await page(frankLink, frank);
-    check("with hours added again, the person whose invitation was taken back is invited anew while memberships are still open", moreHours.found && invitedAgain.found && frankLink !== frankOld && frankDrawn.status === 200 && formsOf(frankDrawn.text).some((f) => f.buttons.includes("Join")), `${noticeOf(moreHours)} / ${noticeOf(invitedAgain)}`);
+    check("with hours added again, the person whose invitation was taken back is invited anew while memberships are still open", moreHours.said === "saved" && invitedAgain.found && frankLink !== frankOld && frankDrawn.status === 200 && formsOf(frankDrawn.text).some((f) => f.buttons.includes("Join")), `${moreHours.said} / ${noticeOf(invitedAgain)}`);
     const oldLink = await page(frankOld, frank);
     check("the old link still says it is no longer open, and never opens the newer invitation", oldLink.words.includes("This invitation is no longer open") && !formsOf(oldLink.text).some((f) => f.buttons.includes("Join")));
     await setSwitches({ memberships: "off", membershipsHosts: [] });

@@ -255,7 +255,7 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
     { key: "approval", done: facts.status === "approved", text: "Your page goes live.", note: approvalNote },
     { key: "identity", done: facts.identityPassed, text: "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.", go: "Start the check", note: "You can do it now, so you can accept your first request right away." },
     ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" }] : []),
-    { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Hours and time off" },
+    { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Available hours" },
   ];
 }
 

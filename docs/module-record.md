@@ -15412,3 +15412,132 @@ app and nothing at Stripe.
 
 **What the checks cannot show.** Nothing here has a page yet, so no person has used it. The
 shared test database does not have the new table until the migration `0112` is run there.
+
+## Plan 94, part 2: "Available hours", a calendar she paints on (7 December 2026)
+
+The founder's three points, now on the website (`plans/94-available-hours-calendar.md`): the
+page is called **"Available hours"**, its opening sentence is gone, and the form with its list
+made way for **a calendar she paints her hours on**.
+
+**What a host sees.** One week with its dates, the hours down, in her calendar's time zone
+(seven days on a computer, three on a phone). Her open hours are blocks.
+
+- **Press on empty time and drag** paints a block. **Drag a block's upper or lower edge** makes
+  it longer or shorter, and **drag the block** moves it up or down its day. What she drags
+  snaps to a quarter of an hour. **On a phone a tap** on empty time makes one hour, and the two
+  edges have handles.
+- **Every such change opens a small box** for that block: from and to, typed to the minute, and
+  the choice **"Every Monday"** or **"Only Monday, December 14"**. A new block is for every week
+  unless she chooses the date (the founder agreed). For a new block for every week she can tick
+  several days at once. "Remove" is in the box. Closing the box without "Done" changes nothing.
+- **"Add hours"** under the calendar opens the same box without any dragging.
+- **A date with its own hours** is drawn with a dashed edge and says "Only this date"; under
+  the date's name stands "Own hours" or "Closed". **A press on a day's name** offers "Close this
+  date" and "Back to my usual hours".
+- **Time off** is a grey striped band over the hours it closes. It is still added and removed
+  under the calendar.
+- **Nothing counts until she presses Save.** Then everything she painted is saved together, or
+  nothing is. "Undo my changes" puts the calendar back as it is saved. Leaving the page with
+  unsaved changes asks first.
+- **If her usual week became shorter and her members no longer fit** (or an invitation would be
+  taken back), nothing is saved and the step "Fewer hours: what happens to your members" is
+  shown on the same page, in place of the calendar. "Do not change anything" brings her back
+  with what she painted still there.
+
+**Underneath.**
+
+- `src/components/hours-grid.tsx` is the calendar. What a day shows, what one change does and
+  what Save sends are plain rules in `src/lib/home/hours-draft.ts`, with unit tests; that folder
+  is the one the phone app reads, so part 3 uses the same rules and the same words.
+- Save is one server action (`saveHoursAction`) on part 1's `saveHours`. The old actions
+  (`addHours`, `editHours`, `removeHours`, `saveCutAction`) and the page `/host/calendar/cut`
+  are removed. The step for her members is made by one function for the website and the app
+  (`cutAnswer`, now in `src/lib/booking/cut-answer.ts`).
+- The box that opens over a calendar has its own file (`src/components/calendar-box.tsx`); the
+  calendar of calls on the home page uses the same one, unchanged.
+- **The name:** the page, its tab, the links on the Hosting page and the home page, the kept
+  time's box, the server's sentences, and in the phone apps the screen's title and the buttons
+  that lead to it. The apps are sent no words for the opening sentence any more. The apps'
+  screen itself still shows the list and the form: that is part 3.
+
+**What is not built, and why** is in the plan: dragging a block to another day, painting by
+dragging with a finger, a look on a real phone, and the browser's back button.
+
+**How it was checked.**
+
+- Lint, types, 2,028 unit tests (12 new for the rules of the calendar), and the phone app's own
+  lint, types and 378 tests.
+- `scripts/hosting-browser-check.ts`, new part, in a hidden Chrome set to Tokyo while her
+  calendar is New York's, with real mouse presses, all passed. It paints,
+  drags an edge, saves for one date and for every week, reads the rows back from the database,
+  looks at the time off band, closes a date, tries to leave, undoes, walks the step for her
+  members (refused, then saved with the member paused), and on a phone taps for one hour.
+- `scripts/membership-journey-check.ts` (real pages and Stripe's test mode): its steps that
+  posted the old forms now send the same sets through `saveHours`; 119 checks, all passed.
+- `scripts/journey-check.ts` (49 checks), `scripts/hours-set-check.ts` (part 1's rules, again
+  after the refusal sentences moved) and `npm run build`: all passed.
+- Pictures of the page on a computer and on a phone were looked at by eye.
+- All of it ran on a private test database, not the shared one.
+
+**Astra's check of the code** (commit `df7e911f`, reading only). Eight points; six taken:
+
+- **A press of the mouse that does not move could make 15 minutes instead of an hour** (pressed
+  at 9:10, the start was read as 9:00 and the end as 9:15). Now a press is a drag only when the
+  pointer really moved.
+- **On a phone a block of 15 minutes could not be opened**: its two edges covered all of it. A
+  tap on an edge now opens the block's box, as a tap on the block does. (On the click, not when
+  the finger lifts: the first try opened the box and the tap's own click then closed it again.
+  The browser check found that.)
+- **Dragging the lower edge of a very short block near midnight** gave an end after midnight,
+  which "Done" refused. The edges now stop at the day's two ends.
+- **A block painted while Save was on its way was lost** when the saved hours were drawn. While
+  a save is on its way the calendar does not answer.
+- **"Sign out" did not ask** about changes that are not saved. It asks now, like a link.
+- **A tab left open while another account signed in in the same browser** could save the hours
+  painted there to that other account. Save now says whose calendar it was painted on, and the
+  server refuses when that is not who is signed in.
+- **The last date for "Only this date"** was a day early across a leap day (365 days against
+  the server's calendar year). Now the same date a year on, as the server counts.
+
+Not taken: **a new block on a date that already has its own hours can only be for that date.**
+Astra read the founder's rule (a new block is for every week) as holding there too. But that
+date does not follow the usual week any more, so a block for every week would not be drawn on
+the very day she painted it. The box says so, and how to put the date back to her usual week.
+This point is mine.
+
+After the fixes: lint, types, the unit tests, and the browser check again with four new checks
+(the press that does not move, "Sign out", the tap on an edge, Remove): 45 checks, all passed.
+The refusal for another account and the calendar standing still during a save were not tried
+in a browser.
+
+### CodeRabbit's review of part 2 (7 December 2026)
+
+Twelve points, all small. Taken:
+
+- **Hours changed in another window while the step for her members was open** left that step
+  with a Save that could never work. That refusal now closes the step too; what she painted
+  stays.
+- **The step for her members could still be changed while Save was on its way.** Its choices
+  stand still now, like its buttons.
+- **A date's saved hours, touched and put back exactly as saved,** could be sent as "follow my
+  usual week" when her usual week had come to say the same. Put back as saved is now no change.
+- **A block typed shorter than a quarter of an hour grew** when its edge was dragged inward. It
+  keeps its edge now.
+- **A second finger on another edge** could take over a drag. A drag now belongs to the finger
+  or mouse that began it.
+- **A link opened in a new tab** (Ctrl or Cmd held) asked about unsaved changes although the
+  page stays open. It does not ask now.
+- **A window made narrower while a week was shown** could show three days that had all passed.
+  Three days never begin before today.
+- **The block's own button takes the focus before its box opens,** also from an edge, so the
+  focus comes back to it when the box closes.
+- In the check script: the browser's clock for this part is now one whose date is another date
+  than New York's at that moment (checked), so "today is hers" is proved at any hour; and the
+  pictures for a look by eye stop the run when Chrome gives none.
+- In the unit tests: a refused change is checked to leave the draft as it was.
+
+Not taken: **her usual week and her dates' own hours read in one database snapshot.** They are
+two readings a moment apart; to differ, she would have to save in another window in that very
+moment, and loading the page again cures it. Save checks the whole set again in any case.
+
+After the fixes: lint, types, the unit tests, and the browser check again: 46 checks, all passed.

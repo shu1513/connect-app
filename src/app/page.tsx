@@ -180,7 +180,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <p className="flex flex-wrap items-center gap-x-5">
             <span className="font-bold text-[#9a3412]">Hosting</span>
             <Link href="/host/calendar" className={plainLink}>
-              Hours and time off
+              Available hours
             </Link>
             <Link href="/host#paid" className={plainLink}>
               Earnings

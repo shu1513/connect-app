@@ -27,6 +27,16 @@ export class CalendarError extends Error {}
 
 const includes = (choices: readonly number[], value: number) => choices.includes(value);
 
+export const CHANGED_MEANWHILE = 'Those hours were changed in the meantime. Please look at "Available hours" again.';
+/**
+ * What her choices for her members are refused with when they were made on facts that have changed since: the step she
+ * was shown is out of date, and she must be shown it again as things stand now. (The page asks by these sentences.)
+ */
+export const LOOK_AGAIN = {
+  members: "Something about your members changed while this page was open. Nothing was saved. Please look at it again.",
+  noCut: 'These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at "Available hours" again.',
+} as const;
+
 /**
  * The host's calendar, created on first use in their own time zone, with calls from 15 minutes to
  * 2 hours. A calendar that already exists is left exactly as it is.
@@ -79,7 +89,7 @@ async function applyHoursChange(tx: Tx, userId: string, change: HoursChange): Pr
     const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(change.remove);
     const removed = valid ? await tx.delete(schema.weeklyHours).where(and(eq(schema.weeklyHours.id, change.remove), eq(schema.weeklyHours.hostId, userId))).returning({ id: schema.weeklyHours.id }) : [];
     // A stretch that is being changed or moved must still be there: otherwise this would add hours instead of moving them.
-    if (change.add && removed.length === 0) throw new CalendarError('Those hours were changed in the meantime. Please look at "Hours and time off" again.');
+    if (change.add && removed.length === 0) throw new CalendarError(CHANGED_MEANWHILE);
     if (!valid) return;
   }
   if (change.add) {
@@ -168,7 +178,7 @@ export async function changeWeeklyHours(
     if ((await hostMinutes(tx, userId)) >= before) {
       // Choices for members belong to a cut. If this change no longer makes the week shorter (the stretch was changed or
       // removed meanwhile), nothing is saved, so that nobody is told their choices were kept when they were not looked at.
-      if (choices) throw new CalendarError('These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at "Hours and time off" again.');
+      if (choices) throw new CalendarError(LOOK_AGAIN.noCut);
       return [];
     }
     const cut = await workOutCut(tx, userId, now);
@@ -192,7 +202,7 @@ async function takeBackInvitations(tx: Tx, cut: Cut, now: Date): Promise<string[
 
 /** Saves the host's choices for her members with the cut, in the same step. Returns the months whose open payment must be cancelled after it. */
 async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string; members: MemberChoice[] }, now: Date): Promise<string[]> {
-  if (choices.mark !== cut.mark) throw new CalendarError("Something about your members changed while this page was open. Nothing was saved. Please look at it again.");
+  if (choices.mark !== cut.mark) throw new CalendarError(LOOK_AGAIN.members);
   const chosen = new Map(choices.members.map((choice) => [choice.membershipId, choice]));
   let kept = 0;
   for (const member of cut.members) {
@@ -259,7 +269,6 @@ export type HoursSet = { remove: string[]; add: WeeklyBlock[]; dates: Array<{ da
 /** The most one Save can carry: every stretch of a full week, and a year of dates (a date can be given its own hours up to a year ahead). More than that is no calendar a person painted. */
 const SET_AT_MOST = { stretches: 7 * STRETCHES_A_DAY, dates: 367 };
 
-const CHANGED_MEANWHILE = 'Those hours were changed in the meantime. Please look at "Hours and time off" again.';
 const isId = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 /** Whole minutes inside one day, and a "members only" that is a yes or a no (or left out): a tick sent as anything else is refused, never read as "for everyone". */
 const isBlock = (block: { startMinute: unknown; endMinute: unknown; membersOnly?: unknown }): boolean =>
@@ -348,7 +357,7 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
 
       // Hours that stay the same or grow promise nothing less: no member is looked at, and choices for members belong to nothing.
       if ((await hostMinutes(tx, userId)) >= before) {
-        if (choices) throw new CalendarError('These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at "Hours and time off" again.');
+        if (choices) throw new CalendarError(LOOK_AGAIN.noCut);
         return [];
       }
       const cut = await workOutCut(tx, userId, now);
