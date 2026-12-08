@@ -862,6 +862,9 @@ export type AppWaitingOne = {
   /** The host's own private note about them, or null. */
   note: string | null;
   photoId: string | null;
+  /** How many calls the two have had before, and when the last one began (plans/100): 0 and null when none, or when nothing may be said about them. */
+  callsBefore: number;
+  lastCallAt: string | null;
   /** How she answers it. */
   answer: AppAnswer;
 };

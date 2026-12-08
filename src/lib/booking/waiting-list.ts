@@ -12,7 +12,7 @@
  * rating, no "ID confirmed", no photo, no note, and not what they wrote when asking.
  */
 import "server-only";
-import { hostNotesAbout, openAndUnblocked } from "@/lib/people/contacts";
+import { hostNotesAbout, openAndUnblocked, talkedBefore } from "@/lib/people/contacts";
 import { photosForHost } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { verifiedAmong } from "@/lib/safety/identity";
@@ -34,12 +34,17 @@ export type WaitingAbout = {
   note: string | null;
   /** Their photo, only if this host is handed it. */
   photoId: string | null;
+  /** How many calls the two have had before, and when the last one began (plans/100): 0 and null when none, or nothing may be shown. */
+  callsBefore: number;
+  lastCallAt: Date | null;
 };
 
 /**
  * The requests grouped by the time asked for, newest first (plans/69-home-page-in-order.md, choice E): the time whose
- * latest request is the newest comes first, and inside a time the newest request is first. The one place that decides
- * the order, for the website's two lists and for the phone app. (Requests sent in the same instant: the sooner call first.)
+ * latest request is the newest comes first. The one place that decides the order of the times, for the website's two
+ * lists and for the phone app. (Requests sent in the same instant: the sooner call first.)
+ *
+ * Who stands first INSIDE a time is `regularsFirst` below, which every list that shows people goes through.
  */
 export function byTime(waiting: Waiting): Array<[string, Waiting]> {
   const sent = (row: Waiting[number]) => row.booking.requestedAt?.getTime() ?? 0;
@@ -50,6 +55,20 @@ export function byTime(waiting: Waiting): Array<[string, Waiting]> {
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   return [...groups];
+}
+
+/**
+ * Inside one time several people asked for, who stands first (plans/100-regulars-first-on-requests.md, the founder,
+ * 7 December 2026): the person who has had the most calls with this host; with the same number (two new people, say),
+ * whoever asked first. Only the order: she still accepts whoever she likes.
+ *
+ * `about` is what `aboutWaiting` answered for these requests, so the number is the one her list shows beside the
+ * person, and someone nothing may be shown about counts as new. The groups handed in are left as they were.
+ */
+export function regularsFirst(groups: Array<[string, Waiting]>, about: Map<string, Pick<WaitingAbout, "callsBefore">>): Array<[string, Waiting]> {
+  const calls = (row: Waiting[number]) => about.get(row.booking.id)?.callsBefore ?? 0;
+  const sent = (row: Waiting[number]) => row.booking.requestedAt?.getTime() ?? 0;
+  return groups.map(([start, rows]) => [start, [...rows].sort((a, b) => calls(b) - calls(a) || sent(a) - sent(b) || (a.booking.id < b.booking.id ? -1 : 1))]);
 }
 
 /** How many different times these requests ask for. A time several people asked for counts as one. */
@@ -67,7 +86,7 @@ export async function aboutWaiting(hostId: string, waiting: Waiting, now: Date):
   // Whom anything may be shown about: an open account, and no block in either direction.
   const allowed = await openAndUnblocked(hostId, customers);
   const known = customers.filter((id) => allowed.has(id));
-  const [ratings, idConfirmed, notes, photoIds] = await Promise.all([
+  const [ratings, idConfirmed, notes, photoIds, before] = await Promise.all([
     // How other hosts have rated each of these customers: one question to the database for all of them.
     averagesFor(known, "customer", now),
     verifiedAmong(known),
@@ -75,6 +94,8 @@ export async function aboutWaiting(hostId: string, waiting: Waiting, now: Date):
     hostNotesAbout(hostId, known),
     // Their photos (plans/35): the ids only, and only of those this host is handed a photo of.
     photosForHost(hostId, known),
+    // The calls the two have had before (plans/100): the count the card of a coming call shows too (src/lib/home/customer-details.ts).
+    talkedBefore(hostId, known, now),
   ]);
   // A block, or the closing of an account, may have been written down while the questions above were on their
   // way. So who may be shown is asked once more, last, and everything about a customer is held to that answer:
@@ -85,7 +106,7 @@ export async function aboutWaiting(hostId: string, waiting: Waiting, now: Date):
     waiting.map(({ booking }) => {
       const id = booking.customerId;
       const may = allowed.has(id) && still.has(id);
-      return [booking.id, { known: may, rating: may ? (ratings.get(id) ?? null) : null, idConfirmed: may && idConfirmed.has(id), words: may ? booking.note : "", note: may ? (notes.get(id) ?? null) : null, photoId: may ? (photoIds.get(id) ?? null) : null }];
+      return [booking.id, { known: may, rating: may ? (ratings.get(id) ?? null) : null, idConfirmed: may && idConfirmed.has(id), words: may ? booking.note : "", note: may ? (notes.get(id) ?? null) : null, photoId: may ? (photoIds.get(id) ?? null) : null, callsBefore: may ? (before.get(id)?.calls ?? 0) : 0, lastCallAt: may ? (before.get(id)?.lastCallAt ?? null) : null }];
     }),
   );
 }

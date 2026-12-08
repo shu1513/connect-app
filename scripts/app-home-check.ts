@@ -689,7 +689,8 @@ async function main() {
       const welcome = words(seen.site.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "");
       check("after its booked end no call is next in the app and the website has no card; both say the same line", seen.app?.next === null && cardOn(seen.site.html) === null && typeof seen.app.noCall === "string" && welcome.includes(seen.app.noCall), `${seen.app?.noCall} / ${welcome.slice(0, 80)}`);
 
-      // The requests to her: newest first, grouped by time, in the same order on both.
+      // The requests to her: the times newest first, in the same order on both. The two who share a time have never had a
+      // call with her, so they stand in the order they asked (plans/100-regulars-first-on-requests.md): r1, then r2.
       const r1 = await waitingRequest(both.id, other.id, 2 * 24 * 60, "");
       const r2 = await waitingRequest(both.id, cust.id, 2 * 24 * 60, "");
       await db.update(schema.bookings).set({ startsAt: r1.startsAt, endsAt: r1.endsAt }).where(eq(schema.bookings.id, r2.id));
@@ -699,7 +700,7 @@ async function main() {
       const listAt = seen.site.html.indexOf('data-request-list="home"');
       const onSite = listAt < 0 ? [] : [...seen.site.html.slice(listAt).matchAll(/data-request="([^"]+)"/g)].map((m) => m[1]);
       const inApp = seen.app?.toAnswer.shown.map((r) => r.id) ?? [];
-      check("three requests at two times: the app lists them in the website's order, the time with the newest request first", inApp.join() === [r2.id, r1.id, r3.id].join() && onSite.join() === inApp.join() && seen.app?.toAnswer.count === 3 && seen.site.words.includes("You have 3 requests"), `app ${inApp.length}, website ${onSite.length}`);
+      check("three requests at two times: the app lists them in the website's order, the time with the newest request first, and inside it whoever asked first", inApp.join() === [r1.id, r2.id, r3.id].join() && onSite.join() === inApp.join() && seen.app?.toAnswer.count === 3 && seen.site.words.includes("You have 3 requests"), `app ${inApp.length}, website ${onSite.length}`);
       check("no welcome line once she has requests to answer, on either", seen.app?.noCall === null && !seen.site.html.includes("data-welcome"));
 
       // The calendar: the calls, the times asked for, and her own requests that are alive.

@@ -181,7 +181,8 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
 }
 
 /**
- * The requests to answer, as the server sent them (newest first, the requests for one time together), put under one
+ * The requests to answer, as the server sent them (the times newest first, the requests for one time together and in
+ * the server's order: whoever has had the most calls with her first, plans/100), put under one
  * heading for each time asked for: when several people asked for a time, the heading says how many.
  */
 export function byTimeAsked<T extends { startsAt: string }>(requests: T[]): { startsAt: string; requests: T[] }[] {
