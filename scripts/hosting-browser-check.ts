@@ -563,6 +563,14 @@ async function main() {
     check("the card fits the phone's screen", cardFits.left >= 0 && cardFits.left + cardFits.width <= 390, `${Math.round(cardFits.left)} to ${Math.round(cardFits.left + cardFits.width)}`);
     await keepPicture("keep-phone.png");
     await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: false });
+
+    // Her account is paused while the page is open, with a person and a time chosen: the button takes her to the page that says so.
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, maria.id));
+    const keptBeforePause = (await keptOf()).length;
+    await press(submit);
+    const sentToPaused = await until(`location.pathname === "/paused"`);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, maria.id));
+    check("a host paused while the page was open is taken to the page that says so, and nothing is kept", sentToPaused && (await keptOf()).length === keptBeforePause, await inPage<string>("location.pathname"));
     socket.close();
   } finally {
     chrome.kill();
