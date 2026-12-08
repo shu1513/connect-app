@@ -9,10 +9,11 @@ import { checkWords } from "@/lib/connection-rules";
 import { deleteLink } from "@/lib/delete-rules";
 import { useOpening } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
-import { zonesMatching } from "@/lib/where-rules";
+import { zoneShown } from "@/lib/where-rules";
 import { Photo } from "@/ui/photo";
 import { Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
+import { ZoneList } from "@/ui/zone-list";
 
 /** The phone's own time zone, as the phone names it; null if it will not say. */
 function phoneTimeZone(): string | null {
@@ -55,7 +56,6 @@ export default function AccountPlace() {
   const [name, setName] = useState<string | null>(null);
   const [zone, setZone] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const [typedZone, setTypedZone] = useState("");
   const [reminders, setReminders] = useState<boolean | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [notOut, setNotOut] = useState(false);
@@ -80,7 +80,6 @@ export default function AccountPlace() {
         setName(null);
         setZone(null);
         setChoosing(false);
-        setTypedZone("");
         setReminders(null);
       }
       // The rest of the app shows the name and time zone the server has just confirmed. The opening question is not
@@ -136,7 +135,6 @@ export default function AccountPlace() {
 
   const details = account?.details ?? null;
   const shownZone = details ? (zone ?? startZone(details.zone.saved, phoneTimeZone(), details.zone.zones)) : "";
-  const found = details ? zonesMatching(typedZone, details.zone.zones) : [];
   const own = account?.photo.own ?? null;
   const remindersOn = reminders ?? account?.notifications.reminders.on ?? false;
 
@@ -177,43 +175,29 @@ export default function AccountPlace() {
               maxLength={details.name.max}
             />
             <Words>
-              {details.zone.label}: {shownZone.replace(/_/g, " ")}
+              {details.zone.label}: {zoneShown(shownZone, details.zone.common)}
             </Words>
             <TextLink
               label={choosing ? "Close the list" : "Change your time zone"}
               onPress={() => {
                 edits.current++;
                 setChoosing(!choosing);
-                setTypedZone("");
               }}
             />
             {choosing ? (
-              <>
-                <Field
-                  label="Find your time zone"
-                  value={typedZone}
-                  onChangeText={(typed) => {
-                    edits.current++;
-                    setTypedZone(typed);
-                  }}
-                  autoCapitalize="none" autoCorrect={false}
-                  placeholder="A city, for example London"
-                />
-                {found.map((one) => (
-                  <Button
-                    key={one}
-                    label={one.replace(/_/g, " ")}
-                    kind="plain"
-                    onPress={() => {
-                      edits.current++;
-                      setZone(one);
-                      setChoosing(false);
-                      setTypedZone("");
-                    }}
-                  />
-                ))}
-                {typedZone.trim() && found.length === 0 ? <Words soft>No time zone with that name. Try the nearest large city.</Words> : null}
-              </>
+              <ZoneList
+                common={details.zone.common}
+                zones={details.zone.zones}
+                value={shownZone}
+                onTouch={() => {
+                  edits.current++;
+                }}
+                onPick={(one) => {
+                  edits.current++;
+                  setZone(one);
+                  setChoosing(false);
+                }}
+              />
             ) : null}
             <Button label={details.save} busy={busy === "details"} disabled={busy !== null} onPress={() => void step("details", "details", { name: name ?? details.name.value, timeZone: shownZone })} />
           </Card>

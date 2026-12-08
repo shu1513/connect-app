@@ -9,6 +9,7 @@
  */
 import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppNumberChoice } from "../../../src/lib/app-door/types";
 import type { SavedHours } from "../../../src/lib/home/hours-draft";
+import { isZoneChoices } from "./where-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -52,7 +53,7 @@ export function isCalendar(value: unknown): value is AppCalendar {
   if (!hasTexts(choices, ["title", "save"])) return false;
   const { zone, lengths, notice, horizon } = choices;
   const rest = choices.break;
-  if (!hasTexts(zone, ["label", "hint", "saved"]) || !isTexts(zone.zones)) return false;
+  if (!hasTexts(zone, ["label", "hint", "saved"]) || !isTexts(zone.zones) || (zone.common !== undefined && !isZoneChoices(zone.common))) return false;
   if (!hasTexts(lengths, ["label", "shortestLabel", "longestLabel", "hint"]) || !isChoices(lengths.choices) || !isNumber(lengths.shortest) || !isNumber(lengths.longest)) return false;
   if (!hasTexts(notice, ["label", "hint"]) || !isChoices(notice.choices) || !isNumber(notice.saved)) return false;
   if (!hasTexts(horizon, ["label"]) || !isChoices(horizon.choices) || !isNumber(horizon.saved)) return false;

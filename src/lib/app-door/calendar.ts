@@ -62,7 +62,7 @@ import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength
 import { isCalendarZone, todayIn } from "@/lib/booking/slots";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
 import { hostMinutes } from "@/lib/membership/room";
-import { timeZones } from "@/lib/time-zones";
+import { timeZones, zoneList } from "@/lib/time-zones";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCalendar, AppCalendarDone, AppMemberships } from "./types";
@@ -158,7 +158,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     },
     choices: {
       title: CALENDAR_WORDS.choicesTitle,
-      zone: { label: CALENDAR_WORDS.zoneLabel, hint: CALENDAR_WORDS.zoneHint, saved: zone, zones: timeZones() },
+      zone: { label: CALENDAR_WORDS.zoneLabel, hint: CALENDAR_WORDS.zoneHint, saved: zone, zones: timeZones(), common: zoneList(zone) },
       lengths: {
         label: CALENDAR_WORDS.lengthsLabel,
         shortestLabel: CALENDAR_WORDS.shortest,

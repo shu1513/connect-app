@@ -1,5 +1,5 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
-import { frontStart, isWelcome, whereFor, zonesMatching } from "./where-rules";
+import { frontStart, isWelcome, isZoneChoices, whereFor, zoneShown, zonesMatching } from "./where-rules";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 const me = { id: "u1", name: "Ada", email: "ada@example.com", timeZone: null, paused: false, next: null, host: null };
@@ -54,5 +54,18 @@ describe("the '18 and terms' step, and finding a time zone", () => {
     expect(zonesMatching("new york", accepted)).toEqual(["America/New_York"]);
     expect(zonesMatching("europe", accepted, 1)).toEqual(["Europe/London"]);
     expect(zonesMatching("  ", accepted)).toEqual([]);
+  });
+
+  it("shows a zone by its line of the short list, and any other by its own name", () => {
+    const common = [{ zone: "Europe/Vienna", name: "Central Europe (Paris, Berlin, Madrid, Rome)" }, { zone: "America/New_York", name: "Eastern Time (New York, Toronto)" }];
+    expect(zoneShown("Europe/Vienna", common)).toBe("Central Europe (Paris, Berlin, Madrid, Rome)");
+    expect(zoneShown("America/Los_Angeles", common)).toBe("America/Los Angeles");
+    expect(zoneShown("UTC", [])).toBe("UTC");
+  });
+
+  it("reads a short list only when every line has a zone and words, and no zone is there twice", () => {
+    expect(isZoneChoices([])).toBe(true);
+    expect(isZoneChoices([{ zone: "UTC", name: "UTC" }])).toBe(true);
+    for (const bad of [undefined, null, "UTC", [null], ["UTC"], [{ zone: "UTC" }], [{ zone: "", name: "UTC" }], [{ zone: "UTC", name: 3 }], [{ zone: "UTC", name: "UTC" }, { zone: "UTC", name: "Again" }]]) expect(isZoneChoices(bad)).toBe(false);
   });
 });

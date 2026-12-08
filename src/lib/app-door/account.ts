@@ -20,7 +20,7 @@ import { averageText, type ShownAverage } from "@/lib/ratings/rules";
 import { blockedBy } from "@/lib/safety/blocks";
 import { identityState } from "@/lib/safety/identity";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { timeZones } from "@/lib/time-zones";
+import { timeZones, zoneList } from "@/lib/time-zones";
 import { hasProfile } from "./hosting";
 import type { AppAccount, AppHostingPhoto } from "./types";
 
@@ -42,7 +42,7 @@ export async function accountFor(person: { id: string; name: string; email: stri
       title: ACCOUNT_WORDS.detailsTitle,
       email: emailWords(person.email, SUPPORT_EMAIL),
       name: { label: ACCOUNT_WORDS.name, value: person.name, min: ACCOUNT_LIMITS.nameMin, max: ACCOUNT_LIMITS.nameMax },
-      zone: { label: ACCOUNT_WORDS.zone, saved: person.timeZone, zones: timeZones() },
+      zone: { label: ACCOUNT_WORDS.zone, saved: person.timeZone, zones: timeZones(), common: zoneList(person.timeZone) },
       save: ACCOUNT_WORDS.save,
     },
     // A host's photo is on the Hosting screens; anyone else's is here.
