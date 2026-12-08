@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { addHoursBody, choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursBody, isCalendar, stampDate, stampOf, stampWords, startPicks, tickDay, wordsOf } from "./calendar-rules";
+import { addHoursBody, choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursBody, hoursStamp, isCalendar, savedHoursOf, stampDate, stampOf, stampWords, startPicks, tickDay, wordsOf } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -15,6 +15,14 @@ const calendar: AppCalendar = {
     labels: { day: "Day", from: "From", to: "To", add: "Add hours", change: "Change these hours", save: "Save", remove: "Remove" },
     midnight: "To end at midnight, enter 00:00.",
     membersTick: null,
+  },
+  grid: {
+    timeZone: "Europe/Berlin",
+    today: "2026-12-07",
+    weekly: [{ id: "h1", weekday: 1, startMinute: 1080, endMinute: 1260, membersOnly: false }],
+    dates: [{ day: "2026-12-14", hours: [] }],
+    off: [{ startsAt: "2026-12-24T08:00:00.000Z", endsAt: "2026-12-26T08:00:00.000Z" }],
+    membersLocked: null,
   },
   own: null,
   off: { title: "Time off", words: "A holiday.", list: [], labels: { from: "From", to: "To", add: "Add time off", remove: "Remove" } },
@@ -72,6 +80,11 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       { ...calendar, hours: { ...calendar.hours, labels: { ...calendar.hours.labels, remove: undefined } } },
       { ...calendar, off: { ...calendar.off, list: [{ id: 1, words: "x" }] } },
       { ...calendar, own: { title: "x" } },
+      { ...calendar, grid: undefined },
+      { ...calendar, grid: { ...calendar.grid, today: 7 } },
+      { ...calendar, grid: { ...calendar.grid, weekly: [{ ...calendar.grid.weekly[0], startMinute: "1080" }] } },
+      { ...calendar, grid: { ...calendar.grid, dates: [{ day: "2026-12-14", hours: null }] } },
+      { ...calendar, grid: { ...calendar.grid, off: [{ startsAt: "2026-12-24T08:00:00.000Z" }] } },
       { ...calendar, kept: undefined },
       { ...calendar, kept: { ...calendar.kept, people: [{ key: 1, name: "Ben" }] } },
       { ...calendar, kept: { ...calendar.kept, list: [{ id: "t1" }] } },
@@ -80,6 +93,14 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       { ...calendar, choices: { ...calendar.choices, lengths: { ...calendar.choices.lengths, choices: [{ value: "15", words: "15 minutes" }] } } },
     ])
       expect(isCalendar(broken)).toBe(false);
+  });
+
+  it("her hours are read as the calendar's rules read them, and named so that a save is noticed", () => {
+    expect(savedHoursOf(calendar.grid)).toEqual({ weekly: calendar.grid.weekly, dates: { "2026-12-14": [] } });
+    // The same hours sent again are the same thing; other hours are not; time off is no part of it.
+    expect(hoursStamp({ ...calendar.grid, off: [] })).toBe(hoursStamp(calendar.grid));
+    expect(hoursStamp({ ...calendar.grid, dates: [] })).not.toBe(hoursStamp(calendar.grid));
+    expect(hoursStamp(undefined)).toBe("");
   });
 
   it("a step's answer is a sentence, the step for a cut, or nothing that can be read", () => {

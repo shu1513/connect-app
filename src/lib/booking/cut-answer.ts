@@ -8,7 +8,7 @@ import { db, schema } from "@/db";
 import type { AppCalendarCut } from "@/lib/app-door/types";
 import type { Cut } from "@/lib/membership/room";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
-import { CUT_WORDS, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed } from "./calendar-words";
+import { CUT_WORDS, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, cutSetChange } from "./calendar-words";
 
 /** `change` is the line that says what changes in her hours (`cutChange`, or `cutSetChange` for a whole set). The names are looked up as this host's own members and invitations. */
 export async function cutAnswer(hostId: string, change: string, cut: Cut): Promise<AppCalendarCut> {
@@ -43,4 +43,15 @@ export async function cutAnswer(hostId: string, change: string, cut: Cut): Promi
     save: CUT_WORDS.save,
     cancel: CUT_WORDS.cancel,
   };
+}
+
+/**
+ * The same step for a whole set of changes (plans/94-available-hours-calendar.md): its line about what changes names
+ * the stretches of her usual week that go and the ones that are added. Asked when nothing was saved, so the stretches
+ * that would go are still there to be named; only this host's own are read.
+ */
+export async function cutAnswerForSet(hostId: string, set: { remove: string[]; add: Array<{ weekday: number; startMinute: number; endMinute: number }> }, cut: Cut): Promise<AppCalendarCut> {
+  const removed = set.remove.length > 0 ? await db.select().from(schema.weeklyHours).where(and(inArray(schema.weeklyHours.id, set.remove), eq(schema.weeklyHours.hostId, hostId))) : [];
+  const order = (a: { weekday: number; startMinute: number }, b: { weekday: number; startMinute: number }) => a.weekday - b.weekday || a.startMinute - b.startMinute;
+  return cutAnswer(hostId, cutSetChange([...removed].sort(order), [...set.add].sort(order)), cut);
 }

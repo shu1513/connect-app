@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChange, backToUsual, blocksOn, blockWords, clockField, clockWords, dayLong, type Draft, everyWords, isChanged, lastOwnDay, minutesOfField, onlyWords, ownOn, type SavedHours, setOf, snapped, startDraft, tappedBlock, weekdayOfDay } from "./hours-draft";
+import { applyChange, backToUsual, edgeDragged, blocksOn, blockWords, clockField, clockWords, dayLong, type Draft, everyWords, isChanged, lastOwnDay, minutesOfField, onlyWords, ownOn, type SavedHours, setOf, snapped, startDraft, tappedBlock, weekdayOfDay } from "./hours-draft";
 
 // Anna: 9 to noon every Monday, and 2 to 5 PM every Wednesday. Monday, December 21, 2026 is a Monday.
 const MONDAY = "00000000-0000-4000-8000-000000000001";
@@ -33,6 +33,15 @@ describe("the calendar a host paints her hours on (plans/94)", () => {
     expect([minutesOfField("09:30"), minutesOfField("00:00"), minutesOfField("00:00", true), minutesOfField("24:00"), minutesOfField("9")]).toEqual([570, 0, 1440, null, null]);
     // A year ahead as the server counts it: the same date, also across a leap day.
     expect([lastOwnDay("2026-12-07"), lastOwnDay("2027-03-01"), lastOwnDay("2028-02-29")]).toEqual(["2027-12-07", "2028-03-01", "2029-02-28"]);
+  });
+
+  it("an edge that is dragged stops a quarter of an hour from the other edge, and at the day's two ends", () => {
+    expect(edgeDragged(block(540, 720), "end", 791)).toEqual({ startMinute: 540, endMinute: 795 });
+    expect(edgeDragged(block(540, 720), "end", 500)).toEqual({ startMinute: 540, endMinute: 555 });
+    expect(edgeDragged(block(540, 720), "start", 900)).toEqual({ startMinute: 705, endMinute: 720 });
+    // A very short block by midnight, and one at the day's start: the edge ends with the day, not past it.
+    expect(edgeDragged(block(1430, 1435), "end", 1440)).toEqual({ startMinute: 1430, endMinute: 1440 });
+    expect(edgeDragged(block(0, 5), "start", 0)).toEqual({ startMinute: 0, endMinute: 5 });
   });
 
   it("what she drags snaps to 15 minutes, and a tap makes one hour", () => {

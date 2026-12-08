@@ -68,6 +68,10 @@ export function minutesOfField(typed: string, end = false): number | null {
 export const GRID_WORDS = {
   zone: (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}).`,
   how: "Press and drag on the calendar to add hours. Press a block to change or remove it. On a phone, tap an empty time.",
+  /** The same for the phone app, where a finger taps and drags an edge. */
+  howPhone: "Tap an empty time to add an hour. Tap a block to change or remove it, or drag its upper or lower edge.",
+  wholeDay: "Show the whole day",
+  fewerHours: "Show fewer hours",
   add: "Add hours",
   unsaved: "You have changes that are not saved.",
   save: "Save",
@@ -112,6 +116,8 @@ export const GRID_WORDS = {
   usualTitle: "Your usual week",
   ownTitle: "Dates with their own hours",
   leave: "You have changes that are not saved. Leave this page without saving them?",
+  /** The same question under a heading that already says what is not saved (the phone's own box). */
+  leaveAsk: "Leave this page without saving them?",
 } as const;
 
 /** "Every Monday": the choice that changes her usual week. */
@@ -132,6 +138,15 @@ export function snapped(minute: number): number {
 export function tappedBlock(minute: number): { startMinute: number; endMinute: number } {
   const startMinute = Math.min(1440 - HOURS_GRID.stepMinutes, Math.max(0, Math.floor(minute / HOURS_GRID.stepMinutes) * HOURS_GRID.stepMinutes));
   return { startMinute, endMinute: Math.min(1440, startMinute + HOURS_GRID.tapMinutes) };
+}
+
+/**
+ * A block with one of its edges dragged to a minute of the day: brought to the grid's step, never shorter than one
+ * step, and never past the day's two ends.
+ */
+export function edgeDragged(block: { startMinute: number; endMinute: number }, edge: "start" | "end", minute: number): { startMinute: number; endMinute: number } {
+  const step = HOURS_GRID.stepMinutes;
+  return edge === "start" ? { startMinute: Math.max(0, Math.min(snapped(minute), block.endMinute - step)), endMinute: block.endMinute } : { startMinute: block.startMinute, endMinute: Math.min(1440, Math.max(snapped(minute), block.startMinute + step)) };
 }
 
 /** The last date that can be given its own hours: the same date a year from today, as the server counts it (from 29 February: the 28th). */
