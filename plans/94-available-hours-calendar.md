@@ -316,6 +316,12 @@ Every feature goes into the apps too (the founder's standing rule).
 - Tried on the iPhone simulator and on the Android test phone, with a real test host: the
   calendar as drawn, a tap for a new hour, an edge dragged, a block of a quarter of an hour
   opened and removed, a day's name, Save, and leaving with and without "Leave".
+- Tried once more on the Android test phone after the last fixes (8 December 2026); all of it
+  worked. **Seen there and not changed:** in the box "New hours", with "Every week" chosen,
+  the seven weekdays make the box taller than the screen, so "Done" is out of sight until she
+  scrolls inside the box, and nothing shows that the box scrolls. Not changed, because the box
+  is the one the home calendar's boxes use too, and how it should look is the founder's to
+  say: it was reported and asked.
 
 ## Which points are whose
 

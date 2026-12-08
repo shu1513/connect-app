@@ -15641,6 +15641,19 @@ again, Save answered "Your hours are saved. Calls already booked still happen.",
 then left without asking. Not walked again on the Android test phone after Astra's points and
 these two; it was walked there before them.
 
+### Part 3 once more on the Android test phone (8 December 2026)
+
+The founder asked for it after the merge. On the Android test phone, with the merged code and
+the test host: an edge dragged down by an hour (the box showed the new end), a tap on an empty
+time (the box "New hours", then "Only Monday, December 7"), the page scrolled afterwards, the
+phone's back button with unsaved hours asked "Stay" or "Leave", "Stay" kept her there, Save
+answered "Your hours are saved. Calls already booked still happen.", a day's name opened its
+box, "Back to my usual hours" put Monday back, and "Leave" left. All of it worked.
+
+One thing seen and not changed: in "New hours" with "Every week" chosen, the list of seven
+weekdays makes the box taller than the screen, so "Done" is out of sight until she scrolls
+inside the box. Reported to the founder and asked; written into the plan.
+
 ## A short list of time zones (plan 96, 7 December 2026)
 
 The founder: "the Calendar time zone, there are so many choices. shouldn't we just have fewer,
