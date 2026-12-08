@@ -3438,10 +3438,10 @@ his card at once.
 What is planned:
 
 - **Cancelling.** The host's own rule is unchanged (free until the start, or until 1, 12 or 24
-  hours before it). A customer who asks after that time has passed reads, before he asks: "The
-  time to cancel for free has already passed. Once Hana has accepted and the price is held on
-  your card, cancelling costs the full booked price. Until she accepts you can take the request
-  back for free."
+  hours before it). A customer who asks after that time has passed reads, before he asks: "This
+  call starts sooner than Hana's time for free cancelling. So cancelling is free only until
+  the price is held on your card, which happens right after she accepts. After that it costs
+  the full booked price."
 - **A card that fails.** When the host's yes comes less than a day before the call, the
   customer has up to 15 minutes to confirm his card, and never past the start of the call;
   after that the call is cancelled at no cost.

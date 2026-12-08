@@ -40,9 +40,10 @@ Hana is a host. Her price is $20 for 15 minutes, her cancelling rule is "free un
 before the start", and her shortest notice is 10 minutes. Sam is a customer.
 
 **The good case.** It is 2:15 PM. Sam sees that Hana is open at 3:00 PM and asks for 15 minutes.
-His page says, before he sends it: he will have an answer by 2:55 PM; the time to cancel for
-free has already passed, so once Hana accepts and the $20 is held on his card, cancelling costs
-the full $20; until she accepts he can take the request back for free. Hana gets an email and
+His page says, before he sends it: he will have an answer by 2:55 PM; this call starts sooner
+than Hana's time for free cancelling, so cancelling is free only until the $20 is held on his
+card, which happens right after she accepts; after that it costs the full $20. Hana gets an
+email and
 an alert on her phone at once (unless a call of hers is under way or about to start, rule 5).
 At 2:30 PM she accepts. Within seconds $20 is held on Sam's card, and he is told the call is
 booked. At 2:55 PM the room opens.
@@ -88,8 +89,8 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
    money not held in time means the call is cancelled at no cost, and both are told.
 4. **Cancelling.** The host's own rule is unchanged, and so is this: while no money is held,
    cancelling costs nothing. A customer who asks after the time for free cancelling has passed
-   is told before he asks that cancelling costs the full price once the host has accepted and
-   the money is held (the founder's decision 4).
+   is told before he asks that cancelling is free only until the money is held, right after
+   the host accepts, and costs the full price from then on (the founder's decision 4).
 5. **A host is told at once about a request she must answer within the hour.** Today a host
    gets at most one email an hour about new requests. A request for a call in 30 minutes would
    often run out before she hears of it. So a request whose answer is due within the hour does
@@ -147,8 +148,10 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
   time to answer has passed (rule 2).
 - `src/lib/booking/jobs.ts` and the money code, read again against a pay-by that is minutes
   away instead of a day away:
-  - Rule 5 in `tellHostsAboutNewRequests`. Its email goes out of date at the deadline it names,
-    so a late email never says "please answer" about a request that is over.
+  - Rule 5 in `tellHostsAboutNewRequests`. Its email goes out of date when the last request it
+    covers has run out (as its phone alert does today), so a late email never says "please
+    answer" when nothing waits any more. Not at the first deadline it names: the requests of
+    one batch are marked as told together, and the later ones would then never be told.
   - The one try with the saved card looks again, at the moment it claims the try, whether the
     call still stands and its pay-by has not passed. A hold that lands in time keeps the call,
     also when Stripe reports it late; a hold that lands after the pay-by or after the call was
@@ -165,14 +168,14 @@ has until Thursday at 3:00 PM (24 hours before) to fix it, with one reminder, as
 - The page where a customer asks (`book-page.ts`, `book-words.ts`), on the website and, from
   the same words, in the phone apps:
   - "You will have an answer by …" with the new deadline.
-  - When the time for free cancelling has already passed: "The time to cancel for free has
-    already passed. Once Hana has accepted and the price is held on your card, cancelling costs
-    the full booked price. Until she accepts you can take the request back for free." For a
-    kept time: "Once the price is held on your card …". This stands in the point about
+  - When the time for free cancelling has already passed: "This call starts sooner than Hana's
+    time for free cancelling. So cancelling is free only until the price is held on your card,
+    which happens right after she accepts. After that it costs the full booked price." For a
+    kept time: "… which happens right after you book." This stands in the point about
     cancelling that is in view from the start, not under "Full details".
   - A member's page (`MEMBER_BOOK_WORDS`, website and app). A member's booking is a call at
-    once, with no answer to wait for: "The time to cancel for free has already passed.
-    Cancelling this call uses all the time you booked."
+    once, with no answer to wait for: "This call starts sooner than Hana's time for free
+    cancelling. Cancelling it uses all the time you booked."
   - The card point: "If your card cannot be held, we email you and you can fix it until
     [24 hours before]. If Hana accepts later than that, you have up to 15 minutes from her yes,
     and never past the start of the call. After that an unpaid call is cancelled at no cost."
@@ -255,6 +258,24 @@ Taken, and now in the plan above:
 - The asking page promised 15 minutes where rule 3 gives fewer; the calendar's hint left out
   the 24 hours; "at once" has an exception.
 
+## What CodeRabbit said about this plan, and what was done with it
+
+One review, on 8 December 2026: four points.
+
+- **Taken: the sentence about cancelling** (two points, in the plan and in the lawyer file). It
+  said the time to cancel for free "has already passed", which reads as if cancelling cost
+  money from the yes on. It is free until the money is held. The sentence now says exactly
+  that.
+- **Taken: the host's email about new requests.** Astra's point made it go out of date at the
+  first deadline it names. But one email covers several requests, and all of them are marked
+  as told. If it went out of date early, the later ones would never be told. It now goes out
+  of date when the last of them has run out, as the phone alert does.
+- **Not taken: an app that was showing the calendar form at the very moment of the change.**
+  Such a form still shows "1 day"; if the host then saves it, her notice is 1 day again. That
+  is what her screen showed when she pressed Save, and she can change it. Telling such a form
+  apart from a host who wants 1 day would need a version stamp on the form, for a few seconds
+  on the day of the change.
+
 ## What is not built, and why (kept up to date)
 
 - **No email to hosts whose notice moves to 10 minutes.** Fable's reading: Connect has no hosts
@@ -271,5 +292,6 @@ Taken, and now in the plan above:
 ## For the lawyer (each is in `docs/for-the-lawyer.md`, point 55)
 
 - A customer who asks after the time for free cancelling has passed owes the full price from
-  the moment the host accepts. Is the sentence on the asking page enough?
+  the moment the host has accepted and the price is held on his card (until then cancelling
+  stays free). Is the sentence on the asking page enough?
 - Connect changes a setting of existing hosts (their shortest notice) by itself.
