@@ -10,9 +10,10 @@ import { KeepWeek } from "@/hosting/keep-week";
 import { choicesOf, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
 import { useOpening } from "@/lib/opening";
 import { Asker } from "@/requests/asker";
-import { zonesMatching } from "@/lib/where-rules";
-import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { zoneShown } from "@/lib/where-rules";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { WhenField } from "@/ui/when";
+import { ZoneList } from "@/ui/zone-list";
 
 /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
@@ -68,7 +69,6 @@ export default function HostCalendarScreen() {
   /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
-  const [typedZone, setTypedZone] = useState("");
   /** The step for a cut in hours: the set it is about, what the server said it does, and her choices so far. */
   const [cut, setCut] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, Pick> } | null>(null);
   /** The reading that was started last: only its answer is put on the screen. */
@@ -269,7 +269,6 @@ export default function HostCalendarScreen() {
   const form: ChoicesForm = { ...saved, ...changed };
   const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]);
   const change = (next: Partial<ChoicesForm>) => setChanged({ ...changed, ...next });
-  const zones = zonesMatching(typedZone, choices.zone.zones);
   // The card of the person chosen now, and the length chosen now (null: the one the server starts with).
   const shownCard = card !== null && card.of === keeping.person ? card : null;
   const keptLength = keeping.length;
@@ -391,27 +390,10 @@ export default function HostCalendarScreen() {
       <Card>
         <Heading>{choices.title}</Heading>
         <Words>
-          {choices.zone.label}: {form.timeZone.replace(/_/g, " ")}
+          {choices.zone.label}: {zoneShown(form.timeZone, choices.zone.common)}
         </Words>
         {off_ ? null : <TextLink label={open === "zone" ? "Close the list" : `Change (${choices.zone.label.toLowerCase()})`} onPress={() => toggle("zone")} />}
-        {open === "zone" && !off_ ? (
-          <>
-            <Field label="Find your time zone" value={typedZone} onChangeText={setTypedZone} autoCapitalize="none" autoCorrect={false} placeholder="A city, for example London" />
-            {zones.map((name) => (
-              <Button
-                key={name}
-                label={name}
-                kind="plain"
-                onPress={() => {
-                  change({ timeZone: name });
-                  setOpen(null);
-                  setTypedZone("");
-                }}
-              />
-            ))}
-            {typedZone.trim() && zones.length === 0 ? <Words soft>No time zone with that name. Try the nearest large city.</Words> : null}
-          </>
-        ) : null}
+        {open === "zone" && !off_ ? <ZoneList common={choices.zone.common} zones={choices.zone.zones} value={form.timeZone} onPick={(timeZone) => (change({ timeZone }), setOpen(null))} /> : null}
         <Words soft>{choices.zone.hint}</Words>
 
         <Heading>{choices.lengths.label}</Heading>

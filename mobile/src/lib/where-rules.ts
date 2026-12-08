@@ -2,7 +2,7 @@
  * Which part of the app a person is in, from what the server said on opening
  * (plans/45-phone-apps/03-signing-in.md). Plain logic, tested on its own.
  */
-import type { AppStart, AppWelcome } from "../../../src/lib/app-door/types";
+import type { AppStart, AppWelcome, AppZoneChoice } from "../../../src/lib/app-door/types";
 
 export type Where =
   /** Nobody is signed in: the first screens (sign in, create account). */
@@ -37,6 +37,18 @@ function isAgreement(data: unknown): boolean {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
   const one = data as Record<string, unknown>;
   return typeof one.name === "string" && typeof one.title === "string" && typeof one.version === "string" && typeof one.href === "string";
+}
+
+/** Whether a short list of time zones is whole: lines of a zone and its words, with no zone twice. An empty list is whole. */
+export function isZoneChoices(data: unknown): data is AppZoneChoice[] {
+  if (!Array.isArray(data)) return false;
+  const whole = data.every((one) => one !== null && typeof one === "object" && typeof one.zone === "string" && one.zone !== "" && typeof one.name === "string" && one.name !== "");
+  return whole && new Set(data.map((one) => one.zone)).size === data.length;
+}
+
+/** The words a zone is shown by: its line of the short list where it has one, otherwise its own name. */
+export function zoneShown(zone: string, common: readonly AppZoneChoice[] = []): string {
+  return common.find((one) => one.zone === zone)?.name ?? zone.replace(/_/g, " ");
 }
 
 /** The zones that match what was typed, at most `limit`: "lon" finds "Europe/London". */

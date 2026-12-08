@@ -9,6 +9,7 @@
 import type { AppAccount } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
 import { isPhoto } from "./hosting-rules";
+import { isZoneChoices } from "./where-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -23,7 +24,7 @@ export function isAccount(value: unknown): value is AppAccount {
 
   if (!isThing(details) || !isText(details.title) || !isWords(details.email) || !isText(details.save) || !isThing(details.name) || !isThing(details.zone)) return false;
   if (!isText(details.name.label) || !isText(details.name.value) || !isLimit(details.name.min) || !isLimit(details.name.max)) return false;
-  if (!isText(details.zone.label) || !isTextOrNull(details.zone.saved) || !Array.isArray(details.zone.zones) || details.zone.zones.length === 0 || !details.zone.zones.every(isWords)) return false;
+  if (!isText(details.zone.label) || !isTextOrNull(details.zone.saved) || !Array.isArray(details.zone.zones) || details.zone.zones.length === 0 || !details.zone.zones.every(isWords) || (details.zone.common !== undefined && !isZoneChoices(details.zone.common))) return false;
 
   // The photo: either the sentence that it is on the Hosting screens, or the person's own photo part. Never both, never neither.
   if (!isThing(photo) || !isText(photo.title) || !isTextOrNull(photo.open)) return false;
