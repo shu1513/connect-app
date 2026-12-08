@@ -2132,6 +2132,26 @@ export type AppCalendar = {
     lengthStart: number | null;
     listTitle: string;
     list: Array<{ id: string; words: string }>;
+    /**
+     * The calendar she chooses the time on (plans/97-keep-a-time-on-a-calendar.md, part 2): what she is taken for
+     * from now on (the break after each call included), the first and the last minute a kept time may start at, her
+     * break, today and her calendar's time zone, and the words. The hints are the server's own sentences for a time
+     * that touches something taken, is too soon (null for a host who cannot be booked) or too far ahead. An older
+     * server sends none of this: the app then shows its fields alone and asks for no card.
+     */
+    week?: {
+      timeZone: string;
+      today: string;
+      taken: Array<{ startsAt: string; endsAt: string }>;
+      earliest: string;
+      latest: string;
+      breakMinutes: number;
+      how: string;
+      keys: { taken: string; shut: string; block: string };
+      hints: { taken: string; tooSoon: string | null; tooFar: string };
+      /** Said in place of a card when nothing may be shown about the person chosen. */
+      noCard: string;
+    };
   };
   choices: {
     title: string;
@@ -2172,6 +2192,26 @@ export type AppCalendarCut = {
 
 /** What a calendar step answers: the sentence for what was done, or, for a cut that touches members, the step to show first (nothing was saved). */
 export type AppCalendarDone = { said: string } | { ask: AppCalendarCut };
+
+/**
+ * The card of the person a host chose in "A time for one person" (plans/97, part 2), the answer to
+ * POST /api/app/hosting/calendar/kept-about { person }: what she may see about a customer beside a request, and her
+ * own note about them. `card` is null when nothing may be shown: the person is not, or no longer, one she can keep a
+ * time for.
+ */
+export type AppKeepCard = {
+  card: {
+    name: string;
+    photoId: string | null;
+    /** "2 calls with you · last call Dec 2, 2026", the day in her calendar's time zone. */
+    line: string;
+    rating: { average: number; count: number } | null;
+    /** What to say when there is no rating to show. */
+    ratingWords: string | null;
+    idConfirmed: boolean;
+    note: { title: string; hint: string; text: string } | null;
+  } | null;
+};
 
 // ---------------------------------------------------------------------------
 // The account page (plans/45-phone-apps/18-the-account-page.md)

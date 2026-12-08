@@ -1,13 +1,15 @@
 import { router, useFocusEffect, usePreventRemove } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
-import type { AppCalendar, AppCalendarCut, AppNumberChoice } from "../../../../src/lib/app-door/types";
+import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { GRID_WORDS, isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
-import { choicesOf, cutBody, doneOf, hoursStamp, isCalendar, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
+import { KeepWeek } from "@/hosting/keep-week";
+import { choicesOf, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
 import { useOpening } from "@/lib/opening";
+import { Asker } from "@/requests/asker";
 import { zonesMatching } from "@/lib/where-rules";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { WhenField } from "@/ui/when";
@@ -61,6 +63,8 @@ export default function HostCalendarScreen() {
   const [off, setOff] = useState({ from: "", to: "" });
   /** A time kept for one person: who (the server's choice, as it came), when, and how long (null: the length the server starts with). */
   const [keeping, setKeeping] = useState<{ person: string | null; start: string; length: number | null }>({ person: null, start: "", length: null });
+  /** The card of the person chosen there (plans/97): whose it is, and what the server said (null: nothing may be shown). Only the card of the person chosen now is ever drawn. */
+  const [card, setCard] = useState<{ of: string; card: AppKeepCard["card"] } | null>(null);
   /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -97,6 +101,21 @@ export default function HostCalendarScreen() {
       void read();
     }, [read]),
   );
+
+  /**
+   * She chose who the time is for: the card of that person is asked for (plans/97-keep-a-time-on-a-calendar.md,
+   * part 2). It reads, and changes nothing. An answer that never came, or cannot be read, shows no card: the fields
+   * work without it. Not asked of a server that sends no calendar for this part (an older one).
+   */
+  async function choosePerson(key: string, withCard: boolean) {
+    setKeeping((was) => ({ ...was, person: key }));
+    setOpen(null);
+    setCard(null);
+    if (!withCard) return;
+    const answer = await ask<unknown>("/api/app/hosting/calendar/kept-about", { body: { person: key } });
+    const got = answer.ok ? keepCardOf(answer.data) : undefined;
+    if (got !== undefined) setCard({ of: key, card: got });
+  }
 
   /**
    * One step: what it sends, the server's sentence about it, and everything read again. `onSettled` runs when the
@@ -251,6 +270,9 @@ export default function HostCalendarScreen() {
   const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]);
   const change = (next: Partial<ChoicesForm>) => setChanged({ ...changed, ...next });
   const zones = zonesMatching(typedZone, choices.zone.zones);
+  // The card of the person chosen now, and the length chosen now (null: the one the server starts with).
+  const shownCard = card !== null && card.of === keeping.person ? card : null;
+  const keptLength = keeping.length;
   // What a press in "A time for one person" was answered with is said beside its button (where the form is shown).
   const atKept = said !== null && saidFor !== null && saidFor.startsWith("kept") && !page.kept.none;
   return (
@@ -311,7 +333,28 @@ export default function HostCalendarScreen() {
               {page.kept.labels.person}: {page.kept.people.find((one) => one.key === keeping.person)?.name ?? "not chosen yet"}
             </Words>
             {off_ ? null : <TextLink label={open === "kept:person" ? "Close the list" : `Choose (${page.kept.labels.person.toLowerCase()})`} onPress={() => toggle("kept:person")} />}
-            {open === "kept:person" ? page.kept.people.map((one) => <Tick key={one.key} label={one.name} checked={one.key === keeping.person} onChange={() => (setKeeping({ ...keeping, person: one.key }), setOpen(null))} />) : null}
+            {open === "kept:person" ? page.kept.people.map((one) => <Tick key={one.key} label={one.name} checked={one.key === keeping.person} onChange={() => void choosePerson(one.key, page.kept.week !== undefined)} />) : null}
+            {/* Who it is for, as she may know them (plans/97): what stands beside a request of theirs, and her own note. */}
+            {shownCard ? (
+              shownCard.card ? (
+                <Card>
+                  <Asker name={shownCard.card.name} photoId={shownCard.card.photoId} rating={shownCard.card.rating} ratingWords={shownCard.card.ratingWords} idConfirmed={shownCard.card.idConfirmed} line={shownCard.card.line} />
+                  {shownCard.card.note ? (
+                    <>
+                      <Heading>{shownCard.card.note.title}</Heading>
+                      <Words soft>{shownCard.card.note.hint}</Words>
+                      <Words>{shownCard.card.note.text}</Words>
+                    </>
+                  ) : null}
+                </Card>
+              ) : (
+                <Words soft>{page.kept.week?.noCard ?? ""}</Words>
+              )
+            ) : null}
+            {/* The calendar she chooses the time on. The field under it holds the same time, and is the way for a screen reader. */}
+            {page.kept.week && page.kept.lengthStart !== null ? (
+              <KeepWeek week={page.kept.week} start={keeping.start} minutes={keptLength ?? page.kept.lengthStart} lengthWords={wordsOf(page.kept.lengths, keptLength ?? page.kept.lengthStart)} disabled={off_} onStart={(start) => setKeeping((was) => ({ ...was, start }))} />
+            ) : null}
             <WhenField label={page.kept.labels.start} kind="moment" value={keeping.start} onChange={(start) => setKeeping({ ...keeping, start })} disabled={off_} />
             {page.kept.lengthStart !== null ? (
               <Chooser label={page.kept.labels.length} choices={page.kept.lengths} value={keeping.length ?? page.kept.lengthStart} open={open === "kept:length"} onToggle={() => toggle("kept:length")} onPick={(length) => (setKeeping({ ...keeping, length }), setOpen(null))} disabled={off_} />
@@ -321,7 +364,7 @@ export default function HostCalendarScreen() {
               label={page.kept.labels.keep}
               busy={busy === "kept"}
               disabled={off_}
-              onPress={() => void step("kept", "kept", { person: keeping.person ?? undefined, start: keeping.start, length: keeping.length ?? page.kept.lengthStart ?? undefined }, () => setKeeping({ person: null, start: "", length: null }))}
+              onPress={() => void step("kept", "kept", { person: keeping.person ?? undefined, start: keeping.start, length: keeping.length ?? page.kept.lengthStart ?? undefined }, () => (setKeeping({ person: null, start: "", length: null }), setCard(null)))}
             />
           </>
         )}

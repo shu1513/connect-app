@@ -7,7 +7,7 @@
  * hands it shows are taken as they stand ("18:00", "2026-12-24T09:00"), and the server reads them
  * in the calendar's zone, as it reads the website's forms.
  */
-import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppNumberChoice } from "../../../src/lib/app-door/types";
+import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppKeepCard, AppNumberChoice } from "../../../src/lib/app-door/types";
 import type { SavedHours } from "../../../src/lib/home/hours-draft";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -28,6 +28,24 @@ function isGrid(value: unknown): value is AppCalendar["grid"] {
   return value.off.every((one) => hasTexts(one, ["startsAt", "endsAt"]));
 }
 
+/** The calendar she chooses a kept time on (plans/97): what she is taken for, the first and last start, and its words. */
+function isKeepWeek(value: unknown): boolean {
+  if (!hasTexts(value, ["timeZone", "today", "earliest", "latest", "how", "noCard"]) || !isNumber(value.breakMinutes) || !Array.isArray(value.taken)) return false;
+  if (!value.taken.every((one) => hasTexts(one, ["startsAt", "endsAt"]))) return false;
+  return hasTexts(value.keys, ["taken", "shut", "block"]) && hasTexts(value.hints, ["taken", "tooFar"]) && isTextOrNull(value.hints.tooSoon);
+}
+
+/** The card of the person she chose in "A time for one person" (plans/97), as the server answers: the card, or null when nothing may be shown; undefined when the answer cannot be read. */
+export function keepCardOf(value: unknown): AppKeepCard["card"] | undefined {
+  if (!isThing(value)) return undefined;
+  const card = value.card;
+  if (card === null) return null;
+  if (!hasTexts(card, ["name", "line"]) || !isTextOrNull(card.photoId) || !isTextOrNull(card.ratingWords) || typeof card.idConfirmed !== "boolean") return undefined;
+  if (card.rating !== null && !(isThing(card.rating) && isNumber(card.rating.average) && isNumber(card.rating.count))) return undefined;
+  if (card.note !== null && !hasTexts(card.note, ["title", "hint", "text"])) return undefined;
+  return card as unknown as AppKeepCard["card"];
+}
+
 /** Her hours as the rules of the calendar read them (src/lib/home/hours-draft.ts). */
 export function savedHoursOf(grid: AppCalendar["grid"]): SavedHours {
   return { weekly: grid.weekly, dates: Object.fromEntries(grid.dates.map((date) => [date.day, date.hours])) };
@@ -42,6 +60,8 @@ export function isCalendar(value: unknown): value is AppCalendar {
   const { hours, own, off, choices, kept } = value;
   if (!hasTexts(kept, ["title", "words", "listTitle"]) || !isTextOrNull(kept.none) || !hasTexts(kept.labels, ["person", "start", "length", "keep", "remove"]) || !isChoices(kept.lengths) || !(kept.lengthStart === null || isNumber(kept.lengthStart))) return false;
   if (!Array.isArray(kept.people) || !kept.people.every((one) => hasTexts(one, ["key", "name"])) || !Array.isArray(kept.list) || !kept.list.every((one) => hasTexts(one, ["id", "words"]))) return false;
+  // (An older server sends no week: the screen then shows the fields alone.)
+  if (kept.week !== undefined && !isKeepWeek(kept.week)) return false;
   if (!hasTexts(hours, ["title", "zoneWords", "midnight"]) || !isTextOrNull(hours.none) || !isTexts(hours.days) || hours.days.length !== 7 || !Array.isArray(hours.list)) return false;
   if (!hasTexts(hours.labels, ["day", "from", "to", "add", "change", "save", "remove"])) return false;
   if (hours.membersTick !== null && !hasTexts(hours.membersTick, ["label", "hint"])) return false;

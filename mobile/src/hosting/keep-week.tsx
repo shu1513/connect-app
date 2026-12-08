@@ -1,0 +1,219 @@
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppCalendar } from "../../../src/lib/app-door/types";
+import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "../../../src/lib/home/calendar";
+import { clockWords, dayLong, GRID_WORDS } from "../../../src/lib/home/hours-draft";
+import { fieldOfStart, isBefore, type KeepStart, partsOf, startOfField, startPressed, touchesTaken } from "../../../src/lib/home/keep-draft";
+import { dayOf } from "../../../src/lib/home/rules";
+import { TextLink, Words } from "@/ui/pieces";
+import { type, useColors } from "@/ui/theme";
+
+const HOUR = CALENDAR.hourPixels;
+const DAY = 24 * 3_600_000;
+/** The hours drawn at first: 7 in the morning to 10 at night, as on the calendar of her hours. "Show the whole day" draws all 24. */
+const DAYTIME = { from: 7, to: 22 } as const;
+const GRID_TEXT = 1.3;
+/** The same in light and dark, as the calendar of her hours: what she is taken for, what is too soon or too far, and the call she is placing. */
+const TAKEN = "#a8a29e";
+const SHUT = "rgba(120,113,108,0.22)";
+const BLOCK = { fill: "#c2410c", stopped: "#b91c1c", ink: "#ffffff", rest: "rgba(255,237,213,0.7)", line: "#9a3412" } as const;
+
+/** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
+const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
+const dayName = (day: string) => plainDay(day).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
+const monthsOf = (days: string[]) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+
+type Week = NonNullable<AppCalendar["kept"]["week"]>;
+
+/**
+ * The calendar on which a host chooses the time she keeps for one person, in the app
+ * (plans/97-keep-a-time-on-a-calendar.md, part 2), by the rules the website's calendar uses
+ * (`src/lib/home/keep-draft`).
+ *
+ * Three days across, the hours down, in her calendar's time zone. Grey is what she is taken for (the break after
+ * each call included); the faint part is too soon or too far ahead. A tap puts the call where it landed, on the
+ * quarter of an hour at or before it; a drag scrolls the screen, as on the calendar of her hours. The block and the
+ * day-and-time field of the screen hold the same time (`start`).
+ *
+ * What it says about "taken" and "too soon" is a hint from what the screen was sent: the server decides when she
+ * presses "Keep this time". The calendar is for the eye; a screen reader has the field and the line under it.
+ */
+export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart }: { week: Week; /** "2026-12-10T15:00", or empty. */ start: string; minutes: number; lengthWords: string; disabled: boolean; onStart: (start: string) => void }) {
+  const colors = useColors();
+  const { today, timeZone } = week;
+  const earliest: KeepStart = { day: dayOf(new Date(week.earliest), timeZone), minute: minuteOfDay(new Date(week.earliest), timeZone) };
+  const latest: KeepStart = { day: dayOf(new Date(week.latest), timeZone), minute: minuteOfDay(new Date(week.latest), timeZone) };
+  const [shown, setShown] = useState<string | null>(null);
+  const [whole, setWhole] = useState(false);
+  const begun = startOfField(start);
+
+  // The days first shown begin with the earliest start: the days before it are all too soon. A day that has passed is never the first in view.
+  const wanted = shown ?? (earliest.day > today ? earliest.day : today);
+  const days = daysInView(wanted < today ? today : wanted, 3, 0);
+  const firstDay = days[0];
+  const canPut = (day: string) => day >= today && day <= latest.day;
+  const taken = week.taken.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
+
+  const hint = (() => {
+    if (!begun) return null;
+    if (week.hints.tooSoon && isBefore(begun, earliest)) return week.hints.tooSoon;
+    if (isBefore(latest, begun)) return week.hints.tooFar;
+    return touchesTaken(begun, minutes + week.breakMinutes, segmentsOf(taken, [begun.day, addDays(begun.day, 1)], timeZone)) ? week.hints.taken : null;
+  })();
+
+  const blockParts = begun ? partsOf(begun, 0, minutes) : [];
+  const restParts = begun ? partsOf(begun, minutes, minutes + week.breakMinutes) : [];
+  const takenParts = segmentsOf(taken, days, timeZone);
+  const shut = segmentsOf(
+    [
+      { startsAt: new Date(Date.parse(week.earliest) - 10 * DAY), endsAt: new Date(week.earliest) },
+      { startsAt: new Date(week.latest), endsAt: new Date(Date.parse(week.latest) + 10 * DAY) },
+    ],
+    days,
+    timeZone,
+  );
+  // The hours drawn: daytime, and as much earlier or later as the call she is placing reaches.
+  const drawn = [...blockParts, ...restParts].filter((part) => days.includes(part.day));
+  const fromHour = whole ? 0 : Math.min(DAYTIME.from, ...drawn.map((part) => Math.floor(part.from / 60)));
+  const toHour = whole ? 24 : Math.max(DAYTIME.to, ...drawn.map((part) => Math.ceil(part.to / 60)));
+  const height = (toHour - fromHour) * HOUR;
+  const place = (part: { from: number; to: number }) => {
+    const from = Math.max(part.from, fromHour * 60);
+    const to = Math.min(part.to, toHour * 60);
+    return to > from ? { top: ((from - fromHour * 60) / 60) * HOUR, height: Math.max(((to - from) / 60) * HOUR - 1, 6) } : null;
+  };
+  const round = [styles.round, { borderColor: colors.edge }];
+  const noBefore = firstDay <= today;
+  const noAfter = addDays(firstDay, 3) > latest.day;
+
+  return (
+    <View style={styles.all}>
+      <Words soft>{week.how}</Words>
+      <View style={styles.top}>
+        <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days)}</Text>
+        <View style={styles.moves}>
+          <Pressable accessibilityRole="button" accessibilityLabel="The three days before" accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
+            <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="The three days after" accessibilityState={{ disabled: noAfter }} disabled={noAfter} style={[round, noAfter ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
+            <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.heads}>
+          <View style={styles.gutter} />
+          {days.map((one) => (
+            <View key={one} style={[styles.head, { borderBottomColor: colors.edge }, canPut(one) ? null : styles.faint]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.headWords, { color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
+                {dayName(one)}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={[styles.grid, { height }]}>
+          <View style={[styles.gutter, { height }]}>
+            {Array.from({ length: toHour - fromHour }, (_, index) =>
+              index === 0 ? null : (
+                <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * HOUR - 8, color: colors.soft }]}>
+                  {new Date(Date.UTC(2020, 0, 1, fromHour + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                </Text>
+              ),
+            )}
+          </View>
+          {days.map((one) => (
+            <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, canPut(one) ? null : styles.faint]}>
+              {/* A tap puts the call where it landed. Everything drawn over this lets the tap through. */}
+              <Pressable accessible={false} importantForAccessibility="no" disabled={disabled || !canPut(one)} style={StyleSheet.absoluteFill} onPress={(event) => onStart(fieldOfStart({ day: one, minute: startPressed(fromHour * 60 + (event.nativeEvent.locationY / HOUR) * 60) }))} />
+              {Array.from({ length: toHour - fromHour }, (_, index) => (
+                <View key={index} pointerEvents="none" style={[styles.hourLine, { top: index * HOUR, backgroundColor: colors.line }]} />
+              ))}
+              {shut
+                .filter((part) => part.day === one)
+                .map((part, index) => {
+                  const where = place(part);
+                  return where ? <View key={`shut${index}`} pointerEvents="none" style={[styles.band, where, { backgroundColor: SHUT }]} /> : null;
+                })}
+              {takenParts
+                .filter((part) => part.day === one)
+                .map((part, index) => {
+                  const where = place(part);
+                  return where ? <View key={`taken${index}`} pointerEvents="none" style={[styles.block, where, { backgroundColor: TAKEN }]} /> : null;
+                })}
+              {restParts
+                .filter((part) => part.day === one)
+                .map((part) => {
+                  const where = place(part);
+                  return where ? <View key={`rest${part.from}`} pointerEvents="none" style={[styles.block, styles.rest, where]} /> : null;
+                })}
+              {blockParts
+                .filter((part) => part.day === one)
+                .map((part) => {
+                  const where = place(part);
+                  return where ? (
+                    <View key={`block${part.from}`} pointerEvents="none" style={[styles.block, where, { backgroundColor: hint ? BLOCK.stopped : BLOCK.fill }]}>
+                      <Text allowFontScaling={false} style={styles.blockWords}>
+                        {begun && part.day === begun.day ? clockWords(begun.minute) : ""}
+                      </Text>
+                    </View>
+                  ) : null;
+                })}
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <TextLink label={whole ? GRID_WORDS.fewerHours : GRID_WORDS.wholeDay} onPress={() => setWhole(!whole)} />
+      <View style={styles.keys}>
+        <Key fill={TAKEN} words={week.keys.taken} />
+        <Key fill={SHUT} words={week.keys.shut} />
+        <Key fill={BLOCK.fill} words={week.keys.block} />
+      </View>
+      {begun ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.said, { color: hint ? colors.danger : colors.soft }, hint ? styles.bold : null]}>
+          {`${dayLong(begun.day)}, ${clockWords(begun.minute)}, for ${lengthWords}.${hint ? ` ${hint}` : ""}`}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function Key({ fill, words }: { fill: string; words: string }) {
+  const colors = useColors();
+  return (
+    <View style={styles.key}>
+      <View style={[styles.keyBox, { backgroundColor: fill }]} />
+      <Text style={[styles.tiny, { color: colors.soft }]}>{words}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { gap: 10 },
+  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  months: { fontSize: type.body, fontWeight: "700" },
+  moves: { flexDirection: "row", alignItems: "center", gap: 8 },
+  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  faint: { opacity: 0.4 },
+  arrow: { fontSize: 22, lineHeight: 26 },
+  tiny: { fontSize: 12, lineHeight: 16 },
+  bold: { fontWeight: "700" },
+  heads: { flexDirection: "row" },
+  // Wide enough for "12 PM" at the grid's largest text.
+  gutter: { width: 52 },
+  head: { flex: 1, minHeight: 32, alignItems: "center", justifyContent: "flex-end", paddingBottom: 4, borderBottomWidth: 1 },
+  headWords: { fontSize: 12 },
+  grid: { flexDirection: "row" },
+  hour: { position: "absolute", right: 6, fontSize: 11 },
+  column: { flex: 1, borderLeftWidth: 1 },
+  hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
+  band: { position: "absolute", left: 0, right: 0 },
+  block: { position: "absolute", left: 1, right: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
+  rest: { backgroundColor: BLOCK.rest, borderWidth: 1, borderStyle: "dashed", borderColor: BLOCK.line },
+  blockWords: { fontSize: 11, lineHeight: 13, fontWeight: "700", color: BLOCK.ink },
+  keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  key: { flexDirection: "row", alignItems: "center", gap: 6 },
+  keyBox: { width: 12, height: 12, borderRadius: 3 },
+  said: { fontSize: type.small, lineHeight: 20 },
+});
