@@ -66,6 +66,7 @@ export default function HostCalendarScreen() {
   const [keeping, setKeeping] = useState<{ person: string | null; start: string; length: number | null }>({ person: null, start: "", length: null });
   /** The card of the person chosen there (plans/97): whose it is, and what the server said (null: nothing may be shown). Only the card of the person chosen now is ever drawn. */
   const [card, setCard] = useState<{ of: string; card: AppKeepCard["card"] } | null>(null);
+  const cardFor = useRef<string | null>(null);
   /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -111,10 +112,12 @@ export default function HostCalendarScreen() {
     setKeeping((was) => ({ ...was, person: key }));
     setOpen(null);
     setCard(null);
+    cardFor.current = key;
     if (!withCard) return;
     const answer = await ask<unknown>("/api/app/hosting/calendar/kept-about", { body: { person: key } });
     const got = answer.ok ? keepCardOf(answer.data) : undefined;
-    if (got !== undefined) setCard({ of: key, card: got });
+    // Only the answer about the person chosen last is kept: an earlier one that comes late would wipe it.
+    if (got !== undefined && cardFor.current === key) setCard({ of: key, card: got });
   }
 
   /**
@@ -270,7 +273,8 @@ export default function HostCalendarScreen() {
   const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]);
   const change = (next: Partial<ChoicesForm>) => setChanged({ ...changed, ...next });
   // The card of the person chosen now, and the length chosen now (null: the one the server starts with).
-  const shownCard = card !== null && card.of === keeping.person ? card : null;
+  // A person who is no longer on the list she was sent (a block, a closed account) is shown no card.
+  const shownCard = card !== null && card.of === keeping.person && page.kept.people.some((one) => one.key === card.of) ? card : null;
   const keptLength = keeping.length;
   // What a press in "A time for one person" was answered with is said beside its button (where the form is shown).
   const atKept = said !== null && saidFor !== null && saidFor.startsWith("kept") && !page.kept.none;

@@ -30,7 +30,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppCalendar, AppCalendarCut, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppCalendar, AppCalendarCut, AppKeepCard, AppStart, Refusal } from "../src/lib/app-door/types";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -452,6 +452,56 @@ async function main() {
         await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, ben.id), eq(schema.blocks.blockedId, maya.id)));
         await bensPhone.remove();
         check("removing it again, or one that never was: refused", said(await post(maya, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", { id: randomUUID() })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
+
+        // ---- The person's card, and the calendar she chooses the time on (plans/97-keep-a-time-on-a-calendar.md, part 2).
+        const { KEPT } = await import("../src/lib/booking/rules");
+        const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
+        const about = (who: Person | null, body: unknown = {}) => post(who, "kept-about", body);
+        const cardOf = async (who: Person, person: string) => ((await about(who, { person })).json as AppKeepCard).card;
+        /** A moment as the day-and-time field holds it, on Berlin's clock: "2026-12-10T15:00". */
+        const fieldIn = (at: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at).replace(" ", "T");
+        const week = (await read(maya)).kept.week;
+        check(
+          "she is sent the calendar to choose the time on: her zone, today, a first start on a whole minute, a last start 90 days ahead, and the website's words",
+          week !== undefined && week.timeZone === "Europe/Berlin" && week.today === dayIn(0) && Date.parse(week.earliest) % MINUTE === 0 && Date.parse(week.earliest) > Date.now() + 2 * 60 * MINUTE && Math.abs(Date.parse(week.latest) - Date.now() - KEPT.daysAhead * DAY) < 5 * MINUTE && week.how === KEPT_WORDS.gridHowPhone && week.keys.taken === KEPT_WORDS.keyTaken && week.keys.shut === KEPT_WORDS.keyShut && week.keys.block === KEPT_WORDS.keyBlock && week.hints.taken === KEPT_WORDS.taken && week.hints.tooFar === KEPT_WORDS.tooFar && (week.hints.tooSoon ?? "").startsWith("That is too soon") && week.noCard === KEPT_WORDS.noCard,
+          JSON.stringify(week),
+        );
+        const bare = await about(maya, { person: bensKey });
+        const bareCard = (bare.json as AppKeepCard).card;
+        check(
+          "the card of the person she chose: his name, their one call and its day in her zone, a new customer, no ID confirmed, no note; and no account id",
+          bareCard?.name === ben.name && bareCard.line === KEPT_WORDS.cardLine(1, dayInZone("Europe/Berlin", bensLastCall)) && bareCard.rating === null && bareCard.ratingWords === WAITING_WORDS.newCustomer && bareCard.idConfirmed === false && bareCard.note === null && !bare.text.includes(ben.id) && !bare.text.includes(maya.id),
+          bare.text,
+        );
+        await db.insert(schema.hostNotes).values({ hostId: maya.id, customerId: ben.id, text: "Likes to talk about sourdough." });
+        await db.insert(schema.identityChecks).values({ userId: ben.id, stripeSessionId: `vs_customer_${ben.id}`, status: "verified", adult: true, verifiedName: ben.name, checkedAt: new Date() });
+        const full = await cardOf(maya, bensKey);
+        check("with her note about him and his ID confirmed, the card says both, in the words that stand beside a request", full?.idConfirmed === true && full.note?.title === WAITING_WORDS.noteTitle(ben.name) && full.note.hint === WAITING_WORDS.noteHint && full.note.text === "Likes to talk about sourdough.", JSON.stringify(full));
+        const olgasCard = await cardOf(olga, olgasKey);
+        check("no card for a choice she was never sent, nor for another host's choice for the same person; the other host is shown him too, without Maya's note", (await cardOf(maya, "not-a-choice")) === null && (await cardOf(maya, olgasKey)) === null && (await cardOf(olga, bensKey)) === null && olgasCard?.name === ben.name && olgasCard.note === null, JSON.stringify(olgasCard));
+        check("nobody, someone who is no host, and a choice left out: refused", refusal(await about(null, { person: bensKey })) === "not_signed_in" && refusal(await about(sam, { person: bensKey })) === "not_found" && said(await about(maya, {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
+        await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: maya.id });
+        const acrossBlock = await cardOf(maya, bensKey);
+        await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, ben.id), eq(schema.blocks.blockedId, maya.id)));
+        check("after he blocked her she is shown no card of his", acrossBlock === null, JSON.stringify(acrossBlock));
+        await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, ben.id));
+        await db.delete(schema.hostNotes).where(eq(schema.hostNotes.hostId, maya.id));
+        // The first start she is sent is the rule's own edge. (The minute may pass between the reading and the keeping: then once more, from a fresh reading.)
+        let edge = new Date(week?.earliest ?? 0);
+        const early = said(await keep({ person: bensKey, start: fieldIn(new Date(edge.getTime() - MINUTE)), length: 30 }));
+        let atEdge = said(await keep({ person: bensKey, start: fieldIn(edge), length: 30 }));
+        if (atEdge !== KEPT_WORDS.kept) {
+          edge = new Date((await read(maya)).kept.week?.earliest ?? 0);
+          atEdge = said(await keep({ person: bensKey, start: fieldIn(edge), length: 30 }));
+        }
+        const edgeRow = (await keptOf()).find((one) => one.endedAt === null);
+        const takenNow = (await read(maya)).kept.week?.taken ?? [];
+        check(
+          "a minute before the first start she is sent is too soon, that minute is kept, and it is then among what she is taken for, with her break after it",
+          early.startsWith("refused: That is too soon") && atEdge === KEPT_WORDS.kept && edgeRow?.startsAt.getTime() === edge.getTime() && takenNow.some((one) => Date.parse(one.startsAt) === edge.getTime() && Date.parse(one.endsAt) === edge.getTime() + (30 + (week?.breakMinutes ?? 0)) * MINUTE),
+          `${early} / ${atEdge} / ${fieldIn(edge)} / ${JSON.stringify(takenNow)}`,
+        );
+        if (edgeRow) await post(maya, "kept-remove", { id: edgeRow.id });
       }
       const stretch = async (weekday: number) => (await hoursOf(maya)).find((one) => one.weekday === weekday)!;
       const state = async () => ({ hours: (await hoursOf(maya)).length, ben: await membershipOf(bens.membershipId), jay: await membershipOf(jays.membershipId) });
@@ -645,6 +695,7 @@ async function main() {
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appcal-${RUN}-%`)));
+    await quietly(db.delete(schema.hostNotes).where(inArray(schema.hostNotes.hostId, ids)));
     await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
     await db.delete(schema.rateLimit);
