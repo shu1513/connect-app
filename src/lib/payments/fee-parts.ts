@@ -79,7 +79,8 @@ export function feeRuleWords(view: FeeWordsView = CONNECT_WAY_VIEW): string {
     `Stripe's part is ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)} and Connect's part is ${percentOf(CONNECT_PART_BPS)}%.` +
     `${view.exchangeIncluded ? " Stripe's part includes its 2% for turning dollars into your own money." : ""}` +
     cards +
-    ` Each collection costs ${PAYOUT_FEE_CENTS} cents.`
+    // The founder, 7 December 2026: say whose charge the 25 cents is (Stripe takes it from Connect for each payout).
+    ` Each collection costs ${PAYOUT_FEE_CENTS} cents, which is Stripe's charge.`
   );
 }
 

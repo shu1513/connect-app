@@ -2607,6 +2607,12 @@ is settled.
    difference to Stripe's own bill is Connect's; the host still pays exactly the stated rates.
    It also no longer names the 2 days after a refund request, only "or later if the customer
    has not paid yet or asks for a refund". Must either sentence come back?
+   **Changed since (7 December 2026, the founder's wish):** the last sentence now reads "Each
+   collection costs 25 cents, which is Stripe's charge." Stripe's price list of that day says
+   "0.25% + 25¢ per payout sent", taken from Connect; the host pays only the 25 cents, and
+   Connect pays the 0.25% out of its own part. May the page call the 25 cents "Stripe's
+   charge" while the Host Agreement (6.4) calls it Connect's collection charge, and must the
+   sentence change if Stripe changes its price for Connect?
 6. **Tax, for the accountant too.** As seller of record the host sells from Australia,
    Singapore, New Zealand, Japan, Hong Kong or Gibraltar. Does the host owe goods and services
    tax or consumption tax on calls, does Connect owe it on its fee to that host or on the
