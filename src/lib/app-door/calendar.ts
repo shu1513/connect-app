@@ -39,8 +39,9 @@ import {
 } from "@/lib/booking/calendar";
 import { cutAnswer, cutAnswerForSet } from "@/lib/booking/cut-answer";
 import { ownDaysOf } from "@/lib/booking/own-days";
-import { keepTime, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
+import { keepCardFor, keepTime, keepWeekFor, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import {
   breakChoice,
   CALENDAR_WORDS,
@@ -65,7 +66,7 @@ import { hostMinutes } from "@/lib/membership/room";
 import { timeZones, zoneList } from "@/lib/time-zones";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
-import type { AppCalendar, AppCalendarDone, AppMemberships } from "./types";
+import type { AppCalendar, AppCalendarDone, AppKeepCard, AppMemberships } from "./types";
 
 type Host = { id: string; timeZone: string | null; paused: boolean };
 
@@ -90,7 +91,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
-  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id)]);
+  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
@@ -155,6 +156,19 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       lengthStart: firstLength(lengths),
       listTitle: KEPT_WORDS.listTitle,
       list: keptTimes.map((kept) => ({ id: kept.id, words: KEPT_WORDS.line(inZone(zone, kept.startsAt), kept.lengthMinutes, kept.name) })),
+      // The calendar she chooses the time on (plans/97, part 2). An app that is already installed does not read it.
+      week: {
+        timeZone: zone,
+        today,
+        taken: keepWeek.taken,
+        earliest: keepWeek.earliest,
+        latest: keepWeek.latest,
+        breakMinutes: keepWeek.breakMinutes,
+        how: KEPT_WORDS.gridHowPhone,
+        keys: { taken: KEPT_WORDS.keyTaken, shut: KEPT_WORDS.keyShut, block: KEPT_WORDS.keyBlock },
+        hints: { taken: KEPT_WORDS.taken, tooSoon: keepWeek.lead ? KEPT_WORDS.tooSoon(keepWeek.lead.hours, keepWeek.lead.paid) : null, tooFar: KEPT_WORDS.tooFar },
+        noCard: KEPT_WORDS.noCard,
+      },
     },
     choices: {
       title: CALENDAR_WORDS.choicesTitle,
@@ -216,6 +230,33 @@ export async function keepTimeFor(person: Host, sent: Record<string, unknown>, n
   const calendar = await calendarOf(person.id, person.timeZone);
   await keepTime({ hostId: person.id, customerId: chosen.userId, startsAt: momentIn(calendar.timeZone, sent.start), lengthMinutes: sent.length, now });
   return KEPT_WORDS.kept;
+}
+
+/**
+ * The card of the person she chose (plans/97-keep-a-time-on-a-calendar.md, part 2): `person` is the choice she was
+ * sent, looked up in the list of people she can keep a time for right now, as keeping a time looks it up. Every rule
+ * of what may be shown is `keepCardFor`'s. It reads and changes nothing.
+ */
+export async function keepCardForApp(person: Host, sent: Record<string, unknown>, now: Date): Promise<AppKeepCard> {
+  if (!text(sent.person)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  const chosen = (await peopleToKeepFor(person.id, now)).find((one) => personKey(person.id, one.userId) === sent.person);
+  if (!chosen) return { card: null };
+  // Her calendar's time zone, read as the reading of this screen reads it: a look at a card saves no calendar.
+  const [saved] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
+  const zone = saved?.timeZone ?? (person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York");
+  const card = await keepCardFor(person.id, chosen.userId, zone, now);
+  if (!card) return { card: null };
+  return {
+    card: {
+      name: card.name,
+      photoId: card.photoId,
+      line: card.line,
+      rating: card.rating ? { average: card.rating.average, count: card.rating.count } : null,
+      ratingWords: card.rating ? null : WAITING_WORDS.newCustomer,
+      idConfirmed: card.idConfirmed,
+      note: card.note !== null ? { title: WAITING_WORDS.noteTitle(card.name), hint: WAITING_WORDS.noteHint, text: card.note } : null,
+    },
+  };
 }
 
 export async function removeKeptFor(person: Host, sent: Record<string, unknown>, now: Date): Promise<string> {

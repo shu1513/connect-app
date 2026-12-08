@@ -15811,6 +15811,61 @@ about twenty lines that move three pieces within one box, and no rule changes. C
 asked on pull request 316 and answered "Review limit reached", so by the standing rule for
 that case the read was mine, line by line: nothing to change.
 
+## Plan 97, part 2: the person's card and a small calendar in the phone apps (7 December 2026)
+
+The plan: `plans/97-keep-a-time-on-a-calendar.md`, Part 2. Pull request 315 was part 1.
+
+**What a host sees in the app.** On "Available hours", in "A time for one person", Anna
+chooses Ben from the list. Under his name stands his card: letters or photo, "2 calls with
+you · last call Dec 2, 2026", his rating or "New: not enough ratings yet", "ID confirmed", and
+her own note under "About Ben Rivers". Under it is a small calendar of three days, from the
+first day a kept time may start. A tap puts the call there (an orange block with her break as
+a pale tail); what she is taken for is grey; too soon or too far ahead is faint. The
+day-and-time field under it always holds the same time. A block on something grey turns red
+and the line under the calendar says why, in the server's sentence. "Keep this time" works as
+before.
+
+**What was built.**
+
+- The server's answer for the screen (`calendarFor`) sends `kept.week`: what she is taken for,
+  the first and last start, her break, today, her time zone and the words. A new step
+  `kept-about` answers with one person's card (`keepCardForApp`): it is sent the mark the app
+  already uses for a person, looks it up among the people she can keep a time for right now,
+  and then asks `keepCardFor`, the website's own rule. It reads and saves nothing.
+- `mobile/src/hosting/keep-week.tsx`: the small calendar, by the rules the website's calendar
+  uses (`src/lib/home/keep-draft.ts`).
+- `mobile/src/app/hosting/calendar.tsx`: the card and the calendar in the section.
+  `mobile/src/ui/when.tsx`: open wheels follow a time set from outside.
+- An app that is already installed reads none of the new pieces and keeps its form. The new
+  app on a server without `kept.week` shows the form alone and asks for no card.
+
+**Not built in the apps, and why:** dragging (a drag scrolls the screen), seven days (a phone
+is narrow), the note folded (the app shows a note in full beside a request too).
+
+**Astra's check** (gpt-6.2-astra, effort high): "ready with changes", nine points, all taken;
+they are listed in the plan.
+
+**How it was checked.** Types and lint for the website and the app; the app's 381 unit tests
+(new ones for reading `kept.week` and a card); `npx expo export` to prove the phone bundle
+builds. `scripts/app-calendar-check.ts` on a private database (`influencer_app_p97_check`),
+run again after Astra's points: 105 checks, 8 of them new (the calendar she is sent; the card
+bare and with a note and a confirmed ID; no card for a stranger, another host's mark or
+across a block; who is refused; a look at a card makes no calendar; the first allowed minute
+is kept and the minute before it refused). Walked on the iPhone 18 Pro simulator and on the
+Android test phone with a test host and two past customers: the card, a tap, "Keep this
+time", the kept time drawn grey, the red warning on a taken time, and on the iPhone the
+wheels following a tap and a far day coming into view.
+
+**CodeRabbit** read the whole change after Astra: two small points, both taken (someone who
+left her list and comes back is chosen anew, and her old card is not shown; a chosen time is
+in view when the calendar is drawn again). They are in the plan. After them: the app's types,
+lint and 381 tests, `npx expo export`, and `scripts/app-calendar-check.ts` once more (105
+checks).
+
+**Not checked.** A real phone in a hand. The night the clocks change (left as it is, see the
+plan). CodeRabbit's two points were not walked on a phone again: they change what the screen
+remembers, not what it sends.
+
 
 ## A server with old time zone data says so (plan 96, second part, 7 December 2026)
 
