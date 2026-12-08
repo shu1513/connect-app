@@ -1,0 +1,143 @@
+# Plan 102: "Propose another time": choose the time on a calendar
+
+On 8 December 2026 the founder pressed "Propose another time" on a request and got one typed
+field ("Start", a day and a time) and the button "Propose this time". The founder:
+
+> "I wonder if instead of this, I can get a mini calendar where I can just click on that
+> calendar and then confirm to propose the new time. The calendar would include all my existing
+> books and such so I don't/can't overlap the proposed time."
+
+Fable answered that the calendar already exists (the one under "A time for one person" on
+"Available hours", plan 97) and described the change below. The founder then asked: "the
+customer requested the length, so the host can't change the length right? the host can only
+propose a different time yes?" Yes: that is how it is today, and it stays. The founder: "yes
+build it, you know the flow with Astra and CodeRabbit". That is the go-ahead for this plan.
+
+**Nothing about what a proposal is changes** (plan 69, decision 4): which requests can be given
+another time, that the person's request ends at once, that the new time is kept for them for up
+to 24 hours, what they are told, and every rule the new time is held to (not too soon, not
+touching anything she is taken for, the limits). This plan changes only how she chooses the time.
+
+## The change, told with Maria
+
+Maria is a host; her calendar's time zone is New York. Ava asked her for a 30-minute call on
+Wednesday at 1:00 PM. Maria cannot do 1:00 PM and presses "Propose another time" on Ava's
+request.
+
+Under the three buttons, where the typed field stood alone, she now sees **one week of her
+calendar** (three days on a narrow screen), the hours down, in her calendar's time zone, with
+arrows to the days before and after. It is the calendar she knows from "A time for one person":
+
+- **Grey blocks, "You are taken":** her calls with the break after each, calls and requests of
+  her own with other hosts, and the times she is keeping for someone. A proposed time may not
+  touch any of these.
+- **A striped part, too soon or too far ahead:** before the earliest moment a proposed time may
+  start for her, and later than 90 days from now. Both come from the server's own rule, the one
+  that is checked when she proposes.
+- **Dashed orange outlines, "Asked for, not answered yet":** the time Ava asked for, and every
+  other request that is still waiting for Maria's answer. They do not stand in the way of a
+  proposal (a request takes none of her time until she accepts it); they are there so that she
+  sees what she is moving away from, and does not put Ava where somebody else is waiting.
+- **Her block:** Maria presses Wednesday at 3:00 PM. An orange block appears there, 30 minutes
+  long, because Ava asked for 30 minutes. Maria cannot make it longer or shorter. With a mouse
+  she can drag it to another time or day in view; a finger taps where it should go. It moves in
+  quarters of an hour. Her break after the call is the pale tail under the block.
+- The calendar opens on the week of the time that was asked for (or, when that week is all "too
+  soon", on the first days a time can be proposed), with the hours around that time in view.
+
+Under the calendar stand the typed field "Start", as today, and the button **"Propose this
+time"**. The block and the field always hold the same time. A line says what is chosen:
+"Wednesday, December 9, 3:00 PM, for 30 minutes." Nothing is sent until she presses the button:
+that press is her confirmation, because a proposal ends Ava's request and cannot be undone.
+
+If the block (with her break) touches something grey, or lies in the striped part, the block
+turns red and the line says why, at once, in the server's own sentence ("You are already taken
+at that time: …"). If she presses the button all the same, the server refuses, as it does today.
+
+**After the press.** When the time is proposed, the page is drawn anew with "Proposed. Their
+request for the old time has ended, …" at its top, as today. When the server refuses (the time
+is taken, too soon, the very time Ava asked for, …), its sentence now stands beside the button
+and the calendar stays open with her block where she put it, so she moves the block and presses
+again. (Today a refusal draws the page anew, the form folds shut, and what she typed is gone.)
+
+The same piece is drawn wherever a request is: the home page, the page "Requests", and the box
+that opens over the home calendar when she presses a requested time (plan 93).
+
+## What is built, in two parts
+
+### Part 1: the website
+
+- `src/components/pick-week.tsx` (new, a browser piece): the calendar itself, taken out of
+  `src/components/keep-time.tsx` unchanged in what it draws and does (the days, the hours, grey
+  and striped parts, the block, press, drag, tap), so that both places use one piece. New in it:
+  the dashed outlines of requested times, the day and the hour it opens on, and how tall its
+  window of hours is (about six hours for a proposal, since it stands inside a request; nine on
+  "Available hours", as now). It opens its hours when it first has a size, so it also works
+  inside a part of the page that is folded shut when the page arrives.
+- `src/components/keep-time.tsx`: uses that piece; nothing she sees on "Available hours" changes.
+- `src/components/propose-time.tsx` (new, a browser piece): the form of one request: the
+  calendar, "Start", "Propose this time", the server's refusal beside the button, the line that
+  says what is chosen. Before the page's script runs, and in a browser where it never does, the
+  form is the one of today: a typed field and a button, sent to `proposeAction`.
+- `src/app/bookings/[id]/actions.ts`: `proposeNow({ id, from, start, zone })`: proposes through
+  `proposeAsTyped`, the function of today. Proposed: it goes to the same page with the same
+  sentence as `proposeAction`. Refused: it answers with the sentence and changes nothing.
+- `src/app/host/requests/request-list.tsx`: asks once for the calendar's numbers
+  (`keepWeekFor`, the list `proposeTime` itself checks against) when at least one request on
+  the list can be given another time, and hands each request's form its length and the times
+  asked for.
+- Words: "Asked for, not answered yet" (the key under the calendar) and the sentence for a
+  press that did not reach the server.
+- `scripts/home-browser-check.ts`: in a real browser: opening "Propose another time" shows the
+  calendar on the week of the time asked for, with her call grey and the requested time
+  outlined; a press puts a 30-minute block there and fills "Start"; a block on a taken time
+  says so, and proposing it is refused beside the button with the request still waiting and the
+  block still there; a free time is proposed as before.
+- `docs/module-record.md`: the section for this plan.
+
+### Part 2: the phone apps
+
+"Propose another time" in the apps (`mobile/src/requests/propose.tsx`, used on the screens
+"Requests", a single request, and the box over the home calendar) gets the app's own calendar
+(`mobile/src/hosting/keep-week.tsx`: three days, a tap puts the block, no dragging), in a pull
+request of its own right after part 1.
+
+- The server gets one new question for the app: the calendar's numbers for a proposal on one
+  request (taken times, earliest, latest, break, today, the time zone, the length asked for,
+  the requested times, the words). The app asks it when she opens the form, so the numbers are
+  fresh and the lists of requests carry nothing more than today.
+- The day-and-time field stays, in step with the block. Without an answer to that question (no
+  connection, an older server) the app shows the field alone, as today.
+- An app that is already installed keeps its form: nothing it reads changes.
+- Checks: `scripts/app-requests-check.ts` (or `app-booking-check.ts`) for the server's answer,
+  unit tests for the app's rule of that answer, and a walk on the iPhone simulator.
+
+## Which points are whose
+
+**The founder's:** the time is chosen by a click on a small calendar and then confirmed; the
+calendar shows what she already has, so that a proposed time cannot overlap it; the length stays
+the one the customer asked for.
+
+**Fable's, not confirmed by the founder:**
+
+- A. The calendar is the one of "A time for one person" (same look, same code), not a new design.
+- B. Requests that still wait are drawn as dashed outlines and do not block. All of them have
+  one look; the one being answered is not drawn differently from the others.
+- C. It opens on the week of the time asked for, with that hour in view; its window shows about
+  six hours and scrolls.
+- D. The typed field stays under the calendar (a keyboard, a screen reader, a time that is not
+  on a quarter of an hour).
+- E. A block on a taken time turns red and says why; the button is not switched off, because
+  what the browser knows may be a minute old. The server decides.
+- F. A refusal is said beside the button without drawing the page anew; a proposal that went
+  through draws the page anew with the sentence at its top, as today.
+- G. In the apps: three days, a tap, and the numbers fetched when the form is opened.
+
+## What is not built, and why (kept up to date)
+
+- **A request for a call right now** has no "Propose another time", as before (plan 69): it is
+  answered within minutes, and a kept time must start hours ahead.
+- **Changing the length or the price in a proposal.** The founder asked and agreed it stays the
+  customer's.
+- **Names on the grey blocks.** They say only that she is taken, as on "A time for one person";
+  who it is with is on the calendar of her home page.
