@@ -215,7 +215,7 @@ describe("a request's page for its host, and her list", () => {
     photoId: null,
     known: true,
     rating: null,
-    ratingWords: "New: not enough ratings yet",
+    ratingWords: "Rating: New",
     idConfirmed: true,
     words: { label: "Their note", text: "About my garden." },
     note: { title: "About Ann", hint: "Your private notes.", text: null, max: 5000, save: "Save", notSaved: "Nothing was saved." },

@@ -146,7 +146,7 @@ describe("your followers, in the app", () => {
     expect(isFollowers(followers({ count: null, people: [], none: "Nobody follows you yet." }))).toBe(true);
     // The last follower of a later page left meanwhile: nothing is said, and the way back is there.
     expect(isFollowers(followers({ page: 2, people: [], newer: { page: 1, label: "Newer followers" } }))).toBe(true);
-    expect(isFollowers(followers({ people: [follower({ asked: { ...asked, rating: null, ratingWords: "New: not enough ratings yet", member: null, note: null } })] }))).toBe(true);
+    expect(isFollowers(followers({ people: [follower({ asked: { ...asked, rating: null, ratingWords: "Rating: New", member: null, note: null } })] }))).toBe(true);
     // Part 3: a follower whose own host page is open to everyone, whether or not they asked her for a call.
     const hostPage = { handle: "bentalks", label: "Also a host: Ben Talks" };
     expect(isFollowers(followers({ people: [follower({ asked, hostPage }), follower({ asked: null, hostPage }), follower({ hostPage: null })] }))).toBe(true);

@@ -147,7 +147,7 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
     photoId: known ? found.customerPhotoId : null,
     known,
     rating,
-    // ("New: not enough ratings yet" is said only where a rating would be shown: not while the two may no longer act,
+    // ("Rating: New" is said only where a rating would be shown: not while the two may no longer act,
     // which here can only be this host's own pause. Then no rating, no ID mark and no photo are sent either.)
     ratingWords: known && found.showRating && !rating ? WAITING_WORDS.newCustomer : null,
     idConfirmed: known && found.idConfirmed,

@@ -103,7 +103,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
                     </p>
                   </div>
                   <p className="mt-1 text-sm">
-                    As a customer: {request.customerRating === "New" ? "New: not enough ratings yet" : `★ ${request.customerRating}`}
+                    As a customer: {request.customerRating === "New" ? "New" : `★ ${request.customerRating}`}
                     {request.idConfirmed && <span className="text-green-700"> · ID confirmed</span>}
                   </p>
                   {/* Folded until she opens it: she may be sharing her screen. */}
