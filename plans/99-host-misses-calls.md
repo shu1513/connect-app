@@ -1,0 +1,185 @@
+# Plan 99: a host who misses two booked calls in a row is paused as a host
+
+7 December 2026.
+
+## Why
+
+The founder asked: "what if a host stopping using connect but she still has paying members? what
+would happen to those members who booked her using membership minutes but she never logged into
+Connect again". The answer was: nothing protects them. A member who books is stood up and gets
+the time back, the monthly charge goes on, and time nobody books is paid to a host who is gone.
+
+Fable and Astra each proposed a rule that counts days of silence. The founder chose another one,
+which looks at what really hurts people: a host who does not come.
+
+## What the founder decided (7 December 2026)
+
+- "if the host misses 2 booked calls in a row (members or not members), the host's account is
+  paused. which means all her membership also pause."
+- "paused memberships get their unused money refunded at the end of the month (hosts never get
+  that money) and no longer being charged with months moving forward."
+- "host gets an email inform that her account is paused because that she missed 2 calls and next
+  time the host logs in, she can choose to unpause it, but if she continue to miss the booked call
+  again, her account is paused and only admin can unpause her."
+- "next time she logs in, she sees on her app why she was paused (also if she misses again, her
+  account would be paused and only we can unpause for her) and she can unpause herself."
+- "if Hanna logs in and unpause her account after the first pause, and did take the next booked
+  call, everything is reset."
+- "Misses again" means: "the first time the host unpauses her account, then she immediately miss
+  another booked call."
+- "I only meant to pause her as a host."
+- No rule that counts days of silence: "some customers rather just give hosts money and not
+  necessarily book the host." A host whom nobody books is not paused.
+- "Missed" is: the other person was in the room and the host was there for zero seconds. A late
+  host, or a call both missed, does not count. (Fable's wording; the founder: "I agree".)
+- After a pause in a member's month, what that member has not used by the end of that month goes
+  back to the member, also when the host has started again meanwhile. (Astra's suggestion; the
+  founder: "Yes, to the member".)
+
+Astra checked the rule before this plan was written and would adopt it. Its points are worked in
+below and marked. Everything marked (builder) is Fable's and the founder may change it.
+
+## What happens, told with Hana
+
+Hana is a host. Cory is her member: he paid $60 for March and has used $15. Dan is an ordinary
+customer.
+
+**1. Two missed calls.** On 5 March Dan waits in the room for his call with Hana, and Hana never
+comes. On 8 March Cory waits, and Hana never comes. A few minutes after the second call's end,
+Connect pauses Hana's hosting.
+
+**2. What the pause does, at once.**
+
+- Nobody can book Hana or ask her for a call, and "Available now" is switched off.
+- Requests that were waiting for her answer end, and the calls she had coming are cancelled at
+  no charge. They stay cancelled.
+- Hana's account is otherwise untouched: she can sign in, collect her earnings, book other
+  hosts, stay a member of other hosts, and her project and its monthly contributions go on.
+
+**3. Her members.** Cory's $45 stays in his month. He cannot book while Hana is paused.
+
+- If Hana starts again before his month ends on 31 March, he books as before.
+- Whatever he has not used on 31 March goes back to his card. Hana gets none of it, also if she
+  started again on 30 March.
+- If Hana is still paused on 31 March, no new month is charged. Cory's membership is paused; he
+  presses "Resume" himself once she is back, and comes back with his old time at his old price
+  (or her lower price of that day).
+- Eve became a member two days ago and has booked nothing: her $60 is only held on her card, not
+  taken. The hold is let go, and her membership is paused in the same way.
+
+**4. What Hana is told.** An email at once. And the next time she opens Connect, on her home
+page and her Hosting page, on the website and in the phone apps:
+
+> **You are not taking calls at the moment.** You were not there for two booked calls in a row:
+> with Dan on March 5 at 3:00 PM, and with Cory on March 8 at 10:00 AM. So nobody can book you,
+> the calls you had coming were cancelled, and your members cannot use their time.
+>
+> You can start again now. If you are then not there for your next booked call, your hosting is
+> paused again, and only Connect can start it again.
+>
+> **Take calls again**
+
+**5. She starts again.** Hana presses the button. People can book her again, and her members are
+told by email. Her next booked call decides:
+
+- she is in the room, even late: everything starts from zero again, as if nothing had happened;
+- the other person waits and she is there for zero seconds: her hosting is paused again. Now the
+  screen has no button. It says that only Connect can start it again, and where to write. The
+  founder gets an email, and starts it again from the Admin page if he chooses to.
+
+## The rules
+
+1. **Which calls count. (founder; the details builder and Astra)** A call that was booked for a
+   time: an ordinary customer's accepted request, or a member's booking. Not a call from
+   "Available now" (it was not booked), and never a request she did not answer.
+2. **How a call is judged. (founder agreed; Astra)** Once, after the call's record is final (the
+   same record the charge uses, `src/lib/attendance/`), and in the order the calls were to start:
+   - the other person was in the room and Hana was there for zero seconds: **missed**;
+   - Hana was in the room for any time: **came**. The count of missed calls goes back to zero;
+   - anything else counts neither way: a cancelled call, a call both missed, a record that is
+     not complete.
+   Two calls on one day are two calls.
+3. **Two missed calls in a row pause her hosting. (founder)** She can lift this pause herself.
+4. **After she lifts it, her next booked call decides. (founder)** Came: everything is reset.
+   Missed: paused again, and only an admin can lift it. Only a call that was to start after she
+   pressed the button counts for this.
+5. **While she is paused, calls that are judged change nothing. (builder)** (A third call of the
+   same afternoon, say.)
+6. **An admin's lift is a fresh start. (builder)** Count at zero, no "next call decides".
+7. **Only her hosting of calls is paused. (founder; Astra)** Her account, her own bookings and
+   memberships with other hosts, her earnings, her project and the monthly contributions to it:
+   all as before. (Contributions buy no call time: Astra's and Fable's choice.)
+8. **A member's running, paid month. (founder; Astra)** It is marked "had a pause". At its end
+   all the money in it that was not used goes back to the member's card; none of it runs out to
+   the host. The mark stays when she starts again.
+9. **A month whose money is only held. (Astra)** The hold is let go and the membership is paused
+   with the reason "the host is not taking calls at the moment". Nothing is charged.
+10. **No new month while she is paused. (founder)** At the month's end the membership is paused
+    with that reason. Nobody can join or resume while she is paused.
+11. **Coming back as a member. (builder, as plan 55)** A member whose membership was paused for
+    this reason resumes by themselves, with the time they had, at the lower of their own price
+    and the host's price of that day. They get an email when she takes calls again.
+12. **What others are told. (builder)** A member or customer is told that the host "is not
+    taking calls at the moment". Never that she missed calls, and never how many.
+13. **The team's time. (founder's wish)** Nothing needs a person until the second pause. Then
+    the founder gets one email with the facts.
+
+## What gets built
+
+**Part 1: the rule, the money and the website.**
+
+- Migration `0113`: on `host_profiles` the pause (`calls_paused_at`, `calls_pause_lift` "host"
+  or "admin"), the count (`missed_in_a_row`), "next call decides" (`calls_on_trial`) and the
+  moment counting starts again (`calls_count_from`); on `calls` the judgement
+  (`miss_checked_at`, `host_missed`); on `membership_months` the mark (`host_calls_paused_at`).
+  Calls that are over on the day of the migration are marked as looked at: nobody is judged for
+  the past.
+- `src/lib/missed-calls/rules.ts`: the judgement of one call and what it does to the count, as
+  plain functions with tests. `src/lib/missed-calls/missed-calls.ts`: the round of the helper,
+  the pause, the two ways to lift it, and what a pause leaves to finish (cancelling her coming
+  calls, giving up months that are only held), run again each round until done.
+- `offerOf` (`src/lib/booking/bookings.ts`) answers "cannot be booked" for a paused host: that
+  one place stops requests, members' bookings and "Available now". Accepting a request, joining
+  and resuming a membership are refused too.
+- Memberships: `whyNoRenewal` (`close.ts`) knows the new reason; `closeAtEnd` (`months.ts`) pays
+  back all free money of a marked month; `resumeTerms` (`rules.ts`) keeps the member's price.
+- Words and pages: the box on the home page and the Hosting page with the button; the Admin
+  page's "People" list shows the pause and has "Let her take calls again"; the member's page
+  and the host's public page say "is not taking calls at the moment".
+- Emails: to the host (both pauses), to the founder (second pause), to members (paused; taking
+  calls again).
+- Host Agreement, a new draft version: the rule in the short version and in its own section.
+- `scripts/missed-calls-check.ts`: the journeys below against a database, with Stripe's test
+  mode for a member's month.
+
+**Part 2: the phone apps.** The same box with the same button on the home screen and the
+Hosting screen; the member's and the host page's words. The server hands the apps the finished
+sentences, so the apps hold no rule of their own.
+
+## How it is checked
+
+Journeys in the check script: two misses pause her; a late host resets the count; a call both
+missed counts neither way; an "Available now" call is not counted; her coming calls are
+cancelled and nobody can book; Cory's month is marked and its unused money is owed back at the
+month's end, with her paused and with her started again; Eve's hold is let go; no renewal while
+paused; she lifts it and comes to the next call (reset); she lifts it and misses (admin only,
+no button, the founder's email); the admin lifts it.
+
+Then by hand, in a browser, as Hana: the box, the button, the box after the second pause.
+
+## What is not built, and why
+
+- **No rule for a host nobody books.** The founder's decision: such members choose to give.
+- **The amount in the member's email.** The email gives the month's end date; the amount is on
+  the member's page, because the calls that are cancelled a moment later change it.
+- **A reminder to a paused host.** One email and the box. She is paused until she acts.
+- **An appeal form.** After the second pause she writes to support, as after any pause.
+
+## For the lawyer (each is in `docs/for-the-lawyer.md`)
+
+- May Connect stop a host's bookings by itself after two missed calls, and is the Host
+  Agreement's new section enough notice?
+- A host whose own connection failed is counted as "not there". Is the way back (her own button
+  the first time, support the second time) enough?
+- A member's unused money of a month with a pause goes back to the member and not to the host:
+  does the Host Agreement say so clearly enough, since elsewhere unused time is the host's?
