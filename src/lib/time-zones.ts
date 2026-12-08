@@ -157,28 +157,35 @@ export function zoneList(own: string | null): ZoneChoice[] {
  * Manitoba, Alberta and British Columbia stopped changing their clocks. A machine with older data does not
  * know it, and shows people there every time one hour off for the winter half of the year, with nothing
  * else going wrong. So the three are asked directly: the hour on their clocks at 18:00 UTC on 15 January 2027.
+ * The three changes came into the zone data one after another, so a machine can know one and not the others.
  */
-const HOUR_SINCE_2026: readonly (readonly [string, number])[] = [
-  ["America/Winnipeg", 13],
-  ["America/Edmonton", 12],
-  ["America/Vancouver", 11],
+const CLOCKS_SINCE_2026: readonly { place: string; zone: string; hour: number }[] = [
+  { place: "Manitoba", zone: "America/Winnipeg", hour: 13 },
+  { place: "Alberta", zone: "America/Edmonton", hour: 12 },
+  { place: "British Columbia", zone: "America/Vancouver", hour: 11 },
 ];
 const ASKED_AT = new Date(Date.UTC(2027, 0, 15, 18));
 
-/** The hour of the day on a zone's clocks at one moment, by this machine's zone data. */
-function hourIn(zone: string, at: Date): number {
+/** The hour of the day (0 to 23) on a zone's clocks at one moment, by this machine's zone data. */
+export function hourInZone(zone: string, at: Date): number {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(at));
 }
 
-/** Whether this machine's zone data is from before 2026. `hour` is only handed in by a test. */
-export function zoneDataIsOld(hour: (zone: string, at: Date) => number = hourIn): boolean {
-  return HOUR_SINCE_2026.some(([zone, expected]) => hour(zone, ASKED_AT) !== expected);
+/**
+ * The provinces whose clocks this machine still changes, by name. Empty on a machine that knows the clocks of
+ * 2026. `hour` is only handed in by a test.
+ */
+export function placesWithOldClocks(hour: (zone: string, at: Date) => number = hourInZone): string[] {
+  return CLOCKS_SINCE_2026.filter((one) => hour(one.zone, ASKED_AT) !== one.hour).map((one) => one.place);
 }
 
-/** What the founder is told on the Admin page, and what our own log says, while the zone data is old. */
+/** "Manitoba", "Manitoba and Alberta", "Manitoba, Alberta and British Columbia". */
+const named = (places: string[]) => (places.length < 2 ? places.join("") : `${places.slice(0, -1).join(", ")} and ${places[places.length - 1]}`);
+
+/** What the founder is told on the Admin page, and what our own log says, about the provinces this machine gets wrong. */
 export const OLD_ZONE_DATA_WORDS = {
   title: "This server's time zone data is out of date",
-  words:
-    "Manitoba, Alberta and British Columbia stopped changing their clocks in 2026, and this server does not know it. Hosts and customers there see every time one hour off during the winter half of the year. Nothing else is affected. The fix is to update Node, the program that runs the website, on the server (version 24 or newer), and start the website again.",
-  log: "the server's time zone data is from before 2026 (times in Manitoba, Alberta and British Columbia are one hour off in winter): update Node",
+  words: (places: string[]) =>
+    `Since 2026 the clocks in ${named(places)} no longer change twice a year, and this server does not know it. Hosts and customers there see every time one hour off during the winter half of the year. Nothing else is affected. The fix is to update Node, the program that runs the website, to its newest version on the server, and to start the website again.`,
+  log: (places: string[]) => `the server's time zone data is out of date: it still changes the clocks in ${named(places)}, so times there are one hour off in winter. Update Node to a version with current zone data`,
 };

@@ -15800,13 +15800,24 @@ for a January day in Winnipeg, Edmonton and Vancouver.
 **Done on the Mac.** Node 24.23 (zone data 2026e) installed and made the one that starts. The
 old one stays on the disk; websites already running use it until they are started again.
 
-**Built.** `zoneDataIsOld` in `src/lib/time-zones.ts` asks the machine the winter hour in the
-three provinces. While it is old: `/api/health` answers "not healthy" and the log says why,
-and the Admin page shows a red box with the reason and what to do
-(`src/components/old-zone-data-box.tsx`). `package.json` now says Node 24 or newer.
+**Built.** `placesWithOldClocks` in `src/lib/time-zones.ts` asks the machine the winter hour
+in the three provinces and names the ones it gets wrong. While there is one: `/api/health`
+answers "not healthy" and the log says why, and the Admin page shows a red box that names
+them, with what to do (`src/components/old-zone-data-box.tsx`). `package.json` now says Node 24
+or newer.
 
 **Checked.** 2,049 tests of the website, types, lint. In a real browser the same code was
 started under the old Node (box shown, the log names the zone data) and under Node 24 (no box,
 not named). Not seen on the Admin page itself, signed in. One test of pictures
 (`src/lib/projects/copy.test.ts`, "fits under 1 MB") ran out of its 5 seconds once in four
 runs; it is not part of this change.
+
+**Astra** (gpt-6.2-astra, effort high) read the change and named three points; all three were
+taken. With zone data from the middle of 2026 only Manitoba is wrong, and the box and the log
+said all three: they now name the provinces the machine really gets wrong, and say "the newest
+Node", since the first versions of Node 24 are older than these changes. A test demanded
+current data of the machine it ran on, so on an old machine a correct warning would have been
+a failed test: taken out. And no test tried the real reading of a clock: one now does, on
+places whose rules did not change. Astra found nothing wrong with the check scripts that read
+the health list, with the Admin page, or with `engines`. The tests, types and lint were run
+again, and the look in the browser under the old Node.

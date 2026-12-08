@@ -175,16 +175,19 @@ the one that starts. The old 23.9 is still on the disk, so websites that were al
 keep running until they are started again; they are on the old data until then.
 
 **Built.**
-- `src/lib/time-zones.ts`, `zoneDataIsOld`: asks this machine the hour on the clocks of
-  Winnipeg, Edmonton and Vancouver at one winter moment. Data of 2026 says 13, 12 and 11; older
-  data says an hour less.
+- `src/lib/time-zones.ts`, `placesWithOldClocks`: asks this machine the hour on the clocks of
+  Winnipeg, Edmonton and Vancouver at one winter moment. Current data says 13, 12 and 11; older
+  data says an hour less. The answer is the provinces it gets wrong, by name: the three changes
+  came into the zone data one after another, so a machine can know one and not the others.
 - The health address (`/api/health`, `src/lib/health.ts`) answers "not healthy" while the data
   is old, and our own log says why. It is the one address something outside asks every few
   minutes, so a server set up with an old Node is noticed at once.
-- The Admin page shows a red box on top with the reason in plain words and what to do
-  (`src/components/old-zone-data-box.tsx`). Nothing is shown on a server with current data.
+- The Admin page shows a red box on top that names those provinces, with the reason in plain
+  words and what to do (`src/components/old-zone-data-box.tsx`). Nothing is shown on a server
+  with current data.
 - `package.json` says the website needs Node 24 or newer (`engines`), which hosting services
-  read when they choose a version.
+  read when they choose a version. That is a floor and not the cure: the first versions of
+  Node 24 are older than these changes. The cure is the newest Node, and the box says so.
 
 **Fable's choices (not confirmed one by one).** The warning asks about these three provinces
 only: it is the one change Connect knows it needs. It is not a general "how old is the data"
@@ -196,8 +199,10 @@ only the founder can do something about it.
 nobody can know today which place to ask about. Keeping Node up to date is the cure; the box
 shows that the check exists, and a new place can be added to its list in one line.
 
-**How it is checked.** Unit tests (current data here; the hours of older data are seen; one
-province alone is enough). Seen in a real browser, the same code started twice: under the old
+**How it is checked.** Unit tests (the hours of older data are seen; one province alone is
+named alone; the real reading of a clock is tried on places whose rules did not change). No
+test demands current data of the machine it runs on: on an old machine the warning is the
+right answer, not a failed test. Seen in a real browser, the same code started twice: under the old
 Node the red box is there and the health address's log names the zone data; under Node 24 the
 box is gone and the log does not name it. The box was seen on a throwaway page that shows only
 the box, not on the Admin page signed in (no admin sign-in in that session).
