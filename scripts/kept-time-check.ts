@@ -352,10 +352,13 @@ async function main() {
     const dee = await customerOf(nina, "dee");
     const first = await ask(dee, nina.id, { startsAt: at(7, 9) });
     await B.decline({ bookingId: first.booking.id, hostId: nina.id, now });
-    check("after her \"no\", the person cannot ask her again the ordinary way for a week", (await refusal(ask(dee, nina.id, { startsAt: at(8, 9) }))) === "This host is not taking requests from you at the moment.");
+    // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
+    const again = await ask(dee, nina.id, { startsAt: at(8, 9) });
+    check("after her \"no\", the person can ask her for another time at once", again.booking.stage === "waiting");
+    await B.takeBack({ bookingId: again.booking.id, customerId: dee.id, now });
     const kept = await keep(nina, dee, at(8, 9));
     const booked = await ask(dee, nina.id, { kept: kept.id });
-    check("but a time she then keeps for that person can be booked: keeping it is her yes", booked.booking.stage === "accepted");
+    check("and a time she then keeps for that person can be booked: keeping it is her yes", booked.booking.stage === "accepted");
 
     const noId = await customerOf(nina, "noid", { identity: false });
     const forNoId = await keep(nina, noId, at(9, 9));

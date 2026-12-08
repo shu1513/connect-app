@@ -77,6 +77,9 @@ async function main() {
       await writeCallReminders(new Date(c.startsAt.getTime() - 45 * MINUTE));
       check("the hour-before reminder arrives in its window", (await rows(cust.email, "In an hour")).length === 1);
       await writeCallReminders(new Date(c.startsAt.getTime() - 3 * MINUTE));
+      check("no room-open reminder while the price is not held on the card: nobody can enter (plans/101)", (await rows(cust.email, "room is open")).length === 0 && (await rows(host.email, "room is open")).length === 0);
+      await db.update(schema.payments).set({ status: "held" }).where(eq(schema.payments.callId, c.id));
+      await writeCallReminders(new Date(c.startsAt.getTime() - 3 * MINUTE));
       const open = await rows(cust.email, "room is open");
       check("the room-open reminder says the room is open and links to the call", open.length === 1 && open[0].body.includes(`/calls/${c.id}`));
       await writeCallReminders(new Date(c.startsAt.getTime() + MINUTE));

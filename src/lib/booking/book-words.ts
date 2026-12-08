@@ -124,7 +124,7 @@ export function bookPoints(input: {
         : [
             input.payBy.kind === "close"
               ? "If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call."
-              : "If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. The call's page shows until when.",
+              : `If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If ${hostName} says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when.`,
             " After that an unpaid call is cancelled at no cost.",
           ],
     );

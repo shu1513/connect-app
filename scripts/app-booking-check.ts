@@ -1191,12 +1191,12 @@ async function main() {
           refusedAlike(ravis, wall(asked), ZONE, "That is the time they asked for. Accept the request."),
           refusedAlike(ravis, "", ZONE, KEPT_WORDS.noStart),
           refusedAlike(ravis, "tomorrow at five", ZONE, KEPT_WORDS.noStart),
-          refusedAlike(ravis, wall(new Date(Date.now() + 3_600_000)), ZONE, null),
+          refusedAlike(ravis, wall(new Date(Date.now() + 5 * 60_000)), ZONE, null),
           refusedAlike(ravis, wall(new Date(Date.now() + 120 * 24 * 3_600_000)), ZONE, KEPT_WORDS.tooFar),
           refusedAlike(ravis, wall(offered), "Europe/Berlin", WAITING_WORDS.proposeZoneChanged),
         ])
       ).filter(Boolean);
-      const tooSoon = await propose(ravis, { start: wall(new Date(Date.now() + 3_600_000)), zone: ZONE }, pia.jar);
+      const tooSoon = await propose(ravis, { start: wall(new Date(Date.now() + 5 * 60_000)), zone: ZONE }, pia.jar);
       const noParts = await propose(ravis, {}, pia.jar);
       check(
         "the very time asked for, no time, a time too soon, one too far ahead, and a time zone her calendar no longer has: each refused in the website's own sentence, and nothing is kept",

@@ -90,7 +90,7 @@ describe("booking on short notice (plans/101-booking-on-short-notice.md)", () =>
   it("the card point: the moment itself far ahead, 24 hours closer in, 15 minutes when the call is very close", () => {
     const point = (payBy: Parameters<typeof bookPoints>[0]["payBy"]) => all({ ...fixed, totalCents: 4000, hostToo: false, payBy }).find((each) => each.startsWith("If your card cannot be held"));
     expect(point(fixed.payBy)).toBe("If your card cannot be held, we email you and you can fix it until [a moment]. After that an unpaid call is cancelled at no cost.");
-    expect(point({ kind: "a_day" })).toBe("If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. The call's page shows until when. After that an unpaid call is cancelled at no cost.");
+    expect(point({ kind: "a_day" })).toBe("If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If Mia says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when. After that an unpaid call is cancelled at no cost.");
     expect(point({ kind: "close" })).toBe("If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call. After that an unpaid call is cancelled at no cost.");
   });
 
