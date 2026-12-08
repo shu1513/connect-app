@@ -16084,3 +16084,9 @@ versions and `app-people-check` (105) on the new one; both sign up and sign in t
 with real bodies. Six new unit tests, one of them with a wrapper made like Next's, which fails
 with the old line on Node 24.23; they pass on both Node versions. 2,058 unit tests, types and
 lint. Not tried: a real phone or the simulator (the apps' own code is unchanged).
+
+**Review.** Astra (gpt-6.2-astra, effort high) on the code: "Approve". It found the rule for
+which requests are touched unchanged, and that the login tool reads the body from the copy. One
+remark, nothing to change: for a website reached as `127.0.0.1`, the copy's address now says
+`localhost`, because it is read the way Next gives it, which is also how the login tool reads
+every request from the website itself. The path and what follows it are the same.
