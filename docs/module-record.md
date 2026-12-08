@@ -16051,3 +16051,45 @@ photo on a card in the app (the rule for it is checked in `follow-check`, and th
 picture address asks that same rule). An app that is already installed: it does not read the
 new number, and gets the screen with its next version.
 
+
+## The phone apps' sign-in on a newer Node (7 December 2026)
+
+**What was wrong.** On 7 December this Mac got Node 24.23.0 (Node is the program that runs the
+website). A website started with it answered every sign-in, sign-up and reading of "who am I"
+that came from the phone apps with an error (500). The website's own sign-in was not touched.
+It was found while building plan 98; the founder said "Yes, look into it".
+
+**Why.** The apps send no "where from" with a request; a few lines in `src/lib/auth.ts` add the
+app's name as "where from" before the login tool looks. They did so by copying the whole
+request (`new Request(request, { headers })`). Next does not hand a route the request itself
+but a wrapper around it (`proxyNextRequest` in
+`next/dist/server/route-modules/app-route/module.js`). Up to Node 23 a wrapper could be copied.
+Node 24.23 keeps a request's inner parts where only a real request can reach them, and says
+"Cannot read private member #state" for a wrapper. Reading the wrapper's parts one by one (the
+address, the method, the headers, the body) works as before, because Next reads each from the
+real request.
+
+**The change.** The copy is now put together from those parts: `asFromTheApp` in
+`src/lib/auth-rules.ts`, where it can be tested without a database. Which requests it touches
+is unchanged: only one with no "where from" at all that names exactly our app.
+
+**Nobody was affected.** There is no live server yet; the website runs only on the founder's
+Mac. The automatic checks on GitHub run on Node 24 but start no website, so they could not see
+it.
+
+**How it was checked.** Before the change, on a test website on Node 24.23.0 and the private
+database: a wrong-password sign-in the app's way gave 500, the website's way 401. After it:
+401 both ways on Node 24.23.0, and 401 on Node 23.9.0. `app-door-check` passed on both Node
+versions and `app-people-check` (105) on the new one; both sign up and sign in the app's way,
+with real bodies. Six new unit tests, one of them with a wrapper made like Next's, which fails
+with the old line on Node 24.23; they pass on both Node versions. 2,058 unit tests, types and
+lint. Not tried: a real phone or the simulator (the apps' own code is unchanged).
+
+**Review.** Astra (gpt-6.2-astra, effort high) on the code: "Approve". It found the rule for
+which requests are touched unchanged, and that the login tool reads the body from the copy. One
+remark, nothing to change: for a website reached as `127.0.0.1`, the copy's address now says
+`localhost`, because it is read the way Next gives it, which is also how the login tool reads
+every request from the website itself. The path and what follows it are the same.
+CodeRabbit was at its limit at the first ask; asked again when its minutes were over, it read
+the whole change and wrote "No actionable comments were generated". No code changed after the
+checks above, so they were not repeated.
