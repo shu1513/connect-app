@@ -81,6 +81,27 @@ export async function proposeAction(formData: FormData) {
 }
 
 /**
+ * The same from the form with the calendar (plans/102-propose-on-a-calendar.md), sent by the page's script. Proposed:
+ * she is sent to the page the form was on (`backTo`, the box over the calendar included), with the same sentence as
+ * above. Refused: the sentence comes back and the page stays as it is, so the calendar is still open with the time
+ * she chose.
+ */
+export async function proposeNow(sent: { id: string; from: string; start: string; zone: string }): Promise<{ refused: string }> {
+  const user = await requireUser();
+  const id = String(sent?.id ?? "");
+  try {
+    await proposeAsTyped({ bookingId: id, hostId: user.id, start: String(sent?.start ?? ""), zone: String(sent?.zone ?? ""), now: new Date() });
+  } catch (error) {
+    const refused = problem(error);
+    // Her calendar has another time zone than the form named: every press from that form would be refused again, so
+    // the page is drawn anew, with the new zone and an empty form, and says so at its top.
+    if (refused === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
+    return { refused };
+  }
+  redirect(withNotice(backTo(sent?.from, id), WAITING_WORDS.proposed));
+}
+
+/**
  * A member's booking that is waiting for its month's payment: the same press again, with the
  * booking's own key and terms, continues from wherever it stopped.
  */

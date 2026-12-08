@@ -160,7 +160,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
                 </View>
               </View>
               {/* (A form whose time zone has changed since she chose a time starts again, empty and folded: `key`.) */}
-              {request.answer.propose ? <Propose key={request.answer.propose.zone} propose={request.answer.propose} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : null}
+              {request.answer.propose ? <Propose key={request.answer.propose.zone} bookingId={request.id} propose={request.answer.propose} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : null}
               {atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
             </>
           ) : request.answer.elsewhere ? (

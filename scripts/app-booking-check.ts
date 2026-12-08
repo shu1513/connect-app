@@ -26,7 +26,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBooking, AppBookSent, AppBookSummary, AppCardStep, AppHome, AppHostPage, AppIdentity, AppIdentityStart, AppRequests, Refusal } from "../src/lib/app-door/types";
+import type { AppBooking, AppBookSent, AppBookSummary, AppCardStep, AppHome, AppHostPage, AppIdentity, AppIdentityStart, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
 import { answerDeadline, CARD_CONSENT_VERSION, LIMITS, newRequestKey, payByAtAsking, REQUEST_KEY_LIFE_MS, requestKeyMadeAt } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -1208,15 +1208,58 @@ async function main() {
       const notTheirs = await Promise.all([propose(ravis, { start: wall(offered), zone: ZONE }, ravi.jar), propose(ravis, { start: wall(offered), zone: ZONE }, sana.jar), propose(randomUUID(), { start: wall(offered), zone: ZONE }, pia.jar)]);
       check("only the host it was sent to: its own customer, a stranger to it and a made-up id get \"not found\"; nobody signed in is refused", notTheirs.every((reply) => refusal(reply) === "not_found") && refusal(await propose(ravis, { start: wall(offered), zone: ZONE })) === "not_signed_in" && (await keptFor(ravi.id)).length === 0, notTheirs.map((reply) => refusal(reply)).join());
 
+      // The calendar she chooses the time on (plans/102-propose-on-a-calendar.md, part 2): asked for when she opens the form.
+      const weekOf = (id: string, jar?: Jar) => asApp(`/api/app/bookings/${id}/propose-week`, { jar, body: {} });
+      /** A time asked for as the calendar is sent it: when it starts and ends, and nothing about who asked. */
+      const askedPart = (minutes: number) => ({ startsAt: new Date(asked).toISOString(), endsAt: new Date(Date.parse(asked) + minutes * MINUTE).toISOString() });
+      const pickerReply = await weekOf(ravis, pia.jar);
+      const picker = pickerReply.status === 200 ? (pickerReply.json as AppProposeWeek) : null;
+      const rule = await K.keepWeekFor(pia.id, new Date());
+      const todayThere = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      check(
+        "the calendar of \"Propose another time\", for the request's host: her calendar's time zone and today's date in it, the taken times and the first and last start a proposal is itself held to, the length he asked for, and both waiting requests as times asked for; nothing else",
+        picker !== null &&
+          Object.keys(picker).sort().join() === "asked,askedFor,askedKey,lengthWords,minutes,week" &&
+          picker.week.timeZone === ZONE &&
+          picker.week.today === todayThere &&
+          JSON.stringify(picker.week.taken) === JSON.stringify(rule.taken) &&
+          picker.week.breakMinutes === rule.breakMinutes &&
+          Math.abs(Date.parse(picker.week.earliest) - Date.parse(rule.earliest)) <= MINUTE &&
+          Math.abs(Date.parse(picker.week.latest) - Date.parse(rule.latest)) <= MINUTE &&
+          picker.week.hints.taken === KEPT_WORDS.taken &&
+          picker.minutes === 30 &&
+          picker.lengthWords === "30 minutes" &&
+          picker.askedFor === new Date(asked).toISOString() &&
+          JSON.stringify(picker.asked) === JSON.stringify([askedPart(30), askedPart(30)]) &&
+          picker.askedKey === "Asked for, not answered yet",
+        `${pickerReply.status} ${pickerReply.text.slice(0, 200)}`,
+      );
+      // The length and the times asked for are each request's own: Sana's request, made 15 minutes long for a moment.
+      await db.update(schema.bookings).set({ lengthMinutes: 15, endsAt: new Date(Date.parse(asked) + 15 * MINUTE) }).where(eq(schema.bookings.id, sanas));
+      const shortPicker = (await weekOf(sanas, pia.jar)).json as AppProposeWeek | null;
+      await db.update(schema.bookings).set({ lengthMinutes: 30, endsAt: new Date(Date.parse(asked) + 30 * MINUTE) }).where(eq(schema.bookings.id, sanas));
+      check(
+        "a request for 15 minutes gets a calendar for 15 minutes, and is drawn 15 minutes long beside the other's 30",
+        shortPicker?.minutes === 15 && shortPicker.lengthWords === "15 minutes" && JSON.stringify([...(shortPicker.asked ?? [])].sort((a, b) => a.endsAt.localeCompare(b.endsAt))) === JSON.stringify([askedPart(15), askedPart(30)]),
+        JSON.stringify(shortPicker?.asked),
+      );
+      const weekNotTheirs = await Promise.all([weekOf(ravis, ravi.jar), weekOf(ravis, sana.jar), weekOf(randomUUID(), pia.jar)]);
+      check(
+        "her calendar is for her only: the request's own customer, a stranger to it and a made-up id get \"not found\", nobody signed in is refused, and asking changes nothing",
+        weekNotTheirs.every((reply) => refusal(reply) === "not_found" && !reply.text.includes("taken")) && refusal(await weekOf(ravis)) === "not_signed_in" && (await row(ravis))?.stage === "waiting" && (await keptFor(ravi.id)).length === 0,
+        weekNotTheirs.map((reply) => refusal(reply)).join(),
+      );
+
       // A paused host cannot propose (she can still decline).
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, pia.id));
       const pausedPage = (await requestPage(ravis, pia.jar)).body?.host?.answer;
       const pausedSays = await websiteSays(ravis, wall(offered), ZONE);
       const pausedPress = await propose(ravis, { start: wall(offered), zone: ZONE }, pia.jar);
+      const pausedWeek = await weekOf(ravis, pia.jar);
       check(
-        "a paused host is not offered the form on the request's screen (nor Accept; Decline stays), and a press is refused in the website's sentence",
-        pausedPage?.propose === null && pausedPage.accept === null && pausedPage.decline === "Decline" && pausedSays === "Your host profile is not active, so you cannot propose a time." && refusal(pausedPress) === "not_valid" && sentence(pausedPress) === pausedSays && (await row(ravis))?.stage === "waiting" && (await keptFor(ravi.id)).length === 0,
-        `${JSON.stringify(pausedPage?.propose)} ${pausedPress.status} "${sentence(pausedPress)}"`,
+        "a paused host is not offered the form on the request's screen (nor Accept; Decline stays), a press is refused in the website's sentence, and no calendar is sent",
+        pausedPage?.propose === null && pausedPage.accept === null && pausedPage.decline === "Decline" && pausedSays === "Your host profile is not active, so you cannot propose a time." && refusal(pausedPress) === "not_valid" && sentence(pausedPress) === pausedSays && refusal(pausedWeek) === "paused" && !pausedWeek.text.includes("taken") && (await row(ravis))?.stage === "waiting" && (await keptFor(ravi.id)).length === 0,
+        `${JSON.stringify(pausedPage?.propose)} ${pausedPress.status} "${sentence(pausedPress)}" ${pausedWeek.status} ${refusal(pausedWeek)}`,
       );
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, pia.id));
 
@@ -1227,7 +1270,8 @@ async function main() {
         .returning();
       const instantAnswer = (await waitingList()).groups.flatMap((one) => one.requests).find((one) => one.id === instant.id)?.answer;
       const instantWrong = await refusedAlike(instant.id, wall(offered), ZONE, "A request for a call right now cannot be given another time. Accept or decline it.");
-      check("a request for a call right now has no such form, and a press is refused in the website's sentence", instantAnswer?.kind === "now" && instantAnswer.propose === null && instantWrong === "" && (await row(instant.id))?.stage === "waiting", instantWrong);
+      const instantWeek = await weekOf(instant.id, pia.jar);
+      check("a request for a call right now has no such form, a press is refused in the website's sentence, and no calendar is sent for it", instantAnswer?.kind === "now" && instantAnswer.propose === null && instantWrong === "" && refusal(instantWeek) === "not_valid" && sentence(instantWeek) === KEPT_WORDS.proposeNotNow && (await row(instant.id))?.stage === "waiting", `${instantWrong} ${instantWeek.status}`);
       await db.delete(schema.bookings).where(eq(schema.bookings.id, instant.id));
 
       // She proposes another time to Ravi. He has the app on a phone (a made-up registration).
@@ -1242,6 +1286,20 @@ async function main() {
           "a time proposed in the app: she is told so in the website's sentence, and the old request has ended, not as a decline",
           after?.notice === "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them." && after.notice === WAITING_WORDS.proposed && after.stageWords === "You proposed another time." && after.host?.answer === null && old.stage === "passed_over" && old.endedReason === "the host proposed another time" && old.callId === null,
           `${done.status} ${done.text.slice(0, 160)}`,
+        );
+        // The other request still waits: its calendar now shows the proposed time as taken, and one request as asked for. The ended request has none.
+        const pickerAfter = (await weekOf(sanas, pia.jar)).json as AppProposeWeek | null;
+        const endedWeek = await weekOf(ravis, pia.jar);
+        check(
+          "afterwards the calendar of the request that still waits has the proposed time among what she is taken for and one time asked for; the request that ended gets no calendar",
+          kept !== undefined &&
+            // The whole list a proposal is held to, the kept time in it from its start to the end of its call or later (the break).
+            JSON.stringify(pickerAfter?.week?.taken) === JSON.stringify((await K.keepWeekFor(pia.id, new Date())).taken) &&
+            (pickerAfter?.week?.taken ?? []).some((one) => one.startsAt === kept.startsAt.toISOString() && Date.parse(one.endsAt) >= kept.startsAt.getTime() + 30 * MINUTE) &&
+            JSON.stringify(pickerAfter?.asked) === JSON.stringify([askedPart(30)]) &&
+            refusal(endedWeek) === "not_valid" &&
+            sentence(endedWeek) === KEPT_WORDS.proposeNotWaiting,
+          `${JSON.stringify(pickerAfter?.week?.taken)} ${endedWeek.status}`,
         );
         check(
           "the time she set on her calendar's clock is kept for him, with the length he asked for, and it expires within 24 hours",
