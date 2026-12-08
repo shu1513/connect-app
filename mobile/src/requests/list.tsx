@@ -139,8 +139,8 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
           ) : null}
           {request.words ? <Text style={[styles.small, { color: colors.text }]}>“{request.words}”</Text> : null}
           {request.note ? (
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={`Your private note about ${request.name}`} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
-              <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾ Your note" : "▸ Your note"}</Text>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={`What to remember about ${request.name}`} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
+              <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} What to remember about {request.name}</Text>
               {noteOpen === request.id ? <Text style={[styles.small, { color: colors.soft }]}>{request.note}</Text> : null}
             </Pressable>
           ) : null}

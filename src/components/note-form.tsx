@@ -29,7 +29,7 @@ export function NoteForm({ customerId, name, text, max }: { customerId: string; 
     <form action={formAction} className="mt-3 text-sm">
       <input type="hidden" name="customerId" value={customerId} />
       <label className="block">
-        <span className="block text-base font-semibold">About {name}</span>
+        <span className="block text-base font-semibold">What to remember about {name}</span>
         <span className="block opacity-70">Your private notes. Only you can see them.</span>
         <textarea
           name="text"

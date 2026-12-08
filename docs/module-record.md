@@ -16304,3 +16304,23 @@ label of its own for screen readers, and that label did not say the new line abo
 calls. It now does ("Sam, Dec 10, 6:00 PM. 3 calls before, the last on Nov 16, 2026. Open this
 request."). The Requests screen needed no change: there the line stands outside the pressable
 part. The check scripts were not run again after this: only that label changed, in the app.
+
+## The host's note is headed "What to remember about Sam" (8 December 2026)
+
+**What it is.** A change of words only. The founder, on the pictures of a host's note beside a
+request and a call: "instead of 'Your notes with {customer name}', maybe a better way of saying
+it? ... something that doesn't seem so transitional". Fable offered "What to remember about
+Sam"; the founder chose it ("What to remember"). The note had three headings: "Your notes about
+Sam" on lists, "Your note" in the apps' lists of requests, and "About Sam" where the note is
+open or written. All three are now "What to remember about Sam", on the website and in the
+phone apps: beside a request, on the card and the row of a coming call, in the waiting room,
+on "Your followers", on the card of a kept time, and over the box she writes the note in. The
+line under it stays: "Your private notes. Only you can see them." A note for a day on the
+calendar ("Note: Sam") is another thing and keeps its words.
+
+**Which points are whose.** The founder's: the words. Fable's: one heading for all three places.
+
+**How it was checked.** Types, lint and unit tests for the website and the app. Against a
+private check database, the four check scripts that name the heading: `app-requests-check`,
+`app-people-check`, `home-check` and `hosting-browser-check`. No Astra and no CodeRabbit, by the
+standing rule for a change of words only.

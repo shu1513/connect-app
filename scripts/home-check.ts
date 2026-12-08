@@ -482,7 +482,7 @@ async function main() {
       check("the calls before: the two that count, not the cancelled one nor the one the customer never joined", card.includes('data-customer-before="2"') && words(card).includes("2 calls before, the last on"), card.match(/data-customer-before="\d+"/)?.[0] ?? "none");
       const contact = (await contactsOf(bri.id, new Date())).find((c) => c.userId === regular.id);
       check('the same number as "People you have talked to"', contact?.calls === 2, String(contact?.calls));
-      check("her own note, folded", card.includes('data-host-note="folded"') && words(card).includes(noteText) && words(card).includes(`Your notes about ${regular.name}`));
+      check("her own note, folded", card.includes('data-host-note="folded"') && words(card).includes(noteText) && words(card).includes(`What to remember about ${regular.name}`));
       check("never the customer's email or the name from their ID", !hers.text.includes(regular.email) && !hers.text.includes(legalName));
       check("no star rating beside a booked call", !card.includes("data-rating") && !/ratings?\b/.test(words(card)), words(card).slice(0, 200));
 

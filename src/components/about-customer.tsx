@@ -6,7 +6,10 @@
  * The text keeps its line breaks and sits in a box of limited height that scrolls, so a long
  * note never pushes the buttons below it out of reach.
  *
- * `folded` is for lists (plans/38): the note is one line, "Your notes about Anna", that opens with
+ * It is headed "What to remember about Anna" everywhere (the founder, 8 December 2026: "Your notes about Anna" read
+ * like a record; the same words head the box she writes it in, note-form.tsx, and the apps' boxes, waiting-words.ts).
+ *
+ * `folded` is for lists (plans/38): the note is one line, "What to remember about Anna", that opens with
  * a tap. A list is on show longer than the page of one call, and a host may be sharing her screen.
  * The browser keeps "open" itself, so a note she opened stays open while the page is refreshed;
  * whoever draws it gives it a key, so it closes again when it becomes a note about someone else.
@@ -21,7 +24,7 @@ export function AboutCustomer({ name, text, folded = false }: { name: string; te
   if (folded) {
     return (
       <details className="mt-2 rounded border border-neutral-400 px-3 text-sm" data-host-note="folded">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Your notes about {name}</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">What to remember about {name}</summary>
         <div className="pb-3">
           <p className="opacity-70">Your private notes. Only you can see them.</p>
           {body}
@@ -30,9 +33,9 @@ export function AboutCustomer({ name, text, folded = false }: { name: string; te
     );
   }
   return (
-    <section className="mt-3 rounded border border-neutral-400 p-3 text-sm" aria-label={`About ${name}`} data-host-note>
+    <section className="mt-3 rounded border border-neutral-400 p-3 text-sm" aria-label={`What to remember about ${name}`} data-host-note>
       {/* Not a heading: this sits inside list items and under headings of different levels. The section is named above. */}
-      <p className="font-semibold">About {name}</p>
+      <p className="font-semibold">What to remember about {name}</p>
       <p className="opacity-70">Your private notes. Only you can see them.</p>
       {body}
     </section>
