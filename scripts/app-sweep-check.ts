@@ -471,6 +471,9 @@ async function main() {
 
     // Fay follows Maya, and has asked to be told when she writes in her diary.
     await db.insert(schema.follows).values({ followerId: fay.id, hostId: maya.id, how: "self", tellOnline: false, tellPosts: true });
+    // Ben, who pays her the tip and the contribution further down, follows her too (with no email asked for), so that
+    // his card is on her list of followers in every reading (plans/98-your-followers.md, part 2).
+    await db.insert(schema.follows).values({ followerId: ben.id, hostId: maya.id, how: "self", tellOnline: false, tellPosts: false }).onConflictDoNothing();
 
     // Ben is Maya's member: invited, joined, the month held with a test card (Stripe's test mode).
     const invitation = await J.invite({ hostId: maya.id, customerId: ben.id, now: new Date() });
@@ -672,8 +675,12 @@ async function main() {
     const ALL_TIME = "Maya: home > calendar.allTimeCents";
     const elsewhere = changed.filter((place) => !place.startsWith(`${EARNINGS} > `) && !place.startsWith(`${DELETING} > `) && place !== ALL_TIME);
     check("every answer is what it was: the same fields, numbers, counts, links and refusals (Maya's earnings apart: on her earnings screen, on the screen before deleting, and in the one sum \"All time\" over her calendar)", elsewhere.length === 0, elsewhere);
-    const allTime = (reading: typeof first) => (reading.get("Maya: home")?.body as { calendar?: { allTimeCents?: number } } | undefined)?.calendar?.allTimeCents ?? Number.NaN;
-    check("\"All time\" over her calendar grew by exactly Ben's two amounts, as one sum with no name to it", allTime(second) - allTime(first) === expected, `${allTime(first)} before, ${allTime(second)} after, ${expected} expected`);
+    const allTime = (reading: typeof first): unknown => (reading.get("Maya: home")?.body as { calendar?: { allTimeCents?: unknown } } | undefined)?.calendar?.allTimeCents;
+    const allTimeBefore = allTime(first);
+    check("\"All time\" over her calendar grew by exactly Ben's two amounts, as one sum with no name to it (a whole number before and after)", typeof allTimeBefore === "number" && Number.isInteger(allTimeBefore) && allTime(second) === allTimeBefore + expected, `${String(allTimeBefore)} before, ${String(allTime(second))} after, ${expected} expected`);
+    // The payer's own card on her list of followers is among what was compared: it must have been there to compare.
+    const cardOf = (reading: typeof first) => (reading.get("Maya: hosting/followers")?.body as { people?: Array<{ name?: string; asked?: unknown }> } | undefined)?.people?.find((one) => one.name === benPerson.name);
+    check("Ben's card was on Maya's list of followers in both readings, with what stands beside a request of his", Boolean(cardOf(first)?.asked) && JSON.stringify(cardOf(first)) === JSON.stringify(cardOf(second)), JSON.stringify(cardOf(first)));
     check("a number made afresh still has its shape", badNumbers(first, second).length === 0, badNumbers(first, second));
     check("Ben's own words are still there, unchanged", [`Ben: the conversation`, `Maya: the conversation`].every((key) => JSON.stringify(second.get(key)?.body ?? "").includes(BEN_WROTE)));
 

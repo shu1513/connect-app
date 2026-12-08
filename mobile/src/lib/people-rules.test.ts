@@ -155,7 +155,17 @@ describe("your followers, in the app", () => {
     // An empty first page that does not say so, and a list with someone on it that says "nobody".
     expect(isFollowers(followers({ people: [], none: null }))).toBe(false);
     expect(isFollowers(followers({ none: "Nobody follows you yet." }))).toBe(false);
-    for (const link of [{ page: 0, label: "Newer followers" }, { page: 2, label: "" }, { page: "2", label: "Older followers" }, 2]) expect(isFollowers({ ...followers(), older: link })).toBe(false);
+    // A link to a page beside this one leads to exactly that page.
+    for (const link of [{ page: 0, label: "Older followers" }, { page: 2, label: "" }, { page: "2", label: "Older followers" }, { page: 3, label: "Older followers" }, 2]) expect(isFollowers({ ...followers(), older: link })).toBe(false);
+    expect(isFollowers(followers({ older: { page: 2, label: "Older followers" } }))).toBe(true);
+    // A later page without the way back, a first page with one, and a way back that leads elsewhere.
+    expect(isFollowers(followers({ page: 2 }))).toBe(false);
+    expect(isFollowers(followers({ newer: { page: 1, label: "Newer followers" } }))).toBe(false);
+    expect(isFollowers(followers({ page: 3, newer: { page: 1, label: "Newer followers" } }))).toBe(false);
+    // An empty later page that says "nobody follows you".
+    expect(isFollowers(followers({ page: 2, people: [], none: "Nobody follows you yet.", newer: { page: 1, label: "Newer followers" } }))).toBe(false);
+    // No rating, and no words to say so.
+    expect(isFollowers(followers({ people: [follower({ asked: { ...asked, rating: null, ratingWords: null } })] }))).toBe(false);
     for (const one of [
       { ...follower(), name: "" },
       { ...follower(), since: "" },

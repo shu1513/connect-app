@@ -253,6 +253,27 @@ Not taken, and why:
   out once more. The comment on `photoFor` already accepts a yes that is a moment old, and
   until her block she was handed that photo anyway.
 
+## What Astra's check of part 2 changed (7 December 2026)
+
+Astra read the code of part 2: "ready with changes", six points, and no way to read another
+host's followers or to learn anything of a follower beyond the card. All six were taken:
+
+- **A page change that failed left its link dead.** Anna touches "Older followers" with no
+  connection; the first page stays, but the screen already believed it was on the second, so a
+  second touch asked for nothing. Now the page on the screen changes only when the other one
+  has really come.
+- **The new page began at the bottom.** The links are under up to 50 cards. The screen now goes
+  to its top when another page has come, or could not be fetched (the reason is said there).
+- **The app's reader took an empty later page that said "Nobody follows you yet", or had no way
+  back.** It now takes "nobody" only on an empty first page, and asks that each link leads to
+  exactly the page beside this one.
+- **A card with no rating and no words for it** lost the line in silence. The reader now
+  refuses it.
+- **The sweep never saw the payer's own card.** Ben, who pays the tip and the contribution in
+  that check, now follows Maya too, and his card must be the same before and after.
+- **"All time" was compared by subtraction,** which would take a number sent as text. It must
+  now be a whole number that grew by exactly the two amounts.
+
 ## What is not built, and why (kept up to date)
 
 Part 1, the website, and part 2, the phone apps, are both built.

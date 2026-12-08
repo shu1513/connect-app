@@ -25,15 +25,22 @@ export default function HostFollowersScreen() {
   const [page, setPage] = useState<AppFollowers | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
-  /** Which page of the list is asked for. */
-  const [number, setNumber] = useState(1);
   /** The cards whose note is open, by their place on the page: closed again whenever the list is read anew. */
   const [notes, setNotes] = useState<number[]>([]);
+  /** Asks the page to go to its top: after another page of the list has come, or could not be fetched. */
+  const [top, setTop] = useState<{ y: number } | null>(null);
+  /** Which page of the list is on the screen: the server says so with each answer. */
+  const shown = useRef(1);
   /** Only the newest reading counts. */
   const newest = useRef(0);
 
+  /**
+   * Reads one page of the list. `turning`: she touched "Older followers" or "Newer followers". The page on the
+   * screen changes only when the other one has really come, so the same link can be touched again after a
+   * failure; and the screen then goes to its top, where the new page begins and where a failure is said.
+   */
   const read = useCallback(
-    async (which: number) => {
+    async (which: number, turning = false) => {
       const mine = ++newest.current;
       const answer = await ask<AppFollowers>(which > 1 ? `/api/app/hosting/followers?page=${which}` : "/api/app/hosting/followers");
       if (mine !== newest.current) return;
@@ -43,7 +50,8 @@ export default function HostFollowersScreen() {
         // A place on the page may hold someone else now: no note stays open over a new reading.
         setNotes([]);
         // The server says which page this is (a number it does not know is its first page).
-        setNumber(answer.data.page);
+        shown.current = answer.data.page;
+        if (turning) setTop({ y: 0 });
       } else if (!answer.ok && answer.code !== "unreachable") {
         // The server no longer takes this person for who they were: nothing of the list stays on the screen.
         setPage(null);
@@ -52,6 +60,7 @@ export default function HostFollowersScreen() {
       } else {
         // Connect could not be reached. What is on the screen is the last answer that came, with a line saying so.
         setProblem(UNREACHABLE);
+        if (turning) setTop({ y: 0 });
       }
     },
     [askOpening],
@@ -59,21 +68,22 @@ export default function HostFollowersScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void read(number);
+      void read(shown.current);
       const listener = AppState.addEventListener("change", (state) => {
-        if (state === "active") void read(number);
+        if (state === "active") void read(shown.current);
       });
       return () => listener.remove();
-    }, [read, number]),
+    }, [read]),
   );
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   return (
     <Page
+      place={top}
       refreshing={pulling}
       onRefresh={() => {
         setPulling(true);
-        void read(number).finally(() => setPulling(false));
+        void read(shown.current).finally(() => setPulling(false));
       }}
     >
       <BackLink onBack={back} />
@@ -112,11 +122,11 @@ export default function HostFollowersScreen() {
             );
           })}
           {/* The pages beside this one, by number. Touching one asks for it; the screen shows it when it has come. */}
-          {page.newer ? <TextLink label={page.newer.label} onPress={() => setNumber(page.newer!.page)} /> : null}
-          {page.older ? <TextLink label={page.older.label} onPress={() => setNumber(page.older!.page)} /> : null}
+          {page.newer ? <TextLink label={page.newer.label} onPress={() => void read(page.newer!.page, true)} /> : null}
+          {page.older ? <TextLink label={page.older.label} onPress={() => void read(page.older!.page, true)} /> : null}
         </>
       ) : problem ? (
-        <Problem words={problem} onRetry={() => void read(number)} />
+        <Problem words={problem} onRetry={() => void read(shown.current)} />
       ) : (
         <Loading />
       )}

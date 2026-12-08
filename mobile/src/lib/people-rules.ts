@@ -66,7 +66,8 @@ export function isFollowing(value: unknown): value is AppFollowing {
 
 /** A page of a list, as its number: a whole number from 1 up. */
 const isPageNumber = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1;
-const isPageLink = (value: unknown): boolean => value === null || (isThing(value) && isPageNumber(value.page) && isLabel(value.label));
+/** The link to a page beside this one: it leads to exactly that page, or is not there. */
+const isPageLink = (value: unknown, to: number): boolean => value === null || (isThing(value) && value.page === to && isLabel(value.label));
 
 /**
  * Whether the server's answer really is one page of "Your followers" (plans/98-your-followers.md,
@@ -75,16 +76,20 @@ const isPageLink = (value: unknown): boolean => value === null || (isThing(value
  */
 export function isFollowers(value: unknown): value is AppFollowers {
   if (!isThing(value) || !isLabel(value.title) || !isText(value.intro) || !isTextOrNull(value.count) || !isTextOrNull(value.none) || !Array.isArray(value.people)) return false;
-  if (!isPageNumber(value.page) || !isPageLink(value.newer) || !isPageLink(value.older) || !hasLabels(value.labels, ["note", "closeNote"])) return false;
-  // An empty first page says so, and a page with someone on it does not say "nobody follows you". (A later page can be
-  // empty without a word: its last follower left meanwhile, and the way back is under it.)
-  if (value.people.length > 0 ? value.none !== null : value.page === 1 && !isLabel(value.none)) return false;
+  if (!isPageNumber(value.page) || !isPageLink(value.newer, value.page - 1) || !isPageLink(value.older, value.page + 1) || !hasLabels(value.labels, ["note", "closeNote"])) return false;
+  // A later page always has the way back to the page before it, and the first page has none.
+  if (value.page > 1 !== (value.newer !== null)) return false;
+  // "Nobody follows you yet" is said on an empty first page, and nowhere else. (A later page can be empty without a
+  // word: its last follower left meanwhile, and the way back is under it.)
+  if (value.page === 1 && value.people.length === 0 ? !isLabel(value.none) : value.none !== null) return false;
   return value.people.every((one) => {
     if (!isThing(one) || !isLabel(one.name) || !isTextOrNull(one.photoId) || !isLabel(one.since)) return false;
     const asked = one.asked;
     if (asked === null) return true;
     if (!isThing(asked) || !isLabel(asked.line) || !isTextOrNull(asked.ratingWords) || typeof asked.idConfirmed !== "boolean" || !isTextOrNull(asked.member)) return false;
     if (asked.rating !== null && !(isThing(asked.rating) && typeof asked.rating.average === "number" && typeof asked.rating.count === "number")) return false;
+    // Where there is no rating to show, the words that say so are there: the line is never left out in silence.
+    if (asked.rating === null && !isLabel(asked.ratingWords)) return false;
     return asked.note === null || (hasLabels(asked.note, ["title", "text"]) && isText(asked.note.hint));
   });
 }

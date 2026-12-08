@@ -16008,6 +16008,13 @@ week a time can be kept in move with the clock (now named among the places that 
 "All time" counts everything as one sum, so the check now allows exactly that: the sum may grow
 by the two amounts and by nothing else, and still names neither.
 
+**Review.** Astra (gpt-6.2-astra, effort high) on the code of part 2: "ready with changes",
+six points, no way to another host's list; all six taken (a page change that failed left its
+link dead; a new page began at the bottom; two things the app's reader took and should not;
+the payer's own card is now in the sweep; "All time" must be a whole number). They are told in
+the plan. After them: the app's 383 tests, `app-sweep-check` (75) and `app-people-check` (105)
+again.
+
 **Not checked.** The Android test phone (the screen is made of pieces it already draws). A
 photo on a card in the app (the rule for it is checked in `follow-check`, and the app's
 picture address asks that same rule). An app that is already installed: it does not read the
