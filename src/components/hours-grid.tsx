@@ -15,6 +15,7 @@ import {
   clockWords,
   closeDate,
   dayLong,
+  edgeDragged,
   everyWords,
   GRID_WORDS,
   HOURS_GRID,
@@ -369,9 +370,7 @@ function Painter({
   const pulledTo = (pull: Pull, event: ReactPointerEvent<HTMLElement>): Pull => {
     const at = minuteAt(event);
     const moved = pull.moved || Math.abs(event.clientY - pull.fromY) > 4;
-    // An edge stops a quarter of an hour from the other one. (A block typed shorter than that keeps its edge there: dragging inward never makes it longer.)
-    if (pull.kind === "start") return { ...pull, moved, startMinute: Math.max(0, Math.min(snapped(at), Math.max(pull.block.startMinute, pull.block.endMinute - step))) };
-    if (pull.kind === "end") return { ...pull, moved, endMinute: Math.min(1440, Math.max(snapped(at), Math.min(pull.block.endMinute, pull.block.startMinute + step))) };
+    if (pull.kind !== "move") return { ...pull, moved, ...edgeDragged(pull.block, pull.kind, at) };
     if (!moved) return pull;
     const length = pull.block.endMinute - pull.block.startMinute;
     // The block keeps its length, and its own minutes when it is not moved at all: only what she drags snaps.

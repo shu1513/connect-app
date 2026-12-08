@@ -15542,6 +15542,105 @@ moment, and loading the page again cures it. Save checks the whole set again in 
 
 After the fixes: lint, types, the unit tests, and the browser check again: 46 checks, all passed.
 
+## Plan 94, part 3: "Available hours" in the phone apps (7 December 2026)
+
+The plan: `plans/94-available-hours-calendar.md`, Part 3.
+
+**What a host sees.** Anna opens "Available hours" in the app. The list and the form are gone.
+She sees three days of her calendar, in her calendar's time zone. She taps an empty time on
+Tuesday and gets one hour there, in a box where she can change the times and choose "Every
+week" or "Only Tuesday, December 8". She drags the lower edge of Monday's block down to make it
+longer. She taps a block to change or remove it. She taps a day's name to close that date or
+to put it back to her usual week. Nothing is saved until she presses Save, and if she leaves
+before that, the app asks: "Stay" or "Leave".
+
+**What was built.**
+
+- The server: one new step, `POST /api/app/hosting/calendar/set` (`saveSetFor` in
+  `src/lib/app-door/calendar.ts`), which saves a whole set through the website's own
+  `saveHours`. The screen's reading carries `grid` (her time zone, today, her usual week, her
+  dates' own hours, her time off, and whether members-only hours are locked in the app). Every
+  old field and the old step stay as they are, for installed apps.
+- The app's rule for members, in the door: while memberships are not fully on for the apps, a
+  set may not add, change or remove anything "members only" (a weekly stretch, or a date's
+  list before and after), and a set that the server would answer with the step for her members
+  is refused. Hours for everyone beside members-only hours are saved.
+- The screen: `mobile/src/hosting/hours-grid.tsx` (the calendar and its boxes) and
+  `mobile/src/app/hosting/calendar.tsx` (Save, the step for her members, leaving).
+- Shared with the website: the words and rules in `src/lib/home/hours-draft.ts` (new there:
+  `edgeDragged`, used by both calendars), and `cutAnswerForSet` in
+  `src/lib/booking/cut-answer.ts`, which words the step for her members for the page and for
+  the app.
+- Removed: the app's rules for the old list and form (`tickDay`, `addHoursBody`, `hoursBody`).
+
+**What the look on the phones found** (iPhone simulator and Android test phone, a real test
+host on a private database):
+
+- **"Leave" did not leave.** It asked again, for ever. This router lets a screen go only once
+  nothing holds it back: "Leave" now drops what she painted and then goes on (`repeat`).
+- The question read twice ("You have changes that are not saved." as heading and again in the
+  sentence under it). The sentence under it is now only "Leave this page without saving them?".
+- "Your hours are saved." stayed on the screen after she had painted again. It goes away with
+  the next change.
+
+Everything else worked at the first try on both phones: the calendar as drawn, a tap for a new
+hour, an edge dragged by an hour, a block of a quarter of an hour opened and removed, a day's
+name, Save.
+
+**Checks.** `scripts/app-calendar-check.ts` on a private database, with a new part for the
+calendar and new checks in the part about members: 95 checks, all passed. Lint, types and unit
+tests for the website and the app; the website build; `npx expo export` for both phones.
+
+### Astra's check of part 3 (7 December 2026)
+
+Six points. Taken:
+
+- **A members-only stretch could be swapped for the same hours for everyone from the app** by
+  sending its id in capital letters: the app's rule compared ids letter by letter, and the
+  database does not. The rule now compares them as the database does. (Not something the
+  screen does; it needs a request written by hand. The check script tries it now.)
+- **A day's name offered "Close this date" and "Back to my usual hours" where the server would
+  refuse the whole Save** (a date with members-only hours, while those are locked in the app).
+  They are not offered there now, and the box says why.
+- **After a Save that got no answer and a reading that failed, leaving did not ask** although
+  what she painted was still held. It asks now.
+- **On an iPhone the page's own scrolling could take an edge's drag away.** The page stands
+  still while an edge is held. Tried on the simulator with a quick swipe on an edge: the block
+  followed, and the page scrolled again afterwards.
+
+Not taken, both need the screen left open across midnight in her time zone:
+
+- A date's own hours for the day that just ended drop out of what the server sends, the screen
+  takes that for changed hours, and what she had painted and not saved is dropped.
+- "Today" on the open screen is still yesterday, so a block painted there for that date is
+  refused by Save, with the server's sentence.
+
+Both cure themselves when the screen is opened again; a fix would mean the app working out
+"today" in her time zone by itself.
+
+After the fixes: lint, types and unit tests for the website and the app, and
+`scripts/app-calendar-check.ts` again: 97 checks, all passed.
+
+### My own review of part 3, in CodeRabbit's place (7 December 2026)
+
+CodeRabbit answered "Review rate limited" on pull request 312. The standing rule for that case
+(the founder, 19 November 2026) is not to wait and to read the change myself, so I read the
+whole of part 3 line by line. This part moves no money, so the exception for money code does
+not apply. Two small things, both taken:
+
+- **After a Save that worked and a reading that then failed, leaving asked about unsaved
+  changes** although her hours were saved. What she painted is let go as soon as the server
+  says "saved".
+- **An edge taken off the screen while her finger held it could leave the page unable to
+  scroll** (her hours drawn anew in that moment). An edge that goes away now gives the page
+  its scrolling back.
+
+After the fixes: lint, types and the 377 unit tests of the app, and once more on the iPhone
+simulator: an edge dragged up by an hour (the box showed the new end), the page scrolled
+again, Save answered "Your hours are saved. Calls already booked still happen.", and "Back"
+then left without asking. Not walked again on the Android test phone after Astra's points and
+these two; it was walked there before them.
+
 ## A short list of time zones (plan 96, 7 December 2026)
 
 The founder: "the Calendar time zone, there are so many choices. shouldn't we just have fewer,
@@ -15569,8 +15668,8 @@ the database.
 name ("Times are in your calendar's time zone (America/Los Angeles)"); plain names in the full
 list.
 
-**Checked.** 2,038 tests of the website and 380 of the apps, types, lint, and the apps' bundle.
-The new tests pin each line's name and zone, and compare the clock of every zone under a line
+**Checked.** 2,039 tests of the website and 379 of the apps (after main was merged in), types,
+lint, and the apps' bundle. The new tests pin each line's name and zone, and compare the clock of every zone under a line
 with the line's own through all of 2027. Seen in a real browser on a throwaway page with four
 people (Los Angeles, Vienna, Mumbai, nothing saved): the list, the chosen line, what the form
 would send, "More time zones…", a pick from the full list, and back. Not seen on the two real

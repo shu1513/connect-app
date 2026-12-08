@@ -2100,6 +2100,22 @@ export type AppCalendar = {
     /** The "Members only" tick, for a host who may keep such hours and may change them in the app. */
     membersTick: { label: string; hint: string } | null;
   };
+  /**
+   * Her hours for the calendar she paints on (plans/94-available-hours-calendar.md, part 3): her usual week in minutes
+   * of the day, the dates that have their own hours (an empty list: closed on that date), and her time off as moments.
+   * Days and minutes are in the calendar's own time zone (`timeZone`), and `today` is the date there. The step `set`
+   * saves what she painted, all of it or nothing. An app that was installed before this draws the list above and
+   * does not read this.
+   */
+  grid: {
+    timeZone: string;
+    today: string;
+    weekly: Array<{ id: string; weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>;
+    dates: Array<{ day: string; hours: Array<{ startMinute: number; endMinute: number; membersOnly: boolean }> }>;
+    off: Array<{ startsAt: string; endsAt: string }>;
+    /** Why hours for members only cannot be changed in the app as things stand, or null when they can. */
+    membersLocked: string | null;
+  };
   /** Her own bookings as a customer that take her time. */
   own: { title: string; words: string; list: Array<{ bookingId: string; words: string }> } | null;
   off: { title: string; words: string; list: Array<{ id: string; words: string }>; labels: { from: string; to: string; add: string; remove: string } };

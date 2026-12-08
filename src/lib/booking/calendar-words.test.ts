@@ -110,7 +110,10 @@ describe("a host's calendar, as the website and the app both say it", () => {
     const answer = readFileSync("src/lib/booking/cut-answer.ts", "utf8");
     for (const key of ["title", "heading", "allFit", "notAllFit", "noMembers", "keep", "less", "lessTail", "pauseNow", "pauseLater", "openPayment", "after", "save", "cancel"]) expect(answer, key).toContain(`CUT_WORDS.${key}`);
     expect(Object.keys(CUT_WORDS).sort()).toEqual(["after", "allFit", "cancel", "heading", "keep", "less", "lessTail", "noMembers", "notAllFit", "notShorter", "openPayment", "pauseLater", "pauseNow", "save", "title"]);
-    expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswer(user.id, cutSetChange(");
+    // A whole set saved in one step: the page and the app's door both call the one helper that words it.
+    expect(answer).toContain("cutAnswer(hostId, cutSetChange(");
+    expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswerForSet(user.id, set, answer.ask)");
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswerForSet(person.id, set, answer.ask)");
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswer(person.id, cutChange(removed, change.add), cut)");
     expect(CUT_WORDS.title).toBe("Fewer hours: what happens to your members");
     expect(CUT_WORDS.save).toBe("Save the new hours and these choices");

@@ -29,13 +29,16 @@ import {
   previewWeeklyHoursChange,
   removeTimeOff,
   saveCalendarChoices,
+  saveHours,
   type HoursChange,
+  type HoursSet,
   momentIn,
   dayInZone,
   type HoursInput,
   type MemberChoice,
 } from "@/lib/booking/calendar";
-import { cutAnswer } from "@/lib/booking/cut-answer";
+import { cutAnswer, cutAnswerForSet } from "@/lib/booking/cut-answer";
+import { ownDaysOf } from "@/lib/booking/own-days";
 import { keepTime, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import {
@@ -56,7 +59,8 @@ import {
 import { profileCountry } from "@/lib/payments/hosts";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
-import { isCalendarZone } from "@/lib/booking/slots";
+import { isCalendarZone, todayIn } from "@/lib/booking/slots";
+import { weekdayOfDay } from "@/lib/home/hours-draft";
 import { hostMinutes } from "@/lib/membership/room";
 import { timeZones, zoneList } from "@/lib/time-zones";
 import { markFor } from "./mark";
@@ -86,11 +90,12 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
-  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes, anyHours] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now)]);
+  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
   const zone = calendar.timeZone;
+  const today = todayIn(zone, now);
   return {
     paused: person.paused ? CALENDAR_WORDS.paused : null,
     title: CALENDAR_WORDS.title,
@@ -115,6 +120,15 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       labels: { day: CALENDAR_WORDS.day, from: CALENDAR_WORDS.from, to: CALENDAR_WORDS.to, add: CALENDAR_WORDS.addHours, change: CALENDAR_WORDS.change, save: CALENDAR_WORDS.save, remove: CALENDAR_WORDS.remove },
       midnight: CALENDAR_WORDS.midnight,
       membersTick: keepsMemberHours && full ? { label: CALENDAR_WORDS.membersOnly, hint: CALENDAR_WORDS.membersHint } : null,
+    },
+    // The calendar she paints on (plans/94, part 3). The app's days begin today, so dates that have passed are not sent.
+    grid: {
+      timeZone: zone,
+      today,
+      weekly: hours.map((one) => ({ id: one.id, weekday: one.weekday, startMinute: one.startMinute, endMinute: one.endMinute, membersOnly: one.membersOnly })),
+      dates: ownDays.filter((date) => date.day >= today).map((date) => ({ day: date.day, hours: date.hours.map((block) => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly === true })) })),
+      off: off.map((one) => ({ startsAt: one.startsAt.toISOString(), endsAt: one.endsAt.toISOString() })),
+      membersLocked: full ? null : CALENDAR_WORDS.touchesMembers,
     },
     own:
       own.length > 0
@@ -320,4 +334,60 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
   const unseen = full ? CALENDAR_WORDS.changedMeanwhile : CALENDAR_WORDS.touchesMembers;
   await changeWeeklyHours(person.id, change, shrinks ? { mark: cut.mark, members: cut.members.map((member) => ({ membershipId: member.membershipId, choice: "keep" as const })) } : undefined, now, { unseen });
   return { said: change.add ? CALENDAR_WORDS.hoursChanged : CALENDAR_WORDS.hoursRemoved };
+}
+
+/** The hours for members only in a list, written so that two lists can be compared: "840-960,1020-1080". */
+const memberHours = (blocks: ReadonlyArray<{ startMinute: number; endMinute: number; membersOnly?: boolean } | null>) =>
+  blocks
+    .filter((block) => block?.membersOnly)
+    .map((block) => `${block!.startMinute}-${block!.endMinute}`)
+    .sort()
+    .join();
+
+/**
+ * Whether a set would change anything "members only": such a stretch of her usual week added or removed, or a date
+ * that would have other hours for members than it has now (its own, or her usual week's when it follows that). A date
+ * closed, or put back to her usual week, counts like any other change of its list. A set that is not of its shape
+ * touches nothing here: the saving refuses it in its own words.
+ */
+async function touchesMemberHours(hostId: string, set: HoursSet): Promise<boolean> {
+  if (!set || !Array.isArray(set.remove) || !Array.isArray(set.add) || !Array.isArray(set.dates)) return false;
+  if (set.add.some((stretch) => stretch?.membersOnly)) return true;
+  const weekly = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
+  // (An id is compared as the database compares it: in capitals it is the same stretch.)
+  const removed = new Set(set.remove.map((id) => String(id).toLowerCase()));
+  if (weekly.some((row) => row.membersOnly && removed.has(row.id.toLowerCase()))) return true;
+  if (set.dates.length === 0) return false;
+  const own = new Map((await ownDaysOf(db, hostId)).map((date) => [date.day, date.hours]));
+  return set.dates.some((date) => {
+    if (!date || typeof date.day !== "string") return false;
+    const usual = weekly.filter((row) => row.weekday === weekdayOfDay(date.day));
+    const after = date.hours === null ? usual : Array.isArray(date.hours) ? date.hours : [];
+    return memberHours(own.get(date.day) ?? usual) !== memberHours(after);
+  });
+}
+
+/**
+ * Save on the app's calendar of hours (plans/94-available-hours-calendar.md, part 3): everything she painted as one
+ * set, `{ remove, add, dates }`, and `cut` with her choices for her members when she was shown that step. All of it is
+ * saved, or nothing. Every rule is `saveHours`'s, the website's own, which reads the whole set as something anyone
+ * could have sent.
+ *
+ * The app's own rule stands here too (decision 5). While memberships are not fully on for the apps, a set must leave
+ * everything "members only" exactly as it is, and can carry no choice about a member. A set that would be answered
+ * with the step for her members is refused; nothing was saved by asking.
+ */
+export async function saveSetFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date): Promise<AppCalendarDone> {
+  const set = { remove: sent.remove, add: sent.add, dates: sent.dates } as HoursSet;
+  const choices = sent.cut === undefined ? undefined : choicesFrom(sent.cut);
+  if (choices === null) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  const full = mayTouchMembers(position);
+  if (!full && (choices || (await touchesMemberHours(person.id, set)))) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
+  await calendarOf(person.id, person.timeZone);
+  const answer = await saveHours(person.id, set, choices, now);
+  if ("ask" in answer) {
+    if (!full) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
+    return { ask: await cutAnswerForSet(person.id, set, answer.ask) };
+  }
+  return { said: choices ? CALENDAR_WORDS.cutSaved : CALENDAR_WORDS.hoursSaved };
 }

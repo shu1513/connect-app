@@ -8,6 +8,7 @@
  * in the calendar's zone, as it reads the website's forms.
  */
 import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppNumberChoice } from "../../../src/lib/app-door/types";
+import type { SavedHours } from "../../../src/lib/home/hours-draft";
 import { isZoneChoices } from "./where-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -18,6 +19,24 @@ const isNumber = (value: unknown): value is number => typeof value === "number" 
 const isChoices = (value: unknown): value is AppNumberChoice[] => Array.isArray(value) && value.every((one) => isThing(one) && isNumber(one.value) && isText(one.words));
 const hasTexts = (value: unknown, keys: string[]): value is Record<string, unknown> => isThing(value) && keys.every((key) => isText(value[key]));
 
+const isBlock = (value: unknown): boolean => isThing(value) && Number.isInteger(value.startMinute) && Number.isInteger(value.endMinute) && typeof value.membersOnly === "boolean";
+
+/** Her hours for the calendar she paints on (plans/94): her usual week, the dates with their own hours, her time off. */
+function isGrid(value: unknown): value is AppCalendar["grid"] {
+  if (!hasTexts(value, ["timeZone", "today"]) || !isTextOrNull(value.membersLocked) || !Array.isArray(value.weekly) || !Array.isArray(value.dates) || !Array.isArray(value.off)) return false;
+  if (!value.weekly.every((one) => isBlock(one) && isText(one.id) && Number.isInteger(one.weekday))) return false;
+  if (!value.dates.every((one) => isThing(one) && isText(one.day) && Array.isArray(one.hours) && one.hours.every(isBlock))) return false;
+  return value.off.every((one) => hasTexts(one, ["startsAt", "endsAt"]));
+}
+
+/** Her hours as the rules of the calendar read them (src/lib/home/hours-draft.ts). */
+export function savedHoursOf(grid: AppCalendar["grid"]): SavedHours {
+  return { weekly: grid.weekly, dates: Object.fromEntries(grid.dates.map((date) => [date.day, date.hours])) };
+}
+
+/** Names the hours the server holds: while it stays the same, what she painted and has not saved stays; once it changes (a save), she starts from what is saved. */
+export const hoursStamp = (grid: AppCalendar["grid"] | undefined): string => (grid ? JSON.stringify([grid.weekly, grid.dates]) : "");
+
 /** Whether the server's answer about the calendar is whole. */
 export function isCalendar(value: unknown): value is AppCalendar {
   if (!isThing(value) || !isTextOrNull(value.paused) || !isText(value.title) || !isText(value.intro)) return false;
@@ -27,6 +46,7 @@ export function isCalendar(value: unknown): value is AppCalendar {
   if (!hasTexts(hours, ["title", "zoneWords", "midnight"]) || !isTextOrNull(hours.none) || !isTexts(hours.days) || hours.days.length !== 7 || !Array.isArray(hours.list)) return false;
   if (!hasTexts(hours.labels, ["day", "from", "to", "add", "change", "save", "remove"])) return false;
   if (hours.membersTick !== null && !hasTexts(hours.membersTick, ["label", "hint"])) return false;
+  if (!isGrid(value.grid)) return false;
   if (!hours.list.every((one) => hasTexts(one, ["id", "words", "from", "to"]) && isNumber(one.weekday) && typeof one.membersOnly === "boolean" && isTextOrNull(one.tag) && isTextOrNull(one.locked))) return false;
   if (own !== null && !(hasTexts(own, ["title", "words"]) && Array.isArray(own.list) && own.list.every((one) => hasTexts(one, ["bookingId", "words"])))) return false;
   if (!hasTexts(off, ["title", "words"]) || !Array.isArray(off.list) || !off.list.every((one) => hasTexts(one, ["id", "words"])) || !hasTexts(off.labels, ["from", "to", "add", "remove"])) return false;
@@ -118,30 +138,6 @@ export function stampWords(stamp: string): string {
 // ---------------------------------------------------------------------------
 // What is sent
 // ---------------------------------------------------------------------------
-
-export type HoursForm = { weekday: number; from: string; to: string; membersOnly: boolean };
-
-/** "Add hours": the same hours on every day that is ticked (plans/75-easier-to-use.md, Part 5a). */
-export type AddHoursForm = { weekdays: number[]; from: string; to: string; membersOnly: boolean };
-export const emptyAdding: AddHoursForm = { weekdays: [], from: "", to: "", membersOnly: false };
-
-/** The ticked days after one of them was ticked or unticked: each day once, in the week's order. */
-export function tickDay(weekdays: readonly number[], day: number, on: boolean): number[] {
-  return [...new Set(on ? [...weekdays, day] : weekdays.filter((one) => one !== day))].sort((a, b) => a - b);
-}
-
-/** Hours added on the ticked days, as the server reads it: all of them are saved, or none. The "Members only" tick is sent only where it was offered. */
-export function addHoursBody(form: AddHoursForm, withTick: boolean): Record<string, unknown> {
-  return { add: { weekdays: form.weekdays, from: form.from, to: form.to, ...(withTick ? { membersOnly: form.membersOnly } : {}) } };
-}
-
-/** A stretch removed, or replaced in one go (one day), as the server reads it. The tick is sent only where it was offered. */
-export function hoursBody(change: { remove?: string; add?: HoursForm }, withTick: boolean): Record<string, unknown> {
-  return {
-    ...(change.remove ? { remove: change.remove } : {}),
-    ...(change.add ? { add: { weekday: change.add.weekday, from: change.add.from, to: change.add.to, ...(withTick ? { membersOnly: change.add.membersOnly } : {}) } } : {}),
-  };
-}
 
 /** What is chosen for one member in the step for a cut. */
 export type Pick = { choice: "keep" | "less" | "pause"; minutes: number | null };

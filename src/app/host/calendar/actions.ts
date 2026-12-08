@@ -1,13 +1,11 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { db, schema } from "@/db";
 import type { AppCalendarCut } from "@/lib/app-door/types";
 import { addTimeOff, CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, removeTimeOff, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
-import { CALENDAR_WORDS, cutSetChange } from "@/lib/booking/calendar-words";
-import { cutAnswer } from "@/lib/booking/cut-answer";
+import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
+import { cutAnswerForSet } from "@/lib/booking/cut-answer";
 import { keepTime, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { lengthRange } from "@/lib/booking/rules";
@@ -127,10 +125,8 @@ export async function saveHoursAction(owner: string, set: HoursSet, choices?: { 
     await calendarOf(user.id, user.timeZone);
     const answer = await saveHours(user.id, set, choices);
     if ("ask" in answer) {
-      // Nothing was saved, so the stretches that would go are still there to be named. (The set passed its checks: every id is one.)
-      const removed = set.remove.length > 0 ? await db.select().from(schema.weeklyHours).where(and(inArray(schema.weeklyHours.id, set.remove), eq(schema.weeklyHours.hostId, user.id))) : [];
-      const order = (a: { weekday: number; startMinute: number }, b: { weekday: number; startMinute: number }) => a.weekday - b.weekday || a.startMinute - b.startMinute;
-      return { ask: await cutAnswer(user.id, cutSetChange([...removed].sort(order), [...set.add].sort(order)), answer.ask) };
+      // Nothing was saved: she is shown the step first. (The set passed its checks: every id is one.)
+      return { ask: await cutAnswerForSet(user.id, set, answer.ask) };
     }
     // The page is drawn again in the same answer, with her hours as they are saved now.
     refresh();

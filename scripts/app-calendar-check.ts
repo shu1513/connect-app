@@ -3,7 +3,7 @@
  * (plans/45-phone-apps/15-a-hosts-hours.md), through the app's own addresses:
  *
  *   GET  /api/app/hosting/calendar
- *   POST /api/app/hosting/calendar/choices | hours | off | off-remove
+ *   POST /api/app/hosting/calendar/choices | hours | set | off | off-remove
  *
  * and hours for several days at once (plans/75-easier-to-use.md, Part 5a).
  *
@@ -212,14 +212,14 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n1. Reading the calendar");
-    check("nobody, and someone with no host profile, are refused: for the reading and for every step", refusal(await get(null)) === "not_signed_in" && refusal(await get(sam)) === "not_found" && (await Promise.all(["choices", "hours", "off", "off-remove"].map(async (step) => `${refusal(await post(sam, step, {}))} ${refusal(await post(null, step, {}))}`))).every((codes) => codes === "not_found not_signed_in"));
+    check("nobody, and someone with no host profile, are refused: for the reading and for every step", refusal(await get(null)) === "not_signed_in" && refusal(await get(sam)) === "not_found" && (await Promise.all(["choices", "hours", "set", "off", "off-remove"].map(async (step) => `${refusal(await post(sam, step, {}))} ${refusal(await post(null, step, {}))}`))).every((codes) => codes === "not_found not_signed_in"));
     check("a step that does not exist is not found", refusal(await post(maya, "anything", {})) === "not_found");
     const first = await read(maya);
     check("a host who never opened her calendar is shown what it starts with: her own time zone, calls from 15 minutes to 2 hours, 1 day's notice, 4 weeks ahead, a 5-minute break", first.choices.zone.saved === "America/New_York" && first.choices.lengths.shortest === 15 && first.choices.lengths.longest === 120 && first.choices.notice.saved === 24 && first.choices.horizon.saved === 4 && first.choices.break.saved === 5 && first.hours.zoneWords === zoneWords("America/New_York"));
     check("reading wrote nothing: no calendar was made", (await calendarOf(maya)) === undefined);
     check("no hours yet is said; no time off; none of her own bookings", first.hours.none === CALENDAR_WORDS.noHours && first.hours.list.length === 0 && first.off.list.length === 0 && first.own === null && first.paused === null);
     check("every list of choices is the server's: 72 call lengths in 5-minute steps, three notices, three horizons, five breaks, the time zones", first.choices.lengths.choices.length === 72 && first.choices.lengths.choices.every((one, index) => one.value === (index + 1) * 5) && first.choices.lengths.choices[0].words === "5 minutes" && first.choices.lengths.choices[71].words === "6 hours" && first.choices.notice.choices.map((one) => one.words).join(",") === "1 day,2 days,3 days" && first.choices.horizon.choices.map((one) => one.value).join(",") === "2,4,8" && first.choices.break.choices.map((one) => one.value).join(",") === "2,5,10,15,30" && first.choices.zone.zones.length > 300 && first.choices.zone.zones.includes("UTC") && first.hours.days.join(",") === "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday");
-    check("the answer has these parts and no other; nobody she can keep a time for yet, which is said", Object.keys(first).sort().join(",") === "choices,hours,intro,kept,off,own,paused,title" && first.kept.none === KEPT_WORDS.noPeople && first.kept.people.length === 0 && first.kept.list.length === 0 && first.kept.title === KEPT_WORDS.title);
+    check("the answer has these parts and no other; nobody she can keep a time for yet, which is said", Object.keys(first).sort().join(",") === "choices,grid,hours,intro,kept,off,own,paused,title" && first.kept.none === KEPT_WORDS.noPeople && first.kept.people.length === 0 && first.kept.list.length === 0 && first.kept.title === KEPT_WORDS.title);
     check("no \"Members only\" tick for a host who offers no membership", first.hours.membersTick === null);
 
     // ----------------------------------------------------------------------
@@ -278,6 +278,41 @@ async function main() {
     // Back to the one stretch the parts below start from.
     await db.delete(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, maya.id), or(sql`${schema.weeklyHours.weekday} <> 2`, eq(schema.weeklyHours.startMinute, 540))));
     check("(her week is back to the one stretch the parts below start from)", lines(await read(maya)) === "Tuesday, 10:00 PM to midnight");
+
+    // ----------------------------------------------------------------------
+    console.log("\n3b. The calendar she paints on: everything saved together (plans/94, part 3)");
+    {
+      const sendSet = (set: Record<string, unknown>) => post(maya, "set", set);
+      const datesOf = async () => (await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id))).sort((a, b) => a.day.localeCompare(b.day)).map((row) => `${row.day}:${row.hours.map((block) => `${block.startMinute}-${block.endMinute}`).join("+")}`).join(" | ");
+      const grid = (await read(maya)).grid;
+      const plus = (days: number) => new Date(Date.parse(`${grid.today}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+      const [tuesday] = await hoursOf(maya);
+      check(
+        "the screen is sent her usual week in minutes, today as her calendar's zone has it, no date with its own hours, and nothing locked",
+        grid.timeZone === "Europe/Berlin" && grid.today === new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()) && JSON.stringify(grid.weekly) === JSON.stringify([{ id: tuesday.id, weekday: 2, startMinute: 1320, endMinute: 1440, membersOnly: false }]) && grid.dates.length === 0 && grid.off.length === 0 && grid.membersLocked === null,
+        JSON.stringify(grid).slice(0, 200),
+      );
+      const whole = await sendSet({ remove: [tuesday.id], add: [{ weekday: 1, startMinute: 540, endMinute: 720 }], dates: [{ day: plus(3), hours: [{ startMinute: 600, endMinute: 660 }] }, { day: plus(4), hours: [] }] });
+      check(
+        "one Save: a stretch removed, one added, a date given its own hours and a date closed, all saved together, with the website's sentence",
+        said(whole) === CALENDAR_WORDS.hoursSaved && lines(await read(maya)) === "Monday, 9:00 AM to 12:00 PM" && (await datesOf()) === `${plus(3)}:600-660 | ${plus(4)}:`,
+        `${said(whole)} / ${await datesOf()}`,
+      );
+      const sentBack = (await read(maya)).grid.dates;
+      check("the screen is then sent those two dates: one with its hours, one closed", JSON.stringify(sentBack) === JSON.stringify([{ day: plus(3), hours: [{ startMinute: 600, endMinute: 660, membersOnly: false }] }, { day: plus(4), hours: [] }]));
+      const half = await sendSet({ remove: [], add: [{ weekday: 3, startMinute: 540, endMinute: 600 }], dates: [{ day: plus(-1), hours: [] }] });
+      check("all or nothing: a set with a date that has passed is refused, and the hours sent with it are not added", said(half) === `refused: ${CALENDAR_WORDS.dayPast}` && (await hoursOf(maya)).length === 1, said(half));
+      const notHers = await sendSet({ remove: [(await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, olga.id)))[0].id], add: [], dates: [] });
+      const shapeless = [await sendSet({}), await sendSet({ remove: "all", add: [], dates: [] }), await sendSet({ remove: [], add: [{ weekday: 3, startMinute: "540", endMinute: 600 }], dates: [] }), await sendSet({ remove: [], add: [], dates: [{ day: "tomorrow", hours: [] }] })];
+      check(
+        "another host's stretch cannot be removed by a set, and a set that is not of its shape is refused: nothing changes",
+        said(notHers).startsWith("refused: ") && shapeless.every((reply) => said(reply).startsWith("refused: ")) && (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, olga.id))).length === 1 && (await hoursOf(maya)).length === 1 && (await datesOf()) === `${plus(3)}:600-660 | ${plus(4)}:`,
+        `${said(notHers)} / ${shapeless.map(said).join(" / ")}`,
+      );
+      check('"Members only" in a set, on a stretch or in a date\'s list, for a host who offers no membership: refused, nothing saved', said(await sendSet({ remove: [], add: [{ weekday: 4, startMinute: 540, endMinute: 600, membersOnly: true }], dates: [] })) === `refused: ${CALENDAR_WORDS.membersNotYetKeep}` && said(await sendSet({ remove: [], add: [], dates: [{ day: plus(5), hours: [{ startMinute: 540, endMinute: 600, membersOnly: true }] }] })) === `refused: ${CALENDAR_WORDS.membersNotYetKeep}` && (await hoursOf(maya)).length === 1);
+      const back = await sendSet({ remove: [(await hoursOf(maya))[0].id], add: [{ weekday: 2, startMinute: 1320, endMinute: 1440 }], dates: [{ day: plus(3), hours: null }, { day: plus(4), hours: null }] });
+      check("both dates put back to her usual week, and her week moved back, in one Save", said(back) === CALENDAR_WORDS.hoursSaved && (await datesOf()) === "" && lines(await read(maya)) === "Tuesday, 10:00 PM to midnight", `${said(back)} / ${await datesOf()}`);
+    }
 
     // ----------------------------------------------------------------------
     console.log("\n4. Time off, and her own bookings");
@@ -443,6 +478,9 @@ async function main() {
       check("without a choice for a member: nothing is saved", said(noChoice) === "refused: Choose for each member whether to keep them, offer less time or pause them after this month." && (await untouchedBy(noChoice, 2)) === "");
       const looked = await post(maya, "hours", { remove: mondayId, look: true });
       check("asking only to look at the step again shows it as things stand, and saves nothing", askOf(looked)?.mark === ask?.mark && askOf(looked)?.members.length === 1 && (await untouchedBy(looked, 2)) === "");
+      // The same cut sent as a set from the calendar she paints on (plans/94, part 3): answered with the same step, and nothing saved.
+      const setAsked = await post(maya, "set", { remove: [mondayId], add: [], dates: [] });
+      check("Save on the painted calendar that would take the invitation back: answered with the step for her members, which names what goes; nothing is saved", askOf(setAsked)?.mark === ask?.mark && (askOf(setAsked)?.change ?? "").startsWith("The change to your usual week: Monday, ") && (await untouchedBy(setAsked, 2)) === "", askOf(setAsked)?.change ?? said(setAsked));
       const tuesdayLonger = await post(maya, "hours", { remove: (await stretch(2)).id, add: { weekday: 2, from: "09:00", to: "09:45" }, look: true });
       check("a look at a change that does not make her week shorter: the website's sentence, and nothing is changed", said(tuesdayLonger) === `refused: ${CUT_WORDS.notShorter}` && (await stretch(2)).endMinute === 570);
       // The saving itself, told that this change was worked out as touching nobody (as the app's address tells it when
@@ -461,8 +499,33 @@ async function main() {
         const tick = await post(maya, "hours", { add: { weekday: 4, from: "09:00", to: "09:15", membersOnly: true } });
         const onlyLook = await post(maya, "hours", { remove: mondayId, look: true });
         check(`apps' switch "${position}": no "Members only" tick; the cut that would take Jay's invitation back is refused, with or without choices, and so is a look at its step; hours for members only cannot be added`, page.hours.membersTick === null && said(cutNow) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(cutWithChoices) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(onlyLook) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(tick) === `refused: ${CALENDAR_WORDS.touchesMembers}` && (await untouchedBy(cutNow, 2)) === "", `${said(cutNow)} / ${said(cutWithChoices)} / ${said(tick)}`);
+        // The same on the calendar she paints on (plans/94, part 3): a set touches nothing of her members.
+        const setCut = await post(maya, "set", { remove: [mondayId], add: [], dates: [] });
+        const setChoices = await post(maya, "set", { remove: [mondayId], add: [], dates: [], cut: keepBen });
+        const setTick = await post(maya, "set", { remove: [], add: [{ weekday: 4, startMinute: 540, endMinute: 555, membersOnly: true }], dates: [] });
+        check(`apps' switch "${position}": Save on the painted calendar is refused when it would take the invitation back, with or without choices, or adds hours for members only; the screen is told that such hours are locked`, [setCut, setChoices, setTick].every((reply) => said(reply) === `refused: ${CALENDAR_WORDS.touchesMembers}`) && page.grid.membersLocked === CALENDAR_WORDS.touchesMembers && (await untouchedBy(setCut, 2)) === "", [setCut, setChoices, setTick].map(said).join(" / "));
         // Hours for members only that she already has (kept on the website): shown, said to be locked, and neither removed nor changed here.
         const [forMembers] = await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday: 6, startMinute: 600, endMinute: 615, membersOnly: true }).returning();
+        {
+          // A Saturday ahead, in her calendar's days. Closing it would take her members' hours on that date away; hours for everyone beside them leave them as they are.
+          const zoneToday = page.grid.today;
+          const saturday = [1, 2, 3, 4, 5, 6, 7].map((days) => new Date(Date.parse(`${zoneToday}T12:00:00Z`) + days * DAY)).find((day) => day.getUTCDay() === 6)!.toISOString().slice(0, 10);
+          const setRemove = await post(maya, "set", { remove: [forMembers.id], add: [], dates: [] });
+          const setClose = await post(maya, "set", { remove: [], add: [], dates: [{ day: saturday, hours: [] }] });
+          const setBeside = await post(maya, "set", { remove: [], add: [], dates: [{ day: saturday, hours: [{ startMinute: 600, endMinute: 615, membersOnly: true }, { startMinute: 720, endMinute: 780, membersOnly: false }] }] });
+          const kept = await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id));
+          check(
+            `apps' switch "${position}": a set cannot remove her hours for members only, nor close a date that has them; a date that keeps them as they are and gets hours for everyone beside them is saved`,
+            said(setRemove) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(setClose) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(setBeside) === CALENDAR_WORDS.hoursSaved && kept.length === 1 && kept[0].day === saturday && kept[0].hours.length === 2,
+            [setRemove, setClose, setBeside].map(said).join(" / "),
+          );
+          const setLose = await post(maya, "set", { remove: [], add: [], dates: [{ day: saturday, hours: [{ startMinute: 720, endMinute: 780, membersOnly: false }] }] });
+          check(`apps' switch "${position}": a date's own list cannot lose its block for members only either`, said(setLose) === `refused: ${CALENDAR_WORDS.touchesMembers}` && (await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id)))[0]?.hours.length === 2, said(setLose));
+          // Its id written in capitals is the same stretch to the database: it cannot be swapped for the same hours for everyone that way.
+          const setCapitals = await post(maya, "set", { remove: [forMembers.id.toUpperCase()], add: [{ weekday: forMembers.weekday, startMinute: forMembers.startMinute, endMinute: forMembers.endMinute, membersOnly: false }], dates: [] });
+          check(`apps' switch "${position}": nor can her hours for members only be swapped for the same hours for everyone by writing their id in capitals`, said(setCapitals) === `refused: ${CALENDAR_WORDS.touchesMembers}` && (await hoursOf(maya)).some((one) => one.id === forMembers.id && one.membersOnly), said(setCapitals));
+          await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id));
+        }
         const shown = (await read(maya)).hours.list.find((one) => one.id === forMembers.id);
         const removeIt = await post(maya, "hours", { remove: forMembers.id });
         const changeIt = await post(maya, "hours", { remove: forMembers.id, add: { weekday: 6, from: "10:00", to: "10:30" } });
