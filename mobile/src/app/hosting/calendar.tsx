@@ -85,6 +85,11 @@ export default function HostCalendarScreen() {
       if (newest.current !== mine) return newest.current ?? false;
       if (answer.ok && isCalendar(answer.data)) {
         setPage(answer.data);
+        // Someone who is no longer on her list is no longer chosen, and their card goes: back on the list later,
+        // they are chosen, and asked about, anew. (A card that comes late for them is not shown: nobody is chosen.)
+        const people = answer.data.kept.people;
+        setKeeping((was) => (was.person === null || people.some((one) => one.key === was.person) ? was : { ...was, person: null }));
+        setCard((was) => (was === null || people.some((one) => one.key === was.of) ? was : null));
         setProblem(null);
         return true;
       }

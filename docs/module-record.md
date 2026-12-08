@@ -15856,5 +15856,12 @@ Android test phone with a test host and two past customers: the card, a tap, "Ke
 time", the kept time drawn grey, the red warning on a taken time, and on the iPhone the
 wheels following a tap and a far day coming into view.
 
+**CodeRabbit** read the whole change after Astra: two small points, both taken (someone who
+left her list and comes back is chosen anew, and her old card is not shown; a chosen time is
+in view when the calendar is drawn again). They are in the plan. After them: the app's types,
+lint and 381 tests, `npx expo export`, and `scripts/app-calendar-check.ts` once more (105
+checks).
+
 **Not checked.** A real phone in a hand. The night the clocks change (left as it is, see the
-plan).
+plan). CodeRabbit's two points were not walked on a phone again: they change what the screen
+remembers, not what it sends.

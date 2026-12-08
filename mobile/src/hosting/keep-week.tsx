@@ -43,15 +43,16 @@ export function KeepWeek({ week, start, minutes, lengthWords, disabled, onStart 
   const { today, timeZone } = week;
   const earliest: KeepStart = { day: dayOf(new Date(week.earliest), timeZone), minute: minuteOfDay(new Date(week.earliest), timeZone) };
   const latest: KeepStart = { day: dayOf(new Date(week.latest), timeZone), minute: minuteOfDay(new Date(week.latest), timeZone) };
-  const [shown, setShown] = useState<string | null>(null);
-  const [whole, setWhole] = useState(false);
+  const canPut = (day: string) => day >= today && day <= latest.day;
   const begun = startOfField(start);
+  // A time already chosen when the calendar is drawn (the screen came back from another step) is in view from the start.
+  const [shown, setShown] = useState<string | null>(() => (begun && canPut(begun.day) ? begun.day : null));
+  const [whole, setWhole] = useState(false);
 
   // The days first shown begin with the earliest start: the days before it are all too soon. A day that has passed is never the first in view.
   const wanted = shown ?? (earliest.day > today ? earliest.day : today);
   const days = daysInView(wanted < today ? today : wanted, 3, 0);
   const firstDay = days[0];
-  const canPut = (day: string) => day >= today && day <= latest.day;
   // A time chosen in the field under the calendar, on a day that is not in view, brings its days into view.
   const [seen, setSeen] = useState(start);
   if (seen !== start) {

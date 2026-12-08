@@ -213,6 +213,18 @@ was small and inside what the founder asked for.
 - **Three checks made stricter:** the "too soon" sentence must be the server's own refusal;
   the first allowed minute is tested against one reading only; the break is the one she saved.
 
+## What CodeRabbit's read of the apps part changed (7 December 2026)
+
+CodeRabbit read the phone-apps part and had two small points. Fable took both.
+
+- **Someone who left her list and comes back is chosen anew.** Before, the screen hid Ben's
+  card while he was off her list (he had blocked her, say) but kept it; back on the list, the
+  old card showed again without being asked for. Now a reading that no longer lists him
+  forgets him and his card.
+- **A chosen time is in view when the calendar is drawn again.** If the screen went to another
+  step and came back, the field still held the time but the calendar had gone back to its
+  first days. It now opens on the day of the chosen time.
+
 ## What is not built, and why (kept up to date)
 
 Both parts are built: the website (part 1) and the phone apps (part 2).
