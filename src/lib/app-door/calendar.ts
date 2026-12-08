@@ -59,7 +59,7 @@ import {
 } from "@/lib/booking/calendar-words";
 import { profileCountry } from "@/lib/payments/hosts";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_MINUTES, OLD_NOTICE_CHOICES_HOURS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { isCalendarZone, todayIn } from "@/lib/booking/slots";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
 import { hostMinutes } from "@/lib/membership/room";
@@ -89,7 +89,7 @@ const mayTouchMembers = (position: AppMemberships) => mayInApp(position, "host_s
  */
 export async function calendarFor(person: Host, position: AppMemberships, now: Date): Promise<AppCalendar> {
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
-  const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 };
+  const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeMinutes: SHORTEST_NOTICE_MINUTES, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
   const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
   const full = mayTouchMembers(position);
@@ -166,7 +166,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
         breakMinutes: keepWeek.breakMinutes,
         how: KEPT_WORDS.gridHowPhone,
         keys: { taken: KEPT_WORDS.keyTaken, shut: KEPT_WORDS.keyShut, block: KEPT_WORDS.keyBlock },
-        hints: { taken: KEPT_WORDS.taken, tooSoon: keepWeek.lead ? KEPT_WORDS.tooSoon(keepWeek.lead.hours, keepWeek.lead.paid) : null, tooFar: KEPT_WORDS.tooFar },
+        hints: { taken: KEPT_WORDS.taken, tooSoon: keepWeek.lead ? KEPT_WORDS.tooSoon(keepWeek.lead.minutes) : null, tooFar: KEPT_WORDS.tooFar },
         noCard: KEPT_WORDS.noCard,
       },
     },
@@ -182,7 +182,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
         shortest: lengths[0],
         longest: lengths[lengths.length - 1],
       },
-      notice: { label: CALENDAR_WORDS.noticeLabel, hint: CALENDAR_WORDS.noticeHint, choices: NOTICE_CHOICES_HOURS.map((hours) => ({ value: hours, words: noticeChoice(hours) })), saved: calendar.noticeHours },
+      notice: { label: CALENDAR_WORDS.noticeLabel, hint: CALENDAR_WORDS.noticeHint, choices: NOTICE_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: noticeChoice(minutes) })), saved: calendar.noticeMinutes },
       horizon: { label: CALENDAR_WORDS.horizonLabel, choices: HORIZON_CHOICES_WEEKS.map((weeks) => ({ value: weeks, words: horizonChoice(weeks) })), saved: calendar.horizonWeeks },
       break: { label: CALENDAR_WORDS.breakLabel, hint: CALENDAR_WORDS.breakHint, choices: BREAK_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: breakChoice(minutes) })), saved: Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) },
       save: CALENDAR_WORDS.save,
@@ -195,12 +195,17 @@ const text = (value: unknown): value is string => typeof value === "string" && v
 
 /** "Your choices", saved as the website's form saves them. Every value must be there, and of its kind: a missing one is never read as a choice. */
 export async function saveChoicesFor(person: Host, sent: Record<string, unknown>): Promise<string> {
-  const { timeZone, shortest, longest, noticeHours, horizonWeeks, breakMinutes } = sent;
-  if (!text(timeZone) || !whole(shortest) || !whole(longest) || !whole(noticeHours) || !whole(horizonWeeks) || !whole(breakMinutes)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  const { timeZone, shortest, longest, horizonWeeks, breakMinutes } = sent;
+  // The notice, in minutes (plans/101-booking-on-short-notice.md). An app installed before that change sends its
+  // whole form under the old name: there 24, 48 and 72 are hours, as they were, and any other value is one of the
+  // choices this server gave it, which are minutes (no number is in both lists).
+  const old = sent.noticeHours;
+  const noticeMinutes = whole(sent.noticeMinutes) ? sent.noticeMinutes : whole(old) ? ((OLD_NOTICE_CHOICES_HOURS as readonly number[]).includes(old) ? old * 60 : old) : null;
+  if (!text(timeZone) || !whole(shortest) || !whole(longest) || noticeMinutes === null || !whole(horizonWeeks) || !whole(breakMinutes)) throw new CalendarError(CALENDAR_WORDS.needsAll);
   await calendarOf(person.id, person.timeZone);
   const lengths = lengthRange(shortest, longest);
   if (!lengths) throw new CalendarError(CALENDAR_WORDS.lengthsWrong);
-  await saveCalendarChoices(person.id, { timeZone, lengths, noticeHours, horizonWeeks, breakMinutes });
+  await saveCalendarChoices(person.id, { timeZone, lengths, noticeMinutes, horizonWeeks, breakMinutes });
   return CALENDAR_WORDS.choicesSaved;
 }
 

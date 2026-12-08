@@ -534,7 +534,7 @@ async function main() {
     // Today's points, from the one list the page and the apps are written from. A moment in a sentence is written by
     // the browser in its own time zone, so any words may stand there; everything else must be there letter for letter.
     const letters = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const today = bookPoints({ hostName: mia.name, totalCents: 4000, freeCancelMinutes: 1440, answerBy: now, payBy: now, hostToo: false }).map((point) => new RegExp(`^${point.map((part) => (typeof part === "string" ? letters(part) : "bold" in part ? letters(part.bold) : ".+")).join("")}$`));
+    const today = bookPoints({ hostName: mia.name, totalCents: 4000, freeCancelMinutes: 1440, answerBy: now, payBy: { kind: "day_before", until: now }, hostToo: false }).map((point) => new RegExp(`^${point.map((part) => (typeof part === "string" ? letters(part) : "bold" in part ? letters(part.bold) : ".+")).join("")}$`));
     const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
     const closed = await pointsNow();
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);

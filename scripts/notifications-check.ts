@@ -117,7 +117,7 @@ async function main() {
       const host = await person("host2");
       const cust = await person("cust2");
       const startsAt = new Date(now.getTime() + 5 * 24 * HOUR);
-      const respondBy = answerDeadline({ startsAt, paid: false, freeCancelMinutes: 0, requestedAt: new Date(now.getTime() - 22.5 * HOUR) });
+      const respondBy = answerDeadline({ startsAt, requestedAt: new Date(now.getTime() - 22.5 * HOUR) });
       const [booking] = await db.insert(schema.bookings).values({ hostId: host.id, customerId: cust.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: new Date(now.getTime() - 22.5 * HOUR), respondBy }).returning();
       await writeRequestReminders(now);
       await writeRequestReminders(now);

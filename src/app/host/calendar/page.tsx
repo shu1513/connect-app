@@ -5,11 +5,11 @@ import { HoursGrid } from "@/components/hours-grid";
 import { KeepTime } from "@/components/keep-time";
 import { db } from "@/db";
 import { calendarOf, dayInZone, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
-import { lengthsHintFor } from "@/lib/booking/calendar-words";
+import { CALENDAR_WORDS, lengthsHintFor, noticeChoice } from "@/lib/booking/calendar-words";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_MINUTES, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import { keepWeekFor, keptIntroWords, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
@@ -211,17 +211,14 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
           </fieldset>
           <label className="block">
             Shortest notice
-            <select name="noticeHours" defaultValue={calendar.noticeHours} className={`${field} block`}>
-              {NOTICE_CHOICES_HOURS.map((hours) => (
-                <option key={hours} value={hours}>
-                  {hours / 24} {hours === 24 ? "day" : "days"}
+            <select name="noticeMinutes" defaultValue={calendar.noticeMinutes} className={`${field} block`}>
+              {NOTICE_CHOICES_MINUTES.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {noticeChoice(minutes)}
                 </option>
               ))}
             </select>
-            <span className="mt-1 block opacity-70">
-              Paid calls sometimes need a little longer than this, so there is time for you to answer and for the price to be
-              held on the customer&apos;s card.
-            </span>
+            <span className="mt-1 block opacity-70">{CALENDAR_WORDS.noticeHint}</span>
           </label>
           <label className="block">
             How far ahead you can be booked

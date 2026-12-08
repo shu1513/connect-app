@@ -33,7 +33,7 @@ export async function saveChoices(formData: FormData) {
     await saveCalendarChoices(user.id, {
       timeZone: String(formData.get("timeZone") ?? ""),
       lengths,
-      noticeHours: Number(formData.get("noticeHours")),
+      noticeMinutes: Number(formData.get("noticeMinutes")),
       horizonWeeks: Number(formData.get("horizonWeeks")),
       breakMinutes: Number(formData.get("breakMinutes")),
     });

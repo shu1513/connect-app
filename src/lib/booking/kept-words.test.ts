@@ -9,7 +9,7 @@ import { REQUEST_WORDS, stageWords } from "./request-words";
 
 const text = (points: Part[][]) =>
   points.map((point) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("")).join("\n");
-const input = { hostName: "Maria", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: new Date("2026-12-03T12:00:00Z"), hostToo: false };
+const input = { hostName: "Maria", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: { kind: "day_before" as const, until: new Date("2026-12-03T12:00:00Z") }, hostToo: false };
 
 describe("the people a host can keep a time for", () => {
   it("the day of the last call stands beside each name, so two people with one name read differently (plans/75, choice U)", () => {
@@ -89,9 +89,9 @@ describe("the messages about a kept time", () => {
   });
 
   it("tell a host how far ahead a kept time must start", () => {
-    expect(KEPT_WORDS.tooSoon(2, false)).toBe("That is too soon for the time to be booked. A time you keep must start more than 2 hours from now.");
-    // A paid start exactly 32 hours ahead is taken, so the sentence says "at least"; a free one must be later than 2 hours.
-    expect(KEPT_WORDS.tooSoon(32, true)).toBe("That is too soon for the time to be booked and its price held on the customer's card. A time you keep must start at least 32 hours from now.");
+    // The same 10 minutes for a paid and a free call (plans/101-booking-on-short-notice.md, rule 6).
+    expect(KEPT_WORDS.tooSoon(10)).toBe("That is too soon for the time to be booked. A time you keep must start at least 10 minutes from now.");
+    expect(KEPT_WORDS.soonest(10)).toBe("A time you keep must start at least 10 minutes from now.");
   });
 
   it("the sentence for a host with nobody to choose is true whether she has had no customer yet or none can be booked with right now", () => {

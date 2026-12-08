@@ -16,7 +16,8 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, Membership, MembershipMonth } from "@/db/schema";
-import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, TAKEN_THEN, type Offer } from "@/lib/booking/bookings";
+import { BOOK_WORDS } from "@/lib/booking/book-words";
+import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, TAKEN_THEN, tooSoonToAsk, type Offer } from "@/lib/booking/bookings";
 import { queueBookingEmails } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { memberStarts } from "@/lib/booking/slots";
@@ -175,7 +176,11 @@ async function mustBeBookable(
     );
   if (undone.n >= UNDONE_BOOKINGS_PER_DAY) throw new BookingError("You have cancelled several bookings today. Please try again tomorrow.");
   // The time must be open for a member: general or member-only hours, the host's notice, how far ahead, time off, and nothing in the way.
-  if (!memberStarts(slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member")).some(({ start }) => start.getTime() === startsAt.getTime())) throw new BookingError(NOT_OPEN);
+  if (!memberStarts(slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member")).some(({ start }) => start.getTime() === startsAt.getTime())) {
+    // A time that is only too close is said to be that (plans/101-booking-on-short-notice.md, rule 9): asked here,
+    // after everything above has said that this member may book from this membership.
+    throw new BookingError(tooSoonToAsk(offer, startsAt, now) ? BOOK_WORDS.tooSoon(offer.displayName, offer.noticeMinutes) : NOT_OPEN);
+  }
   // And the member must be free then. Said now, before a month's money is taken for a booking that could never be made.
   // (The database still has the last word when the booking is written.)
   if ((await busyOf(tx, customer.id, startsAt)).some((taken) => taken.start < takenUntil(endsAt) && taken.end > startsAt)) throw new BookingError(TAKEN_THEN);

@@ -41,7 +41,7 @@ async function main() {
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { CalendarError, dayInZone } = await import("../src/lib/booking/calendar");
   const { whenFor } = await import("../src/lib/booking/emails");
-  const { CARD_CONSENT_VERSION, KEPT, keptBookableUntil, PASSED_OVER, payCutoff } = await import("../src/lib/booking/rules");
+  const { CARD_CONSENT_VERSION, KEPT, keptBookableUntil, PASSED_OVER, payByAtYes } = await import("../src/lib/booking/rules");
   const { stageWords } = await import("../src/lib/booking/request-words");
   const { requestWords } = await import("../src/lib/home/words");
   const { removeSavedCards } = await import("../src/lib/booking/jobs");
@@ -191,7 +191,7 @@ async function main() {
     const told = await message(`kept-time:${evening.id}:kept`);
     check("the person is told once, under Messages, with the day and time in their own time zone, the length, and the link that books it", told?.userId === anna.id && told.subject === `${offer.displayName} has kept a time for you` && told.body.includes(whenFor({ timeZone: ZONE }, outside)) && told.body.includes("30 minutes") && told.path === `/h/${offer.handle}/book?kept=${evening.id}`, told);
     const mailed = await email(`kept-time:${evening.id}:kept`);
-    check("and by an email with the same words, which is not sent once the time can no longer be booked: for a free call, 2 hours before the start", mailed?.to === anna.email && mailed.body.includes(told.body) && mailed.expiresAt?.getTime() === plus(outside, -120).getTime() && mailed.expiresAt.getTime() === keptBookableUntil({ startsAt: outside, paid: false, freeCancelMinutes: 0 }).getTime(), mailed?.expiresAt);
+    check("and by an email with the same words, which is not sent once the time can no longer be booked: 10 minutes before the start (plans/101, rule 6)", mailed?.to === anna.email && mailed.body.includes(told.body) && mailed.expiresAt?.getTime() === plus(outside, -10).getTime() && mailed.expiresAt.getTime() === keptBookableUntil({ startsAt: outside }).getTime(), mailed?.expiresAt);
 
     const morning = await keep(maria, anna, inside);
     check("a time inside her hours is kept too", morning.endedAt === null);
@@ -405,7 +405,7 @@ async function main() {
     const done = await B.finishCardStep({ bookingId: draft.booking.id, customerId: zoe.id, now });
     check("when the card is saved, the call is fixed in that same step", done.stage === "accepted" && done.callId !== null && done.stripePaymentMethodId !== null && done.requestedAt !== null, done.stage);
     const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.callId, done.callId!));
-    check("with its payment record: $20.00 to be held on the saved card before the call, by the usual cut-off", payment?.bookedCents === 2000 && payment.status === "awaiting_payment" && done.payBy?.getTime() === payCutoff(P1, 0).getTime(), `${payment?.bookedCents} ${payment?.status}`);
+    check("with its payment record: $20.00 to be held on the saved card before the call, by the time to pay by that booking it wrote down (booking a kept time is her yes: plans/101, rules 3 and 6)", payment?.bookedCents === 2000 && payment.status === "awaiting_payment" && done.payBy?.getTime() === payByAtYes({ startsAt: P1, at: now }).getTime(), `${payment?.bookedCents} ${payment?.status}`);
     check("she is taken for the call and her break, and the kept time has ended as booked", (await busy(paula.id))[0]?.endsAt.getTime() === plus(P1, 35).getTime() && (await keptRow(kept.id)).endedHow === "booked");
     check("both are told the call is booked; no \"sent\" email was written", (await email(`accepted:${done.id}:customer`))?.subject === `Your call with ${offer.displayName} is booked` && (await email(`accepted:${done.id}:host`))?.subject === `${zoe.name} booked the time you kept for them` && !(await email(`sent:${done.id}:customer`)));
     check("finishing again changes nothing", (await B.finishCardStep({ bookingId: draft.booking.id, customerId: zoe.id, now })).stage === "accepted" && (await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, paula.id), eq(schema.calls.startsAt, P1)))).length === 1);
@@ -527,14 +527,15 @@ async function main() {
     console.log("   …far enough ahead, and not too far");
     const paula = await host({ price: 1000 });
     const zed = await customerOf(paula, "zed");
-    const tooSoonFree = [await kept(keep(rosa, p1, plus(now, 60))), await kept(keep(rosa, p1, plus(now, 120)))];
-    check("a free time 1 hour ahead, or exactly 2, could never be answered in time: refused", tooSoonFree.every((said) => said === KEPT_WORDS.tooSoon(2, false)), tooSoonFree);
-    const justFree = await keep(rosa, p1, plus(now, 121));
-    check("2 hours and a minute ahead it is kept, and can be booked", justFree.endedAt === null && (await bookable(justFree.id, p1, rosa.id)));
+    // The same 10 minutes for a free and a paid call (plans/101-booking-on-short-notice.md, rule 6).
+    const tooSoonFree = [await kept(keep(rosa, p1, plus(now, 5))), await kept(keep(rosa, p1, plus(now, 9)))];
+    check("a free time 5 or 9 minutes ahead is too soon: refused", tooSoonFree.every((said) => said === KEPT_WORDS.tooSoon(10)), tooSoonFree);
+    const justFree = await keep(rosa, p1, plus(now, 10));
+    check("10 minutes ahead it is kept, and can be booked", justFree.endedAt === null && (await bookable(justFree.id, p1, rosa.id)));
     await K.removeKeptTime({ hostId: rosa.id, keptTimeId: justFree.id, now });
-    check("a paid time 31 hours ahead leaves no time to pay: refused", (await kept(keep(paula, zed, plus(now, 31 * 60)))) === KEPT_WORDS.tooSoon(32, true));
-    const justPaid = await keep(paula, zed, plus(now, 32 * 60));
-    check("32 hours ahead it is kept, and can be booked", justPaid.endedAt === null && (await bookable(justPaid.id, zed, paula.id)));
+    check("a paid time 9 minutes ahead: refused in the same words", (await kept(keep(paula, zed, plus(now, 9)))) === KEPT_WORDS.tooSoon(10));
+    const justPaid = await keep(paula, zed, plus(now, 10));
+    check("10 minutes ahead it is kept, and can be booked", justPaid.endedAt === null && (await bookable(justPaid.id, zed, paula.id)));
     await K.removeKeptTime({ hostId: paula.id, keptTimeId: justPaid.id, now });
     check("at most 90 days ahead", (await kept(keep(rosa, p1, new Date(now.getTime() + 90 * DAY + MIN)))) === KEPT_WORDS.tooFar && KEPT.daysAhead === 90);
 
@@ -655,7 +656,7 @@ async function main() {
     const noRequest = [await refusal(propose(maria, elsewhere.id, P)), await refusal(propose(maria, randomUUID(), P)), await refusal(propose(maria, "not-an-id", P)), await refusal(propose(other, asked.id, P))];
     check("not to a stranger: a proposal starts from a request that waits for her. Another host's request, an id that names nothing, and her request in another host's hands are all refused", noRequest.every((said) => said === KEPT_WORDS.proposeNotWaiting), noRequest);
     check("and the stranger's request with the other host still waits", (await booking(elsewhere.id)).stage === "waiting");
-    check("too soon to be booked is refused, as for any kept time", (await refusal(propose(maria, asked.id, plus(now, 60)))) === KEPT_WORDS.tooSoon(2, false));
+    check("too soon to be booked is refused, as for any kept time", (await refusal(propose(maria, asked.id, plus(now, 9)))) === KEPT_WORDS.tooSoon(10));
     await pause(maria, true);
     check("a host whose account is paused cannot propose", (await refusal(propose(maria, asked.id, P))) === KEPT_WORDS.proposeNotActive);
     await pause(maria, false);

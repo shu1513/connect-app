@@ -7,7 +7,7 @@
  * writes a moment in the browser's time zone, the phone in its own.
  */
 import { formatMoney } from "@/lib/payments/access";
-import { AFTER_CALL_MINUTES, END_NOW_RULE, LIMITS } from "./rules";
+import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, noticeWords } from "./rules";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
 export type Part = string | { bold: string } | { time: string };
@@ -32,6 +32,19 @@ export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number): string
 
 export const BOOK_WORDS = {
   gone: "That time is no longer open",
+  /**
+   * A time that can no longer be asked for only because it is too close (plans/101-booking-on-short-notice.md, rule
+   * 9), in place of "no longer open": the customer is told the reason. `tooSoon` is the whole sentence, for a
+   * refusal; the title and the reason apart are for the page that stands in place of the summary.
+   */
+  tooSoonTitle: "This time starts too soon",
+  tooSoonWhy: (hostName: string, noticeMinutes: number) => `${hostName} takes requests until ${noticeWords(noticeMinutes)} before a time. Please choose a later one.`,
+  tooSoon: (hostName: string, noticeMinutes: number) => `This time starts too soon. ${hostName} takes requests until ${noticeWords(noticeMinutes)} before a time. Please choose a later one.`,
+  /** The same for a time the host keeps for this person: her own notice does not count there, only the shortest anyone has. */
+  tooSoonKeptWhy: `A time kept for you can be booked until ${noticeWords(KEPT_LEAD_MINUTES)} before it starts.`,
+  tooSoonKept: `This time starts too soon. A time kept for you can be booked until ${noticeWords(KEPT_LEAD_MINUTES)} before it starts.`,
+  /** With a host's open times, always: how close to its start a time can still be asked for. */
+  askUntil: (hostName: string, noticeMinutes: number) => `You can ask ${hostName} for a time until ${noticeWords(noticeMinutes)} before it starts.`,
   chooseAnother: "Choose another time",
   ownTitle: "This is your own page",
   own: "You cannot book a call with yourself.",
@@ -53,11 +66,26 @@ export const BOOK_WORDS = {
   keptOwnTakenLink: "See your calls and requests",
 } as const;
 
+/** Said in place of the host's cancelling rule when her time for free cancelling has already passed for the time asked for (plans/101, rule 4). */
+export const cancelPassedWords = (hostName: string, kept: boolean) =>
+  `This call starts sooner than ${hostName}'s time for free cancelling. So cancelling is free only until the price is held on your card, which happens right after ${kept ? "you book" : `${hostName} accepts`}. After that it costs the full booked price.`;
+
 /**
  * The points a customer reads before sending the request: that it is a request, by when the
  * answer comes, what it keeps free, and, for a paid call, everything about the money.
  */
-export function bookPoints(input: { hostName: string; totalCents: number; freeCancelMinutes: number; answerBy: Date; payBy: Date; hostToo: boolean; kept?: boolean }): Part[][] {
+export function bookPoints(input: {
+  hostName: string;
+  totalCents: number;
+  freeCancelMinutes: number;
+  answerBy: Date;
+  /** What can be said, before the host has answered, about until when a card that could not be held can be put right (`payByAtAsking` in rules.ts). */
+  payBy: { kind: "day_before"; until: Date } | { kind: "a_day" } | { kind: "close" };
+  /** The host's time for free cancelling has already passed for this start (plans/101, rule 4). Never for a free call, or a host whose rule is "until the start". */
+  cancelPassed?: boolean;
+  hostToo: boolean;
+  kept?: boolean;
+}): Part[][] {
   const { hostName } = input;
   const total = formatMoney(input.totalCents);
   // `kept`: a time the host keeps for this person (plans/56, decision 7). The call is fixed as soon as the request is
@@ -88,8 +116,17 @@ export function bookPoints(input: { hostName: string; totalCents: number; freeCa
       ],
       // What "End call now" costs him (plans/51): part of the wording CARD_CONSENT_VERSION names.
       [END_NOW_RULE],
-      [CANCEL_RULE[input.freeCancelMinutes]],
-      ["If your card cannot be held, we email you and you can fix it until ", { time: input.payBy.toISOString() }, ". After that an unpaid call is cancelled at no cost."],
+      // While no money is held, cancelling costs nothing (`cancellationOutcome` in src/lib/payments/rules.ts): so a
+      // customer who asks after her time for free cancelling is told exactly until when it is free.
+      [input.cancelPassed ? cancelPassedWords(hostName, Boolean(input.kept)) : CANCEL_RULE[input.freeCancelMinutes]],
+      input.payBy.kind === "day_before"
+        ? ["If your card cannot be held, we email you and you can fix it until ", { time: input.payBy.until.toISOString() }, ". After that an unpaid call is cancelled at no cost."]
+        : [
+            input.payBy.kind === "close"
+              ? "If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call."
+              : "If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. The call's page shows until when.",
+            " After that an unpaid call is cancelled at no cost.",
+          ],
     );
   } else points.push([CANCEL_RULE[0]]);
   return points;

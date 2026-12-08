@@ -353,6 +353,9 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
   const page = await gatherMemberBook(person, host, minutes, startsAt, now);
   if (page.kind === "gone") return gone;
   const name = shownName(host.displayName) ?? MEMBER_WORDS.yourHost;
+  // Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason travels as the title of the answer
+  // every app knows for a time that is gone.
+  if (page.kind === "too_soon") return { ...gone, title: BOOK_WORDS.tooSoon(name, page.noticeMinutes) };
   if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words("host", name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
   const { view } = page;
   const held = view.month.status === "held";
@@ -368,7 +371,7 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
     paid: { label: MEMBER_BOOK_WORDS.paidLabel, words: MEMBER_BOOK_WORDS.paid(minutes, page.cents, view.freeCents) },
     pointsTitle: MEMBER_BOOK_WORDS.pointsTitle,
     seller: await sellerLine(host.userId, name),
-    points: MEMBER_BOOK_WORDS.points({ hostName: name, minutes, heldCents: held ? view.month.totalCents : null, freeCancelMinutes: view.offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo }),
+    points: MEMBER_BOOK_WORDS.points({ hostName: name, minutes, heldCents: held ? view.month.totalCents : null, freeCancelMinutes: view.offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo, cancelPassed: page.cancelPassed }),
     button: MEMBER_BOOK_WORDS.button,
     // The version of the words above about the call's charge. It goes back with the booking, which records it.
     wordsVersion: CARD_CONSENT_VERSION,

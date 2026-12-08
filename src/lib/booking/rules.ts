@@ -2,8 +2,8 @@
  * The booking rules that are plain logic: the choices a host has, the limits,
  * the deadlines, and which stage may follow which. No database, no Stripe.
  *
- * In the formulas below: S is the call's start, F the host's free-cancelling
- * period, N the host's shortest notice, r the moment the request was sent.
+ * In the formulas below: S is the call's start, N the host's shortest notice,
+ * r the moment the request was sent.
  */
 
 const HOUR = 3_600_000;
@@ -18,7 +18,15 @@ export const LENGTH_STEP_MINUTES = 5;
  * two. A customer picks one of those.
  */
 export const LENGTH_CHOICES_MINUTES: readonly number[] = Array.from({ length: MAX_LENGTH_MINUTES / LENGTH_STEP_MINUTES }, (_, i) => (i + 1) * LENGTH_STEP_MINUTES);
-export const NOTICE_CHOICES_HOURS = [24, 48, 72] as const;
+/**
+ * How close to its start a time can still be asked for (plans/101-booking-on-short-notice.md, rule 1): a host chooses
+ * her shortest notice from this list, in minutes (10 minutes, 1 hour, 4 hours, 1, 2 or 3 days). A new calendar starts
+ * with the shortest, and nobody can ask for a time less than that ahead, whatever else holds.
+ */
+export const NOTICE_CHOICES_MINUTES = [10, 60, 240, 1440, 2880, 4320] as const;
+export const SHORTEST_NOTICE_MINUTES = NOTICE_CHOICES_MINUTES[0];
+/** What an app installed before plan 101 sends as her notice: hours, one of these. No number is in both lists. */
+export const OLD_NOTICE_CHOICES_HOURS = [24, 48, 72] as const;
 export const HORIZON_CHOICES_WEEKS = [2, 4, 8] as const;
 /**
  * After every call, for everyone, this long is kept free (the founder's rule, plans/42). A call
@@ -60,8 +68,6 @@ export const LIMITS = {
   /** Requests a customer may send in 24 hours (including ones taken back): to one host, and in total. */
   sentPerHostPerDay: 3,
   sentPerDay: 10,
-  /** After a host declines a person outright, that person cannot ask that host again for this long. */
-  declineCooldownDays: 7,
   noteMax: 300,
   /** How long a customer has to enter their card before an unfinished request is dropped. */
   cardStepMinutes: 30,
@@ -81,7 +87,7 @@ export const LIMITS = {
  * with the request when that box is sent. Other pages must not restate it in a way that only
  * holds for one version.
  */
-export const CARD_CONSENT_VERSION = "2026-11-d";
+export const CARD_CONSENT_VERSION = "2026-12-e";
 /**
  * The wording version for a call now that is paid for after the call (plans/85-call-now-pay-after.md): the words
  * beside its card box say that nothing is held beforehand, that the price is by the minute with no length chosen,
@@ -94,7 +100,7 @@ export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-a";
  * made under an earlier wording ("for this booking only", removed as soon as
  * the money is held) is still treated as its customer was told.
  */
-export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d"];
+export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d", "2026-12-e"];
 export const cardKeptForTheCall = (version: string | null | undefined): boolean => version != null && CARD_KEPT_FOR_THE_CALL.includes(version);
 /**
  * The wording versions that say what "End call now" costs a customer (plans/51-end-call-now.md): "If you end
@@ -103,7 +109,7 @@ export const cardKeptForTheCall = (version: string | null | undefined): boolean 
  * not in the call is free, and is charged as it was told: by the host's time, whoever ends the call.
  * (A member's booking has no card step of its own; it carries the version of the words its page showed.)
  */
-export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d"];
+export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d", "2026-12-e"];
 export const wholeBookingSaid = (version: string | null | undefined): boolean => version != null && WHOLE_BOOKING_SAID.includes(version);
 /*
  * "2026-11-c" (20 November 2026, the legal agreements, docs/legal/payment-terms.md, section 12) adds one sentence
@@ -165,27 +171,46 @@ export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
-type Terms = { startsAt: Date; paid: boolean; freeCancelMinutes: number };
+/**
+ * When the money for a booked call must be held (plans/101-booking-on-short-notice.md, rule 3).
+ *
+ * The app tries the saved card 2 days before the call, or right at the host's yes if the call is sooner
+ * (`MAX_HOLD_BEFORE_START_MS` in src/lib/payments/rules.ts; a test holds the two numbers together). From that try
+ * the customer has 24 hours to get the money held, but no later than 1 hour before the start; when the call is so
+ * close that this would leave less than 15 minutes, 15 minutes; and never past the start.
+ *
+ * So a yes 2 days or more ahead gives "24 hours before the start", the founder's rule of 19 November 2026 (a host
+ * whose call is cancelled as unpaid has a day to fill that time), and a host never holds a time for an unpaid call
+ * longer than that day. Until 8 December 2026 every paid call had this one cut-off, a request had to be sent 8
+ * hours before it and answered 6 hours before it, so that no paid call could be asked for less than 32 hours ahead.
+ */
+export const PAY = { triedBeforeStartMs: 48 * HOUR, fixMs: 24 * HOUR, beforeStartMs: HOUR, leastMs: 15 * MINUTE } as const;
+
+/** The moment the money must be held by, for a call whose host says yes at `at`. Written down at the yes; it never moves afterwards. */
+export function payByAtYes(input: { startsAt: Date; at: Date }): Date {
+  const start = input.startsAt.getTime();
+  const tried = Math.max(input.at.getTime(), start - PAY.triedBeforeStartMs);
+  const usual = Math.min(tried + PAY.fixMs, start - PAY.beforeStartMs);
+  return new Date(Math.min(start, Math.max(usual, tried + PAY.leastMs)));
+}
 
 /**
- * How long before the start the money must be held at the latest: a full day, so a host whose
- * call is cancelled as unpaid still has a day to fill that time. (12 hours until 19 November
- * 2026. A booking keeps the cut-off it was given when it was asked for.)
+ * What the page where a customer asks can say about that moment, before anybody knows when the host will answer:
+ *   - `day_before`: the time is more than 3 days ahead, so her yes (within 24 hours) comes 2 days or more before it,
+ *     and the moment is known: 24 hours before the start.
+ *   - `close`: the time is less than 75 minutes ahead, so only the 15 minutes can hold.
+ *   - `a_day`: everything between: 24 hours from the try, no later than 1 hour before the start.
  */
-const PAY_LEAD_MS = 24 * HOUR;
-
-/**
- * The payment cut-off, D = S − max(F, 24 hours). The money must be held before
- * this, so a card that fails can never be used to dodge the host's cancelling rule.
- */
-export function payCutoff(startsAt: Date, freeCancelMinutes: number): Date {
-  return new Date(startsAt.getTime() - Math.max(freeCancelMinutes * MINUTE, PAY_LEAD_MS));
+export function payByAtAsking(input: { startsAt: Date; now: Date }): { kind: "day_before"; until: Date } | { kind: "a_day" } | { kind: "close" } {
+  const ahead = input.startsAt.getTime() - input.now.getTime();
+  if (ahead >= PAY.triedBeforeStartMs + 24 * HOUR) return { kind: "day_before", until: new Date(input.startsAt.getTime() - PAY.fixMs) };
+  return ahead < PAY.beforeStartMs + PAY.leastMs ? { kind: "close" } : { kind: "a_day" };
 }
 
 /**
  * A customer whose card did not work is told at once, and reminded once: 12 hours before the
- * payment cut-off, but never sooner than 6 hours after the first email, and never once the
- * cut-off has passed. (A card that fails less than 6 hours before the cut-off gets no reminder.)
+ * moment the money must be held by, but never sooner than 6 hours after the first email, and never once
+ * that moment has passed. (A card that fails less than 6 hours before it gets no reminder.)
  */
 export const CARD_REMINDER = { beforeCutoffMs: 12 * HOUR, afterFirstEmailMs: 6 * HOUR } as const;
 
@@ -194,35 +219,32 @@ export function cardReminderDue(input: { now: Date; payBy: Date; holdFailedAt: D
   return now < input.payBy.getTime() && now >= input.payBy.getTime() - CARD_REMINDER.beforeCutoffMs && now >= input.holdFailedAt.getTime() + CARD_REMINDER.afterFirstEmailMs;
 }
 
-/**
- * The last moment a time can still be asked for: R = S − N, and for a paid
- * call also no later than 8 hours before the payment cut-off (time for the
- * host to answer and for a card to be fixed).
- */
-export function latestRequestAt(input: Terms & { noticeHours: number }): Date {
-  const byNotice = input.startsAt.getTime() - input.noticeHours * HOUR;
-  if (!input.paid) return new Date(byNotice);
-  return new Date(Math.min(byNotice, payCutoff(input.startsAt, input.freeCancelMinutes).getTime() - 8 * HOUR));
+/** The notice that holds for a host: her own choice, and never less than the shortest anyone can have. */
+const noticeMs = (noticeMinutes: number) => Math.max(noticeMinutes, SHORTEST_NOTICE_MINUTES) * MINUTE;
+
+/** The last moment a time can still be asked for: R = S − N. The same for a paid and a free call (plans/101, rule 1). */
+export function latestRequestAt(input: { startsAt: Date; noticeMinutes: number }): Date {
+  return new Date(input.startsAt.getTime() - noticeMs(input.noticeMinutes));
 }
 
 /** The earliest start that can be asked for right now. The same rule as latestRequestAt, turned around. */
-export function earliestStartFor(input: { now: Date; paid: boolean; freeCancelMinutes: number; noticeHours: number }): Date {
-  const notice = input.noticeHours * HOUR;
-  const paidLead = Math.max(input.freeCancelMinutes * MINUTE, PAY_LEAD_MS) + 8 * HOUR;
-  return new Date(input.now.getTime() + (input.paid ? Math.max(notice, paidLead) : notice));
+export function earliestStartFor(input: { now: Date; noticeMinutes: number }): Date {
+  return new Date(input.now.getTime() + noticeMs(input.noticeMinutes));
 }
 
 /**
- * When the host must have answered: 24 hours after the request, but for a paid
- * call at least 6 hours before the payment cut-off, and for a free call at
- * least 2 hours before the start. It never moves once set.
+ * A request can be answered until this long before the start: the moment the call's room opens
+ * (`OPEN_EARLY_SECONDS` in src/lib/calls.ts; a test holds the two together). Not until the start itself: a yes
+ * in the last second would charge a customer who has stopped expecting the call (plans/101, rule 2).
  */
-export function answerDeadline(input: Terms & { requestedAt: Date }): Date {
-  const usual = input.requestedAt.getTime() + 24 * HOUR;
-  const latest = input.paid
-    ? payCutoff(input.startsAt, input.freeCancelMinutes).getTime() - 6 * HOUR
-    : input.startsAt.getTime() - 2 * HOUR;
-  return new Date(Math.min(usual, latest));
+export const ANSWER_BEFORE_START_MS = 5 * MINUTE;
+
+/**
+ * When the host must have answered: 24 hours after the request, and no later than 5 minutes before the
+ * start. The same for a paid and a free call. It never moves once set.
+ */
+export function answerDeadline(input: { startsAt: Date; requestedAt: Date }): Date {
+  return new Date(Math.min(input.requestedAt.getTime() + 24 * HOUR, input.startsAt.getTime() - ANSWER_BEFORE_START_MS));
 }
 
 /**
@@ -231,25 +253,20 @@ export function answerDeadline(input: Terms & { requestedAt: Date }): Date {
  */
 export const KEPT = { perHost: 10, perPerson: 2, daysAhead: 90 } as const;
 
-/**
- * Whether a kept time with this start can be booked at this moment, as far as the clock goes. The
- * same rules as for any request, with the host's own notice counted as zero (keeping the time was
- * her own choice): the start is not too soon to be asked for and paid, and a time to answer
- * counted from now has not already passed. Without the second, a free call less than 2 hours
- * ahead could be kept and then never be fixed.
- */
-export function keptStartBookable(input: Terms & { now: Date }): boolean {
-  const earliest = earliestStartFor({ now: input.now, paid: input.paid, freeCancelMinutes: input.freeCancelMinutes, noticeHours: 0 });
-  return input.startsAt >= earliest && answerDeadline({ ...input, requestedAt: input.now }) > input.now;
+/** How long before its start a kept time can still be kept, and booked: the shortest notice anyone can have (plans/101, rule 6). The host's own notice does not count: keeping the time was her own choice. */
+export const KEPT_LEAD_MINUTES = SHORTEST_NOTICE_MINUTES;
+
+/** Whether a kept time with this start can be kept, or booked, at this moment, as far as the clock goes. */
+export function keptStartBookable(input: { startsAt: Date; now: Date }): boolean {
+  return input.startsAt.getTime() - input.now.getTime() >= KEPT_LEAD_MINUTES * MINUTE;
 }
 
 /**
- * The last moment at which a kept time with this start can still be booked by the clock: the start less the lead
- * that `keptStartBookable` asks for. (A paid time can be booked up to and at this moment, a free one until just
- * before it.) After it, the email that tells the person about the kept time is not worth sending.
+ * The last moment at which a kept time with this start can still be booked by the clock (up to and at this
+ * moment). After it, the email that tells the person about the kept time is not worth sending.
  */
-export function keptBookableUntil(input: Terms): Date {
-  return new Date(input.startsAt.getTime() - keptLeadHours(input) * HOUR);
+export function keptBookableUntil(input: { startsAt: Date }): Date {
+  return new Date(input.startsAt.getTime() - KEPT_LEAD_MINUTES * MINUTE);
 }
 
 /**
@@ -258,13 +275,8 @@ export function keptBookableUntil(input: Terms): Date {
  * comes first. So it never blocks her slot for longer than that.
  */
 export const PROPOSAL_HOURS = 24;
-export function proposalExpiresAt(input: Terms & { now: Date }): Date {
+export function proposalExpiresAt(input: { startsAt: Date; now: Date }): Date {
   return new Date(Math.min(input.now.getTime() + PROPOSAL_HOURS * HOUR, keptBookableUntil(input).getTime()));
-}
-
-/** How many hours ahead that rule asks for, in round numbers, for the sentence that tells a host her start is too soon. */
-export function keptLeadHours(input: { paid: boolean; freeCancelMinutes: number }): number {
-  return input.paid ? Math.max(input.freeCancelMinutes * MINUTE, PAY_LEAD_MS) / HOUR + 8 : 2;
 }
 
 /** Whether a call from `start` to `end` (its break included) touches a stretch somebody is taken for. */
@@ -328,6 +340,12 @@ export function lengthWords(minutes: number): string {
   const h = hours === 0 ? "" : hours === 1 ? "1 hour" : `${hours} hours`;
   const m = rest === 0 ? "" : rest === 1 ? "1 minute" : `${rest} minutes`;
   return [h, m].filter(Boolean).join(" ") || "0 minutes";
+}
+
+/** A notice in words: "10 minutes", "1 hour", "4 hours", "1 day", "2 days". */
+export function noticeWords(minutes: number): string {
+  if (minutes % 1440 !== 0) return lengthWords(minutes);
+  return minutes === 1440 ? "1 day" : `${minutes / 1440} days`;
 }
 
 /**

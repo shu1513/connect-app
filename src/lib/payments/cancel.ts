@@ -122,7 +122,9 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
     // written down when nothing is cancelled, and a thrown error would undo it with the rest of this step.
 
     // A paid call whose money was never held: nobody could enter the room, so it can be
-    // cancelled by Connect even after its start time. Always free. This only ever works for the call's own payment:
+    // cancelled by Connect even after its start time, and after its room was written down as closed (the time to
+    // pay by can be the call's own start, plans/101-booking-on-short-notice.md, and the helper may come by only
+    // after a short call's end). Always free. This only ever works for the call's own payment:
     // the unpaid payment of a request for more time must never cancel a call that is under way.
     const neverPaid = by === "admin" && input.reason === "unpaid" && own?.status === "awaiting_payment" && own.extensionId === null;
     // "Unpaid" is the helper's reason for cancelling a call whose money was not held in time, and for nothing else:
@@ -141,7 +143,7 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
       .set({ cancelledAt: at, cancelledBy: by, cancelledLate: outcome === "late_charge" })
       // Not a call that was ended with "End call now" (possible from 5 minutes before the start): it is over, and its
       // money follows that button's own rule (payments/owed.ts). A cancellation must never decide it instead.
-      .where(and(eq(schema.calls.id, call.id), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), neverPaid ? isNull(schema.calls.closedAt) : gt(schema.calls.startsAt, at)))
+      .where(and(eq(schema.calls.id, call.id), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), neverPaid ? undefined : gt(schema.calls.startsAt, at)))
       .returning();
     if (marked.length === 0) return { refused: new MoneyError("This call can no longer be cancelled.") };
     const memberMoney = fromMembership ? await settleCancelledMemberIn(tx, marked[0], at) : null;

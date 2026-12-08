@@ -38,8 +38,10 @@ export async function writeCallReminders(now: Date): Promise<number> {
   // Test calls made by an admin are not real appointments; an instant call starts within a minute of being accepted.
   // Nor is a call whose money was not held by its payment cut-off: it is being cancelled as unpaid (the cut-off
   // is a day before the call, the very moment of the "Tomorrow" reminder).
+  // Nor "Your room is open" for a call whose money is not held (plans/101-booking-on-short-notice.md): nobody can
+  // enter it, and the time to pay by can now be as late as the start. It is written once the money is held.
   const unpaidPastCutoff = (row: (typeof soon)[number]) => row.payment?.status === "awaiting_payment" && row.payBy !== null && row.payBy <= now;
-  const due = soon.filter((row) => row.source !== "admin" && row.source !== "now" && !unpaidPastCutoff(row)).map((row) => ({ ...row, kinds: dueReminders(row.call.startsAt, now) })).filter(({ kinds }) => kinds.length > 0);
+  const due = soon.filter((row) => row.source !== "admin" && row.source !== "now" && !unpaidPastCutoff(row)).map((row) => ({ ...row, kinds: dueReminders(row.call.startsAt, now).filter((kind) => kind !== "open" || row.payment?.status !== "awaiting_payment") })).filter(({ kinds }) => kinds.length > 0);
   const keyFor = (callId: string, userId: string, kind: string) => `reminder:${callId}:${userId}:${kind}`;
   // Most passes find every due reminder already written. One read says which, instead of a
   // conflicting insert (and the reads before it) for each one, on every pass of the helper.

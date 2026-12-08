@@ -108,6 +108,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       if (await detailsWithheld(me, booking)) return refuse("not_valid", REQUEST_WORDS.noLongerAvailable);
       // Nor for a time the host kept and is no longer keeping: the request can no longer become a call.
       if (booking.stage === "card" && booking.keptTimeId && (await keptTimeOver(booking.keptTimeId, now))) return refuse("not_valid", stageWords({ ...booking, keptOver: true }, "customer"));
+      // Nor for a time that has meanwhile become too close to ask for (plans/101-booking-on-short-notice.md, rule 9).
+      if (booking.stage === "card") {
+        const tooSoon = (await gatherRequest(me.id, id, now))?.cardClock?.tooSoon;
+        if (tooSoon) return refuse("not_valid", tooSoon);
+      }
       try {
         const card = await cardStepOf({ bookingId: id, customer: me, now });
         // Past its time the request is over, also before the helper has written that down. (Saying "the card is

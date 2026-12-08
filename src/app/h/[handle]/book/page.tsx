@@ -70,6 +70,20 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // What this page shows is gathered in one place, for this page and for the phone app (book-page.ts).
   const page = await gatherBookPage(person, profile, { start, length, kept }, now);
 
+  if (page.kind === "too_soon") {
+    // Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason is said, with the way back to her times.
+    return (
+      <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
+        <h1 className="text-2xl font-semibold">{BOOK_WORDS.tooSoonTitle}</h1>
+        <p className="mt-4">{page.kept ? BOOK_WORDS.tooSoonKeptWhy : BOOK_WORDS.tooSoonWhy(profile.displayName, page.noticeMinutes)}</p>
+        <p className="mt-4">
+          <Link href={`/h/${profile.handle}?length=${page.minutes || ""}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {BOOK_WORDS.chooseAnother}
+          </Link>
+        </p>
+      </SitePage>
+    );
+  }
   if (page.kind === "gone") {
     return (
       <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -94,7 +108,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   const { offer, startsAt, minutes, totalCents: total, paid } = page;
   // For a kept time the sentences say what really happens: the call is booked at once, and nobody else can ask for it.
   const forKept = page.keptTimeId !== null;
-  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo, kept: forKept });
+  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept });
   // Three points are in view; the others are on the page too, folded under "Full details" (plans/75-easier-to-use.md,
   // choices V and W). Every point is there once, in its own words. (The member's page below is not folded: choice X.)
   const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept });
@@ -209,10 +223,12 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
   const { profile, person, minutes, startsAt, now, problem } = props;
   const back = `/h/${profile.handle}?mlength=${minutes || ""}#member`;
   const page = await gatherMemberBook(person, profile, minutes, startsAt, now);
-  if (page.kind === "gone") {
+  if (page.kind === "gone" || page.kind === "too_soon") {
     return (
       <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
-        <h1 className="text-2xl font-semibold">{BOOK_WORDS.gone}</h1>
+        {/* Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason is said. */}
+        <h1 className="text-2xl font-semibold">{page.kind === "too_soon" ? BOOK_WORDS.tooSoonTitle : BOOK_WORDS.gone}</h1>
+        {page.kind === "too_soon" && <p className="mt-4">{BOOK_WORDS.tooSoonWhy(profile.displayName, page.noticeMinutes)}</p>}
         {problem && (
           <p role="alert" className="mt-4 rounded border border-red-600 p-3">
             {problem}
@@ -264,7 +280,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         <h2 className="font-semibold">{MEMBER_BOOK_WORDS.pointsTitle}</h2>
         <SellerLine hostId={profile.userId} name={profile.displayName} />
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {MEMBER_BOOK_WORDS.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo }).map((point, at) => (
+          {MEMBER_BOOK_WORDS.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, cancelPassed: page.cancelPassed, hostToo: page.hostToo }).map((point, at) => (
             <li key={at}>
               <Sentence parts={point} />
             </li>

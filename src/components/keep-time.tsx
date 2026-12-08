@@ -160,7 +160,7 @@ export function KeepTime({
   /** What the block touches, by the clock: asked for its own day and the next, whatever days are in view. */
   const hint = (() => {
     if (!begun) return null;
-    if (week.lead && isBefore(begun, earliest)) return KEPT_WORDS.tooSoon(week.lead.hours, week.lead.paid);
+    if (week.lead && isBefore(begun, earliest)) return KEPT_WORDS.tooSoon(week.lead.minutes);
     if (isBefore(latest, begun)) return KEPT_WORDS.tooFar;
     const near = segmentsOf(taken, [begun.day, addDays(begun.day, 1)], timeZone);
     return touchesTaken(begun, minutes + week.breakMinutes, near) ? KEPT_WORDS.taken : null;

@@ -141,11 +141,17 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
               </p>
               <p className="mt-2 text-sm opacity-70">{CALL_WORDS.tooEarlySmall}</p>
             </section>
+          ) : state === "pay" && page.payOver ? (
+            <section className="mt-10">
+              <p className="text-lg" role="alert">
+                {CALL_WORDS.payOver}
+              </p>
+            </section>
           ) : state === "pay" ? (
             <PayPanel
               callId={call.id}
               title={CALL_WORDS.payTitle}
-              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept })}
+              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy })}
               button={CALL_WORDS.payButton(bookedPrice!)}
               busyWords={CALL_WORDS.payBusy}
               notHeld={CALL_WORDS.payNotHeld}

@@ -34,9 +34,12 @@ export function payPoints(input: {
   wholeBookingSaid?: boolean;
   /** The card entered at this step is kept until the call is over (plans/64-a-card-typed-in-again-is-kept.md). */
   cardKept?: boolean;
+  /** Until when the card can be confirmed, for a booked call (plans/101-booking-on-short-notice.md, rule 3): said first. */
+  payBy?: Date | null;
 }): Part[][] {
   const { bookedPrice } = input;
   return [
+    ...(input.payBy ? [["Confirm your card by ", { time: input.payBy.toISOString() }, ". After that this call is cancelled at no cost to you."] as Part[]] : []),
     [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, " in total."],
     [`${bookedPrice} is held on your card now. Nothing is charged until after the call, and you are never charged more than that.`],
     ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }],
@@ -161,6 +164,8 @@ export const CALL_WORDS = {
   owedSoon: "Your card payment for this call did not go through. What you owe is worked out within a few minutes of the call's end; you can then pay it on this page. Until it is paid you cannot ask for or book a new call.",
   owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. Connect does not pay it in their place.`,
   payTitle: "Confirm your card",
+  /** For the customer, once the time to confirm the card is over and before the helper has cancelled the call. */
+  payOver: "The time to confirm your card for this call has passed. The call is cancelled at no cost to you.",
   payButton: (bookedPrice: string) => `Hold ${bookedPrice} and confirm the call`,
   payBusy: "Placing the hold…",
   payNotHeld: "Your card could not be held. Please try another card.",
