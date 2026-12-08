@@ -16296,3 +16296,6 @@ all taken: the apps' home screen ordered its list but did not say why (it now ca
 and shows the line); the website check could have passed with the line on the wrong person; a
 check that stopped half-way could leave a call behind; a unit test looked at the wrong list. No
 defect in the order, the count or what is shown across a block or of a closed account.
+CodeRabbit was at its limit when asked on pull request 326 ("next included review in 17
+minutes"), so by the standing rule Fable read the whole change line by line in its place and
+found nothing more to change.
