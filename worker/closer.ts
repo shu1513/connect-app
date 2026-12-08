@@ -55,6 +55,7 @@ async function main() {
   const { runRetention } = await import("../src/lib/retention");
   const { stillNeeded } = await import("../src/lib/still-needed");
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
+  const { runMissedCalls } = await import("../src/lib/missed-calls/missed-calls");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");

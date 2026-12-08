@@ -54,10 +54,11 @@ describe("the list of legal documents", () => {
   // The draft of 6 December said it first; the one of 7 December, plans/82, changed only the identity check's sentences,
   // the one of 8 December, plans/83, only section 2.2 on the host's country, and the one of 9 December, plans/78,
   // added section 21 for hosts in six more countries; the one of 10 December, plans/85, a call now with no fixed
-  // length: sections 4.12, 6.2 and 8.7; the one of 11 December, plans/98, a host's followers: sections 12.5 and 15.)
+  // length: sections 4.12, 6.2 and 8.7; the one of 11 December, plans/98, a host's followers: sections 12.5 and 15;
+  // the one of 12 December, plans/99, two missed calls in a row: sections 4.3, 10.7a and 17.2a.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-11");
+    expect(newest.version).toBe("2026-12-12");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -65,6 +66,20 @@ describe("the list of legal documents", () => {
     expect(text).toContain("We keep the same 25 cents each time we send your earnings for you: after 90 days without a sign of life, or once your account is closed, by you or by us (section 7.7). If 25 cents or less is all that is ready in a closed account, we send it whole and keep nothing.");
     expect(text).toContain("and 25 cents each time you collect your earnings, or we send them for you: after 90 days without a sign of life from you, or once your account is closed, by you or by us.");
     expect(text).not.toContain("without the collection charge");
+  });
+
+  // plans/99-host-misses-calls.md (the founder's decision of 7 December 2026): two booked calls in a row that a host is
+  // not there for stop her hosting; she starts again herself once, and after a next miss only Connect can.
+  it("the newest Host Agreement says what two missed calls in a row do, and what then happens to a member's unused time", () => {
+    const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    const rule = agreement.slice(agreement.indexOf("17.2a **"), agreement.indexOf("17.3 **"));
+    expect(rule).toContain("when you are not there at all for two booked calls in a row while the customer or member was in the call");
+    expect(rule).toContain("A call you joined, however late, does not count as missed");
+    expect(rule).toContain("**you can start again yourself**");
+    expect(rule).toContain("only we can start it again");
+    const members = agreement.slice(agreement.indexOf("10.7a **"), agreement.indexOf("## 11."));
+    expect(members).toContain("is paid back to them and is not paid to you, also if you have started taking calls again in the meantime");
+    expect(members).toContain("No new month begins while your hosting is stopped");
   });
 
   // plans/98-your-followers.md (the founder's decision of 7 December 2026): a host sees her followers. The drafts

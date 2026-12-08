@@ -136,8 +136,12 @@ told by email. Her next booked call decides:
   the past.
 - `src/lib/missed-calls/rules.ts`: the judgement of one call and what it does to the count, as
   plain functions with tests. `src/lib/missed-calls/missed-calls.ts`: the round of the helper,
-  the pause, the two ways to lift it, and what a pause leaves to finish (cancelling her coming
-  calls, giving up months that are only held), run again each round until done.
+  the pause, and the two ways to lift it. The pause is one saved step under her calendar's
+  lock: her profile, the mark on every running month, and the giving up of every month that is
+  not paid for yet or only held (so no payment and no member booking can start from one). What
+  is left to do after that step is safe to run again, and the helper does so for 24 hours:
+  "Available now" off, waiting requests ended, her coming calls cancelled at no charge (only
+  what was made before the pause).
 - `offerOf` (`src/lib/booking/bookings.ts`) answers "cannot be booked" for a paused host: that
   one place stops requests, members' bookings and "Available now". Accepting a request, joining
   and resuming a membership are refused too.
@@ -167,6 +171,50 @@ no button, the founder's email); the admin lifts it.
 
 Then by hand, in a browser, as Hana: the box, the button, the box after the second pause.
 
+## What Astra said about this plan, and what was done with it
+
+Astra read the plan before any code was written and named ten things. Fable decided.
+
+**Taken:**
+
+- *Stop the money inside the pause step.* The first idea was to mark months with a plain
+  update and to give held months up afterwards. Now the pause step itself locks her
+  memberships and their months in the app's usual order and gives up what is not paid for, so
+  a hold can never be taken a moment after the pause.
+- *Mark only months that overlap the pause.* A month is marked at the pause and nowhere else.
+  The month's end does not guess "she is paused now, so this month counts".
+- *Bound the clean-up.* What is cancelled afterwards is only what was made before the pause.
+  A call booked after she started again is hers, also when the helper runs late.
+- *"Available now" really goes off,* and the slide's refusal says why ("You are not taking
+  calls at the moment").
+- *The member's emails and buttons.* The email about a cancelled member call no longer says
+  "and can be booked again" while she is paused; "Book" and "Resume" are closed.
+- *No month-end reminder for a marked month:* its sentence "unused time is gone" would be wrong.
+- *The Host Agreement says the rule* (the draft of 12 December, sections 4.3, 10.7a and 17.2a).
+
+**Not taken, and why:**
+
+- *Keep "no renewal" when she lifted the pause just before the month's end and the helper
+  closes the month a moment later.* She is taking calls again at that moment, so the month
+  renews as usual, and the old month's unused money still goes back (the mark). Nobody loses.
+- *Protect the seconds between the pause and the cancelling of her coming calls* (entering the
+  room, asking for more time). The calls are cancelled in the same round, a few seconds later.
+  A call that began in those seconds is an ordinary call and is charged by its record.
+- *A second query for "the oldest call not yet judged".* The round already takes calls in the
+  order they were to start and makes a host's later calls wait behind one that cannot be
+  judged yet.
+- *Judge the whole visit to the room, not the booked time.* The judgement uses the same record
+  and the same window as the charge, so "missed" can never disagree with what was charged.
+- *An interrupted "Resume" keeping its old reason for the pause.* Nothing is lost either way.
+
+## What building it changed
+
+- "Your members have been told" is said after the button only when a member was written to.
+- `missed-calls.ts` is loaded by the helper (`worker/closer.ts`), so it must not carry the
+  website's "server-only" mark: the real check found this, the unit tests could not.
+- The public host page needed no change: it already says "Hana is not taking calls at the
+  moment" for a host who cannot be booked, on the website and in the apps.
+
 ## What is not built, and why
 
 - **No rule for a host nobody books.** The founder's decision: such members choose to give.
@@ -174,6 +222,14 @@ Then by hand, in a browser, as Hana: the box, the button, the box after the seco
   the member's page, because the calls that are cancelled a moment later change it.
 - **A reminder to a paused host.** One email and the box. She is paused until she acts.
 - **An appeal form.** After the second pause she writes to support, as after any pause.
+- **The Payment Terms and the words beside the box a member ticks.** They still say that unused
+  time is gone at the month's end, with one exception. The new rule gives the member more than
+  they say, never less. A new version of the Payment Terms asks every person to accept the
+  terms again, so its sentence waits for the next change to that document. It is in the
+  lawyer's file.
+- **A missed call still reads "Finished" on her calendar,** and counts in "1 call hosted". That
+  is how the calendar has always shown a call nobody was charged for; the box names the calls.
+- **The phone apps** are part 2.
 
 ## For the lawyer (each is in `docs/for-the-lawyer.md`)
 
@@ -183,3 +239,5 @@ Then by hand, in a browser, as Hana: the box, the button, the box after the seco
   the first time, support the second time) enough?
 - A member's unused money of a month with a pause goes back to the member and not to the host:
   does the Host Agreement say so clearly enough, since elsewhere unused time is the host's?
+- The Payment Terms (10.6, 10.11) and the words a member agrees to do not say this rule yet.
+  Is it enough that the member gets more than they were told, until the next version?

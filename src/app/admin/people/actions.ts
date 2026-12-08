@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { endBookingsOfSuspendedHost } from "@/lib/booking/moderation";
 import { momentIn } from "@/lib/booking/calendar";
+import { takeCallsAgain } from "@/lib/missed-calls/missed-calls";
+import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 import { withNotice } from "@/lib/notice";
 import { closeAccount, reopenAccount } from "@/lib/profiles/closing";
 import { lockPhotoAsFounder, recordPhotoReportMade, removePhotoAsFounder } from "@/lib/profiles/photo";
@@ -294,4 +296,18 @@ export async function reopenAccountAction(formData: FormData) {
   }
   await recordAdminAction({ adminId: admin.id, action: "account reopened", targetUserId: String(formData.get("userId") ?? "") });
   back("The account is open again. If it had a host profile, that stays suspended until you approve it.");
+}
+
+/** Lets a host take calls again after a pause for missed calls (plans/99). The second pause in a row can only be lifted here. */
+export async function takeCallsAgainAsAdminAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const userId = String(formData.get("userId") ?? "");
+  let membersTold = 0;
+  try {
+    ({ membersTold } = await takeCallsAgain({ hostId: userId, by: "admin", now: new Date() }));
+  } catch (error) {
+    back(problem(error));
+  }
+  await recordAdminAction({ adminId: admin.id, action: "host takes calls again", targetUserId: userId, detail: "A pause for missed calls was lifted by an admin." });
+  back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0));
 }

@@ -91,6 +91,10 @@ describe("the six places and the end of a month", () => {
     expect(splitAtEnd({ freeCents: 4500, hostCausedCents: 1500 })).toEqual({ expiredCents: 3000, payBackCents: 1500 });
     expect(splitAtEnd({ freeCents: 4500, hostCausedCents: 0 })).toEqual({ expiredCents: 4500, payBackCents: 0 });
     expect(splitAtEnd({ freeCents: 1000, hostCausedCents: 1000 })).toEqual({ expiredCents: 0, payBackCents: 1000 });
+    // The host's hosting was stopped for missed calls during the month (plans/99): all of the unused money goes back.
+    expect(splitAtEnd({ freeCents: 4500, hostCausedCents: 1500, hostCallsPausedAt: new Date("2027-03-08T10:40:00Z") })).toEqual({ expiredCents: 0, payBackCents: 4500 });
+    expect(splitAtEnd({ freeCents: 0, hostCausedCents: 0, hostCallsPausedAt: new Date("2027-03-08T10:40:00Z") })).toEqual({ expiredCents: 0, payBackCents: 0 });
+    expect(splitAtEnd({ freeCents: 4500, hostCausedCents: 0, hostCallsPausedAt: null })).toEqual({ expiredCents: 4500, payBackCents: 0 });
   });
   it("freezes a month whose dispute is open or lost, and not one that was won", () => {
     expect(isFrozen({ dispute: "open" })).toBe(true);
@@ -174,6 +178,8 @@ describe("the price and the time a member comes back with", () => {
   });
   it("after a pause with an account: the time they had, at the price they had, though the host has raised hers", () => {
     expect(resumeTerms({ pausedReason: "account", ownPricePer15Cents: 750, ownMinutes: 120 }, offer)).toEqual({ pricePer15Cents: 750, includedMinutes: 120, kept: true });
+    // The same after the host's hosting was stopped for missed calls (plans/99): the member did nothing.
+    expect(resumeTerms({ pausedReason: "host_calls", ownPricePer15Cents: 750, ownMinutes: 120 }, offer)).toEqual({ pricePer15Cents: 750, includedMinutes: 120, kept: true });
   });
   it("and at the host's price of that day when she has lowered it: a member's price only ever goes down", () => {
     expect(resumeTerms({ pausedReason: "account", ownPricePer15Cents: 750, ownMinutes: 120 }, { pricePer15Cents: 600, includedMinutes: 60 })).toEqual({ pricePer15Cents: 600, includedMinutes: 120, kept: true });

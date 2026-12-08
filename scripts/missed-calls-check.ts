@@ -1,0 +1,487 @@
+/**
+ * Testing tool: a host who is not there for her booked calls (plans/99-host-misses-calls.md),
+ * against the Stripe sandbox and the local database. No real money moves.
+ *
+ * What it proves: which calls count as missed and which do not; two in a row pause her hosting,
+ * with everything that follows (nobody can book, coming calls cancelled, a held month let go, a
+ * running month marked, the emails); at the month's end all unused money of a marked month goes
+ * back to the member; she lifts the first pause herself, and her next booked call decides (there:
+ * all is reset; not there: paused again, and only an admin lifts it); the admin's lift is a fresh
+ * start; and running the helper again changes nothing.
+ *
+ * Members are made the real way (invited, joined, paid with a test card). Calls of the past are
+ * written with their attendance record. The helper is kept to this script's own hosts
+ * (`runMissedCalls(now, { hostIds })`), and a month's end is played for one month by its id, so
+ * nothing here runs a job over the whole database.
+ *
+ * Needs: memberships on for everyone and "no new requests" off (where both start).
+ * Usage: npx tsx scripts/missed-calls-check.ts            (everything)
+ *        npx tsx scripts/missed-calls-check.ts --only=2   (one journey)
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomUUID } from "node:crypto";
+import { and, eq, inArray, like, or, sql } from "drizzle-orm";
+import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
+import { requireLocalDatabase } from "./local-only";
+
+let failures = 0;
+function check(label: string, ok: boolean, detail: unknown = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${!ok && detail !== "" ? `  (${typeof detail === "string" ? detail : JSON.stringify(detail)})` : ""}`);
+  if (!ok) failures++;
+}
+
+async function main() {
+  if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script only runs with a Stripe test key.");
+  requireLocalDatabase();
+  const { db, schema } = await import("../src/db");
+  const { stripe } = await import("../src/lib/payments/stripe");
+  const { switches } = await import("../src/lib/safety/switches");
+  const C = await import("../src/lib/membership/charge");
+  const { closeMonth } = await import("../src/lib/membership/close");
+  const { sendPayBack } = await import("../src/lib/membership/payback");
+  const J = await import("../src/lib/membership/join");
+  const B = await import("../src/lib/membership/book");
+  const { hostForMember } = await import("../src/lib/membership/access");
+  const { MembershipError, HOST_CALLS_PAUSE, resumeTerms } = await import("../src/lib/membership/rules");
+  const { MEMBERSHIP_WORDING_VERSION: WORDING } = await import("../src/lib/membership/wording");
+  const { offerOf, BookingError } = await import("../src/lib/booking/bookings");
+  const { setAvailableNow } = await import("../src/lib/booking/now");
+  const { NOW_WORDS } = await import("../src/lib/booking/now-words");
+  const { runMissedCalls, takeCallsAgain, callsPauseOf, MissedCallsError } = await import("../src/lib/missed-calls/missed-calls");
+  const { MISSED_CALLS_WORDS, pauseBox } = await import("../src/lib/missed-calls/words");
+  type Call = import("../src/db/schema").Call;
+
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+  const RUN = randomUUID().slice(0, 8);
+  const months = schema.membershipMonths;
+  const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7).split(",").map(Number);
+  type Person = { id: string; name: string; email: string };
+  let made = 0;
+
+  // ------------------------------------------------------------------------
+  // Making people, hosts, members and calls
+  // ------------------------------------------------------------------------
+  async function person(kind: string): Promise<Person> {
+    const id = `mx-${RUN}-${++made}-${kind}`;
+    const stamp = new Date();
+    const row = { id, name: `Missed check ${kind} ${made}`, email: `missedcalls-${RUN}-${made}@example.test` };
+    await db.insert(schema.user).values({ ...row, emailVerified: true, adultConfirmedAt: stamp, termsAcceptedAt: stamp, termsVersion: "check", timeZone: "America/New_York" });
+    return row;
+  }
+  /** A host with a regular price of $10.00 and a membership of 2 hours at $7.50 ($60.00 a month), open from 9 to 15 every day (New York time). */
+  async function newHost(): Promise<Person> {
+    const p = await person("host");
+    const stamp = new Date();
+    await db.insert(schema.hostProfiles).values({ userId: p.id, handle: `mx${RUN}${made}`, handleKey: `mx${RUN}${made}`, displayName: `Host ${made}`, pricePer15Cents: 1000, status: "approved", usConfirmedAt: stamp });
+    await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_mx_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
+    // (Marked as able to be paid: a payout account cannot be made ready from a script.)
+    await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true, freeCancelMinutes: 0 }).onConflictDoNothing();
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: p.id, weekday, startMinute: 540, endMinute: 900 });
+    await db.insert(schema.membershipOffers).values({ hostId: p.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
+    return p;
+  }
+  type There = [from: number, until: number] | null;
+  /**
+   * A booked call of the past with its record: who was in the room from which second to which.
+   * `closed: false` leaves the room open (its record is not final). Its start is `hoursAgo` before now.
+   */
+  async function pastCall(host: Person, customer: Person, opts: { hoursAgo: number; host?: There; customer?: There; source?: string; cancelled?: boolean; closed?: boolean; judged?: boolean }): Promise<Call> {
+    const startsAt = new Date(Math.floor((Date.now() - opts.hoursAgo * HOUR) / 1000) * 1000);
+    const endsAt = new Date(startsAt.getTime() + 30 * MIN);
+    const closedAt = opts.closed === false ? null : new Date(endsAt.getTime() + MIN);
+    const [call] = await db
+      .insert(schema.calls)
+      .values({ hostId: host.id, customerId: customer.id, startsAt, endsAt, roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 0, closedAt, cancelledAt: opts.cancelled ? new Date(startsAt.getTime() - HOUR) : null, cancelledBy: opts.cancelled ? "customer" : null, missCheckedAt: opts.judged ? new Date() : null })
+      .returning();
+    await db.insert(schema.bookings).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: opts.cancelled ? "cancelled" : "accepted", source: opts.source ?? "customer", requestKey: randomUUID(), callId: call.id });
+    const there: Array<[string, There | undefined]> = [[host.id, opts.host], [customer.id, opts.customer]];
+    for (const [id, stretch] of there) {
+      if (!stretch) continue;
+      const event = (type: string, offset: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: `RM_${call.id.slice(0, 8)}`, participantIdentity: id, participantSessionId: `PA_${id.slice(-6)}_${randomUUID().slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + offset * 1000), payload: "{}" });
+      const joined = event("participant_joined", stretch[0]);
+      await db.insert(schema.attendanceEvents).values([joined, { ...event("participant_left", stretch[1]), participantSessionId: joined.participantSessionId }]);
+    }
+    return call;
+  }
+  const WAITED: There = [0, 600];
+  /** She was not there at all; the customer waited ten minutes. */
+  const missed = (host: Person, customer: Person, hoursAgo: number) => pastCall(host, customer, { hoursAgo, customer: WAITED });
+  /** Both were there for the whole call. */
+  const held = (host: Person, customer: Person, hoursAgo: number) => pastCall(host, customer, { hoursAgo, host: [0, 1800], customer: [0, 1800] });
+
+  type Made = { host: Person; member: Person; membershipId: string; monthId: string };
+  /** A member the real way: invited, joined with the box ticked, paid (the month is held), and, unless told otherwise, the money taken (the month runs). */
+  async function member(host: Person, opts: { take?: boolean } = {}): Promise<Made> {
+    const who = await person("member");
+    // The two have had a call, so she can invite the person. (Already judged: it plays no part in her count.)
+    await pastCall(host, who, { hoursAgo: 24 * 20, host: [0, 1800], customer: [0, 1800], judged: true });
+    const invitation = await J.invite({ hostId: host.id, customerId: who.id, now: new Date() });
+    const started = await J.join({ customerId: who.id, inviteId: invitation.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, now: new Date() });
+    await C.payNow({ monthId: started.monthId, memberId: who.id });
+    await stripe().paymentIntents.confirm((await M(started.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+    await C.syncMonth(started.monthId, new Date());
+    if (opts.take !== false) await C.takeNow(started.monthId, new Date());
+    return { host, member: who, ...started };
+  }
+  /** A call booked from the member's time, at their first open time. */
+  async function memberBooks(m: Made): Promise<Call> {
+    const now = new Date();
+    const view = await B.memberBookingView(m.member.id, m.host.id, now);
+    if (!view) throw new Error("the member cannot book");
+    const [first] = await B.memberOpenTimes(view, 30, now);
+    const month = await M(m.monthId);
+    const result = await B.bookAsMember({ customer: m.member, hostId: m.host.id, startsAt: first.startsAt, lengthMinutes: 30, requestKey: randomUUID(), seen: { pricePer15Cents: month.pricePer15Cents, freeCancelMinutes: view.offer.freeCancelMinutes, wordsVersion: CARD_CONSENT_VERSION }, now });
+    if (result.outcome !== "booked") throw new Error(`could not book: ${result.outcome} ${result.message}`);
+    return (await db.select().from(schema.calls).where(eq(schema.calls.id, result.booking.callId!)))[0];
+  }
+
+  // ------------------------------------------------------------------------
+  // Reading
+  // ------------------------------------------------------------------------
+  const M = async (id: string) => (await db.select().from(months).where(eq(months.id, id)))[0];
+  const MS = async (id: string) => (await db.select().from(schema.memberships).where(eq(schema.memberships.id, id)))[0];
+  const P = async (host: Person) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id)))[0];
+  const callNow = async (call: Call) => (await db.select().from(schema.calls).where(eq(schema.calls.id, call.id)))[0];
+  const count = async (host: Person) => {
+    const p = await P(host);
+    return `${p.callsPausedAt ? `paused:${p.callsPauseLift}` : "taking"} count:${p.missedInARow} trial:${p.callsOnTrial}`;
+  };
+  const emails = async (to: string, subject: string) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%${subject}%`)))).map((row) => row.body);
+  const founderEmails = async (host: Person) => (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `calls-paused:${host.id}:%:founder:%`))).length;
+  /** The helper's round, kept to this script's own host. */
+  const round = (host: Person, now = new Date()) => runMissedCalls(now, { hostIds: [host.id] });
+  const refused = (work: Promise<unknown>) =>
+    work.then(
+      () => null,
+      (error: unknown) => (error instanceof BookingError || error instanceof MembershipError || error instanceof MissedCallsError ? error.message || "refused" : Promise.reject(error)),
+    );
+
+  // ------------------------------------------------------------------------
+  // Cleaning up: only this script's own people (ids starting "mx-")
+  // ------------------------------------------------------------------------
+  let cleanUpFailures = 0;
+  async function letGoAtStripe(intentId: string) {
+    try {
+      await stripe().paymentIntents.cancel(intentId);
+    } catch {
+      const intent = await stripe().paymentIntents.retrieve(intentId).catch(() => null);
+      if (!intent || (intent.status !== "canceled" && intent.status !== "succeeded")) {
+        cleanUpFailures++;
+        console.log(`   (clean-up: the test hold ${intentId} could not be let go at Stripe)`);
+      }
+    }
+  }
+  async function wipe(everything = false) {
+    const quiet = async (step: () => Promise<unknown>) =>
+      step().catch((error) => {
+        cleanUpFailures++;
+        console.log(`   (clean-up: ${error instanceof Error ? error.message.split("\n")[0] : error})`);
+      });
+    const ids = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(like(schema.memberships.hostId, "mx-%"), like(schema.memberships.customerId, "mx-%")))).map((row) => row.id);
+    const theirMonths = ids.length > 0 ? await db.select().from(months).where(inArray(months.membershipId, ids)) : [];
+    const monthIds = theirMonths.map((month) => month.id);
+    const theirCalls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(like(schema.calls.hostId, "mx-%"), like(schema.calls.customerId, "mx-%")))).map((row) => row.id);
+    // Nothing stays held on a test card.
+    for (const month of theirMonths) {
+      if (month.stripePaymentIntentId && (month.status === "to_pay" || month.status === "held")) await letGoAtStripe(month.stripePaymentIntentId);
+    }
+    const theirPayments = await db
+      .select({ id: schema.payments.id })
+      .from(schema.payments)
+      .where(or(theirCalls.length > 0 ? inArray(schema.payments.callId, theirCalls) : undefined, monthIds.length > 0 ? inArray(schema.payments.monthId, monthIds) : undefined, sql`false`));
+    const paymentIds = theirPayments.map((row) => row.id);
+    if (monthIds.length > 0) await quiet(() => db.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds)));
+    if (paymentIds.length > 0) {
+      await quiet(() => db.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, paymentIds)));
+      await quiet(() => db.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, paymentIds)));
+      await quiet(() => db.delete(schema.payments).where(inArray(schema.payments.id, paymentIds)));
+    }
+    const theirBookings = (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(like(schema.bookings.hostId, "mx-%"), like(schema.bookings.customerId, "mx-%")))).map((row) => row.id);
+    if (theirBookings.length > 0) {
+      await quiet(() => db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, theirBookings)));
+      await quiet(() => db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, theirBookings)));
+      await quiet(() => db.delete(schema.bookings).where(inArray(schema.bookings.id, theirBookings)));
+    }
+    if (theirCalls.length > 0) {
+      await quiet(() => db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, theirCalls)));
+      await quiet(() => db.delete(schema.calls).where(inArray(schema.calls.id, theirCalls)));
+    }
+    if (ids.length > 0) {
+      if (monthIds.length > 0) {
+        await quiet(() => db.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.monthId, monthIds)));
+        await quiet(() => db.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.monthId, monthIds)));
+      }
+      await quiet(() => db.update(schema.memberships).set({ currentMonthId: null, agreementId: null, offerMonthId: null }).where(inArray(schema.memberships.id, ids)));
+      if (monthIds.length > 0) await quiet(() => db.delete(months).where(inArray(months.id, monthIds)));
+      await quiet(() => db.delete(schema.membershipCards).where(inArray(schema.membershipCards.membershipId, ids)));
+      await quiet(() => db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, ids)));
+      await quiet(() => db.delete(schema.membershipInvitations).where(inArray(schema.membershipInvitations.membershipId, ids)));
+      await quiet(() => db.delete(schema.memberships).where(inArray(schema.memberships.id, ids)));
+    }
+    if (!everything) return;
+    const steps: Array<() => Promise<unknown>> = [
+      () => db.delete(schema.adminActions).where(like(schema.adminActions.targetUserId, "mx-%")),
+      () => db.delete(schema.weeklyHours).where(like(schema.weeklyHours.hostId, "mx-%")),
+      () => db.delete(schema.hostCalendars).where(like(schema.hostCalendars.userId, "mx-%")),
+      () => db.delete(schema.membershipOffers).where(like(schema.membershipOffers.hostId, "mx-%")),
+      () => db.delete(schema.hostSettings).where(like(schema.hostSettings.userId, "mx-%")),
+      () => db.delete(schema.hostProfiles).where(like(schema.hostProfiles.userId, "mx-%")),
+      () => db.delete(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, "mx-%")),
+      () => db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.to, "missedcalls-%"), like(schema.emailOutbox.dedupeKey, "calls-paused:mx-%"))),
+      () => db.delete(schema.session).where(like(schema.session.userId, "mx-%")),
+      () => db.delete(schema.identityChecks).where(like(schema.identityChecks.userId, "mx-%")),
+      () => db.delete(schema.user).where(like(schema.user.id, "mx-%")),
+    ];
+    for (const step of steps) await quiet(step);
+  }
+
+  const journeys: Array<[string, () => Promise<void>]> = [];
+  const journey = (title: string, run: () => Promise<void>) => journeys.push([title, run]);
+
+  // ========================================================================
+  journey("Which calls count, and that two in a row pause her", async () => {
+    const hana = await newHost();
+    const dan = await person("customer");
+    const cory = await person("customer");
+
+    const first = await missed(hana, dan, 60);
+    await round(hana);
+    check("one missed booked call is counted and pauses nothing", (await count(hana)) === "taking count:1 trial:false" && (await callNow(first)).hostMissed === true, await count(hana));
+    check("after one missed call she can still be booked", (await offerOf(hana.id)) !== null);
+
+    // She came 20 minutes late and stayed 5 minutes: she came.
+    const late = await pastCall(hana, cory, { hoursAgo: 56, host: [1200, 1500], customer: [0, 1800] });
+    await round(hana);
+    check("a call she joined, however late, is not missed, and the count starts again", (await count(hana)) === "taking count:0 trial:false" && (await callNow(late)).hostMissed === false, await count(hana));
+
+    // All in one round, in the order the calls were to start.
+    const a = await missed(hana, dan, 50);
+    const nobody = await pastCall(hana, cory, { hoursAgo: 48 });
+    const cancelled = await pastCall(hana, cory, { hoursAgo: 46, customer: WAITED, cancelled: true });
+    const instant = await pastCall(hana, cory, { hoursAgo: 44, customer: WAITED, source: "now" });
+    const open = await pastCall(hana, cory, { hoursAgo: 43, customer: WAITED, closed: false });
+    await round(hana);
+    check("a call nobody came to, a cancelled call and a call from Available now count neither way", (await count(hana)) === "taking count:1 trial:false", await count(hana));
+    const judged = await Promise.all([a, nobody, cancelled, instant, open].map(callNow));
+    check("each of them is written down as what it was", judged.map((call) => String(call.hostMissed)).join(",") === "true,null,null,null,null" && judged.slice(0, 4).every((call) => call.missCheckedAt !== null), judged.map((call) => `${call.hostMissed}/${Boolean(call.missCheckedAt)}`).join(" "));
+    check("a call whose room is still open is not judged yet", (await callNow(open)).missCheckedAt === null);
+
+    const b = await missed(hana, cory, 40);
+    await round(hana);
+    check("the second missed call in a row pauses her, and she can lift it herself", (await count(hana)) === "paused:host count:0 trial:false", await count(hana));
+    const pause = await callsPauseOf(hana.id);
+    check("her box names the two calls, the earlier first", pause?.lift === "host" && pause.missed.length === 2 && pause.missed[0].startsAt.getTime() === a.startsAt.getTime() && pause.missed[1].startsAt.getTime() === b.startsAt.getTime() && pause.missed[0].name === dan.name && pause.missed[1].name === cory.name, pause);
+    const box = pause ? pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: "help@example.test" }) : null;
+    check("the box has the button and says what a next miss does", box?.button === MISSED_CALLS_WORDS.button && JSON.stringify(box.paragraphs).includes("only Connect can start it again"));
+    const toHana = await emails(hana.email, "You are not taking calls on Connect at the moment");
+    check("she is emailed once, with both calls and the way back", toHana.length === 1 && toHana[0].includes(`with ${dan.name} on `) && toHana[0].includes(`with ${cory.name} on `) && toHana[0].includes('press "Take calls again"'), toHana);
+    check("the founder is not written to for the first pause", (await founderEmails(hana)) === 0);
+
+    check("nobody can book her or ask her for a call", (await offerOf(hana.id)) === null && (await offerOf(hana.id, db, { forMember: true })) === null);
+    check('she cannot switch "Available now" on, and is told why', (await refused(setAvailableNow({ hostId: hana.id, on: true, now: new Date() }))) === NOW_WORDS.notTakingCalls);
+    const stranger = await person("customer");
+    await pastCall(hana, stranger, { hoursAgo: 24 * 20, host: [0, 1800], customer: [0, 1800], judged: true });
+    check("she cannot invite a new member", ((await refused(J.invite({ hostId: hana.id, customerId: stranger.id, now: new Date() }))) ?? "").includes("not taking calls"));
+
+    // While she is paused nothing counts, and running the helper again changes nothing.
+    await db.update(schema.calls).set({ closedAt: new Date(open.endsAt.getTime() + MIN) }).where(eq(schema.calls.id, open.id));
+    await round(hana);
+    await round(hana);
+    check("a call judged while she is paused changes nothing", (await count(hana)) === "paused:host count:0 trial:false" && (await callNow(open)).missCheckedAt !== null, await count(hana));
+    check("a second and third round send no second email", (await emails(hana.email, "You are not taking calls on Connect at the moment")).length === 1);
+  });
+
+  // ========================================================================
+  journey("The pause and her members: a running month, a month only held, a coming call, and the month's end", async () => {
+    const hana = await newHost();
+    const cory = await member(hana);
+    const eve = await member(hana, { take: false });
+    const dan = await person("customer");
+    const coming = await memberBooks(cory);
+    const before = await M(cory.monthId);
+    check("before: Cory's month runs with $60.00, of which $15.00 is set aside for his call", before.status === "running" && before.totalCents === 6000 && before.setAsideCents === 1500 && before.freeCents === 4500, `${before.status} ${before.freeCents}/${before.setAsideCents}`);
+    check("before: Eve's month is only held", (await M(eve.monthId)).status === "held");
+
+    await missed(hana, dan, 30);
+    await missed(hana, cory.member, 26);
+    await round(hana);
+    check("two missed calls in a row pause her", (await count(hana)) === "paused:host count:0 trial:false", await count(hana));
+
+    const marked = await M(cory.monthId);
+    const coryNow = await MS(cory.membershipId);
+    check("Cory's running month goes on and is marked; his membership stays active", marked.status === "running" && marked.hostCallsPausedAt !== null && coryNow.status === "active", `${marked.status} ${coryNow.status}`);
+    check("Cory's coming call is cancelled, and its $15.00 is free again", (await callNow(coming)).cancelledAt !== null && marked.setAsideCents === 0 && marked.freeCents === 6000, `${marked.freeCents}/${marked.setAsideCents}`);
+    const toCory = await emails(cory.member.email, "");
+    check("Cory is told that she is not taking calls and that his unused money comes back", toCory.some((text) => text.includes("not taking calls")), toCory.map((text) => text.slice(0, 80)));
+    check("Cory cannot book with his time while she is paused", (await B.memberBookingView(cory.member.id, hana.id, new Date())) === null || (await hostForMember(cory.member.id, hana.id))?.canBook === false);
+
+    const eveMonth = await M(eve.monthId);
+    const eveNow = await MS(eve.membershipId);
+    check("Eve's held month is given up and her membership is paused, with the reason", eveMonth.endedHow !== null && eveNow.status === "paused" && eveNow.pausedReason === HOST_CALLS_PAUSE, `${eveMonth.status}/${eveMonth.endedHow} ${eveNow.status}/${eveNow.pausedReason}`);
+    const eveIntent = await stripe().paymentIntents.retrieve(eveMonth.stripePaymentIntentId!);
+    check("Stripe has let go of the hold on Eve's card: nothing was charged", eveIntent.status === "canceled" && eveIntent.amount_received === 0, eveIntent.status);
+    const [offer] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hana.id));
+    const resume = () => J.resume({ customerId: eve.member.id, membershipId: eve.membershipId, requestId: randomUUID(), agreed: true, offerVersion: offer.version, wordingVersion: WORDING, now: new Date() });
+    check("Eve cannot resume while the host is paused, and is told why", (await hostForMember(eve.member.id, hana.id))?.notTakingCalls === true && ((await refused(resume())) ?? "").includes("not taking calls"));
+
+    // The month's end, played for this one month.
+    const end = marked.endsAt!;
+    await closeMonth(cory.monthId, end);
+    for (let tries = 0; tries < 5; tries++) {
+      const owed = await db.select().from(schema.membershipRefunds).where(and(eq(schema.membershipRefunds.monthId, cory.monthId), sql`${schema.membershipRefunds.status} <> 'done'`));
+      if (owed.length === 0) break;
+      for (const line of owed) await sendPayBack(line.id, new Date(end.getTime() + HOUR));
+    }
+    const closed = await M(cory.monthId);
+    check("at the month's end all of Cory's unused $60.00 is paid back, and nothing expires to the host", closed.paidBackCents === 6000 && closed.expiredCents === 0 && closed.usedCents === 0 && closed.toPayBackCents === 0, `${closed.freeCents}/${closed.setAsideCents}/${closed.usedCents}/${closed.expiredCents}/${closed.toPayBackCents}/${closed.paidBackCents}`);
+    const atStripe = await stripe().refunds.list({ payment_intent: closed.stripePaymentIntentId!, limit: 100 });
+    const back = atStripe.data.filter((refund) => refund.status === "succeeded").reduce((total, refund) => total + refund.amount, 0);
+    check("Stripe has paid the $60.00 back to Cory's card", back === 6000, back);
+    const coryAfter = await MS(cory.membershipId);
+    const all = await db.select().from(months).where(eq(months.membershipId, cory.membershipId));
+    check("no new month begins: Cory's membership is paused, not ended, with the reason", coryAfter.status === "paused" && coryAfter.pausedReason === HOST_CALLS_PAUSE && all.length === 1, `${coryAfter.status}/${coryAfter.pausedReason} months:${all.length}`);
+
+    // She starts again: both members are told, and both can resume.
+    const lift = await takeCallsAgain({ hostId: hana.id, by: "host", now: new Date() });
+    check("she lifted the pause herself: her next booked call decides", (await count(hana)) === "taking count:0 trial:true" && lift.membersTold === 2, `${await count(hana)} told:${lift.membersTold}`);
+    check("she can be booked again", (await offerOf(hana.id)) !== null);
+    const again = [await emails(cory.member.email, "You can resume your membership with"), await emails(eve.member.email, "You can resume your membership with")];
+    check("Cory and Eve, both paused members by now, are each told once that she takes calls again and that they can resume", again[0].length === 1 && again[1].length === 1 && again[0][0].includes("is taking calls on Connect again"), again.map((list) => list.length));
+    const terms = resumeTerms(await MS(eve.membershipId), offer);
+    check("Eve keeps her price and her time when she resumes", terms.kept && terms.pricePer15Cents === 750 && terms.includedMinutes === 120, terms);
+    const resumed = await resume();
+    const eveNext = await M(resumed.monthId);
+    check("Eve can resume now: a new month begins at her price, and it is not marked", (await hostForMember(eve.member.id, hana.id))?.notTakingCalls === false && eveNext.pricePer15Cents === 750 && eveNext.hostCallsPausedAt === null && eveNext.id !== eve.monthId, `${eveNext.status} ${eveNext.pricePer15Cents}`);
+    await takeCallsAgain({ hostId: hana.id, by: "host", now: new Date() });
+    check("pressing a second time changes nothing and writes to nobody again", (await count(hana)) === "taking count:0 trial:true" && (await emails(cory.member.email, "You can resume your membership with")).length === 1);
+  });
+
+  // ========================================================================
+  journey("She starts again before the month's end: the member's unused money still goes back, and the membership goes on", async () => {
+    const hana = await newHost();
+    const cory = await member(hana);
+    const dan = await person("customer");
+    await missed(hana, dan, 30);
+    await missed(hana, dan, 26);
+    await round(hana);
+    await takeCallsAgain({ hostId: hana.id, by: "host", now: new Date() });
+    const month = await M(cory.monthId);
+    check("the month stays marked after she started again", month.hostCallsPausedAt !== null && month.status === "running");
+    check("Cory can book again with his time", (await B.memberBookingView(cory.member.id, hana.id, new Date())) !== null);
+    const told = await emails(cory.member.email, "is taking calls again");
+    check("Cory, whose month still runs, is told once that she takes calls again and that his unused money still comes back", told.length === 1 && told[0].includes("whatever you have not used by then goes back to your card"), told.length);
+    const end = month.endsAt!;
+    await closeMonth(cory.monthId, end);
+    for (let tries = 0; tries < 5; tries++) {
+      const owed = await db.select().from(schema.membershipRefunds).where(and(eq(schema.membershipRefunds.monthId, cory.monthId), sql`${schema.membershipRefunds.status} <> 'done'`));
+      if (owed.length === 0) break;
+      for (const line of owed) await sendPayBack(line.id, new Date(end.getTime() + HOUR));
+    }
+    const closed = await M(cory.monthId);
+    check("all of the unused $60.00 of that month is paid back to Cory", closed.paidBackCents === 6000 && closed.expiredCents === 0, `${closed.expiredCents}/${closed.paidBackCents}`);
+    const after = await MS(cory.membershipId);
+    const all = await db.select().from(months).where(eq(months.membershipId, cory.membershipId));
+    check("the membership is renewed as usual: a second month begins, and it is not marked", after.status === "active" && all.length === 2 && all.some((one) => one.number === 2 && one.hostCallsPausedAt === null), `${after.status} months:${all.length}`);
+  });
+
+  // ========================================================================
+  journey("After she started again: her next booked call decides", async () => {
+    // There for it: everything is reset.
+    const hana = await newHost();
+    const dan = await person("customer");
+    await missed(hana, dan, 30);
+    await missed(hana, dan, 26);
+    await round(hana);
+    // (The lift is put 10 hours back, so that calls "after it" can lie in the past.)
+    const lifted = new Date(Date.now() - 10 * HOUR);
+    await takeCallsAgain({ hostId: hana.id, by: "host", now: lifted });
+    const old = await missed(hana, dan, 12);
+    await round(hana);
+    check("a call that was to start before she lifted the pause does not decide", (await count(hana)) === "taking count:0 trial:true" && (await callNow(old)).hostMissed === true, await count(hana));
+    await held(hana, dan, 8);
+    await round(hana);
+    check("she was there for her next booked call: everything is reset", (await count(hana)) === "taking count:0 trial:false", await count(hana));
+    await missed(hana, dan, 6);
+    await round(hana);
+    check("one missed call after that is one, as for anyone", (await count(hana)) === "taking count:1 trial:false", await count(hana));
+    await missed(hana, dan, 4);
+    await round(hana);
+    check("and a second in a row pauses her the first way again: she can lift it herself", (await count(hana)) === "paused:host count:0 trial:false", await count(hana));
+
+    // Not there for it: paused again, and only an admin lifts it.
+    const ines = await newHost();
+    const cory = await member(ines);
+    await missed(ines, dan, 30);
+    await missed(ines, dan, 26);
+    await round(ines);
+    await takeCallsAgain({ hostId: ines.id, by: "host", now: lifted });
+    const trial = await missed(ines, cory.member, 8);
+    await round(ines);
+    check("she missed her next booked call: paused again, and only an admin can lift it", (await count(ines)) === "paused:admin count:0 trial:false", await count(ines));
+    const pause = await callsPauseOf(ines.id);
+    check("her box names that one call and has no button", pause?.lift === "admin" && pause.missed.length === 1 && pause.missed[0].startsAt.getTime() === trial.startsAt.getTime() && pauseBox({ lift: "admin", missed: pause.missed, supportEmail: "help@example.test" }).button === null, pause);
+    check("she is emailed that her hosting is paused again", (await emails(ines.email, "Your hosting on Connect is paused again")).length === 1);
+    const admins = await db.select({ id: schema.admins.userId }).from(schema.admins);
+    check("the founder is written to, once for each admin", (await founderEmails(ines)) === admins.length && admins.length > 0, `${await founderEmails(ines)} of ${admins.length}`);
+    check("the member's running month is marked once, at the first pause", (await M(cory.monthId)).hostCallsPausedAt !== null);
+    check("she cannot lift this pause herself, and is told where to write", ((await refused(takeCallsAgain({ hostId: ines.id, by: "host", now: new Date() }))) ?? "").startsWith("Only Connect can start your hosting again.") && (await count(ines)) === "paused:admin count:0 trial:false");
+
+    await takeCallsAgain({ hostId: ines.id, by: "admin", now: new Date(Date.now() - 3 * HOUR) });
+    check("an admin lifts it: a fresh start, with no call on trial", (await count(ines)) === "taking count:0 trial:false" && (await offerOf(ines.id)) !== null, await count(ines));
+    await missed(ines, dan, 2);
+    await round(ines);
+    check("after the admin's lift one missed call is one, and pauses nothing", (await count(ines)) === "taking count:1 trial:false", await count(ines));
+  });
+
+  // ========================================================================
+  journey("Accounts that are paused or closed", async () => {
+    const hana = await newHost();
+    const dan = await person("customer");
+    await missed(hana, dan, 30);
+    await missed(hana, dan, 26);
+    await round(hana);
+    // Her whole account is paused by Connect meanwhile (another rule): she cannot start hosting again from under it.
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hana.id));
+    check("a host whose account is paused cannot lift the pause for missed calls", (await refused(takeCallsAgain({ hostId: hana.id, by: "host", now: new Date() }))) === MISSED_CALLS_WORDS.accountPaused && (await count(hana)) === "paused:host count:0 trial:false");
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, hana.id));
+
+    const gone = await newHost();
+    await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, gone.id));
+    await missed(gone, dan, 30);
+    await missed(gone, dan, 26);
+    await round(gone);
+    check("a closed account is not counted or paused, and gets no email", (await count(gone)) === "taking count:0 trial:false" && (await emails(gone.email, "")).length === 0, await count(gone));
+  });
+
+  if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);
+  const position = await switches();
+  if (position.memberships !== "everyone" || position.requestsOff) throw new Error('This script needs memberships on for everyone and "no new requests" off. It changes no switch itself.');
+  try {
+    await wipe(true);
+    for (const [index, [title, run]] of journeys.entries()) {
+      if (only && !only.includes(index + 1)) continue;
+      console.log(`\n${index + 1}. ${title}`);
+      try {
+        await run();
+      } catch (error) {
+        check("the journey ran to its end", false, error instanceof Error ? `${error.message}\n${error.stack}` : String(error));
+      }
+      await wipe();
+    }
+  } finally {
+    await wipe(true);
+  }
+  check("the script's own test data was cleaned up", cleanUpFailures === 0, `${cleanUpFailures} step(s) failed`);
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

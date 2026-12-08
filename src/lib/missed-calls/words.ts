@@ -26,8 +26,10 @@ const WHAT_IT_MEANS = "So nobody can book you, the calls you had coming were can
 export const MISSED_CALLS_WORDS = {
   title: "You are not taking calls at the moment.",
   button: "Take calls again",
-  /** After the press. */
-  takingAgain: "You are taking calls again. Your members have been told.",
+  /** After the press. Her members are named only when she has some who were written to. */
+  takingAgain: (membersTold: boolean) => (membersTold ? "You are taking calls again. Your members have been told." : "You are taking calls again."),
+  /** After an admin's press. */
+  adminLifted: (membersTold: boolean) => `She can take calls again.${membersTold ? " Her members have been told." : ""} Her count of missed calls starts from zero.`,
   /** A press that is refused: only Connect can lift this pause. */
   onlyConnect: (supportEmail: string) => `Only Connect can start your hosting again. Write to ${supportEmail}.`,
   accountPaused: "Your account is paused, so you cannot start taking calls again at the moment.",

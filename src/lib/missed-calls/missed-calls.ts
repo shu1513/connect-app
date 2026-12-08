@@ -12,7 +12,6 @@
  * order, then their months in id order. Every change to the pause is made under her calendar's
  * lock, so a booking, a month's end and a switch-on of "Available now" each see it settled.
  */
-import "server-only";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, notInArray, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Membership } from "@/db/schema";
@@ -237,12 +236,12 @@ export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): P
  * membership was paused meanwhile can resume, which only they can do. Calls that were cancelled
  * stay cancelled. Pressing twice does nothing the second time.
  */
-export async function takeCallsAgain(input: { hostId: string; by: "host" | "admin"; now: Date }): Promise<void> {
+export async function takeCallsAgain(input: { hostId: string; by: "host" | "admin"; now: Date }): Promise<{ membersTold: number }> {
   const { hostId, by, now } = input;
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
-    if (!profile?.callsPausedAt) return;
+    if (!profile?.callsPausedAt) return { membersTold: 0 };
     if (by === "host") {
       if (profile.callsPauseLift !== "host") throw new MissedCallsError(MISSED_CALLS_WORDS.onlyConnect(SUPPORT_EMAIL));
       const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, hostId));
@@ -255,9 +254,13 @@ export async function takeCallsAgain(input: { hostId: string; by: "host" | "admi
       .from(schema.memberships)
       .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
       .where(and(eq(schema.memberships.hostId, hostId), or(eq(schema.memberships.status, "active"), and(eq(schema.memberships.status, "paused"), eq(schema.memberships.pausedReason, HOST_CALLS_PAUSE)))));
+    let membersTold = 0;
     for (const { membership, endsAt, monthStatus, marked } of members) {
       if (membership.status === "paused") await queueHostTakesCallsAgainEmail(tx, membership, null, now);
       else if (monthStatus === "running" && marked && endsAt && endsAt > now) await queueHostTakesCallsAgainEmail(tx, membership, { endsAt }, now);
+      else continue;
+      membersTold++;
     }
+    return { membersTold };
   });
 }
