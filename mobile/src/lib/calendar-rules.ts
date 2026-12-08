@@ -7,7 +7,7 @@
  * hands it shows are taken as they stand ("18:00", "2026-12-24T09:00"), and the server reads them
  * in the calendar's zone, as it reads the website's forms.
  */
-import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppKeepCard, AppNumberChoice } from "../../../src/lib/app-door/types";
+import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppKeepCard, AppNumberChoice, AppProposeWeek } from "../../../src/lib/app-door/types";
 import type { SavedHours } from "../../../src/lib/home/hours-draft";
 import { isZoneChoices } from "./where-rules";
 
@@ -34,6 +34,19 @@ function isKeepWeek(value: unknown): boolean {
   if (!hasTexts(value, ["timeZone", "today", "earliest", "latest", "how", "noCard"]) || !isNumber(value.breakMinutes) || !Array.isArray(value.taken)) return false;
   if (!value.taken.every((one) => hasTexts(one, ["startsAt", "endsAt"]))) return false;
   return hasTexts(value.keys, ["taken", "shut", "block"]) && hasTexts(value.hints, ["taken", "tooFar"]) && isTextOrNull(value.hints.tooSoon);
+}
+
+/**
+ * The calendar of "Propose another time" on one request (plans/102-propose-on-a-calendar.md, part 2), as the server
+ * answers: null when the answer cannot be read, and when its numbers are for another time zone than the form names
+ * (`zone`). A time she chose on such a calendar would be read as another hour, so the form then stays as it is
+ * without one: the day-and-time field alone.
+ */
+export function proposeWeekOf(value: unknown, zone: string): AppProposeWeek | null {
+  if (!isThing(value) || !isKeepWeek(value.week) || !isNumber(value.minutes) || value.minutes <= 0 || !hasTexts(value, ["lengthWords", "askedFor", "askedKey"])) return null;
+  if (!Array.isArray(value.asked) || !value.asked.every((one) => hasTexts(one, ["startsAt", "endsAt"]))) return null;
+  const answer = value as unknown as AppProposeWeek;
+  return answer.week.timeZone === zone ? answer : null;
 }
 
 /** The card of the person she chose in "A time for one person" (plans/97), as the server answers: the card, or null when nothing may be shown; undefined when the answer cannot be read. */

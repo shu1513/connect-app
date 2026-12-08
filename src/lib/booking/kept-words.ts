@@ -29,6 +29,8 @@ export const KEPT_WORDS = {
   keyTaken: "You are taken",
   keyShut: "Too soon, or too far ahead",
   keyBlock: "The time you are choosing",
+  /** On the calendar of "Propose another time" (plans/102): the times of requests that still wait for her answer. */
+  keyAsked: "Asked for, not answered yet",
   /** What is chosen, in words, under the calendar. */
   chosen: (day: string, clock: string, length: string) => `${day}, ${clock}, for ${length}.`,
   start: (timeZone: string) => `Start (${timeZone.replace(/_/g, " ")})`,

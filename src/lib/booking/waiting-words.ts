@@ -22,6 +22,8 @@ export const WAITING_WORDS = {
   proposeFirst: "Accepting one ends the others. To offer someone a different time, propose it before you accept.",
   /** The form showed another time zone than her calendar has now (she changed it meanwhile): the typed time would be read as another hour. */
   proposeZoneChanged: "Your calendar's time zone has changed since this page was opened. Nothing was proposed. Check the time and propose it again.",
+  /** The press never reached the server, or its answer never came: the time may have been proposed all the same. */
+  proposeNotSent: "Connect could not tell whether that was sent. Check your connection and load this page again: if the request is still here, nothing was proposed, and you can propose the time again.",
   proposed: "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them.",
   /** The phone app asks once more before it accepts: a touch by mistake would make a commitment. The moment stands between the two. */
   acceptSureBefore: (minutes: number) => `Accept a ${minutes}-minute call on `,

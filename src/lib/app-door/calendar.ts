@@ -39,7 +39,7 @@ import {
 } from "@/lib/booking/calendar";
 import { cutAnswer, cutAnswerForSet } from "@/lib/booking/cut-answer";
 import { ownDaysOf } from "@/lib/booking/own-days";
-import { keepCardFor, keepTime, keepWeekFor, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
+import { keepCardFor, keepTime, type KeepWeek, keepWeekFor, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import {
@@ -81,6 +81,25 @@ function personKey(hostId: string, customerId: string): string {
 
 /** May a change of hours made in the app touch members: their hours, a choice about them, an invitation? Only with memberships fully on for the apps. */
 const mayTouchMembers = (position: AppMemberships) => mayInApp(position, "host_sell");
+
+/**
+ * The calendar on which a host chooses the time of a call she offers to one person, as the apps are sent it: for a
+ * time she keeps (plans/97, part 2) and for a time she proposes in place of a request (plans/102, part 2).
+ */
+export function keepWeekForApp(zone: string, today: string, keepWeek: KeepWeek): NonNullable<AppCalendar["kept"]["week"]> {
+  return {
+    timeZone: zone,
+    today,
+    taken: keepWeek.taken,
+    earliest: keepWeek.earliest,
+    latest: keepWeek.latest,
+    breakMinutes: keepWeek.breakMinutes,
+    how: KEPT_WORDS.gridHowPhone,
+    keys: { taken: KEPT_WORDS.keyTaken, shut: KEPT_WORDS.keyShut, block: KEPT_WORDS.keyBlock },
+    hints: { taken: KEPT_WORDS.taken, tooSoon: keepWeek.lead ? KEPT_WORDS.tooSoon(keepWeek.lead.minutes) : null, tooFar: KEPT_WORDS.tooFar },
+    noCard: KEPT_WORDS.noCard,
+  };
+}
 
 /**
  * The calendar screen. Reading it only reads: a host who never opened her calendar is shown what
@@ -157,18 +176,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       listTitle: KEPT_WORDS.listTitle,
       list: keptTimes.map((kept) => ({ id: kept.id, words: KEPT_WORDS.line(inZone(zone, kept.startsAt), kept.lengthMinutes, kept.name) })),
       // The calendar she chooses the time on (plans/97, part 2). An app that is already installed does not read it.
-      week: {
-        timeZone: zone,
-        today,
-        taken: keepWeek.taken,
-        earliest: keepWeek.earliest,
-        latest: keepWeek.latest,
-        breakMinutes: keepWeek.breakMinutes,
-        how: KEPT_WORDS.gridHowPhone,
-        keys: { taken: KEPT_WORDS.keyTaken, shut: KEPT_WORDS.keyShut, block: KEPT_WORDS.keyBlock },
-        hints: { taken: KEPT_WORDS.taken, tooSoon: keepWeek.lead ? KEPT_WORDS.tooSoon(keepWeek.lead.minutes) : null, tooFar: KEPT_WORDS.tooFar },
-        noCard: KEPT_WORDS.noCard,
-      },
+      week: keepWeekForApp(zone, today, keepWeek),
     },
     choices: {
       title: CALENDAR_WORDS.choicesTitle,

@@ -9,14 +9,18 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { waitingForHost } from "@/lib/booking/bookings";
+import { keepWeekFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { lengthWords } from "@/lib/booking/rules";
 import { aboutWaiting, byTime, regularsFirst, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { dayOf } from "@/lib/home/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
-import type { AppAnswer, AppIdNeeded, AppRequests, AppWaitingOne } from "./types";
+import { keepWeekForApp } from "./calendar";
+import type { AppAnswer, AppIdNeeded, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
 
 /** How often the app asks again while the list is in front: a request for a call right now needs its answer within minutes. */
 const LIST_REFRESH_SECONDS = 15;
@@ -50,6 +54,28 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
     elsewhere: instant ? WAITING_WORDS.nowElsewhere : null,
     propose: !instant && zone && !idNeeded ? { label: WAITING_WORDS.propose, start: KEPT_WORDS.start(zone), zone, send: WAITING_WORDS.proposeSend, hint: KEPT_WORDS.proposeHint } : null,
     idNeeded,
+  };
+}
+
+/**
+ * The calendar on which she chooses the time she proposes in place of this request (plans/102-propose-on-a-calendar.md,
+ * part 2): the numbers a proposal is itself checked against (`keepWeekFor`), the length that was asked for, and the
+ * times of every request that still waits for her. For the host of the request only: the caller has made sure of that.
+ * Null where no time can be proposed: the request no longer waits, is for a call right now, or she has no calendar.
+ * A hint for her eye: `proposeAsTyped` decides when she sends the time.
+ */
+export async function proposeWeekFor(hostId: string, booking: { stage: string; source: string; startsAt: Date; lengthMinutes: number }, now: Date): Promise<AppProposeWeek | null> {
+  if (booking.stage !== "waiting" || booking.source === "now") return null;
+  const zone = await calendarZoneOf(hostId);
+  if (!zone) return null;
+  const [keepWeek, waiting] = await Promise.all([keepWeekFor(hostId, now), waitingForHost(hostId)]);
+  return {
+    week: keepWeekForApp(zone, dayOf(now, zone), keepWeek),
+    minutes: booking.lengthMinutes,
+    lengthWords: lengthWords(booking.lengthMinutes),
+    askedFor: booking.startsAt.toISOString(),
+    asked: waiting.map((one) => ({ startsAt: one.booking.startsAt.toISOString(), endsAt: one.booking.endsAt.toISOString() })),
+    askedKey: KEPT_WORDS.keyAsked,
   };
 }
 

@@ -160,7 +160,7 @@ export default async function HomePage(props: PageProps<"/">) {
   // times is in them, a call asked for right now too, so a box always holds as many people as its block says. An
   // answer given there comes back to the same days, and is said by the calendar, where she is looking.
   const asked = new Set(asks.map((ask) => ask.startsAt));
-  const askBoxes = Object.fromEntries((await requestBoxes({ hostId: user.id, waiting: toAnswer.filter(({ booking }) => asked.has(booking.startsAt.toISOString())), from: `calendar:${day ?? ""}` })).map((one) => [one.start, one.box]));
+  const askBoxes = Object.fromEntries((await requestBoxes({ hostId: user.id, waiting: toAnswer.filter(({ booking }) => asked.has(booking.startsAt.toISOString())), everyone: toAnswer, from: `calendar:${day ?? ""}` })).map((one) => [one.start, one.box]));
   const saidInCalendar = query.in === "calendar" && hasCalendar;
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
@@ -297,7 +297,7 @@ export default async function HomePage(props: PageProps<"/">) {
             You have {toList.length} {toList.length === 1 ? "request" : "requests"} for a call waiting for your answer.
           </p>
           <div className="mt-3">
-            <RequestList hostId={user.id} waiting={toList} from="home" times={HOME.requestTimesShown} />
+            <RequestList hostId={user.id} waiting={toList} everyone={toAnswer} from="home" times={HOME.requestTimesShown} />
           </div>
           <p>
             <Link href="/host/requests" className={plainLink}>
