@@ -7,7 +7,7 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { dayInZone } from "@/lib/booking/calendar";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { followerCountOf, FOLLOWERS, followersOf } from "@/lib/follows/followers";
+import { followerCountOf, followersOf, followersPageAsked } from "@/lib/follows/followers";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { requireUser } from "@/lib/session";
 
@@ -26,8 +26,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function HostFollowersPage(props: PageProps<"/host/followers">) {
   const user = await requireUser("/host/followers");
-  const asked = Number((await props.searchParams).page);
-  const page = Number.isInteger(asked) && asked > 1 && asked <= FOLLOWERS.lastPage ? asked : 1;
+  const page = followersPageAsked((await props.searchParams).page);
   const now = new Date();
   const [followers, { cards, older }] = await Promise.all([followerCountOf(user.id), followersOf(user.id, page, now)]);
   const link = "inline-flex min-h-11 items-center underline underline-offset-2";
@@ -86,7 +85,7 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
                           {card.asked.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                           {card.asked.member && <span> · {FOLLOWERS_WORDS.member}</span>}
                         </p>
-                        {card.asked.note !== null && <AboutCustomer name={name} text={card.asked.note} folded />}
+                        {card.asked.note !== null && <AboutCustomer name={card.name ?? FOLLOWERS_WORDS.namelessInWords} text={card.asked.note} folded />}
                       </div>
                     )}
                   </div>

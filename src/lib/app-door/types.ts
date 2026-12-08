@@ -376,8 +376,10 @@ export type AppHome = {
    * page's full address on the web, for "Share your link" (plans/70-open-times-calendar.md, choice R); null with `page`.
    * `visits`: the lines about visits to her page, written by the server and shown as they are under "Share your link"
    * (plans/72-page-visits.md, part 2); null with `page`, and while the founder's switch for counting visits is off.
+   * `followers`: "5 followers", the way to the screen "Your followers" (plans/98-your-followers.md, part 2); null while
+   * nobody follows her.
    */
-  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null } | null;
+  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /**
@@ -2000,6 +2002,52 @@ export type AppFollowing = {
   labels: { available: string; callNow: string; unfollow: string; contacts: string };
   emails: { note: string; accountOff: string | null; online: string; between: string; and: string; anyTime: string; save: string; hours: AppNumberChoice[] } | null;
   hosts: AppFollowedHost[];
+};
+
+/**
+ * One follower as the host herself may see them (plans/98-your-followers.md): the card is "the
+ * profile". `name`: their name, or "A follower" where it may not be shown. `since`: "Follows you
+ * since Dec 3, 2026", the day in the time zone saved on her account, written by the server.
+ *
+ * `asked` is there only for a follower who really asked her for a call: what stands beside a
+ * request of theirs. `line`: "2 calls with you, the last on Dec 3, 2026", or "Has asked you for a
+ * call". `member`: "Your member", or null (always null while memberships are off for the apps).
+ * `note`: her own private note about them, to read.
+ *
+ * Never in it: the follower's account id or email, whom else they follow, how many hosts they
+ * follow, that they are a host themselves.
+ */
+export type AppFollower = {
+  name: string;
+  photoId: string | null;
+  since: string;
+  asked: {
+    line: string;
+    rating: { average: number; count: number } | null;
+    /** What to say when there is no rating to show. */
+    ratingWords: string | null;
+    idConfirmed: boolean;
+    member: string | null;
+    note: { title: string; hint: string; text: string } | null;
+  } | null;
+};
+/**
+ * "Your followers", for a host (plans/98-your-followers.md, part 2): one page of the list, the
+ * newest first. `count`: "5 followers", or null while nobody follows her. `none`: said on the
+ * first page of an empty list. `newer` and `older`: the pages beside this one, each as the number
+ * to ask for and the words of its link; a page is named by its number only.
+ */
+export type AppFollowers = {
+  title: string;
+  count: string | null;
+  intro: string;
+  none: string | null;
+  people: AppFollower[];
+  page: number;
+  newer: { page: number; label: string } | null;
+  older: { page: number; label: string } | null;
+  /** The words of the link that opens and closes her note about a follower. */
+  labels: { note: string; closeNote: string };
 };
 
 // ---------------------------------------------------------------------------

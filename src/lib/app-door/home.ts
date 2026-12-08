@@ -20,6 +20,7 @@ import { HOME } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
+import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
@@ -68,7 +69,13 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing while the founder's switch for
     // counting is off, and no members named while memberships are off for the apps, as with "Your member time".
     hosting: home.hosts
-      ? { page: ownPage, shareUrl: ownPage ? hostPageAddress(ownPage) : null, visits: ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null }
+      ? {
+          page: ownPage,
+          shareUrl: ownPage ? hostPageAddress(ownPage) : null,
+          visits: ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null,
+          // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
+          followers: home.followerCount > 0 ? FOLLOWERS_WORDS.count(home.followerCount) : null,
+        }
       : null,
     calls: home.listed.map(callFor),
     // Whether the next call is urgent is the server's yes or no, by its own clock: the card is on the screen only then (plans/69, decision 1).

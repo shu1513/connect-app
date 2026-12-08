@@ -122,6 +122,7 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("contacts/[key]/[step]", "app-people-check"),
   read("following", "people-rules:isFollowing"),
   change("following/[key]/[step]", "app-people-check"),
+  read("hosting/followers", "people-rules:isFollowers"),
   read("conversations", "conversation-rules:isConversations"),
   change("conversations", "app-conversations-check"),
   read("conversations/count", "conversation-rules:isConversationCount"),

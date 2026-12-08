@@ -14,7 +14,7 @@ import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
 import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
-import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
+import { Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 
 /**
  * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone, in the
@@ -86,6 +86,8 @@ export default function HomePlace() {
       {home.hosting?.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: home.hosting!.shareUrl! }).catch(() => {})} /> : null}
       {/* The visits to her page (plans/72-page-visits.md, part 2): the server's own lines, shown as they are. */}
       {home.hosting?.visits?.length ? <Words soft>{home.hosting.visits.join("\n")}</Words> : null}
+      {/* "5 followers": the way to her list (plans/98-your-followers.md, part 2). Nothing while nobody follows her. */}
+      {home.hosting?.followers ? <TextLink label={home.hosting.followers} onPress={() => router.push("/hosting/followers")} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* Someone with nothing on the page yet gets the website's welcome line. Search is its own place in the bar below. */}
       {home.noCall ? (

@@ -30,6 +30,15 @@ export const FOLLOWERS = {
   lastPage: 100_000,
 } as const;
 
+/**
+ * The page of the list an address asked for: a whole number from 2 up to the last page. Anything
+ * else (nothing, a word, a number far too large) is the first page.
+ */
+export function followersPageAsked(asked: unknown): number {
+  const page = Number(asked);
+  return Number.isInteger(page) && page > 1 && page <= FOLLOWERS.lastPage ? page : 1;
+}
+
 /** The one condition for "follows this host, and may be shown to her". For a query over `follows` joined with the follower's `user` line. */
 const followerOf = (hostId: string) =>
   and(

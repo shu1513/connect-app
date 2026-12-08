@@ -36,7 +36,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppContact, AppContacts, AppFollowedHost, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -109,7 +109,7 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar; who?: P
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { body: options.body, jar, headers });
-  if (path.startsWith("/api/app/contacts") || path.startsWith("/api/app/following")) answered.push({ path, who: options.who?.id ?? null, text: reply.text, json: reply.json });
+  if (path.startsWith("/api/app/contacts") || path.startsWith("/api/app/following") || path.startsWith("/api/app/hosting/followers")) answered.push({ path, who: options.who?.id ?? null, text: reply.text, json: reply.json });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -154,7 +154,8 @@ async function main() {
   const up = await asBrowser("/login").catch(() => null);
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
-  const { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES } = await import("../src/lib/people/people-words");
+  const { appEmailNote, CONTACTS_WORDS, FOLLOWERS_WORDS, FOLLOWING_WORDS, HOUR_NAMES } = await import("../src/lib/people/people-words");
+  const { dayInZone } = await import("../src/lib/booking/calendar");
   const { followEmailsOn } = await import("../src/lib/follows/rules");
   const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
   const { hasAskedHost } = await import("../src/lib/people/contacts");
@@ -586,6 +587,77 @@ async function main() {
       line = await followOf(ben.id, maya.id);
       check("a paused Ben can switch the email off but not on", pausedOff.status === 200 && refusal(pausedOn) === "not_valid" && sentence(pausedOn) === "Your account is paused, so emails can be switched off but not on. Nothing was changed." && line.tellOnline === false && line.tellPosts === true, sentence(pausedOn));
       await setPaused(ben, false);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n8b. Your followers: a host's own list (plans/98, part 2)");
+    {
+      const W = "/api/app/hosting/followers";
+      const followers = async (who: Person | null, page?: string) => {
+        const reply = await asApp(page === undefined ? W : `${W}?page=${page}`, { who });
+        return { reply, body: reply.status === 200 ? (reply.json as AppFollowers) : null };
+      };
+      const on = (page: AppFollowers | null, name: string): AppFollower | null => page?.people.find((one) => one.name === name) ?? null;
+      const day = (moment: Date) => dayInZone("America/New_York", moment);
+      // Three more people follow Maya: Sam, who never asked her for a call; Mona, her member; Emma, whose name holds an
+      // email address. Each follow gets its own day, so the order is known: Sam the newest, Ben the oldest.
+      await db.insert(schema.follows).values([sam, mona, emma].map((who) => ({ followerId: who.id, hostId: maya.id, how: "self" })));
+      const began = new Map<string, Date>();
+      for (const [at, who] of [sam, mona, emma, olga, ben].entries()) {
+        began.set(who.id, new Date(now.getTime() - (at + 1) * DAY));
+        await db.update(schema.follows).set({ createdAt: began.get(who.id) }).where(and(eq(schema.follows.followerId, who.id), eq(schema.follows.hostId, maya.id)));
+      }
+      const since = (who: Person) => `${FOLLOWERS_WORDS.since} ${day(began.get(who.id)!)}`;
+
+      check("nobody signed in is refused, and a browser is refused, signed in or not", refusal(await asApp(W)) === "not_signed_in" && refusal(await asBrowser(W, { jar: maya.jar })) === "not_the_app" && refusal(await asBrowser(W)) === "not_the_app");
+      const mayas = (await followers(maya)).body;
+      check("Maya's list has its title, \"5 followers\", the website's intro, and exactly these parts", keys(mayas) === "count,intro,labels,newer,none,older,page,people,title" && mayas?.title === FOLLOWERS_WORDS.title && mayas.count === "5 followers" && mayas.intro === FOLLOWERS_WORDS.intro && mayas.none === null && mayas.page === 1 && mayas.newer === null && mayas.older === null && keys(mayas.labels) === "closeNote,note", JSON.stringify(mayas).slice(0, 300));
+      check("each follower is sent with exactly four parts, and no mark or id of theirs", mayas !== null && mayas.people.every((one) => keys(one) === "asked,name,photoId,since"), mayas?.people.map(keys).join(" | "));
+      check("the newest first: Sam, Mona, the one whose name holds an email address as \"A follower\", Olga, Ben", mayas?.people.map((one) => one.name).join(" | ") === [sam.name, mona.name, FOLLOWERS_WORDS.nameless, olga.name, ben.name].join(" | "), mayas?.people.map((one) => one.name).join(" | "));
+      check("each with the day the follow began, written out in the time zone of Maya's account", mayas !== null && [sam, mona, olga, ben].every((who) => on(mayas, who.name)?.since === since(who)) && on(mayas, FOLLOWERS_WORDS.nameless)?.since === since(emma), mayas?.people.map((one) => one.since).join(" | "));
+      check("Sam, who never asked her for a call, is a name and a day and nothing more; so is Olga, and that she is a host is not said", on(mayas, sam.name)?.asked === null && on(mayas, olga.name)?.asked === null && !JSON.stringify(mayas).includes(olga.displayName) && !JSON.stringify(mayas).includes(olga.handle));
+      const benCard = on(mayas, ben.name)?.asked ?? null;
+      check("Ben, who asked her, comes with what stands beside a request of his: the two calls that count and the day of the last, the rating words, and these parts only", keys(benCard) === "idConfirmed,line,member,note,rating,ratingWords" && benCard?.line === `${FOLLOWERS_WORDS.calls(2)} ${day(lastWithBen.startsAt)}` && benCard.rating === null && benCard.ratingWords === WAITING_WORDS.newCustomer && benCard.idConfirmed === false && benCard.member === null, JSON.stringify(benCard));
+      const kept = await noteOf(maya.id, ben.id);
+      check("and with her own note about him, to read, under its own title", kept !== null && benCard?.note?.text === kept && benCard.note.title === WAITING_WORDS.noteTitle(ben.name) && benCard.note.hint === WAITING_WORDS.noteHint && keys(benCard.note) === "hint,text,title");
+      check("Mona is \"Your member\"; Emma, without a name to show, has her one call and no note", on(mayas, mona.name)?.asked?.member === FOLLOWERS_WORDS.member && on(mayas, FOLLOWERS_WORDS.nameless)?.asked?.line === `${FOLLOWERS_WORDS.calls(1)} ${day(new Date(Math.floor((now.getTime() - 6 * DAY) / 1000) * 1000))}` && on(mayas, FOLLOWERS_WORDS.nameless)?.asked?.note === null, JSON.stringify(on(mayas, FOLLOWERS_WORDS.nameless)));
+      await setSwitches({ appMemberships: "off" });
+      const membersOff = (await followers(maya)).body;
+      await setSwitches({ appMemberships: "on" });
+      check("while memberships are off for the apps nobody is called a member, and the list is otherwise the same", membersOff?.people.length === 5 && on(membersOff, mona.name)?.asked !== null && on(membersOff, mona.name)?.asked?.member === null && !JSON.stringify(membersOff).includes(FOLLOWERS_WORDS.member));
+
+      // Whose list it is: the sign-in's, and nothing in the address.
+      const olgas = (await followers(olga)).body;
+      check("another host reads her own list and nothing of Maya's: Olga has one follower, Ben, with his one call with her", olgas?.count === "1 follower" && olgas.people.length === 1 && olgas.people[0].name === ben.name && olgas.people[0].asked?.line === `${FOLLOWERS_WORDS.calls(1)} ${day(new Date(Math.floor((now.getTime() - 5 * DAY) / 1000) * 1000))}` && olgas.people[0].asked.note === null, JSON.stringify(olgas).slice(0, 300));
+      const sams = (await followers(sam)).body;
+      check("someone nobody follows is told so, with no number", sams?.count === null && sams.people.length === 0 && sams.none === FOLLOWERS_WORDS.none && sams.page === 1);
+
+      // Pages go by number.
+      const second = (await followers(maya, "2")).body;
+      check("a second page that holds nobody says nothing untrue: no \"nobody follows you\", the number still there, and the way back", second?.page === 2 && second.people.length === 0 && second.none === null && second.count === "5 followers" && second.newer?.page === 1 && second.newer.label === FOLLOWERS_WORDS.newer && second.older === null, JSON.stringify(second).slice(0, 300));
+      const odd = await Promise.all(["abc", "0", "-3", "1.5", "99999999999", ""].map(async (page) => (await followers(maya, page)).body));
+      check("a page number that is no page number is the first page, never an error", odd.every((one) => one?.page === 1 && one.people.length === 5));
+
+      // A block either way, a pause and an unfollow take a follower off the list and out of the number.
+      await db.insert(schema.blocks).values({ blockerId: maya.id, blockedId: sam.id });
+      const blocked = (await followers(maya)).body;
+      await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, maya.id), eq(schema.blocks.blockedId, sam.id)));
+      await db.insert(schema.blocks).values({ blockerId: sam.id, blockedId: maya.id });
+      const blockedBy = (await followers(maya)).body;
+      await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, sam.id), eq(schema.blocks.blockedId, maya.id)));
+      check("a follower she blocked, or who blocked her, is not on her list and not in her number", [blocked, blockedBy].every((page) => page?.count === "4 followers" && page.people.length === 4 && on(page, sam.name) === null));
+      await setPaused(sam, true);
+      const samPaused = (await followers(maya)).body;
+      await setPaused(sam, false);
+      check("nor is a follower whose account is paused", samPaused?.count === "4 followers" && on(samPaused, sam.name) === null);
+      await setPaused(maya, true);
+      const mayaPaused = (await followers(maya)).body;
+      await setPaused(maya, false);
+      check("a paused Maya still reads her whole list, as on the website", mayaPaused?.count === "5 followers" && mayaPaused.people.length === 5);
+      // The three follows of this section end here, so the sections after it find Maya's followers as before.
+      await db.update(schema.follows).set({ unfollowedAt: new Date() }).where(and(eq(schema.follows.hostId, maya.id), inArray(schema.follows.followerId, [sam.id, mona.id, emma.id])));
+      const afterLeaving = (await followers(maya)).body;
+      check("followers who unfollowed are gone: two are left, Olga and Ben", afterLeaving?.count === "2 followers" && afterLeaving.people.map((one) => one.name).join(" | ") === [olga.name, ben.name].join(" | "));
     }
 
     // ----------------------------------------------------------------------
