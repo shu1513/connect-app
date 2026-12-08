@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostPhoto } from "@/components/host-photo";
-import { LocalTime } from "@/components/local-time";
 import { Rating } from "@/components/rating";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
+import { dayInZone } from "@/lib/booking/calendar";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { followerCountOf, followersOf } from "@/lib/follows/followers";
+import { followerCountOf, FOLLOWERS, followersOf } from "@/lib/follows/followers";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { requireUser } from "@/lib/session";
 
@@ -27,10 +27,12 @@ export const dynamic = "force-dynamic";
 export default async function HostFollowersPage(props: PageProps<"/host/followers">) {
   const user = await requireUser("/host/followers");
   const asked = Number((await props.searchParams).page);
-  const page = Number.isInteger(asked) && asked > 1 ? asked : 1;
+  const page = Number.isInteger(asked) && asked > 1 && asked <= FOLLOWERS.lastPage ? asked : 1;
   const now = new Date();
   const [followers, { cards, older }] = await Promise.all([followerCountOf(user.id), followersOf(user.id, page, now)]);
   const link = "inline-flex min-h-11 items-center underline underline-offset-2";
+  // Only the day goes to the browser, never the moment: the day in her own time zone, written here on the server.
+  const day = (moment: Date) => dayInZone(user.timeZone ?? "UTC", moment);
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
@@ -66,15 +68,13 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
                   <div className="min-w-0 flex-1">
                     <p className="text-base font-bold break-words">{name}</p>
                     <p className="opacity-80">
-                      {FOLLOWERS_WORDS.since} <LocalTime iso={card.since.toISOString()} dateOnly year />
+                      {FOLLOWERS_WORDS.since} {day(card.since)}
                     </p>
                     {card.asked && (
                       <div data-follower-asked>
                         <p className="mt-1">
                           {card.asked.calls > 0 && card.asked.lastCallAt ? (
-                            <>
-                              {FOLLOWERS_WORDS.calls(card.asked.calls)} <LocalTime iso={card.asked.lastCallAt.toISOString()} dateOnly year />
-                            </>
+                            `${FOLLOWERS_WORDS.calls(card.asked.calls)} ${day(card.asked.lastCallAt)}`
                           ) : (
                             FOLLOWERS_WORDS.askedOnly
                           )}

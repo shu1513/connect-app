@@ -15810,3 +15810,67 @@ Checks: types, lint and the 379 unit tests of the app. Astra was not asked for t
 about twenty lines that move three pieces within one box, and no rule changes. CodeRabbit was
 asked on pull request 316 and answered "Review limit reached", so by the standing rule for
 that case the read was mine, line by line: nothing to change.
+
+## Plan 98, part 1: a host sees her followers (7 December 2026)
+
+The founder asked where "followers" should go on a host's home page, was told that a host saw
+nothing about her followers and why (plan 30, decision 9), and decided against that: "we should
+not only let hosts see the number of her followers, but each follower's profile too (but not
+who her follower follows - so someone's profile, you can't see who this person follows)". Asked
+whether to plan first, Fable chose the plan with Astra's check. Plan:
+`plans/98-your-followers.md`.
+
+**What was built (the website).**
+
+- `src/lib/follows/followers.ts` (new): who counts as a follower, written once (a follow that
+  is not ended, the follower's account open and not paused, no block either way), the number
+  (`followerCountOf`) and a page of 50 cards, the newest first (`followersOf`). A card holds a
+  name (never one with an email address in it), a photo and the day; for a follower who really
+  asked her for a call also what she sees beside a request (calls, "ID confirmed", "Your
+  member", the average rating, her own note). The condition is asked before the page is cut
+  and once more last.
+- `src/lib/profiles/photo.ts`, `handedTo`: a host is also handed the photo of someone who
+  follows her. One rule for the page and for the photo's own address.
+- The home page (`src/lib/home/gather.ts`, `src/app/page.tsx`): "5 followers" as a link in the
+  line "Hosting"; nothing at 0.
+- `src/app/host/followers/page.tsx` (new): the page "Your followers". Only the signed-in
+  person's own; only the day of a follow is sent, written in her time zone.
+- The words that said the opposite: "Hosts you follow" (its first sentence), the box after a
+  call, the Account page's words about the photo, the founder's page of people. `shownName`
+  moved to `src/lib/people/people-words.ts`, so that a page and a check script can ask it.
+- New drafts: Privacy Policy of 9 December (the short version, 2.2, 3, 4.1) and Host Agreement
+  of 11 December (12.5, 15.1, 15.2). A host is asked once to accept the new Host Agreement
+  from 11 December on.
+- `docs/for-the-lawyer.md`, section 53.
+
+**Whose decisions.** The founder's: the number, each follower's profile, never whom a follower
+follows. Fable's, not confirmed (A to I in the plan): the link in the line "Hosting" and not a
+box after the calendar; no "0"; the card is the profile; what a card holds; a follower who is
+a host is not shown as one; a paused or closed follower is left out; 50 to a page; the
+sentences the customer reads; "A follower" for a name with an email address.
+
+**Reviews.** Astra (gpt-6.2-astra, effort high) on the plan: "ready with changes", eight
+points, seven taken. On the code: "ready with changes", seven points, five taken. What was not
+taken, and why, is in the plan.
+
+**How it was checked.** Types, lint, 2,046 unit tests. Against a private database
+(`influencer_app_p98_check`) and a test website on it: `follow-check` with its new section 6b
+and the pages (115 checks), `home-check` (196), `photo-check` (293), `app-home-check` (163),
+`app-people-check` (87), `app-account-check` (73). Looked at by eye in a browser as a host
+with five followers, on a computer and at a phone's width.
+
+**Two older checks were brought up to date** in `scripts/app-account-check.ts`: the photo
+sentence it pins, and the keys of the time zone part, which plan 96 changed (`common`).
+
+**Found on the way, not part of this change.** Node on this Mac was updated on 7 December 2026
+(to 24.23.0). A test website started with it answers every sign-in from the phone apps with an
+error (`src/lib/auth.ts`, the line that copies the request). Under the older Node (23.9.0) the
+same request is answered properly, so the app-side checks were run against a test website
+started with the older one. The founder was told.
+
+**Not checked.** "Your member" on a card (a membership needs Stripe to be made; it is read by
+the query the home page uses). `app-results-check`, which needs Stripe: the two sentences it
+compares are read from the same place the page reads them. A real phone's browser.
+
+**Not built.** Part 2, the phone apps. See the plan's last section for what was left out on
+purpose.

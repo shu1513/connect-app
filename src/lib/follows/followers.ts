@@ -26,6 +26,8 @@ import { verifiedAmong } from "@/lib/safety/identity";
 export const FOLLOWERS = {
   /** How many followers one page of the list holds. */
   perPage: 50,
+  /** No list has more pages than this: a larger number in the address is read as the first page. */
+  lastPage: 100_000,
 } as const;
 
 /** The one condition for "follows this host, and may be shown to her". For a query over `follows` joined with the follower's `user` line. */
@@ -92,7 +94,7 @@ export type FollowerCard = {
  * was paused in between is dropped, so nothing handed out is older than that last look.
  */
 export async function followersOf(hostId: string, page: number, now: Date): Promise<{ cards: FollowerCard[]; older: boolean }> {
-  const from = (Math.max(1, Math.floor(page) || 1) - 1) * FOLLOWERS.perPage;
+  const from = (Math.min(FOLLOWERS.lastPage, Math.max(1, Math.floor(page) || 1)) - 1) * FOLLOWERS.perPage;
   const rows = await db
     .select({ id: schema.follows.followerId, name: schema.user.name, since: schema.follows.createdAt })
     .from(schema.follows)

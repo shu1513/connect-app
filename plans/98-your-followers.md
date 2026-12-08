@@ -199,6 +199,37 @@ given that a call makes a customer follow the host by itself (he can say "Don't 
 unfollow)? And for people in the UK and Europe: is "legitimate interest" the right ground for
 showing a follower to the host, or does following need to say so at the button?
 
+## What Astra's check of the code changed (7 December 2026)
+
+Astra read the built website part: "ready with changes", seven points, and no way found for
+anyone but the host to read her followers or their number. Fable took five:
+
+- **Only the day of a follow is sent to the browser,** as the Privacy Policy says: the page
+  writes the day itself, in the host's own time zone. Before, the exact moment went along
+  inside the page.
+- **A founder's test call shows no photo** on the request's page, also when its customer
+  follows the host: the website now does there what the apps already did.
+- **The words after a call** name what is seen ("Hosts you follow can see your name and photo
+  among their followers") and speak of hosts in general, so the sentence is also true for a
+  customer the host has blocked.
+- **A page number that is far too large** is read as the first page instead of failing.
+- **More checks:** a paused follower's photo is not handed out; a follower who unfollowed is
+  gone from the list, not only from the number; a follower who blocks her is gone; and, on the
+  running website, the page shows only the signed-in person's own followers whatever the
+  address names, and needs a login.
+
+Not taken, and why:
+
+- **The photo's address tells a browser whether its owner has a public host page** (such a
+  photo may be kept by the browser for five minutes, a private one not). A host could read
+  from that that a follower is a host. It is what rule 3 already says in other words: a host's
+  photo is public, and so is her page, which anyone finds by her name in the search. A second
+  kind of photo address only for follower cards would be a mechanism for hiding what is public.
+- **Three things in the same instant** (she has blocked a follower; the follower unfollows and
+  she lifts the block between two questions of one request for the photo): the photo is handed
+  out once more. The comment on `photoFor` already accepts a yes that is a moment old, and
+  until her block she was handed that photo anyway.
+
 ## What is not built, and why (kept up to date)
 
 Part 1, the website, is built. Part 2, the phone apps, is not built yet: in the apps a host

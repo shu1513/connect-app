@@ -60,10 +60,10 @@ export const RESULTS_WORDS = {
   rateNotSaved: "Something went wrong. Your rating was not saved. Please try again.",
 
   /** The follow box, for the customer of the call. */
-  following: (name: string) => `You follow ${name}. When they are available now, you see it on your home page. They can see you among their followers.`,
+  following: (name: string) => `You follow ${name}. When they are available now, you see it on your home page. Hosts you follow can see your name and photo among their followers.`,
   emailWhenOnline: (name: string) => `Email me when ${name} is available now`,
   emailWhenOnlineSmall: `At most one in ${EMAILS.perHostHours} hours. You can choose hours later.`,
-  followToCome: "After a call you follow the host, so you see on your home page when they are available now. The host can see you among their followers; nobody sees whom else you follow.",
+  followToCome: "After a call you follow the host, so you see on your home page when they are available now. Hosts you follow can see your name and photo among their followers; nobody sees whom else you follow.",
   dontFollow: (name: string) => `Don't follow ${name}`,
   /** The Follow button's own words, for the phone app (the website's button is one piece for every page that has it). */
   followingNow: "Following",

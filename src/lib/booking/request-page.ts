@@ -91,7 +91,8 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     note: role === "host" ? await hostNoteAbout(booking.hostId, booking.customerId) : null,
     // The id only, and only if this host is handed that photo: a host who was blocked, or a founder's test call,
     // learns nothing about it here.
-    customerPhotoId: mayAct ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
+    // (Since plans/98 a host is also handed the photo of someone who follows her; on a test call it stays out all the same.)
+    customerPhotoId: showRating ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
     cardHeading: role === "customer" && booking.stage === "card" && profile ? headingToShow(profile.displayName, (await publicProfile(profile.handle))?.socials[0]) : null,
   };
