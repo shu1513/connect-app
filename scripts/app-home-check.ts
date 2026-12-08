@@ -352,6 +352,12 @@ async function main() {
         await db.update(schema.hostProfiles).set({ callsPausedAt: new Date(), callsPauseLift: "host" }).where(eq(schema.hostProfiles.userId, hostC.id));
         const first = await pauseOf();
         check("paused for two missed calls: the box with its title, its sentences and the button", first?.title === "You are not taking calls at the moment." && first.button === "Take calls again" && first.paragraphs.length === 2 && JSON.stringify(first.paragraphs).includes("only Connect can start it again"), JSON.stringify(first));
+        // While memberships are switched off for the apps, the box says nothing about members, as every screen of the apps.
+        const memberWords = JSON.stringify(first?.paragraphs ?? "").includes("your members cannot use their time");
+        await setSwitches({ appMemberships: "off" });
+        const quiet = JSON.stringify((await pauseOf())?.paragraphs ?? "");
+        await setSwitches({ appMemberships: switchBefore.appMemberships });
+        check("with memberships off for the apps the box does not name her members", (memberWords || switchBefore.appMemberships === "off" || switchBefore.memberships === "off") && quiet.includes("the calls you had coming were cancelled") && !quiet.includes("member"), quiet.slice(0, 200));
         const strangers = await liftStep(cust.jar);
         check("someone else's press lifts nothing of hers, and a person who is no host is told so", (await profileNow()).callsPausedAt !== null && strangers.status !== 200 && strangers.text.includes("You do not have a host profile yet."), `${strangers.status} ${strangers.text.slice(0, 120)}`);
         const lifted = await liftStep(hostC.jar);
@@ -364,6 +370,7 @@ async function main() {
         check("her press is refused in the website's words, and she stays paused", refusedLift.status !== 200 && refusedLift.text.includes("Only Connect can start your hosting again.") && (await profileNow()).callsPausedAt !== null, `${refusedLift.status} ${refusedLift.text.slice(0, 120)}`);
       } finally {
         await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null, missedInARow: 0, callsOnTrial: false, callsCountFrom: null }).where(eq(schema.hostProfiles.userId, hostC.id));
+        await setSwitches({ appMemberships: switchBefore.appMemberships });
       }
       // "5 followers", the way to her list (plans/98-your-followers.md, part 2): nothing while nobody follows her.
       await db.insert(schema.follows).values({ followerId: cust.id, hostId: hostC.id, how: "self" });

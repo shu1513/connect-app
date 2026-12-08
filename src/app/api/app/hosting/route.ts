@@ -1,5 +1,6 @@
 import { answer, appRequest } from "@/lib/app-door/gate";
 import { hostingFor } from "@/lib/app-door/hosting";
+import { switchesForApps } from "@/lib/app-door/start";
 import { networkCountry } from "@/lib/profiles/country-guess";
 
 /**
@@ -15,5 +16,6 @@ import { networkCountry } from "@/lib/profiles/country-guess";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await hostingFor(asked.person!, new Date(), networkCountry(request.headers)));
+  // (Members are not named while memberships are switched off for the apps.)
+  return answer(await hostingFor(asked.person!, new Date(), networkCountry(request.headers), switchesForApps(asked.switches).memberships !== "off"));
 }

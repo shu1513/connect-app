@@ -1,6 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { hasProfile, profileFieldsFrom } from "@/lib/app-door/hosting";
 import { shownFrom } from "@/lib/app-door/shown";
+import { switchesForApps } from "@/lib/app-door/start";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
@@ -100,7 +101,8 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       // Someone with no host profile is told so: the shared step would do nothing and this would say that it did.
       if (!(await hasProfile(me.id))) return refuse("not_valid", NO_PROFILE);
       const { membersTold } = await takeCallsAgain({ hostId: me.id, by: "host", now: new Date() });
-      return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0));
+      // (Her members are not named while memberships are switched off for the apps.)
+      return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0 && switchesForApps(asked.switches).memberships !== "off"));
     }
   } catch (error) {
     if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuse("not_valid", error.message);

@@ -65,7 +65,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
   // whoever has a host profile, also one whose page is not approved at the moment and who has nothing else to host.
-  const callsPause = home.ownProfile ? await callsPauseFor(person) : null;
+  const callsPause = home.ownProfile ? await callsPauseFor(person, switches.memberships !== "off") : null;
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",

@@ -371,6 +371,13 @@ Astra read part 2 and named six things ("ready with changes"). Fable decided.
   Every step of the Hosting screen has such a sentence; the server cannot send one when it
   cannot be reached.
 
+CodeRabbit was at its hourly limit when pull request 325 was opened. Part 2 moves no money,
+so Fable read the whole change line by line in its place, as the standing rule says. One
+thing was found and fixed: the box said "your members cannot use their time", and the answer
+after the press "Your members have been told", also while memberships are switched off for
+the apps. Every other screen of the apps names no members then. Now the box and the answer
+leave members out while that switch is off.
+
 ## What is not built, and why
 
 - **No rule for a host nobody books.** The founder's decision: such members choose to give.

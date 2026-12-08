@@ -22,6 +22,8 @@ function listed(missed: MissedCall[]): Part[] {
 }
 
 const WHAT_IT_MEANS = "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.";
+/** The same where members are not named: the phone apps while memberships are switched off for them. */
+const WHAT_IT_MEANS_NO_MEMBERS = "So nobody can book you, and the calls you had coming were cancelled.";
 
 export const MISSED_CALLS_WORDS = {
   title: "You are not taking calls at the moment.",
@@ -42,10 +44,11 @@ export const MISSED_CALLS_WORDS = {
 } as const;
 
 /** The box of a host who is paused, as the founder worded it (7 December 2026): why, what follows a next miss, and the way back. */
-export function pauseBox(input: { lift: PauseLift; missed: MissedCall[]; supportEmail: string }): PauseBox {
+export function pauseBox(input: { lift: PauseLift; missed: MissedCall[]; supportEmail: string; membersNamed?: boolean }): PauseBox {
   const { lift, missed, supportEmail } = input;
+  const WHAT = input.membersNamed === false ? WHAT_IT_MEANS_NO_MEMBERS : WHAT_IT_MEANS;
   if (lift === "host") {
-    const why: Part[] = missed.length > 0 ? ["You were not there for two booked calls in a row: ", ...listed(missed), ". ", WHAT_IT_MEANS] : ["You were not there for two booked calls in a row. ", WHAT_IT_MEANS];
+    const why: Part[] = missed.length > 0 ? ["You were not there for two booked calls in a row: ", ...listed(missed), ". ", WHAT] : ["You were not there for two booked calls in a row. ", WHAT];
     return {
       title: MISSED_CALLS_WORDS.title,
       paragraphs: [why, ["You can start again now. If you are then not there for your next booked call, your hosting is paused again, and only Connect can start it again."]],
@@ -54,8 +57,8 @@ export function pauseBox(input: { lift: PauseLift; missed: MissedCall[]; support
   }
   const why: Part[] =
     missed.length > 0
-      ? ["After you started taking calls again, you were not there for your next booked call: ", ...listed(missed), ". ", WHAT_IT_MEANS]
-      : ["After you started taking calls again, you were not there for your next booked call. ", WHAT_IT_MEANS];
+      ? ["After you started taking calls again, you were not there for your next booked call: ", ...listed(missed), ". ", WHAT]
+      : ["After you started taking calls again, you were not there for your next booked call. ", WHAT];
   return { title: MISSED_CALLS_WORDS.title, paragraphs: [why, [MISSED_CALLS_WORDS.onlyConnect(supportEmail)]], button: null };
 }
 

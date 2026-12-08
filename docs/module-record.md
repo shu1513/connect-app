@@ -16215,3 +16215,8 @@ at all three states, with the press from both screens. Not walked on the Android
 Four taken (a person with no host profile is told so; the home screen shows the box to any
 host profile, as the website does; a sign-in that ran out empties the page at once; the
 opening question is asked again after the press). Two not taken, with the reasons in the plan.
+CodeRabbit was at its hourly limit on pull request 325 ("next review in 21 minutes"). Part 2
+moves no money, so the review in its place was Fable's own, line by line. It found one thing:
+the box and the answer after the press named her members also while memberships are switched
+off for the apps. Fixed (`membersNamed`), with a unit test and a point in
+`scripts/app-home-check.ts`; both app checks were run again after it.
