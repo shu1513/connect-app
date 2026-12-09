@@ -3539,3 +3539,57 @@ answered.
     marked "Suggested", at most 1 card in 5. It is still played by the network's own player.
     Is the one word "Suggested" enough, or does such a card need a line saying why it is
     there?
+
+## 57. A host proves her YouTube channel by signing in at Google (new, plan 104, 8 December 2026; decided by the founder; built, switched off)
+
+**What is built.** On the Hosting page a host can press "Connect your YouTube". Google's own
+screen opens. She picks her Google account and, if she has several channels, the channel, and
+allows Connect to "view your YouTube account". Google then tells Connect which channel she
+signed in as, and that channel is confirmed on her page. This takes the place of the code in the
+channel's description. It is switched off until the founder sets it on, which is planned for
+after Google has verified the app for this permission.
+
+**What Connect reads and keeps.** One answer from Google: the channel she signed in as. Connect
+keeps the channel's lasting number and its @name, both of which anyone can see on YouTube. The
+key Google gives Connect works for less than an hour, is used for that one question and is kept
+nowhere. Connect asks for no lasting key.
+
+The questions:
+
+1. **The permission is wider than what Connect uses.** Google has no narrower permission for
+   "which channel is mine". The one Connect asks for (`youtube.readonly`) would let an app read
+   her whole YouTube account, including things that are not public, such as her private
+   playlists. Connect reads the one answer described above. The page says so beside the button:
+   "we read which channel is yours, its number and its @name, and nothing else." Is that
+   sentence enough, and does the privacy page have to say the same?
+
+2. **Google's rules for apps that use this permission.** Google's "API Services User Data
+   Policy", with its "Limited Use" part, applies. As far as Fable knows it asks that the privacy
+   page says which Google data is read, what it is used for, that it is not passed on or used
+   for advertising, and how long it is kept. Google checks this when it verifies the app. Please
+   check the privacy page against it before the founder asks Google for the verification.
+
+3. **YouTube's rules for apps that use its service.** As far as Fable knows, YouTube's "API
+   Services Terms of Service" and "Developer Policies" ask an app to say in its own terms that
+   its users agree to YouTube's Terms of Service, to say in its privacy page that it uses
+   YouTube's service and to link Google's privacy policy there, and to tell users that they can
+   take the access back on Google's security settings page. Connect already uses YouTube's
+   service with its own key (point 56). Please say which of these sentences the terms and the
+   privacy page need, and whether they are needed already for point 56.
+
+4. **The access stays listed at Google.** Connect does not hand the key back to Google to be
+   cancelled, because at Google that would take back everything she has allowed Connect, "Sign
+   in with Google" included. So "Connect" stays in her Google account's list of apps with access
+   until she removes it there, although Connect holds no key and can read nothing without her
+   signing in again. Should the page tell her this, and where she can remove it?
+
+5. **It proves control, not ownership.** A person who can sign in to the channel passes, also a
+   manager who runs a creator's channel. This is the same as with the code, and as with TikTok
+   and Instagram (points on stand-in hosts, plan 62). No new question, noted for completeness.
+
+6. **Her videos start to show at the same moment** when the founder has switched posts on (point
+   56): the message that confirms her channel tells her, and the slide to stop it is under the
+   account. This is the founder's decision of 8 December 2026 for a channel proven with a code,
+   applied to a channel proven by signing in. Is one sentence at that moment enough, given that
+   she pressed a button about proving her channel, not about videos?
+

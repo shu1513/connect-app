@@ -38,6 +38,8 @@ import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/li
 import { INSTAGRAM_OFF, startInstagramLogin } from "@/lib/profiles/instagram-login";
 import { TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { startTikTokLogin, TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
+import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
+import { startYouTubeLogin, YOUTUBE_OFF } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
@@ -434,6 +436,29 @@ export async function useTikTokPhoto() {
     await giveUpTikTokPhoto({ userId: user.id, tryId: login.tryId, now: new Date() }).catch(() => undefined);
   }
   if (!noteKept) redirect(`${withNotice("/host", photoNotice({ outcome: "failed" }, "tiktok"))}#photo`);
+  redirect(login.url);
+}
+
+/**
+ * "Connect your YouTube" (plans/104-connect-your-youtube.md): sends the host to Google to sign in there and
+ * allow Connect to see her YouTube account. A note of who started is kept in a cookie only this server can
+ * read and that is sent only to the return address.
+ */
+export async function connectYouTube() {
+  const user = await requireActiveUser();
+  const settings = youtubeSettings();
+  if (!settings) back(YOUTUBE_OFF);
+  const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  if (!profile) back("Fill in your host profile first.");
+  const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });
+  (await cookies()).set(YOUTUBE_COOKIE, login.note, {
+    httpOnly: true,
+    secure: true,
+    // "lax" is what lets the cookie come back when Google returns the host to us.
+    sameSite: "lax",
+    path: YOUTUBE_COOKIE_PATH,
+    maxAge: login.maxAgeSeconds,
+  });
   redirect(login.url);
 }
 

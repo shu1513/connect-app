@@ -1,0 +1,38 @@
+/**
+ * Where Google sends a host back after "Connect your YouTube" (plans/104-connect-your-youtube.md). This one
+ * address is registered with Google. Whatever happens, the host ends on the Hosting page with a message.
+ */
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import type { NextRequest } from "next/server";
+import { withNotice } from "@/lib/notice";
+import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
+import { finishYouTubeLogin } from "@/lib/profiles/youtube-login";
+import { requireUser } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  const jar = await cookies();
+  const note = jar.get(YOUTUBE_COOKIE)?.value;
+  // Removed first, before the login check, the settings or any request: a second visit to this
+  // address finds no note. (Two requests that both left the browser with it are from the same
+  // person for the same channel, and saving the same channel twice gives the same result.)
+  jar.delete({ name: YOUTUBE_COOKIE, path: YOUTUBE_COOKIE_PATH });
+
+  // Someone who is not logged in is sent to log in, and has to start again from the Hosting page.
+  const user = await requireUser("/host");
+  const query = request.nextUrl.searchParams;
+  const message = await finishYouTubeLogin({
+    settings: youtubeSettings(),
+    code: query.get("code"),
+    state: query.get("state"),
+    // Google names the permissions it gave in the address too, with spaces between them.
+    scopes: query.get("scope"),
+    refused: query.has("error"),
+    note,
+    userId: user.id,
+    now: new Date(),
+  });
+  redirect(`${withNotice("/host", message)}#social`);
+}

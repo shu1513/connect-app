@@ -292,6 +292,11 @@ export const ACCOUNT_WORDS = {
   tryLater: "We could not check right now. Please try again in a few minutes.",
   // Said by the phone app only, where the website has a button that leads to TikTok or Meta (part 14b brings those).
   tiktokOnWebsite: "A TikTok account is confirmed by signing in at TikTok. That is done on Connect's website for now, under \"Hosting\".",
+  youtubeOnWebsite: "A YouTube channel is confirmed by signing in at Google. That is done on Connect's website for now, under \"Hosting\".",
+  /** The website's button for a YouTube channel (plans/104-connect-your-youtube.md), and the lines under it. */
+  connectYouTube: "Connect your YouTube",
+  connectYouTubeWords:
+    "For YouTube there is no code: you sign in at Google and allow Connect to see your YouTube account, and your channel is confirmed at once. Google's screen says we can \"view your YouTube account\"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.",
   instagramOnWebsite: "You can also confirm it by signing in at Meta, on Connect's website for now.",
   /** The same, for a host who has not typed an Instagram name in: where that other way is. */
   instagramElsewhere: "An Instagram account can also be confirmed without a code, by signing in at Meta. That is done on Connect's website for now, under \"Hosting\".",
@@ -320,6 +325,10 @@ export function accountReadyWords(outcome: string, network: string, nameKey: str
 }
 
 /** Where an account that waits for Connect's own look stands, and where one that still needs its code does. */
+/** The introduction, without its words about a code on YouTube while a YouTube channel is proven by signing in. */
+const CODE_ON_YOUTUBE = " (on YouTube, the channel's description)";
+export const accountIntro = (youtubeBySignIn: boolean): string => (youtubeBySignIn ? ACCOUNT_WORDS.intro.replace(CODE_ON_YOUTUBE, "") : ACCOUNT_WORDS.intro);
+
 export const accountWaiting = (code: string, network: string) => `Waiting for us to check. Keep ${code} in ${placeOf(network)} until it is confirmed.`;
 export const accountPutCode = (network: string) => `Put this code anywhere in ${placeOf(network)}:`;
 export const ACCOUNT_CODE_UNTIL = "The code works until";

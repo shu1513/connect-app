@@ -1,0 +1,90 @@
+/**
+ * "Connect your YouTube" (plans/104-connect-your-youtube.md): starting the sign-in and finishing it. A host
+ * signs in at Google and allows Connect to see her YouTube account, Google tells us which channel that is,
+ * and the channel is confirmed for her. Connect never sees her Google password. The key Google gives us is
+ * used once and never kept; our secret travels in the body of a request and the key in a header, never in
+ * an address.
+ *
+ * Switched off until the founder sets it on (src/lib/profiles/youtube.ts): then nothing is asked of Google
+ * and nothing is saved.
+ */
+import { randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { toldAtConfirm } from "@/lib/posts/views";
+import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profiles";
+import { hasScope, readLoginNote, sameValue, YOUTUBE_LOGIN_MINUTES, youtubeChannelFor, youtubeLoginUrl, writeLoginNote, type YouTubeLookup, type YouTubeSettings } from "./youtube";
+
+export const YOUTUBE_OFF = "Connecting with YouTube is not switched on yet.";
+const NOT_FINISHED = "YouTube was not connected. Nothing was changed. Please try again.";
+const TRY_LATER = "We could not connect YouTube right now. Please try again later.";
+export const YOUTUBE_NOT_ALLOWED = "Google did not share your YouTube channel with us. Nothing was changed. Please try again and leave the YouTube box ticked on Google's screen.";
+export const YOUTUBE_NO_CHANNEL = "That Google account has no YouTube channel. Nothing was changed. Please try again and choose the account your channel belongs to.";
+export const YOUTUBE_NO_NAME = "We could not use your channel's @name: Connect can keep a name of 3 to 30 English letters, digits, dots, dashes and underscores. Nothing was changed. Please write to us.";
+
+/** Where to send the host, and the note to keep in their browser until they come back. */
+export function startYouTubeLogin(input: { userId: string; now: Date; settings: YouTubeSettings }): { url: string; note: string; maxAgeSeconds: number } {
+  const state = randomBytes(24).toString("base64url");
+  const expiresAt = new Date(input.now.getTime() + YOUTUBE_LOGIN_MINUTES * 60_000);
+  return {
+    url: youtubeLoginUrl({ clientId: input.settings.clientId, returnUrl: input.settings.returnUrl, state }),
+    note: writeLoginNote({ state, userId: input.userId, expiresAt }, input.settings.signingSecret),
+    maxAgeSeconds: YOUTUBE_LOGIN_MINUTES * 60,
+  };
+}
+
+/**
+ * The host is back from Google. Returns the message to show them on the Hosting page; the channel is
+ * confirmed only when every check passes. The caller has already removed the cookie. Nothing Google sent
+ * is looked at before our own note, the value and the person have been checked.
+ */
+export async function finishYouTubeLogin(input: {
+  settings: YouTubeSettings | null;
+  /** What Google put in the address: a one-time code, our value and the permissions given, or an error. */
+  code: string | null;
+  state: string | null;
+  scopes: string | null;
+  refused: boolean;
+  /** The cookie's value. */
+  note: string | undefined;
+  /** The person logged in to Connect right now. */
+  userId: string;
+  now: Date;
+  /** Only the check script passes this, to pretend Google's side. */
+  channelFor?: YouTubeLookup;
+}): Promise<string> {
+  if (!input.settings) return YOUTUBE_OFF;
+  const started = readLoginNote(input.note, input.settings.signingSecret, input.now);
+  // The same person who started, with the value we gave them. This is what stops one person's
+  // channel from being attached to another person's Connect account.
+  if (!started || !input.state || !sameValue(started.state, input.state) || started.userId !== input.userId) return NOT_FINISHED;
+  if (input.refused || !input.code) return "You did not connect YouTube. Nothing was changed.";
+  if (!hasScope(input.scopes)) return YOUTUBE_NOT_ALLOWED;
+
+  const [person] = await db.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
+  if (!person || person.pausedAt || person.closedAt) return NOT_FINISHED;
+
+  const found = await (input.channelFor ?? youtubeChannelFor)(input.code, input.settings).catch(() => ({ kind: "failed", reason: "no answer" }) as const);
+  if (found.kind === "refused") {
+    // Google did not accept our own set-up: the founder's page says so.
+    console.error(`[youtube] sign-in not finished: our own set-up was refused (${found.reason})`);
+    await noteRefusedSignIn(input.userId, "youtube", input.now).catch(() => undefined);
+    return TRY_LATER;
+  }
+  if (found.kind === "failed") {
+    console.error(`[youtube] sign-in not finished: ${found.reason}`);
+    return found.reason === "permission missing" ? YOUTUBE_NOT_ALLOWED : NOT_FINISHED;
+  }
+  if (found.kind === "no_channel") return YOUTUBE_NO_CHANNEL;
+  if (found.kind === "no_name") return YOUTUBE_NO_NAME;
+  try {
+    const { nameKey } = await confirmSocialByLogin({ userId: input.userId, network: "youtube", accountId: found.channelId, username: found.username, now: input.now });
+    // Her new videos are shown from this moment, when the founder has switched that on: she is told in the same message.
+    const videos = await toldAtConfirm(input.userId, "confirmed", "youtube", "website").catch(() => "");
+    return `YouTube @${nameKey} is confirmed.${videos}`;
+  } catch (error) {
+    if (error instanceof ProfileError) return error.message;
+    console.error("[youtube] the confirmed channel could not be saved");
+    return NOT_FINISHED;
+  }
+}

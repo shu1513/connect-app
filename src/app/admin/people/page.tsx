@@ -9,7 +9,7 @@ import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
 import { removalState, type RemovalState } from "@/lib/profiles/wiping";
-import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
+import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks, YOUTUBE_SIGN_IN } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { KEPT_WORDS, refusedForStaff } from "@/lib/safety/id-claims";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
@@ -141,6 +141,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
             &quot;Connect your Instagram&quot; has been failing: Meta did not accept our app&apos;s number or return address when a host signed in, {count}{" "}
             {count === 1 ? "time" : "times"} in the last 24 hours. Hosts are told to try again later or to use the code; nobody is confirmed wrongly.
+          </p>
+        ) : network === YOUTUBE_SIGN_IN ? (
+          // A sign-in at Google for a YouTube channel (plans/104-connect-your-youtube.md), not a check of a bio.
+          <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm" data-youtube-sign-in-failing>
+            &quot;Connect your YouTube&quot; has been failing: Google did not accept our set-up when a host signed in, {count} {count === 1 ? "time" : "times"} in the
+            last 24 hours. At Google, look at four things: the return address, the permission to view a YouTube account, that &quot;YouTube Data API v3&quot; is switched
+            on for our project, and that its daily allowance is not used up. Hosts are told to try again later; nobody is confirmed wrongly.
           </p>
         ) : (
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">

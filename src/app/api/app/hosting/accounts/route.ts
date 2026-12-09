@@ -3,7 +3,7 @@ import { ACCOUNT_NAME_MOST, hasProfile } from "@/lib/app-door/hosting";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { isAutomatic } from "@/lib/profiles/bio-check";
 import { ACCOUNT_WORDS, accountAdded, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
-import { addSocialName, ProfileError, USE_TIKTOK_SIGN_IN } from "@/lib/profiles/profiles";
+import { addSocialName, ProfileError, USE_TIKTOK_SIGN_IN, USE_YOUTUBE_SIGN_IN } from "@/lib/profiles/profiles";
 
 /**
  * A host adds a social media account by typing its name, from the phone app
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   try {
     await addSocialName(me.id, sent.network, sent.name);
   } catch (error) {
-    if (error instanceof ProfileError) return refuse("not_valid", error.message === USE_TIKTOK_SIGN_IN ? ACCOUNT_WORDS.tiktokOnWebsite : error.message);
+    if (error instanceof ProfileError) return refuse("not_valid", error.message === USE_TIKTOK_SIGN_IN ? ACCOUNT_WORDS.tiktokOnWebsite : error.message === USE_YOUTUBE_SIGN_IN ? ACCOUNT_WORDS.youtubeOnWebsite : error.message);
     console.error("[app hosting] adding an account failed", error instanceof Error ? error.message : error);
     return refuse("not_valid", HOSTING_WORDS.wentWrong);
   }

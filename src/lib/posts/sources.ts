@@ -59,6 +59,25 @@ export async function dropSourcesIfAccountGone(tx: Tx, userId: string): Promise<
   );
 }
 
+/**
+ * A channel was proven by signing in (plans/104-connect-your-youtube.md): its videos are shown from that moment.
+ *
+ * Signing in again with the channel whose videos are shown already changes nothing about them: the posts stay, and
+ * so does her slide, on or off. Only the channel's @name is brought up to date, so that the source still belongs
+ * to the confirmed account under its new name. Any other channel of hers on this network is replaced.
+ * Called before the account itself is written, inside the same step, with the profile's lock held.
+ */
+export async function sourceOfSignedInStep(tx: Tx, input: { userId: string; network: string; accountKey: string; nameKey: string; on: boolean }, now: Date): Promise<void> {
+  const { userId, network, accountKey, nameKey } = input;
+  if (!isPostNetwork(network) || !isAccountKey(network, accountKey)) return;
+  const kept = await tx
+    .update(sources)
+    .set({ nameKey })
+    .where(and(eq(sources.userId, userId), eq(sources.network, network), eq(sources.accountKey, accountKey)))
+    .returning({ id: sources.id });
+  if (kept.length === 0) await openSourceInStep(tx, input, now);
+}
+
 /** Her account is closed or deleted: every source goes, with its posts, at once. */
 export async function deleteSourcesInStep(tx: Tx, userId: string): Promise<void> {
   await tx.delete(sources).where(eq(sources.userId, userId));

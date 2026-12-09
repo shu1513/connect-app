@@ -16991,3 +16991,55 @@ still picture again after the host's page was opened from its card and closed.
 
 After the changes all three scripts passed again, with the website's and the apps' tests.
 
+## Plan 104: "Connect your YouTube", a channel proven by signing in at Google (8 December 2026)
+
+Plan: `plans/104-connect-your-youtube.md`. The founder's go-ahead: "let's do this way then
+instead of the stupid changing about text thing".
+
+**What it does.** A host presses "Connect your YouTube" on her Hosting page, signs in at Google
+and allows Connect to view her YouTube account. Google says which channel she signed in as, and
+that channel is confirmed on her page, with its lasting number. While this is on, a YouTube name
+is no longer typed in and no code goes into a channel's description. Her new videos show from
+that moment when the founder has switched posts on (plan 103). The phone apps say that it is done
+on the website, as for TikTok.
+
+**Switched off** until `YOUTUBE_SIGN_IN=on` is set. Before that, the founder adds the return
+address and the permission at Google, switches on "YouTube Data API v3" there, and has Google
+verify the app (the plan lists the steps). The keys are the ones "Sign in with Google" uses.
+
+**Files.**
+- New: `src/lib/profiles/youtube.ts`, `src/lib/profiles/youtube-login.ts`,
+  `src/app/api/social/youtube/return/route.ts`, `src/lib/profiles/youtube.test.ts`,
+  `scripts/youtube-sign-in-check.ts`.
+- Changed: `src/lib/profiles/profiles.ts` (`confirmSocialByLogin` for YouTube, `signInInstead`,
+  `noteRefusedSignIn`, `switchVideos`), `src/lib/posts/sources.ts` (`sourceOfSignedInStep`),
+  `src/lib/profiles/login-note.ts`, `src/lib/profiles/hosting-words.ts`, `src/lib/posts/words.ts`,
+  `src/app/host/actions.ts`, `src/app/host/page.tsx`, `src/lib/app-door/hosting.ts`, the two
+  addresses under `src/app/api/app/hosting/accounts`, `src/app/admin/people/page.tsx`,
+  `scripts/app-hosting-check.ts`.
+- No change to the database. No change in `mobile/`: every sentence the apps show comes from the
+  server.
+
+**How it was checked.**
+- `npx vitest run`: the rules in `youtube.test.ts` (settings, the address at Google, the note,
+  both of Google's answers, the two requests).
+- `scripts/youtube-sign-in-check.ts` against a private database, Google pretended: 27 checks.
+  With `--app` against the running website with the sign-in on, six more: the return address,
+  the button on the Hosting page, pressing it (she is sent to Google with the right return
+  address and permission, the note's cookie is HttpOnly, Secure and sent only to the return
+  address), and coming back with a made-up code, which the running website asked the real
+  Google about once. Google answered that it does not take the code, so the keys were accepted
+  as far as that step shows.
+- `scripts/app-hosting-check.ts` with the sign-in on: the phone apps cannot type a YouTube name
+  in and are told where it is done. (The rest of that script types a YouTube name in and is for
+  an app with the sign-in off, where it passes as before.)
+- In a browser: the button and its words on the Hosting page; pressing it opens Google, which
+  answers "Error 400: redirect_uri_mismatch" because this computer's return address is not
+  added at Google yet. That is the founder's step 2.
+- Google's two real answers at the token step and the channel step were looked at with made-up
+  values on 8 December 2026 (a refused request, a key that is not accepted); their shapes are
+  in the tests.
+
+**Not tried for real:** a whole sign-in at Google with a real channel. It needs the return
+address added at Google first.
+
