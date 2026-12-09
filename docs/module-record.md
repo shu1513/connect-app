@@ -16745,7 +16745,10 @@ website's pages show, from the same readings and in the same words; a host is na
 page's name, never by her account's number. The app draws each video as a picture from
 Connect's server with a play button. A press on play puts the network's player there, in a web
 view that is told the app's name (YouTube asks that of an app) and may go nowhere else: a
-touch on YouTube's own name opens the phone's browser, anything else opens nothing. The home
+touch on YouTube's own name opens the phone's browser, anything else opens nothing. (Two small
+gaps are left and recorded in the plan under "What is not built": a part inside the player may
+load another https page inside the video's rectangle on an iPhone, and Android lets a move
+through if the app does not answer within a quarter of a second.) The home
 feed keeps its cards while Home is read again every minute, asks for the next ten by their
 numbers when the end comes near, and drops the cards of a host the newest answer no longer
 names.
@@ -16817,6 +16820,24 @@ Not taken, with the reason:
 
 After the changes, `app-posts-check`, `app-sweep-check` and `app-home-check` were run again
 and passed, and so did the app's 405 unit tests.
+
+**Review (CodeRabbit, 8 December 2026).** Six points, all small, all taken:
+- *A video kept playing under another screen.* A press on a host's name on Home opened her
+  page while Home's player went on. The player now stops when another screen comes over it
+  (Home's feed and the videos on a host's page).
+- *A card could leave the screen only because the list is full.* The server's list ends after
+  100 videos; a video missing from a full list may only have fallen behind others. The app now
+  drops a card for a missing video only when the list is not full.
+- *The sentence at confirmation* names the website too ("here or on the website"), for a copy
+  of the app from before this part, which has no slide.
+- Three sentences made exact: the host herself has "Hide", not "Report" (lawyer file); the
+  app's name told to YouTube is a stand-in until the apps are registered (plan); the two small
+  gaps of the player's window are named where the window is described (plan, this record).
+After the changes: the stopping player was tried on the iPhone simulator (play a video on Home,
+open the host's page from the card, go back: the video is a still picture with its play button
+again). `app-posts-check` and `app-sweep-check` passed again, with the website's tests (2102)
+and the apps' tests (406). Not tried again on the Android phone.
+
 
 
 ## Plan 103, part 4: YouTube's own message for a new video (8 December 2026)

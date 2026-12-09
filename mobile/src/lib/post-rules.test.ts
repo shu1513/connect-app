@@ -139,4 +139,11 @@ describe("how the feed grows", () => {
     const newest = { cards: [card(1, "anna")], rest: [id(4)], hosts: ["anna"] };
     expect(cardsNow([card(1, "anna"), card(2, "anna"), card(4, "anna")], newest).map((one) => one.video.id)).toEqual([id(1), id(4)]);
   });
+  it("keeps a card that only fell out of a list that is full: its absence then says nothing", () => {
+    // A hundred other videos stand before it now (a host became available): the video is still to be seen.
+    const full = { cards: [card(1, "anna")], rest: Array.from({ length: 99 }, (_, n) => id(500 + n)), hosts: ["anna"] };
+    expect(cardsNow([card(1, "anna"), card(2, "anna")], full).map((one) => one.video.id)).toEqual([id(1), id(2)]);
+    // A host who is no longer named still leaves, full list or not.
+    expect(cardsNow([card(1, "anna"), card(3, "bea")], full).map((one) => one.video.id)).toEqual([id(1)]);
+  });
 });

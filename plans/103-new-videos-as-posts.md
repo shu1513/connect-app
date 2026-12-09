@@ -586,11 +586,13 @@ Connect".
    the apps did not have. A copy built before this part cannot show the videos.
 2. *The player is told the app's name and nothing else.* YouTube asks an app that shows its
    player to say which app it is. The small page around the player stands at
-   `https://app.connect.mobile/` (the name both stores know the app by); nothing is ever fetched
-   from that address.
+   `https://app.connect.mobile/`. That name is a stand-in: the apps are in no store yet, and
+   the lasting name is chosen when they are registered (`mobile/README.md`). Nothing is ever
+   fetched from that address.
 3. *The window of the player goes nowhere.* It loads YouTube's player in its form without
    cookies before play. A touch on YouTube's own name or title inside the player opens YouTube
-   in the phone's browser; any other address is not opened at all.
+   in the phone's browser; any other address is not opened at all. Two small gaps are left, see
+   "A player's window that can never show anything but the player" under "What is not built".
 4. *A player the app does not know is not shown inside the app.* The play button then opens the
    video's own page. So a copy of the app from today keeps working when Instagram and TikTok
    come (parts 5 and 6).
