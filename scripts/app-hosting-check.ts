@@ -29,6 +29,9 @@ import { requireLocalDatabase } from "./local-only";
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
 
+/** Thrown to end the run early, on purpose: what was made is still removed, and the checks so far still count. */
+class Enough extends Error {}
+
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
   console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
@@ -121,6 +124,7 @@ async function main() {
   const { COUNTRY_WORDS } = await import("../src/lib/profiles/hosting-words");
   const { HOSTING_WORDS, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting } = await import("../src/lib/profiles/hosting-words");
   const { tiktokSignInOn } = await import("../src/lib/profiles/tiktok");
+  const { youtubeSignInOn } = await import("../src/lib/profiles/youtube");
   const { LAST_CONFIRMED_ACCOUNT } = await import("../src/lib/profiles/profiles");
   const { currentVersion, versionHref } = await import("../src/legal/versions");
   const { STALE_AGREEMENTS } = await import("../src/legal/accept");
@@ -331,7 +335,19 @@ async function main() {
       const lia = await newPerson("lia");
       check("someone with no profile has no accounts part, and cannot add an account", (await read(lia)).accounts === null && said(await account(lia, "", { network: "x", name: `l${RUN}` })) === `refused: ${ACCOUNT_WORDS.needsProfile}` && (await rowsOf(lia)).length === 0);
       const none = (await read(hana)).accounts;
-      check("a host with no account yet: an empty list, and the networks that can be typed in", none?.list.length === 0 && none.add.networks.map((one) => one.value).join(",") === (tiktokSignInOn() ? "instagram,youtube,x" : "instagram,tiktok,youtube,x") && none.add.nameMost === 200);
+      check("a host with no account yet: an empty list, and the networks that can be typed in", none?.list.length === 0 && none.add.networks.map((one) => one.value).join(",") === ["instagram", ...(tiktokSignInOn() ? [] : ["tiktok"]), ...(youtubeSignInOn() ? [] : ["youtube"]), "x"].join(",") && none.add.nameMost === 200);
+      // "Connect your YouTube" (plans/104-connect-your-youtube.md). Whether it is on is read from this script's own settings, which are the running app's.
+      if (youtubeSignInOn()) {
+        check("YouTube is proven by signing in at Google: it cannot be typed in, and the app says where that is done", said(await account(hana, "", { network: "youtube", name: `@yt-${RUN}` })) === `refused: ${ACCOUNT_WORDS.youtubeOnWebsite}` && (await rowsOf(hana)).length === 0 && none?.elsewhere.includes(ACCOUNT_WORDS.youtubeOnWebsite) === true && !none.intro.includes("channel's description"));
+        await db.insert(schema.socialAccounts).values({ userId: hana.id, network: "youtube", nameTyped: `yt-${RUN}`, nameKey: `yt-${RUN}`, url: `https://www.youtube.com/@yt-${RUN}`, code: "connect-from-before", codeExpiresAt: new Date(Date.now() + 86_400_000) });
+        const typedBefore = (await read(hana)).accounts?.list.find((one) => one.name === `YouTube: @yt-${RUN}`);
+        check("a channel typed in before the sign-in was switched on: no code, no button, the sentence about the website, and its button refused", typedBefore?.code === null && typedBefore.ready === null && JSON.stringify(typedBefore.lines) === JSON.stringify([[ACCOUNT_WORDS.youtubeOnWebsite]]) && said(await account(hana, `/${typedBefore.id}/ready`)) === `refused: ${ACCOUNT_WORDS.youtubeOnWebsite}`);
+        await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, hana.id), eq(schema.socialAccounts.network, "youtube")));
+        // The steps from here on type a YouTube name in, which this app refuses: they are for an app with the sign-in off.
+        throw new Enough("The rest of this script types a YouTube name in. Run it against an app with \"Connect your YouTube\" off for those steps.");
+      } else {
+        check("\"Connect your YouTube\" is off: the app says nothing about signing in at Google, and the introduction is whole", none?.elsewhere.includes(ACCOUNT_WORDS.youtubeOnWebsite) === false && none.intro === ACCOUNT_WORDS.intro);
+      }
       check("no name, a name longer than the field allows, a network that is none: each refused, nothing written", said(await account(hana, "", { network: "x", name: "" })) === `refused: ${ACCOUNT_WORDS.nameAsTyped}` && said(await account(hana, "", { network: "x", name: "a".repeat(201) })) === `refused: ${ACCOUNT_WORDS.nameAsTyped}` && said(await account(hana, "", { network: "myspace", name: "hana" })) === "refused: Choose one of the listed networks." && (await rowsOf(hana)).length === 0);
       const xName = `h${RUN}`;
       check("added: the website's sentence about what to do with the code", said(await account(hana, "", { network: "x", name: `@${xName.toUpperCase()}` })) === accountAdded("x", false) && (await rowsOf(hana)).length === 1 && (await rowsOf(hana))[0].nameKey === xName);
@@ -566,6 +582,9 @@ async function main() {
     // The fee in its two parts is said under the price since plans/78, part 1. A collection and the statement stay with the earnings screen.
     check("and none says anything about a collection or a statement", !/25 cents|collect your earnings|yearly statement/i.test(all));
     check("and none holds what a person at Connect typed", !all.includes(TYPED));
+  } catch (error) {
+    if (!(error instanceof Enough)) throw error;
+    console.log(`\n(${error.message})`);
   } finally {
     // Everyone this run signed up, also one whose sign-up stopped half-way: found by this run's own email addresses.
     const mine = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `apphosting-${RUN}-%`));

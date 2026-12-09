@@ -6,7 +6,7 @@ import { db, schema } from "@/db";
 import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES, toldAtConfirm } from "@/lib/posts/views";
 import { slideWords } from "@/lib/posts/words";
-import { chooseHeading, ProfileError, removeSocialName, socialNameReady, switchVideos, USE_TIKTOK_SIGN_IN } from "@/lib/profiles/profiles";
+import { chooseHeading, ProfileError, removeSocialName, socialNameReady, switchVideos, USE_TIKTOK_SIGN_IN, USE_YOUTUBE_SIGN_IN } from "@/lib/profiles/profiles";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -57,7 +57,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return answer({ said: accountReadyWords(outcome, network, nameKey) + (await toldAtConfirm(me.id, outcome, network, "app")) } satisfies AppHostingDone);
   } catch (error) {
     // (A TikTok entry pressed after TikTok's sign-in was switched on: the server names a button the app does not have.)
-    if (error instanceof ProfileError) return refuse("not_valid", error.message === USE_TIKTOK_SIGN_IN ? ACCOUNT_WORDS.tiktokOnWebsite : error.message);
+    if (error instanceof ProfileError) return refuse("not_valid", error.message === USE_TIKTOK_SIGN_IN ? ACCOUNT_WORDS.tiktokOnWebsite : error.message === USE_YOUTUBE_SIGN_IN ? ACCOUNT_WORDS.youtubeOnWebsite : error.message);
     console.error("[app hosting] a step on an account failed", error instanceof Error ? error.message : error);
     return refuse("not_valid", HOSTING_WORDS.wentWrong);
   }

@@ -23,7 +23,7 @@ import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, accountIntro, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -34,6 +34,7 @@ import { agreementsToAccept } from "@/legal/versions";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
+import { youtubeSignInOn } from "@/lib/profiles/youtube";
 import { runningProjectOf, startProblem } from "@/lib/projects/projects";
 import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { failingSources } from "@/lib/posts/jobs";
@@ -53,6 +54,7 @@ import {
   openEarlierAccount,
   connectInstagram,
   connectTikTok,
+  connectYouTube,
   createProfile,
   removeOwnPhoto,
   removeSocial,
@@ -187,6 +189,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   const tiktokOn = tiktokSignInOn();
   // While this is on, an Instagram account can also be proven by signing in at Meta. The code stays.
   const instagramOn = instagramSignInOn();
+  // While this is on, a YouTube channel is proven by signing in at Google, and no longer with a code (plans/104-connect-your-youtube.md).
+  const youtubeOn = youtubeSignInOn();
+  /** The networks with a "Connect your …" button in place of a code, and the button's words. */
+  const signInButton: Partial<Record<string, string>> = { ...(tiktokOn ? { tiktok: "Connect your TikTok" } : {}), ...(youtubeOn ? { youtube: ACCOUNT_WORDS.connectYouTube } : {}) };
   // The host's photo (plans/29, plans/33): taken from a confirmed Instagram account, with the key that reads bios,
   // or from a confirmed TikTok account, at a sign-in there (Connect keeps no key from TikTok).
   const photoState = profile ? await ownPhotoState(user.id) : { photo: null, locked: false };
@@ -536,7 +542,15 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
         <section id="social" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.title}</h2>
-          <p className="mt-2 text-sm opacity-70">{ACCOUNT_WORDS.intro}</p>
+          <p className="mt-2 text-sm opacity-70">{accountIntro(youtubeOn)}</p>
+          {youtubeOn && (
+            <form action={connectYouTube} className="mt-3">
+              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-youtube>
+                {ACCOUNT_WORDS.connectYouTube}
+              </button>
+              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectYouTubeWords}</p>
+            </form>
+          )}
           {tiktokOn && (
             <form action={connectTikTok} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
@@ -568,8 +582,9 @@ export default async function HostPage(props: PageProps<"/host">) {
                 // Connect looks itself (Instagram and YouTube, when their settings are there), or the founder does.
                 const automatic = isAutomatic(social.network, checkSettings);
                 const place = placeOf(social.network);
-                // TikTok while its sign-in is on: no code and no "I've done it"; the button above is the way.
-                const bySignIn = tiktokOn && social.network === "tiktok";
+                // TikTok or YouTube while its sign-in is on: no code and no "I've done it"; the button above is the way.
+                const button = signInButton[social.network];
+                const bySignIn = button !== undefined;
                 return (
                   <li key={social.id} className="rounded border border-neutral-400 p-3 text-sm">
                     <p className="font-medium">
@@ -579,14 +594,14 @@ export default async function HostPage(props: PageProps<"/host">) {
                       <p className="mt-1 text-green-700">
                         {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed}
                       </p>
-                    ) : bySignIn && (expired || !social.claimedAt) ? (
-                      <p className="mt-1">Press &quot;Connect your TikTok&quot; above to confirm this account.</p>
+                    ) : bySignIn && (expired || !social.claimedAt || automatic) ? (
+                      <p className="mt-1">Press &quot;{button}&quot; above to confirm this account.</p>
                     ) : expired ? (
                       <p className="mt-1">{ACCOUNT_WORDS.expired}</p>
                     ) : social.claimedAt && !automatic ? (
                       <p className="mt-1">
                         Waiting for us to check. Keep <code className="font-mono">{social.code}</code> in {place} until it is confirmed.
-                        {bySignIn && " Or press \"Connect your TikTok\" above to finish at once."}
+                        {bySignIn && ` Or press "${button}" above to finish at once.`}
                       </p>
                     ) : (
                       <>
@@ -658,7 +673,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               Network
               <select name="network" className={field}>
                 {Object.entries(NETWORKS)
-                  .filter(([key]) => !(tiktokOn && key === "tiktok"))
+                  .filter(([key]) => signInButton[key] === undefined)
                   .map(([key, rule]) => (
                     <option key={key} value={key}>
                       {rule.label}

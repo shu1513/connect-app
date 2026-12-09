@@ -23,10 +23,11 @@ import { noteHostActive } from "./last-active";
 import { chooseAccount, type SharedAccount } from "./instagram";
 import { chosenLanguages } from "./languages";
 import { dropPhotoIfSourceGone } from "./photo-steps";
-import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn } from "@/lib/posts/sources";
-import { isPostNetwork } from "@/lib/posts/rules";
+import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceOfSignedInStep } from "@/lib/posts/sources";
+import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
 import { tiktokSignInOn } from "./tiktok";
+import { youtubeSignInOn } from "./youtube";
 import { moneyText } from "@/lib/format";
 
 /** A problem the person can fix. Its message is safe to show them. */
@@ -44,6 +45,18 @@ export const LAST_CONFIRMED_ACCOUNT = "Your page needs one confirmed Instagram, 
 const TAKEN_BY_ANOTHER_HOST = "That account is already confirmed for another host. If it is yours, write to us.";
 /** While TikTok's sign-in is switched on, a TikTok account is proven there and no longer with a code. */
 export const USE_TIKTOK_SIGN_IN = "Press \"Connect your TikTok\" to confirm a TikTok account.";
+/** The same for a YouTube channel while "Connect your YouTube" is switched on (plans/104-connect-your-youtube.md). */
+export const USE_YOUTUBE_SIGN_IN = "Press \"Connect your YouTube\" to confirm a YouTube channel.";
+
+/**
+ * The sentence for a network whose accounts are proven by signing in there at this moment, and no longer with a
+ * code. Null for every other network: there the code is the way (for Instagram both ways stand side by side).
+ */
+export function signInInstead(network: string): string | null {
+  if (network === "tiktok" && tiktokSignInOn()) return USE_TIKTOK_SIGN_IN;
+  if (network === "youtube" && youtubeSignInOn()) return USE_YOUTUBE_SIGN_IN;
+  return null;
+}
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -552,7 +565,8 @@ function newProofCode(): string {
 export async function addSocialName(userId: string, network: string, typed: string): Promise<void> {
   if (!isNetwork(network)) throw new ProfileError("Choose one of the listed networks.");
   // Before anything else is looked at, also the name that is already confirmed.
-  if (network === "tiktok" && tiktokSignInOn()) throw new ProfileError(USE_TIKTOK_SIGN_IN);
+  const elsewhere = signInInstead(network);
+  if (elsewhere) throw new ProfileError(elsewhere);
   const read = readSocialName(network, typed);
   if ("problem" in read) throw new ProfileError(read.problem);
 
@@ -610,12 +624,25 @@ export async function addSocialName(userId: string, network: string, typed: stri
  * host's last confirmed account is therefore not applied here. If the name or the number is
  * confirmed for another host, the database refuses and nothing changes.
  */
-export async function confirmSocialByLogin(input: { userId: string; network: "tiktok"; accountId: string; username: string; now?: Date }): Promise<{ nameKey: string }> {
-  const confirmed = confirmedEntry(input.network, input, input.now ?? new Date());
-  if (!confirmed) throw new ProfileError("TikTok's answer could not be read. Nothing was changed.");
+export async function confirmSocialByLogin(input: { userId: string; network: "tiktok" | "youtube"; accountId: string; username: string; now?: Date }): Promise<{ nameKey: string }> {
+  const now = input.now ?? new Date();
+  // (A YouTube channel is kept only under a channel's lasting number: nothing else is ever held to be one.)
+  const confirmed = input.network === "youtube" && !isAccountKey("youtube", input.accountId) ? null : confirmedEntry(input.network, input, now);
+  if (!confirmed) throw new ProfileError(`${input.network === "youtube" ? "Google" : "TikTok"}'s answer could not be read. Nothing was changed.`);
   try {
     await db.transaction(async (tx) => {
       await activeHost(tx, input.userId);
+      // Her new videos are shown as posts from this moment (plans/103-new-videos-as-posts.md): the channel's lasting
+      // number is the one the network itself just gave. While the founder has not switched posts on for this
+      // network, the source is kept switched off: she was told nothing. Before the account is written, so that the
+      // source of this same channel under an older name is kept and not swept away with the old name.
+      if (isPostNetwork(input.network)) {
+        const on = (await switches(tx)).postsNetworks.some((named) => named === input.network);
+        const hers = await sourceOfSignedInStep(tx, { userId: input.userId, network: input.network, accountKey: input.accountId, nameKey: confirmed.nameKey, on }, now);
+        // The channel's videos are shown for another host already (a channel that changed hands, proven there with a
+        // code under its old name): nothing of this step is kept, also not the removal of her own older source.
+        if (!hers) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
+      }
       await writeConfirmed(tx, input.userId, input.network, confirmed);
       await approveIfReadyIn(tx, input.userId);
     });
@@ -627,7 +654,7 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
 }
 
 /** What an entry holds once its account was proven by signing in, or null when the network's name or number cannot be used. */
-function confirmedEntry(network: "tiktok" | "instagram", account: { accountId: string; username: string }, now: Date) {
+function confirmedEntry(network: "tiktok" | "instagram" | "youtube", account: { accountId: string; username: string }, now: Date) {
   const read = readSocialName(network, account.username);
   // The number is the network's own text. It is kept exactly as it came, never read as a number.
   if ("problem" in read || !/^[\x21-\x7e]{1,200}$/.test(account.accountId)) return null;
@@ -663,7 +690,7 @@ async function activeHost(tx: Tx, userId: string): Promise<void> {
  * and must not take the heading from an account that was proven automatically before it. Called with the profile's
  * lock held.
  */
-async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "instagram", confirmed: NonNullable<ReturnType<typeof confirmedEntry>>): Promise<void> {
+async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "instagram" | "youtube", confirmed: NonNullable<ReturnType<typeof confirmedEntry>>): Promise<void> {
   const [was] = await tx
     .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy, nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
     .from(schema.socialAccounts)
@@ -732,11 +759,14 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
  * there. Written down for the founder's page (see refusedBioChecks); nothing else about a sign-in
  * is ever written here.
  */
-export async function noteRefusedSignIn(userId: string, network: "tiktok" | "instagram", now: Date): Promise<void> {
-  // For Instagram the line carries a name of its own, never "instagram": the bio check's limits count the lines
-  // named "instagram" and "youtube", and a sign-in that failed read no bio and must not use any of them up.
-  await db.insert(schema.bioChecks).values({ userId, network: network === "instagram" ? INSTAGRAM_SIGN_IN : network, startedAt: now, result: "refused" });
+export async function noteRefusedSignIn(userId: string, network: "tiktok" | "instagram" | "youtube", now: Date): Promise<void> {
+  // For Instagram and YouTube the line carries a name of its own, never the network's: the bio check's limits count
+  // the lines named "instagram" and "youtube", and a sign-in that failed read no bio and must not use any of them up.
+  await db.insert(schema.bioChecks).values({ userId, network: network === "instagram" ? INSTAGRAM_SIGN_IN : network === "youtube" ? YOUTUBE_SIGN_IN : network, startedAt: now, result: "refused" });
 }
+
+/** The name, in the table of checks, of a sign-in at Google for a YouTube channel that our own set-up made fail. An event's name, not a network. */
+export const YOUTUBE_SIGN_IN = "youtube_sign_in";
 
 /** The name, in the table of checks, of a sign-in at Meta that our own set-up made fail. An event's name, not a network. */
 export const INSTAGRAM_SIGN_IN = "instagram_sign_in";
@@ -783,6 +813,10 @@ export async function socialNameReady(
     .from(schema.socialAccounts)
     .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
   if (!entry) throw new ProfileError(gone);
+  // A network that is proven by signing in there has no "the code is in": decided from the entry itself, so a form
+  // from a page left open cannot start a check of a code, nor put a request on the founder's list.
+  const elsewhere = signInInstead(entry.network);
+  if (elsewhere) throw new ProfileError(elsewhere);
   if (!isAutomatic(entry.network, options.settings ?? bioSettings())) {
     await markSocialNameReady(userId, id);
     return { outcome: "waiting", ...entry };
@@ -908,6 +942,8 @@ async function checkBioNow(
 export type VideosOutcome =
   | "on"
   | "off"
+  /** Her channel has to be proven once by signing in, before its videos can be shown (plans/104-connect-your-youtube.md). */
+  | "sign_in"
   /** Her proof code is no longer in the account's bio. It has to be there once more. */
   | "not_found"
   | "no_account"
@@ -944,6 +980,29 @@ export async function switchVideos(
   const clock = options.clock ?? (() => new Date());
   const slide = await setSourceOn(userId, network, on, clock());
   if (slide !== "needs_proof") return { outcome: slide };
+
+  // A network that is proven by signing in: the lasting number is the one the network gave at her sign-in, and no
+  // bio is read. An account from before, confirmed with a code, has none: she signs in once, which opens the source.
+  if (signInInstead(network)) {
+    const opened = await db.transaction(async (tx) => {
+      const { closed } = await lockedProfile(tx, userId);
+      // Looked at once more with the lock held: she may have signed in at this very moment, which opened the source.
+      // Then nothing is replaced here (replacing would delete the posts made meanwhile): the slide is moved below.
+      const [meanwhile] = await tx.select({ id: schema.postSources.id }).from(schema.postSources).where(and(eq(schema.postSources.userId, userId), eq(schema.postSources.network, network)));
+      if (meanwhile) return "there" as const;
+      const [entry] = await tx
+        .select({ nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
+        .from(schema.socialAccounts)
+        .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
+      if (closed || !entry) return { outcome: "gone" as const };
+      if (!entry.providerAccountId || !isAccountKey(network, entry.providerAccountId)) return { outcome: "sign_in" as const };
+      const made = await openSourceInStep(tx, { userId, network, accountKey: entry.providerAccountId, nameKey: entry.nameKey, on: true }, clock());
+      return { outcome: made ? ("on" as const) : ("taken" as const) };
+    });
+    if (opened !== "there") return opened;
+    const again = await setSourceOn(userId, network, true, clock());
+    return { outcome: again === "needs_proof" ? "gone" : again };
+  }
 
   const herEntry = (tx: Tx | typeof db) =>
     tx
@@ -993,12 +1052,13 @@ export async function refusedBioChecks(now: Date): Promise<Array<{ network: stri
  * (The by-hand way. The Hosting page goes through socialNameReady, which decides which way applies.)
  */
 export async function markSocialNameReady(userId: string, id: string): Promise<void> {
-  if (tiktokSignInOn()) {
-    // Decided from the entry itself, so a form from an old page cannot put a new TikTok request on the founder's list.
+  if (tiktokSignInOn() || youtubeSignInOn()) {
+    // Decided from the entry itself, so a form from an old page cannot put a new TikTok or YouTube request on the founder's list.
     const [entry] = /^[0-9a-f-]{36}$/i.test(id)
       ? await db.select({ network: schema.socialAccounts.network }).from(schema.socialAccounts).where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)))
       : [];
-    if (entry?.network === "tiktok") throw new ProfileError(USE_TIKTOK_SIGN_IN);
+    const elsewhere = entry ? signInInstead(entry.network) : null;
+    if (elsewhere) throw new ProfileError(elsewhere);
   }
   const changed = await db
     .update(schema.socialAccounts)

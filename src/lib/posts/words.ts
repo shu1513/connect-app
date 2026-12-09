@@ -52,6 +52,7 @@ export function slideWords(outcome: string, networkName: string, nameKey: string
     on: `Done. Your new ${networkName} videos will appear on your Connect page.`,
     off: `Done. Your ${networkName} videos are no longer shown on Connect.`,
     not_found: `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Put the code ${code ?? ""} in the channel's description, save it, wait a minute, and switch this on again. You can remove the code afterwards.`,
+    sign_in: `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect your ${networkName}" on Connect's website, under "Hosting", and sign in once. Your videos are shown from then on.`,
     no_account: `We could not read @${nameKey}. If the channel's name changed, remove the account and add it again.`,
     unavailable: "We could not check right now. Please try again in a few minutes.",
     busy: "Many people are checking right now. Please try again in a little while.",

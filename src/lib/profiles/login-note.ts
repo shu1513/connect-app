@@ -11,7 +11,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /** The label of a kind of sign-in: the text that goes in front of what is signed. */
-export type NoteLabel = "tiktok-login" | "instagram-login" | "tiktok-photo";
+export type NoteLabel = "tiktok-login" | "instagram-login" | "youtube-login" | "tiktok-photo";
 /** The labels of an ordinary sign-in, whose note has three parts and the signature. */
 type OrdinaryLabel = Exclude<NoteLabel, "tiktok-photo">;
 

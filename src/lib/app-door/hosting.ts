@@ -26,7 +26,7 @@ import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountIntro, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -35,6 +35,7 @@ import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/lan
 import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
+import { youtubeSignInOn } from "@/lib/profiles/youtube";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
@@ -232,27 +233,32 @@ function accountsOf(socials: SocialAccount[], now: Date, videoSlides: Map<string
   const checks = bioSettings();
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
+  // A YouTube channel while "Connect your YouTube" is on (plans/104-connect-your-youtube.md): the same as TikTok.
+  const youtubeOn = youtubeSignInOn();
+  /** The networks that are proven by signing in, and the app's sentence for each: that is done on the website for now. */
+  const onWebsite: Partial<Record<string, string>> = { ...(tiktokOn ? { tiktok: ACCOUNT_WORDS.tiktokOnWebsite } : {}), ...(youtubeOn ? { youtube: ACCOUNT_WORDS.youtubeOnWebsite } : {}) };
   // With two or more accounts that count, she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   const heading = headingChoice(socials);
   return {
     title: ACCOUNT_WORDS.title,
-    intro: ACCOUNT_WORDS.intro,
-    elsewhere: [...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(instagramOn ? [ACCOUNT_WORDS.instagramElsewhere] : [])],
+    intro: accountIntro(youtubeOn),
+    elsewhere: [...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeOn ? [ACCOUNT_WORDS.youtubeOnWebsite] : []), ...(instagramOn ? [ACCOUNT_WORDS.instagramElsewhere] : [])],
     list: socials.map((social) => {
       const expired = social.codeExpiresAt <= now;
       // Connect looks itself (Instagram and YouTube, when their settings are there), or the founder does.
       const automatic = isAutomatic(social.network, checks);
-      // TikTok while its sign-in is on: no code and no "I've done it".
-      const bySignIn = tiktokOn && social.network === "tiktok";
-      const wantsCode = !social.confirmedAt && !expired && !(bySignIn && !social.claimedAt) && !(social.claimedAt && !automatic);
+      // TikTok or YouTube while its sign-in is on: no code and no "I've done it".
+      const elsewhere = onWebsite[social.network];
+      const bySignIn = elsewhere !== undefined;
+      const wantsCode = !social.confirmedAt && !expired && !(bySignIn && (!social.claimedAt || automatic)) && !(social.claimedAt && !automatic);
       const lines: AppPart[][] = social.confirmedAt
         ? [[social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed]]
-        : bySignIn && (expired || !social.claimedAt)
-          ? [[ACCOUNT_WORDS.tiktokOnWebsite]]
+        : bySignIn && (expired || !social.claimedAt || automatic)
+          ? [[elsewhere]]
           : expired
             ? [[ACCOUNT_WORDS.expired]]
             : social.claimedAt && !automatic
-              ? [[accountWaiting(social.code, social.network)], ...(bySignIn ? [[ACCOUNT_WORDS.tiktokOnWebsite]] : [])]
+              ? [[accountWaiting(social.code, social.network)], ...(bySignIn ? [[elsewhere]] : [])]
               : [[accountPutCode(social.network)], [`${ACCOUNT_CODE_UNTIL} `, { time: social.codeExpiresAt.toISOString() }, `.${automatic && social.network === "instagram" ? ACCOUNT_WORDS.creatorOnly : ""}`]];
       if (instagramOn && social.network === "instagram" && !social.confirmedAt) lines.push([ACCOUNT_WORDS.instagramOnWebsite]);
       return {
@@ -272,7 +278,7 @@ function accountsOf(socials: SocialAccount[], now: Date, videoSlides: Map<string
       network: ACCOUNT_WORDS.network,
       // A TikTok account cannot be typed in while it is proven by logging in at TikTok.
       networks: Object.entries(NETWORKS)
-        .filter(([key]) => !(tiktokOn && key === "tiktok"))
+        .filter(([key]) => onWebsite[key] === undefined)
         .map(([key, rule]) => ({ value: key, label: rule.label })),
       name: ACCOUNT_WORDS.name,
       nameMost: ACCOUNT_NAME_MOST,
