@@ -16884,3 +16884,31 @@ Not taken, with the reason:
   is that nobody is signed UP while the switch is off.
 
 After the changes, `posts-push-check` (36 checks) and `posts-check` were run again and passed.
+
+## Plan 103, part 7: suggested posts, and a paid call counts double (8 December 2026)
+
+Branch `module/posts-07-suggested-posts`. The plan's own section "Part 7 as built" says what
+was built and what differs from the plan.
+
+**What changed.**
+- `src/lib/suggestions/rules.ts`: `SUGGEST.ruleVersion` 4, `SUGGEST.paidVotes` 2,
+  `votesOf(people, withPaidCall)`, `peoplePoints(people, votes)` (the bar is still held against
+  people; the points come from votes), `SUGGEST_WHY` names the paid call and the videos.
+- `src/lib/suggestions/suggestions.ts`: `votesBehind` (people and votes, one question;
+  `peopleBehind` reads its people), `suggestedToday` (the hosts in the row at this moment, for
+  the feed's next cards).
+- `src/lib/posts/rules.ts`: `FEED.suggestedAfter` 4, `withSuggested(own, suggested)`.
+- `src/lib/posts/views.ts`: `feedRows` takes a post because its host is followed OR is one of
+  the suggested hosts handed in; `FeedCard.suggested`; `feedFor(…, suggested)`; `feedCards`
+  asks `suggestedToday`.
+- `src/app/page.tsx`, `src/components/home-feed.tsx`: the feed is asked for everyone, the card
+  says "Suggested", the box is named for suggested hosts when every card is one.
+- `src/lib/app-door/{home,posts,types}.ts`, `mobile/src/lib/post-rules.ts`,
+  `mobile/src/posts/home-feed.tsx`: the same for the apps; `AppFeedCard.suggested` is optional.
+- `scripts/suggestions-check.ts`, `scripts/posts-check.ts`, `scripts/app-posts-check.ts`, unit
+  tests.
+
+**How it was checked.** All three scripts against the private database
+`influencer_app_p103_check`, the two with a running website on port 3215; the whole website
+test suite (2138 tests) and the app's tests for its reader (20).
+

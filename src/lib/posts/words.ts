@@ -34,6 +34,10 @@ export const POST_WORDS = {
 
   /** The feed on the home page. */
   feedTitle: "New from your hosts",
+  /** The feed's heading when every card in it is a suggested host's (the person follows nobody yet, or their hosts published nothing). */
+  feedTitleSuggested: "New from hosts you might like",
+  /** The mark on the card of a host the person does not follow (C15). Never why she is suggested. */
+  suggested: "Suggested",
   feedCookies: "Playing loads the network's own player, which sets its own cookies.",
   feedCallNow: "Call now",
   feedBook: "Book a call",

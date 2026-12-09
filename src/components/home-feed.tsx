@@ -57,22 +57,26 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: stri
     return () => watcher.disconnect();
   }, [load, rest.length, state]);
 
+  // A card stays while the newest answer still names its host and still knows its post: a video its host has
+  // hidden since, or a host who is no longer suggested, leaves the screen with the next answer.
   const still = new Set(props.hosts);
-  const shown = cards.filter((card) => still.has(card.host.id));
+  const known = new Set([...props.first.map((card) => card.post.id), ...props.rest]);
+  const shown = cards.filter((card) => still.has(card.host.id) && known.has(card.post.id));
   // (With nothing to show but posts still waiting, the box stays: its end marker is what loads them.)
   if (shown.length === 0 && rest.length === 0) return null;
   const available = new Set(props.availableNow);
   return (
     <section className={`${warm.card} mt-6`} aria-labelledby="home-feed-title" data-home-feed>
       <h2 id="home-feed-title" className="text-lg font-bold">
-        {POST_WORDS.feedTitle}
+        {shown.length > 0 && shown.every((card) => card.suggested) ? POST_WORDS.feedTitleSuggested : POST_WORDS.feedTitle}
       </h2>
       <p className="text-sm text-[#57534e]">{POST_WORDS.feedCookies}</p>
       <ul className="mt-2" aria-busy={state === "loading"}>
-        {shown.map(({ post, host }) => {
+        {shown.map(({ post, host, suggested }) => {
           const now = available.has(host.id);
           return (
-            <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle}>
+            <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle} data-feed-suggested={suggested ? "" : undefined}>
+              {suggested && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#57534e]">{POST_WORDS.suggested}</p>}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <HostPhoto photoId={host.photoId} name={host.name} small />
                 <div className="min-w-0 flex-1 text-sm">

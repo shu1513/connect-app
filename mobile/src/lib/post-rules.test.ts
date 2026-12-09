@@ -1,5 +1,5 @@
 import appJson from "../../app.json";
-import { APP_ID, cardsNow, isFeed, isFeedMore, isVideo, isVideos, isVideosSlide, nextIds, PLAYER_BASE, playerMove, playerPage, withMore } from "./post-rules";
+import { APP_ID, cardsNow, isFeed, isFeedCard, isFeedMore, isVideo, isVideos, isVideosSlide, nextIds, PLAYER_BASE, playerMove, playerPage, withMore } from "./post-rules";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const video = (n: number, more: Record<string, unknown> = {}) => ({
@@ -16,6 +16,18 @@ const video = (n: number, more: Record<string, unknown> = {}) => ({
   ...more,
 });
 const card = (n: number, handle = "anna") => ({ video: video(n), host: { handle, name: "Anna", photoId: null, price: "$5.00 for 15 minutes" } });
+
+describe("a suggested card (plans/103, part 7)", () => {
+  it("is taken with its mark, without one, and from a server that does not send the mark yet", () => {
+    expect(isFeedCard({ ...card(1), suggested: "Suggested" })).toBe(true);
+    expect(isFeedCard({ ...card(1), suggested: null })).toBe(true);
+    expect(isFeedCard(card(1))).toBe(true);
+  });
+  it("is refused when the mark is not words", () => {
+    expect(isFeedCard({ ...card(1), suggested: true })).toBe(false);
+    expect(isFeedCard({ ...card(1), suggested: 1 })).toBe(false);
+  });
+});
 const feed = (more: Record<string, unknown> = {}) => ({ title: "New from your hosts", note: "n", cards: [card(1)], rest: [id(2)], atATime: 10, hosts: ["anna"], available: [], report: "Report", callNow: "Call now", book: "Book a call", loading: "Loading more…", end: "e", more: "Show more", ...more });
 
 describe("the app's name for the player", () => {

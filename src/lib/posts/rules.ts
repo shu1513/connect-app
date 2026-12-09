@@ -174,7 +174,26 @@ export const FEED = {
   availableHours: 24,
   /** A post counts as this many hours newer when the person has had a paid call with its host. */
   paidCallHours: 12,
+  /** One suggested post after every so many posts of the person's own hosts: at most 1 in every 5 cards (C15). */
+  suggestedAfter: 4,
 } as const;
+
+/**
+ * The feed's order with the suggested posts in it (C15): one after every four posts of the
+ * person's own hosts, for as long as there are both. So a suggested post is never more than 1 in
+ * 5 cards. A person who follows nobody, or whose hosts have published nothing, sees the suggested
+ * posts alone.
+ */
+export function withSuggested(own: readonly string[], suggested: readonly string[]): string[] {
+  if (own.length === 0) return [...suggested];
+  const mixed: string[] = [];
+  let next = 0;
+  own.forEach((id, index) => {
+    mixed.push(id);
+    if ((index + 1) % FEED.suggestedAfter === 0 && next < suggested.length) mixed.push(suggested[next++]);
+  });
+  return mixed;
+}
 
 export type FeedEntry = { id: string; hostId: string; publishedAt: Date };
 

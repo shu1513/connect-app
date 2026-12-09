@@ -166,8 +166,10 @@ export default async function HomePage(props: PageProps<"/">) {
   const askBoxes = Object.fromEntries((await requestBoxes({ hostId: user.id, waiting: toAnswer.filter(({ booking }) => asked.has(booking.startsAt.toISOString())), everyone: toAnswer, from: `calendar:${day ?? ""}` })).map((one) => [one.start, one.box]));
   const saidInCalendar = query.in === "calendar" && hasCalendar;
   // The feed, "New from your hosts" (plans/103, part 2): the first ten posts and the numbers of the ones that follow.
-  const availableNow = followed.filter((host) => host.available).map((host) => host.hostId);
-  const feed = followed.length > 0 ? await feedFor(user.id, drawn, new Set(availableNow)) : { cards: [], rest: [], hosts: [] };
+  // Who is available now, for the cards' "Call now": the hosts the person follows, and the day's suggested hosts, whose cards can be in the feed too (part 7).
+  const availableNow = [...new Set([...followed.filter((host) => host.available).map((host) => host.hostId), ...(suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])])];
+  // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
+  const feed = await feedFor(user.id, drawn, new Set(availableNow), suggested?.hosts.map((host) => host.hostId) ?? []);
   // Two columns from 1280 pixels wide, for a person who has something for the right one. The page is then 1248 pixels
   // wide at most, which leaves the left column, and the calendar in it, exactly the 848 pixels it had before.
   const twoColumns = followed.length > 0 || Boolean(suggested && suggested.hosts.length > 0);

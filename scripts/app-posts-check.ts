@@ -237,9 +237,29 @@ async function main() {
     // ---- The home feed
     const home = async (who: Person) => (await asApp("/api/app/home", { who })).json as AppHome | null;
     check("someone who follows nobody has no feed on Home", (await home(sam))?.feed === null);
+    // Suggested posts (part 7, C15): Anna is one of Sam's suggested hosts of the day, and she has open hours.
+    const { suggestionDay } = await import("../src/lib/suggestions/rules");
+    const today = suggestionDay(new Date());
+    await db.insert(schema.hostCalendars).values({ userId: anna.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 }).onConflictDoNothing();
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: anna.id, weekday, startMinute: 0, endMinute: 1440 })));
+    // She charges for calls, so she has an open time only once she can be paid.
+    await db.insert(schema.hostSettings).values({ userId: anna.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
+    await db.insert(schema.suggestionDays).values({ viewerId: sam.id, day: today, ruleVersion: 4, madeAt: new Date() });
+    await db.insert(schema.suggestionShows).values({ viewerId: sam.id, day: today, place: 1, hostId: anna.id, kept: false });
+    const suggestedFeed = (await home(sam))?.feed ?? null;
+    check(
+      "with a suggested host, someone who follows nobody has a feed of its own name: her newest video, marked \"Suggested\"",
+      suggestedFeed?.cards.length === 1 && suggestedFeed.cards[0].video.id === shownIds[0] && suggestedFeed.cards[0].suggested === POST_WORDS.suggested && suggestedFeed.title === POST_WORDS.feedTitleSuggested && suggestedFeed.rest.length === 0 && suggestedFeed.hosts.join() === handle,
+      JSON.stringify({ title: suggestedFeed?.title, cards: suggestedFeed?.cards.map((card) => [card.video.words, card.suggested]) }),
+    );
+    const suggestedMore = await asApp(`/api/app/feed?ids=${shownIds.slice(0, 2).join(",")}`, { who: sam });
+    check("her cards come by their numbers too, marked the same, and the app's own reader takes both answers", (suggestedMore.json as AppFeedMore).cards.map((card) => card.suggested).join() === [POST_WORDS.suggested, POST_WORDS.suggested].join() && isFeed(suggestedFeed) && isFeedMore(suggestedMore.json));
+    check("someone she is not suggested to gets none of them", (await home(ben))?.feed === null && ((await asApp(`/api/app/feed?ids=${shownIds[0]}`, { who: ben })).json as AppFeedMore).cards.length === 0);
+    check("nothing in a suggested card says why she is suggested, or names a call", !/people|follow|paid|call with/i.test(JSON.stringify(suggestedFeed?.cards[0]?.suggested)));
     await db.insert(schema.follows).values({ followerId: sam.id, hostId: anna.id, how: "self" });
     const samHome = await home(sam);
     const feed = samHome?.feed ?? null;
+    check("once he follows her she is no longer suggested: no card of hers is marked", Boolean(feed) && feed!.cards.every((card) => !card.suggested));
     check(
       "a follower's Home has the feed: the first ten cards, newest first, and the numbers of the two that follow",
       feed?.cards.map((card) => card.video.id).join() === shownIds.slice(0, 10).join() && feed.rest.join() === shownIds.slice(10).join() && feed.atATime === 10 && feed.title === POST_WORDS.feedTitle && feed.note === POST_WORDS.feedCookies,
@@ -347,6 +367,9 @@ async function main() {
       await step("bio checks", () => db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids)));
       await step("emails", () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appposts-${RUN}-%`)));
       await step("accounts on networks", () => db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids)));
+      await step("weekly hours", () => db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
+      await step("suggestion days", () => db.delete(schema.suggestionDays).where(inArray(schema.suggestionDays.viewerId, ids)));
+      await step("suggestions", () => db.delete(schema.suggestionShows).where(or(inArray(schema.suggestionShows.viewerId, ids), inArray(schema.suggestionShows.hostId, ids))));
       await step("host calendars", () => db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
       await step("host settings", () => db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
       await step("profiles", () => db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));

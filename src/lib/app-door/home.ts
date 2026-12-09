@@ -156,7 +156,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       })),
     },
     // "New from your hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
-    feed: home.followed.length > 0 ? await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId) : [])) : null,
+    // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
+    feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? []),
     suggested: home.suggested
       ? {
           day: home.suggested.day,

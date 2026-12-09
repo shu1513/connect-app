@@ -19,7 +19,8 @@ import { FIRST_PROVEN } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
-import { hasOpenTime, inPlaces, mostPointsFirst, type OpenTime, openPoints, peoplePoints, ratingPoints, rests, shortlist, type Sighting, SUGGEST, suggestionDay } from "./rules";
+import { reallyPaidCall } from "@/lib/safety/paid-call";
+import { hasOpenTime, inPlaces, mostPointsFirst, type OpenTime, openPoints, peoplePoints, ratingPoints, rests, shortlist, type Sighting, SUGGEST, suggestionDay, votesOf } from "./rules";
 
 const DAY = 24 * 3_600_000;
 const hostId = schema.hostProfiles.userId;
@@ -71,10 +72,25 @@ async function candidates(viewerId: string, only?: string[]): Promise<Candidate[
  * The number is used for the order only: it is never shown to anyone. (Exported for the check script.)
  */
 export async function peopleBehind(viewerId: string, hostIds: string[], now: Date): Promise<Map<string, number>> {
+  return new Map([...(await votesBehind(viewerId, hostIds, now))].map(([hostId, behind]) => [hostId, behind.people]));
+}
+
+/**
+ * The same people, and their votes (plans/103-new-videos-as-posts.md, C16). A person gives one
+ * vote, or two when one link of the chain is a call that was held and really paid for (the one
+ * rule of plan 52, `reallyPaidCall`): the viewer's own call with the host they follow, that
+ * person's call with the same host, or that person's call with the suggested host. A real call
+ * makes a follow by itself, so every such link is among the follows already. `people` is what the
+ * bar of three is held against; `votes` is what the points come from.
+ */
+export async function votesBehind(viewerId: string, hostIds: string[], now: Date): Promise<Map<string, { people: number; votes: number }>> {
   if (hostIds.length === 0) return new Map();
+  const paid = (person: SQL, host: SQL) => sql`exists (select 1 from "calls" c where c.customer_id = ${person} and c.host_id = ${host} and c.closed_at is not null and ${reallyPaidCall("c")})`;
   const noBlock = (person: SQL, host: SQL) => sql`not exists (select 1 from ${schema.blocks} b where (b.blocker_id = ${person} and b.blocked_id = ${host}) or (b.blocker_id = ${host} and b.blocked_id = ${person}))`;
-  const rows = await db.execute<{ host_id: string; people: number }>(sql`
-    select theirs.host_id, count(distinct theirs.follower_id)::int as people
+  const rows = await db.execute<{ host_id: string; people: number; doubled: number }>(sql`
+    select theirs.host_id,
+      count(distinct theirs.follower_id)::int as people,
+      (count(distinct theirs.follower_id) filter (where ${paid(sql`mine.follower_id`, sql`mine.host_id`)} or ${paid(sql`shared.follower_id`, sql`shared.host_id`)} or ${paid(sql`theirs.follower_id`, sql`theirs.host_id`)}))::int as doubled
     from ${schema.follows} mine
     join ${schema.hostProfiles} my_host on my_host.user_id = mine.host_id and my_host.status = 'approved' and my_host.hidden = false
     join ${schema.user} my_host_account on my_host_account.id = mine.host_id and my_host_account.closed_at is null and my_host_account.paused_at is null
@@ -89,7 +105,29 @@ export async function peopleBehind(viewerId: string, hostIds: string[], now: Dat
       and ${noBlock(sql`theirs.follower_id`, sql`theirs.host_id`)}
     group by theirs.host_id
   `);
-  return new Map(rows.map((row) => [row.host_id, row.people]));
+  return new Map(rows.map((row) => [row.host_id, { people: row.people, votes: votesOf(row.people, row.doubled) }]));
+}
+
+/**
+ * The hosts who are in this person's "Suggested hosts" at this moment, in their places: the same
+ * hosts `todaysSuggestions` gives the row, without what only the row draws. For the feed's next
+ * cards (plans/103-new-videos-as-posts.md, C15), where the home page is not being drawn. Only
+ * reads; nothing is marked as seen.
+ */
+export async function suggestedToday(viewerId: string, now: Date): Promise<string[]> {
+  const shows = await db
+    .select({ hostId: schema.suggestionShows.hostId })
+    .from(schema.suggestionShows)
+    // A paused person is shown no suggestions (the home page reads none for them), so none here either.
+    .innerJoin(schema.user, and(eq(schema.user.id, schema.suggestionShows.viewerId), isNull(schema.user.pausedAt)))
+    .where(and(eq(schema.suggestionShows.viewerId, viewerId), eq(schema.suggestionShows.day, suggestionDay(now))))
+    .orderBy(schema.suggestionShows.place);
+  if (shows.length === 0) return [];
+  const still = (await candidates(viewerId, shows.map((show) => show.hostId))).map((host) => host.hostId);
+  if (still.length === 0) return [];
+  const opens = await openTimesOf(still, now);
+  const fit = new Set(still.filter((hostId) => hasOpenTime(opens.get(hostId)!)));
+  return shows.map((show) => show.hostId).filter((hostId) => fit.has(hostId));
 }
 
 /** For each of these hosts: how many different people really saw their suggestion in the last seven days. Never shown to anyone. (Exported for the check script.) */
@@ -134,10 +172,10 @@ async function workOut(viewerId: string, day: string, now: Date, among?: string[
   const pool = await candidates(viewerId, among);
   if (pool.length === 0) return [];
   const ids = pool.map((host) => host.hostId);
-  const [people, ratings, seen] = await Promise.all([peopleBehind(viewerId, ids, now), averagesFor(ids, "host", now), seenBy(ids, now)]);
+  const [people, ratings, seen] = await Promise.all([votesBehind(viewerId, ids, now), averagesFor(ids, "host", now), seenBy(ids, now)]);
   const ranked = pool.map((host) => ({
     hostId: host.hostId,
-    points: peoplePoints(people.get(host.hostId) ?? 0) + ratingPoints(ratings.get(host.hostId) ?? null),
+    points: peoplePoints(people.get(host.hostId)?.people ?? 0, people.get(host.hostId)?.votes ?? 0) + ratingPoints(ratings.get(host.hostId) ?? null),
     seenBy: seen.get(host.hostId) ?? 0,
   }));
   // Hosts the person has seen twice lately without opening them rest (plans/41). They come back only to fill the row.

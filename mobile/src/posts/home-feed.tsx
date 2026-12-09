@@ -78,6 +78,7 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
         const now = available.has(card.host.handle);
         return (
           <View key={card.video.id} style={[styles.one, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+            {card.suggested ? <Text style={[styles.small, styles.bold, { color: colors.soft }]}>{card.suggested}</Text> : null}
             <View style={styles.host}>
               <Photo photoId={card.host.photoId} name={card.host.name} small />
               <View style={styles.hostWords}>

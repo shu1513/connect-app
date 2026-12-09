@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { hasOpenTime, inPlaces, mix, mostPointsFirst, openPoints, peoplePoints, ratingPoints, rests, shortlist, SUGGEST, suggestionDay } from "./rules";
+import { hasOpenTime, inPlaces, mix, mostPointsFirst, openPoints, peoplePoints, ratingPoints, rests, shortlist, SUGGEST, suggestionDay, votesOf } from "./rules";
+
+describe("a paid call counts double (plans/103, C16)", () => {
+  it("gives a person one vote, and two when a paid call is part of their link", () => {
+    expect(votesOf(3, 0)).toBe(3);
+    expect(votesOf(3, 1)).toBe(4);
+    expect(votesOf(3, 3)).toBe(6);
+  });
+  it("never counts more paid links than there are people", () => {
+    expect(votesOf(3, 9)).toBe(6);
+    expect(votesOf(0, 2)).toBe(0);
+  });
+  it("keeps the bar at three different people: two people with paid calls are still below it", () => {
+    expect(peoplePoints(2, votesOf(2, 2))).toBe(0);
+  });
+  it("makes three people with paid calls worth what six without are worth", () => {
+    expect(peoplePoints(3, votesOf(3, 3))).toBe(peoplePoints(6));
+    expect(peoplePoints(3, votesOf(3, 1))).toBeGreaterThan(peoplePoints(3));
+    expect(peoplePoints(3, votesOf(3, 1))).toBeLessThan(peoplePoints(5));
+  });
+  it("is the same as before when no call was paid", () => {
+    for (const people of [0, 2, 3, 7, 40]) expect(peoplePoints(people, votesOf(people, 0))).toBe(peoplePoints(people));
+  });
+});
 
 const at = (iso: string) => new Date(iso);
 const host = (hostId: string, points: number, seenBy = 0) => ({ hostId, points, seenBy });

@@ -11,7 +11,10 @@ export const SUGGEST = {
   /** Written with each day's suggestions, so a later look can tell which rule made them. Count it up when the rule changes. */
   // 2: a person counts toward the bar only once their account is `minAccountDays` old (19 November 2026).
   // 3: no ceiling on the points from people; a host seen twice without being opened rests (plans/41, 19 November 2026).
-  ruleVersion: 3,
+  // 4: a person whose link runs through a paid call gives two votes (plans/103, part 7, 8 December 2026).
+  ruleVersion: 4,
+  /** The votes of a person whose link to the host runs through a call that was held and really paid for. Everyone else gives one. */
+  paidVotes: 2,
   /** How many hosts are suggested at most in a day. */
   places: 6,
   /** How many of them the row shows at first; the others are behind "Show more". */
@@ -64,9 +67,20 @@ export function suggestionDay(now: Date): string {
  * seven, but each further person adds a little less, so one very popular host cannot bury everyone
  * else. Not rounded: every further person adds something, however many there already are.
  */
-export function peoplePoints(people: number): number {
+export function peoplePoints(people: number, votes: number = people): number {
   if (people < SUGGEST.minPeople) return 0;
-  return SUGGEST.pointsAtBar + SUGGEST.pointsPerDoubling * Math.log2(people / SUGGEST.minPeople);
+  // The bar is counted in different people, always. The points come from their votes: a person behind whom
+  // there is a paid call gives two (plans/103-new-videos-as-posts.md, C16), so votes are never fewer than people.
+  return SUGGEST.pointsAtBar + SUGGEST.pointsPerDoubling * Math.log2(Math.max(votes, people) / SUGGEST.minPeople);
+}
+
+/**
+ * The votes of the people behind a host: one each, and one more for each of them whose link runs
+ * through a paid call. Never the amount paid and never the number of calls: a person gives two
+ * votes at most, so one regular cannot decide the order.
+ */
+export function votesOf(people: number, withPaidCall: number): number {
+  return people + Math.min(Math.max(withPaidCall, 0), people) * (SUGGEST.paidVotes - 1);
 }
 
 /**
@@ -176,4 +190,4 @@ export function inPlaces<T extends Ranked>(hosts: T[], viewerId: string, day: st
 
 /** "Why these hosts?", the same for everyone: what the row says about itself, on the website and in the phone app. Never why one host is there. */
 export const SUGGEST_WHY =
-  "These are hosts you do not follow and have not called, who have open times. Being free sooner adds points. Hosts followed by people who follow the same hosts as you get points too, more for more people. Good ratings count a little. Two places are kept for hosts who have been shown less often. You get new suggestions each day. A host you have seen on two days without opening their page rests for about two weeks; one whose page you opened can be suggested again. The X hides a host for good.";
+  "These are hosts you do not follow and have not called, who have open times. Being free sooner adds points. Hosts followed by people who follow the same hosts as you get points too, more for more people; a person counts double when a paid call is part of that link. Good ratings count a little. Two places are kept for hosts who have been shown less often. You get new suggestions each day. A host you have seen on two days without opening their page rests for about two weeks; one whose page you opened can be suggested again. The X hides a host for good. New videos of suggested hosts can appear among the videos of the hosts you follow, marked \"Suggested\".";

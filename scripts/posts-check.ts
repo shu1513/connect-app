@@ -305,6 +305,52 @@ async function main() {
     check("after \"Unfollow\" her posts leave the feed", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
     await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
 
+    // Suggested posts in the feed (part 7, C15). Anna is one of Sam's suggested hosts of the day; he does not follow her.
+    const { suggestionDay } = await import("../src/lib/suggestions/rules");
+    const { hideSuggestion } = await import("../src/lib/suggestions/suggestions");
+    const today = suggestionDay(feedAt);
+    // Only a host with an open time is in the row of suggested hosts: she is open all week.
+    await db.insert(schema.hostCalendars).values({ userId: anna, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 }).onConflictDoNothing();
+    await db.insert(schema.suggestionDays).values({ viewerId: sam, day: today, ruleVersion: 4, madeAt: feedAt });
+    await db.insert(schema.suggestionShows).values({ viewerId: sam, day: today, place: 1, hostId: anna, kept: false });
+    const { suggestedToday } = await import("../src/lib/suggestions/suggestions");
+    check("a suggested host with no open time is not in the row, so her card does not come by its number either", (await suggestedToday(sam, feedAt)).length === 0 && (await V.feedCards(sam, [shownNow[0].id], feedAt, nobodyNow)).length === 0);
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: anna, weekday, startMinute: 0, endMinute: 1440 })));
+    check("she is in his suggested hosts of the day", (await suggestedToday(sam, feedAt)).join() === anna, JSON.stringify(await suggestedToday(sam, feedAt)));
+    let withSuggested = await V.feedFor(sam, feedAt, nobodyNow, [anna]);
+    check(
+      "a person who follows nobody sees the newest post of each suggested host, marked as suggested",
+      withSuggested.cards.length === 1 && withSuggested.cards[0].post.id === shownNow[0].id && withSuggested.cards[0].suggested && withSuggested.hosts.map((host) => host.id).join() === anna,
+      JSON.stringify(withSuggested.cards.map((card) => [card.post.words, card.suggested])),
+    );
+    check("its card comes by its number too, marked the same", (await V.feedCards(sam, [shownNow[0].id], feedAt, nobodyNow)).map((card) => card.suggested).join() === "true");
+    check("someone she is not suggested to still gets nothing of hers", (await V.feedFor(ben, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(ben, [shownNow[0].id], feedAt, nobodyNow)).length === 0);
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, sam));
+    check("a paused person is shown no suggestions, so no card of hers comes by its number", (await suggestedToday(sam, feedAt)).length === 0 && (await V.feedCards(sam, [shownNow[0].id], feedAt, nobodyNow)).length === 0);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, sam));
+    check("without a suggested host the person's feed has no post of hers", (await V.feedFor(sam, feedAt, nobodyNow, [])).cards.length === 0);
+    check("on another day she is not suggested, and her card no longer comes by its number", (await suggestedToday(sam, new Date(feedAt.getTime() + 2 * DAY))).length === 0 && (await V.feedCards(sam, [shownNow[0].id], new Date(feedAt.getTime() + 2 * DAY), nobodyNow)).length === 0);
+    // Olga, whom Sam follows, has five new videos: one suggested post comes after every four of hers.
+    const olga = await host("olga");
+    const [olgaSource] = await db.insert(sources).values({ userId: olga, network: "youtube", accountKey: channel("olga"), nameKey: `pc${RUN}olga`, isOn: true, startedAt: start, lookedAt: feedAt, nextLookAt: new Date(feedAt.getTime() + DAY) }).returning();
+    await db.insert(posts).values([1, 2, 3, 4, 5].map((n) => ({ sourceId: olgaSource.id, userId: olga, network: "youtube", itemKey: video(80 + n), words: `Olga ${n}`, publishedAt: new Date(feedAt.getTime() - n * HOUR), state: "shown", checkedAt: feedAt })));
+    await db.insert(schema.follows).values({ followerId: sam, hostId: olga, how: "self" });
+    withSuggested = await V.feedFor(sam, feedAt, nobodyNow, [anna]);
+    check(
+      "among the posts of a host he follows, the suggested post is the fifth card, and only that one is marked",
+      withSuggested.cards.map((card) => card.post.words).join() === ["Olga 1", "Olga 2", "Olga 3", "Olga 4", withSuggested.cards[4]?.post.words, "Olga 5"].join() && withSuggested.cards[4]?.host.id === anna && withSuggested.cards.map((card) => card.suggested).join() === "false,false,false,false,true,false",
+      JSON.stringify(withSuggested.cards.map((card) => [card.post.words, card.suggested])),
+    );
+    check("the feed names both hosts", withSuggested.hosts.map((host) => host.id).sort().join() === [anna, olga].sort().join());
+    const [annaProfile] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, anna));
+    await hideSuggestion(sam, annaProfile.handle, feedAt);
+    withSuggested = await V.feedFor(sam, feedAt, nobodyNow, await suggestedToday(sam, feedAt));
+    check("the X on a suggested host takes her post out of the feed as well", (await suggestedToday(sam, feedAt)).length === 0 && withSuggested.cards.length === 5 && withSuggested.cards.every((card) => card.host.id === olga && !card.suggested) && (await V.feedCards(sam, [shownNow[0].id], feedAt, nobodyNow)).length === 0);
+    await db.delete(schema.suggestionHides).where(eq(schema.suggestionHides.viewerId, sam));
+    await db.delete(schema.suggestionDays).where(eq(schema.suggestionDays.viewerId, sam));
+    await db.delete(schema.suggestionShows).where(eq(schema.suggestionShows.viewerId, sam));
+    await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
+
     // A report from a video.
     const open = await V.openPost(await idOf(20));
     check("a shown post on an open page can be opened by its number, with its host", open?.hostId === anna && open.post.words === "Brand new");
@@ -435,6 +481,11 @@ async function main() {
       await step("sources", () => db.delete(sources).where(inArray(sources.userId, ids)));
       await step("refusals", () => db.delete(schema.postRefusals).where(like(schema.postRefusals.itemKey, `${RUN}v%`)));
       await step("reports", () => db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
+      await step("weekly hours", () => db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
+      await step("calendars", () => db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
+      await step("suggestion hides", () => db.delete(schema.suggestionHides).where(or(inArray(schema.suggestionHides.viewerId, ids), inArray(schema.suggestionHides.hostId, ids))));
+      await step("suggestion days", () => db.delete(schema.suggestionDays).where(inArray(schema.suggestionDays.viewerId, ids)));
+      await step("suggestions", () => db.delete(schema.suggestionShows).where(or(inArray(schema.suggestionShows.viewerId, ids), inArray(schema.suggestionShows.hostId, ids))));
       await step("follows", () => db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids))));
       await step("blocks", () => db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
       await step("bio checks", () => db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids)));

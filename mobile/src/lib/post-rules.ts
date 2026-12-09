@@ -46,7 +46,7 @@ export function isVideos(value: unknown): value is AppVideos {
 
 /** A card of the feed. A hidden video is never in a feed. */
 export const isFeedCard = (value: unknown): value is AppFeedCard =>
-  isThing(value) && isVideo(value.video) && !value.video.hidden && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
+  isThing(value) && isVideo(value.video) && !value.video.hidden && (value.suggested === undefined || isTextOrNull(value.suggested)) && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
 
 /** The home feed. */
 export function isFeed(value: unknown): value is AppFeed {

@@ -46,17 +46,17 @@ export function videosFor(hostName: string, videos: PostShown[], viewer: { own: 
   };
 }
 
-const card = (one: FeedCard): AppFeedCard => ({ video: video(one.post), host: { handle: one.host.handle, name: one.host.name, photoId: one.host.photoId, price: one.host.price } });
+const card = (one: FeedCard): AppFeedCard => ({ suggested: one.suggested ? POST_WORDS.suggested : null, video: video(one.post), host: { handle: one.host.handle, name: one.host.name, photoId: one.host.photoId, price: one.host.price } });
 
 /**
  * The home feed. `available`: the account ids of the followed hosts who are available now, as the home page worked
  * them out (empty while "available now" is switched off for the apps). Null when there is nothing to show.
  */
-export async function feedForApp(personId: string, now: Date, available: ReadonlySet<string>): Promise<AppFeed | null> {
-  const feed = await feedFor(personId, now, available);
+export async function feedForApp(personId: string, now: Date, available: ReadonlySet<string>, suggested: readonly string[]): Promise<AppFeed | null> {
+  const feed = await feedFor(personId, now, available, suggested);
   if (feed.cards.length === 0) return null;
   return {
-    title: POST_WORDS.feedTitle,
+    title: feed.cards.every((one) => one.suggested) ? POST_WORDS.feedTitleSuggested : POST_WORDS.feedTitle,
     note: POST_WORDS.feedCookies,
     cards: feed.cards.map(card),
     rest: feed.rest,
