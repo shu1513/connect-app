@@ -10,17 +10,20 @@
 export const POSTS = {
   /** When a source is looked at for the first time, her newest videos are taken, up to this many (C8). */
   takenAtStart: 6,
-  /** The most posts kept for one source. The oldest leave (C8). */
-  keptPerSource: 30,
+  /** The most posts kept for one source: as many as YouTube's list of a channel's newest videos holds. The oldest leave (C8). */
+  keptPerSource: 15,
   /** A source is looked at again after this many minutes (C6). */
   lookEveryMinutes: 15,
   /** After "you ask too often" from a network, a source is left alone for this long. */
   tooOftenWaitMinutes: 60,
-  /** Every kept video is confirmed with its network again after this many hours (C11). */
-  recheckHours: 24,
-  /** A video that is held back by a rule is asked about again after this many hours: a broadcast may have started since. */
-  recheckHeldHours: 1,
-  /** A kept video that could not be confirmed for this many days is deleted (the networks' limit for what an app may keep). */
+  /**
+   * A kept video that her channel's list no longer shows leaves after this many hours (plans/105). Not at once: for
+   * a moment YouTube can hand out an older copy of the list, and a post that left and came back would be a new post.
+   */
+  goneAfterHours: 3,
+  /** A video that YouTube's own message named and the list does not show yet: the list is read once more after this many minutes. */
+  hintAgainMinutes: 5,
+  /** A kept video that was not seen in its channel's list for this many days is deleted, whatever else holds (a channel that is not read any more). */
   dropAfterDays: 30,
   /** A title is cut at this many letters. */
   wordsMax: 200,
@@ -93,11 +96,11 @@ export function cutWords(title: string): string {
   return letters.length <= POSTS.wordsMax ? oneLine : `${letters.slice(0, POSTS.wordsMax - 1).join("")}…`;
 }
 
-/** One video in a channel's list of newest videos. */
-export type Listed = { itemKey: string; publishedAt: Date };
+/** One video in a channel's list of newest videos. The list holds public videos only. */
+export type Listed = { itemKey: string; title: string; publishedAt: Date };
 
 /**
- * Which of the listed videos are asked about now: none that is kept already or that Connect took
+ * Which of the listed videos become posts now: none that is kept already or that Connect took
  * down; everything published since the source began; and, at the very first look, her newest few
  * as well, so that her page is not empty on the first day (C8).
  */
@@ -108,45 +111,13 @@ export function toTake(listed: Listed[], kept: ReadonlySet<string>, refused: Rea
   return newestFirst.filter((one) => atStart.has(one.itemKey) || one.publishedAt.getTime() > source.startedAt.getTime()).map((one) => one.itemKey);
 }
 
-/** What the network says about one video, as far as the rules need it. */
-export type VideoFacts = {
-  itemKey: string;
-  /** The lasting number of the channel the video belongs to. */
-  accountKey: string;
-  title: string;
-  publishedAt: Date;
-  /** "public", "unlisted" or "private", in the network's own word. */
-  privacy: string;
-  /** May it be played on other sites? */
-  embeddable: boolean;
-  madeForKids: boolean;
-  adultsOnly: boolean;
-  /** "none" for an ordinary video, "live" while a broadcast runs, "upcoming" before it starts. */
-  broadcast: string;
-};
-
 /**
- * Is this video the source's own, and open to everyone? If not, it is no post at all: a kept
- * line of it is deleted. (A private video is usually not answered about in the first place.)
+ * Where a listed video stands (C7, as changed by plans/105): held back when its title holds a word
+ * the message filter refuses. Everything else is shown. Connect asks YouTube nothing else about a
+ * video: what is in a channel's public list is public.
  */
-export function isHers(facts: VideoFacts, source: { accountKey: string }): boolean {
-  return facts.accountKey === source.accountKey && facts.privacy === "public";
-}
-
-/**
- * Where a video that is hers and public stands (C7): held back when it cannot be played on other
- * sites, is for adults only, is made for children, has not started yet, or its title holds a word
- * the message filter refuses. Everything else is shown.
- */
-export function stateFor(facts: VideoFacts, hasRefusedWord: (text: string) => boolean): Exclude<PostState, "hidden"> {
-  if (!facts.embeddable || facts.adultsOnly || facts.madeForKids || facts.broadcast === "upcoming") return "held";
-  if (hasRefusedWord(facts.title)) return "held";
-  return "shown";
-}
-
-/** The state to save: what she hid stays hidden, whatever the rules say today. */
-export function nextState(was: PostState | null, now: Exclude<PostState, "hidden">): PostState {
-  return was === "hidden" ? "hidden" : now;
+export function stateFor(title: string, hasRefusedWord: (text: string) => boolean): Exclude<PostState, "hidden"> {
+  return hasRefusedWord(title) ? "held" : "shown";
 }
 
 /** The posts that leave because the source holds more than it may keep: the oldest ones. */

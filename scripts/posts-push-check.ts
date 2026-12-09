@@ -7,10 +7,11 @@
  * words only for a channel Connect really asked about, at an address with Connect's own mark; everything else is
  * "not found" (a changed mark, another channel's topic, a channel whose slide is off, the founder's switch off, an
  * ending nobody asked for). A signed message makes the video a hint and brings the channel's next look forward; a
- * message with a wrong or missing signature, or about another channel, changes nothing. At the next round YouTube
- * itself is asked about a hinted video the list does not show: it becomes a post when it is hers and was published
- * after her slide went on, and not when it is old, another channel's, taken down by staff, or kept already. While a
- * sign-up is alive the list is read once an hour, without one every 15 minutes. A sign-up in its last day is
+ * message with a wrong or missing signature, or about another channel, changes nothing. At the next round her
+ * channel's list is read, and nothing else is asked of YouTube (plans/105): a video in it becomes a post when it
+ * was published after her slide went on, and not when it is old or taken down by staff. A video a message named
+ * that the list does not show yet is no post; the list is read once more five minutes later. While a list cannot
+ * be read the hints are kept. While a sign-up is alive the list is read once an hour, without one every 15 minutes. A sign-up in its last day is
  * renewed. The hub not answering stops nothing. Switching the slide off and on forgets the hints.
  *
  * It sets the founder's switch for posts, so it only runs against a database made for checking (its name must end
@@ -79,30 +80,21 @@ async function main() {
   const sourceOf = async (userId: string) => (await db.select().from(sources).where(and(eq(sources.userId, userId), eq(sources.network, "youtube"))))[0];
   const keysOf = async (userId: string) => (await db.select({ itemKey: posts.itemKey }).from(posts).where(eq(posts.userId, userId))).map((post) => post.itemKey).sort();
 
-  /** The pretend YouTube. Its lists are empty: every video here is known only from a message. */
-  type Known = { accountKey: string; publishedAt: Date };
-  const known = new Map<string, Known>();
-  const asked = { facts: [] as string[][] };
+  /** The pretend YouTube: each channel's public list. Empty until a check fills it. */
+  const listedOf = new Map<string, Array<{ itemKey: string; title: string; publishedAt: Date }>>();
+  const show = (accountKey: string, videos: Array<[number, Date]>) => listedOf.set(accountKey, videos.map(([n, publishedAt]) => ({ itemKey: video(n), title: `Video ${n}`, publishedAt })));
+  const read: string[] = [];
   let listTrouble = false;
   /** Something that happens while the list is being read (a message arriving in the middle of a look). */
   let duringList: (() => Promise<unknown>) | null = null;
   const reader: YouTubeReader = {
-    async list() {
+    async list(accountKey) {
+      // A channel this run did not make (another script left it in this database) cannot be read here: a list
+      // without its videos would have its posts deleted.
+      if (!accountKey.startsWith(`UC${RUN}`)) return { kind: "unavailable" };
+      read.push(accountKey);
       if (duringList) await duringList();
-      return listTrouble ? { kind: "unavailable" } : { kind: "listed", videos: [] };
-    },
-    async facts(itemKeys) {
-      // A question that holds a video this run did not make (a post another script left in this database, due
-      // to be confirmed again) gets no answer at all: an answer without it would have that post deleted.
-      if (itemKeys.some((itemKey) => !itemKey.startsWith(RUN))) return { kind: "unavailable" };
-      asked.facts.push([...itemKeys]);
-      return {
-        kind: "facts",
-        videos: itemKeys.flatMap((itemKey) => {
-          const one = known.get(itemKey);
-          return one ? [{ itemKey, accountKey: one.accountKey, title: `Video ${itemKey}`, publishedAt: one.publishedAt, privacy: "public", embeddable: true, madeForKids: false, adultsOnly: false, broadcast: "none" }] : [];
-        }),
-      };
+      return listTrouble ? { kind: "unavailable" } : { kind: "listed", videos: listedOf.get(accountKey) ?? [] };
     },
   };
   /** The pretend hub: it writes down every sign-up it is sent. */
@@ -183,11 +175,6 @@ async function main() {
     // ---------------------------------------------------------------- messages
     const soon = new Date(start.getTime() + 2 * HOUR); // published after her slide went on
     const longAgo = new Date(start.getTime() - 48 * HOUR);
-    known.set(video(1), { accountKey: ANNA, publishedAt: soon });
-    known.set(video(2), { accountKey: ANNA, publishedAt: longAgo });
-    known.set(video(3), { accountKey: BEA, publishedAt: soon });
-    known.set(video(4), { accountKey: ANNA, publishedAt: soon });
-    known.set(video(5), { accountKey: ANNA, publishedAt: soon });
 
     answer = await message(ANNA, [{ video: video(1), channel: ANNA }], "wrong");
     check("a message with a wrong signature is received and not read", answer.status === 204 && (await sourceOf(anna)).hinted.length === 0);
@@ -206,27 +193,39 @@ async function main() {
     let source = await sourceOf(anna);
     check("a signed message keeps the videos it names as hints", answer.status === 204 && [...source.hinted].sort().join() === [video(1), video(2)].join(), source.hinted.join());
     check("and her channel is due at the helper's next round", source.nextLookAt.getTime() <= Date.now() && source.nextLookAt.getTime() >= beforeMessage - 1000);
-    check("nothing is a post before YouTube itself was asked", (await keysOf(anna)).length === 0);
+    check("nothing is a post before her list was read", (await keysOf(anna)).length === 0);
 
-    // ---------------------------------------------------------------- the helper asks YouTube about the hints
+    // ---------------------------------------------------------------- the helper reads her list
+    // The list shows her new video 1, and the old video 2, whose title she only changed.
+    show(ANNA, [[1, soon], [2, longAgo]]);
     now = new Date(Date.now() + MINUTE);
-    asked.facts.length = 0;
+    read.length = 0;
     result = await round(now);
-    check("YouTube is asked about both hinted videos", asked.facts.some((keys) => keys.includes(video(1)) && keys.includes(video(2))));
+    check("her list is read once at the next round", read.filter((accountKey) => accountKey === ANNA).length === 1, read.join());
     check("the one published after her slide went on is a post; the old one, whose title she only changed, is not", (await keysOf(anna)).join() === video(1), (await keysOf(anna)).join());
     source = await sourceOf(anna);
     check("the hints are done with", source.hinted.length === 0);
     check("while messages arrive, her list is read again only in an hour", source.nextLookAt.getTime() === now.getTime() + U.PUSH.lookEveryMinutes * MINUTE, `${(source.nextLookAt.getTime() - now.getTime()) / MINUTE} minutes`);
 
-    // Another channel's video named in a message for hers (the hub would not, but nothing is believed), and one staff took down.
-    await db.update(sources).set({ hinted: [video(3), video(4), video(1)], nextLookAt: now }).where(eq(sources.userId, anna));
-    await db.insert(schema.postRefusals).values({ network: "youtube", itemKey: video(4), by: anna });
+    // A message names a video that the list does not show yet.
+    await message(ANNA, [{ video: video(4), channel: ANNA }]);
     now = new Date(now.getTime() + MINUTE);
-    asked.facts.length = 0;
     await round(now);
-    const askedNow = asked.facts.flat();
-    check("a video staff took down is not asked about, and one that is a post already is not either", !askedNow.includes(video(4)) && !askedNow.includes(video(1)) && askedNow.includes(video(3)), askedNow.join());
-    check("a hinted video that YouTube says is another channel's is not taken", (await keysOf(anna)).join() === video(1));
+    source = await sourceOf(anna);
+    check("a video a message named that the list does not show yet is no post, and the list is read once more in five minutes", (await keysOf(anna)).join() === video(1) && source.hinted.length === 0 && source.nextLookAt.getTime() === now.getTime() + 5 * MINUTE, `${(source.nextLookAt.getTime() - now.getTime()) / MINUTE} minutes`);
+    show(ANNA, [[4, soon], [1, soon], [2, longAgo]]);
+    now = new Date(now.getTime() + 5 * MINUTE);
+    await round(now);
+    source = await sourceOf(anna);
+    check("five minutes later the list shows it: it is a post, and the list is read hourly again", (await keysOf(anna)).join() === [video(1), video(4)].join() && source.nextLookAt.getTime() === now.getTime() + U.PUSH.lookEveryMinutes * MINUTE, (await keysOf(anna)).join());
+
+    // A video staff took down, named in a message and shown in her list.
+    await db.insert(schema.postRefusals).values({ network: "youtube", itemKey: video(5), by: anna });
+    show(ANNA, [[5, soon], [4, soon], [1, soon], [2, longAgo]]);
+    await db.update(sources).set({ hinted: [video(5)], nextLookAt: now }).where(eq(sources.userId, anna));
+    now = new Date(now.getTime() + MINUTE);
+    await round(now);
+    check("a video staff took down is not taken, whatever a message says", (await keysOf(anna)).join() === [video(1), video(4)].join(), (await keysOf(anna)).join());
 
     // ---------------------------------------------------------------- how often the list is read without a sign-up
     await setSourceOn(bea, "youtube", true, now);
@@ -246,34 +245,47 @@ async function main() {
     check("a sign-up in its last day is renewed", sentFor(ANNA).length === sentBefore + 1);
 
     hubAnswer = null;
-    await db.update(sources).set({ pushAskedAt: new Date(now.getTime() - 5 * HOUR), hinted: [video(5)], nextLookAt: now }).where(eq(sources.userId, anna));
+    show(ANNA, [[6, soon], [5, soon], [4, soon], [1, soon], [2, longAgo]]);
+    await db.update(sources).set({ pushAskedAt: new Date(now.getTime() - 5 * HOUR), hinted: [video(6)], nextLookAt: now }).where(eq(sources.userId, anna));
     now = new Date(now.getTime() + MINUTE);
     result = await round(now);
-    check("a hub that cannot be reached stops nothing: the round goes on and takes her new video", sentFor(ANNA).length === sentBefore + 2 && (await keysOf(anna)).join() === [video(1), video(5)].sort().join(), (await keysOf(anna)).join());
+    check("a hub that cannot be reached stops nothing: the round goes on and takes her new video", sentFor(ANNA).length === sentBefore + 2 && (await keysOf(anna)).join() === [video(1), video(4), video(6)].join(), (await keysOf(anna)).join());
     hubAnswer = 202;
 
     // ---------------------------------------------------------------- a list that cannot be read, and the queue
-    known.set(video(6), { accountKey: ANNA, publishedAt: soon });
-    await db.update(sources).set({ hinted: [video(6)], nextLookAt: now, failingSince: null }).where(eq(sources.userId, anna));
+    show(ANNA, [[7, soon], [6, soon], [5, soon], [4, soon], [1, soon], [2, longAgo]]);
+    await db.update(sources).set({ hinted: [video(7)], nextLookAt: now, failingSince: null }).where(eq(sources.userId, anna));
     const lookedBefore = (await sourceOf(anna)).lookedAt?.getTime();
     listTrouble = true;
     now = new Date(now.getTime() + MINUTE);
     await round(now);
     listTrouble = false;
     source = await sourceOf(anna);
-    check("when her list cannot be read, a video a message named is taken all the same", (await keysOf(anna)).includes(video(6)), (await keysOf(anna)).join());
-    check("and the look still counts as one that failed, tried again in 15 minutes", source.failingSince?.getTime() === now.getTime() && source.lookedAt?.getTime() === lookedBefore && source.nextLookAt.getTime() === now.getTime() + 15 * MINUTE);
+    check("when her list cannot be read, nothing is taken and the hint is kept", !(await keysOf(anna)).includes(video(7)) && source.hinted.join() === video(7), (await keysOf(anna)).join());
+    check("the look counts as one that failed, tried again in 15 minutes", source.failingSince?.getTime() === now.getTime() && source.lookedAt?.getTime() === lookedBefore && source.nextLookAt.getTime() === now.getTime() + 15 * MINUTE);
+    now = new Date(now.getTime() + 15 * MINUTE);
+    await round(now);
+    source = await sourceOf(anna);
+    check("the first list that can be read takes the video, and the failing is forgotten", (await keysOf(anna)).includes(video(7)) && source.hinted.length === 0 && source.failingSince === null);
 
     // A message that arrives while a look is failing: the channel stays due, the hint is not put off 15 minutes.
     await db.update(sources).set({ hinted: [], nextLookAt: now }).where(eq(sources.userId, anna));
     listTrouble = true;
-    duringList = () => db.update(sources).set({ hinted: [video(7)] }).where(eq(sources.userId, anna));
+    duringList = () => db.update(sources).set({ hinted: [video(8)] }).where(eq(sources.userId, anna));
     now = new Date(now.getTime() + MINUTE);
     await round(now);
     listTrouble = false;
     duringList = null;
     source = await sourceOf(anna);
-    check("a message that arrives while her list cannot be read keeps her channel due: its video does not wait 15 minutes", source.nextLookAt.getTime() === now.getTime() && source.hinted.join() === video(7), `${(source.nextLookAt.getTime() - now.getTime()) / MINUTE} minutes, ${source.hinted.join()}`);
+    check("a message that arrives while her list cannot be read keeps her channel due: its video does not wait 15 minutes", source.nextLookAt.getTime() === now.getTime() && source.hinted.join() === video(8), `${(source.nextLookAt.getTime() - now.getTime()) / MINUTE} minutes, ${source.hinted.join()}`);
+    // The same while a list is read without trouble.
+    await db.update(sources).set({ hinted: [], nextLookAt: now, failingSince: null }).where(eq(sources.userId, anna));
+    duringList = () => db.update(sources).set({ hinted: [video(8)] }).where(eq(sources.userId, anna));
+    now = new Date(now.getTime() + MINUTE);
+    await round(now);
+    duringList = null;
+    source = await sourceOf(anna);
+    check("a message that arrives while her list is being read stays a hint, and her channel is due at once", source.nextLookAt.getTime() === now.getTime() && source.hinted.join() === video(8), `${(source.nextLookAt.getTime() - now.getTime()) / MINUTE} minutes, ${source.hinted.join()}`);
     await db.update(sources).set({ hinted: [], nextLookAt: new Date(now.getTime() + 15 * MINUTE) }).where(eq(sources.userId, anna));
 
     // The hour between two questions to the hub, to the minute.

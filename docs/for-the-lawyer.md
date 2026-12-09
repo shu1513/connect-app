@@ -3593,3 +3593,39 @@ The questions:
    applied to a channel proven by signing in. Is one sentence at that moment enough, given that
    she pressed a button about proving her channel, not about videos?
 
+## 58. A host's YouTube videos are shown with no check of the video itself (new, plan 105, 8 December 2026; decided by the founder; built)
+
+Point 56 said that Connect asks YouTube about each video and holds back one that is made for
+children, for adults only, or not allowed to play on other sites, and asks again once a day. The
+founder decided on 8 December 2026 to drop these checks ("we don't need these 2", then "Drop
+them"), after Fable had named what would then be shown. Connect now reads only a channel's
+public list of newest videos, which needs no key, and shows what is in it. The only thing still
+held back is a video whose title holds a word the message filter refuses.
+
+1. **A video made for children can now stand on a host's Connect page and in followers' feeds,
+   beside "Book a call" and "Call now".** Connect is for adults only (terms, 2.1) and everyone
+   on a call confirms being 18. The video plays in YouTube's own player. Does showing a video
+   that its owner marked as "made for kids" on a site for paid calls between adults raise a
+   point under the children's privacy rules (COPPA in the United States, the UK's Children's
+   Code) or under YouTube's own rules for such videos? Should the terms forbid a host to switch
+   the slide on for a channel made for children?
+
+2. **A video YouTube marks as for adults only.** YouTube's player does not play it on other
+   sites, but its picture and its title are shown on Connect, fetched by Connect's server as for
+   every post (point 56). Connect's own picture check is not applied to these pictures (the
+   founder's decision F9, point 56). Is that acceptable, given that a person can press "Report"
+   on every post and the founder can hide any post?
+
+3. **Reading YouTube's public list without its API.** The list is a public address of
+   YouTube's for each channel ("feeds/videos.xml"). Connect reads it with no key, so YouTube's
+   "API Services Terms" do not come into it through a key. YouTube's general Terms of Service
+   still apply to how its site may be used. Please check that reading this list every 15 to 60
+   minutes for each host, and showing the title, the picture and YouTube's own player, is within
+   them. (Connect still uses YouTube's API for one thing: reading which channel a host signed in
+   as, point 57.)
+
+4. **What a host is told.** The slide says "Your new YouTube videos appear on your Connect page
+   by themselves". It does not say that every public video shows, with no check. Should the Host
+   Agreement say that she is responsible for what her channel publishes, since it shows on
+   Connect unseen?
+
