@@ -291,7 +291,7 @@ export const ACCOUNT_WORDS = {
   connectTikTokWords: "You sign in at TikTok, and your account is confirmed at once. We never see your TikTok password.",
   connectInstagram: "Connect your Instagram",
   connectInstagramWords:
-    "You sign in at Meta and share the account with us. Meta will ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
+    "You sign in at Meta and share the account with us. On Meta's first screen you can choose \"Continue with Instagram\" and use your Instagram name and password: you need no Facebook account and no Facebook Page. Meta will then ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
   /** Meta's rule, and the way round it: said under the Instagram button, and by the app. */
   instagramKind:
     "Instagram lets only Creator and Business accounts sign in to other services. If yours is a personal account, you can switch it for free in about a minute: in the Instagram app, open your settings, then \"Account type and tools\", then \"Switch to professional account\", and choose \"Creator\". You keep your followers, your posts and your name.",

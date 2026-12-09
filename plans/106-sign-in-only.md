@@ -88,11 +88,9 @@ Fable's, not asked of the founder:
 
 ## What is not built, and why
 
-- **Instagram's own sign-in, without Facebook.** Today's button goes through Meta's "Facebook
-  Login for Business": she picks a business portfolio and the account. Instagram also has a
-  direct sign-in ("Instagram API with Instagram Login") with fewer screens. It needs another
-  set-up at Meta and its own keys, which Connect does not have, so it could not be tried. Not
-  built blind. It has the same limit: Creator and Business accounts only.
+- **Instagram's own sign-in, without Facebook.** Corrected the same day, see "After the merge"
+  below: there is nothing to build at Meta. The button already takes an Instagram name and
+  password.
 - **Signing in from inside the phone apps.** The apps show the connected accounts, the heading
   choice, the videos slide and "Remove", and say that connecting is done on the website. A
   sign-in inside the apps needs the website's real address and the apps' store identities
@@ -166,3 +164,31 @@ Six points, all taken.
 4. Three points about the check scripts: one check asked this script's own settings and not the
    page what should be shown; the card for older apps is now checked whole; and a channel's
    videos coming back from the number Connect holds is now checked with the sign-in switched off.
+
+## After the merge: what Meta really offers (9 December 2026)
+
+Fable had told the founder that Meta has a second, separate sign-in with Instagram's own name
+and password, and that it must be added to the Connect app at Meta. The founder said to add it.
+Looked at in the founder's Meta developer account, this was wrong. Meta's page for the Connect
+app says: "API setup with Instagram login is not available for newer apps. Your app uses API
+setup with Unified login instead." Nothing was changed at Meta.
+
+What "Unified login" is, from Meta's own pages (updated October to December 2026): one sign-in
+that takes an Instagram account or a Facebook account. Anna needs no Facebook Page. She is asked
+to pick a "business portfolio" and the Instagram account to share. A personal Instagram account
+still cannot connect. Connect's button has used this sign-in all along.
+
+One thing made it look like "Facebook only": someone already signed in to Facebook in her
+browser was carried on as that account and never saw the choice. Meta's pages say that
+`prompt=login` in the sign-in address always shows both choices. Built, in its own small change:
+
+- `src/lib/profiles/instagram.ts`: the sign-in address carries `prompt=login`.
+- The sentence under "Connect your Instagram" says that she can choose "Continue with Instagram"
+  and use her Instagram name and password, with no Facebook account and no Facebook Page.
+
+**Seen for real** in the founder's Chrome, signed in to Facebook: with `prompt=login`, Meta's
+first screen offers "Continue with Shu Yang" (Facebook), "Continue with Instagram" and "Create
+new account". Nothing was pressed. **Not tried:** a whole sign-in with an Instagram name and
+password (it needs the website reachable from outside, and the return address at Meta still
+holds a test address that no longer exists). **Not known:** what a creator with no business
+portfolio sees; Meta's pages do not say.

@@ -62,7 +62,9 @@ describe("instagramLoginUrl", () => {
   it("sends the host to Meta with the app's number, the configuration, the return address and the value", () => {
     const url = new URL(instagramLoginUrl({ appId: SETTINGS.appId, configId: SETTINGS.configId, returnUrl: SETTINGS.returnUrl, state: "abc" }));
     expect(url.origin + url.pathname).toBe("https://www.facebook.com/dialog/oauth");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ client_id: SETTINGS.appId, config_id: SETTINGS.configId, redirect_uri: SETTINGS.returnUrl, response_type: "code", state: "abc" });
+    // Meta then always offers "Instagram or Facebook", also to someone already signed in to Facebook.
+    expect(url.searchParams.get("prompt")).toBe("login");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ client_id: SETTINGS.appId, config_id: SETTINGS.configId, redirect_uri: SETTINGS.returnUrl, response_type: "code", state: "abc", prompt: "login" });
   });
 });
 
