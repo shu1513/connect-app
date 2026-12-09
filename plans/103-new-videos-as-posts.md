@@ -725,4 +725,7 @@ adds nothing, the bar of three; and with `--app` the home page itself: the card,
 box's name, nothing marked as seen). `posts-check` (the order, the mark, the X, a host with no
 open time, a paused person, another day). `app-posts-check` (the app's Home and its next cards
 carry the mark; the app's own reader takes them). Unit tests for both rules and for the app's
-reader. Not walked on a phone: the change in the apps is one line of words above a card.
+reader. Walked on the iPhone simulator with a made-up suggested host: her video stood as the
+fifth card with "Suggested" above her name, and after a press on her X in "Suggested hosts"
+her card left the feed. Not walked on the Android phone, and not looked at by eye in a
+browser (the check script reads the home page's own HTML).

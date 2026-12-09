@@ -16957,5 +16957,6 @@ Not taken, with the reason:
   harmless and rare.
 
 After the changes all three scripts, the website's tests (2138) and the apps' tests (407)
-passed again.
+passed again, and the apps' side was walked on the iPhone simulator (the suggested card as the
+fifth, and leaving after the X). Not walked on the Android phone.
 
