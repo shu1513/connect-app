@@ -28,20 +28,25 @@ const OWN = /^https:\/\/www\.youtube-nocookie\.com\//;
 /** The sites a touch inside the player may open in the phone's browser: the networks' own. Anything else is not opened at all. */
 const OUTSIDE = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)(\/|$)/;
 
+/** A video whose player is one the app knows has its own page at that network: "Watch on YouTube" never leads anywhere else. */
+const fits = (player: string, address: string): boolean => !PLAYERS.some((known) => known.test(player)) || OUTSIDE.test(address);
+
 /** One video, whole. Its picture is always the path of its own id: no other address is ever asked for a picture. */
 export function isVideo(value: unknown): value is AppVideo {
-  return isThing(value) && isId(value.id) && isText(value.network) && isText(value.words) && isMoment(value.publishedAt) && typeof value.hidden === "boolean" && value.picture === `/posts/${value.id}/picture` && isHttps(value.player) && isHttps(value.address) && isText(value.play) && isText(value.watch);
+  return isThing(value) && isId(value.id) && isText(value.network) && isText(value.words) && isMoment(value.publishedAt) && typeof value.hidden === "boolean" && value.picture === `/posts/${value.id}/picture` && isHttps(value.player) && isHttps(value.address) && isText(value.play) && isText(value.watch) && fits(value.player, value.address);
 }
 
 /** The videos on a host's page. */
 export function isVideos(value: unknown): value is AppVideos {
   if (!isThing(value) || !isText(value.title) || !isText(value.note) || !Number.isInteger(value.shownFirst) || (value.shownFirst as number) < 1 || !isText(value.more)) return false;
   if (typeof value.own !== "boolean" || !isTextOrNull(value.report) || !isText(value.hide) || !isText(value.showAgain) || !isText(value.hiddenNote)) return false;
-  return Array.isArray(value.list) && value.list.every(isVideo);
+  // A hidden video is only ever sent to the host herself.
+  return Array.isArray(value.list) && value.list.every((one) => isVideo(one) && (value.own === true || !one.hidden));
 }
 
+/** A card of the feed. A hidden video is never in a feed. */
 export const isFeedCard = (value: unknown): value is AppFeedCard =>
-  isThing(value) && isVideo(value.video) && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
+  isThing(value) && isVideo(value.video) && !value.video.hidden && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
 
 /** The home feed. */
 export function isFeed(value: unknown): value is AppFeed {
@@ -100,8 +105,13 @@ export function withMore(now: { cards: AppFeedCard[]; rest: string[] }, asked: r
   return { cards: [...now.cards, ...fresh], rest: now.rest.filter((id) => !gone.has(id)) };
 }
 
-/** The cards that may be on the screen now: only those of hosts the newest answer still names. */
-export const cardsNow = (cards: readonly AppFeedCard[], hosts: readonly string[]): AppFeedCard[] => {
-  const named = new Set(hosts);
-  return cards.filter((card) => named.has(card.host.handle));
+/**
+ * The cards that may be on the screen now: only those the newest answer still knows. A card stays when its
+ * host is still named and its video is still among the answer's cards or the numbers that wait. So a video
+ * its host has hidden since, or a host who blocked the person since, leaves the screen with the next answer.
+ */
+export const cardsNow = (cards: readonly AppFeedCard[], newest: { cards: readonly AppFeedCard[]; rest: readonly string[]; hosts: readonly string[] }): AppFeedCard[] => {
+  const named = new Set(newest.hosts);
+  const known = new Set([...newest.cards.map((card) => card.video.id), ...newest.rest]);
+  return cards.filter((card) => named.has(card.host.handle) && known.has(card.video.id));
 };

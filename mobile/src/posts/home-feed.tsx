@@ -66,7 +66,7 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
     });
   }, [view.settled, view.top, view.bottom, failed, list.rest.length, more]);
 
-  const cards = cardsNow(list.cards, feed.hosts);
+  const cards = cardsNow(list.cards, feed);
   const available = new Set(feed.available);
   if (cards.length === 0 && list.rest.length === 0) return null;
   return (

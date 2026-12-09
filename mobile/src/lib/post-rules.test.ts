@@ -31,6 +31,20 @@ describe("a video as the server sends it", () => {
     expect(isVideo(video(1))).toBe(true);
     expect(isVideos({ title: "New from Anna", note: "n", shownFirst: 6, more: "Show more", list: [video(1), video(2)], own: false, report: "Report", hide: "Hide", showAgain: "Show again", hiddenNote: "h" })).toBe(true);
   });
+  it("is refused when \"Watch on YouTube\" would lead to another site than YouTube", () => {
+    expect(isVideo(video(1, { address: "https://elsewhere.example/watch?v=abcdefghijk" }))).toBe(false);
+    expect(isVideo(video(1, { address: "https://youtu.be/abcdefghijk" }))).toBe(true);
+    // A player this copy of the app does not know (a network that came later) keeps its own address.
+    expect(isVideo(video(1, { player: "https://later.example/embed/1", address: "https://later.example/v/1" }))).toBe(true);
+  });
+  it("is refused hidden for anyone but the host herself", () => {
+    const list = { title: "New from Anna", note: "n", shownFirst: 6, more: "Show more", list: [video(1, { hidden: true })], report: null, hide: "Hide", showAgain: "Show again", hiddenNote: "h" };
+    expect(isVideos({ ...list, own: true })).toBe(true);
+    expect(isVideos({ ...list, own: false })).toBe(false);
+    const hiddenCard = { ...card(1), video: video(1, { hidden: true }) };
+    expect(isFeed(feed({ cards: [hiddenCard] }))).toBe(false);
+    expect(isFeedMore({ cards: [hiddenCard] })).toBe(false);
+  });
   it("is refused with a picture that is not its own, or an address that is not https", () => {
     expect(isVideo(video(1, { picture: "https://elsewhere.example/a.jpg" }))).toBe(false);
     expect(isVideo(video(1, { picture: `/posts/${id(2)}/picture` }))).toBe(false);
@@ -116,7 +130,13 @@ describe("how the feed grows", () => {
     expect(after.rest).toEqual([id(4)]);
   });
   it("keeps on the screen only the cards of hosts the newest answer names", () => {
-    expect(cardsNow([card(1, "anna"), card(2, "bea"), card(3, "anna")], ["anna"]).map((one) => one.video.id)).toEqual([id(1), id(3)]);
-    expect(cardsNow([card(1)], [])).toEqual([]);
+    const newest = { cards: [card(1, "anna")], rest: [id(2), id(3)], hosts: ["anna"] };
+    expect(cardsNow([card(1, "anna"), card(2, "bea"), card(3, "anna")], newest).map((one) => one.video.id)).toEqual([id(1), id(3)]);
+    expect(cardsNow([card(1)], { cards: [card(1)], rest: [], hosts: [] })).toEqual([]);
+  });
+  it("takes a video off the screen that the newest answer no longer knows (its host hid it)", () => {
+    // Anna is still named, for her other video: the card of the hidden one must go all the same.
+    const newest = { cards: [card(1, "anna")], rest: [id(4)], hosts: ["anna"] };
+    expect(cardsNow([card(1, "anna"), card(2, "anna"), card(4, "anna")], newest).map((one) => one.video.id)).toEqual([id(1), id(4)]);
   });
 });

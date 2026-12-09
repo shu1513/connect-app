@@ -16790,3 +16790,31 @@ full screen; a touch on YouTube's name inside the player on the iPhone (the rule
 code, and its tests cover it). The titles in the walk were stand-ins: this computer has no
 YouTube key, so the question that gives a video's title was answered by a stand-in.
 
+**Review.** Astra read the code once and named ten points. Four were taken:
+- Sam has two of Anna's videos on Home and Anna hides one. Home is read again every minute, but
+  the cards already on the screen were only compared by host, so the hidden video stayed and
+  could be played until Sam pulled the page down. A card now stays only while the newest answer
+  still knows its video.
+- Pulling Home down without a connection threw away the cards that had been loaded further down.
+  The list now starts afresh only when the pull brought a new answer.
+- The app's readers now refuse an answer in which "Watch on YouTube" would lead to another
+  site than YouTube, and one that holds a hidden video for anyone but the host herself. The
+  server never sends either; the app no longer trusts that.
+
+Not taken, with the reason:
+- "A person Anna blocked sees her videos while new terms wait for his yes": in that state he is
+  shown what a guest is shown, and a guest sees her page and its videos anyway.
+- "On an iPhone a frame inside the player may load any https page" and "on Android a page opens
+  inside when the app is too busy to answer in a quarter of a second": both true, both small,
+  and written into the plan's table of what is not built, with why.
+- "A request to switch the slide off, sent for an account she replaced in the same moment,
+  switches the new one off": both presses are her own, and she can switch it on again.
+- "An older copy of the app has no slide under the account": no copy of the app is in anyone's
+  hands yet; the first copies sent out will have the slide.
+- "Two sentences are written in the app, not sent by the server" ("Available now", and the
+  sentence for an answer that never came): both are written in the app on other screens
+  already, and the second is needed exactly when the server did not answer.
+
+After the changes, `app-posts-check`, `app-sweep-check` and `app-home-check` were run again
+and passed, and so did the app's 405 unit tests.
+

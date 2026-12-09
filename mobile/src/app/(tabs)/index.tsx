@@ -53,12 +53,15 @@ export default function HomePlace() {
   useFocusEffect(useCallback(() => () => forgetHomeWord(), []));
   // "New from your hosts" keeps the cards it has while the page is read again every minute. Pulling the page down
   // starts it afresh: once the pulled answer is in, the list gets a new key (plans/103-new-videos-as-posts.md, part 3).
+  // A pull that brought no new answer (no connection) changes nothing: the cards already loaded stay.
   const [feedRound, setFeedRound] = useState(0);
   const wasPulling = useRef(false);
+  const pulledFrom = useRef(home);
   useEffect(() => {
-    if (wasPulling.current && !pulling) setFeedRound((round) => round + 1);
+    if (pulling && !wasPulling.current) pulledFrom.current = home;
+    if (wasPulling.current && !pulling && home !== pulledFrom.current) setFeedRound((round) => round + 1);
     wasPulling.current = pulling;
-  }, [pulling]);
+  }, [pulling, home]);
 
   // Someone who picked a time on a host's page before signing in is taken back to that page, once.
   useEffect(() => {
