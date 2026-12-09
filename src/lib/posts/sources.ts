@@ -167,17 +167,23 @@ export async function takeHints(channel: string, videos: readonly string[], now:
  * "Hide" and "Show again" on one of her own posts. A post that is held back by a rule stays held.
  * A post shown again is held back at once when the title it has by now holds a refused word: its
  * title was kept up to date while it was hidden.
+ *
+ * Says where the post stands now, or nothing when this changed nothing (not her post, or not in
+ * the state the button was for).
  */
-export async function setPostHidden(userId: string, postId: string, hidden: boolean): Promise<void> {
-  if (!isPostId(postId)) return;
+export async function setPostHidden(userId: string, postId: string, hidden: boolean): Promise<"hidden" | "shown" | "held" | null> {
+  if (!isPostId(postId)) return null;
   if (hidden) {
-    await db.update(posts).set({ state: "hidden" }).where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.state, "shown")));
-    return;
+    const done = await db.update(posts).set({ state: "hidden" }).where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.state, "shown"))).returning({ id: posts.id });
+    return done.length > 0 ? "hidden" : null;
   }
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [post] = await tx.select({ words: posts.words }).from(posts).where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.state, "hidden"))).for("update");
+    if (!post) return null;
     // Its title may have changed while it was hidden: the rule for a title is asked of the title of today.
-    if (post) await tx.update(posts).set({ state: stateFor(post.words, hasNotAllowedWord) }).where(eq(posts.id, postId));
+    const state = stateFor(post.words, hasNotAllowedWord);
+    await tx.update(posts).set({ state }).where(eq(posts.id, postId));
+    return state;
   });
 }
 

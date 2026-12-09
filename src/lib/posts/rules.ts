@@ -121,9 +121,10 @@ export function stateFor(title: string, hasRefusedWord: (text: string) => boolea
 }
 
 /** The posts that leave because the source holds more than it may keep: the oldest ones. */
-export function beyondKept<T extends { id: string; publishedAt: Date }>(posts: T[]): string[] {
+export function beyondKept<T extends { id: string; publishedAt: Date }>(posts: T[], stillListed: (post: T) => boolean = () => true): string[] {
+  // A post whose video has left her list (and only waits out its hours) goes before any post whose video is still in it.
   return [...posts]
-    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || (a.id < b.id ? -1 : 1))
+    .sort((a, b) => Number(stillListed(b)) - Number(stillListed(a)) || b.publishedAt.getTime() - a.publishedAt.getTime() || (a.id < b.id ? -1 : 1))
     .slice(POSTS.keptPerSource)
     .map((post) => post.id);
 }

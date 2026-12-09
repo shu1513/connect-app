@@ -17067,8 +17067,8 @@ Plan: `plans/105-posts-without-a-key.md`. The founder: "we don't need these 2", 
 a post; nothing else about a video is asked of YouTube. The checks "may it play on other sites",
 "adults only", "made for children" and "has the broadcast started", and the daily re-check, are
 gone. A title with a refused word is still held back. A post leaves about three hours after its
-video left the list (deleted, private, unlisted, or no longer among her newest 15). Posts need
-no key and have no daily allowance.
+video left the list (deleted, private, unlisted, or no longer among her newest 15), and only
+when two lists in a row did not show it. Posts need no key and have no daily allowance.
 
 **Where.** `src/lib/posts/youtube.ts` (the list's reader now takes the title; the reader of
 "tell me about these videos" is removed), `src/lib/posts/rules.ts` (`stateFor` takes a title;
@@ -17082,4 +17082,12 @@ the database. Nothing in `mobile/` changed: the apps show what the server sends.
 For real: YouTube's public list of a real channel read with no key (15 videos, each with a
 title); a channel number that does not exist is answered "503" or "404" by turns, which is why
 one such answer removes nothing.
+
+**Review (Astra, 8 December 2026).** Nine points; seven taken, two not. The plan lists them
+under "What Astra found in the code". The ones that mattered: a rule that removed a channel's
+posts after three days of "no such channel" could fire on one such answer after an outage, so
+the rule is gone; the limit of 15 could remove a video still in her list; two helpers at a
+hand-over could each take a different "newest six"; a title the reader could not read made the
+video look gone. Each has a test or a check now. After the changes every script above passed
+again, with the website's tests.
 

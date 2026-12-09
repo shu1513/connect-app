@@ -38,9 +38,8 @@ Anna is a host. Her slide "Show my new YouTube videos on Connect" is on.
 |---|---|
 | Drop the checks of a video and the daily re-check | **The founder**, 8 December 2026 |
 | A title with a refused word is still held back | Fable. It was there before, needs no key, and the founder's two points were about the key. |
-| A post leaves about 3 hours after its video left the list, not at once | Fable. For a moment YouTube can hand out an older copy of the list. A post that left and came back would be a new post, and one Anna had hidden would show again. |
+| A post leaves about 3 hours after its video left the list, and only when two lists in a row did not show it | Fable. For a moment YouTube can hand out an older copy of the list. A post that left and came back would be a new post, and one Anna had hidden would show again. |
 | At most 15 posts for a host, not 30 | Fable. It follows from "no question about a single video": only the list says that a video is still there. Keeping 30 would need one question a day for each older video at another address of YouTube, whose limits nobody knows. |
-| A channel YouTube calls "no such channel" for three days loses its posts | Fable. Three days is when Anna and the founder are told that her channel cannot be read (plan 103). Without this, dead cards would stay in followers' feeds for 30 days. |
 | A video that YouTube's own message names and the list does not show yet: the list is read once more after 5 minutes | Fable. Before, YouTube was asked about that one video with the key. |
 
 ## How it works now
@@ -51,7 +50,8 @@ Anna is a host. Her slide "Show my new YouTube videos on Connect" is on.
 2. In one database step (`lookAt` in `src/lib/posts/jobs.ts`), with her line and the source's
    line held as before:
    - a kept post that is in the list is marked as seen, and takes the title of today;
-   - a kept post that is not in the list, and was last seen more than 3 hours ago, is deleted;
+   - a kept post that is not in the list is deleted when it was last seen more than 3 hours ago
+     and the list read before this one did not show it either;
    - a listed video that is new (published since her slide went on; at the first look her
      newest 6) becomes a post. What staff took down is never taken again.
 3. "Show again" on a hidden post asks the title rule at once (`setPostHidden`), since no daily
@@ -77,6 +77,7 @@ re-check, and the rules that used the answers. No change to the database.
 | Telling a public video from a broadcast that has not started | The list does not say it, and nothing else is asked. Such a post shows YouTube's own "starts at…" picture in the player. |
 | Noticing within 3 hours that a video she made unlisted is gone, when the list cannot be read | Nothing is deleted on an answer that is no list. It leaves with the first list that can be read. |
 | The same for Instagram and TikTok (parts 5 and 6 of plan 103) | Not built at all yet; the founder said "Not now". Their rules of what is shown will be decided when they are built. |
+| Removing the posts of a channel that is gone at YouTube | YouTube answers "no such channel" and "try later" by turns, also for a channel it only cannot read right now (seen for real). So no answer of that kind deletes anything. Anna and the founder are told after three days that the channel cannot be read (plan 103); she removes the account, or the founder hides the posts; what is left goes after 30 days. A first version deleted after three days of "no such channel"; Astra showed how one such answer after an outage would have removed everything. |
 | Removing `YOUTUBE_API_KEY` and the code way | Still what proves a channel while "Connect your YouTube" is off (until Google has verified the app). |
 
 ## How it was checked
@@ -86,17 +87,59 @@ re-check, and the rules that used the answers. No change to the database.
   pretended: the first look takes her newest six from the list alone; a title changes; a title
   gains and loses a refused word; a video missing from the list for a moment keeps its post, and
   a list that comes back empty once removes nothing; gone for more than three hours, it is
-  deleted; a hidden post stays hidden through all of it; "Show again" asks the title rule at
-  once; "no such channel" once removes nothing, for three days removes the posts.
+  deleted, at the second list without it; a hidden post stays hidden through all of it; "Show
+  again" asks the title rule at once and says what came of it; "no such channel" removes
+  nothing; a list read while another helper finished its own look is thrown away.
 - `scripts/posts-push-check.ts`, rewritten where it asked about a video: a message makes the
   list be read; a video the list does not show yet is no post, and the list is read again five
   minutes later; while a list cannot be read the hint is kept.
 - **For real, on 8 December 2026:** YouTube's public list of a real channel was read with no
   key: 15 videos, each with a title. For a channel number that does not exist YouTube answered
-  "503" twice and "404" once in four tries. So one answer never removes anything (see above).
+  "503" twice and "404" once in four tries. For the real channel, asked several times within a
+  minute, it also answered "503" ("try later") twice. So no answer that is not a list ever
+  removes anything, and such a look is simply tried again 15 minutes later.
 
 ## Points for the lawyer (`docs/for-the-lawyer.md`, section 58)
 
 Four points: children's videos beside "Book a call"; adults-only videos and their pictures;
 reading YouTube's public list without its API; what the terms tell a host about which videos
 show.
+
+## What Astra found in the code (8 December 2026)
+
+Nine points. Seven were taken, two were not.
+
+Taken:
+
+1. **One "no such channel" after an outage would have deleted every post of a channel.** The
+   rule "three days of no such channel removes the posts" counted every kind of failed look.
+   The rule is removed: no answer that is not a list deletes anything (see "not built").
+2. **The same deletion ran outside the step that holds the source's line** (Astra's point 3).
+   Gone with the rule.
+3. **The limit of 15 could remove a video that is still in her list.** Anna has 15 posts, makes
+   one private and publishes a new one: the private one was still waiting out its hours, so the
+   oldest listed post left instead, for good. Now a post whose video has left the list goes
+   first.
+4. **Two helpers at a hand-over could each take a different "newest six".** A look is now
+   thrown away when another helper finished its own look of the same channel meanwhile.
+5. **A title the reader could not read made the video look gone.** The reader now takes a
+   title whose tag carries a note or whose words are wrapped as plain text, reads each "&…;"
+   once, and treats a list with an unreadable video of hers as an answer it does not understand,
+   so nothing is deleted for it.
+6. **"Show again" said "shown again" for a video that was held back at that moment.** It now
+   says that the video is not shown because of a word in its title.
+7. **The founder's page promised "within a few hours" without saying when.** Reworded.
+
+Fable's own, added with these: a post leaves only when two lists in a row did not show it.
+
+Not taken:
+
+- **Posts written before this change get no extra waiting time** (Astra's point 4). There is no
+  live site yet, so there are no such posts outside test databases.
+- **A second message can undo the five-minute second look for an earlier video** (point 7).
+  That video then waits for the hourly read at the longest. It is a delay, not a loss.
+
+Astra read as sound: the order of locks between a look, "Hide", "Show again" and the staff's
+"Hide"; that a title cannot reach a page as markup; that nothing still calls the removed
+question; and the 30-day clean-up with the founder's switch off.
+

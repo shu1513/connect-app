@@ -76,7 +76,6 @@ export async function runPostRound(now: Date = new Date(), options: { reader?: Y
       lookedAt: sources.lookedAt,
       pushUntil: sources.pushUntil,
       hinted: sources.hinted,
-      failingSince: sources.failingSince,
     })
     .from(sources)
     .where(and(eq(sources.network, "youtube"), eq(sources.isOn, true), lte(sources.nextLookAt, now)))
@@ -96,7 +95,7 @@ export async function runPostRound(now: Date = new Date(), options: { reader?: Y
   return result;
 }
 
-type Due = { id: string; userId: string; accountKey: string; startedAt: Date; lookedAt: Date | null; pushUntil: Date | null; hinted: string[]; failingSince: Date | null };
+type Due = { id: string; userId: string; accountKey: string; startedAt: Date; lookedAt: Date | null; pushUntil: Date | null; hinted: string[] };
 
 /**
  * Asks Google's hub to send YouTube's messages for the channels whose sign-up is missing or soon
@@ -172,14 +171,10 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<Lo
   }
   if (list.kind !== "listed") {
     // The hints stay as they are: they are looked at with the first list that can be read.
+    // Nothing is deleted for an answer that is no list, "no such channel" included: YouTube gives that answer and
+    // "try later" by turns (seen for real on 8 December 2026), so it proves nothing about her videos.
     await later(POSTS.lookEveryMinutes, true);
-    // YouTube has said "no such channel" and nothing else for as long as it takes until she is told (three days):
-    // the channel is gone, and so are its videos. One such answer alone removes nothing.
-    let removed = 0;
-    if (list.kind === "no_account" && source.failingSince && source.failingSince.getTime() <= hours(now, -24 * POSTS.failingDays).getTime()) {
-      removed = (await db.delete(posts).where(eq(posts.sourceId, source.id)).returning({ id: posts.id })).length;
-    }
-    return { ...nothing, removed, tooOften: false };
+    return { ...nothing, tooOften: false };
   }
 
   const listed = new Map(list.videos.map((video) => [video.itemKey, video]));
@@ -206,21 +201,34 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<Lo
     // line in full and then deletes the source; a post written here points at that line. Taking it first, lightly,
     // makes the two happen one after the other, never each waiting for the other.)
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, source.userId)).for("key share");
-    // Then the source's own line. It must still be this one, switched on, and started when we began.
+    // Then the source's own line. It must still be this one, switched on, started when we began, and not looked at
+    // by anyone else since (a second helper during a hand-over): a list read earlier never undoes a later one, and
+    // "her newest six" are taken once.
     const [still] = await tx
       .select({ id: sources.id, hinted: sources.hinted })
       .from(sources)
-      .where(and(eq(sources.id, source.id), eq(sources.isOn, true), eq(sources.accountKey, source.accountKey), eq(sources.startedAt, source.startedAt)))
+      .where(
+        and(
+          eq(sources.id, source.id),
+          eq(sources.isOn, true),
+          eq(sources.accountKey, source.accountKey),
+          eq(sources.startedAt, source.startedAt),
+          source.lookedAt ? eq(sources.lookedAt, source.lookedAt) : isNull(sources.lookedAt),
+        ),
+      )
       .for("update");
     if (!still) return nothing;
     // The founder's switch once more: switched off while YouTube answered, nothing more is written.
     if (!(await switches(tx)).postsNetworks.includes("youtube")) return nothing;
 
-    // Her kept posts. In the list: seen again now. Not in the list for some hours: she deleted the video, made it
-    // private or unlisted, or it is no longer among her newest. It leaves.
+    // Her kept posts. In the list: seen again now. Not in the list: she deleted the video, made it private or
+    // unlisted, or it is no longer among her newest. It leaves when it was last seen some hours ago AND the list
+    // read before this one did not show it either: one list alone never removes a post, however long ago the one
+    // before it was read (YouTube can hand out an older copy of a list for a moment).
     const hers = await tx.select({ id: posts.id, itemKey: posts.itemKey, words: posts.words, publishedAt: posts.publishedAt, state: posts.state, checkedAt: posts.checkedAt }).from(posts).where(eq(posts.sourceId, source.id));
     const seen = hers.filter((post) => listed.has(post.itemKey));
-    const gone = hers.filter((post) => !listed.has(post.itemKey) && post.checkedAt.getTime() <= hours(now, -POSTS.goneAfterHours).getTime());
+    const before = source.lookedAt?.getTime() ?? 0;
+    const gone = hers.filter((post) => !listed.has(post.itemKey) && post.checkedAt.getTime() < before && post.checkedAt.getTime() <= hours(now, -POSTS.goneAfterHours).getTime());
     const removed = gone.length === 0 ? 0 : (await tx.delete(posts).where(inArray(posts.id, gone.map((post) => post.id))).returning({ id: posts.id })).length;
     if (seen.length > 0) await tx.update(posts).set({ checkedAt: now }).where(inArray(posts.id, seen.map((post) => post.id)));
     for (const post of seen) {
@@ -265,8 +273,8 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<Lo
         .onConflictDoNothing()
         .returning({ id: posts.id });
       written = added.length;
-      const all = await tx.select({ id: posts.id, publishedAt: posts.publishedAt }).from(posts).where(eq(posts.sourceId, source.id));
-      const leaving = beyondKept(all);
+      const all = await tx.select({ id: posts.id, itemKey: posts.itemKey, publishedAt: posts.publishedAt }).from(posts).where(eq(posts.sourceId, source.id));
+      const leaving = beyondKept(all, (post) => listed.has(post.itemKey));
       if (leaving.length > 0) await tx.delete(posts).where(inArray(posts.id, leaving));
     }
     // The hints this look began with are done with. One that arrived while YouTube was being asked stays, and the

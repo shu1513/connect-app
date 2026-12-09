@@ -781,7 +781,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         Ticked: a host&apos;s new public videos on that network appear on her Connect page by themselves, played in the network&apos;s own player. Not ticked: that
         network is not read, and none of its videos is shown anywhere. A host can switch it off for herself on her Hosting page.
         {" "}Connect reads only the channel&apos;s public list of newest videos (no key is needed): whatever she publishes for everyone is shown, with no check of the
-        video itself. A video she deletes or makes private leaves Connect within a few hours.
+        video itself, except that a title with a word the message filter refuses is held back. A video she deletes or makes private leaves Connect a few
+        hours later, once Connect has read her list twice without it.
       </p>
       <form action={postsSwitchAction} className="mt-2 space-y-2 text-sm">
         {POST_NETWORKS.map((network) => (

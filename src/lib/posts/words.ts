@@ -17,6 +17,8 @@ export const POST_WORDS = {
   ownNote: "Only you see the buttons under each video.",
   hiddenDone: "Done. That video is hidden on Connect.",
   shownDone: "Done. That video is shown again.",
+  /** "Show again" on a video whose title holds a refused word by now. */
+  heldDone: "That video is not shown on Connect, because of a word in its title. Change the title on the network and it shows again by itself.",
 
   /** The host's slide, under a confirmed account on her Hosting page. */
   slide: (networkName: string) => `Show my new ${networkName} videos on Connect`,

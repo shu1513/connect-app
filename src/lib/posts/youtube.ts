@@ -30,15 +30,13 @@ const byNumber = (digits: string, base: number): string => {
   return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : "";
 };
 
+const NAMED: Record<string, string> = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
+
+/** The letters behind "&amp;", "&#39;" and the like. Each is read once: what comes out is never read again. */
 const text = (value: string): string =>
-  value
-    .replace(/&#(\d{1,7});/g, (_, digits: string) => byNumber(digits, 10))
-    .replace(/&#x([0-9a-fA-F]{1,6});/g, (_, digits: string) => byNumber(digits, 16))
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, "&");
+  value.replace(/&(#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|lt|gt|quot|apos|amp);/g, (_, name: string) =>
+    /^#[xX]/.test(name) ? byNumber(name.slice(2), 16) : name.startsWith("#") ? byNumber(name.slice(1), 10) : NAMED[name],
+  );
 
 /** The words between a tag's opening and closing, when the tag is there exactly once. */
 function one(block: string, tag: string): string | null {
@@ -46,10 +44,24 @@ function one(block: string, tag: string): string | null {
   return found.length === 1 ? text(found[0][1].trim()) : null;
 }
 
+/** A video's title. The tag may carry a note of its own (`<title type="text">`), and its words may be wrapped as plain text. */
+function titleOf(block: string): string | null {
+  const found = [...block.matchAll(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/g)];
+  if (found.length !== 1) return null;
+  const inner = found[0][1].trim();
+  const wrapped = /^<!\[CDATA\[([\s\S]*)\]\]>$/.exec(inner);
+  if (wrapped) return wrapped[1].trim();
+  return inner.includes("<") ? null : text(inner);
+}
+
 /**
  * Reads YouTube's list of a channel's newest videos. The list must say it is this channel's, and
  * each video in it must say so too: anything else is left out. The video's number, title and day
  * are taken from here.
+ *
+ * A video of hers whose title or day cannot be read makes the whole answer one that is not
+ * understood. A list with that video left out would say "this video is gone", and its post would
+ * be deleted for it.
  */
 export function readListAnswer(status: number, body: string, accountKey: string): ListAnswer {
   if (!YOUTUBE_CHANNEL.test(accountKey)) return { kind: "unavailable" };
@@ -66,12 +78,11 @@ export function readListAnswer(status: number, body: string, accountKey: string)
   for (const entry of entries) {
     const block = entry.split("</entry>")[0];
     const itemKey = one(block, "yt:videoId");
-    const published = one(block, "published");
-    const title = one(block, "title");
-    if (!itemKey || !YOUTUBE_VIDEO.test(itemKey) || !published || title === null) continue;
+    if (!itemKey || !YOUTUBE_VIDEO.test(itemKey)) continue;
     if (one(block, "yt:channelId") !== accountKey) continue;
-    const publishedAt = new Date(published);
-    if (Number.isNaN(publishedAt.getTime())) continue;
+    const title = titleOf(block);
+    const publishedAt = new Date(one(block, "published") ?? "");
+    if (title === null || Number.isNaN(publishedAt.getTime())) return { kind: "unavailable" };
     if (!videos.some((video) => video.itemKey === itemKey)) videos.push({ itemKey, title, publishedAt });
   }
   return { kind: "listed", videos };

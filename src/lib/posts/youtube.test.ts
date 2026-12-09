@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stateFor } from "./rules";
+import { beyondKept, POSTS, stateFor } from "./rules";
 import { readListAnswer } from "./youtube";
 
 // A made-up channel and made-up videos, in the shape of YouTube's public list of a channel's newest videos.
@@ -21,16 +21,23 @@ describe("YouTube's list of a channel's newest videos", () => {
     });
   });
   it("reads letters written by their number, and reads nothing twice", () => {
-    const read = readListAnswer(200, feed(entry("aaaaaaaaaa1", "It&#39;s &#x41; &amp;lt;b&amp;gt; &#0;&#xD800;&#99999999;")), CHANNEL);
-    expect(read.kind === "listed" && read.videos[0].title).toBe("It's A &lt;b&gt; &#99999999;");
+    const read = readListAnswer(200, feed(entry("aaaaaaaaaa1", "It&#39;s &#x41; &amp;lt;b&amp;gt; &#38;amp; &#0;&#xD800;&#99999999;")), CHANNEL);
+    expect(read.kind === "listed" && read.videos[0].title).toBe("It's A &lt;b&gt; &amp; &#99999999;");
   });
-  it("leaves out another channel's video, a number of the wrong shape, a video without a title or a day, and a video named twice", () => {
-    const read = readListAnswer(
-      200,
-      feed(entry("aaaaaaaaaa1", "Mine"), entry("bbbbbbbbbb1", "Not mine", OTHER), entry("too short", "Odd"), entry("aaaaaaaaaa3", "No day", CHANNEL, "never"), entry("aaaaaaaaaa1", "Mine again"), entry("aaaaaaaaaa4", "x").replace("<title>x</title>", "")),
-      CHANNEL,
-    );
+  it("reads a title whose tag carries a note of its own, and one wrapped as plain text", () => {
+    const noted = readListAnswer(200, feed(entry("aaaaaaaaaa1", "x").replace("<title>x</title>", '<title type="text">Anna &amp; Ben</title>')), CHANNEL);
+    const wrapped = readListAnswer(200, feed(entry("aaaaaaaaaa1", "x").replace("<title>x</title>", "<title><![CDATA[Anna & <Ben>]]></title>")), CHANNEL);
+    expect(noted.kind === "listed" && noted.videos[0].title).toBe("Anna & Ben");
+    expect(wrapped.kind === "listed" && wrapped.videos[0].title).toBe("Anna & <Ben>");
+  });
+  it("leaves out another channel's video, a number of the wrong shape, and a video named twice", () => {
+    const read = readListAnswer(200, feed(entry("aaaaaaaaaa1", "Mine"), entry("bbbbbbbbbb1", "Not mine", OTHER), entry("too short", "Odd"), entry("aaaaaaaaaa1", "Mine again")), CHANNEL);
     expect(read.kind === "listed" && read.videos.map((video) => video.itemKey)).toEqual(["aaaaaaaaaa1"]);
+  });
+  it("is not used at all when one of her own videos has a title or a day that cannot be read: a list without that video would say it is gone", () => {
+    expect(readListAnswer(200, feed(entry("aaaaaaaaaa1", "Mine"), entry("aaaaaaaaaa3", "No day", CHANNEL, "never")), CHANNEL).kind).toBe("unavailable");
+    expect(readListAnswer(200, feed(entry("aaaaaaaaaa1", "Mine"), entry("aaaaaaaaaa4", "x").replace("<title>x</title>", "")), CHANNEL).kind).toBe("unavailable");
+    expect(readListAnswer(200, feed(entry("aaaaaaaaaa4", "x").replace("<title>x</title>", "<title><b>bold</b></title>")), CHANNEL).kind).toBe("unavailable");
   });
   it("is not used when it names another channel, or is no list at all", () => {
     expect(readListAnswer(200, feed(entry("aaaaaaaaaa1", "Mine")), OTHER).kind).toBe("unavailable");
@@ -53,3 +60,17 @@ describe("where a listed video stands", () => {
     expect(stateFor("A walk in the park", () => true)).toBe("held");
   });
 });
+
+describe("the posts that leave when a source holds more than it may keep", () => {
+  const at = (hoursAgo: number) => new Date(Date.UTC(2026, 11, 8, 12) - hoursAgo * 3_600_000);
+  it("are the oldest", () => {
+    const posts = Array.from({ length: POSTS.keptPerSource + 2 }, (_, n) => ({ id: `p${String(n).padStart(2, "0")}`, publishedAt: at(n) }));
+    expect(beyondKept(posts).sort()).toEqual(["p15", "p16"]);
+  });
+  it("are first the ones whose video has left her list, however new", () => {
+    // Fifteen posts. She made the second newest private (it waits out its hours) and published a new one: sixteen.
+    const posts = Array.from({ length: POSTS.keptPerSource + 1 }, (_, n) => ({ id: `p${String(n).padStart(2, "0")}`, publishedAt: at(n) }));
+    expect(beyondKept(posts, (post) => post.id !== "p01")).toEqual(["p01"]);
+  });
+});
+
