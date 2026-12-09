@@ -332,7 +332,8 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 
 | What | Why not now | What it needs |
 |---|---|---|
-| Parts 2 to 7 | Part 1 is built (see "Part 1 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| Parts 3 to 7 | Parts 1 and 2 are built (see "Part 1 as built" and "Part 2 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| "Suggested hosts" after the first five posts on a phone (C9) | On a phone it stands before the feed instead. The box counts which of its cards were really seen; standing in two places at once, or moving between them, would have needed a second copy of it. | The founder asking for it. |
 | One real question to Google ("tell me about these videos") | This computer has no YouTube key (`YOUTUBE_API_KEY` is not in `.env.local`). The channel's list was read from the real YouTube; the answer about the videos was a stand-in, and its reading is covered by the check script from the shape Google documents. | The key pasted into `.env.local`; then one round with `runPostRound` against a public channel. Until then the founder's switch stays off. |
 | The slide for an account confirmed by signing in | Only YouTube can be a source so far, and YouTube is always proven by a code. | Parts 5 and 6. |
 | Telling a host that staff took one of her videos down | Not asked for. The video simply is not on Connect; nothing else of hers changes. | The founder asking for it. |
@@ -513,4 +514,47 @@ Database change 0115. Checked by `scripts/posts-check.ts`.
     rules are not applied to a post while it is hidden.
 13. *A report made from a video* carries its own button "Hide this video on Connect" on the founder's
     page, so an older video can be taken down too.
+
+## Part 2 as built (8 December 2026)
+
+The feed on the home page, on the website. Like part 1 it shows nothing while the founder's
+switch is off.
+
+**What a person sees.** Sam follows Anna. On his home page is a box "New from your hosts": her
+newest videos, each with her photo, her name, "Available now" when she is, her price, and a
+button that opens her page: "Call now" while she is available, otherwise "Book a call". Ten
+cards come with the page; when Sam nears the end the next ten load by themselves. On a screen
+from 1280 pixels wide the page has two columns: on the left everything of today and the feed,
+on the right "Hosts you follow", "Suggested hosts" and the links to past calls.
+
+**What differs from the plan above, and why.**
+
+1. *Two columns from 1280 pixels, not 1024.* At 1024 the calendar's seven days would have had
+   about 650 pixels instead of the 848 they have today. From 1280 the page is 1248 pixels wide
+   at most, which leaves the left column exactly those 848.
+2. *Two columns only for a person who has something for the right one* (a host they follow, or
+   a suggestion). Everyone else keeps the page they had.
+3. *On a narrow screen* the order is: everything of today, "Hosts you follow", "Suggested
+   hosts", the links, then the feed, which has no quick end. (The plan had "Suggested hosts"
+   after the first five posts; see the table of what is not built.)
+4. *The mark for the next ten* is the list of the post numbers that follow, in their order,
+   handed over with the page. The page asks for the next ten by number, and each is looked up
+   afresh for the person signed in. So the order is fixed when the page opens without the
+   server remembering anything, and a post the person may no longer see is simply left out.
+5. *The feed ends after 100 posts* (`FEED.most`). The builder's number.
+6. *"At most three of one host in each ten"* holds while another host still has a post to
+   show. A person who follows one host sees all her posts, ten by ten.
+7. *The home page asks the server again every minute.* The cards on the screen stay as they
+   are, so that a feed being read does not move; only who is available now is taken afresh.
+8. *A card shows her price, not her rating.* A video's card is already tall.
+9. *A video in the feed is at most 576 pixels wide*, also on a wide screen.
+10. *The links "Past calls" and "People you have talked to"* stood at the end of the page.
+    They moved above the feed (into the right column on a wide screen), because the end of the
+    page is now the end of the feed.
+
+**Files.** `feedOrder` and `FEED` in `src/lib/posts/rules.ts` (with `rules.test.ts`);
+`feedFor` and `feedCards` in `src/lib/posts/views.ts`; `src/app/posts/actions.ts`
+(`moreFeedAction`); `src/components/home-feed.tsx`; `VideoCard` taken out of
+`src/components/video-posts.tsx` so that both places draw a video the same way; the columns in
+`src/app/page.tsx`. No database change. Checked by `scripts/posts-check.ts`.
 

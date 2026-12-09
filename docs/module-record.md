@@ -16659,3 +16659,42 @@ question by video numbers. Main (plan 101) was merged in before the merge, which
 part's database change number 0115; the checks were run again after it (2,093 unit tests, the
 check script's 73 checks).
 
+## Plan 103, part 2: the feed on the home page, and two columns (8 December 2026)
+
+**What it is.** "New from your hosts" on the home page: the newest videos of the hosts a
+person follows, the most relevant first, loading more as the person scrolls. On a wide screen
+the home page has two columns. Plan: `plans/103-new-videos-as-posts.md`; its last section,
+"Part 2 as built", lists what differs from the plan and why.
+
+**Switched off** with part 1's switch: while the founder has not ticked a network, the feed is
+empty and the box is not drawn. The two columns are there for everyone who follows a host or
+has a suggestion, from 1280 pixels wide.
+
+**How it works.** `feedFor` reads, from Connect's own lines only, the shown posts of the last
+30 days of the hosts the person follows now: page open to everyone, account neither paused nor
+closed, slide and founder's switch on, no block either way. `feedOrder` puts them in order:
+newest first, where a post counts as 24 hours newer while its host is available now and as 12
+hours newer when the person has had a really paid call with her (the rule plan 52 uses); then,
+ten by ten, at most three of one host while another has a post left; 100 at most. The page
+gets the first ten cards and the numbers of the rest. `HomeFeed` asks `moreFeedAction` for the
+next ten by number when the person comes within 800 pixels of the end; the action looks each
+number up afresh for the person signed in.
+
+**Which points are whose.** The founder: a feed that is ready when the page opens, loads more
+by itself, the most relevant first; two columns like OnlyFans. Fable: every number, the rule
+for "most relevant", 1280 pixels in place of 1024, the order on a narrow screen, the links
+moved above the feed.
+
+**What is not built, and why.** Suggested posts in the feed (part 7). The phone apps (part 3).
+"Suggested hosts" after the first five posts on a phone: it stands before the feed instead (the
+plan's table says why).
+
+**How it was checked.** Types, lint, all unit tests (eight new ones for the order).
+`scripts/posts-check.ts` against a private check database: 84 checks, eleven of them new, for
+who gets which card. The home page's own checks against the changed page: `home-check` (197),
+`home-browser-check` (84), `suggestions-check` (115), all passed. In the browser, on the
+private database, with 15 real videos of a public channel: at 1360 pixels two columns, the left
+one as wide as the page was before (848 pixels); at 1024 and at 375 one column and nothing wider than the screen; ten cards with
+the page, fifteen after scrolling to the end, none twice; no other site contacted before a
+press on play.
+

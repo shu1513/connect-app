@@ -156,3 +156,58 @@ export function beyondKept<T extends { id: string; publishedAt: Date }>(posts: T
     .slice(POSTS.keptPerSource)
     .map((post) => post.id);
 }
+
+/** The feed on the home page ("New from your hosts"). Starting values, chosen by the builder (C9, C18). */
+export const FEED = {
+  /** Only posts of the last so many days are in the feed. */
+  days: 30,
+  /** How many posts come with the page, and how many each time the person nears the end. */
+  page: 10,
+  /** At most this many posts of one host among each `page` posts, while other hosts have posts left. */
+  perHostInPage: 3,
+  /** The feed ends after this many posts. */
+  most: 100,
+  /** A post counts as this many hours newer while its host is available now. */
+  availableHours: 24,
+  /** A post counts as this many hours newer when the person has had a paid call with its host. */
+  paidCallHours: 12,
+} as const;
+
+export type FeedEntry = { id: string; hostId: string; publishedAt: Date };
+
+/**
+ * The order of the feed: "the most relevant first" (the founder, F12; how, C18, is the builder's).
+ * Newest first, where a post counts as newer while its host is available now, and as newer when
+ * the person has had a paid call with her. Then, ten by ten, no host has more than three posts
+ * among the ten while another host still has one to show.
+ *
+ * The answer is the whole order, as post numbers. It is made once, when the page opens, and the
+ * page then asks for the posts by these numbers: a post never shows twice and never jumps.
+ */
+export function feedOrder(entries: readonly FeedEntry[], signs: { available: ReadonlySet<string>; paid: ReadonlySet<string> }): string[] {
+  const HOUR_MS = 3_600_000;
+  const weight = (entry: FeedEntry) =>
+    entry.publishedAt.getTime() + (signs.available.has(entry.hostId) ? FEED.availableHours * HOUR_MS : 0) + (signs.paid.has(entry.hostId) ? FEED.paidCallHours * HOUR_MS : 0);
+  let left = [...entries].sort((a, b) => weight(b) - weight(a) || (a.id < b.id ? -1 : 1));
+  const order: string[] = [];
+  while (left.length > 0 && order.length < FEED.most) {
+    const page: FeedEntry[] = [];
+    const ofHost = new Map<string, number>();
+    for (const entry of left) {
+      if (page.length === FEED.page) break;
+      const has = ofHost.get(entry.hostId) ?? 0;
+      if (has >= FEED.perHostInPage) continue;
+      ofHost.set(entry.hostId, has + 1);
+      page.push(entry);
+    }
+    // Nobody else has a post left: the ten are filled with what there is, in its order.
+    for (const entry of left) {
+      if (page.length === FEED.page) break;
+      if (!page.includes(entry)) page.push(entry);
+    }
+    left = left.filter((entry) => !page.includes(entry));
+    order.push(...page.map((entry) => entry.id));
+  }
+  return order.slice(0, FEED.most);
+}
+

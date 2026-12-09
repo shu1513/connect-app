@@ -7,6 +7,7 @@ import { ShareLink } from "@/components/copy-link";
 import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
+import { HomeFeed } from "@/components/home-feed";
 import { HostCard } from "@/components/host-card";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
@@ -24,6 +25,7 @@ import { HOME, notHeldWords } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
+import { feedFor } from "@/lib/posts/views";
 import { readNotice } from "@/lib/notice";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { firstLines } from "@/lib/projects/rules";
@@ -32,6 +34,7 @@ import { getSignedIn, requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
+import { moreFeedAction } from "./posts/actions";
 
 /**
  * What a visitor sees at the front address: what Connect is, and the ways in. Under the search box stand up to six
@@ -162,12 +165,18 @@ export default async function HomePage(props: PageProps<"/">) {
   const asked = new Set(asks.map((ask) => ask.startsAt));
   const askBoxes = Object.fromEntries((await requestBoxes({ hostId: user.id, waiting: toAnswer.filter(({ booking }) => asked.has(booking.startsAt.toISOString())), everyone: toAnswer, from: `calendar:${day ?? ""}` })).map((one) => [one.start, one.box]));
   const saidInCalendar = query.in === "calendar" && hasCalendar;
+  // The feed, "New from your hosts" (plans/103, part 2): the first ten posts and the numbers of the ones that follow.
+  const availableNow = followed.filter((host) => host.available).map((host) => host.hostId);
+  const feed = followed.length > 0 ? await feedFor(user.id, drawn, new Set(availableNow)) : { cards: [], rest: [] };
+  // Two columns from 1280 pixels wide, for a person who has something for the right one. The page is then 1248 pixels
+  // wide at most, which leaves the left column, and the calendar in it, exactly the 848 pixels it had before.
+  const twoColumns = followed.length > 0 || Boolean(suggested && suggested.hosts.length > 0);
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
   return (
     // Up to 896 pixels wide on a computer (plans/75-easier-to-use.md, choice N): seven days of the calendar side by side need the room.
-    <SitePage className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
+    <SitePage className={`mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12 ${twoColumns ? "xl:max-w-[1248px]" : ""}`}>
       {/*
         Who is available, which room is open, a call that has become urgent and a follow that comes by itself after
         a call all appear without a reload: the page asks the server again every minute while it is in front (and
@@ -176,6 +185,15 @@ export default async function HomePage(props: PageProps<"/">) {
       <RefreshEvery seconds={notHeld ? HOME.notHeldRefreshSeconds : FOLLOW.refreshSeconds} />
       {/* The greeting is in the top bar, on every page (plans/89-available-now-everywhere.md). This page's own heading is for a screen reader. */}
       <h1 className="sr-only">Home</h1>
+
+      {/*
+        Two columns on a wide screen (plans/103-new-videos-as-posts.md, part 2): everything of today and the feed in the
+        wide one, "Hosts you follow" and "Suggested hosts" on the right. In the page itself the right column stands
+        before the feed, so on a narrow screen it is read before the feed, which has no quick end.
+        (The lines inside the three parts keep the indentation they had before the columns.)
+      */}
+      <div className={twoColumns ? "xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-8" : undefined} data-home-columns={twoColumns ? "two" : "one"}>
+      <div className="min-w-0 xl:col-start-1 xl:row-start-1" data-home-main>
 
       {hosts && (
         <nav aria-label="Hosting" className="mt-2 text-sm" data-host-shortcuts>
@@ -337,6 +355,44 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {news.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-diary-news>
+          <h2 className={sectionTitle}>News from your hosts</h2>
+          <ul className="mt-2">
+            {news.map((post) => {
+              const picture = (pictures.get(post.postId) ?? [])[0];
+              return (
+                <li key={post.postId} className="border-t border-[#e7e5e4] py-4 first:border-t-0" data-news-post={post.postId}>
+                  <div className="flex items-center gap-3">
+                    <HostPhoto photoId={photos.get(post.hostId) ?? null} name={post.hostName} small />
+                    <p className="min-w-0 text-sm">
+                      <span className="font-bold">{post.hostName}</span> in {post.projectName}
+                      <br />
+                      <span className="text-[#57534e]">
+                        <LocalTime iso={post.writtenAt.toISOString()} />
+                      </span>
+                    </p>
+                  </div>
+                  {picture && (
+                    <p className="mt-3">
+                      <DiaryPicture id={picture.id} width={picture.width} height={picture.height} />
+                    </p>
+                  )}
+                  <p className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
+                  <p className="text-sm">
+                    <Link href={`/h/${post.handle}/project/${post.projectId}`} className={plainLink}>
+                      Read the diary
+                    </Link>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      </div>
+
+      <aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1" aria-label="Hosts" data-home-side>
       {followed.length > 0 && (
         <section className={`${warm.card} mt-6`} data-followed-hosts>
           <h2 className={sectionTitle}>Hosts you follow</h2>
@@ -375,42 +431,6 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
-      {news.length > 0 && (
-        <section className={`${warm.card} mt-6`} data-diary-news>
-          <h2 className={sectionTitle}>News from your hosts</h2>
-          <ul className="mt-2">
-            {news.map((post) => {
-              const picture = (pictures.get(post.postId) ?? [])[0];
-              return (
-                <li key={post.postId} className="border-t border-[#e7e5e4] py-4 first:border-t-0" data-news-post={post.postId}>
-                  <div className="flex items-center gap-3">
-                    <HostPhoto photoId={photos.get(post.hostId) ?? null} name={post.hostName} small />
-                    <p className="min-w-0 text-sm">
-                      <span className="font-bold">{post.hostName}</span> in {post.projectName}
-                      <br />
-                      <span className="text-[#57534e]">
-                        <LocalTime iso={post.writtenAt.toISOString()} />
-                      </span>
-                    </p>
-                  </div>
-                  {picture && (
-                    <p className="mt-3">
-                      <DiaryPicture id={picture.id} width={picture.width} height={picture.height} />
-                    </p>
-                  )}
-                  <p className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
-                  <p className="text-sm">
-                    <Link href={`/h/${post.handle}/project/${post.projectId}`} className={plainLink}>
-                      Read the diary
-                    </Link>
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
       {/* Today's suggestions are made by the browser's own request, a moment after the page is there; drawing the page never writes. */}
       {suggested && !suggested.made && <MakeSuggestions key={suggested.day} />}
       {suggested && <SuggestedHosts day={suggested.day} hosts={suggested.hosts} />}
@@ -428,6 +448,13 @@ export default async function HomePage(props: PageProps<"/">) {
           </Link>
         )}
       </p>
+      </aside>
+
+      {/* The feed: the newest videos of the hosts this person follows, the most relevant first. It loads more as the person scrolls. */}
+      <div className="min-w-0 xl:col-start-1 xl:row-start-2">
+        <HomeFeed first={feed.cards} rest={feed.rest} availableNow={availableNow} more={moreFeedAction} />
+      </div>
+      </div>
     </SitePage>
   );
 }

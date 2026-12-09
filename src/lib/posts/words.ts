@@ -31,6 +31,15 @@ export const POST_WORDS = {
     `We have not been able to read your ${networkName} channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.`,
 
   aboutVideo: "Tell us what is wrong with this video. Only our team reads this.",
+
+  /** The feed on the home page. */
+  feedTitle: "New from your hosts",
+  feedCookies: "Playing loads the network's own player, which sets its own cookies.",
+  feedCallNow: "Call now",
+  feedBook: "Book a call",
+  feedLoading: "Loading more…",
+  feedMore: "Show more",
+  feedEnd: "That is everything new from your hosts.",
 } as const;
 
 /** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */

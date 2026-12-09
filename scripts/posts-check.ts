@@ -269,6 +269,40 @@ async function main() {
     check("a person she blocked cannot open or report her post by a saved address", (await V.openPost(await idOf(20), sam)) === null && (await V.openPost(await idOf(20), ben)) !== null && (await V.openPost(await idOf(20), anna)) !== null);
     await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, anna));
 
+    // The home feed (part 2).
+    const feedAt = new Date(dayOn.getTime() + 63 * MINUTE);
+    const nobodyNow = new Set<string>();
+    const shownNow = (await postsOf(anna)).filter((post) => post.state === "shown").sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+    check("a person who follows nobody has no feed", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0);
+    await db.insert(schema.follows).values({ followerId: sam, hostId: anna, how: "self" });
+    const homeFeed = await V.feedFor(sam, feedAt, nobodyNow);
+    check(
+      "a follower's feed holds her shown posts, newest first, each with her name, her page and a price; no held and no hidden one",
+      shownNow.length >= 3 && homeFeed.cards.map((card) => card.post.id).join() === shownNow.map((post) => post.id).join() && homeFeed.rest.length === 0 && homeFeed.cards.every((card) => card.host.id === anna && card.host.handle.length > 0 && card.host.price === "Free calls" && !card.host.available),
+      JSON.stringify(homeFeed.cards.map((card) => card.post.words)),
+    );
+    check("a host who is available now is marked so on her cards", (await V.feedFor(sam, feedAt, new Set([anna]))).cards.every((card) => card.host.available));
+    const wanted = [shownNow[1].id, shownNow[0].id];
+    const next = await V.feedCards(sam, [...wanted, "not-a-number", await idOf(3)], feedAt, nobodyNow);
+    check("the next cards come by their numbers, in the order asked, and a held post is not among them", next.map((card) => card.post.id).join() === wanted.join());
+    check("nobody gets a card of a host they do not follow by asking for its number", (await V.feedCards(ben, wanted, feedAt, nobodyNow)).length === 0 && (await V.feedCards(staff, wanted, feedAt, nobodyNow)).length === 0);
+    check("posts older than 30 days are not in the feed", (await V.feedFor(sam, new Date(shownNow[0].publishedAt.getTime() + 31 * DAY), nobodyNow)).cards.length === 0);
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna));
+    check("a paused host's posts leave the feed", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna));
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, anna));
+    check("a host who hid her page has no posts in the feed", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0);
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, anna));
+    await db.insert(schema.blocks).values({ blockerId: sam, blockedId: anna });
+    check("with a block between the two, either way, the feed has nothing of hers", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, sam));
+    await setSwitches({ postsNetworks: [] });
+    check("with the founder's switch off the feed is empty", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
+    await setSwitches({ postsNetworks: ["youtube"] });
+    await db.update(schema.follows).set({ unfollowedAt: new Date() }).where(and(eq(schema.follows.followerId, sam), eq(schema.follows.hostId, anna)));
+    check("after \"Unfollow\" her posts leave the feed", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
+    await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
+
     // A report from a video.
     const open = await V.openPost(await idOf(20));
     check("a shown post on an open page can be opened by its number, with its host", open?.hostId === anna && open.post.words === "Brand new");
@@ -399,6 +433,7 @@ async function main() {
       await step("sources", () => db.delete(sources).where(inArray(sources.userId, ids)));
       await step("refusals", () => db.delete(schema.postRefusals).where(like(schema.postRefusals.itemKey, `${RUN}v%`)));
       await step("reports", () => db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
+      await step("follows", () => db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids))));
       await step("blocks", () => db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
       await step("bio checks", () => db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids)));
       await step("admin actions", () => db.delete(schema.adminActions).where(or(inArray(schema.adminActions.adminId, ids), inArray(schema.adminActions.targetUserId, ids))));
