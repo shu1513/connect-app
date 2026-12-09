@@ -3501,3 +3501,9 @@ answered.
    the feed, marked "Suggested", and in the rule that orders suggestions a call that was held
    and paid would count for more than a follow. Section 7 of this file asks how the order must
    be explained to users: the explanation must then name both.
+8. **Music, pictures and other people in her videos.** A host's video may hold music or
+   pictures she does not own, and other people. May it be shown, in the network's player, beside
+   a button that sells a call with her? What must Connect do when a rights holder complains
+   (section 13, "Things other people own")?
+9. **The networks' terms for a commercial page.** Do YouTube's, Meta's and TikTok's terms allow
+   their players on a page that sells calls, beside a "Book a call" button?
