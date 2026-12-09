@@ -1,0 +1,315 @@
+# Plan 103: A host's new videos show on Connect by themselves
+
+**Status:** a plan only, nothing is built. Written 8 December 2026 by Fable, from the code as it
+is on `main` (712f11da) and from what the founder said that day. Astra wrote a plan of its own
+for the same feature at the same time, without seeing this one; what was taken from it is at the
+end ("Compared with Astra's plan").
+
+## What the founder said (8 December 2026)
+
+The founder looked at the home page of OnlyFans: a menu on the left, a feed of the creators'
+posts in the middle, suggestions on the right. In order:
+
+> "i thought that posts and contents are what get people into the live calls"
+
+> "when A host pastes the link of a YouTube video, we can see the video yes? like an embedding,
+> not just a link"
+
+> "so the host's profile or anyone's profile would also include their posts then"
+
+> "if that is the case then we don't do the member's only post." (after hearing that a paid
+> membership which unlocks posts could bring Apple's and Google's cut of 15 to 30%)
+
+> "if you follow one host, or if you had a call with one host (which has more weight since a call
+> is a paid), then the posts suggestions would be those who called one host or followed one host
+> is also following the other host?"
+
+> "an easier way instead of posts that hosts have to do themselves is we automatically show the
+> new things the hosts have created, instagram reel, youtube content from her channel, or new
+> tiktok videos, etc automatically as posts."
+
+> "maybe youtube has webhook that does that?"
+
+> "write the plan, start with youtube, but do all of them."
+
+## For the founder: what this is
+
+Anna is a host. Her YouTube channel, her Instagram and her TikTok are confirmed on Connect, as
+today. Sam is a customer who follows Anna.
+
+1. **Anna publishes a video on YouTube.** She does nothing on Connect. Within about fifteen
+   minutes (later, with part 4: within about a minute) the video is a post on Connect.
+2. **On Anna's page** there is a new section, "New from Anna": her newest videos, each as a
+   card with a still picture, the title, how long ago, and a play button. Anyone who can see her
+   page sees them, signed in or not.
+3. **Sam opens Connect.** On his home page, under his calendar, is "New from your hosts": the
+   newest videos of the hosts he follows, newest first. Each card carries Anna's photo and name,
+   and a button: **"Call now"** when she is available now, otherwise **"Book a call"**.
+4. **Sam presses play.** Only then is YouTube's own player loaded into the card, and the video
+   plays there, inside Connect. Connect keeps no video. A short line under the card says so:
+   "Playing loads YouTube's player. YouTube sets its own cookies."
+5. **On a wide screen** the home page has two columns, the way OnlyFans has: everything of today
+   and the new feed in the wide column, and on the right "Hosts you follow" and "Suggested
+   hosts". On a phone it stays one column.
+6. **Anna stays in charge.** On her Hosting page, beside each confirmed account, is a slide
+   "Show my new videos on Connect". On her own page every post has "Hide". A hidden post is seen
+   by nobody but her, and she can show it again.
+7. **The same for Instagram and TikTok**, in later parts. Each plays in that network's own
+   player.
+8. **Suggested posts.** Between the posts of his own hosts Sam sees a few posts of hosts that
+   Connect suggests to him, marked "Suggested". They come from the rule that already makes
+   "Suggested hosts". In that rule a paid call will count for more than a follow.
+
+```
+ wide screen                                         phone
++--------------------------------+-------------+    +------------------+
+| Your call starts soon          | HOSTS YOU   |    | Your call ...    |
+| Requests for you               | FOLLOW      |    | Requests for you |
+| Your calendar                  |  Anna  now  |    | Your calendar    |
+|                                |  Ben        |    | Hosts you follow |
+| NEW FROM YOUR HOSTS            |             |    | New from your    |
+| +----------------------------+ | SUGGESTED   |    |   hosts          |
+| | (photo) Anna · YouTube · 2h| | HOSTS       |    |  [post]          |
+| | [ still picture   > play ] | |  Cara       |    |  [post]          |
+| | My morning routine         | |  Dan        |    |  Show more       |
+| | [ Call now ]               | |  Eve        |    | Suggested hosts  |
+| +----------------------------+ |             |    +------------------+
++--------------------------------+-------------+
+```
+
+## Whose decision each point is
+
+**The founder's (do not reopen):**
+
+- F1. Posts are what bring people to calls; Connect gets posts and a feed.
+- F2. The posts come by themselves from what a host publishes on YouTube, Instagram and TikTok.
+  She does not have to write anything on Connect.
+- F3. A video is shown as a player inside Connect, not only as a link.
+- F4. A host's page shows her posts.
+- F5. No members-only posts.
+- F6. In suggestions a paid call weighs more than a follow.
+- F7. YouTube first, then the others; all three are to be built.
+- Older rules that hold here too: Connect stores no video; everything is in the phone apps as
+  well; nothing puts the 4.9% at risk; no over-engineering; points for a lawyer go into
+  `docs/for-the-lawyer.md`.
+
+**Fable's choices (each can be changed; say yes or no):**
+
+| | Choice | Why |
+|---|---|---|
+| C1 | A post is for everyone, or hidden by the host ("Hide"). There is no third kind. | The founder's "only the host can see" is this. Without posts written by hand, a draft has no use. |
+| C2 | Hosts cannot write posts of their own in this plan. | The founder's "easier way instead of posts that hosts have to do themselves". It can be added later. |
+| C3 | The slide "Show my new videos on Connect" is ON from the moment a YouTube or Instagram account is confirmed, and she is told so on that screen. For TikTok it starts OFF, because TikTok needs her yes at TikTok first. | "Automatically" is the founder's word. She confirmed the account to prove who she is, so she must be told, and able to stop it. |
+| C4 | The player is loaded only when a person presses play. Before that the card shows a still picture that Connect serves itself. | A network's player sets its own cookies and sees who is looking. Loading it without a press would need a cookie banner in the UK and the EU. The press is the yes. |
+| C5 | Connect keeps a small still picture of each video (never the video), fetched and checked the way a host's photo is. A still that a checking service flags means the post is not shown. | Instagram's and TikTok's picture links run out, and a feed without pictures would not do what the founder wants. The check is the founder's rule for every picture Connect shows. |
+| C6 | Connect learns of a new YouTube video by reading the channel's public list of newest videos every 15 minutes (part 1). YouTube's own message for a new video (the founder's "webhook") is part 4. | The list works on any computer, today, with no setup, and is needed as a safety net anyway, because YouTube's messages are sometimes lost. The message only makes it faster, and needs the live site's web address. |
+| C7 | Not shown: a video that is private or unlisted, that may not be played on other sites, that YouTube marks as for adults only or as made for children, or a live broadcast that has not started. | The first two cannot play. Adults-only never plays on other sites. A children's video has no place on a site for paid calls between adults. |
+| C8 | When a host switches on, her newest 6 videos are taken, with their real dates. After that only new ones. At most 30 per network are kept; the oldest leave. | An empty section on day one is the problem this feature solves. The numbers are mine. |
+| C9 | The home feed shows posts of the last 30 days, 10 at a time with "Show more", at most 3 of one host in each 10. | One busy host must not fill the page. The numbers are mine. |
+| C10 | On the home page the feed stands under the calendar. | The founder's own order of 1 December (call soon, requests, calendar) stays. See open question 1. |
+| C11 | Every stored video is looked at again once a day. One that was deleted, made private or closed to other sites leaves Connect. | So that a card never opens a dead player. YouTube also requires that what we keep is refreshed within 30 days. |
+| C12 | Each post has a small "Report". It opens the report form that exists, with the post named. The founder can hide any post. | Both phone stores ask for this where an app shows what its users made. |
+| C13 | No email and no phone notification about a new post. | Not asked for. A host who posts daily would flood her followers. |
+| C14 | One founder's switch per network, born OFF. The server decides each time, so the phone apps need no new version to switch. | The house way for anything that depends on an outside company. |
+| C15 | Suggested posts: at most 1 in every 5 cards of the feed, only from the hosts that are in the person's "Suggested hosts" that day. A person who follows nobody sees only these. | It reuses the rule, the bar of three people, the X that hides a host, and "never says why". Nothing new is written down about anybody. |
+| C16 | A paid call counts double: a person counts 2 instead of 1 toward a host's points when the link runs through a call that was really held and paid. The bar stays three different people. | F6. Counting people twice toward the bar would weaken the protection the bar gives. The number is mine. |
+| C17 | Instagram is read with Connect's own key (the way the bio check reads a bio), not with a sign-in by the host. | It needs nothing from her and no key of hers. To be proven on the build day (see part 5). |
+
+## The rules, in plain words
+
+**Which hosts.** A host whose page is open to everyone (the test search uses), with a confirmed
+account on that network (`social_accounts.confirmed_at`), her slide on, and the founder's switch
+for that network on.
+
+**Which videos.** New public videos of that account. C7 says what is left out. One video is one
+post, for good: a changed title changes the post, it never makes a second one.
+
+**What Connect keeps about a video:** which host and which network, the network's own number of
+the video, its web address (built by Connect from that number, never taken as typed), its title
+or the first 200 letters of its caption (shown as plain words, never as a link), when it was
+published, a small still picture, and where the post stands. No video, no comments, no counts
+of likes or views.
+
+**Where a post stands:** *waiting* (found, its still not checked yet), *shown*, *hidden by her*,
+*hidden by Connect*, *gone* (the network no longer plays it; removed after a day).
+
+**Who sees a post.** Everyone who can see her page. A person she blocked, or who blocked her,
+sees her page as today, so nothing new is decided here. In the home feed: only the posts of
+hosts the person follows now, with no block either way, plus the suggested ones.
+
+**When the posts leave.** She switches the slide off, removes the account, or the founder takes
+the account off: that network's posts and stills are deleted in the same step. Her page is
+hidden, paused or closed: nothing is shown, and the helper stops looking. A deleted account:
+posts and stills go with the wipe.
+
+**What the helper does** (the background program, `worker/closer.ts`): every round it takes the
+sources whose turn it is, a few at a time, reads what is new, checks each new video, fetches and
+checks its still, and writes the post. A network that answers "too many requests" or is down is
+left alone until the next turn; nothing else in the helper waits for it. A source that fails
+for three days shows the host one line on her Hosting page ("We could not read your YouTube
+channel. Check that its name is still @anna.") and the founder one line on the admin page.
+
+## How Connect learns of a new video, network by network
+
+**YouTube (parts 1 and 4).**
+- The channel's number. Today Connect knows a channel by its @name. When the account is
+  confirmed (and for accounts confirmed before), the helper asks YouTube once for the channel's
+  number with the key Connect already has (`YOUTUBE_API_KEY`, the request `bio-check.ts` makes).
+- Part 1: every 15 minutes the helper reads `https://www.youtube.com/feeds/videos.xml?channel_id=…`,
+  the public list of a channel's 15 newest videos. It needs no key and counts against no limit.
+- For every video it has not seen, it asks YouTube once, with the key, whether the video is
+  public, may be played on other sites, is adults-only, is made for children, is a broadcast
+  still to come (`videos.list`, parts `status`, `contentDetails`, `snippet`; up to 50 videos in
+  one request, which costs 1 of the 10,000 free requests a day).
+- Part 4: Connect also asks YouTube to send a message for every new video of the channel
+  (YouTube's "push notifications", through Google's hub). The message names the video; Connect
+  then does exactly what the list reading does. The sign-up runs out after some days; the helper
+  renews it. The list reading stays, once an hour, for messages that were lost.
+- Played with YouTube's player at `https://www.youtube-nocookie.com/embed/<number>` (YouTube's
+  setting that holds back cookies until the video plays).
+
+**Instagram (part 5).**
+- The helper asks Meta once an hour for the newest posts of a confirmed account, with Connect's
+  own key, through the same door the bio check uses ("Business Discovery"). It works only for
+  Creator and Business accounts, as the bio check does.
+- Reels and video posts become posts. Photo posts too (see open question 3).
+- Played with Instagram's own embedded post, built from the post's web address.
+- One key allows about 200 requests an hour, so about 200 hosts at one look an hour. Beyond that
+  the look becomes rarer. Enough to start with.
+
+**TikTok (part 6).**
+- TikTok shows a person's videos only to an app she has said yes to. So the slide for TikTok
+  sends Anna to TikTok once, where she allows "read your public videos" (TikTok's `video.list`,
+  on top of the two permissions Connect asks today).
+- For this Connect must keep a key of hers, which it does not do today: TikTok's long key (good
+  for a year), stored encrypted, used by the helper once an hour to get a short key and her
+  newest videos. If she takes the permission back at TikTok, the slide goes off and she is told.
+- Played with TikTok's own embedded player (`embed_link` in TikTok's answer).
+
+## Safety: what could go wrong, and the answer
+
+| What | Answer |
+|---|---|
+| A video that does not fit Connect | The networks' own rules already cut the worst. The still is checked like every picture. She can hide a post, anyone can report it, the founder can hide it or switch her posts off. |
+| Someone else's channel | Only confirmed accounts are read, and the database already allows one confirmed owner per name. When an account is removed, its posts go in the same step. |
+| She renames her channel | YouTube and TikTok are followed by the account's number, so nothing breaks. Instagram is followed by name: a name that no longer answers stops the source, and she is told (the bio check has the same limit). |
+| Too many requests to a network | A few sources per round, a fixed pause per source, and a stop until the next turn when a network says "too many". The list reading of YouTube costs nothing. |
+| What a viewer gives away | Nothing until they press play (C4). Stills come from Connect. The line under the card names the network. |
+| A title with a web address or bad words | Shown as plain words, never as a link, cut at 200 letters. |
+| A flood from one host | C8 (30 kept), C9 (3 in 10). |
+| The phone stores | The posts are free and public, nothing is sold, so the stores' cut does not arise. The stores' rule for content made by users is met by Report, Block and the founder's hide. Nobody at Apple or Google has been asked. |
+
+## The parts, in build order
+
+Each part is one pull request with the usual flow (Astra on the code, CodeRabbit, checks green).
+Each part's plan is read against the code of its day first.
+
+**Part 1. YouTube posts on a host's page (website).**
+The database change (next free number, 0114 today): `post_sources` (one line per host and
+network: the account it belongs to, the network's number of the account, on or off, when last
+looked at, when next, the last problem) and `network_posts` (as "What Connect keeps" says, one
+line per network and video), plus the still's bytes kept the way `host_photos` keeps a photo.
+New folder `src/lib/posts/`: `rules.ts` (the numbers of C7 to C11, the states, building a
+video's address and player address from its number), `youtube.ts` (reading the list and
+`videos.list`'s answer; plain logic with a pretend transport, like `bio-check.ts`), `sources.ts`
+(switching on and off, the step that deletes with an account: called from `removeSocialName`
+and `takeAccountOff` in `src/lib/profiles/profiles.ts`), `jobs.ts` (`runPostRound`, called from
+`worker/closer.ts`), `views.ts` (`postsOfHost` for her page). The still: `fetchPicture` in
+`src/lib/profiles/photo-fetch.ts` and the checking services a host's photo goes through.
+Pages: the section on `src/app/h/[handle]/page.tsx` with a small client component for the card
+and its player; the slide on `src/app/host/page.tsx` where her accounts are listed; "Hide" and
+"Show again" on her own view of her page; the founder's switch in `site_switches` (read through
+`switches()` in `src/lib/safety/switches.ts`) and a list with "Hide" on an admin page; "Report"
+through `src/app/report`.
+Checked by `scripts/posts-check.ts` (YouTube pretended; every rule above), and once for real on
+this Mac against YouTube with a public channel put on the local test host.
+
+**Part 2. The feed on the home page, and two columns (website).**
+`feedFor(viewer)` in `src/lib/posts/views.ts` (C9), the section "New from your hosts" on
+`src/app/page.tsx` in the place of the hidden "News from your hosts", each card with the host's
+photo, name and the "Call now" or "Book a call" button (what `HostCard` shows today). On screens
+from 1024 pixels wide the page becomes two columns: "Hosts you follow" and `SuggestedHosts` move
+to the right column. Checked by the script and a walk in the browser at three widths.
+
+**Part 3. The phone apps.**
+The door: posts on `src/lib/app-door/host-page.ts`, the feed on `home.ts`, the slide and "Hide"
+on `hosting.ts` and the accounts addresses under `src/app/api/app/hosting/accounts/`. Screens:
+the host's page (`mobile/src/app/h/`), the home tab, Hosting. The player needs a web view inside
+the app (`react-native-webview`, not in the apps today), so this part needs a new build of the
+apps. Checked by an `app-posts-check` script and a walk on the iPhone simulator and the Android
+test phone.
+
+**Part 4. YouTube's own message for a new video.**
+An address `src/app/api/youtube/feed/route.ts`: it answers the hub's question when Connect signs
+up, and takes the messages, each proven by a secret that only Connect and the hub know. The
+helper signs up for each source and renews before the sign-up runs out. Tried on this Mac
+through a tunnel, as the Instagram sign-in was.
+
+**Part 5. Instagram.**
+`src/lib/posts/instagram.ts` beside the bio check's request in `src/lib/profiles/bio-check.ts`.
+On the build day, first prove three things against Meta with the founder's own account: that
+"Business Discovery" gives the newest posts with their web addresses and a picture link, which
+way of embedding Meta allows without a review, and how many requests an hour the key really
+gets. Meta's pages say the picture link of another account's post may be missing and is "subject to
+download and copyright protections": where there is no picture, or the lawyer says no (point 2),
+the card shows without one. Then the phone screens in the same part or right after.
+
+**Part 6. TikTok.**
+The sign-in for the slide (`src/lib/profiles/tiktok.ts` and `tiktok-login.ts` grow by the
+permission `video.list` for this one purpose; the sign-in that proves an account stays as it
+is), keeping her long key encrypted (a new small helper; the secret in the server's settings),
+`src/lib/posts/tiktok.ts`, the phone screens. Tried in TikTok's test area with the founder's
+account.
+
+**Part 7. Suggested posts, and a paid call counts double.**
+C15 in `feedFor`. C16 in `peopleBehind` and `peoplePoints` (`src/lib/suggestions/`), with
+`SUGGEST.ruleVersion` counted up. On the build day decide from the records what "really held
+and paid" is; plan 37 dropped this weight because "the room closed" alone did not prove a call,
+so the test must be one the money records carry. `scripts/suggestions-check.ts` grows with it.
+
+## What is not built, and why (kept up to date)
+
+| What | Why not now | What it needs |
+|---|---|---|
+| Everything: nothing is built | This is the plan. | The founder's go-ahead. |
+| Posts switched on for real hosts | YouTube's terms ask that Connect's privacy policy names YouTube's service and links Google's privacy policy, and the Host Agreement should say that her public videos are shown. | The lawyer's words (see the lawyer's points); then the founder turns the switch. |
+| Instagram for real hosts | Meta's app is "In development". Whether reading other accounts' posts is allowed in that state for real use is not known. | Meta's review, which needs a registered company. Until then it can be built and tried with the founder's account. |
+| TikTok for real hosts | TikTok has not approved the live site, and must approve the new permission. | TikTok's approval. Until then built and tried in TikTok's test area. |
+| YouTube's message (part 4) on the live site | It needs the live site's web address. | The live site. It can be built and tried through a tunnel before. |
+| Posts a host writes herself, drafts, "only me" posts | C2. | The founder asking for it. |
+| Members-only posts | F5. | A change in the stores' rules. |
+| Emails or notifications about new posts | C13. | The founder asking for it. |
+| X (Twitter) posts | Not asked for; X charges for reading posts. | The founder asking for it. |
+| Likes, comments, counts of views | Not asked for. | The founder asking for it. |
+
+## Points for the lawyer (added to `docs/for-the-lawyer.md`, section 56, with this plan)
+
+1. YouTube's terms for apps: the privacy policy must say that Connect uses YouTube's service and
+   link Google's privacy policy, and users must be held to YouTube's terms. Which words, where?
+2. May Connect keep a small still picture of a host's YouTube, Instagram or TikTok video on its
+   own servers, to show it before the player is loaded? If not for one network, the card for
+   that network shows without a picture.
+3. Is a press on "play", with the line under the card, enough consent for the network's cookies
+   in the UK and the EU, or is more needed?
+4. The Host Agreement: a sentence that Connect shows the public videos of her confirmed
+   accounts on her page and in feeds, in the networks' players, and that she can switch it off.
+   Does C3 (on from the start, told on the screen) hold, or must she switch it on herself?
+5. Reading a host's public Instagram posts with Connect's own key, without a sign-in by her
+   (C17): allowed by Meta's terms for this use?
+6. Keeping a host's TikTok key for a year (part 6): what the privacy policy must say, and how it
+   is deleted.
+7. Suggestions change (C15, C16): section 7 of the lawyer's file says how hosts are ordered; the
+   words that explain the order to users must name a paid call and suggested posts.
+
+## Open questions for the founder
+
+1. **Where the feed stands on the home page.** Planned: under the calendar (C10). The other
+   way: above the calendar for a person who is not a host. Your order of 1 December speaks for
+   the first; "posts get people into calls" speaks for the second.
+2. **On from the start (C3),** or should a host switch it on herself?
+3. **Instagram photo posts:** shown as posts too, or only reels and videos?
+4. **The numbers** in C8, C9 and C16.
+
+## Compared with Astra's plan
+
+(To be filled in when Astra's plan is there.)
