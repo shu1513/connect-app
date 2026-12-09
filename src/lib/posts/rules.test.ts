@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { FEED, feedOrder, type FeedEntry } from "./rules";
+
+const HOUR = 3_600_000;
+const noon = new Date("2026-12-08T12:00:00Z").getTime();
+const post = (id: string, hostId: string, hoursAgo: number): FeedEntry => ({ id, hostId, publishedAt: new Date(noon - hoursAgo * HOUR) });
+const nobody = { available: new Set<string>(), paid: new Set<string>() };
+
+describe("the order of the feed", () => {
+  it("is newest first when nothing else is known", () => {
+    expect(feedOrder([post("b", "anna", 5), post("a", "ben", 1), post("c", "cara", 9)], nobody)).toEqual(["a", "b", "c"]);
+  });
+
+  it("counts a post as 24 hours newer while its host is available now", () => {
+    const posts = [post("new", "ben", 1), post("yesterday", "anna", 20), post("old", "anna", 30)];
+    expect(feedOrder(posts, { ...nobody, available: new Set(["anna"]) })).toEqual(["yesterday", "new", "old"]);
+  });
+
+  it("counts a post as 12 hours newer when the person had a paid call with its host", () => {
+    const posts = [post("new", "ben", 1), post("morning", "anna", 10), post("old", "anna", 20)];
+    expect(feedOrder(posts, { ...nobody, paid: new Set(["anna"]) })).toEqual(["morning", "new", "old"]);
+  });
+
+  it("adds both signs together", () => {
+    const posts = [post("new", "ben", 1), post("older", "anna", 30)];
+    expect(feedOrder(posts, { available: new Set(["anna"]), paid: new Set(["anna"]) })).toEqual(["older", "new"]);
+  });
+
+  it("gives one host at most three of each ten while another host has a post left", () => {
+    const anna = Array.from({ length: 8 }, (_, n) => post(`a${n}`, "anna", n));
+    const ben = Array.from({ length: 8 }, (_, n) => post(`b${n}`, "ben", 100 + n));
+    const cara = Array.from({ length: 8 }, (_, n) => post(`c${n}`, "cara", 200 + n));
+    const order = feedOrder([...anna, ...ben, ...cara], nobody);
+    const firstTen = order.slice(0, FEED.page);
+    // Nine places: three of each. The tenth cannot be filled within the limit, so the limit goes up by one: the newest post that is left.
+    expect(firstTen).toEqual(["a0", "a1", "a2", "b0", "b1", "b2", "c0", "c1", "c2", "a3"]);
+    // Every post is in the order exactly once.
+    expect([...order].sort()).toEqual([...anna, ...ben, ...cara].map((one) => one.id).sort());
+  });
+
+  it("shares the places evenly when the limit of three cannot fill the ten", () => {
+    const anna = Array.from({ length: 10 }, (_, n) => post(`a${n}`, "anna", n));
+    const ben = Array.from({ length: 10 }, (_, n) => post(`b${n}`, "ben", 100 + n));
+    const order = feedOrder([...anna, ...ben, post("c0", "cara", 200)], nobody);
+    // Three, three and one; then one more of each in turn. Anna's newer posts do not take all three places that were left.
+    expect(order.slice(0, FEED.page)).toEqual(["a0", "a1", "a2", "b0", "b1", "b2", "c0", "a3", "b3", "a4"]);
+    expect(new Set(order).size).toBe(21);
+  });
+
+  it("shows everything of the only host a person follows, ten by ten", () => {
+    const anna = Array.from({ length: 12 }, (_, n) => post(`a${String(n).padStart(2, "0")}`, "anna", n));
+    expect(feedOrder(anna, nobody)).toEqual(anna.map((one) => one.id));
+  });
+
+  it("ends after the most posts a feed holds", () => {
+    const many = Array.from({ length: FEED.most + 20 }, (_, n) => post(`p${n}`, `host${n}`, n));
+    expect(feedOrder(many, nobody)).toHaveLength(FEED.most);
+  });
+
+  it("answers the same order for the same posts, whatever order they came in", () => {
+    const posts = [post("x", "anna", 3), post("y", "ben", 3), post("z", "cara", 3)];
+    expect(feedOrder([...posts].reverse(), nobody)).toEqual(feedOrder(posts, nobody));
+  });
+});

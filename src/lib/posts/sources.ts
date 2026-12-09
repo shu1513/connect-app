@@ -7,7 +7,7 @@
  */
 import { and, eq, isNotNull, notExists, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { isAccountKey, isPostNetwork, POSTS, type PostNetwork } from "./rules";
+import { isAccountKey, isPostId, isPostNetwork, POSTS, type PostNetwork } from "./rules";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -99,7 +99,7 @@ export async function setSourceOn(userId: string, network: PostNetwork, on: bool
  * minute): while it was hidden, the rules were not applied to it, and it may have to be held back now.
  */
 export async function setPostHidden(userId: string, postId: string, hidden: boolean, now: Date = new Date()): Promise<void> {
-  if (!/^[0-9a-f-]{36}$/i.test(postId)) return;
+  if (!isPostId(postId)) return;
   await db
     .update(posts)
     .set(hidden ? { state: "hidden" } : { state: "shown", checkedAt: new Date(now.getTime() - (POSTS.recheckHours + 1) * 3_600_000) })
@@ -112,7 +112,7 @@ export async function setPostHidden(userId: string, postId: string, hidden: bool
  * there is no such post (any more).
  */
 export async function refusePost(postId: string, by: string): Promise<{ userId: string; network: string; itemKey: string } | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(postId)) return null;
+  if (!isPostId(postId)) return null;
   return db.transaction(async (tx) => {
     const [gone] = await tx.delete(posts).where(eq(posts.id, postId)).returning({ userId: posts.userId, network: posts.network, itemKey: posts.itemKey });
     if (!gone) return null;

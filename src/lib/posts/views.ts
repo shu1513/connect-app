@@ -5,11 +5,14 @@
  *
  * Nothing here asks a network. A page is drawn from Connect's own lines only.
  */
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatMoney } from "@/lib/payments/access";
+import { openPhotosOf } from "@/lib/profiles/photo";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { reallyPaidCall } from "@/lib/safety/paid-call";
 import { switches } from "@/lib/safety/switches";
-import { isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
+import { FEED, feedOrder, isPostId, isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
 import { POST_WORDS } from "./words";
 
 const sources = schema.postSources;
@@ -80,7 +83,7 @@ export async function postsOfHost(hostUserId: string, options: { own?: boolean }
  * form, which takes a report only about what the reporter can really see.
  */
 export async function openPost(postId: string, viewerId?: string): Promise<{ post: PostShown; itemKey: string; hostId: string; handle: string; hostName: string } | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(postId)) return null;
+  if (!isPostId(postId)) return null;
   const on = (await switches()).postsNetworks;
   if (on.length === 0) return null;
   const [row] = await db
@@ -125,7 +128,7 @@ export async function openPost(postId: string, viewerId?: string): Promise<{ pos
  * public one; this only decides whether Connect fetches it.
  */
 export async function pictureOf(postId: string): Promise<{ network: PostNetwork; itemKey: string } | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(postId)) return null;
+  if (!isPostId(postId)) return null;
   const on = (await switches()).postsNetworks;
   if (on.length === 0) return null;
   const [row] = await db
@@ -171,7 +174,7 @@ export async function slidesOf(userId: string): Promise<Map<string, { on: boolea
 /** Every post there is, the newest first, for the founder's list. Posts held back by a rule are in it, marked. */
 /** Which of these posts are still kept, for staff: a report keeps the number of a video that may be gone since. */
 export async function postsStillKept(ids: string[]): Promise<Set<string>> {
-  const asked = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  const asked = ids.filter(isPostId);
   if (asked.length === 0) return new Set();
   const rows = await db.select({ id: posts.id }).from(posts).where(inArray(posts.id, asked));
   return new Set(rows.map((row) => row.id));
@@ -189,3 +192,106 @@ export async function allPosts(limit = 100): Promise<Array<{ id: string; handle:
     return post ? [{ id: row.id, handle: row.handle, hostName: row.hostName, networkName: post.networkName, words: row.words, address: post.address, publishedAt: row.publishedAt, state: row.state }] : [];
   });
 }
+
+/** One card of the home feed, as plain values a page can be handed: the post, and the host it leads to. */
+export type FeedCard = {
+  post: { id: string; networkName: string; words: string; publishedIso: string; hidden: false; address: string; player: string };
+  /** `price`: her price as every card of a host says it, "Free calls" or "$5.00 per 15 minutes". */
+  host: { id: string; handle: string; name: string; photoId: string | null; price: string; available: boolean };
+};
+
+/**
+ * The posts a person may have in their home feed: shown posts, of the last 30 days, of hosts they
+ * follow now, whose page is open to everyone and whose account is neither paused nor closed, with
+ * the slide and the founder's switch on, and no block between the two.
+ */
+async function feedRows(viewerId: string, now: Date, ids?: readonly string[]) {
+  const on = (await switches()).postsNetworks;
+  if (on.length === 0 || (ids && ids.length === 0)) return [];
+  return db
+    .select({
+      id: posts.id,
+      network: posts.network,
+      itemKey: posts.itemKey,
+      words: posts.words,
+      publishedAt: posts.publishedAt,
+      state: posts.state,
+      hostId: posts.userId,
+      handle: schema.hostProfiles.handle,
+      hostName: schema.hostProfiles.displayName,
+      pricePer15Cents: schema.hostProfiles.pricePer15Cents,
+    })
+    .from(posts)
+    .innerJoin(sources, eq(sources.id, posts.sourceId))
+    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, posts.userId))
+    .innerJoin(schema.user, eq(schema.user.id, posts.userId))
+    .innerJoin(schema.follows, and(eq(schema.follows.hostId, posts.userId), eq(schema.follows.followerId, viewerId), isNull(schema.follows.unfollowedAt)))
+    .where(
+      and(
+        ids ? inArray(posts.id, [...ids]) : undefined,
+        eq(posts.state, "shown"),
+        eq(sources.isOn, true),
+        inArray(posts.network, on),
+        gt(posts.publishedAt, new Date(now.getTime() - FEED.days * 24 * 3_600_000)),
+        eq(schema.hostProfiles.status, "approved"),
+        eq(schema.hostProfiles.hidden, false),
+        isNull(schema.user.closedAt),
+        isNull(schema.user.pausedAt),
+        sql`not exists (select 1 from "blocks" b where (b.blocker_id = ${viewerId} and b.blocked_id = ${posts.userId}) or (b.blocker_id = ${posts.userId} and b.blocked_id = ${viewerId}))`,
+      ),
+    )
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    // Far more than a feed holds: the order is made from these.
+    .limit(FEED.most * 5);
+}
+
+async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: ReadonlySet<string>): Promise<FeedCard[]> {
+  const photos = await openPhotosOf([...new Set(rows.map((row) => row.hostId))]);
+  return rows.flatMap((row) => {
+    const [post] = shownOf(row);
+    if (!post) return [];
+    return [
+      {
+        post: { id: post.id, networkName: post.networkName, words: post.words, publishedIso: post.publishedAt.toISOString(), hidden: false as const, address: post.address, player: post.player },
+        host: { id: row.hostId, handle: row.handle, name: row.hostName, photoId: photos.get(row.hostId) ?? null, price: row.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(row.pricePer15Cents)} per 15 minutes`, available: available.has(row.hostId) },
+      },
+    ];
+  });
+}
+
+/**
+ * The home feed, "New from your hosts" (C9, C18, C19): the first ten cards, and the numbers of the
+ * posts that follow, in their order. The order is made here once, as the page opens; the page asks
+ * for the next ten by their numbers (`feedCards`), so a post never shows twice and never jumps.
+ * Read from Connect's own lines only: no network is asked.
+ *
+ * `available`: the hosts who are available now, which the home page has already worked out.
+ * `hosts` in the answer: the hosts of whom the person may see a post at this moment. A page that
+ * is open for a while is told this afresh, and takes away the cards of a host who is no longer in it.
+ */
+export async function feedFor(viewerId: string, now: Date, available: ReadonlySet<string>): Promise<{ cards: FeedCard[]; rest: string[]; hosts: string[] }> {
+  const rows = await feedRows(viewerId, now);
+  if (rows.length === 0) return { cards: [], rest: [], hosts: [] };
+  const hostIds = [...new Set(rows.map((row) => row.hostId))];
+  // The hosts this person has had a call with that was really paid for (the rule plan 52 uses).
+  const paid = await db
+    .selectDistinct({ hostId: sql<string>`c.host_id` })
+    .from(sql`"calls" c`)
+    .where(and(sql`c.customer_id = ${viewerId}`, inArray(sql`c.host_id`, hostIds), reallyPaidCall("c")));
+  const order = feedOrder(rows, { available, paid: new Set(paid.map((one) => one.hostId)) });
+  const first = order.slice(0, FEED.page);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available), rest: order.slice(FEED.page), hosts: hostIds };
+}
+
+/**
+ * The next cards of a feed, by the numbers `feedFor` gave, in that order. A post the person may no longer see is simply not in the answer.
+ * Who is available now is not worked out again for these: the page is told that every minute, for all its cards.
+ */
+export async function feedCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string> = new Set()): Promise<FeedCard[]> {
+  const asked = [...new Set(ids)].filter(isPostId).slice(0, FEED.page);
+  const rows = await feedRows(viewerId, now, asked);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return asCards(asked.flatMap((id) => byId.get(id) ?? []), available);
+}
+

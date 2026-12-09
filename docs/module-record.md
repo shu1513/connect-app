@@ -16659,3 +16659,73 @@ question by video numbers. Main (plan 101) was merged in before the merge, which
 part's database change number 0115; the checks were run again after it (2,093 unit tests, the
 check script's 73 checks).
 
+## Plan 103, part 2: the feed on the home page, and two columns (8 December 2026)
+
+**What it is.** "New from your hosts" on the home page: the newest videos of the hosts a
+person follows, the most relevant first, loading more as the person scrolls. On a wide screen
+the home page has two columns. Plan: `plans/103-new-videos-as-posts.md`; its last section,
+"Part 2 as built", lists what differs from the plan and why.
+
+**Switched off** with part 1's switch: while the founder has not ticked a network, the feed is
+empty and the box is not drawn. The two columns are there for everyone who follows a host or
+has a suggestion, from 1280 pixels wide.
+
+**How it works.** `feedFor` reads, from Connect's own lines only, the shown posts of the last
+30 days of the hosts the person follows now: page open to everyone, account neither paused nor
+closed, slide and founder's switch on, no block either way. `feedOrder` puts them in order:
+newest first, where a post counts as 24 hours newer while its host is available now and as 12
+hours newer when the person has had a really paid call with her (the rule plan 52 uses); then,
+ten by ten, at most three of one host while another has a post left; 100 at most. The page
+gets the first ten cards and the numbers of the rest. `HomeFeed` asks `moreFeedAction` for the
+next ten by number when the person comes within 800 pixels of the end; the action looks each
+number up afresh for the person signed in.
+
+**Which points are whose.** The founder: a feed that is ready when the page opens, loads more
+by itself, the most relevant first; two columns like OnlyFans. Fable: every number, the rule
+for "most relevant", 1280 pixels in place of 1024, the order on a narrow screen, the links
+moved above the feed.
+
+**What is not built, and why.** Suggested posts in the feed (part 7). The phone apps (part 3).
+"Suggested hosts" after the first five posts on a phone: it stands before the feed instead (the
+plan's table says why).
+
+**How it was checked.** Types, lint, all unit tests (eight new ones for the order).
+`scripts/posts-check.ts` against a private check database: 86 checks, thirteen of them new, for
+who gets which card. The home page's own checks against the changed page: `home-check` (197),
+`home-browser-check` (84), `suggestions-check` (115), all passed. In the browser, on the
+private database, with 15 real videos of a public channel: at 1360 pixels two columns, the left
+one as wide as the page was before (848 pixels); at 1024 and at 375 one column and nothing wider than the screen; ten cards with
+the page, fifteen after scrolling to the end, none twice; no other site contacted before a
+press on play.
+
+**Review.** Astra (effort high) read the commit and said "not ready", with six points. Four were
+taken:
+
+1. A page left open kept its cards after a block, an "Unfollow" or the founder's switch. The page
+   is now told every minute of which hosts the person may still see posts, and the cards of any
+   other host leave the screen. Tried in the browser: fifteen cards, a block written, no card left
+   within a minute.
+2. Loading the next ten read every followed host again to work out who is available, and the
+   screen did not even use that answer. The action no longer does it.
+3. Letters that only look like a post's number (36 hyphens) reached the database, which refused
+   the whole question. A post's number is now checked strictly, in parts 1 and 2 alike (`isPostId`).
+4. On a narrow screen the diary's news (shown only while projects are switched on) had moved in
+   front of "Hosts you follow". It is back after it.
+
+Not taken, with the reason: the feed is ordered from the newest 500 posts, so a boosted post could
+be missed only by a person whose hosts published more than 400 videos within a day and a half; and
+a browser without the part that notices the end of the page coming near does not exist among the
+browsers the website runs on. After the fixes the posts check, `home-check` and the unit tests
+were run again and passed.
+
+CodeRabbit read the pull request once and had four points. Three were taken. When the limit of
+three per host cannot fill a page of ten (two hosts with many posts each), the places that are
+left were filled with the newest posts, which could all be one host's; now the limit goes up one
+at a time, so they are shared evenly. A box whose loaded cards had all gone (their hosts
+unfollowed while the page was open) disappeared even while more posts were waiting; it now stays
+and loads them. And the number in the paragraph above is 400, not 500. Not taken: naming the
+hosts whose posts may be seen from a separate question, without the limit of 500 posts. A host's
+cards could only be lost that way if hundreds of new videos arrived while the page stood open.
+CodeRabbit also proposed pages shorter than ten in place of raising the limit; a person who
+follows two hosts would then get six at a time for no gain.
+

@@ -47,11 +47,20 @@ export function VideoPosts(props: { posts: VideoPost[]; own: boolean; report: bo
   );
 }
 
-function Card({ post, own, report, setHidden }: { post: VideoPost; own: boolean; report: boolean; setHidden?: (formData: FormData) => Promise<void> }) {
+function Card(props: { post: VideoPost; own: boolean; report: boolean; setHidden?: (formData: FormData) => Promise<void> }) {
+  return (
+    <li className={`min-w-0 ${props.post.hidden ? "opacity-60" : ""}`} data-video-post={props.post.hidden ? "hidden" : "shown"}>
+      <VideoCard {...props} />
+    </li>
+  );
+}
+
+/** One video: its picture with the play button, its title, and the links under it. Used on a host's page and in the home feed. */
+export function VideoCard({ post, own, report, setHidden }: { post: VideoPost; own: boolean; report: boolean; setHidden?: (formData: FormData) => Promise<void> }) {
   const [playing, setPlaying] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
   return (
-    <li className={`min-w-0 ${post.hidden ? "opacity-60" : ""}`} data-video-post={post.hidden ? "hidden" : "shown"}>
+    <>
       <div className="relative aspect-video overflow-hidden rounded bg-stone-800">
         {playing ? (
           <iframe
@@ -110,6 +119,6 @@ function Card({ post, own, report, setHidden }: { post: VideoPost; own: boolean;
         )}
       </div>
       {post.hidden && <p className="text-sm">{POST_WORDS.hiddenNote}</p>}
-    </li>
+    </>
   );
 }
