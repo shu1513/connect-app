@@ -43,7 +43,8 @@ today. Sam is a customer who follows Anna.
    card with the video's own picture, the title, how long ago, and a play button. Anyone who can see her
    page sees them, signed in or not.
 3. **Sam opens Connect.** On his home page, under his calendar, is "New from your hosts": the
-   newest videos of the hosts he follows, newest first. Each card carries Anna's photo and name,
+   newest videos of the hosts he follows, the ones that matter most to him first (F12). The
+   first ten are there when the page opens; more load by themselves as he scrolls. Each card carries Anna's photo and name,
    and a button: **"Call now"** when she is available now, otherwise **"Book a call"**.
 4. **Sam presses play.** Only then is YouTube's own player loaded into the card, and the video
    plays there, inside Connect. Connect keeps no video. A short line under the card says so:
@@ -69,10 +70,10 @@ today. Sam is a customer who follows Anna.
 |                                |  Ben        |    | Hosts you follow |
 | NEW FROM YOUR HOSTS            |             |    | New from your    |
 | +----------------------------+ | SUGGESTED   |    |   hosts          |
-| | (photo) Anna · YouTube · 2h| | HOSTS       |    |  [post]          |
-| | [ video's picture > play ] | |  Cara       |    |  [post]          |
-| | My morning routine         | |  Dan        |    |  Show more       |
-| | [ Call now ]               | |  Eve        |    | Suggested hosts  |
+| | (photo) Anna · YouTube · 2h| | HOSTS       |    |  [5 posts]       |
+| | [ video's picture > play ] | |  Cara       |    | Suggested hosts  |
+| | My morning routine         | |  Dan        |    |  [more posts,    |
+| | [ Call now ]               | |  Eve        |    |   as he scrolls] |
 | +----------------------------+ |             |    +------------------+
 +--------------------------------+-------------+
 ```
@@ -99,6 +100,11 @@ today. Sam is a customer who follows Anna.
   sites show them. (8 December 2026.)
 - F11. People who are not signed in see a host's posts on her page only: "leave the front page
   as it is for now." (8 December 2026.)
+- F12. The feed is ready when the page opens, loads more by itself, and puts the most relevant
+  first: "the newsfeed we sort of preload with cache for a few right? like how instagram and
+  facebook do it? also, as the person scrolls down, we load more yes? and the algorithm loads
+  up the most relevant posts/newsfeed first yes?" (8 December 2026. The wish is the founder's;
+  how it is done, C9 and C18, is Fable's.)
 - Older rules that hold here too: Connect stores no video; everything is in the phone apps as
   well; nothing puts the 4.9% at risk; no over-engineering; points for a lawyer go into
   `docs/for-the-lawyer.md`.
@@ -115,7 +121,7 @@ today. Sam is a customer who follows Anna.
 | C6 | Connect learns of a new YouTube video by reading the channel's public list of newest videos every 15 minutes (part 1). YouTube's own message for a new video (the founder's "webhook") is part 4. | The list works on any computer, today, with no setup, and is needed as a safety net anyway, because YouTube's messages are sometimes lost. The message only makes it faster, and needs the live site's web address. |
 | C7 | Not shown: a video that is private or unlisted, that may not be played on other sites, that YouTube marks as for adults only or as made for children, or a live broadcast that has not started. | The first two cannot play. Adults-only never plays on other sites. A children's video has no place on a site for paid calls between adults. |
 | C8 | When a host switches on, her newest 6 videos are taken, with their real dates. After that only new ones. At most 30 per network are kept; the oldest leave. | An empty section on day one is the problem this feature solves. The numbers are mine. |
-| C9 | The home feed shows posts of the last 30 days, 10 at a time with "Show more", at most 3 of one host in each 10. | One busy host must not fill the page. The numbers are mine. |
+| C9 | The home feed shows posts of the last 30 days. The first 10 come with the page; the next 10 load by themselves when the person nears the end, on the website and in the apps, with no button (F12). At most 3 of one host in each 10. The order is fixed at the moment the page opens, so a post never shows twice and never jumps while the person scrolls. On a narrow screen "Suggested hosts" stands after the first 5 posts, because the feed no longer has a quick end. | One busy host must not fill the page. The numbers are mine. The first draft had a "Show more" button. |
 | C10 | On the home page the feed stands under the calendar. | The founder's own order of 1 December (call soon, requests, calendar) stays. See open question 1. |
 | C11 | Every stored video is looked at again once a day. One that was deleted, made private or closed to other sites leaves Connect. | So that a card never opens a dead player. YouTube also requires that what we keep is refreshed within 30 days. |
 | C12 | Each post has a small "Report". It opens the report form that exists, with the post named. The founder can hide any post. | Both phone stores ask for this where an app shows what its users made. |
@@ -123,6 +129,8 @@ today. Sam is a customer who follows Anna.
 | C14 | One founder's switch per network, born OFF. The server decides each time, so the phone apps need no new version to switch. | The house way for anything that depends on an outside company. |
 | C15 | Suggested posts: at most 1 in every 5 cards of the feed, only from the hosts that are in the person's "Suggested hosts" that day. A person who follows nobody sees only these. | It reuses the rule, the bar of three people, the X that hides a host, and "never says why". Nothing new is written down about anybody. |
 | C16 | A paid call counts double: a person counts 2 instead of 1 toward a host's points when the link runs through a call that was really held and paid. The bar stays three different people. | F6. Counting people twice toward the bar would weaken the protection the bar gives. The number is mine. |
+| C18 | The order of the feed, "most relevant first" (F12): newest first, but a post counts as 24 hours newer while its host is available now, and as 12 hours newer when the person has had a paid call with her. | The feed is there to lead to calls: a host who can be called this minute, and a host the person already paid to talk to, are the two best signs Connect has. Instagram learns from what millions of people watch; Connect has no such numbers yet. Later it can also count which posts a person plays. The numbers are mine. |
+| C19 | Fast to open (F12): the feed is read from Connect's own database, where the helper put the posts beforehand; no network is asked when a page opens. The pictures of the first posts load with the page, the others as they come near. A picture handed on by Connect's server may be kept for up to an hour, by the server and by the person's browser, so that it is not fetched again at every look. A network's player is never loaded ahead of a press (C4). | This is what "preload" can mean here without telling the networks who is looking. An hour is short enough to be "no copy kept" (C5). The number is mine. |
 | C17 | Instagram is read with Connect's own key (the way the bio check reads a bio), not with a sign-in by the host. | It needs nothing from her and no key of hers. To be proven on the build day (see part 5). |
 
 ## The rules, in plain words
@@ -255,7 +263,7 @@ and `takeAccountOff` in `src/lib/profiles/profiles.ts`), `jobs.ts` (`runPostRoun
 `worker/closer.ts`), `views.ts` (`postsOfHost` for her page). The picture: a small address of Connect's own that
 fetches the network's picture for one post and hands it on (`fetchPicture` in
 `src/lib/profiles/photo-fetch.ts` already fetches a picture safely, with a size limit); it
-answers only for a post that is shown, and keeps nothing.
+answers only for a post that is shown, and keeps a picture for an hour at most (C19).
 Pages: the section on `src/app/h/[handle]/page.tsx` with a small client component for the card
 and its player; the slide on `src/app/host/page.tsx` where her accounts are listed; "Hide" and
 "Show again" on her own view of her page; the founder's switch in `site_switches` (read through
@@ -266,7 +274,8 @@ Checked by `scripts/posts-check.ts` (YouTube pretended; every rule above), and o
 this Mac against YouTube with a public channel put on the local test host.
 
 **Part 2. The feed on the home page, and two columns (website).**
-`feedFor(viewer)` in `src/lib/posts/views.ts` (C9), the section "New from your hosts" on
+`feedFor(viewer)` in `src/lib/posts/views.ts` (C9, C18, C19; it answers ten posts and a mark
+for the next ten), the section "New from your hosts" on
 `src/app/page.tsx`, beside "News from your hosts" (the diary's section, which shows again if
 projects are ever switched on, and is not touched), each card with the host's photo, name,
 "Available now" and price as `HostCard` shows them, and a button that opens her page, where
@@ -367,7 +376,7 @@ suggested posts away; a suggested post in the feed does not count as her card ha
    the first; "posts get people into calls" speaks for the second.
 2. **Settled on 8 December 2026:** the slide is on from the moment she confirms the account (F8).
 3. **Settled on 8 December 2026:** Instagram photos and sets become posts too (F10).
-4. **The numbers** in C8, C9, C15 and C16.
+4. **The numbers** in C8, C9, C15, C16, C18 and C19.
 5. **Settled on 8 December 2026:** the front page stays as it is (F11).
 6. **Settled on 8 December 2026:** the card shows the network's own picture of the video,
    handed on by Connect's server, with no copy kept (C5). Say so if you would rather have the
