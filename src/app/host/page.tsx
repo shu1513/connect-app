@@ -18,12 +18,12 @@ import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
+import { bioSettings } from "@/lib/profiles/bio-check";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { ACCOUNT_WORDS, accountIntro, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -47,7 +47,6 @@ import { requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
 import {
   answerHostBoxAction,
-  addSocial,
   cancelMoveAction,
   changeCountry,
   continueMove,
@@ -64,7 +63,6 @@ import {
   saveVerifiedOnly,
   setHidden,
   setVideos,
-  socialReady,
   startPayoutSetup,
   usePhoto,
   useTikTokPhoto,
@@ -176,7 +174,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
   const savedLanguages = profile ? languageNames(profile.languages) : [];
-  // Only an account that was confirmed automatically counts for the page going live (plans/62-stand-in-hosts.md, decision 25).
+  // One confirmed account is what the page needs to go live (plans/62-stand-in-hosts.md, decision 25).
   const proven = socials.some(countsForLive);
   // With two or more such accounts she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   const heading = headingChoice(socials);
@@ -185,15 +183,13 @@ export default async function HostPage(props: PageProps<"/host">) {
   const postsOn = (await switches()).postsNetworks;
   const videoSlides = postsOn.length > 0 ? await slidesOf(user.id) : new Map<string, { on: boolean }>();
   const videosFailing = postsOn.length > 0 ? await failingSources(now, user.id) : [];
-  // While this is on, a TikTok account is proven by signing in at TikTok, and no longer with a code.
+  // An account is connected by signing in at its network (plans/106-sign-in-only.md): a button for each network whose sign-in is set up.
   const tiktokOn = tiktokSignInOn();
-  // While this is on, an Instagram account can also be proven by signing in at Meta. The code stays.
   const instagramOn = instagramSignInOn();
-  // While this is on, a YouTube channel is proven by signing in at Google, and no longer with a code (plans/104-connect-your-youtube.md).
   const youtubeOn = youtubeSignInOn();
-  /** The networks with a "Connect your …" button in place of a code, and the button's words. */
-  const signInButton: Partial<Record<string, string>> = { ...(tiktokOn ? { tiktok: "Connect your TikTok" } : {}), ...(youtubeOn ? { youtube: ACCOUNT_WORDS.connectYouTube } : {}) };
-  // The host's photo (plans/29, plans/33): taken from a confirmed Instagram account, with the key that reads bios,
+  // Only a confirmed account is listed. (No other kind is made any more; one left from the days of a code in the bio is not shown.)
+  const connected = socials.filter((social) => social.confirmedAt);
+  // The host's photo (plans/29, plans/33): taken from a confirmed Instagram account, with Connect's own key for Instagram,
   // or from a confirmed TikTok account, at a sign-in there (Connect keeps no key from TikTok).
   const photoState = profile ? await ownPhotoState(user.id) : { photo: null, locked: false };
   const photoFromInstagram = Boolean(checkSettings.instagram) && socials.some((social) => social.network === "instagram" && social.confirmedAt);
@@ -542,7 +538,32 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
         <section id="social" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.title}</h2>
-          <p className="mt-2 text-sm opacity-70">{accountIntro(youtubeOn)}</p>
+          <p className="mt-2 text-sm opacity-70">{ACCOUNT_WORDS.intro}</p>
+          {/* An account is connected by signing in at its network, and in no other way (plans/106-sign-in-only.md). */}
+          {!youtubeOn && !tiktokOn && !instagramOn && (
+            <p className="mt-3 text-sm" data-connect-none>
+              {ACCOUNT_WORDS.none}
+            </p>
+          )}
+          {instagramOn && (
+            <form action={connectInstagram} className="mt-3">
+              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-instagram>
+                {ACCOUNT_WORDS.connectInstagram}
+              </button>
+              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectInstagramWords}</p>
+              <p className="mt-1 text-sm opacity-70" data-instagram-kind>
+                {ACCOUNT_WORDS.instagramKind}
+              </p>
+            </form>
+          )}
+          {tiktokOn && (
+            <form action={connectTikTok} className="mt-3">
+              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-tiktok>
+                {ACCOUNT_WORDS.connectTikTok}
+              </button>
+              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectTikTokWords}</p>
+            </form>
+          )}
           {youtubeOn && (
             <form action={connectYouTube} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-youtube>
@@ -551,145 +572,57 @@ export default async function HostPage(props: PageProps<"/host">) {
               <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectYouTubeWords}</p>
             </form>
           )}
-          {tiktokOn && (
-            <form action={connectTikTok} className="mt-3">
-              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                Connect your TikTok
-              </button>
-              <p className="mt-1 text-sm opacity-70">
-                For TikTok there is no code: you sign in at TikTok, and your account is confirmed at once. We never see your
-                TikTok password.
-              </p>
-            </form>
-          )}
-          {instagramOn && (
-            <form action={connectInstagram} className="mt-3">
-              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                Connect your Instagram
-              </button>
-              <p className="mt-1 text-sm opacity-70">
-                A way to confirm your Instagram account without a code: sign in at Meta and share the account with us. It works for
-                Creator and Business accounts. Meta will ask you to pick a business portfolio and the account to share; share only
-                the one for your page. Meta&apos;s screen says we can &quot;access profile and posts&quot;; we read the account&apos;s number
-                and name and nothing else. We never see your password.
-              </p>
-            </form>
-          )}
-          {socials.length > 0 && (
+          {connected.length > 0 && (
             <ul className="mt-3 space-y-3">
-              {socials.map((social) => {
-                const expired = social.codeExpiresAt <= now;
-                // Connect looks itself (Instagram and YouTube, when their settings are there), or the founder does.
-                const automatic = isAutomatic(social.network, checkSettings);
-                const place = placeOf(social.network);
-                // TikTok or YouTube while its sign-in is on: no code and no "I've done it"; the button above is the way.
-                const button = signInButton[social.network];
-                const bySignIn = button !== undefined;
-                return (
-                  <li key={social.id} className="rounded border border-neutral-400 p-3 text-sm">
-                    <p className="font-medium">
-                      {isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @{social.nameKey}
-                    </p>
-                    {social.confirmedAt ? (
-                      <p className="mt-1 text-green-700">
-                        {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed}
-                      </p>
-                    ) : bySignIn && (expired || !social.claimedAt || automatic) ? (
-                      <p className="mt-1">Press &quot;{button}&quot; above to confirm this account.</p>
-                    ) : expired ? (
-                      <p className="mt-1">{ACCOUNT_WORDS.expired}</p>
-                    ) : social.claimedAt && !automatic ? (
-                      <p className="mt-1">
-                        Waiting for us to check. Keep <code className="font-mono">{social.code}</code> in {place} until it is confirmed.
-                        {bySignIn && ` Or press "${button}" above to finish at once.`}
-                      </p>
-                    ) : (
-                      <>
-                        <p className="mt-1">
-                          Put this code anywhere in {place}: <code className="font-mono font-semibold">{social.code}</code>
-                        </p>
-                        <p className="mt-1 opacity-70">
-                          The code works until <LocalTime iso={social.codeExpiresAt.toISOString()} />.
-                          {automatic && social.network === "instagram" && ACCOUNT_WORDS.creatorOnly}
-                        </p>
-
-                      </>
-                    )}
-                    {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under a confirmed account, while the founder has switched this network on. */}
-                    {social.confirmedAt && isPostNetwork(social.network) && postsOn.includes(social.network) && (
-                      <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>
-                        <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={POST_WORDS.slide(NETWORK_NAMES[social.network])} change={setVideos} />
-                        <p className="min-w-0">
-                          <span className="font-medium">{POST_WORDS.slide(NETWORK_NAMES[social.network])}</span>
-                          <span className="block opacity-70">
-                            {videoSlides.get(social.network)?.on ? POST_WORDS.slideOn(NETWORK_NAMES[social.network]) : POST_WORDS.slideOff(NETWORK_NAMES[social.network])}
+              {connected.map((social) => (
+                <li key={social.id} className="rounded border border-neutral-400 p-3 text-sm" data-account={social.network}>
+                  <p className="font-medium">
+                    {isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @{social.nameKey}
+                  </p>
+                  <p className="mt-1 text-green-700">{ACCOUNT_WORDS.confirmed}</p>
+                  {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under an account, while the founder has switched this network on. */}
+                  {isPostNetwork(social.network) && postsOn.includes(social.network) && (
+                    <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>
+                      <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={POST_WORDS.slide(NETWORK_NAMES[social.network])} change={setVideos} />
+                      <p className="min-w-0">
+                        <span className="font-medium">{POST_WORDS.slide(NETWORK_NAMES[social.network])}</span>
+                        <span className="block opacity-70">
+                          {videoSlides.get(social.network)?.on ? POST_WORDS.slideOn(NETWORK_NAMES[social.network]) : POST_WORDS.slideOff(NETWORK_NAMES[social.network])}
+                        </span>
+                        {videosFailing.some((failing) => failing.network === social.network) && (
+                          <span className="mt-1 block" data-videos-failing>
+                            {POST_WORDS.failing(NETWORK_NAMES[social.network])}
                           </span>
-                          {videosFailing.some((failing) => failing.network === social.network) && (
-                            <span className="mt-1 block" data-videos-failing>
-                              {POST_WORDS.failing(NETWORK_NAMES[social.network])}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                    )}
-                    {heading?.current === social.id && (
-                      <p className="mt-1 opacity-70" data-heading-now>
-                        {ACCOUNT_WORDS.isHeading}
+                        )}
                       </p>
-                    )}
-                    {/* For an Instagram account that is not confirmed, in whatever state its code is: the other way. */}
-                    {instagramOn && social.network === "instagram" && !social.confirmedAt && <p className="mt-1 opacity-70">Or press &quot;Connect your Instagram&quot; above.</p>}
-                    <div className="mt-2 flex gap-4">
-                      {!social.confirmedAt && !expired && !bySignIn && (automatic || !social.claimedAt) && (
-                        <form action={socialReady}>
-                          <input type="hidden" name="id" value={social.id} />
-                          <button type="submit" className={smallButton}>
-                            {automatic ? ACCOUNT_WORDS.checkNow : ACCOUNT_WORDS.doneIt}
-                          </button>
-                        </form>
-                      )}
-                      {heading?.others.includes(social.id) && (
-                        <form action={pickHeading}>
-                          <input type="hidden" name="id" value={social.id} />
-                          <button type="submit" className={smallButton} data-use-as-heading>
-                            {ACCOUNT_WORDS.asHeading}
-                          </button>
-                        </form>
-                      )}
-                      <form action={removeSocial}>
+                    </div>
+                  )}
+                  {heading?.current === social.id && (
+                    <p className="mt-1 opacity-70" data-heading-now>
+                      {ACCOUNT_WORDS.isHeading}
+                    </p>
+                  )}
+                  <div className="mt-2 flex gap-4">
+                    {heading?.others.includes(social.id) && (
+                      <form action={pickHeading}>
                         <input type="hidden" name="id" value={social.id} />
-                        <button type="submit" className="underline underline-offset-2">
-                          Remove
+                        <button type="submit" className={smallButton} data-use-as-heading>
+                          {ACCOUNT_WORDS.asHeading}
                         </button>
                       </form>
-                    </div>
-                  </li>
-                );
-              })}
+                    )}
+                    <form action={removeSocial}>
+                      <input type="hidden" name="id" value={social.id} />
+                      <button type="submit" className="underline underline-offset-2">
+                        {ACCOUNT_WORDS.remove}
+                      </button>
+                    </form>
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
-          <form action={addSocial} className="mt-4 flex max-w-md flex-wrap items-end gap-2">
-            <label className="block text-sm">
-              Network
-              <select name="network" className={field}>
-                {Object.entries(NETWORKS)
-                  .filter(([key]) => signInButton[key] === undefined)
-                  .map(([key, rule]) => (
-                    <option key={key} value={key}>
-                      {rule.label}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="block flex-1 text-sm">
-              Account name
-              <input name="name" type="text" required maxLength={200} placeholder="@yourname" autoCapitalize="none" className={field} />
-            </label>
-            <button type="submit" className={smallButton}>
-              Add
-            </button>
-          </form>
-          <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.onePer}</p>
+          <p className="mt-3 text-sm opacity-70">{ACCOUNT_WORDS.onePer}</p>
         </section>
       )}
 

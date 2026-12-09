@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, placeOf, topPriceWords, type StartFacts } from "./hosting-words";
+import { ACCOUNT_WORDS, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords, type StartFacts } from "./hosting-words";
 
 const nobody: StartFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false };
 const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...facts }).find((step) => step.key === "approval")?.note;
@@ -21,9 +21,8 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.applyIntro).toBe("Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.");
     expect(HOSTING_WORDS.declined).toBe("Your profile was not approved and is not public. Contact support if you think this is a mistake.");
     expect(HOSTING_WORDS.applied).toBe("Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
-    // The founder, 30 November 2026: only an automatically confirmed Instagram, TikTok or YouTube account counts; an X account is an extra.
-    expect(ACCOUNT_WORDS.intro).toContain("An X account, or any account we have to look at ourselves, is shown on your page too, but does not count for that.");
-    expect(ACCOUNT_WORDS.confirmedByHand).toContain("It does not count toward your page going live");
+    // The founder, 9 December 2026 (plans/106-sign-in-only.md): an account is connected by signing in only, and X is not offered.
+    expect(ACCOUNT_WORDS.intro).toContain("You connect an account by signing in at Instagram, TikTok or YouTube with a button below: there is nothing to type and nothing to paste");
     for (const words of [HOSTING_WORDS.pending, HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro]) expect(words).not.toMatch(/social media account| X\b/);
     expect(HOSTING_WORDS.displayNameHint).toBe("Your name on calls. On your page it is shown below your confirmed account.");
     for (const words of [HOSTING_WORDS.pending, HOSTING_WORDS.declined, HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro, HOSTING_WORDS.displayNameHint, ACCOUNT_WORDS.intro]) {
@@ -107,32 +106,30 @@ describe("the words of the Hosting page, as the website and the app both say the
   });
 });
 
-describe("a host's social media accounts, as the website and the app both say them", () => {
-  it("what the forms answer with, to the letter", () => {
-    expect(accountAdded("instagram", true)).toBe("Added. Now put the code shown below in that account's bio, then press \"Check now\".");
-    expect(accountAdded("youtube", false)).toBe("Added. Now put the code shown below in that channel's description, then press \"I've done it\".");
-    expect(accountReadyWords("confirmed", "instagram", "hana")).toBe("Account confirmed. You can remove the code.");
-    expect(accountReadyWords("waiting", "youtube", "hana")).toBe("Thank you. We will look at the account and confirm it. Keep the code in the channel's description until then.");
-    expect(accountReadyWords("not_found", "x", "hana")).toBe("We looked at @hana and did not find the code. Save it, wait a minute, and press Check now again.");
-    expect(accountReadyWords("no_account", "instagram", "hana")).toBe("We could not read @hana. Check the name. On Instagram it must be a Creator or Business account, which is free to switch to in Instagram's settings.");
-    expect(accountReadyWords("no_account", "youtube", "hana")).toBe("We could not read @hana. Check the name.");
-    expect(accountReadyWords("taken", "x", "hana")).toBe("That account is already confirmed for another host. If it is yours, write to us.");
-    expect(accountReadyWords("something new", "x", "hana")).toBe(ACCOUNT_WORDS.tryLater);
+describe("a host's social media accounts, as the website and the app both say them (plans/106-sign-in-only.md)", () => {
+  it("say nothing of a code, a bio, a name to type, or X", () => {
+    const all = Object.values(ACCOUNT_WORDS).join(" ");
+    expect(all).not.toMatch(/\bcode\b|\bbio\b|description|I've done it|Check now|Account name|\bX\b/);
     expect(ACCOUNT_WORDS.removed).toBe("That account is no longer on your profile.");
+    expect(ACCOUNT_WORDS.confirmed).toBe("Confirmed. It is shown on your page.");
+    expect(ACCOUNT_WORDS.none).toBe("Connecting an account is not possible at the moment. Please try again later, or write to us.");
   });
 
-  it("where an account stands: the app's sentences are the ones the website's page writes around the code", () => {
-    // The website's page sets the code apart in its own letters, so it writes these sentences in pieces. The pieces
-    // are looked for in its source: if one of them is reworded there, this says so.
+  it("tell a host with a personal Instagram account how to switch, under the button and in the app", () => {
+    expect(ACCOUNT_WORDS.instagramKind).toContain("Instagram lets only Creator and Business accounts sign in to other services.");
+    expect(ACCOUNT_WORDS.instagramKind).toContain("You keep your followers, your posts and your name.");
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{ACCOUNT_WORDS.instagramKind}");
+    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("ACCOUNT_WORDS.instagramKind");
+  });
+
+  it("the website's section has the three buttons and no form for a name", () => {
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    expect(accountWaiting("CODE", "instagram")).toBe("Waiting for us to check. Keep CODE in that account's bio until it is confirmed.");
-    expect(accountPutCode("youtube")).toBe("Put this code anywhere in that channel's description:");
-    expect(placeOf("x")).toBe("that account's bio");
-    for (const piece of ["Waiting for us to check. Keep", "in {place} until it is confirmed.", "Put this code anywhere in {place}:", `${ACCOUNT_CODE_UNTIL} <LocalTime`]) expect(page).toContain(piece);
+    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{ACCOUNT_WORDS.none}"]) expect(page).toContain(piece);
+    for (const piece of ["addSocial", "socialReady", 'name="name"', "codeExpiresAt"]) expect(page).not.toContain(piece);
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {
-    const all = [...Object.values(ACCOUNT_WORDS), accountAdded("x", true), ...["waiting", "confirmed", "not_found", "no_account", "unavailable", "busy", "too_soon", "limit", "gone", "taken"].map((one) => accountReadyWords(one, "instagram", "hana"))].join(" ").toLowerCase();
+    const all = Object.values(ACCOUNT_WORDS).join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 });

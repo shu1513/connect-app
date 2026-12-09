@@ -1,5 +1,10 @@
 # Plan 103: A host's new videos show on Connect by themselves
 
+**Since plan 106 (9 December 2026):** an account is proven only by signing in at the network.
+Where this plan speaks of a code in a channel's description, of Connect reading that
+description, or of a YouTube key, that is gone (`plans/105-posts-without-a-key.md`,
+`plans/106-sign-in-only.md`).
+
 **Status:** a plan only, nothing is built. Written 8 December 2026 by Fable, from the code as it
 is on `main` (712f11da) and from what the founder said that day. Astra wrote a plan of its own
 for the same feature at the same time, without seeing this one; what was taken from it is at the

@@ -2,8 +2,7 @@
  * Host profiles and social media names: everything that changes them goes
  * through here, so the rules are in one place. (Closing accounts is in closing.ts.)
  */
-import { randomInt } from "node:crypto";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { lockCalendar } from "@/lib/membership/locks";
 import { memberPriceFloor } from "@/lib/membership/room";
@@ -16,7 +15,6 @@ import { queueNoticesFor } from "@/legal/notices";
 import { RULES } from "@/lib/terms";
 import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
-import { bioHasCode, bioSettings, isAutomatic, readBio, type BioNetwork, type BioReader, type BioSettings } from "./bio-check";
 import { queueAccountTakenOffEmail, queueProfileDecisionEmail, queueTopPriceEmail } from "./emails";
 import { handleKey, handleProblem, tidyHandle } from "./handles";
 import { noteHostActive } from "./last-active";
@@ -26,8 +24,6 @@ import { dropPhotoIfSourceGone } from "./photo-steps";
 import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceOfSignedInStep } from "@/lib/posts/sources";
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
-import { tiktokSignInOn } from "./tiktok";
-import { youtubeSignInOn } from "./youtube";
 import { moneyText } from "@/lib/format";
 
 /** A problem the person can fix. Its message is safe to show them. */
@@ -36,28 +32,12 @@ export class ProfileError extends Error {}
 export const ABOUT_MAX = 300;
 export const NAME_MIN = 2;
 export const NAME_MAX = 50;
-const SOCIAL_CODE_DAYS = 7;
 
 export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
 export const NO_CONFIRMED_ACCOUNT = "This host has no Instagram, YouTube or TikTok account that was confirmed automatically, so the profile cannot be approved.";
-export const LAST_CONFIRMED_ACCOUNT = "Your page needs one confirmed Instagram, TikTok or YouTube account. Confirm another one first, or write to us.";
+export const LAST_CONFIRMED_ACCOUNT = "Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us.";
 const TAKEN_BY_ANOTHER_HOST = "That account is already confirmed for another host. If it is yours, write to us.";
-/** While TikTok's sign-in is switched on, a TikTok account is proven there and no longer with a code. */
-export const USE_TIKTOK_SIGN_IN = "Press \"Connect your TikTok\" to confirm a TikTok account.";
-/** The same for a YouTube channel while "Connect your YouTube" is switched on (plans/104-connect-your-youtube.md). */
-export const USE_YOUTUBE_SIGN_IN = "Press \"Connect your YouTube\" to confirm a YouTube channel.";
-
-/**
- * The sentence for a network whose accounts are proven by signing in there at this moment, and no longer with a
- * code. Null for every other network: there the code is the way (for Instagram both ways stand side by side).
- */
-export function signInInstead(network: string): string | null {
-  if (network === "tiktok" && tiktokSignInOn()) return USE_TIKTOK_SIGN_IN;
-  if (network === "youtube" && youtubeSignInOn()) return USE_YOUTUBE_SIGN_IN;
-  return null;
-}
-
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
@@ -82,10 +62,10 @@ export async function lockedProfile(tx: Tx, userId: string): Promise<{ closed: b
 
 /**
  * Whether a confirmed account counts for a page being live (the founder, 30 November 2026; plans/62-stand-in-hosts.md,
- * decision 25): only one that was confirmed automatically, with nobody at Connect looking: by signing in at TikTok
- * or at Meta, or by Connect reading the bio itself (Instagram, YouTube). An account that a person on staff
- * confirmed by reading its bio (X always) is shown on the page as an extra, and does not count: a page could not
- * go live by itself if it waited for a person.
+ * decision 25): only one that was confirmed automatically, with nobody at Connect looking: by signing in at TikTok,
+ * at Meta or at Google. Since plans/106-sign-in-only.md that is the only way an account is confirmed. (Until then a
+ * person on staff could confirm one by reading a code in its bio, and such an account did not count. A line from
+ * those days is kept, with that person in `confirmedBy`, and still does not count.)
  */
 export const countsForLive = (account: { confirmedAt: Date | null; confirmedBy: string | null }): boolean => account.confirmedAt !== null && account.confirmedBy === null;
 
@@ -363,8 +343,7 @@ export async function setProfileHidden(userId: string, hidden: boolean): Promise
 
 /**
  * A page goes live by itself (plans/62-stand-in-hosts.md, decision 24): a "pending" page whose owner has at least
- * one account that was confirmed automatically (`countsForLive`: Instagram, YouTube or TikTok, by sign-in or by
- * Connect reading the bio), and whose account is neither paused nor closed, becomes "approved", and the host gets
+ * one confirmed account (`countsForLive`: Instagram, YouTube or TikTok, by sign-in), and whose account is neither paused nor closed, becomes "approved", and the host gets
  * the email that exists. No person looks, and no name is compared with anything.
  *
  * The identity check is no longer asked for here (plans/82-id-check-before-the-first-call.md, the founder's
@@ -372,9 +351,8 @@ export async function setProfileHidden(userId: string, hidden: boolean): Promise
  * a call or takes money for her: accepting a request, "available now", a membership, a kept or proposed time.
  *
  * Asked right after each step that can make it true, inside that step's own database step, so the two are there
- * together or not at all: an account is confirmed by sign-in or by Connect reading the bio, an adult identity
- * result is saved, a profile is made, staff lift a pause. (Not when staff confirm an account by reading its bio:
- * such an account does not count.) It takes the person's and the
+ * together or not at all: an account is confirmed by sign-in, an adult identity
+ * result is saved, a profile is made, staff lift a pause. It takes the person's and the
  * profile's locks itself, in the order everything here uses. A declined or suspended page is never touched:
  * only staff bring those back. True when this call made the page live.
  */
@@ -474,8 +452,7 @@ export async function decideProfile(input: {
 
 /**
  * The order of a host's confirmed accounts everywhere a customer reads them: the first one is the heading. The
- * accounts that were confirmed automatically come before the extras a person confirmed (X always), so the heading
- * is an account the page stands on (`countsForLive`). Among those, the one she picked comes first ("Use as my
+ * accounts the page stands on come first (`countsForLive`: all of them, since plans/106-sign-in-only.md). Among those, the one she picked comes first ("Use as my
  * heading", `chooseHeading`), then the one proven first. `headingChoice` in heading.ts says the same in plain code.
  */
 export const FIRST_PROVEN = [asc(sql`${schema.socialAccounts.confirmedBy} is not null`), desc(schema.socialAccounts.isHeading), asc(schema.socialAccounts.confirmedAt), asc(schema.socialAccounts.id)] as const;
@@ -549,76 +526,13 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
 // Social media names
 // ---------------------------------------------------------------------------
 
-function newProofCode(): string {
-  // Unpredictable, and without letters or digits that look alike.
-  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
-  let code = "";
-  for (let i = 0; i < 10; i++) code += alphabet[randomInt(alphabet.length)];
-  return `connect-${code}`;
-}
-
-/**
- * A host says "this account is mine". We give them a fresh code to put in
- * that account's bio. Changing the name always starts the proof again, so an
- * approved host cannot change the name of their only confirmed account.
- */
-export async function addSocialName(userId: string, network: string, typed: string): Promise<void> {
-  if (!isNetwork(network)) throw new ProfileError("Choose one of the listed networks.");
-  // Before anything else is looked at, also the name that is already confirmed.
-  const elsewhere = signInInstead(network);
-  if (elsewhere) throw new ProfileError(elsewhere);
-  const read = readSocialName(network, typed);
-  if ("problem" in read) throw new ProfileError(read.problem);
-
-  await db.transaction(async (tx) => {
-    const { profile } = await lockedProfile(tx, userId);
-    const [mine] = await tx
-      .select()
-      .from(schema.socialAccounts)
-      .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network)));
-    if (mine?.nameKey === read.nameKey && mine.confirmedAt) return; // already confirmed: nothing to do
-
-    const [taken] = await tx
-      .select({ id: schema.socialAccounts.id })
-      .from(schema.socialAccounts)
-      .where(
-        and(eq(schema.socialAccounts.network, network), eq(schema.socialAccounts.nameKey, read.nameKey), isNotNull(schema.socialAccounts.confirmedAt)),
-      );
-    if (taken) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
-    if (mine && countsForLive(mine)) await keepOneConfirmed(tx, userId, profile);
-
-    const fresh = {
-      nameTyped: typed.trim().slice(0, 200),
-      nameKey: read.nameKey,
-      url: read.url,
-      code: newProofCode(),
-      codeExpiresAt: new Date(Date.now() + SOCIAL_CODE_DAYS * 24 * 3_600_000),
-      claimedAt: null,
-      confirmedAt: null,
-      confirmedBy: null,
-      // A proof by signing in belonged to the old name; it goes with the rest of the old proof.
-      providerAccountId: null,
-      // So does "Use as my heading": the heading falls back to the first account that is confirmed automatically.
-      isHeading: false,
-    };
-    await tx
-      .insert(schema.socialAccounts)
-      .values({ userId, network, ...fresh })
-      .onConflictDoUpdate({ target: [schema.socialAccounts.userId, schema.socialAccounts.network], set: fresh });
-    // A photo taken from the account that was confirmed here until now goes with it (plans/29).
-    await dropPhotoIfSourceGone(tx, userId);
-    // So do the posts made from its videos (plans/103-new-videos-as-posts.md).
-    await dropSourcesIfAccountGone(tx, userId);
-  });
-}
-
 /**
  * The host signed in at the network (TikTok), and the network told us which account that is. The
  * account is confirmed for this host at once: there is nothing for the founder to look at.
  * `accountId` is the network's own number for the account, `username` its name today.
  *
- * One write covers every case. Whatever the host's entry for this network was (none, waiting for
- * a code, confirmed by hand, the same account under an older name, or a different account), it
+ * One write covers every case. Whatever the host's entry for this network was (none, the same account
+ * under an older name, or a different account), it
  * becomes this account, confirmed. A confirmed entry is replaced by a confirmed entry in the same
  * step, so the host is never without a confirmed account in between; the rule about an approved
  * host's last confirmed account is therefore not applied here. If the name or the number is
@@ -662,8 +576,8 @@ function confirmedEntry(network: "tiktok" | "instagram" | "youtube", account: { 
     nameTyped: account.username.slice(0, 200),
     nameKey: read.nameKey,
     url: read.url,
-    // The code way is not in play for this entry: a code nobody is shown, already run out.
-    code: newProofCode(),
+    // Left from the days of a code in the bio (plans/106-sign-in-only.md): the table still has these columns, and nothing reads them.
+    code: "",
     codeExpiresAt: now,
     claimedAt: null,
     confirmedAt: now,
@@ -684,11 +598,9 @@ async function activeHost(tx: Tx, userId: string): Promise<void> {
  *
  * Signing in again with the same account keeps the day it was first proven (plans/62-stand-in-hosts.md, decision
  * 28): the account proven first is the page's heading, and a routine sign-in must not hand the heading to another
- * account. "The same account" is the network's own number for it; for an entry proven with a code, which has no
- * number yet, the same name. A different account on that network gets a new day. So does an account that a person on
- * staff had confirmed until now: it is proven automatically from this moment, not from the day staff read its bio,
- * and must not take the heading from an account that was proven automatically before it. Called with the profile's
- * lock held.
+ * account. "The same account" is the network's own number for it; for an entry from the days of a code in the bio
+ * (plans/106-sign-in-only.md), which has no number yet, the same name. A different account on that network gets a
+ * new day. Called with the profile's lock held.
  */
 async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "instagram" | "youtube", confirmed: NonNullable<ReturnType<typeof confirmedEntry>>): Promise<void> {
   const [was] = await tx
@@ -719,7 +631,7 @@ export const SEVERAL_INSTAGRAM_SHARED = "You shared more than one Instagram acco
  * choice is never made against an entry that has changed meanwhile: see `chooseAccount`. The
  * account's number and name always come from the same line of Meta's list.
  *
- * The same one write as for TikTok: an entry confirmed with the code under the same name stays
+ * The same one write as for TikTok: an entry from the days of a code in the bio, under the same name, stays
  * confirmed and gains the number; a different account replaces the old one in the same step. If
  * the account that was picked is confirmed for another host, the database refuses and nothing
  * changes; no other shared account is taken in its place.
@@ -760,8 +672,8 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
  * is ever written here.
  */
 export async function noteRefusedSignIn(userId: string, network: "tiktok" | "instagram" | "youtube", now: Date): Promise<void> {
-  // For Instagram and YouTube the line carries a name of its own, never the network's: the bio check's limits count
-  // the lines named "instagram" and "youtube", and a sign-in that failed read no bio and must not use any of them up.
+  // For Instagram and YouTube the line carries a name of its own, never the network's: the limit on everyone's
+  // requests to Instagram for a photo counts the lines named "instagram" (photo.ts), and a sign-in is none of those.
   await db.insert(schema.bioChecks).values({ userId, network: network === "instagram" ? INSTAGRAM_SIGN_IN : network === "youtube" ? YOUTUBE_SIGN_IN : network, startedAt: now, result: "refused" });
 }
 
@@ -770,187 +682,17 @@ export const YOUTUBE_SIGN_IN = "youtube_sign_in";
 
 /** The name, in the table of checks, of a sign-in at Meta that our own set-up made fail. An event's name, not a network. */
 export const INSTAGRAM_SIGN_IN = "instagram_sign_in";
-/** And of a request for a host's photo that Meta refused because of our own key or permission (plans/29). Never counted by the bio check's limits either. */
+/** And of a request for a host's photo that Meta refused because of our own key or permission (plans/29). Never counted by that limit either. */
 export const INSTAGRAM_PHOTO = "instagram_photo";
 
-/** One person can have this many automatic checks in an hour, and no two for the same network closer together than this. */
-export const BIO_CHECKS_PER_HOUR = 10;
-export const BIO_CHECK_SECONDS_APART = 30;
 /** All of Instagram together, in an hour: half of what Meta is assumed to allow the whole app. */
 export const INSTAGRAM_CHECKS_PER_HOUR = 100;
-
-export type SocialReadyOutcome =
-  /** Not an automatic network (or its settings are missing): the founder is asked to look, as before. */
-  | "waiting"
-  | "confirmed"
-  | "not_found"
-  | "no_account"
-  /** The network could not be asked, or did not accept us. */
-  | "unavailable"
-  | "too_soon"
-  | "limit"
-  /** The limit for everyone together is reached. */
-  | "busy"
-  /** The entry is not there any more, was changed while we looked, or its code has run out. */
-  | "gone"
-  | "taken";
-
-/**
- * The host says the code is in place. Which way it goes is decided here, from the entry itself and
- * the settings, never from which button was pressed: Instagram and YouTube are looked at by Connect
- * at once (when their settings are there), everything else goes to the founder as before.
- */
-export async function socialNameReady(
-  userId: string,
-  id: string,
-  /** Only the check script passes these, to pretend the networks' answers, the settings and the time. */
-  options: { read?: BioReader; settings?: BioSettings; clock?: () => Date } = {},
-): Promise<{ outcome: SocialReadyOutcome; network: string; nameKey: string }> {
-  const gone = "That account is no longer on your profile.";
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ProfileError(gone);
-  const [entry] = await db
-    .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey })
-    .from(schema.socialAccounts)
-    .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
-  if (!entry) throw new ProfileError(gone);
-  // A network that is proven by signing in there has no "the code is in": decided from the entry itself, so a form
-  // from a page left open cannot start a check of a code, nor put a request on the founder's list.
-  const elsewhere = signInInstead(entry.network);
-  if (elsewhere) throw new ProfileError(elsewhere);
-  if (!isAutomatic(entry.network, options.settings ?? bioSettings())) {
-    await markSocialNameReady(userId, id);
-    return { outcome: "waiting", ...entry };
-  }
-  const checked = await checkBioNow(userId, id, entry.network, options.read ?? readBio, options.clock ?? (() => new Date()));
-  return { outcome: checked.outcome, network: entry.network, nameKey: checked.nameKey ?? entry.nameKey };
-}
-
-/**
- * The limits on reading bios, and the line that says a check starts. Called with the locks of a check held
- * (all of Instagram first, then the person), in the step that has just found the entry.
- */
-async function startBioCheck(tx: Tx, userId: string, network: BioNetwork, now: Date): Promise<"too_soon" | "limit" | "busy" | { id: string }> {
-  // A check counts from the moment it starts, whether or not it has ended and however it ended.
-  const hourAgo = new Date(now.getTime() - 3_600_000);
-  const mine = await tx
-    .select({ network: schema.bioChecks.network, startedAt: schema.bioChecks.startedAt })
-    .from(schema.bioChecks)
-    .where(and(eq(schema.bioChecks.userId, userId), inArray(schema.bioChecks.network, ["instagram", "youtube"]), gt(schema.bioChecks.startedAt, hourAgo)))
-    .orderBy(desc(schema.bioChecks.startedAt));
-  const lastHere = mine.find((check) => check.network === network);
-  if (lastHere && now.getTime() - lastHere.startedAt.getTime() < BIO_CHECK_SECONDS_APART * 1000) return "too_soon";
-  if (mine.length >= BIO_CHECKS_PER_HOUR) return "limit";
-  if (network === "instagram") {
-    const [all] = await tx
-      .select({ n: sql<number>`count(*)::int` })
-      .from(schema.bioChecks)
-      .where(and(eq(schema.bioChecks.network, "instagram"), gt(schema.bioChecks.startedAt, hourAgo)));
-    if (all.n >= INSTAGRAM_CHECKS_PER_HOUR) return "busy";
-  }
-  const [check] = await tx.insert(schema.bioChecks).values({ userId, network, startedAt: now }).returning({ id: schema.bioChecks.id });
-  return check;
-}
-
-/**
- * Connect looks at the account's bio itself and confirms the entry when the code is there.
- *
- * 1. One short step under two locks (all of Instagram first, then the person): find the entry,
- *    check the limits, and write down that a check starts. Only then is the network asked.
- * 2. The network is asked outside any database step, so nothing is held while waiting for it.
- * 3. The entry is confirmed with one guarded change: only if it is still this person's, with the
- *    name and the code that were looked for, not confirmed, and its code not run out. In the same
- *    database step, with the person's and the profile's locks taken first, the page goes live if
- *    this was the last thing missing (`approveIfReadyIn`).
- * A failure of any kind confirms nothing.
- */
-async function checkBioNow(
-  userId: string,
-  id: string,
-  network: BioNetwork,
-  read: BioReader,
-  clock: () => Date,
-): Promise<{ outcome: Exclude<SocialReadyOutcome, "waiting">; nameKey?: string }> {
-  const reserved = await db.transaction(async (tx) => {
-    if (network === "instagram") await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"bio-check:instagram:global"}))`);
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`bio-check:user:${userId}`}))`);
-    // Read with the locks held, never before waiting for them.
-    const now = clock();
-    const [entry] = await tx
-      .select({ nameKey: schema.socialAccounts.nameKey, code: schema.socialAccounts.code })
-      .from(schema.socialAccounts)
-      .where(
-        and(
-          eq(schema.socialAccounts.id, id),
-          eq(schema.socialAccounts.userId, userId),
-          eq(schema.socialAccounts.network, network),
-          isNull(schema.socialAccounts.confirmedAt),
-          gt(schema.socialAccounts.codeExpiresAt, now),
-        ),
-      );
-    if (!entry) return "gone" as const;
-    const checkId = await startBioCheck(tx, userId, network, now);
-    return typeof checkId === "string" ? checkId : { checkId: checkId.id, nameKey: entry.nameKey, code: entry.code };
-  });
-  if (typeof reserved === "string") return { outcome: reserved };
-
-  const answer = await read(network, reserved.nameKey).catch(() => ({ kind: "unavailable" as const }));
-  const found = answer.kind === "bio" && bioHasCode(answer.text, reserved.code);
-  const result = answer.kind === "bio" ? (found ? "found" : "not_found") : answer.kind;
-  await db.update(schema.bioChecks).set({ result }).where(eq(schema.bioChecks.id, reserved.checkId));
-  if (answer.kind !== "bio") return { outcome: answer.kind === "no_account" ? "no_account" : "unavailable", nameKey: reserved.nameKey };
-  if (!found) return { outcome: "not_found", nameKey: reserved.nameKey };
-
-  try {
-    const confirmed = await db.transaction(async (tx) => {
-      // The person and the profile first, then the account: the order everything here locks in.
-      const { closed } = await lockedProfile(tx, userId);
-      const at = clock();
-      const changed = await tx
-        .update(schema.socialAccounts)
-        .set({ confirmedAt: at, confirmedBy: null, claimedAt: null })
-        .where(
-          and(
-            eq(schema.socialAccounts.id, id),
-            eq(schema.socialAccounts.userId, userId),
-            eq(schema.socialAccounts.network, network),
-            eq(schema.socialAccounts.nameKey, reserved.nameKey),
-            eq(schema.socialAccounts.code, reserved.code),
-            isNull(schema.socialAccounts.confirmedAt),
-            gt(schema.socialAccounts.codeExpiresAt, at),
-          ),
-        )
-        .returning({ id: schema.socialAccounts.id });
-      if (changed.length > 0) await approveIfReadyIn(tx, userId);
-      // Her new videos are shown as posts from this moment (plans/103-new-videos-as-posts.md, the founder's decision
-      // of 8 December 2026). The channel's lasting number comes from the very answer that proved the account.
-      // While the founder has not switched posts on for this network, the source is kept switched off: she was told nothing.
-      // (Not for an account that was closed while the network answered: closing deleted its sources, and none comes back.)
-      if (changed.length > 0 && !closed) {
-        const on = (await switches(tx)).postsNetworks.some((named) => named === network);
-        await openSourceInStep(tx, { userId, network, accountKey: answer.accountKey, nameKey: reserved.nameKey, on }, at);
-      }
-      return changed.length > 0;
-    });
-    return { outcome: confirmed ? "confirmed" : "gone", nameKey: reserved.nameKey };
-  } catch (error) {
-    // The name was confirmed for another host in the meantime: the database itself refuses a second owner.
-    if (isTaken(error)) return { outcome: "taken", nameKey: reserved.nameKey };
-    throw error;
-  }
-}
 
 export type VideosOutcome =
   | "on"
   | "off"
-  /** Her channel has to be proven once by signing in, before its videos can be shown (plans/104-connect-your-youtube.md). */
+  /** Her channel has to be proven once more by signing in, before its videos can be shown (plans/104-connect-your-youtube.md). */
   | "sign_in"
-  /** Her proof code is no longer in the account's bio. It has to be there once more. */
-  | "not_found"
-  | "no_account"
-  | "unavailable"
-  | "too_soon"
-  | "limit"
-  | "busy"
   /** The account is not on her profile, or not confirmed, any more. */
   | "gone"
   /** That channel's videos are shown for another host already. */
@@ -959,21 +701,18 @@ export type VideosOutcome =
 /**
  * The host's slide "Show my new videos on Connect" for one network (plans/103-new-videos-as-posts.md).
  *
- * Switching off, and switching on an account whose lasting number Connect holds, is one step (`setSourceOn`).
- * An account that was confirmed before Connect kept that number, or by a person on staff, has none. A name alone
- * is never trusted for this: a name can pass to another person. So the account is read once more, and the number
- * is taken only from an answer that carries her proof code, the same proof as on the day she confirmed it. The
- * reading counts towards the same limits as every other check of a bio.
- *
- * `code` is given with "not_found": the code she has to put back.
+ * Switching off, and switching on an account whose source Connect holds, is one step (`setSourceOn`). Where there
+ * is no source yet, it is opened from the lasting number the network gave at her sign-in. A name alone is never
+ * trusted for this: a name can pass to another person. An account from the days of a code in the bio has no such
+ * number: she signs in once, which opens the source (plans/106-sign-in-only.md).
  */
 export async function switchVideos(
   userId: string,
   network: string,
   on: boolean,
-  /** Only the check script passes these, to pretend the network's answer and the time. */
-  options: { read?: BioReader; clock?: () => Date } = {},
-): Promise<{ outcome: VideosOutcome; code?: string }> {
+  /** Only the check script passes this, to pretend the time. */
+  options: { clock?: () => Date } = {},
+): Promise<{ outcome: VideosOutcome }> {
   if (!isPostNetwork(network)) return { outcome: "gone" };
   // Nothing can be switched on while the founder has not switched posts on for this network. Off always works.
   if (on && !(await switches()).postsNetworks.includes(network)) return { outcome: "gone" };
@@ -981,60 +720,24 @@ export async function switchVideos(
   const slide = await setSourceOn(userId, network, on, clock());
   if (slide !== "needs_proof") return { outcome: slide };
 
-  // A network that is proven by signing in: the lasting number is the one the network gave at her sign-in, and no
-  // bio is read. An account from before, confirmed with a code, has none: she signs in once, which opens the source.
-  if (signInInstead(network)) {
-    const opened = await db.transaction(async (tx) => {
-      const { closed } = await lockedProfile(tx, userId);
-      // Looked at once more with the lock held: she may have signed in at this very moment, which opened the source.
-      // Then nothing is replaced here (replacing would delete the posts made meanwhile): the slide is moved below.
-      const [meanwhile] = await tx.select({ id: schema.postSources.id }).from(schema.postSources).where(and(eq(schema.postSources.userId, userId), eq(schema.postSources.network, network)));
-      if (meanwhile) return "there" as const;
-      const [entry] = await tx
-        .select({ nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
-        .from(schema.socialAccounts)
-        .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
-      if (closed || !entry) return { outcome: "gone" as const };
-      if (!entry.providerAccountId || !isAccountKey(network, entry.providerAccountId)) return { outcome: "sign_in" as const };
-      const made = await openSourceInStep(tx, { userId, network, accountKey: entry.providerAccountId, nameKey: entry.nameKey, on: true }, clock());
-      return { outcome: made ? ("on" as const) : ("taken" as const) };
-    });
-    if (opened !== "there") return opened;
-    const again = await setSourceOn(userId, network, true, clock());
-    return { outcome: again === "needs_proof" ? "gone" : again };
-  }
-
-  const herEntry = (tx: Tx | typeof db) =>
-    tx
-      .select({ nameKey: schema.socialAccounts.nameKey, code: schema.socialAccounts.code })
+  const opened = await db.transaction(async (tx) => {
+    const { closed } = await lockedProfile(tx, userId);
+    // Looked at once more with the lock held: she may have signed in at this very moment, which opened the source.
+    // Then nothing is replaced here (replacing would delete the posts made meanwhile): the slide is moved below.
+    const [meanwhile] = await tx.select({ id: schema.postSources.id }).from(schema.postSources).where(and(eq(schema.postSources.userId, userId), eq(schema.postSources.network, network)));
+    if (meanwhile) return "there" as const;
+    const [entry] = await tx
+      .select({ nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
-  const reserved = await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`bio-check:user:${userId}`}))`);
-    const [entry] = await herEntry(tx);
-    if (!entry) return "gone" as const;
-    const check = await startBioCheck(tx, userId, network, clock());
-    return typeof check === "string" ? check : { checkId: check.id, ...entry };
+    if (closed || !entry) return { outcome: "gone" as const };
+    if (!entry.providerAccountId || !isAccountKey(network, entry.providerAccountId)) return { outcome: "sign_in" as const };
+    const made = await openSourceInStep(tx, { userId, network, accountKey: entry.providerAccountId, nameKey: entry.nameKey, on: true }, clock());
+    return { outcome: made ? ("on" as const) : ("taken" as const) };
   });
-  if (typeof reserved === "string") return { outcome: reserved };
-
-  const answer = await (options.read ?? readBio)(network, reserved.nameKey).catch(() => ({ kind: "unavailable" as const }));
-  const found = answer.kind === "bio" && bioHasCode(answer.text, reserved.code);
-  await db.update(schema.bioChecks).set({ result: answer.kind === "bio" ? (found ? "found" : "not_found") : answer.kind }).where(eq(schema.bioChecks.id, reserved.checkId));
-  if (answer.kind !== "bio") return { outcome: answer.kind === "no_account" ? "no_account" : "unavailable" };
-  if (!found) return { outcome: "not_found", code: reserved.code };
-  // A good answer without a usable number: nothing can be opened from it.
-  if (!answer.accountKey) return { outcome: "unavailable" };
-
-  return db.transaction(async (tx) => {
-    // The person and the profile first, then the account: the order everything here locks in.
-    const { closed } = await lockedProfile(tx, userId);
-    const [entry] = await herEntry(tx);
-    // (An account closed while the network answered gets nothing opened: closing deleted its sources.)
-    if (closed || !entry || entry.nameKey !== reserved.nameKey || entry.code !== reserved.code) return { outcome: "gone" as const };
-    const opened = await openSourceInStep(tx, { userId, network, accountKey: answer.accountKey, nameKey: reserved.nameKey, on: true }, clock());
-    return { outcome: opened ? ("on" as const) : ("taken" as const) };
-  });
+  if (opened !== "there") return opened;
+  const again = await setSourceOn(userId, network, true, clock());
+  return { outcome: again === "needs_proof" ? "gone" : again };
 }
 
 /** How often a network did not accept our own key or permission, in the last 24 hours. For the founder's page. */
@@ -1047,42 +750,13 @@ export async function refusedBioChecks(now: Date): Promise<Array<{ network: stri
     .orderBy(schema.bioChecks.network);
 }
 
-/**
- * The host says the code is now in the account's bio. The founder is then asked to look.
- * (The by-hand way. The Hosting page goes through socialNameReady, which decides which way applies.)
- */
-export async function markSocialNameReady(userId: string, id: string): Promise<void> {
-  if (tiktokSignInOn() || youtubeSignInOn()) {
-    // Decided from the entry itself, so a form from an old page cannot put a new TikTok or YouTube request on the founder's list.
-    const [entry] = /^[0-9a-f-]{36}$/i.test(id)
-      ? await db.select({ network: schema.socialAccounts.network }).from(schema.socialAccounts).where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)))
-      : [];
-    const elsewhere = entry ? signInInstead(entry.network) : null;
-    if (elsewhere) throw new ProfileError(elsewhere);
-  }
-  const changed = await db
-    .update(schema.socialAccounts)
-    .set({ claimedAt: new Date() })
-    .where(
-      and(
-        eq(schema.socialAccounts.id, id),
-        eq(schema.socialAccounts.userId, userId),
-        isNull(schema.socialAccounts.confirmedAt),
-        gt(schema.socialAccounts.codeExpiresAt, new Date()),
-      ),
-    )
-    .returning({ id: schema.socialAccounts.id });
-  if (changed.length === 0) throw new ProfileError("That code has run out. Add the account again to get a new one.");
-}
-
 export const HEADING_MUST_COUNT = "Only an Instagram, TikTok or YouTube account that we confirmed automatically can be your heading.";
 
 /**
  * "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): the host picks which of her accounts is the
- * big line a customer goes by. Only an account that counts for her page can be picked (`countsForLive`): never an
- * X account, or any other that a person at Connect confirmed. She can switch as often as she likes. The mark goes
+ * big line a customer goes by. Only an account that counts for her page can be picked (`countsForLive`). She can switch as often as she likes. The mark goes
  * onto this account and off every other one of hers in one step, with her profile locked. It leaves by itself when
- * the account is removed (its line is deleted) or replaced by another account (addSocialName, writeConfirmed).
+ * the account is removed (its line is deleted) or replaced by another account (writeConfirmed).
  */
 export async function chooseHeading(userId: string, id: string): Promise<void> {
   const gone = "That account is no longer on your profile.";
@@ -1154,56 +828,4 @@ export async function takeAccountOff(input: { id: string; nameKey: string; by: s
     await queueAccountTakenOffEmail(tx, { userId: found.userId, accountId: input.id, account, hidden });
     return { account, hidden };
   });
-}
-
-/**
- * Staff have seen the code in the bio and confirm the name. `nameKey`
- * and `code` are what staff were looking at: if the host changed the
- * name, or the code was replaced or has run out, nothing is confirmed.
- *
- * An account confirmed this way is shown on the host's page as an extra. It does not count for the page going
- * live (`countsForLive`; the founder, 30 November 2026), so nothing is asked of the page here.
- */
-export async function confirmSocialName(input: { id: string; nameKey: string; code: string; by: string }): Promise<void> {
-  try {
-    const changed = await db
-      .update(schema.socialAccounts)
-      .set({ confirmedAt: new Date(), confirmedBy: input.by })
-      .where(
-        and(
-          eq(schema.socialAccounts.id, input.id),
-          eq(schema.socialAccounts.nameKey, input.nameKey),
-          eq(schema.socialAccounts.code, input.code),
-          gt(schema.socialAccounts.codeExpiresAt, new Date()),
-          isNotNull(schema.socialAccounts.claimedAt),
-          isNull(schema.socialAccounts.confirmedAt),
-        ),
-      )
-      .returning({ id: schema.socialAccounts.id });
-    if (changed.length === 0) throw new ProfileError("That request has changed, run out, or is no longer waiting. Nothing was confirmed.");
-  } catch (error) {
-    if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
-    throw error;
-  }
-}
-
-/**
- * The founder did not find the code. The host can try again with the same
- * code until it runs out. Like confirming, this only applies to the request
- * the founder was looking at.
- */
-export async function rejectSocialName(input: { id: string; nameKey: string; code: string }): Promise<void> {
-  const changed = await db
-    .update(schema.socialAccounts)
-    .set({ claimedAt: null })
-    .where(
-      and(
-        eq(schema.socialAccounts.id, input.id),
-        eq(schema.socialAccounts.nameKey, input.nameKey),
-        eq(schema.socialAccounts.code, input.code),
-        isNull(schema.socialAccounts.confirmedAt),
-      ),
-    )
-    .returning({ id: schema.socialAccounts.id });
-  if (changed.length === 0) throw new ProfileError("That request has changed or is no longer waiting. Nothing was changed.");
 }

@@ -183,7 +183,7 @@ export default function HostingScreen() {
         <Card>
           <Heading>{page.accounts.title}</Heading>
           {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>None yet.</Words>}
-          <Button label={page.accounts.list.length > 0 ? "Your accounts and their codes" : "Add an account"} kind="plain" onPress={() => router.push("/hosting/accounts")} />
+          <Button label={page.accounts.list.length > 0 ? "Your accounts" : "Connect an account"} kind="plain" onPress={() => router.push("/hosting/accounts")} />
         </Card>
       ) : null}
 

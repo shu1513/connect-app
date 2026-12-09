@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { readNote, writeNote } from "./login-note";
-import { accountIntro, ACCOUNT_WORDS } from "./hosting-words";
 import { hasScope, readChannelAnswer, readLoginNote, readTokenAnswer, writeLoginNote, YOUTUBE_SCOPE, youtubeChannelFor, youtubeLoginUrl, youtubeSettings, type YouTubeSend, type YouTubeSettings } from "./youtube";
 
 const SETTINGS: YouTubeSettings = { clientId: "our-id", clientSecret: "our-secret", returnUrl: "https://connect.example/api/social/youtube/return", signingSecret: "s3cret" };
@@ -185,14 +184,5 @@ describe("youtubeChannelFor", () => {
   it("fails when Google does not answer the second question", async () => {
     const { transport } = talk([token(), null]);
     expect(await youtubeChannelFor("one-time", SETTINGS, transport)).toEqual({ kind: "failed", reason: "no answer" });
-  });
-});
-
-describe("the words", () => {
-  it("drop the code on YouTube from the introduction while a channel is proven by signing in, and nothing else", () => {
-    expect(ACCOUNT_WORDS.intro).toContain("(on YouTube, the channel's description)");
-    expect(accountIntro(false)).toBe(ACCOUNT_WORDS.intro);
-    expect(accountIntro(true)).not.toContain("the channel's description");
-    expect(accountIntro(true).length).toBe(ACCOUNT_WORDS.intro.length - " (on YouTube, the channel's description)".length);
   });
 });

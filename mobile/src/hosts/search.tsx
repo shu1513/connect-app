@@ -114,7 +114,7 @@ export function Search({ onBack }: { onBack?: () => void }) {
     <Page>
       {onBack ? <BackLink onBack={onBack} /> : null}
       <Title>Find a host</Title>
-      <Field label="Name, @handle, or Instagram, TikTok, YouTube or X name" value={typed} onChangeText={onType} autoCapitalize="none" autoCorrect={false} maxLength={50} returnKeyType="search" onSubmitEditing={() => void search(typed, true)} />
+      <Field label="Name, @handle, or Instagram, TikTok or YouTube name" value={typed} onChangeText={onType} autoCapitalize="none" autoCorrect={false} maxLength={50} returnKeyType="search" onSubmitEditing={() => void search(typed, true)} />
       <Button label="Search" busy={busy} disabled={!typed.trim()} onPress={() => void search(typed, true)} />
       {problem ? <Notice>{problem}</Notice> : null}
       {found?.hint ? <Words soft>{found.hint}</Words> : null}

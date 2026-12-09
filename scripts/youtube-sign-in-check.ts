@@ -60,6 +60,7 @@ async function main() {
   const Y = await import("../src/lib/profiles/youtube");
   const L = await import("../src/lib/profiles/youtube-login");
   const P = await import("../src/lib/profiles/profiles");
+  const S = await import("../src/lib/posts/sources");
   const { POST_WORDS } = await import("../src/lib/posts/words");
   const { switches, setSwitches } = await import("../src/lib/safety/switches");
   const { TERMS_VERSION } = await import("../src/lib/terms");
@@ -189,13 +190,12 @@ async function main() {
     check("another channel replaces the old one in one step: the old channel's posts go, the new channel's videos are shown", other === `${confirmedWords("bea2")}${videosWords}` && (await entryOf(bea)).providerAccountId === channel("bea2") && beaOther.id !== beaSource.id && beaOther.accountKey === channel("bea2") && beaOther.isOn === true && (await postsOf(bea)).length === 0, other);
 
     const cleo = await host("cleo");
-    await P.addSocialName(cleo, "youtube", `@${named("cleo")}`);
-    const cleoTyped = await entryOf(cleo);
-    await P.socialNameReady(cleo, cleoTyped.id, { read: async () => ({ kind: "bio", text: cleoTyped.code }), settings: { instagram: null, youtube: { key: "pretend" } }, clock: () => new Date(start.getTime() - 3_600_000) });
+    // A channel from the days of a code in the description (plans/106-sign-in-only.md): confirmed, with no number and no videos.
+    await db.insert(accounts).values({ userId: cleo, network: "youtube", nameTyped: named("cleo"), nameKey: named("cleo"), url: `https://www.youtube.com/@${named("cleo")}`, code: "", codeExpiresAt: start, confirmedAt: new Date(start.getTime() - 3_600_000) });
     const cleoByCode = await entryOf(cleo);
     const cleoSignedIn = await signIn(cleo, says(found("cleo")));
     const cleoAfter = await entryOf(cleo);
-    check("a channel confirmed with a code stays confirmed, keeps its day and gains its number; its videos are shown", cleoByCode.confirmedAt !== null && cleoByCode.providerAccountId === null && cleoSignedIn.startsWith(confirmedWords("cleo")) && cleoAfter.id === cleoTyped.id && cleoAfter.confirmedAt?.getTime() === cleoByCode.confirmedAt?.getTime() && cleoAfter.providerAccountId === channel("cleo") && (await sourceOf(cleo))?.accountKey === channel("cleo"), cleoSignedIn);
+    check("a channel confirmed with a code stays confirmed, keeps its day and gains its number; its videos are shown", cleoByCode.confirmedAt !== null && cleoByCode.providerAccountId === null && cleoSignedIn.startsWith(confirmedWords("cleo")) && cleoAfter.id === cleoByCode.id && cleoAfter.confirmedAt?.getTime() === cleoByCode.confirmedAt?.getTime() && cleoAfter.providerAccountId === channel("cleo") && (await sourceOf(cleo))?.accountKey === channel("cleo"), cleoSignedIn);
 
     // ----------------------------------------------------------------------
     console.log("\n4. A channel that is another host's");
@@ -209,9 +209,9 @@ async function main() {
     check("a number or a @name that is confirmed for another host is refused; her own channel, source and posts are untouched", byNumber.includes("already confirmed for another host") && byName.includes("already confirmed for another host") && doraAfter.providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await entryOf(anna)).providerAccountId === channel("anna"), `${byNumber} / ${byName}`);
     // A channel that changed hands: Mona proved it with a code, under its old @name, and its videos show for her.
     const mona = await host("mona");
-    await P.addSocialName(mona, "youtube", `@${named("moved.old")}`);
-    const monaTyped = await entryOf(mona);
-    await P.socialNameReady(mona, monaTyped.id, { read: async () => ({ kind: "bio", text: monaTyped.code, accountKey: channel("moved") }), settings: { instagram: null, youtube: { key: "pretend" } }, clock: now });
+    // (From the days of the code: her line carries the old @name and no number, and the channel's source is hers.)
+    await db.insert(accounts).values({ userId: mona, network: "youtube", nameTyped: named("moved.old"), nameKey: named("moved.old"), url: `https://www.youtube.com/@${named("moved.old")}`, code: "", codeExpiresAt: start, confirmedAt: new Date(start.getTime() - 3_600_000) });
+    await db.transaction((tx) => S.openSourceInStep(tx, { userId: mona, network: "youtube", accountKey: channel("moved"), nameKey: named("moved.old"), on: true }, now()));
     const monaSource = await sourceOf(mona);
     const movedIn = await signIn(dora, says(found("moved", named("moved.new"))));
     check("a channel whose videos are shown for another host already, under a name of before: refused, and nothing of hers is lost, her own source and posts included", monaSource?.accountKey === channel("moved") && movedIn.includes("already confirmed for another host") && (await entryOf(dora)).providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await sourceOf(mona))?.id === monaSource.id, movedIn);
@@ -248,11 +248,6 @@ async function main() {
     const ours = await signIn(gil, says({ kind: "refused", reason: "service_off" }));
     const gilRefused = await refusedRows(gil);
     check("when Google refuses our own set-up, the host is told to try later, and it is written down for the founder's page under its own name", ours.includes("try again later") && gilRefused.length === 1 && gilRefused[0].network === P.YOUTUBE_SIGN_IN && (await P.refusedBioChecks(now())).some((row) => row.network === P.YOUTUBE_SIGN_IN && row.count >= 1) && (await entryOf(gil)) === undefined);
-    await db.insert(schema.bioChecks).values(Array.from({ length: P.BIO_CHECKS_PER_HOUR + 2 }, () => ({ userId: gil, network: P.YOUTUBE_SIGN_IN, startedAt: now(), result: "refused" })));
-    await P.addSocialName(gil, "youtube", `@${named("gil")}`);
-    const gilTyped = await entryOf(gil);
-    const stillChecks = await P.socialNameReady(gil, gilTyped.id, { read: async () => ({ kind: "bio", text: gilTyped.code }), settings: { instagram: null, youtube: { key: "pretend" } }, clock: now });
-    check("those lines use up none of her own checks of a code (with the sign-in off, the code is the way as before)", stillChecks.outcome === "confirmed", stillChecks.outcome);
 
     const hal = await host("hal");
     const pausedMeanwhile = await signIn(hal, async () => {
@@ -270,43 +265,25 @@ async function main() {
     check("an account paused or closed while Google was answering, or a person with no host profile: nothing is saved, no videos are opened", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && withoutProfile.includes("host profile first") && (await entryOf(hal)) === undefined && (await sourceOf(hal)) === undefined && (await entryOf(noProfile)) === undefined && (await sourceOf(noProfile)) === undefined);
 
     // ----------------------------------------------------------------------
-    console.log("\n6. While the sign-in is on, the code is no longer the way for YouTube");
-    const jo = await host("jo");
-    await P.addSocialName(jo, "youtube", `@${named("jo")}`);
-    const joTyped = await entryOf(jo);
+    console.log("\n6. A channel from the days of the code: its videos need one sign-in (plans/106-sign-in-only.md)");
     const kit = await host("kit");
-    await db.insert(accounts).values({ userId: kit, network: "youtube", nameTyped: named("kit"), nameKey: named("kit"), url: `https://www.youtube.com/@${named("kit")}`, code: "connect-kept", codeExpiresAt: new Date(start.getTime() + 86_400_000), confirmedAt: new Date(start.getTime() - 86_400_000) });
-    const refusedWith = async (work: Promise<unknown>, words: string) => work.then(() => false, (error) => error instanceof P.ProfileError && error.message.includes(words));
-    let read = 0;
-    const reader = async () => (read++, { kind: "bio" as const, text: joTyped.code });
+    await db.insert(accounts).values({ userId: kit, network: "youtube", nameTyped: named("kit"), nameKey: named("kit"), url: `https://www.youtube.com/@${named("kit")}`, code: "", codeExpiresAt: start, confirmedAt: new Date(start.getTime() - 86_400_000) });
+    check("nothing takes a typed name or checks a code any more", ["addSocialName", "socialNameReady", "markSocialNameReady", "confirmSocialName", "rejectSocialName"].every((gone) => !(gone in P)));
     switchOn();
     try {
-      const USE = "Connect your YouTube";
-      check("a YouTube name cannot be typed in, also not the one already there", (await refusedWith(P.addSocialName(jo, "youtube", `@${named("jo.other")}`), USE)) && (await refusedWith(P.addSocialName(jo, "youtube", `@${named("jo")}`), USE)) && (await entryOf(jo)).nameKey === named("jo"));
-      check("\"I've done it\" or \"Check now\" from a page left open starts no check of a code and asks the founder nothing", (await refusedWith(P.socialNameReady(jo, joTyped.id, { read: reader, settings: { instagram: null, youtube: { key: "pretend" } } }), USE)) && (await refusedWith(P.markSocialNameReady(jo, joTyped.id), USE)) && read === 0 && (await entryOf(jo)).confirmedAt === null && (await entryOf(jo)).claimedAt === null);
-      await P.addSocialName(jo, "x", `jo${RUN}`);
-      await P.addSocialName(jo, "instagram", `jo.${RUN}`);
-      check("the other networks are as before", (await entryOf(jo, "x")).nameKey === `jo${RUN}` && (await entryOf(jo, "instagram")).nameKey === `jo.${RUN}`);
-
-      const kitSlide = await P.switchVideos(kit, "youtube", true, { read: reader });
-      check("the slide of a channel that was confirmed with a code: she is asked to sign in once, and no description is read", kitSlide.outcome === "sign_in" && read === 0 && (await sourceOf(kit)) === undefined, kitSlide.outcome);
+      const kitSlide = await P.switchVideos(kit, "youtube", true);
+      check("the slide of a channel that was confirmed with a code: she is asked to sign in once, and nothing is opened", kitSlide.outcome === "sign_in" && (await sourceOf(kit)) === undefined, kitSlide.outcome);
       const kitSignedIn = await signIn(kit, says(found("kit")));
       check("she signs in: her videos are shown from then on", kitSignedIn === `${confirmedWords("kit")}${videosWords}` && (await sourceOf(kit))?.isOn === true, kitSignedIn);
       await db.delete(sources).where(eq(sources.userId, kit));
-      const kitAgain = await P.switchVideos(kit, "youtube", true, { read: reader });
-      check("the slide of a channel confirmed by signing in, with no source: opened from the number Connect holds, and no description is read", kitAgain.outcome === "on" && read === 0 && (await sourceOf(kit))?.accountKey === channel("kit") && (await sourceOf(kit)).isOn === true, kitAgain.outcome);
-
-      const joSignedIn = await signIn(jo, says(found("jo")));
-      check("the channel she had typed in is confirmed when she signs in with it: the same line, now with its number", joSignedIn.startsWith(confirmedWords("jo")) && (await entryOf(jo)).id === joTyped.id && (await entryOf(jo)).providerAccountId === channel("jo"));
+      const kitAgain = await P.switchVideos(kit, "youtube", true);
+      check("the slide of a channel confirmed by signing in, with no source: opened from the number Connect holds", kitAgain.outcome === "on" && (await sourceOf(kit))?.accountKey === channel("kit") && (await sourceOf(kit)).isOn === true, kitAgain.outcome);
     } finally {
       switchOff();
     }
-    // (Her page went live with the sign-in: a proven account is all a page needs. A live page must keep one such
-    // account, so it is set back to waiting here: this check is about typing a new name over a proven one.)
-    await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, jo));
-    await P.addSocialName(jo, "youtube", `@${named("jo.typed")}`);
-    const joRetyped = await entryOf(jo);
-    check("and typing a name works as before: the old proof, Google's number and the videos go with the old name", joRetyped.nameKey === named("jo.typed") && joRetyped.confirmedAt === null && joRetyped.providerAccountId === null && (await sourceOf(jo)) === undefined);
+    const lou = await host("lou");
+    await db.insert(accounts).values({ userId: lou, network: "youtube", nameTyped: named("lou"), nameKey: named("lou"), url: `https://www.youtube.com/@${named("lou")}`, code: "", codeExpiresAt: start, confirmedAt: new Date(start.getTime() - 86_400_000) });
+    check("with the sign-in switched off the slide's answer is the same: there is no other way", (await P.switchVideos(lou, "youtube", true)).outcome === "sign_in" && (await sourceOf(lou)) === undefined);
 
     // ----------------------------------------------------------------------
     if (APP) {

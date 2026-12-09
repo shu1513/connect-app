@@ -12,24 +12,21 @@ import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
 import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
-import { isAutomatic } from "@/lib/profiles/bio-check";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
-import { ACCOUNT_WORDS, accountAdded, accountReadyWords, countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
-  addSocialName,
   answerHostBox,
   createHostProfile,
   ProfileError,
   removeSocialName,
   chooseHeading,
   setProfileHidden,
-  socialNameReady,
   switchVideos,
   updateHostProfile,
 } from "@/lib/profiles/profiles";
 import { isPostNetwork } from "@/lib/posts/rules";
-import { NETWORK_NAMES, toldAtConfirm } from "@/lib/posts/views";
+import { NETWORK_NAMES } from "@/lib/posts/views";
 import { slideWords } from "@/lib/posts/words";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
 import { photoNotice } from "@/lib/profiles/photo-words";
@@ -277,48 +274,18 @@ export async function setHidden(formData: FormData) {
   back(hidden ? HOSTING_WORDS.nowHidden : HOSTING_WORDS.nowShown);
 }
 
-export async function addSocial(formData: FormData) {
-  const user = await requireActiveUser();
-  let notice: string;
-  try {
-    const network = String(formData.get("network") ?? "");
-    await addSocialName(user.id, network, String(formData.get("name") ?? ""));
-    notice = accountAdded(network, isAutomatic(network));
-  } catch (error) {
-    notice = problem(error);
-  }
-  back(notice);
-}
-
-/**
- * The host says the code is in place ("Check now" or "I've done it"). Whether Connect looks itself
- * or the founder is asked is decided on the server from the entry, never from the button pressed.
- */
-export async function socialReady(formData: FormData) {
-  const user = await requireActiveUser();
-  let notice: string;
-  try {
-    const { outcome, network, nameKey } = await socialNameReady(user.id, String(formData.get("id") ?? ""));
-    // Her new videos are shown from this moment, and she is told so here (plans/103-new-videos-as-posts.md, the founder's decision).
-    notice = accountReadyWords(outcome, network, nameKey) + (await toldAtConfirm(user.id, outcome, network, "website"));
-  } catch (error) {
-    notice = problem(error);
-  }
-  back(notice);
-}
-
 /** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */
 export async function setVideos(formData: FormData) {
   const user = await requireActiveUser();
   const network = String(formData.get("network") ?? "");
   let notice: string;
   try {
-    const { outcome, code } = await switchVideos(user.id, network, formData.get("on") === "1");
+    const { outcome } = await switchVideos(user.id, network, formData.get("on") === "1");
     const [account] = await db
       .select({ nameKey: schema.socialAccounts.nameKey })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.userId, user.id), eq(schema.socialAccounts.network, network)));
-    notice = slideWords(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "", code);
+    notice = slideWords(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "");
   } catch (error) {
     notice = problem(error);
   }

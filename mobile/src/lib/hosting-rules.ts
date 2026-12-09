@@ -31,10 +31,8 @@ const isTextsByKeyOrAbsent = (value: unknown): boolean => value === undefined ||
 
 /** A host's social media accounts, as the answer carries them. */
 function isAccounts(value: unknown): boolean {
-  if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !isThing(value.add)) return false;
-  if (!value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isTextOrNull(one.code) && isTextOrNull(one.ready) && isText(one.remove) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)))) return false;
-  const { add } = value;
-  return isText(add.network) && isChoices(add.networks) && isText(add.name) && isLimit(add.nameMost) && isText(add.hint) && isText(add.button);
+  if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !isText(value.hint)) return false;
+  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)));
 }
 
 /** A person's photo, as an answer carries it: a host's on the Hosting screens, and that of someone with no host profile on the Account screen. */

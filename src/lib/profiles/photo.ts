@@ -313,7 +313,7 @@ async function startTry(userId: string, network: PhotoSource, hasChecker: boolea
     // account hold these too while they stop the tries that are running: so each of them either sees this try,
     // or has finished before this try is written.
     const { closed, paused, profile } = await lockedProfile(tx, userId);
-    // Last, the lock that guards everyone's requests to Instagram (the bio check takes it too), so that it is held
+    // Last, the lock that guards everyone's requests to Instagram, so that it is held
     // only for the few reads below and never while waiting for a host's own locks. Nothing that holds it ever
     // waits for a person or a profile, so the order cannot turn round.
     if (network === "instagram") await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"bio-check:instagram:global"}))`);
@@ -344,7 +344,8 @@ async function startTry(userId: string, network: PhotoSource, hasChecker: boolea
       .where(and(eq(tries.userId, userId), gt(tries.startedAt, new Date(now.getTime() - 24 * 3_600_000))));
     if (today >= PHOTO.triesPerDay) return "limit";
     if (network === "instagram") {
-      // Everyone's requests to Instagram in the last hour, bio checks and photos together, against the bio check's own limit.
+      // Everyone's requests to Instagram with Connect's own key in the last hour, against one limit. (The lines named "instagram"
+      // in the table of checks were the readings of a bio, until plans/106-sign-in-only.md: none is written any more.)
       const hourAgo = new Date(now.getTime() - 3_600_000);
       const [bios] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.bioChecks).where(and(eq(schema.bioChecks.network, "instagram"), gt(schema.bioChecks.startedAt, hourAgo)));
       const [taken] = await tx.select({ n: sql<number>`count(*)::int` }).from(tries).where(and(eq(tries.network, "instagram"), gt(tries.startedAt, hourAgo)));

@@ -197,6 +197,9 @@ async function main() {
         },
       )
     );
+  /** She signs in at Meta with another Instagram account than the one on her page (what the return from the sign-in calls): it takes the old one's place. */
+  let others = 0;
+  const otherAccount = (userId: string, username: string) => profiles.confirmInstagramBySignIn({ userId, shared: [{ accountId: `88${Date.now()}${++others}`, username }] });
   const photoOf = async (host: { id: string }) => (await db.select({ id: photos.id, network: photos.network, sourceNameKey: photos.sourceNameKey, sourceAccountId: photos.sourceAccountId, sha256: photos.sha256, byteLength: photos.byteLength, checkedBy: photos.checkedBy, rulesVersion: photos.rulesVersion, lockedAt: photos.lockedAt, reportMadeAt: photos.reportMadeAt }).from(photos).where(eq(photos.userId, host.id))).filter((row) => !row.lockedAt)[0];
   const lockedOf = async (host: { id: string }) => (await db.select({ id: photos.id, lockedAt: photos.lockedAt, lockedBy: photos.lockedBy, reportMadeAt: photos.reportMadeAt }).from(photos).where(eq(photos.userId, host.id))).filter((row) => row.lockedAt);
   const bytesOf = async (photoId: string) => (await db.select({ bytes: photos.bytes }).from(photos).where(eq(photos.id, photoId)))[0]?.bytes;
@@ -612,8 +615,8 @@ async function main() {
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, host.id));
     });
     check("a pause that is lifted again before the end stops nothing: whether the account may do this is asked at the start and at the end", liftedPause.outcome === "shown" && liftedPause.after?.id !== liftedPause.before.id, liftedPause.outcome);
-    const retyped = await during("copied", (host) => profiles.addSocialName(host.id, "instagram", `hp.other.${made}.${TAG}`));
-    check("another name is typed meanwhile: the old photo goes, and the late answer writes none", retyped.outcome === "stopped" && !retyped.after, retyped.outcome);
+    const retyped = await during("copied", (host) => otherAccount(host.id, `hp.other.${made}.${TAG}`));
+    check("she connects another Instagram account meanwhile: the old photo goes, and the late answer writes none", retyped.outcome === "stopped" && !retyped.after, retyped.outcome);
     const replaced = await during("checked", (host) => signIn(host, number(8000 + made), `hp.new.${made}.${TAG}`), { bySignIn: true, spare: true });
     check("a sign-in brings a different account meanwhile: the old photo goes, and the picture of the old account is not written", replaced.outcome === "stopped" && !replaced.after, replaced.outcome);
     const renamed = await during("checked", (host) => signIn(host, host.igNumber, `hp.renamed.${made}.${TAG}`), { bySignIn: true, spare: true });
@@ -673,11 +676,10 @@ async function main() {
     const stranger: Host = { id: noProfile.id, name: noProfile.name, handle: "", igName: `hp.none.${TAG}`, igNumber: number(7000), picture: await picture() };
     forget();
     const unconfirmed = await newHost({ instagram: false });
-    await profiles.addSocialName(unconfirmed.id, "instagram", `hp.wait.${made}.${TAG}`);
     const pausedHost = await newHost();
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, pausedHost.id));
     const starts = [await press(stranger), await press(unconfirmed), await press(pausedHost), (await Photo.takePhoto({ userId: unconfirmed.id, network: "tiktok" })).outcome];
-    check("someone without a host profile, a host whose Instagram account is not confirmed, and a paused host cannot start; TikTok is not part of this yet; nothing is asked and no try is written", starts.join() === "cannot,no_account,cannot,no_account" && metaAsked.length === 0 && (await triesOf(unconfirmed)).length === 0 && (await triesOf(pausedHost)).length === 0, starts);
+    check("someone without a host profile, a host with no Instagram account, and a paused host cannot start; TikTok is not part of this yet; nothing is asked and no try is written", starts.join() === "cannot,no_account,cannot,no_account" && metaAsked.length === 0 && (await triesOf(unconfirmed)).length === 0 && (await triesOf(pausedHost)).length === 0, starts);
   });
 
   // ========================================================================
@@ -702,12 +704,12 @@ async function main() {
     const typed = await newHost({ spare: true });
     await press(typed);
     const typedPhoto = await photoOf(typed);
-    await profiles.addSocialName(typed.id, "instagram", typed.igName);
-    check("typing the name that is already confirmed changes nothing: the photo stays", (await photoOf(typed))?.id === typedPhoto.id);
-    await profiles.addSocialName(typed.id, "x", `hpx${made}${TAG}`);
-    check("adding an account on another network: the photo stays", (await photoOf(typed))?.id === typedPhoto.id);
-    await profiles.addSocialName(typed.id, "instagram", `hp.typed.${made}.${TAG}`);
-    check("typing another Instagram name: the photo goes in the same step", !(await photoOf(typed)));
+    await profiles.confirmInstagramBySignIn({ userId: typed.id, shared: [{ accountId: typed.igNumber, username: typed.igName }] });
+    check("signing in again with the account that is already confirmed changes nothing: the photo stays", (await photoOf(typed))?.id === typedPhoto.id);
+    await profiles.confirmSocialByLogin({ userId: typed.id, network: "tiktok", accountId: `open-hp-${made}-${TAG}`, username: `hpx${made}${TAG}` });
+    check("connecting an account on another network: the photo stays", (await photoOf(typed))?.id === typedPhoto.id);
+    await otherAccount(typed.id, `hp.typed.${made}.${TAG}`);
+    check("connecting another Instagram account: the photo goes in the same step", !(await photoOf(typed)));
 
     const last = await newHost();
     await press(last);
@@ -1342,8 +1344,8 @@ async function main() {
     check("an upload that passes replaces the Instagram photo, in one step", replaced === "shown" && uploaded.network === "upload" && uploaded.id !== fromInstagram.id && !(await sees(null, fromInstagram.id)) && (await db.select({ id: photos.id }).from(photos).where(eq(photos.userId, both.id))).length === 1, replaced);
     await profiles.removeSocialName(both.id, (await entryOf(both)).id);
     check("removing the Instagram account leaves an uploaded photo where it is", (await photoOf(both))?.id === uploaded.id);
-    await profiles.addSocialName(both.id, "instagram", `hp.typed.${made}.${TAG}`);
-    check("so does typing another name", (await photoOf(both))?.id === uploaded.id);
+    await otherAccount(both.id, `hp.both.${made}.${TAG}`);
+    check("so does connecting another Instagram account", (await photoOf(both))?.id === uploaded.id);
     const newNumber = number(9000 + made);
     const newName = `hp.signed.${made}.${TAG}`;
     await signIn(both, newNumber, newName);
@@ -1574,8 +1576,8 @@ async function main() {
     // A change of a social media account is nothing to an upload: it started from none.
     const accountRemoved = await during("copied", async (host) => profiles.removeSocialName(host.id, (await entryOf(host)).id));
     check("the Instagram account is removed meanwhile: the upload goes on, and the new photo is written", accountRemoved.outcome === "shown" && accountRemoved.after?.network === "upload" && accountRemoved.after.id !== accountRemoved.before.id, accountRemoved.outcome);
-    const retyped = await during("checked", (host) => profiles.addSocialName(host.id, "instagram", `hp.other.${made}.${TAG}`));
-    check("another name is typed meanwhile: the same", retyped.outcome === "shown" && retyped.after?.id !== retyped.before.id, retyped.outcome);
+    const retyped = await during("checked", (host) => otherAccount(host.id, `hp.other.${made}.${TAG}`));
+    check("she connects another Instagram account meanwhile: the same", retyped.outcome === "shown" && retyped.after?.id !== retyped.before.id, retyped.outcome);
     const signedIn = await during("checked", (host) => signIn(host, number(8000 + made), `hp.new.${made}.${TAG}`), { bySignIn: true, spare: true });
     check("a sign-in brings a different account meanwhile: the same", signedIn.outcome === "shown" && signedIn.after?.id !== signedIn.before.id, signedIn.outcome);
 

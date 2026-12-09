@@ -1,5 +1,10 @@
 # Plan 104: "Connect your YouTube": a channel is proven by signing in at Google
 
+**Since plan 106 (9 December 2026):** signing in is the only way for every network, also while
+"Connect your YouTube" is switched off. Where this plan says the code "is the way as before"
+with the switch off, that is gone (`plans/106-sign-in-only.md`). A channel confirmed earlier
+with a code still stays confirmed.
+
 On 8 December 2026 the founder asked what Connect uses its YouTube key for. One of the answers
 was: to read a host's channel description, where she has pasted a code, to prove the channel is
 hers. The founder:

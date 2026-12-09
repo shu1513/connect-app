@@ -14,7 +14,7 @@ import { lockPhotoAsFounder, recordPhotoReportMade, removePhotoAsFounder } from 
 import { ContributionError, readSum } from "@/lib/contributions/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { MAX_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
-import { confirmSocialName, decideProfile, ProfileError, rejectSocialName, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
+import { decideProfile, ProfileError, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { moveIdClaim } from "@/lib/safety/id-claims";
 import { identityState, setIdentityAside } from "@/lib/safety/identity";
@@ -189,28 +189,6 @@ export async function setTopPriceAction(formData: FormData) {
       (done.priceLoweredFrom === null
         ? ""
         : ` Their price was ${formatMoney(done.priceLoweredFrom)}, so it came down to ${formatMoney(done.topPricePer15Cents)}${done.told ? ", and they were told by email" : ". No email was sent, because their account is closed"}. Requests and calls already made keep their price.`);
-  } catch (error) {
-    notice = problem(error);
-  }
-  back(notice);
-}
-
-/** The founder has looked at the account's bio and found (or not found) the code. */
-export async function decideSocialAction(formData: FormData) {
-  const admin = await requireAdmin();
-  const id = String(formData.get("id") ?? "");
-  let notice: string;
-  try {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ProfileError("Request not found.");
-    if (formData.get("found") === "yes") {
-      await confirmSocialName({ id, nameKey: String(formData.get("nameKey") ?? ""), code: String(formData.get("code") ?? ""), by: admin.id });
-      await recordAdminAction({ adminId: admin.id, action: "social account confirmed", targetId: id, detail: String(formData.get("nameKey") ?? "") });
-      // (An account a person confirms is an extra: it never makes a page go live, plans/62-stand-in-hosts.md, decision 25.)
-      notice = "The account is confirmed. It is shown on the host's page whenever that page is public.";
-    } else {
-      await rejectSocialName({ id, nameKey: String(formData.get("nameKey") ?? ""), code: String(formData.get("code") ?? "") });
-      notice = "Not confirmed. The host can try again.";
-    }
   } catch (error) {
     notice = problem(error);
   }

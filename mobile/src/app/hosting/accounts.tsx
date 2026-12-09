@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
 
@@ -14,13 +14,13 @@ import { useColors } from "@/ui/theme";
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now.";
 
 /**
- * A host's social media accounts, typed by hand (plans/45-phone-apps/14-becoming-a-host.md, second
- * piece): add one, put the code Connect gives in that account's bio, press the button beside it,
- * remove one, and, with two or more that count, pick which one is her heading. Every sentence, the code and which buttons there are come from the server; a step is
+ * A host's social media accounts (plans/45-phone-apps/14-becoming-a-host.md, second piece; plans/106-sign-in-only.md):
+ * the accounts she has connected, each with its buttons: remove it, switch its videos on or off, and, with two or
+ * more, pick which one is her heading. Every sentence and which buttons there are come from the server; a step is
  * sent, its sentence is shown, and everything is read again.
  *
- * Proving an account by logging in at TikTok or Meta is done on the website for now: the server
- * says so where that is the way.
+ * An account is connected by signing in at its network. That is done on the website for now: the server says so
+ * for each network that can be connected.
  */
 export default function HostAccountsScreen() {
   const { refresh: askOpening } = useOpening();
@@ -29,8 +29,6 @@ export default function HostAccountsScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [network, setNetwork] = useState<string | null>(null);
-  const [name, setName] = useState("");
   const newest = useRef(0);
 
   const read = useCallback(async (): Promise<boolean> => {
@@ -60,12 +58,12 @@ export default function HostAccountsScreen() {
     setSaid(null);
     const answer = await ask<AppHostingDone>(path, { body });
     const went = answer.ok && typeof answer.data?.said === "string";
-    // An answer that cannot be read, or that never came, is "not known": the step may have been done (an account
-    // added again would get a new code, and the one just given would stop working). A refusal is the server's own sentence.
+    // An answer that cannot be read, or that never came, is "not known": the step may have been done. A refusal is
+    // the server's own sentence.
     const words = answer.ok ? (went ? answer.data.said : NOT_KNOWN) : answer.code === "unreachable" ? NOT_KNOWN : answer.message;
     // What was on the screen may no longer be so: read again, or taken away until it can be.
     if (!(await read())) setPage(null);
-    // Said once the screen shows how things stand now: "the code shown below" is then the new one.
+    // Said once the screen shows how things stand now.
     setSaid(words);
     setBusy(null);
     return went;
@@ -79,12 +77,11 @@ export default function HostAccountsScreen() {
         <BackLink onBack={back} />
         <Title>Your social media accounts</Title>
         {said ? <Notice>{said}</Notice> : null}
-        {page ? <Words>You can add an account once you have applied to host.</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
+        {page ? <Words>You can connect an account once you have applied to host.</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
     );
   }
 
-  const chosen = network ?? accounts.add.networks[0]?.value ?? "";
   // One step at a time, and none for a paused account: the other buttons say so by not being there to press.
   const off = busy !== null || Boolean(page.paused);
   const remove = (one: AppHostingAccount) =>
@@ -108,19 +105,10 @@ export default function HostAccountsScreen() {
       {accounts.list.map((one) => (
         <Card key={one.id}>
           <Heading>{one.name}</Heading>
-          {/* With a code: the first line ends in a colon and the code stands right under it; how long it holds comes after. */}
-          {one.lines.slice(0, one.code ? 1 : one.lines.length).map((line, index) => (
+          {one.lines.map((line, index) => (
             <Sentence key={index} parts={line} />
           ))}
-          {/* The code can be marked and copied, to be put into the account's bio. */}
-          {one.code ? (
-            <Text selectable style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>
-              {one.code}
-            </Text>
-          ) : null}
-          {one.code ? one.lines.slice(1).map((line, index) => <Sentence key={`after-${index}`} parts={line} />) : null}
           {one.heading ? <Words soft>{one.heading}</Words> : null}
-          {one.ready ? <Button label={one.ready} busy={busy === `ready:${one.id}`} disabled={off} onPress={() => void step(`ready:${one.id}`, `/api/app/hosting/accounts/${one.id}/ready`, {})} /> : null}
           {/* The slide for her new videos as posts (plans/103-new-videos-as-posts.md, part 3): the server's label and sentence. */}
           {one.videos ? (
             <View style={{ gap: 4 }}>
@@ -143,26 +131,7 @@ export default function HostAccountsScreen() {
         </Card>
       ))}
 
-      <Card>
-        <Heading>{accounts.add.button}</Heading>
-        <Words>{accounts.add.network}</Words>
-        {accounts.add.networks.map((one) => (
-          <Tick key={one.value} label={one.label} checked={chosen === one.value} onChange={() => setNetwork(one.value)} />
-        ))}
-        <Field label={accounts.add.name} value={name} onChangeText={setName} maxLength={accounts.add.nameMost} placeholder="@yourname" autoCapitalize="none" autoCorrect={false} editable={!busy} />
-        <Button
-          label={accounts.add.button}
-          busy={busy === "add"}
-          disabled={off}
-          onPress={() =>
-            void step("add", "/api/app/hosting/accounts", { network: chosen, name }).then((went) => {
-              // The name is kept until the server has taken it.
-              if (went) setName("");
-            })
-          }
-        />
-        <Words soft>{accounts.add.hint}</Words>
-      </Card>
+      <Words soft>{accounts.hint}</Words>
     </Page>
   );
 }

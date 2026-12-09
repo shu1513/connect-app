@@ -49,19 +49,13 @@ export const POST_WORDS = {
 } as const;
 
 /** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */
-export function slideWords(outcome: string, networkName: string, nameKey: string, code?: string): string {
+export function slideWords(outcome: string, networkName: string, nameKey: string): string {
   const words: Record<string, string> = {
     on: `Done. Your new ${networkName} videos will appear on your Connect page.`,
     off: `Done. Your ${networkName} videos are no longer shown on Connect.`,
-    not_found: `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Put the code ${code ?? ""} in the channel's description, save it, wait a minute, and switch this on again. You can remove the code afterwards.`,
     sign_in: `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect your ${networkName}" on Connect's website, under "Hosting", and sign in once. Your videos are shown from then on.`,
-    no_account: `We could not read @${nameKey}. If the channel's name changed, remove the account and add it again.`,
-    unavailable: "We could not check right now. Please try again in a few minutes.",
-    busy: "Many people are checking right now. Please try again in a little while.",
-    too_soon: "Please wait a moment before trying again.",
-    limit: "You have tried many times. Please try again in an hour.",
     gone: "This made no change. Look at the account below to see where it stands.",
     taken: "The videos of that channel are shown for another host already. If the channel is yours, write to us.",
   };
-  return words[outcome] ?? words.unavailable;
+  return words[outcome] ?? "We could not do that right now. Please try again in a few minutes.";
 }

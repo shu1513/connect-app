@@ -122,9 +122,10 @@ async function main() {
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
   const { COUNTRY_WORDS } = await import("../src/lib/profiles/hosting-words");
-  const { HOSTING_WORDS, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting } = await import("../src/lib/profiles/hosting-words");
+  const { HOSTING_WORDS, ACCOUNT_WORDS } = await import("../src/lib/profiles/hosting-words");
   const { tiktokSignInOn } = await import("../src/lib/profiles/tiktok");
   const { youtubeSignInOn } = await import("../src/lib/profiles/youtube");
+  const { instagramSignInOn } = await import("../src/lib/profiles/instagram");
   const { LAST_CONFIRMED_ACCOUNT } = await import("../src/lib/profiles/profiles");
   const { currentVersion, versionHref } = await import("../src/legal/versions");
   const { STALE_AGREEMENTS } = await import("../src/legal/accept");
@@ -328,53 +329,33 @@ async function main() {
     check("a step that does not exist, and a step by nobody: refused", refusal(await step(hana, "project", {})) === "not_found" && (await step(null, "hidden", { hidden: true })).status !== 200);
 
     // ----------------------------------------------------------------------
-    console.log("\n6. Social media accounts, typed by hand");
+    console.log("\n6. Social media accounts: connected by signing in on the website, and in no other way (plans/106-sign-in-only.md)");
     {
       const account = (who: Person | null, path: string, body: Record<string, unknown> = {}) => asApp(`/api/app/hosting/accounts${path}`, { jar: who?.jar, body });
       const rowsOf = (who: Person) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, who.id)).orderBy(schema.socialAccounts.network);
+      const profiles = await import("../src/lib/profiles/profiles");
       const lia = await newPerson("lia");
-      check("someone with no profile has no accounts part, and cannot add an account", (await read(lia)).accounts === null && said(await account(lia, "", { network: "x", name: `l${RUN}` })) === `refused: ${ACCOUNT_WORDS.needsProfile}` && (await rowsOf(lia)).length === 0);
+      check("someone with no profile has no accounts part", (await read(lia)).accounts === null);
       const none = (await read(hana)).accounts;
-      check("a host with no account yet: an empty list, and the networks that can be typed in", none?.list.length === 0 && none.add.networks.map((one) => one.value).join(",") === ["instagram", ...(tiktokSignInOn() ? [] : ["tiktok"]), ...(youtubeSignInOn() ? [] : ["youtube"]), "x"].join(",") && none.add.nameMost === 200);
-      // "Connect your YouTube" (plans/104-connect-your-youtube.md). Whether it is on is read from this script's own settings, which are the running app's.
-      if (youtubeSignInOn()) {
-        check("YouTube is proven by signing in at Google: it cannot be typed in, and the app says where that is done", said(await account(hana, "", { network: "youtube", name: `@yt-${RUN}` })) === `refused: ${ACCOUNT_WORDS.youtubeOnWebsite}` && (await rowsOf(hana)).length === 0 && none?.elsewhere.includes(ACCOUNT_WORDS.youtubeOnWebsite) === true && !none.intro.includes("channel's description"));
-        await db.insert(schema.socialAccounts).values({ userId: hana.id, network: "youtube", nameTyped: `yt-${RUN}`, nameKey: `yt-${RUN}`, url: `https://www.youtube.com/@yt-${RUN}`, code: "connect-from-before", codeExpiresAt: new Date(Date.now() + 86_400_000) });
-        const typedBefore = (await read(hana)).accounts?.list.find((one) => one.name === `YouTube: @yt-${RUN}`);
-        check("a channel typed in before the sign-in was switched on: no code, no button, the sentence about the website, and its button refused", typedBefore?.code === null && typedBefore.ready === null && JSON.stringify(typedBefore.lines) === JSON.stringify([[ACCOUNT_WORDS.youtubeOnWebsite]]) && said(await account(hana, `/${typedBefore.id}/ready`)) === `refused: ${ACCOUNT_WORDS.youtubeOnWebsite}`);
-        await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, hana.id), eq(schema.socialAccounts.network, "youtube")));
-        // The steps from here on type a YouTube name in, which this app refuses: they are for an app with the sign-in off.
-        throw new Enough("The rest of this script types a YouTube name in. Run it against an app with \"Connect your YouTube\" off for those steps.");
-      } else {
-        check("\"Connect your YouTube\" is off: the app says nothing about signing in at Google, and the introduction is whole", none?.elsewhere.includes(ACCOUNT_WORDS.youtubeOnWebsite) === false && none.intro === ACCOUNT_WORDS.intro);
-      }
-      check("no name, a name longer than the field allows, a network that is none: each refused, nothing written", said(await account(hana, "", { network: "x", name: "" })) === `refused: ${ACCOUNT_WORDS.nameAsTyped}` && said(await account(hana, "", { network: "x", name: "a".repeat(201) })) === `refused: ${ACCOUNT_WORDS.nameAsTyped}` && said(await account(hana, "", { network: "myspace", name: "hana" })) === "refused: Choose one of the listed networks." && (await rowsOf(hana)).length === 0);
-      const xName = `h${RUN}`;
-      check("added: the website's sentence about what to do with the code", said(await account(hana, "", { network: "x", name: `@${xName.toUpperCase()}` })) === accountAdded("x", false) && (await rowsOf(hana)).length === 1 && (await rowsOf(hana))[0].nameKey === xName);
+      // Which sign-ins are on is read from this script's own settings, which are the running app's.
+      const elsewhere = [...(instagramSignInOn() ? [ACCOUNT_WORDS.instagramOnWebsite, ACCOUNT_WORDS.instagramKind] : []), ...(tiktokSignInOn() ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeSignInOn() ? [ACCOUNT_WORDS.youtubeOnWebsite] : [])];
+      check("a host with no account yet: an empty list, the introduction, and one account per network", none?.list.length === 0 && none.intro === ACCOUNT_WORDS.intro && none.hint === ACCOUNT_WORDS.onePer && !("add" in none));
+      check("the app says where an account is connected: on the website, for each sign-in that is on (or that it is not possible now)", JSON.stringify(none?.elsewhere) === JSON.stringify(elsewhere.length > 0 ? elsewhere : [ACCOUNT_WORDS.none]), JSON.stringify(none?.elsewhere));
+      check("nothing takes a typed name any more: the request an older app sends is not answered, and nothing is written", (await account(hana, "", { network: "instagram", name: `h${RUN}` })).status !== 200 && (await rowsOf(hana)).length === 0);
+      // She connects her TikTok account by signing in there, on the website (what the return from the sign-in calls).
+      const ttName = `h.${RUN}`;
+      await profiles.confirmSocialByLogin({ userId: hana.id, network: "tiktok", accountId: `open-ahh-${RUN}`, username: ttName });
       const [added] = await rowsOf(hana);
-      const shown = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
-      check("the screen shows it with its code, until when the code works, and \"I've done it\"", shown?.name === `X: @${xName}` && shown.code === added.code && shown.ready === ACCOUNT_WORDS.doneIt && shown.lines[0]?.[0] === accountPutCode("x") && shown.lines[1]?.some((part) => typeof part === "object" && "time" in part && part.time === added.codeExpiresAt.toISOString()) === true);
-      // (For another person the entry does not exist: both steps say what the website says of an account that is not on their profile, and change nothing.)
-      check("another person can neither press its button nor remove it", said(await account(lia, `/${added.id}/ready`)) === `refused: ${ACCOUNT_WORDS.removed}` && said(await account(lia, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && (await rowsOf(hana)).length === 1 && (await rowsOf(hana))[0].claimedAt === null);
-      check("\"I've done it\": Connect will look, and says so", said(await account(hana, `/${added.id}/ready`)) === accountReadyWords("waiting", "x", xName) && (await rowsOf(hana))[0].claimedAt !== null);
-      const waits = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
-      check("while it waits: the sentence with the code to keep, and no button to press again", waits?.lines[0]?.[0] === accountWaiting(added.code, "x") && waits.ready === null && waits.code === null);
-      // A code that ran out, on a second account.
-      const ytName = `hana${RUN}`;
-      await account(hana, "", { network: "youtube", name: ytName });
-      const yt = (await rowsOf(hana)).find((one) => one.network === "youtube")!;
-      await db.update(schema.socialAccounts).set({ codeExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.socialAccounts.id, yt.id));
-      const ranOut = (await read(hana)).accounts?.list.find((one) => one.id === yt.id);
-      check("a code that ran out: said so, with no code and no button; adding the account again gives a new code", ranOut?.lines[0]?.[0] === ACCOUNT_WORDS.expired && ranOut.code === null && ranOut.ready === null && said(await account(hana, "", { network: "youtube", name: ytName })).startsWith("Added.") && (await rowsOf(hana)).find((one) => one.network === "youtube")!.codeExpiresAt > new Date() && (await rowsOf(hana)).find((one) => one.network === "youtube")!.code !== yt.code);
-      // The last confirmed account: an approved host keeps one, someone not approved may remove it.
-      await db.update(schema.socialAccounts).set({ confirmedAt: new Date() }).where(eq(schema.socialAccounts.id, added.id));
       await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
       const confirmed = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
-      check("confirmed: said so, and the step \"prove one account\" is done", confirmed?.lines[0]?.[0] === ACCOUNT_WORDS.confirmed && confirmed.ready === null && (await read(hana)).start?.steps.find((one) => one.key === "account")?.done === true);
+      check("the screen shows it as confirmed, with no code and nothing to press but \"Remove\", and the step \"prove one account\" is done", confirmed?.name === `TikTok: @${ttName}` && JSON.stringify(confirmed.lines) === JSON.stringify([[ACCOUNT_WORDS.confirmed]]) && confirmed.remove === ACCOUNT_WORDS.remove && !("code" in confirmed) && !("ready" in confirmed) && (await read(hana)).start?.steps.find((one) => one.key === "account")?.done === true);
+      // (For another person the entry does not exist: the step says what the website says of an account that is not on their profile, and changes nothing.)
+      check("another person cannot remove it", said(await account(lia, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && (await rowsOf(hana)).length === 1);
+      check("an id that is none, a step that is none (the old \"I've done it\" too), and nobody: refused", refusal(await account(hana, "/not-an-id/remove")) === "not_found" && refusal(await account(hana, `/${added.id}/confirm`)) === "not_found" && refusal(await account(hana, `/${added.id}/ready`)) === "not_found" && refusal(await account(null, `/${added.id}/remove`)) === "not_signed_in" && (await rowsOf(hana)).length === 1);
+      // The last confirmed account: an approved host keeps one, someone not approved may remove it.
       check("an approved host cannot remove her last confirmed account", said(await account(hana, `/${added.id}/remove`)) === `refused: ${LAST_CONFIRMED_ACCOUNT}` && (await rowsOf(hana)).some((one) => one.id === added.id));
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, hana.id));
-      check("a host who is not approved can: removed, with the website's sentence", said(await account(hana, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && !(await rowsOf(hana)).some((one) => one.id === added.id));
-      check("an id that is none, a step that is none, and nobody: refused", refusal(await account(hana, "/not-an-id/ready")) === "not_found" && refusal(await account(hana, `/${yt.id}/confirm`)) === "not_found" && refusal(await account(null, `/${yt.id}/remove`)) === "not_signed_in");
+      check("a host who is not approved can: removed, with the website's sentence", said(await account(hana, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && (await rowsOf(hana)).length === 0);
     }
 
     // ----------------------------------------------------------------------
@@ -389,25 +370,21 @@ async function main() {
       const miaHandle = `ah${RUN}mia`;
       const sent = await read(mia);
       await step(mia, "apply", { displayName: `Mia ${RUN}`, handle: miaHandle, about: "", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: sent.agreements.map(({ name, version }) => ({ name, version })) });
-      // She types an X account in the app and says the code is in place; a person on staff reads the code. Such an account is
+      // An Instagram account from the days of the code, which a person on staff confirmed by reading its bio. Such an account is
       // an extra (the founder, 30 November 2026): it is shown as confirmed, and does not count for the page going live.
       const xName = `m${RUN}`;
-      await account(mia, "", { network: "x", name: xName });
-      const [claim] = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id));
-      await account(mia, `/${claim.id}/ready`);
-      await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: mia.id });
+      const [claim] = await db.insert(schema.socialAccounts).values({ userId: mia.id, network: "instagram", nameTyped: xName, nameKey: xName, url: `https://www.instagram.com/${xName}`, code: "", codeExpiresAt: new Date(), confirmedAt: new Date(Date.now() - 86_400_000), confirmedBy: mia.id }).returning();
       const withExtra = await read(mia);
       check(
-        "an X account that a person confirmed is shown as confirmed and said not to count: step 2 is still open, and the list still asks for an Instagram, TikTok or YouTube account",
-        withExtra.accounts?.list.find((one) => one.id === claim.id)?.lines[0]?.[0] === ACCOUNT_WORDS.confirmedByHand && withExtra.start?.steps.find((one) => one.key === "account")?.done === false && withExtra.start.steps.find((one) => one.key === "account")?.words === "Prove one Instagram, TikTok or YouTube account." && (await noteOf(mia)) === "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).",
+        "an account that a person once confirmed is shown as confirmed and does not count: step 2 is still open, and the list still asks for an Instagram, TikTok or YouTube account",
+        withExtra.accounts?.list.find((one) => one.id === claim.id)?.lines[0]?.[0] === ACCOUNT_WORDS.confirmed && withExtra.start?.steps.find((one) => one.key === "account")?.done === false && withExtra.start.steps.find((one) => one.key === "account")?.words === "Prove one Instagram, TikTok or YouTube account." && (await noteOf(mia)) === "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).",
         String(await noteOf(mia)),
       );
-      // Then her YouTube channel, typed in the app. Her account is paused before Connect reads the code itself (YouTube's answer is pretended).
+      // Then her YouTube channel, confirmed by nobody (a line from the days of the code, which counts). Her account is paused:
+      // a paused account cannot connect anything, so the line is written here as it would stand.
       const ytName = `mia${RUN}`;
-      await account(mia, "", { network: "youtube", name: ytName });
-      const tube = (await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id))).find((one) => one.network === "youtube")!;
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, mia.id));
-      await profiles.socialNameReady(mia.id, tube.id, { read: async () => ({ kind: "bio", text: tube.code }), settings: { instagram: null, youtube: { key: "pretend" } } });
+      const [tube] = await db.insert(schema.socialAccounts).values({ userId: mia.id, network: "youtube", nameTyped: ytName, nameKey: ytName, url: `https://www.youtube.com/@${ytName}`, code: "", codeExpiresAt: new Date(), confirmedAt: new Date(Date.now() - 3_600_000) }).returning();
       check("an account confirmed automatically on a paused account: not live, and the list says that the pause is what it waits for", (await profileOf(mia)).status === "pending" && (await read(mia)).start?.steps.find((one) => one.key === "account")?.done === true && (await noteOf(mia)) === "Step 2 is done. Your page goes live when your account is no longer paused.", String(await noteOf(mia)));
       await liftPause({ adminId: mia.id, userId: mia.id });
       const live = await read(mia);
@@ -417,24 +394,24 @@ async function main() {
       await saveAdultResult(mia.id, started.id, { status: "verified", adult: true, verifiedName: mia.name, checkedAt: new Date() });
       check("with the result \"a real adult\" that step is done too", ((await read(mia)).start?.steps.find((one) => one.key === "identity")?.done ?? true) === true);
       const opened = await asApp(`/api/app/hosts/${miaHandle}`, {});
-      // (The X account was confirmed first, by a person: an extra never is the heading. The heading is the account her page stands on.)
-      check("and anyone can open it in the app, under the account her page stands on as the heading, with the X account listed as well", opened.status === 200 && (opened.json as AppHostPage).heading.main === `YouTube @${ytName}` && (opened.json as AppHostPage).heading.below === `Mia ${RUN}` && (opened.json as AppHostPage).socials.length === 2, `${opened.status} ${JSON.stringify((opened.json as AppHostPage | null)?.heading)}`);
+      // (The Instagram account was confirmed first, by a person: an extra never is the heading. The heading is the account her page stands on.)
+      check("and anyone can open it in the app, under the account her page stands on as the heading, with the other account listed as well", opened.status === 200 && (opened.json as AppHostPage).heading.main === `YouTube @${ytName}` && (opened.json as AppHostPage).heading.below === `Mia ${RUN}` && (opened.json as AppHostPage).socials.length === 2, `${opened.status} ${JSON.stringify((opened.json as AppHostPage | null)?.heading)}`);
 
       // "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): with two or more accounts that count, she picks.
       const listed = async () => ((await read(mia)).accounts?.list ?? []).map((one) => `${one.name.split(":")[0]}:${one.heading === ACCOUNT_WORDS.isHeading ? "heading" : one.heading === null ? "" : "?"}${one.asHeading === ACCOUNT_WORDS.asHeading ? "button" : one.asHeading === null ? "" : "?"}`).join(" ");
       const headingInApp = async () => ((await asApp(`/api/app/hosts/${miaHandle}`, {})).json as AppHostPage | null)?.heading.main ?? "no page";
-      check("with one account that counts and an X account, the app is sent no button and no line about the heading", (await listed()) === "X: YouTube:", await listed());
-      check("the X account cannot be picked: refused in the server's words", said(await account(mia, `/${claim.id}/heading`)) === `refused: ${profiles.HEADING_MUST_COUNT}` && (await headingInApp()) === `YouTube @${ytName}`);
+      check("with one account that counts and one a person once confirmed, the app is sent no button and no line about the heading", (await listed()) === "Instagram: YouTube:", await listed());
+      check("the account a person once confirmed cannot be picked: refused in the server's words", said(await account(mia, `/${claim.id}/heading`)) === `refused: ${profiles.HEADING_MUST_COUNT}` && (await headingInApp()) === `YouTube @${ytName}`);
       // A second account that counts: her TikTok account, proven by signing in.
       const ttName = `mia.tt.${RUN}`;
       await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-ah-${RUN}`, username: ttName });
       const tiktok = (await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id))).find((one) => one.network === "tiktok")!;
-      check("with two that count: the account proven first carries the line, the other one the button, the X account neither", (await listed()) === "TikTok:button X: YouTube:heading" && (await headingInApp()) === `YouTube @${ytName}`, await listed());
+      check("with two that count: the account proven first carries the line, the other one the button, the account a person once confirmed neither", (await listed()) === "Instagram: TikTok:button YouTube:heading" && (await headingInApp()) === `YouTube @${ytName}`, await listed());
       check("someone else cannot pick her account, and nobody can without signing in", said(await account(hana, `/${tiktok.id}/heading`)) === "refused: That account is no longer on your profile." && refusal(await account({ ...mia, jar: new Map() }, `/${tiktok.id}/heading`)) === "not_signed_in" && (await headingInApp()) === `YouTube @${ytName}`);
       const picked = said(await account(mia, `/${tiktok.id}/heading`));
-      check("she presses \"Use as my heading\" beside her TikTok account: said in the website's sentence, and her page in the app is under it", picked === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `TikTok @${ttName}` && (await listed()) === "TikTok:heading X: YouTube:button", `${picked} / ${await headingInApp()} / ${await listed()}`);
+      check("she presses \"Use as my heading\" beside her TikTok account: said in the website's sentence, and her page in the app is under it", picked === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `TikTok @${ttName}` && (await listed()) === "Instagram: TikTok:heading YouTube:button", `${picked} / ${await headingInApp()} / ${await listed()}`);
       check("she can pick the other one back, and switch again", said(await account(mia, `/${tube.id}/heading`)) === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `YouTube @${ytName}` && said(await account(mia, `/${tiktok.id}/heading`)) === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `TikTok @${ttName}`, await headingInApp());
-      check("she removes the picked account: the heading falls back to the account that is left, and the button is gone", said(await account(mia, `/${tiktok.id}/remove`)) === ACCOUNT_WORDS.removed && (await headingInApp()) === `YouTube @${ytName}` && (await listed()) === "X: YouTube:", `${await headingInApp()} / ${await listed()}`);
+      check("she removes the picked account: the heading falls back to the account that is left, and the button is gone", said(await account(mia, `/${tiktok.id}/remove`)) === ACCOUNT_WORDS.removed && (await headingInApp()) === `YouTube @${ytName}` && (await listed()) === "Instagram: YouTube:", `${await headingInApp()} / ${await listed()}`);
     }
 
     // ----------------------------------------------------------------------
