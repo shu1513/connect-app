@@ -16405,7 +16405,10 @@ inside the host's notice. A member whose month was just paid is told so when the
 too close meanwhile. A kept time of a host who can no longer be paid reads "no longer open" in
 both places. Not taken: reading the clock again after a wait of a second or two (asking and
 declining), one exact instant for a proposal, and a time to pay by that can come out minutes
-later than the asking page said.
+later than the asking page said. CodeRabbit then read the fixes and named 3 more: taken, one
+more check script that expected the removed 7-day wait (`app-requests-check`); not taken, a
+double press by a member in the seconds the notice runs out, and not asking Stripe again for
+a hold after the time to pay by (the plan says why asking again is the safer way).
 
 **How it was checked.** Types, lint and 2,093 unit tests. Against a private check database and
 Stripe's test mode: the new `scripts/short-notice-check.ts` (a paid call asked for about 20
@@ -16418,7 +16421,8 @@ about the card stopped once the host cancelled, and a card step left open past t
 `app-calendar-check` and the reminders part of `notifications-check`. A walk in a browser on
 a private copy of the website. After CodeRabbit's review: `short-notice-check`,
 `booking-check`, `kept-time-check`, `member-calls-check`, `membership-check`,
-`id-before-call-check`, `pay-after-check`, `suggestions-check` and `phone-size-check` again, and the "Confirm your card" box looked at in a browser.
+`id-before-call-check`, `pay-after-check`, `app-requests-check`, `app-booking-check`,
+`suggestions-check` and `phone-size-check` again, and the "Confirm your card" box looked at in a browser.
 
 ## Plan 102, part 1: "Propose another time" on a calendar (8 December 2026)
 

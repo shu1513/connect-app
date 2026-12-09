@@ -433,9 +433,12 @@ async function main() {
       check("the host declines (a paused host too), and the answer is the page as it stands", done.status === 200 && page.stage === "declined" && page.stageWords === "You declined this request." && page.notice === "Declined. The customer has been told." && page.host?.answer === null, done.text.slice(0, 160));
       check("the customer is free again and told", (await row(cyAsk.id)).stage === "declined" && !(await busyOf(cy.id)).some((b) => b.bookingId === cyAsk.id) && (await emailsTo(cy.email, "could not take your request")) === 1);
       check("declined a second time, it is no longer waiting", sentence(await step(cyAsk.id, "decline", hana.jar)) === "This request is no longer waiting for an answer.");
+      // A decline is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10): no wait.
       let refusedAgain = "";
-      await ask(cy, hana.id, next()).catch((error: Error) => (refusedAgain = error.message));
-      check("for seven days that customer cannot ask her again, as on the website", refusedAgain === "This host is not taking requests from you at the moment.", refusedAgain);
+      const again = await ask(cy, hana.id, next()).catch((error: Error) => ((refusedAgain = error.message), null));
+      check("that customer can ask her again at once, as on the website", again?.stage === "waiting" && refusedAgain === "", refusedAgain);
+      // (Taken back, so that the checks below find her list as before.)
+      if (again) await B.takeBack({ bookingId: again.id, customerId: cy.id, now: new Date() });
       check("the list no longer has it", await notOnList(hana.jar, cyAsk.id));
     }
 
