@@ -84,8 +84,11 @@ async function main() {
   const known = new Map<string, Known>();
   const asked = { facts: [] as string[][] };
   let listTrouble = false;
+  /** Something that happens while the list is being read (a message arriving in the middle of a look). */
+  let duringList: (() => Promise<unknown>) | null = null;
   const reader: YouTubeReader = {
     async list() {
+      if (duringList) await duringList();
       return listTrouble ? { kind: "unavailable" } : { kind: "listed", videos: [] };
     },
     async facts(itemKeys) {
@@ -260,6 +263,27 @@ async function main() {
     source = await sourceOf(anna);
     check("when her list cannot be read, a video a message named is taken all the same", (await keysOf(anna)).includes(video(6)), (await keysOf(anna)).join());
     check("and the look still counts as one that failed, tried again in 15 minutes", source.failingSince?.getTime() === now.getTime() && source.lookedAt?.getTime() === lookedBefore && source.nextLookAt.getTime() === now.getTime() + 15 * MINUTE);
+
+    // A message that arrives while a look is failing: the channel stays due, the hint is not put off 15 minutes.
+    await db.update(sources).set({ hinted: [], nextLookAt: now }).where(eq(sources.userId, anna));
+    listTrouble = true;
+    duringList = () => db.update(sources).set({ hinted: [video(7)] }).where(eq(sources.userId, anna));
+    now = new Date(now.getTime() + MINUTE);
+    await round(now);
+    listTrouble = false;
+    duringList = null;
+    source = await sourceOf(anna);
+    check("a message that arrives while her list cannot be read keeps her channel due: its video does not wait 15 minutes", source.nextLookAt.getTime() === now.getTime() && source.hinted.join() === video(7), `${(source.nextLookAt.getTime() - now.getTime()) / MINUTE} minutes, ${source.hinted.join()}`);
+    await db.update(sources).set({ hinted: [], nextLookAt: new Date(now.getTime() + 15 * MINUTE) }).where(eq(sources.userId, anna));
+
+    // The hour between two questions to the hub, to the minute.
+    const sentSoFar = sentFor(ANNA).length;
+    await db.update(sources).set({ pushUntil: new Date(now.getTime() + 23 * HOUR), pushAskedAt: new Date(now.getTime() - 60 * MINUTE) }).where(eq(sources.userId, anna));
+    await round(now);
+    check("exactly an hour after the hub was asked it is not asked again yet", sentFor(ANNA).length === sentSoFar);
+    await db.update(sources).set({ pushAskedAt: new Date(now.getTime() - 61 * MINUTE) }).where(eq(sources.userId, anna));
+    await round(now);
+    check("a minute later it is", sentFor(ANNA).length === sentSoFar + 1);
 
     const longDue = new Date(Date.now() - 30 * MINUTE);
     await db.update(sources).set({ nextLookAt: longDue, hinted: [] }).where(eq(sources.userId, anna));

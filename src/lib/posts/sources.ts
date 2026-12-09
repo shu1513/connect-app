@@ -106,7 +106,8 @@ export async function answerHub(question: HubQuestion, now: Date = new Date()): 
   if (question.mode === "unsubscribe") {
     const [on] = await db.select({ id: sources.id }).from(sources).where(and(ofChannel, eq(sources.isOn, true))).limit(1);
     if (on) return false;
-    await db.update(sources).set({ pushUntil: null }).where(ofChannel);
+    // Only while the slide is still off: one switched on a moment ago may just have been given a new sign-up.
+    await db.update(sources).set({ pushUntil: null }).where(and(ofChannel, eq(sources.isOn, false)));
     return true;
   }
   if (!(await switches()).postsNetworks.includes("youtube")) return false;

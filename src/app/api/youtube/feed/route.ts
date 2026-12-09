@@ -24,15 +24,41 @@ export async function GET(request: Request) {
   return new Response(question.challenge, { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 }
 
+/** The body, read piece by piece and given up as soon as it is longer than allowed: a sender need not say its length first. */
+async function bodyUpTo(request: Request, most: number): Promise<Uint8Array | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > most) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    pieces.push(value);
+  }
+  const body = new Uint8Array(size);
+  let at = 0;
+  for (const piece of pieces) {
+    body.set(piece, at);
+    at += piece.byteLength;
+  }
+  return body;
+}
+
 export async function POST(request: Request) {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) return notFound();
   const channel = channelOfAddress(new URL(request.url).searchParams, secret);
   if (!channel) return notFound();
   if (Number(request.headers.get("content-length") ?? 0) > PUSH.bodyMostBytes) return received();
-  const body = new Uint8Array(await request.arrayBuffer());
-  // A message that is too long, or not signed by the hub for this channel, is received and not read.
-  if (body.byteLength > PUSH.bodyMostBytes || !signedByHub(body, request.headers.get("x-hub-signature"), channel, secret)) return received();
+  const body = await bodyUpTo(request, PUSH.bodyMostBytes);
+  // A message that is too long, or not signed by the hub for this channel, is received and not read. The
+  // signature is held against the very bytes that arrived.
+  if (!body || !signedByHub(body, request.headers.get("x-hub-signature"), channel, secret)) return received();
   await takeHints(channel, videosOfMessage(new TextDecoder().decode(body), channel));
   return received();
 }
