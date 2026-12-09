@@ -5,6 +5,7 @@ import Link from "next/link";
 import { HostPhoto } from "./host-photo";
 import { VideoCard } from "./video-posts";
 import { warm } from "./warm-ui";
+import { FEED } from "@/lib/posts/rules";
 import { POST_WORDS } from "@/lib/posts/words";
 import type { FeedCard } from "@/lib/posts/views";
 
@@ -59,9 +60,12 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: stri
 
   // A card stays while the newest answer still names its host and still knows its post: a video its host has
   // hidden since, or a host who is no longer suggested, leaves the screen with the next answer.
+  // The list ends after `FEED.most` posts: when it is that long, a post missing from it may only have fallen
+  // behind newer ones, so nothing is told from its absence and the card stays while its host is named.
   const still = new Set(props.hosts);
   const known = new Set([...props.first.map((card) => card.post.id), ...props.rest]);
-  const shown = cards.filter((card) => still.has(card.host.id) && known.has(card.post.id));
+  const whole = known.size < FEED.most;
+  const shown = cards.filter((card) => still.has(card.host.id) && (!whole || known.has(card.post.id)));
   // (With nothing to show but posts still waiting, the box stays: its end marker is what loads them.)
   if (shown.length === 0 && rest.length === 0) return null;
   const available = new Set(props.availableNow);

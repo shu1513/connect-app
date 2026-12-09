@@ -16948,8 +16948,9 @@ Not taken, with the reason:
 - "Mixing moves the pages of ten, so a host can have more than three cards in one page": true
   at the edges, and only a matter of order. Rebuilding the pages around reserved places is
   more than this needs.
-- "A card that falls out of the newest 100 leaves the screen at a refresh": answered in part 3
-  (pull request 340), where CodeRabbit raised the same for the apps; the website follows there.
+- "A card that falls out of the newest 100 leaves the screen at a refresh": taken after all,
+  when CodeRabbit raised the same for the apps in part 3. A card is dropped for a missing post
+  only when the list is not full, in the apps (part 3) and on the website (here).
 - "The check scripts empty the whole table of rate-limit counters": older than this part, and
   the same in many check scripts. Not changed here.
 - "A host followed in another tab keeps the word Suggested until the page is opened again":
