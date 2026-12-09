@@ -40,7 +40,7 @@ today. Sam is a customer who follows Anna.
 1. **Anna publishes a video on YouTube.** She does nothing on Connect. Within about fifteen
    minutes (later, with part 4: within about a minute) the video is a post on Connect.
 2. **On Anna's page** there is a new section, "New from Anna": her newest videos, each as a
-   card with a still picture, the title, how long ago, and a play button. Anyone who can see her
+   card with the video's own picture, the title, how long ago, and a play button. Anyone who can see her
    page sees them, signed in or not.
 3. **Sam opens Connect.** On his home page, under his calendar, is "New from your hosts": the
    newest videos of the hosts he follows, newest first. Each card carries Anna's photo and name,
@@ -70,7 +70,7 @@ today. Sam is a customer who follows Anna.
 | NEW FROM YOUR HOSTS            |             |    | New from your    |
 | +----------------------------+ | SUGGESTED   |    |   hosts          |
 | | (photo) Anna · YouTube · 2h| | HOSTS       |    |  [post]          |
-| | [ still picture   > play ] | |  Cara       |    |  [post]          |
+| | [ video's picture > play ] | |  Cara       |    |  [post]          |
 | | My morning routine         | |  Dan        |    |  Show more       |
 | | [ Call now ]               | |  Eve        |    | Suggested hosts  |
 | +----------------------------+ |             |    +------------------+
@@ -89,6 +89,10 @@ today. Sam is a customer who follows Anna.
 - F5. No members-only posts.
 - F6. In suggestions a paid call weighs more than a follow.
 - F7. YouTube first, then the others; all three are to be built.
+- F8. The slide is on from the start: "have it on from the moment she confirms the account,
+  with a line telling her, and a slide to stop it." (8 December 2026, after reading both plans.)
+- F9. The video's own picture comes through Connect's server, with no copy kept and no picture
+  check: "if you think this is the best, we can go with this." (8 December 2026.)
 - Older rules that hold here too: Connect stores no video; everything is in the phone apps as
   well; nothing puts the 4.9% at risk; no over-engineering; points for a lawyer go into
   `docs/for-the-lawyer.md`.
@@ -99,9 +103,9 @@ today. Sam is a customer who follows Anna.
 |---|---|---|
 | C1 | A post is for everyone, or hidden by the host ("Hide"). There is no third kind. | The founder's "only the host can see" is this. Without posts written by hand, a draft has no use. |
 | C2 | Hosts cannot write posts of their own in this plan. | The founder's "easier way instead of posts that hosts have to do themselves". It can be added later. |
-| C3 | The slide "Show my new videos on Connect" is ON from the moment a YouTube or Instagram account is confirmed, and she is told so on that screen. For TikTok it starts OFF, because TikTok needs her yes at TikTok first. An account that was confirmed before this feature existed also starts OFF: nobody told her then. | "Automatically" is the founder's word. She confirmed the account to prove who she is, so she must be told, and able to stop it. |
-| C4 | The player is loaded only when a person presses play. Before that the card shows a still picture that Connect serves itself. | A network's player sets its own cookies and sees who is looking. Loading it without a press would need a cookie banner in the UK and the EU. The press is the yes. |
-| C5 | Connect keeps a small still picture of each video (never the video), fetched and checked the way a host's photo is. A still that a checking service flags means the post is not shown. | Instagram's and TikTok's picture links run out, and a feed without pictures would not do what the founder wants. The check is the founder's rule for every picture Connect shows. |
+| C3 | **Confirmed by the founder (F8).** The slide "Show my new videos on Connect" is ON from the moment a YouTube or Instagram account is confirmed, and she is told so on that screen. For TikTok it starts OFF, because TikTok needs her yes at TikTok first. An account that was confirmed before this feature existed also starts OFF: nobody told her then. | "Automatically" is the founder's word. She confirmed the account to prove who she is, so she must be told, and able to stop it. |
+| C4 | The player is loaded only when a person presses play. Before that the card shows the video's own picture, handed on by Connect's server (C5). | A network's player sets its own cookies and sees who is looking. Loading it without a press would need a cookie banner in the UK and the EU. The press is the yes. |
+| C5 | **Confirmed by the founder (F9).** The card shows the picture the network already has for the video (its thumbnail). Connect keeps no copy: its server fetches the picture from the network and hands it on, so the person's browser talks only to Connect until they press play. The picture is not put through Connect's own picture check. | The founder, 8 December 2026: "I thought that Youtube videos already come with tumbnails". They do, and YouTube allows showing them. The first draft kept and checked a copy; that was more than is needed. The check was made for pictures people upload to Connect; these already sit on the network under its rules. Instagram's and TikTok's picture addresses run out after some hours: the helper gets a fresh one at each look, and a card whose picture is missing shows without one. |
 | C6 | Connect learns of a new YouTube video by reading the channel's public list of newest videos every 15 minutes (part 1). YouTube's own message for a new video (the founder's "webhook") is part 4. | The list works on any computer, today, with no setup, and is needed as a safety net anyway, because YouTube's messages are sometimes lost. The message only makes it faster, and needs the live site's web address. |
 | C7 | Not shown: a video that is private or unlisted, that may not be played on other sites, that YouTube marks as for adults only or as made for children, or a live broadcast that has not started. | The first two cannot play. Adults-only never plays on other sites. A children's video has no place on a site for paid calls between adults. |
 | C8 | When a host switches on, her newest 6 videos are taken, with their real dates. After that only new ones. At most 30 per network are kept; the oldest leave. | An empty section on day one is the problem this feature solves. The numbers are mine. |
@@ -127,10 +131,12 @@ post, for good: a changed title changes the post, it never makes a second one.
 **What Connect keeps about a video:** which host and which network, the network's own number of
 the video, its web address (built by Connect from that number, never taken as typed), its title
 or the first 200 letters of its caption (shown as plain words, never as a link), when it was
-published, a small still picture, and where the post stands. No video, no comments, no counts
-of likes or views.
+published, the address of the network's picture for it (not the picture), and where the post
+stands. No video, no picture, no comments, no counts of likes or views. For Instagram the web
+address is the one Meta gives (its "permalink"), taken only when it has the shape of an
+Instagram post's address: it cannot be built from Meta's number. (Astra's check, point 5.)
 
-**Where a post stands:** *waiting* (found, its still not checked yet), *shown*, *hidden by her*,
+**Where a post stands:** *shown*, *hidden by her*,
 *hidden by Connect*, *gone* (the network no longer plays it; removed after a day).
 
 **Who sees a post.** Everyone, signed in or not, while her page is open to everyone. A page she
@@ -139,13 +145,18 @@ person she blocked, or who blocked her, sees no posts of hers anywhere. In the h
 hosts the person follows now, with no block either way, plus the suggested ones.
 
 **When the posts leave.** She switches the slide off, removes the account, or the founder takes
-the account off: that network's posts and stills are deleted in the same step. Her page is
-hidden, paused or closed: nothing is shown, and the helper stops looking. A deleted account:
-posts and stills go with the wipe.
+the account off: that network's posts are deleted in the same step. The same when the account
+is replaced: she types another name, or signs in with another account (`addSocialName` and
+`writeConfirmed` in `src/lib/profiles/profiles.ts` overwrite the line; both already drop her
+photo there with `dropPhotoIfSourceGone`, and the posts go at the same places). Her page is
+hidden or paused: nothing is shown, and the helper keeps looking, so that nothing kept grows
+old. She deletes her account, or it is closed: her posts are deleted at once, not at the wipe
+29 days later, because YouTube asks for 7 days at most. And whatever could not be refreshed for
+30 days is deleted (YouTube's limit for what an app may keep). (Astra's check, points 2 and 3.)
 
 **What the helper does** (the background program, `worker/closer.ts`): every round it takes the
-sources whose turn it is, a few at a time, reads what is new, checks each new video, fetches and
-checks its still, and writes the post. A network that answers "too many requests" or is down is
+sources whose turn it is, a few at a time, reads what is new, checks each new video, and writes
+the post. A network that answers "too many requests" or is down is
 left alone until the next turn; nothing else in the helper waits for it. A source that fails
 for three days shows the host one line on her Hosting page ("We could not read your YouTube
 channel. Check that its name is still @anna.") and the founder one line on the admin page.
@@ -176,8 +187,12 @@ channel. Check that its name is still @anna.") and the founder one line on the a
 - The helper asks Meta once an hour for the newest posts of a confirmed account, with Connect's
   own key, through the same door the bio check uses ("Business Discovery"). It works only for
   Creator and Business accounts, as the bio check does.
-- Meta's answer also carries the account's lasting number. It is kept at the first read and
-  compared at every later one: a name that now belongs to another account stops the source.
+- The account's lasting number is kept when the account is proven: a sign-in at Meta already
+  saves it (`provider_account_id`), and the bio check asks Meta for it in the same request
+  from now on. An account proven earlier with a code has no number: as for YouTube, she proves
+  it once more with a fresh code when she switches the slide on. The number is compared at
+  every read: a name that now belongs to another account stops the source. (Astra's check,
+  point 1.)
 - Reels and video posts become posts. Photo posts too (see open question 3).
 - Played with Instagram's own embedded post, built from the post's web address. Astra found
   that Meta now allows this without a key.
@@ -191,20 +206,24 @@ channel. Check that its name is still @anna.") and the founder one line on the a
 - TikTok shows a person's videos only to an app she has said yes to. So the slide for TikTok
   sends Anna to TikTok once, where she allows "read your public videos" (TikTok's `video.list`,
   on top of the two permissions Connect asks today).
-- For this Connect must keep a key of hers, which it does not do today: TikTok's long key (good
-  for a year), stored encrypted, used by the helper once an hour to get a short key and her
-  newest videos. If she takes the permission back at TikTok, the slide goes off and she is told.
+- For this Connect must keep a key of hers, which it does not do today: TikTok's long key, stored
+  encrypted, used by the helper once an hour to get a short key and her newest videos. TikTok's
+  page says the long key lasts 180 days and is replaced by a new one at every use, so each new
+  key and its end date are saved in the same step. The sign-in that proves an account or takes
+  her photo tells TikTok today to take the key back when it is done (`REVOKE_URL` in
+  `src/lib/profiles/tiktok.ts`); that ends the app's permission for her account, so it must
+  not be done while her slide is on. (Astra's check, point 4.) If she takes the permission back at TikTok, the slide goes off and she is told.
 - Played with TikTok's own embedded player (`embed_link` in TikTok's answer).
 
 ## Safety: what could go wrong, and the answer
 
 | What | Answer |
 |---|---|
-| A video that does not fit Connect | The networks' own rules already cut the worst. The still is checked like every picture. She can hide a post, anyone can report it, the founder can hide it or switch her posts off. |
+| A video that does not fit Connect | The networks' own rules already cut the worst. She can hide a post, anyone can report it, the founder can hide it or switch her posts off. |
 | Someone else's channel | Only confirmed accounts are read, and the database already allows one confirmed owner per name. When an account is removed, its posts go in the same step. |
 | She renames her channel | YouTube and TikTok are followed by the account's number, so nothing breaks. Instagram is followed by name: a name that no longer answers stops the source, and she is told (the bio check has the same limit). |
 | Too many requests to a network | A few sources per round, a fixed pause per source, and a stop until the next turn when a network says "too many". The list reading of YouTube costs nothing. |
-| What a viewer gives away | Nothing until they press play (C4). Stills come from Connect. The line under the card names the network. |
+| What a viewer gives away | Nothing until they press play (C4). The pictures come through Connect's server (C5). The line under the card names the network. |
 | A title with a web address or bad words | Shown as plain words, never as a link, cut at 200 letters. A title or caption with a word the message filter refuses (`hasNotAllowedWord` in `src/lib/conversations/filter.ts`) means the post is not shown. No list for the founder. |
 | A post the founder hid comes back | A post hidden by Connect keeps its line even when she switches the slide off and on again, so it is never taken a second time. |
 | She changes the account while the helper is reading | Before anything is written, the helper checks that the source is still the one it started with. Videos of an old account are never written under a new one. |
@@ -220,14 +239,16 @@ Each part's plan is read against the code of its day first.
 The database change (next free number, 0114 today): `post_sources` (one line per host and
 network: the account it belongs to, the network's number of the account, on or off, when last
 looked at, when next, the last problem) and `network_posts` (as "What Connect keeps" says, one
-line per network and video), plus the still's bytes kept the way `host_photos` keeps a photo.
+line per network and video).
 New folder `src/lib/posts/`: `rules.ts` (the numbers of C7 to C11, the states, building a
 video's address and player address from its number), `youtube.ts` (reading the list and
 `videos.list`'s answer; plain logic with a pretend transport, like `bio-check.ts`), `sources.ts`
 (switching on and off, the step that deletes with an account: called from `removeSocialName`
 and `takeAccountOff` in `src/lib/profiles/profiles.ts`), `jobs.ts` (`runPostRound`, called from
-`worker/closer.ts`), `views.ts` (`postsOfHost` for her page). The still: `fetchPicture` in
-`src/lib/profiles/photo-fetch.ts` and the checking services a host's photo goes through.
+`worker/closer.ts`), `views.ts` (`postsOfHost` for her page). The picture: a small address of Connect's own that
+fetches the network's picture for one post and hands it on (`fetchPicture` in
+`src/lib/profiles/photo-fetch.ts` already fetches a picture safely, with a size limit); it
+answers only for a post that is shown, and keeps nothing.
 Pages: the section on `src/app/h/[handle]/page.tsx` with a small client component for the card
 and its player; the slide on `src/app/host/page.tsx` where her accounts are listed; "Hide" and
 "Show again" on her own view of her page; the founder's switch in `site_switches` (read through
@@ -239,8 +260,10 @@ this Mac against YouTube with a public channel put on the local test host.
 
 **Part 2. The feed on the home page, and two columns (website).**
 `feedFor(viewer)` in `src/lib/posts/views.ts` (C9), the section "New from your hosts" on
-`src/app/page.tsx` in the place of the hidden "News from your hosts", each card with the host's
-photo, name and the "Call now" or "Book a call" button (what `HostCard` shows today). On screens
+`src/app/page.tsx`, beside "News from your hosts" (the diary's section, which shows again if
+projects are ever switched on, and is not touched), each card with the host's photo, name,
+"Available now" and price as `HostCard` shows them, and a button that opens her page, where
+the call and booking buttons are. (Astra's check, point 6.) On screens
 from 1024 pixels wide the page becomes two columns: "Hosts you follow" and `SuggestedHosts` move
 to the right column. Checked by the script and a walk in the browser at three widths.
 
@@ -311,9 +334,9 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 
 1. YouTube's terms for apps: the privacy policy must say that Connect uses YouTube's service and
    link Google's privacy policy, and users must be held to YouTube's terms. Which words, where?
-2. May Connect keep a small still picture of a host's YouTube, Instagram or TikTok video on its
-   own servers, to show it before the player is loaded? If not for one network, the card for
-   that network shows without a picture.
+2. May Connect hand on the picture a network has for a video (its thumbnail) through its own
+   server, without keeping it, to show the post before the player is loaded? If not for one
+   network, the card for that network shows without a picture.
 3. Is a press on "play", with the line under the card, enough consent for the network's cookies
    in the UK and the EU, or is more needed?
 4. The Host Agreement: a sentence that Connect shows the public videos of her confirmed
@@ -321,8 +344,8 @@ suggested posts away; a suggested post in the feed does not count as her card ha
    Does C3 (on from the start, told on the screen) hold, or must she switch it on herself?
 5. Reading a host's public Instagram posts with Connect's own key, without a sign-in by her
    (C17): allowed by Meta's terms for this use?
-6. Keeping a host's TikTok key for a year (part 6): what the privacy policy must say, and how it
-   is deleted.
+6. Keeping a host's TikTok key for as long as her slide is on (part 6): what the privacy
+   policy must say, and how it is deleted.
 7. Suggestions change (C15, C16): section 7 of the lawyer's file says how hosts are ordered; the
    words that explain the order to users must name a paid call and suggested posts.
 8. Music, pictures and other people in her videos (Astra's point): may they be shown beside a
@@ -335,15 +358,17 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 1. **Where the feed stands on the home page.** Planned: under the calendar (C10). The other
    way: above the calendar for a person who is not a host. Your order of 1 December speaks for
    the first; "posts get people into calls" speaks for the second.
-2. **On from the start (C3),** or should a host switch it on herself?
-3. **Instagram photo posts:** shown as posts too, or only reels and videos?
+2. **Settled on 8 December 2026:** the slide is on from the moment she confirms the account (F8).
+3. **Instagram photo posts:** shown as posts too, or only reels and videos? Fable's advice: photos
+   too. Many hosts post more photos than videos, so her page and the feed fill sooner, and it is
+   the same request to Meta.
 4. **The numbers** in C8, C9, C15 and C16.
 5. **People who are not signed in:** should the front page show recent posts of hosts (Astra's
    proposal), or do they meet a host's posts only on her page (this plan)?
-6. **Still pictures (C5).** Astra's plan shows a post as words, the host's photo and a play
-   button, with no picture of the video. That is less to build and raises no question about
-   copying. This plan keeps a small still, because a feed of words alone will not draw people.
-   Which do you want?
+6. **Settled on 8 December 2026:** the card shows the network's own picture of the video,
+   handed on by Connect's server, with no copy kept (C5). Say so if you would rather have the
+   picture come straight from the network, which is a little less to build, but lets the network
+   see every visitor of the feed before they press play.
 
 ## Compared with Astra's plan
 
@@ -379,8 +404,8 @@ not arise for free public posts. One switch per confirmed account for the host.
 
 | Point | Astra | This plan | Why kept |
 |---|---|---|---|
-| Does she have to switch it on? | Yes, for every account, and she picks "Public" or "Only me" for what comes in. | On when the account is confirmed and she is told; off for accounts confirmed earlier and for TikTok. | The founder's "automatically". It is open question 2 and a point for the lawyer. |
-| A picture of the video | None: words, her photo, a play button. | A small still kept by Connect. | A feed of words alone will not draw people. Open question 6. |
+| Does she have to switch it on? | Yes, for every account, and she picks "Public" or "Only me" for what comes in. | On when the account is confirmed and she is told; off for accounts confirmed earlier and for TikTok. | The founder's "automatically"; confirmed by the founder on 8 December 2026 (F8). Still a point for the lawyer. |
+| A picture of the video | None: words, her photo, a play button. | The network's own picture, handed on by Connect's server, no copy kept (first draft: a kept and checked copy; changed on the founder's remark). | A feed of words alone will not draw people. |
 | How a new YouTube video is found first | YouTube's message, with a second look through YouTube's request counter. | The channel's public list every 15 minutes (free), the message as part 4. | It works today on any computer and is needed as the safety net anyway. |
 | Instagram | Anna signs in at Meta for this; Connect keeps her key. | Connect's own key, as the bio check; Astra's way if that is not allowed. | Nothing is asked of her and no key of hers is kept. To be proven on the build day. |
 | Her older videos | None; she may paste the link of one. | Her newest 6 are taken. | No work for her. |
@@ -388,3 +413,22 @@ not arise for free public posts. One switch per confirmed account for the host.
 | A video that may not be played elsewhere | A link "Watch on YouTube". | Not a post. | A link sends people away. |
 | How often a suggested post | 1 after every 3. | 1 in every 5. | A starting value either way. |
 | Number of pull requests | 9. | 7. | The same work, cut differently. |
+
+## Astra's check of the finished plan (8 December 2026)
+
+The founder: "have astra examine the final plan one more time, only take (if any) comments from
+astra that is actually useful without overengineering". Astra was asked for faults of fact
+only. Its answer: "ready with changes", six points. Fable read each against the code; all six
+were right and small, and all six are worked in above, each marked "(Astra's check, point …)":
+
+1. Instagram's account number must be kept at the proof, not at the first read.
+2. Typing another name, or signing in with another account, overwrites the account's line and
+   would have left the old account's posts standing.
+3. Posts must go when she deletes her account, not 29 days later, and nothing may be kept
+   longer than 30 days without a refresh (YouTube's rules).
+4. TikTok's long key lasts 180 days and changes at every use, and today's sign-in takes the key
+   back when it is done.
+5. An Instagram post's address cannot be built from Meta's number; Meta's own address is used.
+6. The diary's "News from your hosts" is not replaced, and `HostCard` has no call button.
+
+Nothing was left out.
