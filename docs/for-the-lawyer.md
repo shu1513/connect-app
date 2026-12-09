@@ -3460,3 +3460,50 @@ Questions:
 2. **Connect changes a setting of existing hosts by itself** (their shortest notice, from 1 day
    to 10 minutes). Does the Host Agreement allow that as it stands, and must hosts be told
    beforehand? (No email is planned while Connect has no hosts with real customers.)
+
+## 56. A host's new videos from YouTube, Instagram and TikTok show on Connect by themselves (new, plan 103, 8 December 2026; decided by the founder; a plan only, nothing is built)
+
+**What is planned.** A host has confirmed her YouTube channel, her Instagram or her TikTok on
+Connect, as today. When she publishes a new video there, Connect finds it by itself and shows it
+as a post: on her page, for everyone who can see her page, and on the home page of the people
+who follow her. The video stays with the network. It plays in that network's own player, inside
+Connect, and only after the person pressed play. Connect keeps the video's number, its web
+address, its title or the first 200 letters of its caption, the day it was published and a small
+still picture. Beside each confirmed account the host has a slide "Show my new videos on
+Connect", and she can hide any single post. Nothing is sold: the posts are free and public, and
+there are no posts for members only. All switches are off until the questions below are
+answered.
+
+**The questions.**
+
+1. **YouTube's terms for apps.** They ask that the privacy policy says Connect uses YouTube's
+   service and links Google's privacy policy, and that users are held to YouTube's terms. Which
+   words are needed, and in which of the documents?
+2. **A still picture kept by Connect.** May Connect keep a small still picture of a host's
+   YouTube, Instagram or TikTok video on its own servers, to show the post before a player is
+   loaded? Meta's own pages say that pictures of other accounts' posts are "subject to download
+   and copyright protections". If the answer is no for a network, the post of that network is
+   shown without a picture.
+3. **Cookies of the networks' players.** A player is loaded only when the person presses play,
+   and a line under the post says "Playing loads YouTube's player. YouTube sets its own
+   cookies." Is that press enough in the United Kingdom and the European Union, or is more
+   needed (a banner, a setting)?
+4. **The host's yes.** Planned: the slide is on from the moment a YouTube or Instagram account
+   is confirmed, and the screen tells her so; she can switch it off at any time. Is being told
+   enough, or must she switch it on herself? Which sentence does the Host Agreement need?
+5. **Reading Instagram with Connect's own key.** Connect would read the public posts of a
+   host's confirmed Creator or Business account with its own key at Meta, without a sign-in by
+   her (the way it reads her bio today). Do Meta's terms allow that for this use?
+6. **A TikTok key kept for a year.** TikTok shows a person's videos only to an app she allowed.
+   Connect would keep her key, encrypted, for up to a year. What must the privacy policy say,
+   and when must the key be deleted?
+7. **Suggested posts, and a paid call counts double.** Posts of suggested hosts would stand in
+   the feed, marked "Suggested", and in the rule that orders suggestions a call that was held
+   and paid would count for more than a follow. Section 7 of this file asks how the order must
+   be explained to users: the explanation must then name both.
+8. **Music, pictures and other people in her videos.** A host's video may hold music or
+   pictures she does not own, and other people. May it be shown, in the network's player, beside
+   a button that sells a call with her? What must Connect do when a rights holder complains
+   (section 13, "Things other people own")?
+9. **The networks' terms for a commercial page.** Do YouTube's, Meta's and TikTok's terms allow
+   their players on a page that sells calls, beside a "Book a call" button?
