@@ -3464,8 +3464,8 @@ Questions:
 ## 56. A host's new videos from YouTube, Instagram and TikTok show on Connect by themselves (new, plan 103, 8 December 2026; decided by the founder; a plan only, nothing is built)
 
 **What is planned.** A host has confirmed her YouTube channel, her Instagram or her TikTok on
-Connect, as today. When she publishes a new video there, Connect finds it by itself and shows it
-as a post: on her page, for everyone who can see her page, and on the home page of the people
+Connect, as today. When she publishes a new video there (on Instagram also a photo, or a set of photos to swipe
+through), Connect finds it by itself and shows it as a post: on her page, for everyone who can see her page, and on the home page of the people
 who follow her. The video stays with the network. It plays in that network's own player, inside
 Connect, and only after the person pressed play. Connect keeps the video's number, its web
 address, its title or the first 200 letters of its caption, and the day it was published. It
