@@ -24,6 +24,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH, searchTerms } from "@/lib/profiles/search-rules";
+import { videosFor } from "./posts";
 import { mayInApp } from "./rules";
 import type { AppHostPage, AppSearch, AppSwitches } from "./types";
 
@@ -133,6 +134,8 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     rating: page.rating ? { average: page.rating.average, count: page.rating.count } : null,
     socials: profile.socials.map((social) => ({ label: social.label, name: social.name, url: social.url })),
     own: viewer?.id === profile.userId,
+    // Her new videos as posts (plans/103, part 3): read by the page's own gathering, only for a page that is open to everyone.
+    videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }),
     // As on the website's page: anyone signed in can report a page that is not their own. Only a page anyone may
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.

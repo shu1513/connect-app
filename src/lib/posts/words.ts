@@ -25,8 +25,8 @@ export const POST_WORDS = {
   slideOff: (networkName: string) => `Off. None of your ${networkName} videos are shown on Connect.`,
   /** Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her). */
   onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your Connect page by themselves. You can switch that off below, under the account.`,
-  /** The same in the phone app, which has no slide for it yet (part 3 of the plan brings it). */
-  onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your Connect page by themselves. You can switch that off on Connect's website, under "Hosting".`,
+  /** The same in the phone app, where the slide stands under the account as well (part 3). */
+  onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your Connect page by themselves. You can switch that off under the account.`,
   failing: (networkName: string) =>
     `We have not been able to read your ${networkName} channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.`,
 

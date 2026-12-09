@@ -17,8 +17,9 @@ import { type, useColors } from "@/ui/theme";
 /**
  * The report form (plans/45-phone-apps/09-the-call.md, decision 9): the website's form, with its
  * reasons and its rules, as a screen of the app. It is opened from a call (the screen after
- * "End call now" leads here), a request, a host's page, or a message of a conversation; who the report is
- * about is worked out on the server from that place. Reporting a person also blocks them, as the form says.
+ * "End call now" leads here), a request, a host's page, a message of a conversation, or one of a host's videos
+ * (plans/103-new-videos-as-posts.md); who the report is about is worked out on the server from that place.
+ * Reporting a person also blocks them, as the form says; a report about a video blocks nobody, and its form does not say so.
  *
  * When that block did not go through cleanly, the thank-you comes with a receipt: the report's number
  * stays in the sentence, and a "Block" button blocks the person that report was about, or tries again
@@ -34,7 +35,7 @@ import { type, useColors } from "@/ui/theme";
  * if it can still be read, otherwise to Messages if the app has that place, otherwise Home.
  */
 export default function ReportScreen() {
-  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string; message?: string; quote?: string }>();
+  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string; message?: string; video?: string; quote?: string }>();
   const from = reportPlace(params);
   // For a report about a message: its words as the conversation's screen showed them, so the form says which message
   // it is about (plans/61-walk-findings.md). Only shown; what is reported is the message the server finds by its place.

@@ -340,6 +340,7 @@ describe("\"shown\", and where Done leads after a report", () => {
     expect(afterReport("call", any)).toBe("results");
     expect(afterReport("booking", any)).toBe("home");
     expect(afterReport("profile", any)).toBe("home");
+    expect(afterReport("video", any)).toBe("home");
     expect(afterReport("message", { readable: true, messagesOn: true })).toBe("conversation");
     expect(afterReport("message", { readable: false, messagesOn: true })).toBe("messages");
     expect(afterReport("message", { readable: false, messagesOn: false })).toBe("home");

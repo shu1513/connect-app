@@ -269,7 +269,7 @@ async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: Re
  * `hosts` in the answer: the hosts of whom the person may see a post at this moment. A page that
  * is open for a while is told this afresh, and takes away the cards of a host who is no longer in it.
  */
-export async function feedFor(viewerId: string, now: Date, available: ReadonlySet<string>): Promise<{ cards: FeedCard[]; rest: string[]; hosts: string[] }> {
+export async function feedFor(viewerId: string, now: Date, available: ReadonlySet<string>): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string }> }> {
   const rows = await feedRows(viewerId, now);
   if (rows.length === 0) return { cards: [], rest: [], hosts: [] };
   const hostIds = [...new Set(rows.map((row) => row.hostId))];
@@ -281,7 +281,7 @@ export async function feedFor(viewerId: string, now: Date, available: ReadonlySe
   const order = feedOrder(rows, { available, paid: new Set(paid.map((one) => one.hostId)) });
   const first = order.slice(0, FEED.page);
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available), rest: order.slice(FEED.page), hosts: hostIds };
+  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available), rest: order.slice(FEED.page), hosts: [...new Map(rows.map((row) => [row.hostId, { id: row.hostId, handle: row.handle }])).values()] };
 }
 
 /**

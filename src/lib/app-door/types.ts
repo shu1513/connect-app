@@ -424,6 +424,8 @@ export type AppHome = {
    * otherwise. Only ever about a call's payment or a membership's month.
    */
   dispute: { id: string; words: AppPart[] } | null;
+  /** "New from your hosts" (plans/103, part 3). Null while there is nothing to show; a server from before it sends none. */
+  feed?: AppFeed | null;
   /** The last line of the page. */
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
@@ -494,6 +496,8 @@ export type AppHostPage = {
   socials: Array<{ label: string; name: string; url: string }>;
   /** This is the viewer's own page. */
   own: boolean;
+  /** Her new videos as posts (plans/103, part 3). Null while there are none; a server from before it sends none. */
+  videos?: AppVideos | null;
   /** The link to the report form ("Report this page"), for someone signed in looking at another person's page; null otherwise. */
   report: string | null;
   /** Her page's address on the web, for sharing: only for a page anyone may open. */
@@ -1190,6 +1194,29 @@ export type AppEndedScreen = {
 export type AppBlocked = { notice: string };
 
 /** The report form (the website's, without reports about diary posts, which the app does not have). */
+/**
+ * A host's new videos shown as posts (plans/103-new-videos-as-posts.md, part 3). Every sentence is the server's.
+ *
+ * `picture`: the path of the video's picture on Connect's own server (it hands on the network's picture and keeps
+ * no copy). `player`: the network's own player, which the app loads only after a press on play. `address`: the
+ * video's own page at the network.
+ */
+export type AppVideo = { id: string; network: string; words: string; publishedAt: string; hidden: boolean; picture: string; player: string; address: string; play: string; watch: string };
+/** The videos on a host's page. `own`: she is looking at her own page, and has "Hide" and "Show again". `report`: the label of "Report" under a video, or null. */
+export type AppVideos = { title: string; note: string; shownFirst: number; more: string; list: AppVideo[]; own: boolean; report: string | null; hide: string; showAgain: string; hiddenNote: string };
+/** One card of the home feed. The host is named by her page's handle; her account id stays on the server. */
+export type AppFeedCard = { video: AppVideo; host: { handle: string; name: string; photoId: string | null; price: string } };
+/**
+ * The home feed, "New from your hosts". `cards`: the first ones. `rest`: the numbers of the posts that follow, in
+ * their order; the app asks for them `atATime` at a time (GET /api/app/feed?ids=…) as the person nears the end.
+ * `hosts`: the handles of the hosts of whom the person may see posts now; a screen that stays open drops the cards
+ * of any other host. `available`: the handles of those who are available now.
+ */
+export type AppFeed = { title: string; note: string; cards: AppFeedCard[]; rest: string[]; atATime: number; hosts: string[]; available: string[]; report: string; callNow: string; book: string; loading: string; end: string; more: string };
+export type AppFeedMore = { cards: AppFeedCard[] };
+/** The slide "Show my new YouTube videos on Connect" under a confirmed account. `failing`: the line for a channel that could not be read for days. */
+export type AppVideosSlide = { label: string; on: boolean; words: string; failing: string | null };
+
 export type AppReportForm = {
   title: string;
   /** The line at the top. That the call was ended is said only when true (it really was ended with the call's button); for a customer, what a report means for the call's money comes with it, or alone. */
@@ -1841,6 +1868,8 @@ export type AppHostingAccount = {
   heading: string | null;
   /** The label of "Use as my heading", or null where there is no such button: an account that does not count, the heading itself, or nothing to choose. */
   asHeading: string | null;
+  /** The slide for her new videos as posts (plans/103, part 3); absent or null where there is none. */
+  videos?: AppVideosSlide | null;
 };
 export type AppHostingAccounts = {
   title: string;

@@ -8,6 +8,7 @@
  * that sits in a followed host's line, not a field added to a record later.
  */
 import "server-only";
+import { feedForApp } from "./posts";
 import type { ListedCall } from "@/components/call-row";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst } from "@/lib/booking/waiting-list";
@@ -154,6 +155,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         photoId: host.handle ? (home.photos.get(host.hostId) ?? null) : null,
       })),
     },
+    // "New from your hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
+    feed: home.followed.length > 0 ? await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId) : [])) : null,
     suggested: home.suggested
       ? {
           day: home.suggested.day,

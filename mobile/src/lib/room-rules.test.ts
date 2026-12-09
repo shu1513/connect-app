@@ -242,6 +242,10 @@ describe("the report form", () => {
   it("is opened from exactly one place", () => {
     expect(reportPlace({ call: ID })).toEqual({ place: "call", id: ID });
     expect(reportPlace({ profile: "maya-g" })).toEqual({ place: "profile", id: "maya-g" });
+    // One of a host's videos shown as a post (plans/103): named by the post's id, and by nothing else.
+    expect(reportPlace({ video: ID })).toEqual({ place: "video", id: ID });
+    expect(reportPlace({ video: "abc" })).toBeNull();
+    expect(reportPlace({ video: ID, profile: "maya-g" })).toBeNull();
     expect(reportPlace({ call: ID, booking: ID })).toBeNull();
     expect(reportPlace({})).toBeNull();
     expect(reportPlace({ profile: "../admin" })).toBeNull();

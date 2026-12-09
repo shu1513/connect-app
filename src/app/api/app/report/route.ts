@@ -18,7 +18,7 @@ const isPlaceId = (place: AppReportPlace, value: unknown): value is string =>
  * The report form, from the phone app (plans/45-phone-apps/09-the-call.md, decision 9), on the
  * very functions the website's form uses:
  *
- *   GET  /api/app/report?call=<id> | ?booking=<id> | ?profile=<handle> | ?message=<conversation>/<number>   the form
+ *   GET  /api/app/report?call=<id> | ?booking=<id> | ?profile=<handle> | ?message=<conversation>/<number> | ?video=<id>   the form
  *   POST /api/app/report   { place, id, reason, text }                   send the report
  *
  * For anyone signed in, a paused person too (as on the website). Who the report is about is

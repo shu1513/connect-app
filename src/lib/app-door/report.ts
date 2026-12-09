@@ -2,19 +2,20 @@
  * The report form for the phone app (plans/45-phone-apps/09-the-call.md, decision 9): the
  * website's form, in its words (src/lib/safety/report-words.ts), with its reasons and rules
  * (src/lib/safety/reports.ts). The app reports a person from a call, a request, a public page or
- * a message of a conversation (plans/45-phone-apps/17b-messages-between-two-people.md, decision 14);
- * it has no diary posts to report.
+ * a message of a conversation (plans/45-phone-apps/17b-messages-between-two-people.md, decision 14),
+ * or a host's video shown as a post (plans/103-new-videos-as-posts.md, part 3); it has no diary posts to report.
  */
 import "server-only";
 import { bookingFor } from "@/lib/booking/bookings";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
+import { POST_WORDS } from "@/lib/posts/words";
 import { REPORT_TEXT_MAX, REPORT_WORDS } from "@/lib/safety/report-words";
 import { mayBlockThrough } from "./booking";
 import type { AppReportForm } from "./types";
 
 /** Where the app can report from. */
-export const APP_REPORT_PLACES = ["call", "booking", "profile", "message"] as const;
+export const APP_REPORT_PLACES = ["call", "booking", "profile", "message", "video"] as const;
 export type AppReportPlace = (typeof APP_REPORT_PLACES)[number];
 
 /** The form. Like the website's page it shows itself for any place; whether the place is this person's to report from is decided when the report is sent. */
@@ -29,10 +30,11 @@ export async function reportFormFor(person: { id: string }, place: AppReportPlac
     title: REPORT_WORDS.title,
     // (A call that ran to its end has only the sentence about the money, when there is one.)
     stopped: stop === "stopped" ? `${REPORT_WORDS.stopped}${money}` : stop === "stopping" ? `${REPORT_WORDS.stopping}${money}` : said,
-    words: REPORT_WORDS.aboutPerson,
+    // A report about a video is about the video: it blocks nobody, and the form does not say it would (plans/103).
+    words: place === "video" ? POST_WORDS.aboutVideo : REPORT_WORDS.aboutPerson,
     // The website's rules page speaks about things the apps do not have. The three places that have always led to it
     // keep the link; the form opened from a message, which is new, names no rules until the apps have a page of their own.
-    rules: place === "message" ? null : { before: `${REPORT_WORDS.readThe} `, link: REPORT_WORDS.rules, after: "." },
+    rules: place === "message" || place === "video" ? null : { before: `${REPORT_WORDS.readThe} `, link: REPORT_WORDS.rules, after: "." },
     what: REPORT_WORDS.what,
     choose: REPORT_WORDS.choose,
     // The reasons depend on who asks and from where: "Someone else took my call" is only for the customer of a call he was in with the host.
