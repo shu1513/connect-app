@@ -17054,3 +17054,8 @@ confirmed by hand, as for TikTok.
 After the changes every script above passed again, against the running website with the sign-in
 on and with it off, with the website's tests.
 
+**Review (CodeRabbit, 8 December 2026).** Two points, both taken: the slide for her videos no
+longer replaces a source that her sign-in opened at the same moment, and the address Google
+sends her back to is left out of the development log (it holds a one-time code). The plan lists
+them. After the changes the scripts passed again.
+

@@ -172,3 +172,16 @@ Astra read as sound: the note in the browser, the random value, the person check
 cookie's flags (the same protections as TikTok's), what is rolled back when the account's own
 rules refuse, the lock order in the slide's new branch, what the phone apps are sent, and that
 a refused sign-in uses up none of her checks of a code.
+
+## What CodeRabbit found (8 December 2026)
+
+Two points, both taken:
+
+1. **The slide and a sign-in at the same moment.** She moves the slide for her videos to "on"
+   while, in another tab, her sign-in at Google finishes. The slide's step had seen no source,
+   and then replaced the one the sign-in had just opened, with any posts made meanwhile. It now
+   looks once more with her profile locked, and only moves the slide when a source is there.
+2. **The return address in the development log.** While developing, the framework prints the
+   address of every request. The address Google sends her back to holds a one-time code. It is
+   now left out of that log, as TikTok's and Meta's are.
+

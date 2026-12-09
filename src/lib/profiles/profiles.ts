@@ -984,17 +984,24 @@ export async function switchVideos(
   // A network that is proven by signing in: the lasting number is the one the network gave at her sign-in, and no
   // bio is read. An account from before, confirmed with a code, has none: she signs in once, which opens the source.
   if (signInInstead(network)) {
-    return db.transaction(async (tx) => {
+    const opened = await db.transaction(async (tx) => {
       const { closed } = await lockedProfile(tx, userId);
+      // Looked at once more with the lock held: she may have signed in at this very moment, which opened the source.
+      // Then nothing is replaced here (replacing would delete the posts made meanwhile): the slide is moved below.
+      const [meanwhile] = await tx.select({ id: schema.postSources.id }).from(schema.postSources).where(and(eq(schema.postSources.userId, userId), eq(schema.postSources.network, network)));
+      if (meanwhile) return "there" as const;
       const [entry] = await tx
         .select({ nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
         .from(schema.socialAccounts)
         .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
       if (closed || !entry) return { outcome: "gone" as const };
       if (!entry.providerAccountId || !isAccountKey(network, entry.providerAccountId)) return { outcome: "sign_in" as const };
-      const opened = await openSourceInStep(tx, { userId, network, accountKey: entry.providerAccountId, nameKey: entry.nameKey, on: true }, clock());
-      return { outcome: opened ? ("on" as const) : ("taken" as const) };
+      const made = await openSourceInStep(tx, { userId, network, accountKey: entry.providerAccountId, nameKey: entry.nameKey, on: true }, clock());
+      return { outcome: made ? ("on" as const) : ("taken" as const) };
     });
+    if (opened !== "there") return opened;
+    const again = await setSourceOn(userId, network, true, clock());
+    return { outcome: again === "needs_proof" ? "gone" : again };
   }
 
   const herEntry = (tx: Tx | typeof db) =>
