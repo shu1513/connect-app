@@ -178,6 +178,12 @@ export const FEED = {
   suggestedAfter: 4,
 } as const;
 
+/** How many of the cards of the feed's page number `page` (from 0) are suggested posts, with so many suggested posts in all. */
+function suggestedIn(page: number, suggested: number): number {
+  const before = (cards: number) => Math.min(suggested, Math.floor(cards / (FEED.suggestedAfter + 1)));
+  return before((page + 1) * FEED.page) - before(page * FEED.page);
+}
+
 /**
  * The feed's order with the suggested posts in it (C15): one after every four posts of the
  * person's own hosts, for as long as there are both. So a suggested post is never more than 1 in
@@ -206,16 +212,20 @@ export type FeedEntry = { id: string; hostId: string; publishedAt: Date };
  * The answer is the whole order, as post numbers. It is made once, when the page opens, and the
  * page then asks for the posts by these numbers: a post never shows twice and never jumps.
  */
-export function feedOrder(entries: readonly FeedEntry[], signs: { available: ReadonlySet<string>; paid: ReadonlySet<string> }): string[] {
+export function feedOrder(entries: readonly FeedEntry[], signs: { available: ReadonlySet<string>; paid: ReadonlySet<string> }, suggested = 0): string[] {
   const HOUR_MS = 3_600_000;
   const weight = (entry: FeedEntry) =>
     entry.publishedAt.getTime() + (signs.available.has(entry.hostId) ? FEED.availableHours * HOUR_MS : 0) + (signs.paid.has(entry.hostId) ? FEED.paidCallHours * HOUR_MS : 0);
   let left = [...entries].sort((a, b) => weight(b) - weight(a) || (a.id < b.id ? -1 : 1));
   const order: string[] = [];
+  let pages = 0;
   while (left.length > 0 && order.length < FEED.most) {
     const page: FeedEntry[] = [];
     const ofHost = new Map<string, number>();
-    const full = Math.min(FEED.page, left.length);
+    // A page of the finished feed holds ten cards. Where suggested posts will stand in it (`withSuggested`: every
+    // fifth card while there are some), that many fewer of the person's own hosts' posts belong to the page, so
+    // "three of one host in a page" is counted on the pages the person really gets.
+    const full = Math.min(FEED.page - suggestedIn(pages++, suggested), left.length);
     // Three of each host first. If that leaves places empty (every host with a post left already has three), the
     // limit goes up one at a time, so the places that are left are shared evenly and no page is cut short: a person
     // who follows one host, or two, still gets ten at a time.

@@ -22,7 +22,7 @@ const AT_A_TIME = 10;
  * and of which hosts the person may still see posts. The cards of a host who is no longer among
  * them (a block, "Unfollow", her page hidden, the founder's switch) leave the screen.
  */
-export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<FeedCard[]> }) {
+export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<FeedCard[]> }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
   const [cards, setCards] = useState(props.first);
   const [rest, setRest] = useState(props.rest);
@@ -65,7 +65,12 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: stri
   const still = new Set(props.hosts);
   const known = new Set([...props.first.map((card) => card.post.id), ...props.rest]);
   const whole = known.size < FEED.most;
-  const shown = cards.filter((card) => still.has(card.host.id) && (!whole || known.has(card.post.id)));
+  // Whether a card is a suggested one is read from the newest answer too: a host followed since (in another tab)
+  // loses the word. And a suggested host has one post in the feed, near its start, so hers must always be known.
+  const suggestedNow = new Set(props.suggestedHosts);
+  const shown = cards
+    .filter((card) => still.has(card.host.id) && (suggestedNow.has(card.host.id) ? known.has(card.post.id) : !whole || known.has(card.post.id)))
+    .map((card) => (card.suggested === suggestedNow.has(card.host.id) ? card : { ...card, suggested: suggestedNow.has(card.host.id) }));
   // (With nothing to show but posts still waiting, the box stays: its end marker is what loads them.)
   if (shown.length === 0 && rest.length === 0) return null;
   const available = new Set(props.availableNow);

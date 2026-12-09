@@ -249,7 +249,7 @@ async function main() {
     const suggestedFeed = (await home(sam))?.feed ?? null;
     check(
       "with a suggested host, someone who follows nobody has a feed of its own name: her newest video, marked \"Suggested\"",
-      suggestedFeed?.cards.length === 1 && suggestedFeed.cards[0].video.id === shownIds[0] && suggestedFeed.cards[0].suggested === POST_WORDS.suggested && suggestedFeed.title === POST_WORDS.feedTitleSuggested && suggestedFeed.rest.length === 0 && suggestedFeed.hosts.join() === handle,
+      suggestedFeed?.cards.length === 1 && suggestedFeed.cards[0].video.id === shownIds[0] && suggestedFeed.cards[0].suggested === POST_WORDS.suggested && suggestedFeed.title === POST_WORDS.feedTitleSuggested && suggestedFeed.rest.length === 0 && suggestedFeed.hosts.join() === handle && suggestedFeed.suggestedHosts?.join() === handle,
       JSON.stringify({ title: suggestedFeed?.title, cards: suggestedFeed?.cards.map((card) => [card.video.words, card.suggested]) }),
     );
     const suggestedMore = await asApp(`/api/app/feed?ids=${shownIds.slice(0, 2).join(",")}`, { who: sam });
@@ -259,7 +259,7 @@ async function main() {
     await db.insert(schema.follows).values({ followerId: sam.id, hostId: anna.id, how: "self" });
     const samHome = await home(sam);
     const feed = samHome?.feed ?? null;
-    check("once he follows her she is no longer suggested: no card of hers is marked", Boolean(feed) && feed!.cards.every((card) => !card.suggested));
+    check("once he follows her she is no longer suggested: no card of hers is marked", Boolean(feed) && feed!.cards.every((card) => !card.suggested) && feed!.suggestedHosts?.length === 0);
     check(
       "a follower's Home has the feed: the first ten cards, newest first, and the numbers of the two that follow",
       feed?.cards.map((card) => card.video.id).join() === shownIds.slice(0, 10).join() && feed.rest.join() === shownIds.slice(10).join() && feed.atATime === 10 && feed.title === POST_WORDS.feedTitle && feed.note === POST_WORDS.feedCookies,

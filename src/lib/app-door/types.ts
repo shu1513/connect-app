@@ -1217,7 +1217,23 @@ export type AppFeedCard = {
  * `hosts`: the handles of the hosts of whom the person may see posts now; a screen that stays open drops the cards
  * of any other host. `available`: the handles of those who are available now.
  */
-export type AppFeed = { title: string; note: string; cards: AppFeedCard[]; rest: string[]; atATime: number; hosts: string[]; available: string[]; report: string; callNow: string; book: string; loading: string; end: string; more: string };
+export type AppFeed = {
+  title: string;
+  note: string;
+  cards: AppFeedCard[];
+  rest: string[];
+  atATime: number;
+  hosts: string[];
+  available: string[];
+  report: string;
+  callNow: string;
+  book: string;
+  loading: string;
+  end: string;
+  more: string;
+  /** Of `hosts`, the ones who are suggested hosts (not followed) right now (part 7). A server from before part 7 does not send it. */
+  suggestedHosts?: string[];
+};
 export type AppFeedMore = { cards: AppFeedCard[] };
 /** The slide "Show my new YouTube videos on Connect" under a confirmed account. `failing`: the line for a channel that could not be read for days. */
 export type AppVideosSlide = { label: string; on: boolean; words: string; failing: string | null };

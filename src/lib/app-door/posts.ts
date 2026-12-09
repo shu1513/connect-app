@@ -62,6 +62,7 @@ export async function feedForApp(personId: string, now: Date, available: Readonl
     rest: feed.rest,
     atATime: FEED.page,
     hosts: feed.hosts.map((host) => host.handle),
+    suggestedHosts: feed.hosts.filter((host) => host.suggested).map((host) => host.handle),
     available: feed.hosts.filter((host) => available.has(host.id)).map((host) => host.handle),
     report: POST_WORDS.report,
     callNow: POST_WORDS.feedCallNow,

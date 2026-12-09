@@ -18,6 +18,22 @@ describe("suggested posts in the feed (C15)", () => {
     expect(withSuggested([], ["s1", "s2"])).toEqual(["s1", "s2"]);
     expect(withSuggested([], [])).toEqual([]);
   });
+  it("keeps three of one host in a page of the finished feed, suggested posts counted in", () => {
+    // Seven hosts, newest first: A, B, C three posts each, D four, E, F, G three each. Four suggested posts.
+    const sizes: Array<[string, number]> = [["A", 3], ["B", 3], ["C", 3], ["D", 4], ["E", 3], ["F", 3], ["G", 3]];
+    let minute = 0;
+    const entries = sizes.flatMap(([hostId, n]) => Array.from({ length: n }, (_, i) => ({ id: `${hostId}${i + 1}`, hostId, publishedAt: new Date(Date.UTC(2026, 11, 8, 12, 0) - 60_000 * minute++) })));
+    const signs = { available: new Set<string>(), paid: new Set<string>() };
+    const mixed = withSuggested(feedOrder(entries, signs, 4), ["s1", "s2", "s3", "s4"]);
+    expect(mixed).toHaveLength(26);
+    for (let start = 0; start < mixed.length; start += FEED.page) {
+      const page = mixed.slice(start, start + FEED.page);
+      const most = Math.max(...["A", "B", "C", "D", "E", "F", "G"].map((host) => page.filter((id) => id.startsWith(host)).length));
+      expect(most).toBeLessThanOrEqual(FEED.perHostInPage);
+    }
+    // Without suggested posts the order is what it always was.
+    expect(feedOrder(entries, signs, 0)).toEqual(feedOrder(entries, signs));
+  });
   it("changes nothing when nothing is suggested", () => {
     expect(withSuggested(own(12), [])).toEqual(own(12));
   });

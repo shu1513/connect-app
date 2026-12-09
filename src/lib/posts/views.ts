@@ -274,7 +274,8 @@ async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: Re
  * Read from Connect's own lines only: no network is asked.
  *
  * `available`: the hosts who are available now, which the home page has already worked out.
- * `hosts` in the answer: the hosts of whom the person may see a post at this moment. A page that
+ * `hosts` in the answer: the hosts of whom the person may see a post at this moment, each with whether she is
+ * a suggested host (not followed) right now. A page that
  * is open for a while is told this afresh, and takes away the cards of a host who is no longer in it.
  */
 /**
@@ -295,7 +296,7 @@ export async function feedFor(
   available: ReadonlySet<string>,
   /** The hosts in the person's "Suggested hosts" row as the home page has just read it, in their places. None for a person who is shown no suggestions (a paused account). */
   suggested: readonly string[] = [],
-): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string }> }> {
+): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean }> }> {
   // The newest post of each suggested host is mixed in below. Nothing here marks a suggestion as seen.
   const [rows, fromSuggested] = await Promise.all([feedRows(viewerId, now), newestOfSuggested(viewerId, now, suggested)]);
   if (rows.length === 0 && fromSuggested.length === 0) return { cards: [], rest: [], hosts: [] };
@@ -310,14 +311,14 @@ export async function feedFor(
           .where(and(sql`c.customer_id = ${viewerId}`, inArray(sql`c.host_id`, hostIds), reallyPaidCall("c")));
   // The feed ends after `FEED.most` cards, the suggested ones counted.
   const order = withSuggested(
-    feedOrder(rows, { available, paid: new Set(paid.map((one) => one.hostId)) }),
+    feedOrder(rows, { available, paid: new Set(paid.map((one) => one.hostId)) }, fromSuggested.length),
     fromSuggested.map((row) => row.id),
   ).slice(0, FEED.most);
   const first = order.slice(0, FEED.page);
   const inFeed = [...rows, ...fromSuggested];
   const marked = new Set(fromSuggested.map((row) => row.id));
   const byId = new Map(inFeed.map((row) => [row.id, row]));
-  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available, marked), rest: order.slice(FEED.page), hosts: [...new Map(inFeed.map((row) => [row.hostId, { id: row.hostId, handle: row.handle }])).values()] };
+  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available, marked), rest: order.slice(FEED.page), hosts: [...new Map(inFeed.map((row) => [row.hostId, { id: row.hostId, handle: row.handle, suggested: marked.has(row.id) }])).values()] };
 }
 
 /**

@@ -16962,19 +16962,32 @@ test suite (2138 tests) and the app's tests for its reader (20).
 - Also taken, in the check: the founder's switch is put back even if a delete fails.
 
 Not taken, with the reason:
-- "Mixing moves the pages of ten, so a host can have more than three cards in one page": true
-  at the edges, and only a matter of order. Rebuilding the pages around reserved places is
-  more than this needs.
+- "Mixing moves the pages of ten, so a host can have more than three cards in one page": not
+  taken at first; taken when CodeRabbit raised the same (see its review below).
 - "A card that falls out of the newest 100 leaves the screen at a refresh": taken after all,
   when CodeRabbit raised the same for the apps in part 3. A card is dropped for a missing post
   only when the list is not full, in the apps (part 3) and on the website (here).
 - "The check scripts empty the whole table of rate-limit counters": older than this part, and
   the same in many check scripts. Not changed here.
 - "A host followed in another tab keeps the word Suggested until the page is opened again":
-  harmless and rare.
+  not taken at first; taken when CodeRabbit raised the same (see its review below).
 
 After the changes all three scripts, the website's tests (2138) and the apps' tests (407)
 passed again, and the apps' side was walked on the iPhone simulator (the suggested card as the
 fifth, and leaving after the X) and on the Android test phone (the suggested card as the
 fifth). On the Android phone the player fix of part 3 was tried as well: a playing video is a
 still picture again after the host's page was opened from its card and closed.
+
+**Review (CodeRabbit, 8 December 2026).** Three points, all taken:
+- *"Three of one host in a page" was counted before the suggested posts were put in,* so a
+  finished page could hold four of one host. (Astra had said the same; it was not taken then.)
+  The order now leaves room for the suggested posts in each page of ten before it counts.
+- *A suggested card must be known to the newest answer even when the list is full.* The rule
+  "a full list says nothing about a missing video" is for followed hosts; a suggested host has
+  one video near the start of the feed.
+- *A host followed in another tab kept the word "Suggested".* Whether a card is a suggested
+  one is now read from the newest answer (the feed names its suggested hosts), on the website
+  and in the apps. (Astra's last point, not taken then.)
+
+After the changes all three scripts passed again, with the website's and the apps' tests.
+

@@ -23,6 +23,17 @@ describe("a suggested card (plans/103, part 7)", () => {
     expect(isFeedCard({ ...card(1), suggested: null })).toBe(true);
     expect(isFeedCard(card(1))).toBe(true);
   });
+  it("must be known to the newest answer even when the list is full, and loses its mark once its host is followed", () => {
+    const full = { cards: [card(1, "anna")], rest: Array.from({ length: 99 }, (_, n) => id(500 + n)), hosts: ["anna", "mia"], suggestedHosts: ["mia"] };
+    const mia = { ...card(7, "mia"), suggested: "Suggested" };
+    // Her video is not in the newest answer (she published a newer one, or hid this one): it goes, full list or not.
+    expect(cardsNow([card(1, "anna"), mia], full).map((one) => one.video.id)).toEqual([id(1)]);
+    // The person follows her now: her card stays, without the word.
+    const followed = { cards: [card(1, "anna"), card(7, "mia")], rest: [], hosts: ["anna", "mia"], suggestedHosts: [] };
+    expect(cardsNow([card(1, "anna"), mia], followed).map((one) => one.suggested ?? null)).toEqual([null, null]);
+    // A server from before part 7 does not say who is suggested: the card's own mark stands.
+    expect(cardsNow([mia], { cards: [mia], rest: [], hosts: ["mia"] })[0].suggested).toBe("Suggested");
+  });
   it("is refused when the mark is not words", () => {
     expect(isFeedCard({ ...card(1), suggested: true })).toBe(false);
     expect(isFeedCard({ ...card(1), suggested: 1 })).toBe(false);
