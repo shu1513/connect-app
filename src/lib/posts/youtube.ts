@@ -164,8 +164,8 @@ export const youtube: YouTubeReader = {
       address.searchParams.set("part", "snippet,status,contentDetails");
       // Only what the rules need. A video's whole description and tags would make fifty videos longer than any answer that is read.
       address.searchParams.set("fields", "kind,items(id,snippet(channelId,title,publishedAt,liveBroadcastContent),status(privacyStatus,embeddable,madeForKids),contentDetails(contentRating(ytRating)))");
+      // (No "maxResults": Google's own page says it is not for a question by video numbers. Every video asked for is answered, up to fifty.)
       address.searchParams.set("id", asked.join(","));
-      address.searchParams.set("maxResults", String(FACTS_PER_REQUEST));
       const got = await askNetwork(address, { "x-goog-api-key": key });
       if (got) answer = readFactsAnswer(got.body, asked);
     }
