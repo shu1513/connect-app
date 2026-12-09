@@ -16690,11 +16690,31 @@ moved above the feed.
 plan's table says why).
 
 **How it was checked.** Types, lint, all unit tests (eight new ones for the order).
-`scripts/posts-check.ts` against a private check database: 84 checks, eleven of them new, for
+`scripts/posts-check.ts` against a private check database: 86 checks, thirteen of them new, for
 who gets which card. The home page's own checks against the changed page: `home-check` (197),
 `home-browser-check` (84), `suggestions-check` (115), all passed. In the browser, on the
 private database, with 15 real videos of a public channel: at 1360 pixels two columns, the left
 one as wide as the page was before (848 pixels); at 1024 and at 375 one column and nothing wider than the screen; ten cards with
 the page, fifteen after scrolling to the end, none twice; no other site contacted before a
 press on play.
+
+**Review.** Astra (effort high) read the commit and said "not ready", with six points. Four were
+taken:
+
+1. A page left open kept its cards after a block, an "Unfollow" or the founder's switch. The page
+   is now told every minute of which hosts the person may still see posts, and the cards of any
+   other host leave the screen. Tried in the browser: fifteen cards, a block written, no card left
+   within a minute.
+2. Loading the next ten read every followed host again to work out who is available, and the
+   screen did not even use that answer. The action no longer does it.
+3. Letters that only look like a post's number (36 hyphens) reached the database, which refused
+   the whole question. A post's number is now checked strictly, in parts 1 and 2 alike (`isPostId`).
+4. On a narrow screen the diary's news (shown only while projects are switched on) had moved in
+   front of "Hosts you follow". It is back after it.
+
+Not taken, with the reason: the feed is ordered from the newest 500 posts, so a boosted post could
+be missed only by a person whose hosts published more than 500 videos within a day and a half; and
+a browser without the part that notices the end of the page coming near does not exist among the
+browsers the website runs on. After the fixes the posts check, `home-check` and the unit tests
+were run again and passed.
 

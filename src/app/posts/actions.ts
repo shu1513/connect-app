@@ -1,6 +1,5 @@
 "use server";
 
-import { followedHosts } from "@/lib/follows/follows";
 import { feedCards, type FeedCard } from "@/lib/posts/views";
 import { requireUser } from "@/lib/session";
 
@@ -13,8 +12,5 @@ import { requireUser } from "@/lib/session";
 export async function moreFeedAction(ids: string[]): Promise<FeedCard[]> {
   const user = await requireUser();
   if (!Array.isArray(ids)) return [];
-  const asked = ids.filter((id): id is string => typeof id === "string").slice(0, 10);
-  const now = new Date();
-  const followed = await followedHosts(user.id, now);
-  return feedCards(user.id, asked, now, new Set(followed.filter((host) => host.available).map((host) => host.hostId)));
+  return feedCards(user.id, ids.slice(0, 10), new Date());
 }

@@ -167,7 +167,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const saidInCalendar = query.in === "calendar" && hasCalendar;
   // The feed, "New from your hosts" (plans/103, part 2): the first ten posts and the numbers of the ones that follow.
   const availableNow = followed.filter((host) => host.available).map((host) => host.hostId);
-  const feed = followed.length > 0 ? await feedFor(user.id, drawn, new Set(availableNow)) : { cards: [], rest: [] };
+  const feed = followed.length > 0 ? await feedFor(user.id, drawn, new Set(availableNow)) : { cards: [], rest: [], hosts: [] };
   // Two columns from 1280 pixels wide, for a person who has something for the right one. The page is then 1248 pixels
   // wide at most, which leaves the left column, and the calendar in it, exactly the 848 pixels it had before.
   const twoColumns = followed.length > 0 || Boolean(suggested && suggested.hosts.length > 0);
@@ -355,41 +355,6 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
-      {news.length > 0 && (
-        <section className={`${warm.card} mt-6`} data-diary-news>
-          <h2 className={sectionTitle}>News from your hosts</h2>
-          <ul className="mt-2">
-            {news.map((post) => {
-              const picture = (pictures.get(post.postId) ?? [])[0];
-              return (
-                <li key={post.postId} className="border-t border-[#e7e5e4] py-4 first:border-t-0" data-news-post={post.postId}>
-                  <div className="flex items-center gap-3">
-                    <HostPhoto photoId={photos.get(post.hostId) ?? null} name={post.hostName} small />
-                    <p className="min-w-0 text-sm">
-                      <span className="font-bold">{post.hostName}</span> in {post.projectName}
-                      <br />
-                      <span className="text-[#57534e]">
-                        <LocalTime iso={post.writtenAt.toISOString()} />
-                      </span>
-                    </p>
-                  </div>
-                  {picture && (
-                    <p className="mt-3">
-                      <DiaryPicture id={picture.id} width={picture.width} height={picture.height} />
-                    </p>
-                  )}
-                  <p className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
-                  <p className="text-sm">
-                    <Link href={`/h/${post.handle}/project/${post.projectId}`} className={plainLink}>
-                      Read the diary
-                    </Link>
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
       </div>
 
       <aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1" aria-label="Hosts" data-home-side>
@@ -452,7 +417,43 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/* The feed: the newest videos of the hosts this person follows, the most relevant first. It loads more as the person scrolls. */}
       <div className="min-w-0 xl:col-start-1 xl:row-start-2">
-        <HomeFeed first={feed.cards} rest={feed.rest} availableNow={availableNow} more={moreFeedAction} />
+        {/* The diary's news (shown only while projects are switched on) keeps its place after "Hosts you follow" on a narrow screen. */}
+      {news.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-diary-news>
+          <h2 className={sectionTitle}>News from your hosts</h2>
+          <ul className="mt-2">
+            {news.map((post) => {
+              const picture = (pictures.get(post.postId) ?? [])[0];
+              return (
+                <li key={post.postId} className="border-t border-[#e7e5e4] py-4 first:border-t-0" data-news-post={post.postId}>
+                  <div className="flex items-center gap-3">
+                    <HostPhoto photoId={photos.get(post.hostId) ?? null} name={post.hostName} small />
+                    <p className="min-w-0 text-sm">
+                      <span className="font-bold">{post.hostName}</span> in {post.projectName}
+                      <br />
+                      <span className="text-[#57534e]">
+                        <LocalTime iso={post.writtenAt.toISOString()} />
+                      </span>
+                    </p>
+                  </div>
+                  {picture && (
+                    <p className="mt-3">
+                      <DiaryPicture id={picture.id} width={picture.width} height={picture.height} />
+                    </p>
+                  )}
+                  <p className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
+                  <p className="text-sm">
+                    <Link href={`/h/${post.handle}/project/${post.projectId}`} className={plainLink}>
+                      Read the diary
+                    </Link>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+        <HomeFeed first={feed.cards} rest={feed.rest} hosts={feed.hosts} availableNow={availableNow} more={moreFeedAction} />
       </div>
       </div>
     </SitePage>

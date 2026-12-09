@@ -12,7 +12,7 @@ import { openPhotosOf } from "@/lib/profiles/photo";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { reallyPaidCall } from "@/lib/safety/paid-call";
 import { switches } from "@/lib/safety/switches";
-import { FEED, feedOrder, isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
+import { FEED, feedOrder, isPostId, isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
 import { POST_WORDS } from "./words";
 
 const sources = schema.postSources;
@@ -83,7 +83,7 @@ export async function postsOfHost(hostUserId: string, options: { own?: boolean }
  * form, which takes a report only about what the reporter can really see.
  */
 export async function openPost(postId: string, viewerId?: string): Promise<{ post: PostShown; itemKey: string; hostId: string; handle: string; hostName: string } | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(postId)) return null;
+  if (!isPostId(postId)) return null;
   const on = (await switches()).postsNetworks;
   if (on.length === 0) return null;
   const [row] = await db
@@ -128,7 +128,7 @@ export async function openPost(postId: string, viewerId?: string): Promise<{ pos
  * public one; this only decides whether Connect fetches it.
  */
 export async function pictureOf(postId: string): Promise<{ network: PostNetwork; itemKey: string } | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(postId)) return null;
+  if (!isPostId(postId)) return null;
   const on = (await switches()).postsNetworks;
   if (on.length === 0) return null;
   const [row] = await db
@@ -174,7 +174,7 @@ export async function slidesOf(userId: string): Promise<Map<string, { on: boolea
 /** Every post there is, the newest first, for the founder's list. Posts held back by a rule are in it, marked. */
 /** Which of these posts are still kept, for staff: a report keeps the number of a video that may be gone since. */
 export async function postsStillKept(ids: string[]): Promise<Set<string>> {
-  const asked = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  const asked = ids.filter(isPostId);
   if (asked.length === 0) return new Set();
   const rows = await db.select({ id: posts.id }).from(posts).where(inArray(posts.id, asked));
   return new Set(rows.map((row) => row.id));
@@ -266,10 +266,12 @@ async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: Re
  * Read from Connect's own lines only: no network is asked.
  *
  * `available`: the hosts who are available now, which the home page has already worked out.
+ * `hosts` in the answer: the hosts of whom the person may see a post at this moment. A page that
+ * is open for a while is told this afresh, and takes away the cards of a host who is no longer in it.
  */
-export async function feedFor(viewerId: string, now: Date, available: ReadonlySet<string>): Promise<{ cards: FeedCard[]; rest: string[] }> {
+export async function feedFor(viewerId: string, now: Date, available: ReadonlySet<string>): Promise<{ cards: FeedCard[]; rest: string[]; hosts: string[] }> {
   const rows = await feedRows(viewerId, now);
-  if (rows.length === 0) return { cards: [], rest: [] };
+  if (rows.length === 0) return { cards: [], rest: [], hosts: [] };
   const hostIds = [...new Set(rows.map((row) => row.hostId))];
   // The hosts this person has had a call with that was really paid for (the rule plan 52 uses).
   const paid = await db
@@ -279,12 +281,15 @@ export async function feedFor(viewerId: string, now: Date, available: ReadonlySe
   const order = feedOrder(rows, { available, paid: new Set(paid.map((one) => one.hostId)) });
   const first = order.slice(0, FEED.page);
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available), rest: order.slice(FEED.page) };
+  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available), rest: order.slice(FEED.page), hosts: hostIds };
 }
 
-/** The next cards of a feed, by the numbers `feedFor` gave, in that order. A post the person may no longer see is simply not in the answer. */
-export async function feedCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string>): Promise<FeedCard[]> {
-  const asked = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, FEED.page);
+/**
+ * The next cards of a feed, by the numbers `feedFor` gave, in that order. A post the person may no longer see is simply not in the answer.
+ * Who is available now is not worked out again for these: the page is told that every minute, for all its cards.
+ */
+export async function feedCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string> = new Set()): Promise<FeedCard[]> {
+  const asked = [...new Set(ids)].filter(isPostId).slice(0, FEED.page);
   const rows = await feedRows(viewerId, now, asked);
   const byId = new Map(rows.map((row) => [row.id, row]));
   return asCards(asked.flatMap((id) => byId.get(id) ?? []), available);

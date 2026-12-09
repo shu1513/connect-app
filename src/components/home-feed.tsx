@@ -17,9 +17,11 @@ const AT_A_TIME = 10;
  * when the person nears the end, the next ten are asked for by those numbers, with no button.
  *
  * The home page asks the server again every minute. The cards that are on the screen stay as they
- * are: a feed that is being read does not move. Only who is available now is taken afresh.
+ * are: a feed that is being read does not move. Two things are taken afresh: who is available now,
+ * and of which hosts the person may still see posts. The cards of a host who is no longer among
+ * them (a block, "Unfollow", her page hidden, the founder's switch) leave the screen.
  */
-export function HomeFeed(props: { first: FeedCard[]; rest: string[]; availableNow: string[]; more: (ids: string[]) => Promise<FeedCard[]> }) {
+export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<FeedCard[]> }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
   const [cards, setCards] = useState(props.first);
   const [rest, setRest] = useState(props.rest);
@@ -55,7 +57,9 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; availableNo
     return () => watcher.disconnect();
   }, [load, rest.length, state]);
 
-  if (cards.length === 0) return null;
+  const still = new Set(props.hosts);
+  const shown = cards.filter((card) => still.has(card.host.id));
+  if (shown.length === 0) return null;
   const available = new Set(props.availableNow);
   return (
     <section className={`${warm.card} mt-6`} aria-labelledby="home-feed-title" data-home-feed>
@@ -64,7 +68,7 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; availableNo
       </h2>
       <p className="text-sm text-[#57534e]">{POST_WORDS.feedCookies}</p>
       <ul className="mt-2" aria-busy={state === "loading"}>
-        {cards.map(({ post, host }) => {
+        {shown.map(({ post, host }) => {
           const now = available.has(host.id);
           return (
             <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle}>

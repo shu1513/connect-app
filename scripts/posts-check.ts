@@ -283,7 +283,9 @@ async function main() {
     );
     check("a host who is available now is marked so on her cards", (await V.feedFor(sam, feedAt, new Set([anna]))).cards.every((card) => card.host.available));
     const wanted = [shownNow[1].id, shownNow[0].id];
-    const next = await V.feedCards(sam, [...wanted, "not-a-number", await idOf(3)], feedAt, nobodyNow);
+    const next = await V.feedCards(sam, [...wanted, "not-a-number", "-".repeat(36), await idOf(3)], feedAt, nobodyNow);
+    check("letters that are no post's number are never asked of the database", (await V.pictureOf("-".repeat(36))) === null && (await V.openPost("-".repeat(36))) === null);
+    check("the feed names the hosts whose posts the person may see now", homeFeed.hosts.join() === anna);
     check("the next cards come by their numbers, in the order asked, and a held post is not among them", next.map((card) => card.post.id).join() === wanted.join());
     check("nobody gets a card of a host they do not follow by asking for its number", (await V.feedCards(ben, wanted, feedAt, nobodyNow)).length === 0 && (await V.feedCards(staff, wanted, feedAt, nobodyNow)).length === 0);
     check("posts older than 30 days are not in the feed", (await V.feedFor(sam, new Date(shownNow[0].publishedAt.getTime() + 31 * DAY), nobodyNow)).cards.length === 0);
@@ -294,7 +296,7 @@ async function main() {
     check("a host who hid her page has no posts in the feed", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0);
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, anna));
     await db.insert(schema.blocks).values({ blockerId: sam, blockedId: anna });
-    check("with a block between the two, either way, the feed has nothing of hers", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
+    check("with a block between the two, either way, the feed has nothing of hers", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedFor(sam, feedAt, nobodyNow)).hosts.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
     await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, sam));
     await setSwitches({ postsNetworks: [] });
     check("with the founder's switch off the feed is empty", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);

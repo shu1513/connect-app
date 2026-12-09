@@ -545,7 +545,9 @@ on the right "Hosts you follow", "Suggested hosts" and the links to past calls.
 6. *"At most three of one host in each ten"* holds while another host still has a post to
    show. A person who follows one host sees all her posts, ten by ten.
 7. *The home page asks the server again every minute.* The cards on the screen stay as they
-   are, so that a feed being read does not move; only who is available now is taken afresh.
+   are, so that a feed being read does not move. Two things are taken afresh: who is available
+   now, and of which hosts the person may still see posts; the cards of a host who is no longer
+   among them leave the screen.
 8. *A card shows her price, not her rating.* A video's card is already tall.
 9. *A video in the feed is at most 576 pixels wide*, also on a wide screen.
 10. *The links "Past calls" and "People you have talked to"* stood at the end of the page.

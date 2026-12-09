@@ -157,6 +157,9 @@ export function beyondKept<T extends { id: string; publishedAt: Date }>(posts: T
     .map((post) => post.id);
 }
 
+/** Whether these letters can be a post's number in Connect's own table. Anything else is never handed to the database. */
+export const isPostId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
 /** The feed on the home page ("New from your hosts"). Starting values, chosen by the builder (C9, C18). */
 export const FEED = {
   /** Only posts of the last so many days are in the feed. */
