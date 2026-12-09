@@ -16975,4 +16975,6 @@ Not taken, with the reason:
 
 After the changes all three scripts, the website's tests (2138) and the apps' tests (407)
 passed again, and the apps' side was walked on the iPhone simulator (the suggested card as the
-fifth, and leaving after the X). Not walked on the Android phone.
+fifth, and leaving after the X) and on the Android test phone (the suggested card as the
+fifth). On the Android phone the player fix of part 3 was tried as well: a playing video is a
+still picture again after the host's page was opened from its card and closed.
