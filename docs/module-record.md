@@ -17132,3 +17132,9 @@ mattered most: an older phone app refused the server's whole Hosting answer once
 an account" was gone, so the server still sends that card, empty. After the changes the website's
 tests and six of the seven scripts were run again and passed (`photo-check` not: nothing it
 covers changed).
+
+**Review (CodeRabbit, 9 December 2026).** Six points, all taken; the plan lists them. The two
+that touch a person: today's app still opens Hosting when the website is put back to before this
+change, and the videos slide opens nothing for an account paused in the same moment. After the
+changes the website's tests and five scripts passed again (`accounts-check`, `app-hosting-check`,
+`posts-check`, `stand-in-check`, `youtube-sign-in-check`).

@@ -721,7 +721,7 @@ export async function switchVideos(
   if (slide !== "needs_proof") return { outcome: slide };
 
   const opened = await db.transaction(async (tx) => {
-    const { closed } = await lockedProfile(tx, userId);
+    const { closed, paused } = await lockedProfile(tx, userId);
     // Looked at once more with the lock held: she may have signed in at this very moment, which opened the source.
     // Then nothing is replaced here (replacing would delete the posts made meanwhile): the slide is moved below.
     const [meanwhile] = await tx.select({ id: schema.postSources.id }).from(schema.postSources).where(and(eq(schema.postSources.userId, userId), eq(schema.postSources.network, network)));
@@ -730,7 +730,8 @@ export async function switchVideos(
       .select({ nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
-    if (closed || !entry) return { outcome: "gone" as const };
+    // (Paused meanwhile: nothing is opened for a paused account, as at a sign-in.)
+    if (closed || paused || !entry) return { outcome: "gone" as const };
     if (!entry.providerAccountId || !isAccountKey(network, entry.providerAccountId)) return { outcome: "sign_in" as const };
     const made = await openSourceInStep(tx, { userId, network, accountKey: entry.providerAccountId, nameKey: entry.nameKey, on: true }, clock());
     return { outcome: made ? ("on" as const) : ("taken" as const) };

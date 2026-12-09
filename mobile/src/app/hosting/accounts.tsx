@@ -131,7 +131,7 @@ export default function HostAccountsScreen() {
         </Card>
       ))}
 
-      <Words soft>{accounts.hint}</Words>
+      {accounts.hint ? <Words soft>{accounts.hint}</Words> : null}
     </Page>
   );
 }

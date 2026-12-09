@@ -150,3 +150,19 @@ Five points, all taken.
 5. **The founder's warning "Connect your YouTube has been failing"** could show for a day after
    this change, from an old refused reading of a description. Only the lines of a sign-in or of
    a photo count for the warnings now.
+
+## What CodeRabbit found (9 December 2026)
+
+Six points, all taken.
+
+1. **Today's phone app with the website put back to before this change.** The app refused the
+   whole Hosting answer of such a website, because the line "One account per network" was
+   missing from it. The app now takes that answer and draws no such line.
+2. **Paused in the same moment.** A host presses her videos slide, and staff pause her account
+   in that very moment: the slide could still open her channel. It now opens nothing for a
+   paused account.
+3. **The phone app's button "Connect an account"** opened a screen that cannot connect one. It
+   now reads "How to connect an account".
+4. Three points about the check scripts: one check asked this script's own settings and not the
+   page what should be shown; the card for older apps is now checked whole; and a channel's
+   videos coming back from the number Connect holds is now checked with the sign-in switched off.

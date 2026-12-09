@@ -928,14 +928,15 @@ async function main() {
       const wes = await newHost("wes");
       const hosting = await send("/host", { jar: wes.jar });
       const button = /<button[^>]*type="submit"[^>]*>\s*Connect your Instagram\s*<\/button>/.test(hosting.text);
-      const noneOn = !on && !(await import("../src/lib/profiles/tiktok")).tiktokSignInOn() && !(await import("../src/lib/profiles/youtube")).youtubeSignInOn();
       const section = hosting.text.slice(hosting.text.indexOf('id="social"'), hosting.text.indexOf('id="photo"'));
       check(
         `the Hosting page has no code, no "Check now" and no field for an account's name; the Instagram button is ${on ? "there, as a real button, with the note about Creator accounts" : "not there"} (the sign-in is ${on ? "on" : "off"} for the app)`,
         hosting.status === 200 && section.length > 0 && !/connect-[a-z0-9]{10}|Check now|I(&#x27;|')ve done it|Account name|name="network"/.test(section) && button === on && section.includes("Instagram lets only Creator and Business accounts") === on,
         String(hosting.status),
       );
-      check(`with no sign-in set up the page says that connecting is not possible at the moment, and with one it does not (here: ${noneOn ? "none" : "at least one"})`, section.includes("Connecting an account is not possible at the moment") === noneOn);
+      // (Asked of the page itself: this script switches its own TikTok settings off, so they do not say what the running app shows.)
+      const noneOn = !/<button[^>]*>\s*Connect your (Instagram|TikTok|YouTube)\s*<\/button>/.test(section);
+      check(`the page says that connecting is not possible at the moment exactly when it shows no button to connect (here: ${noneOn ? "no button" : "at least one"})`, section.includes("Connecting an account is not possible at the moment") === noneOn);
     }
 
     // ----------------------------------------------------------------------

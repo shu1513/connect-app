@@ -275,12 +275,18 @@ async function main() {
       check("the slide of a channel that was confirmed with a code: she is asked to sign in once, and nothing is opened", kitSlide.outcome === "sign_in" && (await sourceOf(kit)) === undefined, kitSlide.outcome);
       const kitSignedIn = await signIn(kit, says(found("kit")));
       check("she signs in: her videos are shown from then on", kitSignedIn === `${confirmedWords("kit")}${videosWords}` && (await sourceOf(kit))?.isOn === true, kitSignedIn);
-      await db.delete(sources).where(eq(sources.userId, kit));
-      const kitAgain = await P.switchVideos(kit, "youtube", true);
-      check("the slide of a channel confirmed by signing in, with no source: opened from the number Connect holds", kitAgain.outcome === "on" && (await sourceOf(kit))?.accountKey === channel("kit") && (await sourceOf(kit)).isOn === true, kitAgain.outcome);
     } finally {
       switchOff();
     }
+    await db.delete(sources).where(eq(sources.userId, kit));
+    const kitAgain = await P.switchVideos(kit, "youtube", true);
+    check("the slide of a channel confirmed by signing in, with no source, and the sign-in switched off: opened from the number Connect holds", kitAgain.outcome === "on" && (await sourceOf(kit))?.accountKey === channel("kit") && (await sourceOf(kit)).isOn === true, kitAgain.outcome);
+    // Paused meanwhile: the slide opens nothing for a paused account, though Connect holds her channel's number.
+    await db.delete(sources).where(eq(sources.userId, kit));
+    await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, kit));
+    const kitPaused = await P.switchVideos(kit, "youtube", true);
+    check("a paused host's slide opens no source", kitPaused.outcome === "gone" && (await sourceOf(kit)) === undefined, kitPaused.outcome);
+    await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, kit));
     const lou = await host("lou");
     await db.insert(accounts).values({ userId: lou, network: "youtube", nameTyped: named("lou"), nameKey: named("lou"), url: `https://www.youtube.com/@${named("lou")}`, code: "", codeExpiresAt: start, confirmedAt: new Date(start.getTime() - 86_400_000) });
     check("with the sign-in switched off the slide's answer is the same: there is no other way", (await P.switchVideos(lou, "youtube", true)).outcome === "sign_in" && (await sourceOf(lou)) === undefined);

@@ -56,8 +56,9 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting(hosting({ profile, accounts }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], lines: [[{ time: "not a moment" }]] }] } })).toBe(false);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, hint: null } })).toBe(false);
-    // An older server's answer, with a form for typing a name and no line under the list, is not taken (plans/106-sign-in-only.md).
-    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, hint: undefined, add: { network: "Network", networks: [], name: "Account name", nameMost: 200, hint: "…", button: "Add" } } })).toBe(false);
+    // An older server's answer, with a form for typing a name and no line under the list, is still taken: the website
+    // put back to before plans/106-sign-in-only.md while this app is out must not close the whole Hosting screen.
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, hint: undefined, add: { network: "Network", networks: [], name: "Account name", nameMost: 200, hint: "…", button: "Add" } } })).toBe(true);
     // "Use as my heading": the sentence under the heading and the button's label are words or nothing.
     expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], heading: "This account is your heading." }, { ...accounts.list[0], id: "a2", asHeading: "Use as my heading" }] } }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], asHeading: true }] } })).toBe(false);

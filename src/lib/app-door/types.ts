@@ -1902,8 +1902,8 @@ export type AppHostingAccounts = {
    */
   elsewhere: string[];
   list: AppHostingAccount[];
-  /** Said under the list: one account per network. */
-  hint: string;
+  /** Said under the list: one account per network. Always sent; the app also takes an answer without it, from a server before plans/106. */
+  hint?: string;
   /**
    * Only for an app from before plans/106-sign-in-only.md, which refuses the whole Hosting answer without it: its
    * card "add an account", filled so that it says where connecting is done and takes no name. Always sent; today's app does not read it.
