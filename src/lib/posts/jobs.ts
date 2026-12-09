@@ -112,19 +112,34 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
 
   const fresh = facts.videos.filter((video) => asking.includes(video.itemKey) && isHers(video, source));
   const taken = await db.transaction(async (tx) => {
-    // The source's own line first. It must still be this one, switched on, and started when we began.
+    // The person first, then the source: the order everything locks in. (An owner deleting her account holds her own
+    // line in full and then deletes the source; a post written here points at that line. Taking it first, lightly,
+    // makes the two happen one after the other, never each waiting for the other.)
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, source.userId)).for("key share");
+    // Then the source's own line. It must still be this one, switched on, and started when we began.
     const [still] = await tx
       .select({ id: sources.id })
       .from(sources)
       .where(and(eq(sources.id, source.id), eq(sources.isOn, true), eq(sources.accountKey, source.accountKey), eq(sources.startedAt, source.startedAt)))
       .for("update");
     if (!still) return 0;
+    // The founder's switch once more: switched off while YouTube answered, nothing more is written.
+    if (!(await switches(tx)).postsNetworks.includes("youtube")) return 0;
     let written = 0;
-    if (fresh.length > 0) {
+    // What staff took down is asked once more, with the source's line held: a "Hide" pressed since the list was read counts.
+    const downNow =
+      fresh.length === 0
+        ? []
+        : await tx
+            .select({ itemKey: schema.postRefusals.itemKey })
+            .from(schema.postRefusals)
+            .where(and(eq(schema.postRefusals.network, "youtube"), inArray(schema.postRefusals.itemKey, fresh.map((video) => video.itemKey))));
+    const writing = fresh.filter((video) => !downNow.some((down) => down.itemKey === video.itemKey));
+    if (writing.length > 0) {
       const added = await tx
         .insert(posts)
         .values(
-          fresh.map((video) => ({
+          writing.map((video) => ({
             sourceId: source.id,
             userId: source.userId,
             network: "youtube",

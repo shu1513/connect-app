@@ -162,6 +162,8 @@ export const youtube: YouTubeReader = {
     if (key) {
       const address = new URL("https://www.googleapis.com/youtube/v3/videos");
       address.searchParams.set("part", "snippet,status,contentDetails");
+      // Only what the rules need. A video's whole description and tags would make fifty videos longer than any answer that is read.
+      address.searchParams.set("fields", "kind,items(id,snippet(channelId,title,publishedAt,liveBroadcastContent),status(privacyStatus,embeddable,madeForKids),contentDetails(contentRating(ytRating)))");
       address.searchParams.set("id", asked.join(","));
       address.searchParams.set("maxResults", String(FACTS_PER_REQUEST));
       const got = await askNetwork(address, { "x-goog-api-key": key });

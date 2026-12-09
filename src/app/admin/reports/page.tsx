@@ -27,9 +27,10 @@ import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
 import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, postsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
+import { bioSettings } from "@/lib/profiles/bio-check";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
-import { allPosts, NETWORK_NAMES } from "@/lib/posts/views";
+import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 
@@ -58,6 +59,17 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
     ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.membershipsHosts))
     : [];
   // Read on its own, oldest first: a request whose host has gone silent must not sink out of sight.
+  // Which reported videos are still on Connect: only those have "Hide this video" on their report.
+  const videosKept = await postsStillKept(
+    reports.flatMap(({ report }) => {
+      try {
+        const id = (JSON.parse(report.snapshot) as { video?: { id?: unknown } }).video?.id;
+        return typeof id === "string" ? [id] : [];
+      } catch {
+        return [];
+      }
+    }),
+  );
   // What has become of the photos that were showing when a page was reported (plans/29).
   const photosNow = await photoStates(
     reports.flatMap(({ report }) => {
@@ -315,12 +327,19 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                         )
                       </>
                     )}
-                    . To take it down, press &quot;Hide&quot; beside it under{" "}
-                    <a href="#video-posts" className="underline underline-offset-2">
-                      Hosts&apos; videos as posts
-                    </a>
                     .
                   </p>
+                )}
+                {/* The button is here, on the report: the list further down holds only the newest videos. */}
+                {snapshot.video && !videosKept.has(snapshot.video.id) && <p className="mt-1 opacity-70">This video is not on Connect any more.</p>}
+                {snapshot.video && videosKept.has(snapshot.video.id) && (
+                  <form action={hideVideoPostAction} className="mt-1" data-report-video-hide>
+                    <input type="hidden" name="postId" value={snapshot.video.id} />
+                    <button type="submit" className={button}>
+                      Hide this video on Connect
+                    </button>{" "}
+                    <span className="opacity-70">It is taken down for everyone and never taken again. The host is not told. The report stays open.</span>
+                  </form>
                 )}
                 {snapshot.profile && (
                   <p className="mt-1 opacity-70">
@@ -762,6 +781,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <p className="mt-1 text-sm opacity-70">
         Ticked: a host&apos;s new public videos on that network appear on her Connect page by themselves, played in the network&apos;s own player. Not ticked: that
         network is not read, and none of its videos is shown anywhere. A host can switch it off for herself on her Hosting page.
+        {!bioSettings().youtube && " YouTube's key is NOT set on this server (YOUTUBE_API_KEY): until it is, no YouTube video can be read, ticked or not."}
       </p>
       <form action={postsSwitchAction} className="mt-2 space-y-2 text-sm">
         {POST_NETWORKS.map((network) => (

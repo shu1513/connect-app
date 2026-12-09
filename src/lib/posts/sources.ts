@@ -7,7 +7,7 @@
  */
 import { and, eq, isNotNull, notExists, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { isAccountKey, isPostNetwork, type PostNetwork } from "./rules";
+import { isAccountKey, isPostNetwork, POSTS, type PostNetwork } from "./rules";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -93,12 +93,16 @@ export async function setSourceOn(userId: string, network: PostNetwork, on: bool
   });
 }
 
-/** "Hide" and "Show again" on one of her own posts. A post that is held back by a rule stays held. */
-export async function setPostHidden(userId: string, postId: string, hidden: boolean): Promise<void> {
+/**
+ * "Hide" and "Show again" on one of her own posts. A post that is held back by a rule stays held.
+ * A post shown again is also marked for a fresh look by the helper's next round (within about a
+ * minute): while it was hidden, the rules were not applied to it, and it may have to be held back now.
+ */
+export async function setPostHidden(userId: string, postId: string, hidden: boolean, now: Date = new Date()): Promise<void> {
   if (!/^[0-9a-f-]{36}$/i.test(postId)) return;
   await db
     .update(posts)
-    .set({ state: hidden ? "hidden" : "shown" })
+    .set(hidden ? { state: "hidden" } : { state: "shown", checkedAt: new Date(now.getTime() - (POSTS.recheckHours + 1) * 3_600_000) })
     .where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.state, hidden ? "shown" : "hidden")));
 }
 

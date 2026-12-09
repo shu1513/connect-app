@@ -249,8 +249,25 @@ async function main() {
     const again = await round(dayOn);
     check("after a day every kept video is asked about again", asked.facts.length === 1 && asked.facts[0].length === 6, JSON.stringify(again));
     check("the one that is gone is deleted, the title is changed, the hidden one stays hidden", (await stateOf(anna, 1)) === "none" && (await postsOf(anna)).find((post) => post.itemKey === video(2))?.words === "A better title" && (await stateOf(anna, 20)) === "hidden");
-    await setPostHidden(anna, await idOf(20), false);
-    check("\"Show again\" shows it again", (await stateOf(anna, 20)) === "shown");
+    await setPostHidden(anna, await idOf(20), false, dayOn);
+    const shownAgain = (await postsOf(anna)).find((post) => post.itemKey === video(20))!;
+    check("\"Show again\" shows it again, and marks it for a fresh look by the next round", shownAgain.state === "shown" && shownAgain.checkedAt.getTime() < dayOn.getTime() - 24 * HOUR);
+    known.get(video(20))!.madeForKids = true;
+    forget();
+    await round(new Date(dayOn.getTime() + MINUTE));
+    check("a video shown again that a rule now keeps back is held within a minute", (await stateOf(anna, 20)) === "held" && asked.facts.length === 1 && asked.facts[0].join() === video(20), JSON.stringify(asked.facts));
+    known.get(video(20))!.madeForKids = false;
+    forget();
+    await round(new Date(dayOn.getTime() + 62 * MINUTE));
+    check("and shown once the rule no longer holds", (await stateOf(anna, 20)) === "shown");
+
+    // A paused host, and a block.
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna));
+    check("while her account is paused nothing of hers is shown, opened or handed on", (await V.postsOfHost(anna)).length === 0 && (await V.postsOfHost(anna, { own: true })).length === 0 && (await V.openPost(await idOf(20))) === null && (await V.pictureOf(await idOf(20))) === null);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna));
+    await db.insert(schema.blocks).values({ blockerId: anna, blockedId: sam });
+    check("a person she blocked cannot open or report her post by a saved address", (await V.openPost(await idOf(20), sam)) === null && (await V.openPost(await idOf(20), ben)) !== null && (await V.openPost(await idOf(20), anna)) !== null);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, anna));
 
     // A report from a video.
     const open = await V.openPost(await idOf(20));
@@ -268,7 +285,7 @@ async function main() {
     check("staff take a video down: its post is gone and its number is written down", taken?.itemKey === video(21) && (await stateOf(anna, 21)) === "none" && (await db.select().from(schema.postRefusals).where(eq(schema.postRefusals.itemKey, video(21)))).length === 1);
     listed.set(annaChannel, [21, 20]);
     forget();
-    await round(new Date(dayOn.getTime() + 20 * MINUTE));
+    await round(new Date(dayOn.getTime() + 90 * MINUTE));
     check("a video that was taken down is never asked about or taken again", asked.list.length === 1 && asked.facts.length === 0 && (await stateOf(anna, 21)) === "none");
 
     // The slide off and on.

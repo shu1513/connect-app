@@ -24,7 +24,7 @@ export default async function ReportPage(props: PageProps<"/report">) {
   // A post that cannot be seen cannot be reported: removed, hidden, or with projects switched off for its host (plans/69, decision 6).
   if (context === "post" && !(await publicPost(contextId))) notFound();
   // The same for one of a host's videos shown as a post (plans/103-new-videos-as-posts.md).
-  const video = context === "video" ? await openPost(contextId) : null;
+  const video = context === "video" ? await openPost(contextId, user.id) : null;
   if (context === "video" && !video) notFound();
   const notice = readNotice("/report", query);
   // Said only when true: the call really was ended with the button. And "has been ended for both" only once the

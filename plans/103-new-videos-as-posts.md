@@ -506,3 +506,11 @@ account), `profiles.ts` (`switchVideos`, and the source opened or dropped in the
 the account), `closing.ts`, `host-page.ts`, `src/lib/safety/` (a report from a video is a place
 of its own, "video"), `switches.ts`, the Hosting page, the admin page, `worker/closer.ts`.
 Database change 0114. Checked by `scripts/posts-check.ts`.
+
+11. *While her account is paused* nothing of hers is shown, as when it is closed. And a person she
+    blocked, or who blocked her, cannot open or report a post of hers by a saved address.
+12. *"Show again"* marks the video for a fresh look by the helper within about a minute, because the
+    rules are not applied to a post while it is hidden.
+13. *A report made from a video* carries its own button "Hide this video on Connect" on the founder's
+    page, so an older video can be taken down too.
+

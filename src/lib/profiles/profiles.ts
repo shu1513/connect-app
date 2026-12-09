@@ -869,7 +869,7 @@ async function checkBioNow(
   try {
     const confirmed = await db.transaction(async (tx) => {
       // The person and the profile first, then the account: the order everything here locks in.
-      await lockedProfile(tx, userId);
+      const { closed } = await lockedProfile(tx, userId);
       const at = clock();
       const changed = await tx
         .update(schema.socialAccounts)
@@ -890,7 +890,8 @@ async function checkBioNow(
       // Her new videos are shown as posts from this moment (plans/103-new-videos-as-posts.md, the founder's decision
       // of 8 December 2026). The channel's lasting number comes from the very answer that proved the account.
       // While the founder has not switched posts on for this network, the source is kept switched off: she was told nothing.
-      if (changed.length > 0) {
+      // (Not for an account that was closed while the network answered: closing deleted its sources, and none comes back.)
+      if (changed.length > 0 && !closed) {
         const on = (await switches(tx)).postsNetworks.some((named) => named === network);
         await openSourceInStep(tx, { userId, network, accountKey: answer.accountKey, nameKey: reserved.nameKey, on }, at);
       }
@@ -968,9 +969,10 @@ export async function switchVideos(
 
   return db.transaction(async (tx) => {
     // The person and the profile first, then the account: the order everything here locks in.
-    await lockedProfile(tx, userId);
+    const { closed } = await lockedProfile(tx, userId);
     const [entry] = await herEntry(tx);
-    if (!entry || entry.nameKey !== reserved.nameKey || entry.code !== reserved.code) return { outcome: "gone" as const };
+    // (An account closed while the network answered gets nothing opened: closing deleted its sources.)
+    if (closed || !entry || entry.nameKey !== reserved.nameKey || entry.code !== reserved.code) return { outcome: "gone" as const };
     const opened = await openSourceInStep(tx, { userId, network, accountKey: answer.accountKey, nameKey: reserved.nameKey, on: true }, clock());
     return { outcome: opened ? ("on" as const) : ("taken" as const) };
   });

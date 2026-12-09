@@ -7,6 +7,7 @@
  */
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
 import { POST_WORDS } from "./words";
@@ -55,7 +56,18 @@ export async function postsOfHost(hostUserId: string, options: { own?: boolean }
     .select({ id: posts.id, network: posts.network, itemKey: posts.itemKey, words: posts.words, publishedAt: posts.publishedAt, state: posts.state })
     .from(posts)
     .innerJoin(sources, eq(sources.id, posts.sourceId))
-    .where(and(eq(posts.userId, hostUserId), eq(sources.isOn, true), inArray(posts.network, on), inArray(posts.state, options.own ? ["shown", "hidden"] : ["shown"])))
+    .innerJoin(schema.user, eq(schema.user.id, posts.userId))
+    .where(
+      and(
+        eq(posts.userId, hostUserId),
+        eq(sources.isOn, true),
+        inArray(posts.network, on),
+        inArray(posts.state, options.own ? ["shown", "hidden"] : ["shown"]),
+        // While her account is paused or closed nothing of hers is shown (the plan's rule), to herself either.
+        isNull(schema.user.pausedAt),
+        isNull(schema.user.closedAt),
+      ),
+    )
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(POSTS.keptPerSource * on.length);
   return rows.flatMap(shownOf);
@@ -63,10 +75,11 @@ export async function postsOfHost(hostUserId: string, options: { own?: boolean }
 
 /**
  * One post that anyone can see right now, with its host: shown, its source and its network
- * switched on, on a page that is open to everyone. Null for everything else, all alike. Used by
- * the report form, which takes a report only about what the reporter can really see.
+ * switched on, on a page that is open to everyone, of a host who is not paused. With `viewerId`:
+ * and with no block between the two. Null for everything else, all alike. Used by the report
+ * form, which takes a report only about what the reporter can really see.
  */
-export async function openPost(postId: string): Promise<{ post: PostShown; itemKey: string; hostId: string; handle: string; hostName: string } | null> {
+export async function openPost(postId: string, viewerId?: string): Promise<{ post: PostShown; itemKey: string; hostId: string; handle: string; hostName: string } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(postId)) return null;
   const on = (await switches()).postsNetworks;
   if (on.length === 0) return null;
@@ -96,10 +109,14 @@ export async function openPost(postId: string): Promise<{ post: PostShown; itemK
         eq(schema.hostProfiles.status, "approved"),
         eq(schema.hostProfiles.hidden, false),
         isNull(schema.user.closedAt),
+        isNull(schema.user.pausedAt),
       ),
     );
   const [post] = row ? shownOf(row) : [];
-  return row && post ? { post, itemKey: row.itemKey, hostId: row.hostId, handle: row.handle, hostName: row.hostName } : null;
+  if (!row || !post) return null;
+  // A person she blocked, or who blocked her, sees no post of hers anywhere: not through a saved address either.
+  if (viewerId && viewerId !== row.hostId && (await isBlockedEitherWay(viewerId, row.hostId))) return null;
+  return { post, itemKey: row.itemKey, hostId: row.hostId, handle: row.handle, hostName: row.hostName };
 }
 
 /**
@@ -115,7 +132,21 @@ export async function pictureOf(postId: string): Promise<{ network: PostNetwork;
     .select({ network: posts.network, itemKey: posts.itemKey })
     .from(posts)
     .innerJoin(sources, eq(sources.id, posts.sourceId))
-    .where(and(eq(posts.id, postId), eq(sources.isOn, true), inArray(posts.network, on), inArray(posts.state, ["shown", "hidden"])));
+    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, posts.userId))
+    .innerJoin(schema.user, eq(schema.user.id, posts.userId))
+    .where(
+      and(
+        eq(posts.id, postId),
+        eq(sources.isOn, true),
+        inArray(posts.network, on),
+        inArray(posts.state, ["shown", "hidden"]),
+        // Only while her page is open to everyone and her account is neither paused nor closed, as her posts are.
+        eq(schema.hostProfiles.status, "approved"),
+        eq(schema.hostProfiles.hidden, false),
+        isNull(schema.user.closedAt),
+        isNull(schema.user.pausedAt),
+      ),
+    );
   return row && isPostNetwork(row.network) ? { network: row.network, itemKey: row.itemKey } : null;
 }
 
@@ -138,6 +169,14 @@ export async function slidesOf(userId: string): Promise<Map<string, { on: boolea
 }
 
 /** Every post there is, the newest first, for the founder's list. Posts held back by a rule are in it, marked. */
+/** Which of these posts are still kept, for staff: a report keeps the number of a video that may be gone since. */
+export async function postsStillKept(ids: string[]): Promise<Set<string>> {
+  const asked = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (asked.length === 0) return new Set();
+  const rows = await db.select({ id: posts.id }).from(posts).where(inArray(posts.id, asked));
+  return new Set(rows.map((row) => row.id));
+}
+
 export async function allPosts(limit = 100): Promise<Array<{ id: string; handle: string; hostName: string; networkName: string; words: string; address: string; publishedAt: Date; state: string }>> {
   const rows = await db
     .select({ id: posts.id, network: posts.network, itemKey: posts.itemKey, words: posts.words, publishedAt: posts.publishedAt, state: posts.state, handle: schema.hostProfiles.handle, hostName: schema.hostProfiles.displayName })

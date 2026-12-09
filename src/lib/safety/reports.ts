@@ -110,7 +110,7 @@ async function reportedPersonFor(reporterId: string, context: string, contextId:
   if (context === "video") {
     // One of a host's videos shown as a post (plans/103-new-videos-as-posts.md). Only one that anyone can see right
     // now. Which video it was and what its title said are kept: the post's own line may be gone tomorrow.
-    const found = await openPost(contextId);
+    const found = await openPost(contextId, reporterId);
     if (!found) throw new ReportError("Post not found.");
     return {
       reportedId: found.hostId,

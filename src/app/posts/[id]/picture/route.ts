@@ -26,17 +26,16 @@ const notFound = () => new Response("Not found.", { status: 404, headers: { "con
 
 export async function GET(_request: Request, ctx: RouteContext<"/posts/[id]/picture">) {
   const { id } = await ctx.params;
+  const now = Date.now();
+  // Whatever has been held for an hour leaves first, whichever picture is asked for: nothing stays past its hour
+  // because nobody asked for it again.
+  for (const [key, one] of held) if (now - one.at >= HOUR_MS) held.delete(key);
   // Asked afresh for every request: a post that was hidden by Connect, or whose network was switched off, has no picture any more.
   const video = await pictureOf(id);
   if (!video) return notFound();
 
   const key = `${video.network}:${video.itemKey}`;
-  const now = Date.now();
   let picture = held.get(key);
-  if (picture && now - picture.at >= HOUR_MS) {
-    held.delete(key);
-    picture = undefined;
-  }
   if (!picture) {
     for (const address of pictureAddresses(video.network, video.itemKey)) {
       const bytes = await fetchPicture(new URL(address), { withinMs: 5_000, maxBytes: MAX_BYTES });

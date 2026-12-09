@@ -16498,11 +16498,45 @@ suggested posts (parts 5 to 7). No email or notification about a new video. A ho
 when staff take one of her videos down.
 
 **How it was checked.** Types, lint, all unit tests. `scripts/posts-check.ts` against a private
-check database, YouTube pretended: 69 checks, every rule above. For real: the helper's round
+check database, YouTube pretended: 73 checks, every rule above. For real: the helper's round
 read the real YouTube's list of a public channel (15 videos) and wrote six posts; the second
 question was a stand-in, because this computer has no YouTube key. In the browser, on that
 private database: the box on the host's page with six cards; no other site was contacted
 until a press on play, then YouTube's player loaded and played; the slide off (posts deleted)
 and on; "Hide" and "Show again" on her own page; the founder's tick box, list and "Hide"; a
 visitor then saw four cards, each with "Report", and the report form named the video.
+
+**Review.** Astra (gpt-6.2-astra, effort high) read the first commit and said "not ready", with ten
+points. All ten were right in fact; what was done:
+
+1. A YouTube answer that arrives after the account was closed opened a new source. Both places that
+   open a source now do nothing for a closed account.
+2. "Show again" could show a video that a rule should hold (the rules are not applied while a post is
+   hidden). A post shown again is now marked for a fresh look by the helper's next round, about a
+   minute later.
+3. A paused host's videos stayed on her page. Nothing of a paused host is shown, opened by address or
+   handed on as a picture.
+4. A person she blocked could still open the report form of a video by a saved address. The form and
+   the report itself now refuse. The picture address answers only while her page is open to everyone.
+   Not taken: the picture of a video she hid herself is still handed on, because she sees it on her own
+   page, and it is YouTube's public picture.
+5. The helper and an owner deleting her account could each wait for the other. The helper now takes
+   the person's line first, like everything else.
+6. Two helpers at once could take a video again right after staff's "Hide". The list of videos taken
+   down is asked once more inside the writing step.
+7. The founder's switch, turned off in the middle of a round, did not stop the round. The writing step
+   asks the switch again. Not taken: the founder's list still shows kept videos while the switch is
+   off, on purpose, so they can be hidden before it is turned on.
+8. Fifty videos with long descriptions could make an answer longer than Connect reads. Only the fields
+   the rules need are asked for.
+9. Staff could not hide a reported video that was not among the newest 50. The report itself now has
+   "Hide this video on Connect", and says so when the video is no longer kept.
+10. A picture could stay in memory past its hour if nobody asked for it again. Every request for any
+    picture now first drops whatever is an hour old.
+
+Also added by the builder after the review: the founder's page says when the server has no YouTube
+key, and the phone app's answer after confirming an account carries the line about her videos too.
+After the fixes: types, lint, 2,083 unit tests, the check script (73 checks), one more real round
+against YouTube's list, and in the browser the report's new button (the video left her page, its
+picture address answered "not found", and the button left the report).
 
