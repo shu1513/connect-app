@@ -450,6 +450,21 @@ CodeRabbit named 9 points on pull request 332 (1 major, 8 minor). Fable took 5.
    moment can come out a few minutes later** if the customer waits before sending. The same as
    Astra's point 14: the customer never gets less time than he was told.
 
+**CodeRabbit's second look, at the fixes (3 points, 1 taken):**
+
+10. **Taken: `scripts/app-requests-check.ts` still expected the 7-day wait after a decline.** It
+    now checks that the customer can ask again at once.
+11. **Not taken: a member who presses twice, where the second press finds the month paid by the
+    first and the time now too close, is told "too soon" without "Your month's payment went
+    through".** The same has always been so for "no longer open" at that place; it needs two
+    presses in the same seconds as the 10 minutes run out, and his membership page shows the
+    month as paid.
+12. **Not taken: do not ask Stripe again for a hold once the time to pay by has passed.** The
+    helper asks again only when its first request may never have arrived, and asking again
+    under the same label is the one way to know for certain what Stripe did. A hold that comes
+    back too late is not counted, and it is let go when the call is cancelled. Not asking would
+    leave a request that might still land with nobody looking at it.
+
 ## What Astra said about this plan, and what was done with it
 
 One round, on 8 December 2026 (gpt-6.2-astra, effort high, read-only). Its verdict: "ready

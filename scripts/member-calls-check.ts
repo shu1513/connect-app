@@ -454,7 +454,7 @@ async function main() {
 
     // A time that is open today, asked for when it is only 2 hours away: only the host's 24 hours' notice stands in the way.
     // (Not the time the member booked above. For about half an hour each night, around 2:30 AM in New York, the first time
-    // open to the public is the fourth general one: a paid request needs 32 hours, a member only the host's 24.)
+    // open to the public can be the fourth general one.)
     const spare = general[3].getTime() === forPublic[0].getTime() ? general[2] : general[3];
     check("the same time is still open one hour before the notice begins", (await times(m, 30, new Date(spare.getTime() - 25 * HOUR))).some((at) => at.getTime() === spare.getTime()));
     check("inside the host's notice it is refused, and the member is told that it is only too close (plan 101, rule 9)", /^This time starts too soon\. .+ takes requests until 1 day before a time\./.test((await refused(book(m, spare, { now: new Date(spare.getTime() - 2 * HOUR) }))) ?? "") && !(await times(m, 30, new Date(spare.getTime() - 2 * HOUR))).some((at) => at.getTime() === spare.getTime()));
