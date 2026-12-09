@@ -40,7 +40,7 @@ async function main() {
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
   const S = await import("../src/lib/suggestions/suggestions");
-  const { mix, SUGGEST, suggestionDay } = await import("../src/lib/suggestions/rules");
+  const { mix, peoplePoints, SUGGEST, suggestionDay } = await import("../src/lib/suggestions/rules");
 
   const now = new Date();
   const day = suggestionDay(now);
@@ -210,6 +210,53 @@ async function main() {
       await db.update(schema.follows).set({ unfollowedAt: now }).where(and(eq(schema.follows.followerId, fresh.id), eq(schema.follows.hostId, david.id)));
       const loner = await person("loner");
       check("someone who follows nobody has nobody behind any host", (await S.peopleBehind(loner.id, [david.id, emma.id], new Date())).size === 0);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n2b. A paid call counts double (plans/103-new-videos-as-posts.md, C16)");
+    {
+      const seer = await person("seer");
+      const shared = await host("sharedhost");
+      const target = await host("target");
+      const fans = [await person("fan1"), await person("fan2"), await person("fan3")];
+      await follow(seer.id, shared.id);
+      for (const fan of fans) {
+        await follow(fan.id, shared.id);
+        await follow(fan.id, target.id);
+      }
+      const behind = async () => (await S.votesBehind(seer.id, [target.id], new Date())).get(target.id) ?? { people: 0, votes: 0 };
+      const said = async () => JSON.stringify(await behind());
+      /** A call between the two that is over, and what became of its money. */
+      async function call(customerId: string, hostId: string, how: "paid" | "free" | "cancelled" | "disputed" | "not over") {
+        const startsAt = new Date(Math.floor((now.getTime() - 3 * DAY) / 1000) * 1000);
+        const [c] = await db
+          .insert(schema.calls)
+          .values({ hostId, customerId, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `suggest-${randomUUID()}`, closedAt: how === "not over" ? null : startsAt, cancelledAt: how === "cancelled" ? startsAt : null })
+          .returning();
+        calls.push(c.id);
+        if (how !== "free")
+          await db.insert(schema.payments).values({ callId: c.id, coversFrom: startsAt, coversUntil: c.endsAt, pricePer15Cents: 500, bookedCents: 1000, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "charged", chargedCents: 1000, chargedAt: startsAt, disputeOpen: how === "disputed" });
+      }
+      check("three people and no paid call: three people, three votes", (await said()) === JSON.stringify({ people: 3, votes: 3 }), await said());
+      await call(fans[0].id, target.id, "free");
+      await call(fans[0].id, target.id, "cancelled");
+      await call(fans[0].id, target.id, "disputed");
+      await call(fans[0].id, target.id, "not over");
+      check("a free call, a cancelled one that was charged, one the bank took back and one that is not over add nothing", (await said()) === JSON.stringify({ people: 3, votes: 3 }), await said());
+      await call(fans[1].id, target.id, "paid");
+      check("a person who paid for a call with the suggested host gives two votes; the people stay three", (await said()) === JSON.stringify({ people: 3, votes: 4 }), await said());
+      await call(fans[1].id, target.id, "paid");
+      await call(fans[1].id, shared.id, "paid");
+      check("more paid calls of the same person add nothing: never the number of calls", (await said()) === JSON.stringify({ people: 3, votes: 4 }), await said());
+      await call(fans[2].id, shared.id, "paid");
+      check("a paid call with the host both follow counts for that person too", (await said()) === JSON.stringify({ people: 3, votes: 5 }), await said());
+      check("the votes lift the points above three plain people, and below six", peoplePoints(3, 5) > peoplePoints(3) && peoplePoints(3, 5) < peoplePoints(6));
+      await call(seer.id, shared.id, "paid");
+      check("the person's own paid call with a host they follow doubles everyone who comes through that host", (await said()) === JSON.stringify({ people: 3, votes: 6 }), await said());
+      await db.update(schema.follows).set({ unfollowedAt: now }).where(and(eq(schema.follows.followerId, fans[0].id), eq(schema.follows.hostId, target.id)));
+      const two = await behind();
+      check("the bar stays three different people: two people, both with paid calls, give the host nothing", two.people === 2 && two.votes === 4 && peoplePoints(two.people, two.votes) === 0, JSON.stringify(two));
+      check("the old count of people says the same as before", (await S.peopleBehind(seer.id, [target.id], new Date())).get(target.id) === 2);
     }
 
     // ----------------------------------------------------------------------
@@ -588,6 +635,32 @@ async function main() {
       check("and never says how many they are, or how many followers anyone has", !/\b\d+ (people|followers?)\b/i.test(whole) && !/followers?\b/i.test(text));
       check("drawing the page again still writes nothing new", (await written(row.id)).shows.length === 3 && (await written(row.id)).shows.every((s) => s.seenAt === null));
 
+      // Suggested posts (plans/103-new-videos-as-posts.md, C15): David has a new video. The person does not follow him.
+      {
+        const { switches, setSwitches } = await import("../src/lib/safety/switches");
+        const before = (await switches()).postsNetworks;
+        try {
+          await setSwitches({ postsNetworks: ["youtube"] });
+          const [source] = await db.insert(schema.postSources).values({ userId: david.id, network: "youtube", accountKey: `UC${RUN}suggestcheck`.padEnd(24, "x").slice(0, 24), nameKey: `sg${RUN}davidposts`, isOn: true, startedAt: new Date(now.getTime() - DAY), lookedAt: now, nextLookAt: new Date(now.getTime() + DAY) }).returning();
+          await db.insert(schema.networkPosts).values({ sourceId: source.id, userId: david.id, network: "youtube", itemKey: `${RUN}sgv`.padEnd(11, "0").slice(0, 11), words: `Suggested video ${RUN}`, publishedAt: new Date(now.getTime() - 60 * MINUTE), state: "shown", checkedAt: now });
+          const withPost = await send("/", { jar: login.jar });
+          const box = withPost.text.match(/<section[^>]*data-home-feed[\s\S]*?<\/section>/)?.[0] ?? "";
+          const cards = [...box.matchAll(/<li[^>]*data-feed-post="[^"]*"[^>]*>/g)].map((m) => m[0]);
+          check("the home page's feed holds the suggested host's new video, marked \"Suggested\"", cards.length === 1 && cards[0].includes(`data-feed-host="${david.handle}"`) && cards[0].includes("data-feed-suggested") && words(box).includes("Suggested") && words(box).includes(`Suggested video ${RUN}`), `${cards.length} card(s): ${cards.join(" ").slice(0, 200)}`);
+          check("with nothing new from the host they follow, the box is named for suggested hosts", words(box).includes("New from hosts you might like") && !words(box).includes("New from your hosts"));
+          check("a suggested post in the feed does not count as the host's card having been seen", (await written(row.id)).shows.every((s) => s.seenAt === null));
+          check("and nothing about it says why she is suggested", !/\b\d+ (people|followers?)\b/i.test(words(box)));
+        } finally {
+          // The founder's switch is put back whatever happens to the deletes.
+          try {
+            await db.delete(schema.networkPosts).where(eq(schema.networkPosts.userId, david.id));
+            await db.delete(schema.postSources).where(eq(schema.postSources.userId, david.id));
+          } finally {
+            await setSwitches({ postsNetworks: before });
+          }
+        }
+      }
+
       // More than the row shows at first: the others are behind "Show more".
       const extra = [await host("x1"), await host("x2"), await host("x3")];
       await db.delete(schema.suggestionDays).where(eq(schema.suggestionDays.viewerId, row.id));
@@ -632,6 +705,8 @@ async function main() {
   } finally {
     const ids = made.length ? made : ["-"];
     const callIds = calls.length ? calls : [randomUUID()];
+    await db.delete(schema.networkPosts).where(inArray(schema.networkPosts.userId, ids));
+    await db.delete(schema.postSources).where(inArray(schema.postSources.userId, ids));
     await db.delete(schema.suggestionHides).where(or(inArray(schema.suggestionHides.viewerId, ids), inArray(schema.suggestionHides.hostId, ids)));
     await db.delete(schema.suggestionDays).where(inArray(schema.suggestionDays.viewerId, ids));
     await db.delete(schema.suggestionShows).where(inArray(schema.suggestionShows.hostId, ids));
@@ -640,6 +715,7 @@ async function main() {
     await db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids)));
     await db.delete(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
+    await db.delete(schema.payments).where(inArray(schema.payments.callId, callIds));
     await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));

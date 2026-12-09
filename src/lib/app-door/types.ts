@@ -1205,14 +1205,35 @@ export type AppVideo = { id: string; network: string; words: string; publishedAt
 /** The videos on a host's page. `own`: she is looking at her own page, and has "Hide" and "Show again". `report`: the label of "Report" under a video, or null. */
 export type AppVideos = { title: string; note: string; shownFirst: number; more: string; list: AppVideo[]; own: boolean; report: string | null; hide: string; showAgain: string; hiddenNote: string };
 /** One card of the home feed. The host is named by her page's handle; her account id stays on the server. */
-export type AppFeedCard = { video: AppVideo; host: { handle: string; name: string; photoId: string | null; price: string } };
+export type AppFeedCard = {
+  video: AppVideo;
+  host: { handle: string; name: string; photoId: string | null; price: string };
+  /** The mark on a card of a host the person does not follow ("Suggested"), or null. A copy of the app from before part 7 does not know it and shows the card without the mark. */
+  suggested?: string | null;
+};
 /**
  * The home feed, "New from your hosts". `cards`: the first ones. `rest`: the numbers of the posts that follow, in
  * their order; the app asks for them `atATime` at a time (GET /api/app/feed?ids=…) as the person nears the end.
  * `hosts`: the handles of the hosts of whom the person may see posts now; a screen that stays open drops the cards
  * of any other host. `available`: the handles of those who are available now.
  */
-export type AppFeed = { title: string; note: string; cards: AppFeedCard[]; rest: string[]; atATime: number; hosts: string[]; available: string[]; report: string; callNow: string; book: string; loading: string; end: string; more: string };
+export type AppFeed = {
+  title: string;
+  note: string;
+  cards: AppFeedCard[];
+  rest: string[];
+  atATime: number;
+  hosts: string[];
+  available: string[];
+  report: string;
+  callNow: string;
+  book: string;
+  loading: string;
+  end: string;
+  more: string;
+  /** Of `hosts`, the ones who are suggested hosts (not followed) right now (part 7). A server from before part 7 does not send it. */
+  suggestedHosts?: string[];
+};
 export type AppFeedMore = { cards: AppFeedCard[] };
 /** The slide "Show my new YouTube videos on Connect" under a confirmed account. `failing`: the line for a channel that could not be read for days. */
 export type AppVideosSlide = { label: string; on: boolean; words: string; failing: string | null };

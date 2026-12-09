@@ -5,14 +5,15 @@
  *
  * Nothing here asks a network. A page is drawn from Connect's own lines only.
  */
-import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, not, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { formatMoney } from "@/lib/payments/access";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { reallyPaidCall } from "@/lib/safety/paid-call";
 import { switches } from "@/lib/safety/switches";
-import { FEED, feedOrder, isPostId, isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
+import { suggestedToday } from "@/lib/suggestions/suggestions";
+import { FEED, feedOrder, withSuggested, isPostId, isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
 import { POST_WORDS } from "./words";
 
 const sources = schema.postSources;
@@ -195,6 +196,8 @@ export async function allPosts(limit = 100): Promise<Array<{ id: string; handle:
 
 /** One card of the home feed, as plain values a page can be handed: the post, and the host it leads to. */
 export type FeedCard = {
+  /** True for a post of a host the person does not follow: one of today's suggested hosts (C15). The card says "Suggested". */
+  suggested: boolean;
   post: { id: string; networkName: string; words: string; publishedIso: string; hidden: false; address: string; player: string };
   /** `price`: her price as every card of a host says it, "Free calls" or "$5.00 per 15 minutes". */
   host: { id: string; handle: string; name: string; photoId: string | null; price: string; available: boolean };
@@ -205,9 +208,13 @@ export type FeedCard = {
  * follow now, whose page is open to everyone and whose account is neither paused nor closed, with
  * the slide and the founder's switch on, and no block between the two.
  */
-async function feedRows(viewerId: string, now: Date, ids?: readonly string[]) {
+async function feedRows(viewerId: string, now: Date, of: { ids?: readonly string[]; suggested?: readonly string[] } = {}) {
   const on = (await switches()).postsNetworks;
-  if (on.length === 0 || (ids && ids.length === 0)) return [];
+  const { ids, suggested } = of;
+  if (on.length === 0 || (ids && ids.length === 0) || (suggested && suggested.length === 0)) return [];
+  // A post is in the feed for one of two reasons, asked for apart: the person follows its host, or (with
+  // `suggested`) its host is one of these suggested hosts and the person does not follow her (C15).
+  const follows = sql`exists (select 1 from "follows" f where f.host_id = ${posts.userId} and f.follower_id = ${viewerId} and f.unfollowed_at is null)`;
   return db
     .select({
       id: posts.id,
@@ -225,10 +232,10 @@ async function feedRows(viewerId: string, now: Date, ids?: readonly string[]) {
     .innerJoin(sources, eq(sources.id, posts.sourceId))
     .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, posts.userId))
     .innerJoin(schema.user, eq(schema.user.id, posts.userId))
-    .innerJoin(schema.follows, and(eq(schema.follows.hostId, posts.userId), eq(schema.follows.followerId, viewerId), isNull(schema.follows.unfollowedAt)))
     .where(
       and(
         ids ? inArray(posts.id, [...ids]) : undefined,
+        suggested ? and(inArray(posts.userId, [...suggested]), not(follows)) : follows,
         eq(posts.state, "shown"),
         eq(sources.isOn, true),
         inArray(posts.network, on),
@@ -245,13 +252,14 @@ async function feedRows(viewerId: string, now: Date, ids?: readonly string[]) {
     .limit(FEED.most * 5);
 }
 
-async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: ReadonlySet<string>): Promise<FeedCard[]> {
+async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: ReadonlySet<string>, suggested: ReadonlySet<string> = new Set()): Promise<FeedCard[]> {
   const photos = await openPhotosOf([...new Set(rows.map((row) => row.hostId))]);
   return rows.flatMap((row) => {
     const [post] = shownOf(row);
     if (!post) return [];
     return [
       {
+        suggested: suggested.has(row.id),
         post: { id: post.id, networkName: post.networkName, words: post.words, publishedIso: post.publishedAt.toISOString(), hidden: false as const, address: post.address, player: post.player },
         host: { id: row.hostId, handle: row.handle, name: row.hostName, photoId: photos.get(row.hostId) ?? null, price: row.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(row.pricePer15Cents)} per 15 minutes`, available: available.has(row.hostId) },
       },
@@ -266,22 +274,51 @@ async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: Re
  * Read from Connect's own lines only: no network is asked.
  *
  * `available`: the hosts who are available now, which the home page has already worked out.
- * `hosts` in the answer: the hosts of whom the person may see a post at this moment. A page that
+ * `hosts` in the answer: the hosts of whom the person may see a post at this moment, each with whether she is
+ * a suggested host (not followed) right now. A page that
  * is open for a while is told this afresh, and takes away the cards of a host who is no longer in it.
  */
-export async function feedFor(viewerId: string, now: Date, available: ReadonlySet<string>): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string }> }> {
-  const rows = await feedRows(viewerId, now);
-  if (rows.length === 0) return { cards: [], rest: [], hosts: [] };
+/**
+ * The newest post of each of these suggested hosts that the person may see, in the hosts' order
+ * (C15). Asked apart from the posts of followed hosts, so a busy feed cannot crowd one out; and
+ * only ever the newest, also when a card is asked for by its number.
+ */
+async function newestOfSuggested(viewerId: string, now: Date, suggested: readonly string[]) {
+  const newest = new Map<string, Awaited<ReturnType<typeof feedRows>>[number]>();
+  // The rows come newest first.
+  for (const row of await feedRows(viewerId, now, { suggested })) if (!newest.has(row.hostId)) newest.set(row.hostId, row);
+  return suggested.flatMap((hostId) => newest.get(hostId) ?? []);
+}
+
+export async function feedFor(
+  viewerId: string,
+  now: Date,
+  available: ReadonlySet<string>,
+  /** The hosts in the person's "Suggested hosts" row as the home page has just read it, in their places. None for a person who is shown no suggestions (a paused account). */
+  suggested: readonly string[] = [],
+): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean }> }> {
+  // The newest post of each suggested host is mixed in below. Nothing here marks a suggestion as seen.
+  const [rows, fromSuggested] = await Promise.all([feedRows(viewerId, now), newestOfSuggested(viewerId, now, suggested)]);
+  if (rows.length === 0 && fromSuggested.length === 0) return { cards: [], rest: [], hosts: [] };
   const hostIds = [...new Set(rows.map((row) => row.hostId))];
   // The hosts this person has had a call with that was really paid for (the rule plan 52 uses).
-  const paid = await db
-    .selectDistinct({ hostId: sql<string>`c.host_id` })
-    .from(sql`"calls" c`)
-    .where(and(sql`c.customer_id = ${viewerId}`, inArray(sql`c.host_id`, hostIds), reallyPaidCall("c")));
-  const order = feedOrder(rows, { available, paid: new Set(paid.map((one) => one.hostId)) });
+  const paid =
+    hostIds.length === 0
+      ? []
+      : await db
+          .selectDistinct({ hostId: sql<string>`c.host_id` })
+          .from(sql`"calls" c`)
+          .where(and(sql`c.customer_id = ${viewerId}`, inArray(sql`c.host_id`, hostIds), reallyPaidCall("c")));
+  // The feed ends after `FEED.most` cards, the suggested ones counted.
+  const order = withSuggested(
+    feedOrder(rows, { available, paid: new Set(paid.map((one) => one.hostId)) }, fromSuggested.length),
+    fromSuggested.map((row) => row.id),
+  ).slice(0, FEED.most);
   const first = order.slice(0, FEED.page);
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available), rest: order.slice(FEED.page), hosts: [...new Map(rows.map((row) => [row.hostId, { id: row.hostId, handle: row.handle }])).values()] };
+  const inFeed = [...rows, ...fromSuggested];
+  const marked = new Set(fromSuggested.map((row) => row.id));
+  const byId = new Map(inFeed.map((row) => [row.id, row]));
+  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available, marked), rest: order.slice(FEED.page), hosts: [...new Map(inFeed.map((row) => [row.hostId, { id: row.hostId, handle: row.handle, suggested: marked.has(row.id) }])).values()] };
 }
 
 /**
@@ -290,8 +327,16 @@ export async function feedFor(viewerId: string, now: Date, available: ReadonlySe
  */
 export async function feedCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string> = new Set()): Promise<FeedCard[]> {
   const asked = [...new Set(ids)].filter(isPostId).slice(0, FEED.page);
-  const rows = await feedRows(viewerId, now, asked);
+  const rows = await feedRows(viewerId, now, { ids: asked });
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return asCards(asked.flatMap((id) => byId.get(id) ?? []), available);
+  // A number that is no followed host's post may be a suggested host's: only her newest post, and only while she is suggested.
+  const marked = new Set<string>();
+  if (asked.some((id) => !byId.has(id))) {
+    for (const row of await newestOfSuggested(viewerId, now, await suggestedToday(viewerId, now))) {
+      byId.set(row.id, row);
+      marked.add(row.id);
+    }
+  }
+  return asCards(asked.flatMap((id) => byId.get(id) ?? []), available, marked);
 }
 

@@ -332,7 +332,9 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 
 | What | Why not now | What it needs |
 |---|---|---|
-| Parts 5 to 7 | Parts 1 to 4 are built (see "Part 1 as built" to "Part 4 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| Parts 5 and 6 (Instagram, TikTok) | Parts 1 to 4 and part 7 are built (see "Part 1 as built" to "Part 7 as built" at the end). The founder said on 8 December 2026: build all parts. The computer the parts are built on has no key from Meta and no approval from TikTok, and the plan asks to prove three things against Meta before part 5 is built. | Meta's key and test account for part 5; TikTok's approval of the permission for part 6. |
+| A suggested post that "rests" like a suggested host's card | Not asked for. A host's card in "Suggested hosts" rests after it was seen twice without being opened; her newest video in the feed is shown on every day she is in the row. | Say so if the same video on several days is too much. |
+| The words "Suggested" explained on the card | The card says only "Suggested". Why hosts are suggested is explained once, under "Why these hosts?" beside the row of suggested hosts, and that text now names the videos too. | Nothing, unless a person asks. |
 | YouTube's own messages, tried with Google's real service | Built and checked with a pretend service (part 4). The real one has to reach Connect at a public web address. On this Mac that needs a temporary public address (a "tunnel"), which was not allowed in the building session. | The founder allows a tunnel once, or it is tried on the live site: sign up one channel, see Google ask back, wait for a real message. Until it has been seen for real, the list is still read every 15 minutes for any channel whose sign-up Google has not confirmed, so nothing depends on it. |
 | Ending a sign-up at Google's service when her slide goes off | Not asked for. The sign-up runs out by itself within five days and is not renewed; a message that still arrives for a channel whose slide is off is received and not read. | Nothing to do unless Google asks for it. |
 | The videos in the apps, tried on real phones | Tried on the iPhone simulator and the Android test phone on this Mac. Whether YouTube's player starts with sound at the first press on every real phone is not known. | Real phones (the apps are in no store yet). |
@@ -661,3 +663,69 @@ hour, ten channels a round; at most 20 hints are kept for a channel; a message l
 **Files.** `src/lib/posts/push.ts` (the plain rules, with tests), `src/app/api/youtube/feed/route.ts`
 (the address), `answerHub` and `takeHints` in `src/lib/posts/sources.ts`, the sign-ups and the
 hints in `src/lib/posts/jobs.ts`. Checked by `scripts/posts-push-check.ts`.
+
+## Part 7 as built (8 December 2026)
+
+Two things. The feed on the home page can now hold a video of a host the person does not follow
+yet, marked "Suggested". And in working out who is suggested, a person behind whom there is a
+paid call now counts double. Built for the website and for both phone apps.
+
+**Suggested posts, with Sam.** Sam follows Olga. Today's "Suggested hosts" row on his home page
+holds Anna and David. Olga has published five videos. Sam's feed shows Olga's first four, then
+Anna's newest video with the word "Suggested" above her name, then Olga's fifth. One suggested
+video comes after every four of his own hosts' videos, so never more than 1 card in 5. Of each
+suggested host only her newest video is used, in the order of the row.
+
+If Sam followed nobody, or the hosts he follows had published nothing in 30 days, his feed would
+hold Anna's and David's newest videos alone, and the box would be named "New from hosts you
+might like" instead of "New from your hosts".
+
+When Sam presses the X on Anna in the row, her video leaves his feed as well. When he follows
+her, her videos are simply his own hosts' videos from then on. A video in the feed never counts
+as Anna's card in the row "having been seen": only the row itself counts that.
+
+**A paid call counts double, with the same people.** David is suggested to Sam because Ben,
+Carla and Dan follow Anna, as Sam does, and also follow David. That is three different people,
+which is the bar. Each of them gives David one vote. Carla has also had a call with David that
+she paid for, so Carla gives two votes: David has four votes from three people, and stands a
+little higher than a host with three plain followers. It makes no difference how much Carla
+paid or how often she called: a person never gives more than two votes. Two people with paid
+calls are still two people, below the bar, and give a host nothing.
+
+A person's link "runs through a paid call" when any one of three calls was paid for: Sam's own
+call with Anna, Carla's call with Anna, or Carla's call with David.
+
+**What differs from the plan, and why.**
+1. **"A paid call" is the rule Connect already has** (`reallyPaidCall`, plan 52), the same one
+   the feed's order has used since part 2: the call is over, it was not cancelled, money was
+   taken for it (for a member, the part of the month it used), and no bank took the money back
+   or is about to. The plan's wording was "some payment remains after refunds" and "the two
+   were in the room together". Money a host gives back afterwards does not undo it here, and
+   who was in the room is not asked again. One rule in every place is easier to trust than a
+   second, slightly different one.
+2. **Only a host who is in the row at this moment** has a suggested post: the feed uses the
+   very hosts the home page has just read for the row (not followed, not hidden, not blocked,
+   with an open time). The next cards, loaded while scrolling, ask the same again.
+   On the first visit of a day the row is made a moment after the page is there; the feed's
+   box then starts afresh, with the suggested posts in it.
+3. **A paused person** is shown no suggested hosts and so no suggested posts.
+4. **A suggested host who is available now** has "Call now" on her card, like a followed host.
+5. **The website's feed now also drops a card whose video the newest answer no longer knows**
+   (her host hid it, or she is no longer suggested). The apps did this since part 3.
+6. **An older copy of the app** shows a suggested card without the word "Suggested". The
+   card's mark is a new, optional part of the answer.
+7. **No database change.** `SUGGEST.ruleVersion` is 4.
+
+**The numbers (Fable's choices, not confirmed):** one suggested post after every 4 own posts
+(`FEED.suggestedAfter`); two votes for a person with a paid call (`SUGGEST.paidVotes`); the
+newest video only of each suggested host.
+
+**How it was checked.** `suggestions-check` (section 2b, nine checks: who gives two votes, what
+adds nothing, the bar of three; and with `--app` the home page itself: the card, its mark, the
+box's name, nothing marked as seen). `posts-check` (the order, the mark, the X, a host with no
+open time, a paused person, another day). `app-posts-check` (the app's Home and its next cards
+carry the mark; the app's own reader takes them). Unit tests for both rules and for the app's
+reader. Walked on the iPhone simulator and the Android test phone with a made-up suggested
+host: her video stood as the fifth card with "Suggested" above her name. On the iPhone, after
+a press on her X in "Suggested hosts" her card left the feed. Not looked at by eye in a
+browser (the check script reads the home page's own HTML).

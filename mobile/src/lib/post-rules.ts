@@ -46,13 +46,14 @@ export function isVideos(value: unknown): value is AppVideos {
 
 /** A card of the feed. A hidden video is never in a feed. */
 export const isFeedCard = (value: unknown): value is AppFeedCard =>
-  isThing(value) && isVideo(value.video) && !value.video.hidden && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
+  isThing(value) && isVideo(value.video) && !value.video.hidden && (value.suggested === undefined || isTextOrNull(value.suggested)) && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
 
 /** The home feed. */
 export function isFeed(value: unknown): value is AppFeed {
   if (!isThing(value) || !isText(value.title) || !isText(value.note) || !Number.isInteger(value.atATime) || (value.atATime as number) < 1 || (value.atATime as number) > 10) return false;
   if (!isText(value.report) || !isText(value.callNow) || !isText(value.book) || !isText(value.loading) || !isText(value.end) || !isText(value.more)) return false;
   if (!Array.isArray(value.rest) || !value.rest.every(isId) || !Array.isArray(value.hosts) || !value.hosts.every(isHandle) || !Array.isArray(value.available) || !value.available.every(isHandle)) return false;
+  if (value.suggestedHosts !== undefined && (!Array.isArray(value.suggestedHosts) || !value.suggestedHosts.every(isHandle))) return false;
   return Array.isArray(value.cards) && value.cards.every(isFeedCard);
 }
 
@@ -118,9 +119,19 @@ export function withMore(now: { cards: AppFeedCard[]; rest: string[] }, asked: r
  * so nothing can be told from its absence and the card stays while its host is named.
  */
 export const FEED_FULL = 100;
-export const cardsNow = (cards: readonly AppFeedCard[], newest: { cards: readonly AppFeedCard[]; rest: readonly string[]; hosts: readonly string[] }): AppFeedCard[] => {
+export const cardsNow = (
+  cards: readonly AppFeedCard[],
+  newest: { cards: readonly AppFeedCard[]; rest: readonly string[]; hosts: readonly string[]; suggestedHosts?: readonly string[] },
+): AppFeedCard[] => {
   const named = new Set(newest.hosts);
   const known = new Set([...newest.cards.map((card) => card.video.id), ...newest.rest]);
   const whole = known.size < FEED_FULL;
-  return cards.filter((card) => named.has(card.host.handle) && (!whole || known.has(card.video.id)));
+  // Who is a suggested host is read from the newest answer too (an older server does not say: the card's own mark
+  // then stands). A suggested host has one video in the feed, near its start, so hers must always be known; and
+  // a host the person has followed since loses the word "Suggested".
+  const suggestedNow = newest.suggestedHosts ? new Set(newest.suggestedHosts) : null;
+  const isSuggested = (card: AppFeedCard) => (suggestedNow ? suggestedNow.has(card.host.handle) : Boolean(card.suggested));
+  return cards
+    .filter((card) => named.has(card.host.handle) && (isSuggested(card) ? known.has(card.video.id) : !whole || known.has(card.video.id)))
+    .map((card) => (card.suggested && !isSuggested(card) ? { ...card, suggested: null } : card));
 };

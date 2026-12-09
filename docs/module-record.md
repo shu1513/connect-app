@@ -16923,3 +16923,71 @@ After the changes, `posts-push-check` (36 checks) and `posts-check` were run aga
 After the changes `posts-push-check` (39 checks) and `posts-check` passed again, with the
 website's tests.
 
+## Plan 103, part 7: suggested posts, and a paid call counts double (8 December 2026)
+
+Branch `module/posts-07-suggested-posts`. The plan's own section "Part 7 as built" says what
+was built and what differs from the plan.
+
+**What changed.**
+- `src/lib/suggestions/rules.ts`: `SUGGEST.ruleVersion` 4, `SUGGEST.paidVotes` 2,
+  `votesOf(people, withPaidCall)`, `peoplePoints(people, votes)` (the bar is still held against
+  people; the points come from votes), `SUGGEST_WHY` names the paid call and the videos.
+- `src/lib/suggestions/suggestions.ts`: `votesBehind` (people and votes, one question;
+  `peopleBehind` reads its people), `suggestedToday` (the hosts in the row at this moment, for
+  the feed's next cards).
+- `src/lib/posts/rules.ts`: `FEED.suggestedAfter` 4, `withSuggested(own, suggested)`.
+- `src/lib/posts/views.ts`: `feedRows` takes a post because its host is followed OR is one of
+  the suggested hosts handed in; `FeedCard.suggested`; `feedFor(…, suggested)`; `feedCards`
+  asks `suggestedToday`.
+- `src/app/page.tsx`, `src/components/home-feed.tsx`: the feed is asked for everyone, the card
+  says "Suggested", the box is named for suggested hosts when every card is one.
+- `src/lib/app-door/{home,posts,types}.ts`, `mobile/src/lib/post-rules.ts`,
+  `mobile/src/posts/home-feed.tsx`: the same for the apps; `AppFeedCard.suggested` is optional.
+- `scripts/suggestions-check.ts`, `scripts/posts-check.ts`, `scripts/app-posts-check.ts`, unit
+  tests.
+
+**How it was checked.** All three scripts against the private database
+`influencer_app_p103_check`, the two with a running website on port 3215; the whole website
+test suite (2138 tests) and the app's tests for its reader (20).
+
+**Review (Astra, 8 December 2026).** Eight points. Taken, four:
+- *The first visit of the day missed every suggested post.* A day's suggestions are made only
+  after the page is there; the page is then read again, but the feed's box kept the cards it
+  started with. The box now starts afresh when the day's suggestions arrive (website and apps).
+- *An older video of a suggested host came when asked for by its number.* Only her newest one
+  is ever given now, by number too.
+- *A busy feed could crowd a suggested host's video out,* because both kinds were read in one
+  question with one limit. They are asked apart now.
+- *The feed could hold 106 cards.* It ends after 100, the suggested ones counted.
+- Also taken, in the check: the founder's switch is put back even if a delete fails.
+
+Not taken, with the reason:
+- "Mixing moves the pages of ten, so a host can have more than three cards in one page": not
+  taken at first; taken when CodeRabbit raised the same (see its review below).
+- "A card that falls out of the newest 100 leaves the screen at a refresh": taken after all,
+  when CodeRabbit raised the same for the apps in part 3. A card is dropped for a missing post
+  only when the list is not full, in the apps (part 3) and on the website (here).
+- "The check scripts empty the whole table of rate-limit counters": older than this part, and
+  the same in many check scripts. Not changed here.
+- "A host followed in another tab keeps the word Suggested until the page is opened again":
+  not taken at first; taken when CodeRabbit raised the same (see its review below).
+
+After the changes all three scripts, the website's tests (2138) and the apps' tests (407)
+passed again, and the apps' side was walked on the iPhone simulator (the suggested card as the
+fifth, and leaving after the X) and on the Android test phone (the suggested card as the
+fifth). On the Android phone the player fix of part 3 was tried as well: a playing video is a
+still picture again after the host's page was opened from its card and closed.
+
+**Review (CodeRabbit, 8 December 2026).** Three points, all taken:
+- *"Three of one host in a page" was counted before the suggested posts were put in,* so a
+  finished page could hold four of one host. (Astra had said the same; it was not taken then.)
+  The order now leaves room for the suggested posts in each page of ten before it counts.
+- *A suggested card must be known to the newest answer even when the list is full.* The rule
+  "a full list says nothing about a missing video" is for followed hosts; a suggested host has
+  one video near the start of the feed.
+- *A host followed in another tab kept the word "Suggested".* Whether a card is a suggested
+  one is now read from the newest answer (the feed names its suggested hosts), on the website
+  and in the apps. (Astra's last point, not taken then.)
+
+After the changes all three scripts passed again, with the website's and the apps' tests.
+

@@ -3524,3 +3524,18 @@ answered.
     address. Google thereby learns that this channel is followed by Connect. The channel and
     its videos are public. Does the privacy policy or the Host Agreement need a sentence for
     this?
+12. **Suggestions now use the fact of a paid call (added with part 7, 8 December 2026).** Until
+    now a host was suggested to Sam only from who follows whom. Now a person who has paid for a
+    call counts double in that sum: if Carla follows the same host as Sam and has paid for a
+    call with David, David is a little more likely to be suggested to Sam. Only the fact that a
+    paid call took place is used, never the amount or the number of calls, and Sam is never
+    told who is behind a suggestion or that anyone paid. The explanation under "Why these
+    hosts?" now says "a person counts double when a paid call is part of that link". Does the
+    privacy policy have to name payment history as something used for recommendations, and
+    does the European rule on recommender systems (the Digital Services Act, article 27) need
+    more than that sentence?
+13. **Videos of hosts a person does not follow (added with part 7, 8 December 2026).** The feed
+    on the home page can hold the newest video of a host from the person's "Suggested hosts",
+    marked "Suggested", at most 1 card in 5. It is still played by the network's own player.
+    Is the one word "Suggested" enough, or does such a card need a line saying why it is
+    there?

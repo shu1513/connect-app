@@ -180,7 +180,7 @@ export default function HomePlace() {
       <HostsYouFollow followed={home.followed} />
       {home.suggested ? <SuggestedHosts suggested={home.suggested} onChanged={() => void reload()} refused={refused} /> : null}
       {/* Last on the page, because it goes on as far as the person scrolls. */}
-      {home.feed ? <HomeFeed key={feedRound} feed={home.feed} refused={refused} /> : null}
+      {home.feed ? <HomeFeed key={`${feedRound}:${home.suggested?.day ?? ""}:${home.suggested?.made ?? ""}`} feed={home.feed} refused={refused} /> : null}
     </Page>
   );
 }
