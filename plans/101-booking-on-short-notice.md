@@ -443,6 +443,46 @@ Astra read the whole change and named 14 points. Fable decided which to take.
 - **Not taken: a yes given by the old server in the seconds of the change-over.** See "What is
   not built".
 
+## What CodeRabbit said about the code of part 1, and what was done with it
+
+CodeRabbit named 9 points on pull request 332 (1 major, 8 minor). Fable took 5.
+
+**Taken:**
+
+1. **The website's "Confirm your card" box showed the time to confirm by as raw computer time**
+   ("2026-12-10T17:00:00.000Z"). It is now shown in the reader's own time, like every other
+   moment ("Dec 8, 5:51 PM PST"). The apps were right already. Looked at in a browser.
+2. **`scripts/phone-size-check.ts` would fail** (the major point): its host got the new
+   10 minutes by default, so the first time on her page was minutes away and the page said the
+   close-call words, not the ones the check expects. Its hosts now have 3 days' notice.
+3. **`scripts/suggestions-check.ts` would fail:** its "open only in ten days" host was written
+   with the old field and had become open at once. It now says so in minutes.
+   On top of these two, Fable gave the hosts of 31 more check scripts their old 1 day
+   (`noticeMinutes: 1440`), so that each still checks what it was written to check, and ran
+   some of them. That found one more check that was out of date,
+   `scripts/member-calls-check.ts`: a member who books inside the host's notice is now told
+   "This time starts too soon…", and the check still expected "no longer open".
+4. **A member whose month was just paid, and whose time became too close in those seconds,**
+   was told only "This time starts too soon". The sentence now starts with "Your month's
+   payment went through.", as it does when the time is simply gone.
+5. **A kept time of a host who can no longer be paid, asked for 9 minutes before it:** the
+   answer to the press said "too soon", the page said "no longer open". Both say "no longer
+   open" now.
+
+**Not taken, with the reason:**
+
+6. **Read the clock again after waiting for the calendar's lock, when asking** (a request that
+   arrives 1 second before the 10 minutes and waits 2 seconds is still sent), and
+7. **the same for a decline** (a decline pressed 1 second before the time to answer counts as a
+   decline, not as "not answered"). The same as Astra's point 6: a second or two on the
+   server's side of a rule that is told in minutes. Nobody loses anything either way.
+8. **A proposal for a time exactly 10 minutes away is refused with the words "at least 10
+   minutes".** True only at the one exact instant; a moment earlier it is taken, a moment later
+   the words are right.
+9. **The asking page names "24 hours before the call" for a time 3 days ahead, and the real
+   moment can come out a few minutes later** if the customer waits before sending. The same as
+   Astra's point 14: the customer never gets less time than he was told.
+
 ## What Astra said about this plan, and what was done with it
 
 One round, on 8 December 2026 (gpt-6.2-astra, effort high, read-only). Its verdict: "ready

@@ -96,7 +96,7 @@ async function main() {
     await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_mk_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true, freeCancelMinutes: opts.freeCancelMinutes ?? 0 }).onConflictDoNothing();
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: opts.lengths ?? "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: opts.lengths ?? "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     for (let weekday = 1; weekday <= 7; weekday++) {
       if (!opts.onlyMemberHours) await db.insert(schema.weeklyHours).values({ hostId: p.id, weekday, startMinute: 540, endMinute: 720 });
       await db.insert(schema.weeklyHours).values({ hostId: p.id, weekday, startMinute: 780, endMinute: 900, membersOnly: true });
@@ -457,7 +457,7 @@ async function main() {
     // open to the public is the fourth general one: a paid request needs 32 hours, a member only the host's 24.)
     const spare = general[3].getTime() === forPublic[0].getTime() ? general[2] : general[3];
     check("the same time is still open one hour before the notice begins", (await times(m, 30, new Date(spare.getTime() - 25 * HOUR))).some((at) => at.getTime() === spare.getTime()));
-    check("inside the host's notice it is refused", /no longer open/.test((await refused(book(m, spare, { now: new Date(spare.getTime() - 2 * HOUR) }))) ?? "") && !(await times(m, 30, new Date(spare.getTime() - 2 * HOUR))).some((at) => at.getTime() === spare.getTime()));
+    check("inside the host's notice it is refused, and the member is told that it is only too close (plan 101, rule 9)", /^This time starts too soon\. .+ takes requests until 1 day before a time\./.test((await refused(book(m, spare, { now: new Date(spare.getTime() - 2 * HOUR) }))) ?? "") && !(await times(m, 30, new Date(spare.getTime() - 2 * HOUR))).some((at) => at.getTime() === spare.getTime()));
     check("a length the host does not offer is refused", Boolean(await refused(book(m, spare, { length: 45 }))));
     // The month is made to end before a time that is otherwise open: a member's call must end before the month ends.
     const realEnd = (await M(m.monthId)).endsAt!;

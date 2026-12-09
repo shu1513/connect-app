@@ -328,7 +328,7 @@ async function main() {
       // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
       await db.insert(schema.identityChecks).values({ userId: person.id, stripeSessionId: `vs_host_${person.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
       await db.insert(schema.hostSettings).values({ userId: person.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
-      await db.insert(schema.hostCalendars).values({ userId: person.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+      await db.insert(schema.hostCalendars).values({ userId: person.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values(hours);
       await db.insert(schema.membershipOffers).values({ hostId: person.id, on: true, pricePer15Cents: MEMBER_PRICE, includedMinutes: MINUTES });
     }

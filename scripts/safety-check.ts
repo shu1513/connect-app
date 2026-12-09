@@ -79,7 +79,7 @@ async function main() {
   async function makeHost(p: { id: string }, price: number) {
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle: `sf${RUN}${p.id.slice(-4)}`, handleKey: `sf${RUN}${p.id.slice(-4)}`, displayName: `Host ${p.id.slice(-4)}`, pricePer15Cents: price, status: "approved", usConfirmedAt: now });
     await db.insert(schema.hostSettings).values({ userId: p.id }).onConflictDoNothing();
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
   }
   const verified = (userId: string) => db.insert(schema.identityChecks).values({ userId, stripeSessionId: `vs_check_${randomUUID()}`, status: "verified", adult: true, verifiedName: "Checked Person", checkedAt: now });
