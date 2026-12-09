@@ -9,6 +9,7 @@ import { localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { isHostPage, nowPayAfter, timesPlace } from "@/lib/host-rules";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
+import { HostVideos } from "@/posts/host-videos";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { Sentence } from "@/ui/sentence";
@@ -407,6 +408,8 @@ function OneHostPage({ handle }: { handle: string }) {
           )}
         </Card>
         {!signedIn ? <Words soft>To ask for a call you need an account.</Words> : null}
+        {/* Her new videos as posts (plans/103-new-videos-as-posts.md, part 3), under everything that books a call, as on the website. */}
+        {page.videos ? <HostVideos videos={page.videos} onChanged={load} /> : null}
         {/* Last on the page, one tap as before (plans/75, choice B). */}
         {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { profile: page.handle } })} /> : null}
       </Page>

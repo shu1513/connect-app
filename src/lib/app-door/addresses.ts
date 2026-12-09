@@ -123,6 +123,9 @@ export const APP_OPERATIONS: AppOperation[] = [
   read("following", "people-rules:isFollowing"),
   change("following/[key]/[step]", "app-people-check"),
   read("hosting/followers", "people-rules:isFollowers"),
+  // A host's new videos (plans/103-new-videos-as-posts.md, part 3). The videos themselves come with a host's page and with home.
+  read("feed", "post-rules:isFeedMore"),
+  change("posts/[id]/hidden", "app-posts-check"),
   read("conversations", "conversation-rules:isConversations"),
   change("conversations", "app-conversations-check"),
   read("conversations/count", "conversation-rules:isConversationCount"),

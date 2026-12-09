@@ -453,7 +453,7 @@ export default async function HomePage(props: PageProps<"/">) {
           </ul>
         </section>
       )}
-        <HomeFeed first={feed.cards} rest={feed.rest} hosts={feed.hosts} availableNow={availableNow} more={moreFeedAction} />
+        <HomeFeed first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
       </div>
       </div>
     </SitePage>

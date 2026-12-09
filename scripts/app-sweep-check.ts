@@ -547,6 +547,8 @@ async function main() {
       get("contacts", "contacts"),
       get("following", "following"),
       get("hosting/followers", "hosting/followers"),
+      // The next cards of the home feed, asked for a video nobody has: an empty list, whoever asks.
+      get("feed", `feed?ids=${randomUUID()}`, "the feed's next cards"),
       get("conversations", "conversations"),
       get("conversations/count", "conversations/count"),
       get("conversations/[id]", `conversations/${conversation.id}`, "the conversation"),

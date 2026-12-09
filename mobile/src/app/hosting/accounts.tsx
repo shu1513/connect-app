@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert, Text } from "react-native";
+import { Alert, Switch, Text, View } from "react-native";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -121,6 +121,23 @@ export default function HostAccountsScreen() {
           {one.code ? one.lines.slice(1).map((line, index) => <Sentence key={`after-${index}`} parts={line} />) : null}
           {one.heading ? <Words soft>{one.heading}</Words> : null}
           {one.ready ? <Button label={one.ready} busy={busy === `ready:${one.id}`} disabled={off} onPress={() => void step(`ready:${one.id}`, `/api/app/hosting/accounts/${one.id}/ready`, {})} /> : null}
+          {/* The slide for her new videos as posts (plans/103-new-videos-as-posts.md, part 3): the server's label and sentence. */}
+          {one.videos ? (
+            <View style={{ gap: 4 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
+                <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.videos.label}</Text>
+                <Switch
+                  accessibilityLabel={one.videos.label}
+                  value={one.videos.on}
+                  disabled={off}
+                  onValueChange={(on) => void step(`videos:${one.id}`, `/api/app/hosting/accounts/${one.id}/videos-${on ? "on" : "off"}`, {})}
+                  trackColor={{ false: colors.edge, true: colors.good }}
+                />
+              </View>
+              <Words soft>{one.videos.words}</Words>
+              {one.videos.failing ? <Notice>{one.videos.failing}</Notice> : null}
+            </View>
+          ) : null}
           {one.asHeading ? <Button label={one.asHeading} busy={busy === `heading:${one.id}`} disabled={off} onPress={() => void step(`heading:${one.id}`, `/api/app/hosting/accounts/${one.id}/heading`, {})} /> : null}
           <Button label={one.remove} kind="plain" busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
         </Card>

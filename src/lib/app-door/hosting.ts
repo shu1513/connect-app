@@ -38,7 +38,8 @@ import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
-import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppPart } from "./types";
+import { videoSlidesFor } from "./posts";
+import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppPart, AppVideosSlide } from "./types";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
@@ -192,7 +193,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         on: Boolean(settings?.verifiedOnly),
       },
     },
-    accounts: profile ? accountsOf(socials, now) : null,
+    accounts: profile ? accountsOf(socials, now, await videoSlidesFor(person.id, now)) : null,
     photo: profile ? await photoOf(person.id, socials) : null,
   };
 }
@@ -227,7 +228,7 @@ async function photoOf(userId: string, socials: SocialAccount[]): Promise<AppHos
  * for where each one stands, and its form for adding one. Where the website has a button that
  * leads to TikTok or Meta, the app says that this is done on the website for now (part 14b).
  */
-function accountsOf(socials: SocialAccount[], now: Date): AppHostingAccounts {
+function accountsOf(socials: SocialAccount[], now: Date, videoSlides: Map<string, AppVideosSlide>): AppHostingAccounts {
   const checks = bioSettings();
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
@@ -263,6 +264,8 @@ function accountsOf(socials: SocialAccount[], now: Date): AppHostingAccounts {
         remove: ACCOUNT_WORDS.remove,
         heading: heading?.current === social.id ? ACCOUNT_WORDS.isHeading : null,
         asHeading: heading?.others.includes(social.id) ? ACCOUNT_WORDS.asHeading : null,
+        // The slide for her new videos (plans/103, part 3): under a confirmed account of a network the founder switched on.
+        videos: social.confirmedAt ? (videoSlides.get(social.network) ?? null) : null,
       };
     }),
     add: {

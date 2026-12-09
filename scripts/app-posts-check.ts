@@ -1,0 +1,366 @@
+/**
+ * Testing tool: a host's new videos as posts, from the phone app (plans/103-new-videos-as-posts.md,
+ * part 3): the videos on a host's page, the home feed and its next cards, "Hide" and "Show again",
+ * the slide under a confirmed account, and a report from a video. It asks the app running on this
+ * computer the way the phone app does.
+ *
+ * It checks who gets what (a guest, a follower, someone who does not follow, the host herself), that
+ * a host's account id is in no answer, that the founder's switch takes everything away, and that
+ * nothing about a project, a contribution, a diary or a tip is in any answer.
+ *
+ * It empties the table of attempt limits as it goes and moves the founder's switch, so it only runs
+ * against a database made for checking (its name must end in "_check"). It removes what it made and
+ * puts the switch back.
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/app-posts-check.ts [--app=http://localhost:3000]
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { APP_ORIGIN } from "../src/lib/auth-rules";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppFeedMore, AppHome, AppHosting, AppHostingDone, AppHostPage, AppReportForm, AppReportSent, AppStart, Refusal } from "../src/lib/app-door/types";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const RUN = randomUUID().slice(0, 8);
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+
+type Jar = Map<string, string>;
+type Reply = { status: number; json: unknown; text: string; headers: http.IncomingHttpHeaders };
+
+/**
+ * One request sent exactly as given, with nothing added. (The usual `fetch` of this tool adds a
+ * browser-like mark of its own to every request, which a phone app does not send, and which the
+ * door rightly refuses.)
+ */
+function plain(path: string, options: { body?: unknown; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+  const url = new URL(path.startsWith("http") ? path : `${BASE}${path}`);
+  const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const headers: Record<string, string> = { ...options.headers };
+  if (payload !== undefined) {
+    headers["content-type"] = "application/json";
+    headers["content-length"] = String(Buffer.byteLength(payload));
+  }
+  return new Promise((resolve, reject) => {
+    const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        for (const cookie of response.headers["set-cookie"] ?? []) {
+          const [pair, ...attributes] = cookie.split(";");
+          const at = pair.indexOf("=");
+          const name = pair.slice(0, at).trim();
+          const value = pair.slice(at + 1);
+          if (!value || attributes.some((a) => /^\s*max-age=0\s*$/i.test(a))) options.jar?.delete(name);
+          else options.jar?.set(name, value);
+        }
+        let json: unknown = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json, text, headers: response.headers });
+      });
+    });
+    request.on("error", reject);
+    if (payload !== undefined) request.write(payload);
+    request.end();
+  });
+}
+const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+type Person = { id: string; name: string; email: string; jar: Jar };
+/** Everything the door answered in this run, a refusal too, with who asked: read at the end for what the apps must not have. */
+const answered: Array<{ path: string; who: string | null; text: string }> = [];
+/** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
+async function asApp(path: string, options: { body?: unknown; who?: Person | null } = {}): Promise<Reply> {
+  const jar = options.who?.jar;
+  const kept = jar?.size ? asCookie(jar) : null;
+  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  if (path.startsWith("/api/app/")) {
+    if (kept) headers[SIGN_IN_HEADER] = kept;
+  } else {
+    headers["expo-origin"] = APP_ORIGIN;
+    if (kept) headers.cookie = kept;
+  }
+  const reply = await plain(path, { body: options.body, jar, headers });
+  if (path.startsWith("/api/app/") && path !== "/api/app/start") answered.push({ path, who: options.who?.id ?? null, text: reply.text });
+  return reply;
+}
+/** A request the way a browser on our own site sends it. */
+function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const headers: Record<string, string> = { origin: BASE, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" };
+  if (options.jar?.size) headers.cookie = asCookie(options.jar);
+  return plain(path, { ...options, headers });
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+async function main() {
+  requireLocalDatabase();
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
+  const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits and moves the founder's switch, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const up = await asBrowser("/login").catch(() => null);
+  if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+  await db.delete(schema.rateLimit);
+  const { POST_WORDS, slideWords } = await import("../src/lib/posts/words");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  // The app's own readers of these answers: what the server sends must be what the app takes.
+  const { isFeed, isFeedMore, isVideos, isVideosSlide } = await import("../mobile/src/lib/post-rules");
+  const { isHostPage } = await import("../mobile/src/lib/host-rules");
+  const { isHome } = await import("../mobile/src/lib/home-rules");
+  const { isHosting } = await import("../mobile/src/lib/hosting-rules");
+
+  // The switches' row exactly as it is found (or no row at all): that is what is put back.
+  const [rowBefore] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+  const switchesBack = async () => {
+    if (!rowBefore) await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    else await db.insert(schema.siteSwitches).values(rowBefore).onConflictDoUpdate({ target: schema.siteSwitches.id, set: rowBefore });
+  };
+  // Is the app at BASE really working on this same database? A switch is turned here, the app is asked whether it
+  // sees it, and the row is put back. Nobody is signed up before this has passed.
+  {
+    let sees = false;
+    try {
+      await setSwitches({ appOldestVersion: "9000.0.0" });
+      const high = await asApp("/api/app/start");
+      await setSwitches({ appOldestVersion: "" });
+      const none = await asApp("/api/app/start");
+      sees = high.status === 200 && none.status === 200 && (high.json as AppStart | null)?.updateNeeded === true && (none.json as AppStart | null)?.updateNeeded === false;
+    } finally {
+      await switchesBack();
+    }
+    if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
+  }
+  void switches;
+
+  const now = new Date();
+  const made: string[] = [];
+  /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
+  async function newPerson(name: string): Promise<Person> {
+    await db.delete(schema.rateLimit);
+    const person = { name: `Postcheck ${name} ${RUN}`, email: `appposts-${RUN}-${name}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() as Jar };
+    await asApp("/api/auth/sign-up/email", { body: { name: person.name, email: person.email, password: person.password, callbackURL: `${BASE}/welcome` } });
+    let link = "";
+    for (let i = 0; i < 25 && !link; i++) {
+      const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, person.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+      link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+      if (!link) await pause(200);
+    }
+    if (!link) throw new Error(`No confirmation email for ${person.email}`);
+    await asBrowser(link, { jar: new Map() });
+    const [row] = await db.select().from(schema.user).where(eq(schema.user.email, person.email));
+    made.push(row.id);
+    await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+    const signIn = await asApp("/api/auth/sign-in/email", { body: { email: person.email, password: person.password }, who: { id: row.id, name: person.name, email: person.email, jar: person.jar } });
+    if (signIn.status !== 200) throw new Error(`Could not sign in ${person.email} the app's way: ${signIn.status}`);
+    return { id: row.id, name: person.name, email: person.email, jar: person.jar };
+  }
+
+  const sources = schema.postSources;
+  const posts = schema.networkPosts;
+  /** A video's number at the network: eleven letters, as YouTube's are, and this run's own. */
+  const key = (n: number) => `${RUN}${String(n).padStart(3, "0")}`;
+
+  try {
+    await setSwitches({ postsNetworks: ["youtube"] });
+    const anna = await newPerson("anna");
+    const sam = await newPerson("sam");
+    const ben = await newPerson("ben");
+    const handle = `pp${RUN}anna`;
+    await db.insert(schema.hostProfiles).values({ userId: anna.id, handle, handleKey: handle, displayName: "Anna Postcheck", pricePer15Cents: 500, status: "approved", usConfirmedAt: now });
+    const [youtube] = await db
+      .insert(schema.socialAccounts)
+      .values({ userId: anna.id, network: "youtube", nameTyped: `pp${RUN}yt`, nameKey: `pp${RUN}yt`, url: "https://example.test/yt", code: "KEEPCODE", codeExpiresAt: new Date(now.getTime() + DAY), confirmedAt: now })
+      .returning();
+    const [instagram] = await db
+      .insert(schema.socialAccounts)
+      .values({ userId: anna.id, network: "instagram", nameTyped: `pp${RUN}ig`, nameKey: `pp${RUN}ig`, url: "https://example.test/ig", code: "KEEPIG", codeExpiresAt: new Date(now.getTime() + DAY), confirmedAt: now })
+      .returning();
+    const [source] = await db
+      .insert(sources)
+      .values({ userId: anna.id, network: "youtube", accountKey: `UC${RUN}-postcheck-0000000`, nameKey: `pp${RUN}yt`, isOn: true, startedAt: new Date(now.getTime() - 30 * DAY), lookedAt: now, nextLookAt: new Date(now.getTime() + DAY) })
+      .returning();
+    // Twelve shown (1 is the newest), one she hid herself (13), one that is held back (14).
+    const rows = await db
+      .insert(posts)
+      .values(Array.from({ length: 14 }, (_, i) => ({ sourceId: source.id, userId: anna.id, network: "youtube", itemKey: key(i + 1), words: `Video ${i + 1} of ${RUN}`, publishedAt: new Date(now.getTime() - (i + 1) * HOUR), state: i === 12 ? "hidden" : i === 13 ? "held" : "shown", checkedAt: now })))
+      .returning();
+    const idOf = (n: number) => rows.find((row) => row.itemKey === key(n))!.id;
+    const stateOf = async (n: number) => (await db.select({ state: posts.state }).from(posts).where(eq(posts.id, idOf(n))))[0]?.state;
+    const shownIds = Array.from({ length: 12 }, (_, i) => idOf(i + 1));
+    const page = async (who: Person | null) => (await asApp(`/api/app/hosts/${handle}`, { who })).json as AppHostPage | null;
+
+    // ---- A host's page
+    const forGuest = await page(null);
+    check(
+      "a guest sees her shown videos on her page, newest first, and neither the hidden nor the held one",
+      forGuest?.videos?.list.map((video) => video.id).join() === shownIds.join() && forGuest.videos.title === POST_WORDS.title("Anna Postcheck") && forGuest.videos.note === POST_WORDS.cookies("YouTube"),
+      JSON.stringify(forGuest?.videos?.list.map((video) => video.words)),
+    );
+    const first = forGuest?.videos?.list[0];
+    check(
+      "each video carries its picture on Connect's own server, YouTube's player without cookies, its own page there, and its words",
+      first?.picture === `/posts/${idOf(1)}/picture` && first.player === `https://www.youtube-nocookie.com/embed/${key(1)}?autoplay=1&rel=0` && first.address.includes(key(1)) && first.address.startsWith("https://www.youtube.com/") && first.network === "YouTube" && first.words === `Video 1 of ${RUN}` && first.play === POST_WORDS.play(first.words) && first.watch === POST_WORDS.watchOn("YouTube") && first.hidden === false && !Number.isNaN(Date.parse(first.publishedAt)),
+      JSON.stringify(first),
+    );
+    check("a guest has no \"Report\" and no \"Hide\"; the first six are shown before \"Show more\"", forGuest?.videos?.own === false && forGuest.videos.report === null && forGuest.videos.shownFirst === 6 && forGuest.videos.more === POST_WORDS.more);
+    check("the app's own reader takes the page and its videos, for a guest and for herself", isHostPage(forGuest) && isVideos(forGuest?.videos) && isHostPage(await page(anna)) && isVideos((await page(anna))?.videos));
+    const forSam = await page(sam);
+    check("someone signed in has \"Report\" under each video, and no \"Hide\"", forSam?.videos?.report === POST_WORDS.report && forSam.videos.own === false && forSam.videos.list.length === 12);
+    const forAnna = await page(anna);
+    check(
+      "she herself also sees the one she hid, marked so, with \"Hide\" and \"Show again\" and no \"Report\"; never the held one",
+      forAnna?.videos?.own === true && forAnna.videos.report === null && forAnna.videos.list.length === 13 && forAnna.videos.list.filter((video) => video.hidden).map((video) => video.id).join() === idOf(13) && forAnna.videos.hide === POST_WORDS.hide && forAnna.videos.showAgain === POST_WORDS.showAgain && forAnna.videos.note.endsWith(POST_WORDS.ownNote),
+      JSON.stringify(forAnna?.videos?.list.map((video) => [video.words, video.hidden])),
+    );
+
+    // ---- The home feed
+    const home = async (who: Person) => (await asApp("/api/app/home", { who })).json as AppHome | null;
+    check("someone who follows nobody has no feed on Home", (await home(sam))?.feed === null);
+    await db.insert(schema.follows).values({ followerId: sam.id, hostId: anna.id, how: "self" });
+    const samHome = await home(sam);
+    const feed = samHome?.feed ?? null;
+    check(
+      "a follower's Home has the feed: the first ten cards, newest first, and the numbers of the two that follow",
+      feed?.cards.map((card) => card.video.id).join() === shownIds.slice(0, 10).join() && feed.rest.join() === shownIds.slice(10).join() && feed.atATime === 10 && feed.title === POST_WORDS.feedTitle && feed.note === POST_WORDS.feedCookies,
+      JSON.stringify({ cards: feed?.cards.length, rest: feed?.rest.length }),
+    );
+    check(
+      "each card names its host by her page, with her name and her price; the hosts whose posts may be seen are named by their pages too",
+      Boolean(feed) && feed!.cards.every((card) => card.host.handle === handle && card.host.name === "Anna Postcheck" && card.host.price.includes("5.00")) && feed!.hosts.join() === handle && feed!.available.length === 0,
+      JSON.stringify(feed?.cards[0]?.host),
+    );
+    check("the feed carries its own words: Report, Call now, Book a call, loading, the end, Show more", feed?.report === POST_WORDS.report && feed.callNow === POST_WORDS.feedCallNow && feed.book === POST_WORDS.feedBook && feed.loading === POST_WORDS.feedLoading && feed.end === POST_WORDS.feedEnd && feed.more === POST_WORDS.feedMore);
+    const more = await asApp(`/api/app/feed?ids=${feed?.rest.join(",")}`, { who: sam });
+    check("the app's own reader takes Home with its feed, and the next cards", isHome(samHome) && isFeed(feed) && isFeedMore(more.json));
+    check("the next cards come by their numbers, in the order asked", more.status === 200 && (more.json as AppFeedMore).cards.map((card) => card.video.id).join() === shownIds.slice(10).join(), `${more.status}`);
+    const odd = await asApp(`/api/app/feed?ids=${[idOf(2), "not-a-number", "-".repeat(36), idOf(13), idOf(14), idOf(1)].join(",")}`, { who: sam });
+    check("what is no post's number is ignored, and a hidden or held post does not come", odd.status === 200 && (odd.json as AppFeedMore).cards.map((card) => card.video.id).join() === [idOf(2), idOf(1)].join(), odd.text.slice(0, 120));
+    const many = await asApp(`/api/app/feed?ids=${[...shownIds, ...shownIds].join(",")}`, { who: sam });
+    check("a question for more than ten numbers at once is refused", refusal(many) === "not_valid");
+    check("without numbers the question is refused", refusal(await asApp("/api/app/feed", { who: sam })) === "not_valid");
+    const notFollowing = await asApp(`/api/app/feed?ids=${shownIds.slice(0, 3).join(",")}`, { who: ben });
+    check("nobody gets a card of a host they do not follow by asking for its number", notFollowing.status === 200 && (notFollowing.json as AppFeedMore).cards.length === 0);
+    const guestFeed = await asApp(`/api/app/feed?ids=${idOf(1)}`);
+    check("a guest is not answered at all", guestFeed.status === 401, `${guestFeed.status} ${refusal(guestFeed)}`);
+    await db.insert(schema.blocks).values({ blockerId: anna.id, blockedId: sam.id });
+    const blockedHome = await home(sam);
+    const blockedMore = await asApp(`/api/app/feed?ids=${shownIds.slice(0, 3).join(",")}`, { who: sam });
+    check("with a block between the two the feed is gone, and so are its next cards", (blockedHome?.feed ?? null) === null && (blockedMore.json as AppFeedMore).cards.length === 0);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, anna.id));
+
+    // ---- "Hide" and "Show again"
+    const hide = await asApp(`/api/app/posts/${idOf(3)}/hidden`, { who: anna, body: { hidden: true } });
+    check("\"Hide\" hides her own video and says so", hide.status === 200 && (hide.json as AppHostingDone).said === POST_WORDS.hiddenDone && (await stateOf(3)) === "hidden", `${hide.status} ${hide.text.slice(0, 100)}`);
+    check("a hidden video is gone from her page for others and from the feed", !(await page(sam))?.videos?.list.some((video) => video.id === idOf(3)) && !(await home(sam))?.feed?.cards.some((card) => card.video.id === idOf(3)));
+    const show = await asApp(`/api/app/posts/${idOf(3)}/hidden`, { who: anna, body: { hidden: false } });
+    check("\"Show again\" shows it again and says so", show.status === 200 && (show.json as AppHostingDone).said === POST_WORDS.shownDone && (await stateOf(3)) === "shown");
+    const notHers = await asApp(`/api/app/posts/${idOf(4)}/hidden`, { who: sam, body: { hidden: true } });
+    check("someone else's press changes nothing, and is answered like any other", notHers.status === 200 && (await stateOf(4)) === "shown");
+    const held = await asApp(`/api/app/posts/${idOf(14)}/hidden`, { who: anna, body: { hidden: false } });
+    check("a held video cannot be shown by her", held.status === 200 && (await stateOf(14)) === "held");
+    check("a number that is no post's, or no yes-or-no, is refused", refusal(await asApp("/api/app/posts/not-a-number/hidden", { who: anna, body: { hidden: true } })) === "not_valid" && refusal(await asApp(`/api/app/posts/${idOf(4)}/hidden`, { who: anna, body: { hidden: "yes" } })) === "not_valid" && (await stateOf(4)) === "shown");
+    const guestHide = await asApp(`/api/app/posts/${idOf(4)}/hidden`, { body: { hidden: true } });
+    check("a guest cannot hide anything", guestHide.status === 401 && (await stateOf(4)) === "shown", `${guestHide.status}`);
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna.id));
+    const pausedHide = await asApp(`/api/app/posts/${idOf(4)}/hidden`, { who: anna, body: { hidden: true } });
+    check("a paused host cannot hide or show", pausedHide.status !== 200 && (await stateOf(4)) === "shown", `${pausedHide.status} ${refusal(pausedHide)}`);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
+
+    // ---- The slide under a confirmed account
+    const hosting = async (who: Person) => (await asApp("/api/app/hosting", { who })).json as AppHosting | null;
+    const slideOf = async (id: string) => (await hosting(anna))?.accounts?.list.find((one) => one.id === id)?.videos ?? null;
+    const isOn = async () => (await db.select({ isOn: sources.isOn }).from(sources).where(eq(sources.id, source.id)))[0]?.isOn;
+    const slide = await slideOf(youtube.id);
+    check("her confirmed YouTube account has the slide, on, with its sentence", slide?.on === true && slide.label === POST_WORDS.slide("YouTube") && slide.words === POST_WORDS.slideOn("YouTube") && slide.failing === null, JSON.stringify(slide));
+    check("an account of a network the founder has not switched on has no slide", (await slideOf(instagram.id)) === null);
+    check("the app's own reader takes the Hosting answer with the slide", isHosting(await hosting(anna)) && isVideosSlide(slide));
+    await db.update(sources).set({ failingSince: new Date(Date.now() - 10 * DAY) }).where(eq(sources.id, source.id));
+    check("a channel that could not be read for days is said under the slide", (await slideOf(youtube.id))?.failing === POST_WORDS.failing("YouTube"));
+    await db.update(sources).set({ failingSince: null }).where(eq(sources.id, source.id));
+    await setSwitches({ postsNetworks: [] });
+    check("with the founder's switch off, a page and a feed have no videos, nor do the next cards come", (await page(sam))?.videos === null && ((await home(sam))?.feed ?? null) === null && ((await asApp(`/api/app/feed?ids=${idOf(1)}`, { who: sam })).json as AppFeedMore).cards.length === 0);
+    await db.update(sources).set({ isOn: false }).where(eq(sources.id, source.id));
+    const whileOff = await asApp(`/api/app/hosting/accounts/${youtube.id}/videos-on`, { who: anna, body: {} });
+    check("while the founder's switch is off nothing can be switched on, and there is no slide", whileOff.status === 200 && (whileOff.json as AppHostingDone).said === slideWords("gone", "YouTube", youtube.nameKey) && (await isOn()) === false && (await slideOf(youtube.id)) === null, whileOff.text.slice(0, 120));
+    await db.update(sources).set({ isOn: true }).where(eq(sources.id, source.id));
+    await setSwitches({ postsNetworks: ["youtube"] });
+    check("with the founder's switch on again her videos are back", (await page(sam))?.videos?.list.length === 12);
+
+    // ---- A report from a video
+    const form = await asApp(`/api/app/report?video=${idOf(5)}`, { who: sam });
+    check("the report form opened from a video speaks about the video, promises no block, and names no rules page", form.status === 200 && (form.json as AppReportForm).words === POST_WORDS.aboutVideo && (form.json as AppReportForm).rules === null && (form.json as AppReportForm).reasons.length > 0, `${form.status} ${form.text.slice(0, 120)}`);
+    check("a video is named by a post's number and nothing else", refusal(await asApp("/api/app/report?video=anna", { who: sam })) === "not_found");
+    const reason = (form.json as AppReportForm).reasons.find((one) => one.key === "other")?.key ?? (form.json as AppReportForm).reasons[0].key;
+    const sent = await asApp("/api/app/report", { who: sam, body: { place: "video", id: idOf(5), reason, text: `app posts check ${RUN}` } });
+    const [saved] = await db.select().from(schema.reports).where(eq(schema.reports.reporterId, sam.id));
+    const blocks = await db.select().from(schema.blocks).where(or(eq(schema.blocks.blockerId, sam.id), eq(schema.blocks.blockedId, sam.id)));
+    check("a report from a video is written down about its host, keeps which video it was, and blocks nobody", sent.status === 200 && (sent.json as AppReportSent).receipt === null && saved?.reportedId === anna.id && saved.context === "video" && JSON.parse(saved.snapshot).video?.number === key(5) && blocks.length === 0, `${sent.status} ${sent.text.slice(0, 160)}`);
+    const ownVideo = await asApp("/api/app/report", { who: anna, body: { place: "video", id: idOf(5), reason, text: "" } });
+    const heldVideo = await asApp("/api/app/report", { who: sam, body: { place: "video", id: idOf(14), reason, text: "" } });
+    check("her own video, and a video nobody is shown, cannot be reported", ownVideo.status !== 200 && heldVideo.status !== 200 && (await db.select().from(schema.reports).where(or(eq(schema.reports.reporterId, sam.id), eq(schema.reports.reporterId, anna.id)))).length === 1, `${refusal(ownVideo)} ${refusal(heldVideo)}`);
+
+    // ---- Switching the slide off (last: it removes her videos from Connect)
+    check("the slide of an account that is not hers, of a network without videos, or of no account is not found", refusal(await asApp(`/api/app/hosting/accounts/${youtube.id}/videos-off`, { who: sam, body: {} })) === "not_found" && refusal(await asApp(`/api/app/hosting/accounts/${instagram.id}/videos-on`, { who: anna, body: {} })) === "not_found" && refusal(await asApp(`/api/app/hosting/accounts/${randomUUID()}/videos-off`, { who: anna, body: {} })) === "not_found" && (await isOn()) === true);
+    const off = await asApp(`/api/app/hosting/accounts/${youtube.id}/videos-off`, { who: anna, body: {} });
+    check("switching it off stops her videos, removes them from Connect and says so", off.status === 200 && (off.json as AppHostingDone).said === slideWords("off", "YouTube", youtube.nameKey) && (await isOn()) === false && (await db.select({ id: posts.id }).from(posts).where(eq(posts.userId, anna.id))).length === 0, `${off.status} ${off.text.slice(0, 120)}`);
+    const offSlide = await slideOf(youtube.id);
+    check("the slide then stands off, and her page and the feed have no videos", offSlide?.on === false && offSlide.words === POST_WORDS.slideOff("YouTube") && (await page(sam))?.videos === null && ((await home(sam))?.feed ?? null) === null);
+
+    // ---- What no answer may hold
+    const others = answered.filter((one) => one.who !== anna.id);
+    check("a host's account id is in no answer to anyone else", others.length > 10 && others.every((one) => !one.text.includes(anna.id)), others.find((one) => one.text.includes(anna.id))?.path ?? "");
+    const feeds = answered.filter((one) => one.path.startsWith("/api/app/feed") || one.path.startsWith("/api/app/posts"));
+    check("nothing about a project, a contribution, a diary or a tip is in the answers about videos", feeds.length > 5 && feeds.every((one) => !/project|contribut|diary|\btip/i.test(one.text)));
+    check("the network's own number of an account is in no answer", answered.every((one) => !one.text.includes(source.accountKey)));
+  } finally {
+    // Only what this run made is removed, and the switches' row is put back exactly as it was.
+    await switchesBack().catch((error) => check("afterwards: the switches are put back", false, String(error)));
+    const ids = made;
+    if (ids.length > 0) {
+      const step = async (label: string, work: () => Promise<unknown>) => work().catch((error) => check(`afterwards: ${label}`, false, String(error).slice(0, 200)));
+      await step("posts", () => db.delete(posts).where(inArray(posts.userId, ids)));
+      await step("sources", () => db.delete(sources).where(inArray(sources.userId, ids)));
+      await step("reports", () => db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
+      await step("follows", () => db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids))));
+      await step("blocks", () => db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
+      await step("bio checks", () => db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids)));
+      await step("emails", () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appposts-${RUN}-%`)));
+      await step("accounts on networks", () => db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids)));
+      await step("host calendars", () => db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
+      await step("host settings", () => db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
+      await step("profiles", () => db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
+      await step("sessions", () => db.delete(schema.session).where(inArray(schema.session.userId, ids)));
+      await step("sign-ins", () => db.delete(schema.account).where(inArray(schema.account.userId, ids)));
+      await step("people", () => db.delete(schema.user).where(inArray(schema.user.id, ids)));
+    }
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

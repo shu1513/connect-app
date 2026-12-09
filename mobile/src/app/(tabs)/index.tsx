@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
@@ -9,6 +9,7 @@ import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
+import { HomeFeed } from "@/posts/home-feed";
 import { takeHostPage } from "@/lib/after-sign-in";
 import { ask } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
@@ -50,6 +51,17 @@ export default function HomePlace() {
   // Why the person was sent here, when something was switched off under their finger. Said once: gone when home is left.
   const sentHere = useHomeWord();
   useFocusEffect(useCallback(() => () => forgetHomeWord(), []));
+  // "New from your hosts" keeps the cards it has while the page is read again every minute. Pulling the page down
+  // starts it afresh: once the pulled answer is in, the list gets a new key (plans/103-new-videos-as-posts.md, part 3).
+  // A pull that brought no new answer (no connection) changes nothing: the cards already loaded stay.
+  const [feedRound, setFeedRound] = useState(0);
+  const wasPulling = useRef(false);
+  const pulledFrom = useRef(home);
+  useEffect(() => {
+    if (pulling && !wasPulling.current) pulledFrom.current = home;
+    if (wasPulling.current && !pulling && home !== pulledFrom.current) setFeedRound((round) => round + 1);
+    wasPulling.current = pulling;
+  }, [pulling, home]);
 
   // Someone who picked a time on a host's page before signing in is taken back to that page, once.
   useEffect(() => {
@@ -167,6 +179,8 @@ export default function HomePlace() {
       <MemberTime lines={home.memberTime} />
       <HostsYouFollow followed={home.followed} />
       {home.suggested ? <SuggestedHosts suggested={home.suggested} onChanged={() => void reload()} refused={refused} /> : null}
+      {/* Last on the page, because it goes on as far as the person scrolls. */}
+      {home.feed ? <HomeFeed key={feedRound} feed={home.feed} refused={refused} /> : null}
     </Page>
   );
 }

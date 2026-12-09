@@ -232,7 +232,7 @@ export function shownToReport(shown: AppConversation["shown"], front: { screen: 
  * back to the conversation if it can still be read; otherwise to Messages if the app has that
  * place right now; otherwise Home.
  */
-export function afterReport(place: "call" | "booking" | "profile" | "message", conversation: { readable: boolean; messagesOn: boolean }): "results" | "conversation" | "messages" | "home" {
+export function afterReport(place: "call" | "booking" | "profile" | "message" | "video", conversation: { readable: boolean; messagesOn: boolean }): "results" | "conversation" | "messages" | "home" {
   if (place === "call") return "results";
   if (place !== "message") return "home";
   return conversation.readable ? "conversation" : conversation.messagesOn ? "messages" : "home";

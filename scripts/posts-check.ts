@@ -285,7 +285,7 @@ async function main() {
     const wanted = [shownNow[1].id, shownNow[0].id];
     const next = await V.feedCards(sam, [...wanted, "not-a-number", "-".repeat(36), await idOf(3)], feedAt, nobodyNow);
     check("letters that are no post's number are never asked of the database", (await V.pictureOf("-".repeat(36))) === null && (await V.openPost("-".repeat(36))) === null);
-    check("the feed names the hosts whose posts the person may see now", homeFeed.hosts.join() === anna);
+    check("the feed names the hosts whose posts the person may see now", homeFeed.hosts.map((host) => host.id).join() === anna);
     check("the next cards come by their numbers, in the order asked, and a held post is not among them", next.map((card) => card.post.id).join() === wanted.join());
     check("nobody gets a card of a host they do not follow by asking for its number", (await V.feedCards(ben, wanted, feedAt, nobodyNow)).length === 0 && (await V.feedCards(staff, wanted, feedAt, nobodyNow)).length === 0);
     check("posts older than 30 days are not in the feed", (await V.feedFor(sam, new Date(shownNow[0].publishedAt.getTime() + 31 * DAY), nobodyNow)).cards.length === 0);

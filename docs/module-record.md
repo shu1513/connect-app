@@ -16729,3 +16729,112 @@ cards could only be lost that way if hundreds of new videos arrived while the pa
 CodeRabbit also proposed pages shorter than ten in place of raising the limit; a person who
 follows two hosts would then get six at a time for no gain.
 
+## Plan 103, part 3: a host's new videos in the phone apps (8 December 2026)
+
+**What it is.** What parts 1 and 2 brought to the website, in both phone apps: "New from Anna"
+on a host's page, "New from your hosts" on Home, "Hide" and "Show again" for the host, "Report"
+for everyone else, and the slide under a confirmed YouTube account. Plan:
+`plans/103-new-videos-as-posts.md`; its last section, "Part 3 as built", lists what differs from
+the plan and why.
+
+**Switched off** with part 1's switch. The server decides with every answer, so the apps show
+nothing of this until the founder ticks a network, and need no new copy when he does.
+
+**How it works.** The server's door (`src/lib/app-door/posts.ts`) hands the apps what the
+website's pages show, from the same readings and in the same words; a host is named by her
+page's name, never by her account's number. The app draws each video as a picture from
+Connect's server with a play button. A press on play puts the network's player there, in a web
+view that is told the app's name (YouTube asks that of an app) and may go nowhere else: a
+touch on YouTube's own name opens the phone's browser, anything else opens nothing. (Two small
+gaps are left and recorded in the plan under "What is not built": a part inside the player may
+load another https page inside the video's rectangle on an iPhone, and Android lets a move
+through if the app does not answer within a quarter of a second.) The home
+feed keeps its cards while Home is read again every minute, asks for the next ten by their
+numbers when the end comes near, and drops the cards of a host the newest answer no longer
+names.
+
+**Which points are whose.** The founder: everything in the phone apps too; the feed loads more
+by itself. Fable: the feed last on Home; one video playing at a time; the play button opening
+the video's own page where the app does not know a player; "Done" after a report leading to
+Home; the six videos before "Show more" (the website's number).
+
+**What is not built, and why.** Instagram's and TikTok's players inside the apps (parts 5 and
+6). A try on real phones: the apps are in no store yet.
+
+**A new build of the apps is needed.** The web view is a new built-in piece
+(`react-native-webview`), so a test copy built before this part cannot show the videos.
+
+**How it was checked.** Types, lint and all unit tests of the website and of the app (fifteen
+new ones for what the app takes from the server, which player it shows and where the player's
+window may go). `scripts/app-posts-check.ts` against a private check database: 43 checks, for
+who gets what (a guest, a follower, someone who does not follow, the host herself), that the
+app's own readers take the server's real answers, that her account's number is in no answer,
+and that the founder's switch takes everything away. The existing checks of the answers that
+grew were run again and passed: `app-home-check`, `app-hosts-check`, `app-hosting-check`,
+`app-sweep-check`. The app's bundle was built for both phones (`npx expo export`).
+
+**Walked on both phones** (the iPhone 18 Pro simulator and the Android test phone, each with
+a new test build, against a private database holding fifteen real videos of YouTube's own
+channel): as a guest, a host's page shows her videos with their pictures, and a press on play
+plays the video inside the app, on both; on Android a touch on YouTube's name inside the player
+opens the phone's browser and the app stays as it was. As a follower, Home shows "New from
+your hosts" with ten cards, the next five load by themselves near the end, and the line "That
+is everything new from your hosts." closes the list; "Report" under a card opens the form
+("Tell us what is wrong with this video."), and the report is written down about the host with
+nobody blocked. As the host, her own page shows "Hide" under each video; a press hides it
+("Hidden. Only you see this.", "Show again"), and the server's "Done." line now stands under
+the video that was pressed (it first stood on top of the list, out of sight: found in this
+walk). Under her YouTube account the slide switches her videos off (her posts are deleted at
+once) and on again.
+
+**Not walked:** a real phone; the button "Call now" on a card (no host was available in the
+walk; the check script covers who is named as available); turning the phone or the player's
+full screen; a touch on YouTube's name inside the player on the iPhone (the rule is the same
+code, and its tests cover it). The titles in the walk were stand-ins: this computer has no
+YouTube key, so the question that gives a video's title was answered by a stand-in.
+
+**Review.** Astra read the code once and named ten points. Four were taken:
+- Sam has two of Anna's videos on Home and Anna hides one. Home is read again every minute, but
+  the cards already on the screen were only compared by host, so the hidden video stayed and
+  could be played until Sam pulled the page down. A card now stays only while the newest answer
+  still knows its video.
+- Pulling Home down without a connection threw away the cards that had been loaded further down.
+  The list now starts afresh only when the pull brought a new answer.
+- The app's readers now refuse an answer in which "Watch on YouTube" would lead to another
+  site than YouTube, and one that holds a hidden video for anyone but the host herself. The
+  server never sends either; the app no longer trusts that.
+
+Not taken, with the reason:
+- "A person Anna blocked sees her videos while new terms wait for his yes": in that state he is
+  shown what a guest is shown, and a guest sees her page and its videos anyway.
+- "On an iPhone a frame inside the player may load any https page" and "on Android a page opens
+  inside when the app is too busy to answer in a quarter of a second": both true, both small,
+  and written into the plan's table of what is not built, with why.
+- "A request to switch the slide off, sent for an account she replaced in the same moment,
+  switches the new one off": both presses are her own, and she can switch it on again.
+- "An older copy of the app has no slide under the account": no copy of the app is in anyone's
+  hands yet; the first copies sent out will have the slide.
+- "Two sentences are written in the app, not sent by the server" ("Available now", and the
+  sentence for an answer that never came): both are written in the app on other screens
+  already, and the second is needed exactly when the server did not answer.
+
+After the changes, `app-posts-check`, `app-sweep-check` and `app-home-check` were run again
+and passed, and so did the app's 405 unit tests.
+
+**Review (CodeRabbit, 8 December 2026).** Six points, all small, all taken:
+- *A video kept playing under another screen.* A press on a host's name on Home opened her
+  page while Home's player went on. The player now stops when another screen comes over it
+  (Home's feed and the videos on a host's page).
+- *A card could leave the screen only because the list is full.* The server's list ends after
+  100 videos; a video missing from a full list may only have fallen behind others. The app now
+  drops a card for a missing video only when the list is not full.
+- *The sentence at confirmation* names the website too ("here or on the website"), for a copy
+  of the app from before this part, which has no slide.
+- Three sentences made exact: the host herself has "Hide", not "Report" (lawyer file); the
+  app's name told to YouTube is a stand-in until the apps are registered (plan); the two small
+  gaps of the player's window are named where the window is described (plan, this record).
+After the changes: the stopping player was tried on the iPhone simulator (play a video on Home,
+open the host's page from the card, go back: the video is a still picture with its play button
+again). `app-posts-check` and `app-sweep-check` passed again, with the website's tests (2102)
+and the apps' tests (406). Not tried again on the Android phone.
+
