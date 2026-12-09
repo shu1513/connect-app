@@ -17138,3 +17138,10 @@ that touch a person: today's app still opens Hosting when the website is put bac
 change, and the videos slide opens nothing for an account paused in the same moment. After the
 changes the website's tests and five scripts passed again (`accounts-check`, `app-hosting-check`,
 `posts-check`, `stand-in-check`, `youtube-sign-in-check`).
+
+**After the merge (9 December 2026): Instagram or Facebook, always offered.** Meta has no
+separate Instagram sign-in for an app as new as Connect; the app is on "Unified login", which
+takes an Instagram account or a Facebook account and needs no Facebook Page. The sign-in address
+now carries `prompt=login`, so Meta's first screen always offers both, and the sentence under
+the button says so. Seen on Meta's real screen in the founder's Chrome; a whole sign-in was not
+tried. The plan has the details under "After the merge".

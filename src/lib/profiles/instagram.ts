@@ -67,6 +67,10 @@ export function instagramLoginUrl(input: { appId: string; configId: string; retu
   url.searchParams.set("redirect_uri", input.returnUrl);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("state", input.state);
+  // Meta's sign-in takes an Instagram account or a Facebook account ("Unified Login"). Someone already signed in to
+  // Facebook in this browser is carried on as that account, and never sees the choice. With this, Meta's first screen
+  // always offers both, so a host can use her Instagram name and password (seen on Meta's screen, 9 December 2026).
+  url.searchParams.set("prompt", "login");
   return url.toString();
 }
 
