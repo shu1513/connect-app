@@ -178,16 +178,13 @@ export function videosOfMessage(body: string, channel: string): string[] {
   return [...found];
 }
 
-/** The hints kept for a channel after new ones arrived: no number twice, the newest ones when there are too many. */
+/**
+ * The hints kept for a channel after new ones arrived: no number twice, the ones named most lately when there
+ * are too many. A number that is named again counts as just arrived, so it is not the next one to be dropped.
+ */
 export function hintsWith(kept: readonly string[], arrived: readonly string[]): string[] {
-  return [...new Set([...kept, ...arrived])].slice(-PUSH.hintsMost);
-}
-
-/** Whether a sign-up is due: none yet, or soon over; and the hub was not asked about it a moment ago. */
-export function signUpDue(source: { pushUntil: Date | null; pushAskedAt: Date | null }, now: Date): boolean {
-  const soonOver = !source.pushUntil || source.pushUntil.getTime() < now.getTime() + PUSH.renewBeforeHours * 3_600_000;
-  const askedLately = !!source.pushAskedAt && source.pushAskedAt.getTime() > now.getTime() - PUSH.askAgainMinutes * 60_000;
-  return soonOver && !askedLately;
+  const again = new Set(arrived);
+  return [...kept.filter((itemKey) => !again.has(itemKey)), ...again].slice(-PUSH.hintsMost);
 }
 
 /**

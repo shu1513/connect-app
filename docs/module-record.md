@@ -16906,6 +16906,23 @@ Not taken, with the reason:
 
 After the changes, `posts-push-check` (36 checks) and `posts-check` were run again and passed.
 
+**Review (CodeRabbit, 8 December 2026).** Five points, all small, all taken:
+- *A message that arrived while a look was failing waited 15 minutes.* The failed look wrote
+  "look again in 15 minutes" over the mark the message had just set. It now leaves the channel
+  due when a hint arrived since the look began. (YouTube's own "too often" wait still holds.)
+- *A message's length is held to while it is read,* piece by piece, so a sender who does not
+  say its length first cannot make the server take in a long one. (Astra had raised this; it
+  was not taken then.)
+- *An ending of a sign-up could clear a sign-up given a moment later* to a slide that had just
+  been switched on. The clearing now touches only a source that is still off.
+- *A hint named again counts as just arrived,* so it is not the next one dropped when more
+  than 20 wait.
+- *The rule "when is a sign-up due" stood twice,* once as a function only the tests used. The
+  function is gone; the helper's own question is checked to the minute by the script instead.
+
+After the changes `posts-push-check` (39 checks) and `posts-check` passed again, with the
+website's tests.
+
 ## Plan 103, part 7: suggested posts, and a paid call counts double (8 December 2026)
 
 Branch `module/posts-07-suggested-posts`. The plan's own section "Part 7 as built" says what
@@ -16959,4 +16976,3 @@ Not taken, with the reason:
 After the changes all three scripts, the website's tests (2138) and the apps' tests (407)
 passed again, and the apps' side was walked on the iPhone simulator (the suggested card as the
 fifth, and leaving after the X). Not walked on the Android phone.
-

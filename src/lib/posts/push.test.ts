@@ -10,7 +10,6 @@ import {
   lookEvery,
   publicBase,
   readHubQuestion,
-  signUpDue,
   signUpForm,
   signedByHub,
   topicFor,
@@ -154,22 +153,13 @@ describe("the hints kept for a channel", () => {
     expect(after.at(-1)).toBe("new");
     expect(after).not.toContain("old0");
   });
-});
-
-describe("when a sign-up is due", () => {
-  it("is at once for a channel never signed up", () => {
-    expect(signUpDue({ pushUntil: null, pushAskedAt: null }, now)).toBe(true);
-  });
-  it("is not while the sign-up has more than a day left", () => {
-    expect(signUpDue({ pushUntil: hours(25), pushAskedAt: null }, now)).toBe(false);
-  });
-  it("is again in its last day, and after it ran out", () => {
-    expect(signUpDue({ pushUntil: hours(23), pushAskedAt: hours(-80) }, now)).toBe(true);
-    expect(signUpDue({ pushUntil: hours(-5), pushAskedAt: hours(-80) }, now)).toBe(true);
-  });
-  it("waits an hour after the hub was asked, whatever came of it", () => {
-    expect(signUpDue({ pushUntil: null, pushAskedAt: hours(-0.5) }, now)).toBe(false);
-    expect(signUpDue({ pushUntil: null, pushAskedAt: hours(-1.5) }, now)).toBe(true);
+  it("count a number that is named again as just arrived, so it is not the next to go", () => {
+    const kept = Array.from({ length: PUSH.hintsMost }, (_, n) => `old${n}`);
+    // "old0" is named again (YouTube also sends a message when a title changes), then one more arrives.
+    const after = hintsWith(hintsWith(kept, ["old0"]), ["new"]);
+    expect(after).toContain("old0");
+    expect(after).not.toContain("old1");
+    expect(after.filter((one) => one === "old0")).toHaveLength(1);
   });
 });
 

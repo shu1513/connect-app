@@ -144,15 +144,24 @@ async function signUps(now: Date, hub: HubSender): Promise<number> {
 
 /** Looks at one source: which videos are new, what YouTube says about them, and the posts written. */
 async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ taken: number; tooOften: boolean }> {
-  const later = (wait: number, failing: boolean) =>
+  // The hints as this look found them. A hint that arrives while the look is under way has marked the channel as
+  // due; a look that could not read YouTube must not push that back, or the new video would wait 15 minutes.
+  const hintsAtStart = sql`array[${sql.join(source.hinted.map((itemKey) => sql`${itemKey}`), sql`, `)}]::text[]`;
+  const later = (wait: number, failing: boolean, tooOften = false) =>
     db
       .update(sources)
-      .set({ nextLookAt: minutes(now, wait), ...(failing ? { failingSince: sql`coalesce(${sources.failingSince}, ${now.toISOString()}::timestamptz)` } : {}) })
+      .set({
+        // "Too often" is YouTube's own word to wait: that wait holds whatever arrived.
+        nextLookAt: tooOften
+          ? minutes(now, wait)
+          : sql`case when ${sources.hinted} <@ ${hintsAtStart} then ${minutes(now, wait).toISOString()}::timestamptz else ${now.toISOString()}::timestamptz end`,
+        ...(failing ? { failingSince: sql`coalesce(${sources.failingSince}, ${now.toISOString()}::timestamptz)` } : {}),
+      })
       .where(eq(sources.id, source.id));
 
   const list = await reader.list(source.accountKey).catch(() => ({ kind: "unavailable" as const }));
   if (list.kind === "too_often") {
-    await later(POSTS.tooOftenWaitMinutes, false);
+    await later(POSTS.tooOftenWaitMinutes, false, true);
     return { taken: 0, tooOften: true };
   }
   const listRead = list.kind === "listed";
@@ -188,7 +197,7 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
   const facts = asking.length === 0 ? { kind: "facts" as const, videos: [] } : await reader.facts(asking).catch(() => ({ kind: "unavailable" as const }));
   if (facts.kind !== "facts") {
     // The channel itself was read. What is missing is our own question about its videos: tried again at the next turn.
-    await later(facts.kind === "too_often" ? POSTS.tooOftenWaitMinutes : POSTS.lookEveryMinutes, listFailing);
+    await later(facts.kind === "too_often" ? POSTS.tooOftenWaitMinutes : POSTS.lookEveryMinutes, listFailing, facts.kind === "too_often");
     return { taken: 0, tooOften: facts.kind === "too_often" };
   }
 
