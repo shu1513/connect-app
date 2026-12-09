@@ -40,7 +40,7 @@ describe("where the hub can reach Connect", () => {
     expect(publicBase("https://connect.example/some/page")).toBe("https://connect.example");
   });
   it("is nowhere on a developer's computer, or without https", () => {
-    for (const address of [undefined, "", "not an address", "http://connect.example", "https://localhost:3000", "https://127.0.0.1", "https://app.localhost", "https://connect.test"]) {
+    for (const address of [undefined, "", "not an address", "http://connect.example", "https://localhost:3000", "https://localhost.", "https://127.0.0.1", "https://192.168.1.20:3000", "https://[::1]:3000", "https://app.localhost", "https://connect.test"]) {
       expect(publicBase(address)).toBeNull();
     }
   });
@@ -175,13 +175,16 @@ describe("when a sign-up is due", () => {
 
 describe("how often a channel's list is read", () => {
   it("is once an hour while messages arrive for it", () => {
-    expect(lookEvery({ pushUntil: hours(1) }, now, 15)).toBe(60);
+    expect(lookEvery({ pushUntil: hours(48) }, now, 15)).toBe(60);
   });
   it("is as before without a sign-up, or after it ran out", () => {
     expect(lookEvery({ pushUntil: null }, now, 15)).toBe(15);
     expect(lookEvery({ pushUntil: hours(-1) }, now, 15)).toBe(15);
   });
+  it("is as before when the sign-up runs out before the next hourly reading would come", () => {
+    expect(lookEvery({ pushUntil: hours(0.5) }, now, 15)).toBe(15);
+  });
   it("is never more often than the usual wait asks for", () => {
-    expect(lookEvery({ pushUntil: hours(1) }, now, 90)).toBe(90);
+    expect(lookEvery({ pushUntil: hours(48) }, now, 90)).toBe(90);
   });
 });

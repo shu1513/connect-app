@@ -346,7 +346,6 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 | Posts switched on for real hosts | YouTube's terms ask that Connect's privacy policy names YouTube's service and links Google's privacy policy, and the Host Agreement should say that her public videos are shown. | The lawyer's words (see the lawyer's points); then the founder turns the switch. |
 | Instagram for real hosts | Meta's app is "In development". Whether reading other accounts' posts is allowed in that state for real use is not known. | Meta's review, which needs a registered company. Until then it can be built and tried with the founder's account. |
 | TikTok for real hosts | TikTok has not approved the live site, and must approve the new permission. | TikTok's approval. Until then built and tried in TikTok's test area. |
-| YouTube's message (part 4) on the live site | It needs the live site's web address. | The live site. It can be built and tried through a tunnel before. |
 | Posts a host writes herself, drafts, "only me" posts | C2. | The founder asking for it. |
 | Members-only posts | F5. | A change in the stores' rules. |
 | Emails or notifications about new posts | C13. | The founder asking for it. |

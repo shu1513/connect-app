@@ -128,12 +128,14 @@ export async function takeHints(channel: string, videos: readonly string[], now:
   await db.transaction(async (tx) => {
     // The source's own line is the lock, as everywhere: the helper holds it while it empties the hints it has asked about.
     const [source] = await tx
-      .select({ id: sources.id, hinted: sources.hinted })
+      .select({ id: sources.id, hinted: sources.hinted, nextLookAt: sources.nextLookAt })
       .from(sources)
       .where(and(eq(sources.network, "youtube"), eq(sources.accountKey, channel), eq(sources.isOn, true)))
       .for("update");
     if (!source) return;
-    await tx.update(sources).set({ hinted: hintsWith(source.hinted, videos), nextLookAt: now }).where(eq(sources.id, source.id));
+    // A channel that was due already keeps its place in the queue: a message never moves it back.
+    const due = source.nextLookAt.getTime() < now.getTime() ? source.nextLookAt : now;
+    await tx.update(sources).set({ hinted: hintsWith(source.hinted, videos), nextLookAt: due }).where(eq(sources.id, source.id));
   });
 }
 

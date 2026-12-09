@@ -83,11 +83,15 @@ async function main() {
   type Known = { accountKey: string; publishedAt: Date };
   const known = new Map<string, Known>();
   const asked = { facts: [] as string[][] };
+  let listTrouble = false;
   const reader: YouTubeReader = {
     async list() {
-      return { kind: "listed", videos: [] };
+      return listTrouble ? { kind: "unavailable" } : { kind: "listed", videos: [] };
     },
     async facts(itemKeys) {
+      // A question that holds a video this run did not make (a post another script left in this database, due
+      // to be confirmed again) gets no answer at all: an answer without it would have that post deleted.
+      if (itemKeys.some((itemKey) => !itemKey.startsWith(RUN))) return { kind: "unavailable" };
       asked.facts.push([...itemKeys]);
       return {
         kind: "facts",
@@ -244,6 +248,23 @@ async function main() {
     result = await round(now);
     check("a hub that cannot be reached stops nothing: the round goes on and takes her new video", sentFor(ANNA).length === sentBefore + 2 && (await keysOf(anna)).join() === [video(1), video(5)].sort().join(), (await keysOf(anna)).join());
     hubAnswer = 202;
+
+    // ---------------------------------------------------------------- a list that cannot be read, and the queue
+    known.set(video(6), { accountKey: ANNA, publishedAt: soon });
+    await db.update(sources).set({ hinted: [video(6)], nextLookAt: now, failingSince: null }).where(eq(sources.userId, anna));
+    const lookedBefore = (await sourceOf(anna)).lookedAt?.getTime();
+    listTrouble = true;
+    now = new Date(now.getTime() + MINUTE);
+    await round(now);
+    listTrouble = false;
+    source = await sourceOf(anna);
+    check("when her list cannot be read, a video a message named is taken all the same", (await keysOf(anna)).includes(video(6)), (await keysOf(anna)).join());
+    check("and the look still counts as one that failed, tried again in 15 minutes", source.failingSince?.getTime() === now.getTime() && source.lookedAt?.getTime() === lookedBefore && source.nextLookAt.getTime() === now.getTime() + 15 * MINUTE);
+
+    const longDue = new Date(Date.now() - 30 * MINUTE);
+    await db.update(sources).set({ nextLookAt: longDue, hinted: [] }).where(eq(sources.userId, anna));
+    await message(ANNA, [{ video: video(1), channel: ANNA }]);
+    check("a message for a channel that was due already does not move it back in the queue", (await sourceOf(anna)).nextLookAt.getTime() === longDue.getTime());
 
     // ---------------------------------------------------------------- the slide forgets the hints
     await db.update(sources).set({ hinted: [video(2)] }).where(eq(sources.userId, anna));

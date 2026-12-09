@@ -80,9 +80,11 @@ export function publicBase(siteAddress: string | undefined): string | null {
   } catch {
     return null;
   }
-  const host = address.hostname;
+  const host = address.hostname.replace(/\.$/, "");
   if (address.protocol !== "https:") return null;
-  if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost") || host.endsWith(".test")) return null;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".test")) return null;
+  // An address written as bare numbers is this computer or a computer in the same room, never the live site.
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[")) return null;
   return address.origin;
 }
 
@@ -188,7 +190,12 @@ export function signUpDue(source: { pushUntil: Date | null; pushAskedAt: Date | 
   return soonOver && !askedLately;
 }
 
-/** How long until a channel's list is read again: rarely while messages arrive for it, as before otherwise. */
+/**
+ * How long until a channel's list is read again: rarely while messages arrive for it, as before otherwise.
+ * "While messages arrive" means the sign-up outlasts the longer wait: one that runs out before the next
+ * reading would leave the channel with neither.
+ */
 export function lookEvery(source: { pushUntil: Date | null }, now: Date, usual: number): number {
-  return source.pushUntil && source.pushUntil.getTime() > now.getTime() ? Math.max(usual, PUSH.lookEveryMinutes) : usual;
+  const outlasts = !!source.pushUntil && source.pushUntil.getTime() > now.getTime() + PUSH.lookEveryMinutes * 60_000;
+  return outlasts ? Math.max(usual, PUSH.lookEveryMinutes) : usual;
 }

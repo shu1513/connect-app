@@ -122,15 +122,24 @@ async function signUps(now: Date, hub: HubSender): Promise<number> {
     )
     .orderBy(sql`${sources.pushAskedAt} asc nulls first`)
     .limit(PUSH.askedPerRound);
-  let asked = 0;
-  for (const source of due) {
-    // Written first: the hub may ask back before its own answer to us has arrived.
-    await db.update(sources).set({ pushAskedAt: now }).where(eq(sources.id, source.id));
-    const status = await hub(signUpForm(source.accountKey, base, secret));
-    if (status !== null && status >= 200 && status < 300) asked++;
-    else console.warn(`[posts] the hub did not take a sign-up (${status ?? "not reached"})`);
-  }
-  return asked;
+  // All at once: a hub that answers slowly holds the round up by one wait, not by one wait for each channel.
+  const taken = await Promise.all(
+    due.map(async (source) => {
+      // Written first: the hub may ask back before its own answer to us has arrived. Written only if the channel
+      // is still on and nobody else asked meanwhile (a second helper during a hand-over, a slide just switched off).
+      const mine = await db
+        .update(sources)
+        .set({ pushAskedAt: now })
+        .where(and(eq(sources.id, source.id), eq(sources.isOn, true), or(isNull(sources.pushAskedAt), lt(sources.pushAskedAt, minutes(now, -PUSH.askAgainMinutes)))))
+        .returning({ id: sources.id });
+      if (mine.length === 0) return false;
+      const status = await hub(signUpForm(source.accountKey, base, secret));
+      if (status !== null && status >= 200 && status < 300) return true;
+      console.warn(`[posts] the hub did not take a sign-up (${status ?? "not reached"})`);
+      return false;
+    }),
+  );
+  return taken.filter(Boolean).length;
 }
 
 /** Looks at one source: which videos are new, what YouTube says about them, and the posts written. */
@@ -146,15 +155,19 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
     await later(POSTS.tooOftenWaitMinutes, false);
     return { taken: 0, tooOften: true };
   }
-  if (list.kind !== "listed") {
-    // Our own key refused is never about her channel; everything else counts towards "we could not read your channel".
-    await later(POSTS.lookEveryMinutes, list.kind !== "refused");
+  const listRead = list.kind === "listed";
+  // Our own key refused is never about her channel; everything else counts towards "we could not read your channel".
+  const listFailing = !listRead && list.kind !== "refused";
+  const listVideos = list.kind === "listed" ? list.videos : [];
+  // Videos that YouTube's own messages named and the list does not show (yet). A hint only: YouTube is asked about each.
+  const hinted = [...new Set(source.hinted)].filter((itemKey) => YOUTUBE_VIDEO.test(itemKey) && !listVideos.some((video) => video.itemKey === itemKey));
+  if (!listRead && hinted.length === 0) {
+    await later(POSTS.lookEveryMinutes, listFailing);
     return { taken: 0, tooOften: false };
   }
-
-  // Videos that YouTube's own messages named and the list does not show (yet). A hint only: YouTube is asked about each.
-  const hinted = [...new Set(source.hinted)].filter((itemKey) => YOUTUBE_VIDEO.test(itemKey) && !list.videos.some((video) => video.itemKey === itemKey));
-  const listedKeys = [...list.videos.map((video) => video.itemKey), ...hinted];
+  // From here on with a list that could not be read: only for the videos a message named. The list failing
+  // does not hold those back, and it is still written down as a failed look.
+  const listedKeys = [...listVideos.map((video) => video.itemKey), ...hinted];
   const kept = listedKeys.length === 0 ? [] : await db.select({ itemKey: posts.itemKey }).from(posts).where(and(eq(posts.network, "youtube"), inArray(posts.itemKey, listedKeys)));
   const refused =
     listedKeys.length === 0
@@ -165,7 +178,7 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
           .where(and(eq(schema.postRefusals.network, "youtube"), inArray(schema.postRefusals.itemKey, listedKeys)));
   const keptKeys = new Set(kept.map((one) => one.itemKey));
   const refusedKeys = new Set(refused.map((one) => one.itemKey));
-  const fromList = toTake(list.videos, keptKeys, refusedKeys, {
+  const fromList = toTake(listVideos, keptKeys, refusedKeys, {
     startedAt: source.startedAt,
     firstLook: source.lookedAt === null,
   });
@@ -175,7 +188,7 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
   const facts = asking.length === 0 ? { kind: "facts" as const, videos: [] } : await reader.facts(asking).catch(() => ({ kind: "unavailable" as const }));
   if (facts.kind !== "facts") {
     // The channel itself was read. What is missing is our own question about its videos: tried again at the next turn.
-    await later(facts.kind === "too_often" ? POSTS.tooOftenWaitMinutes : POSTS.lookEveryMinutes, false);
+    await later(facts.kind === "too_often" ? POSTS.tooOftenWaitMinutes : POSTS.lookEveryMinutes, listFailing);
     return { taken: 0, tooOften: facts.kind === "too_often" };
   }
 
@@ -237,9 +250,9 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
     await tx
       .update(sources)
       .set({
-        lookedAt: now,
-        nextLookAt: hintsLeft.length > 0 ? now : minutes(now, lookEvery(source, now, POSTS.lookEveryMinutes)),
-        failingSince: null,
+        // Only a list that was read counts as a look that worked.
+        ...(listRead ? { lookedAt: now, failingSince: null } : listFailing ? { failingSince: sql`coalesce(${sources.failingSince}, ${now.toISOString()}::timestamptz)` } : {}),
+        nextLookAt: hintsLeft.length > 0 ? now : minutes(now, listRead ? lookEvery(source, now, POSTS.lookEveryMinutes) : POSTS.lookEveryMinutes),
         hinted: hintsLeft,
       })
       .where(eq(sources.id, source.id));

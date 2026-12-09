@@ -16856,4 +16856,31 @@ So nobody has seen yet that the real hub takes the sign-up, asks back, and sends
 code accepts. It is in the plan's table of what is open. Until it is seen, nothing depends on
 it: a channel whose sign-up the hub never confirmed is read every 15 minutes as before.
 
-PART4_REVIEW
+**Review.** Astra read the code once and named eleven points. It found no way for a message
+alone to make an old, private or foreign video, or one staff took down, a post. Eight points
+were taken:
+- When YouTube's list could not be read, a video a message had named waited too. It is now
+  asked about all the same, and the look still counts as a failed one.
+- A message for a channel that was due already moved it to the back of the helper's queue. It
+  now keeps its place.
+- The list could be left unread for up to an hour after a sign-up ran out. The longer wait now
+  holds only while the sign-up outlasts it.
+- Sign-ups are now sent all at once, so a slow hub holds a round up by one wait, not ten.
+- A sign-up is sent only if the channel is still on and nobody asked meanwhile (two helpers
+  during a hand-over could both ask).
+- An address written as bare numbers (a computer in the same room) no longer counts as a public
+  address, nor does "localhost." with a dot at the end.
+- While developing, the site no longer writes the hub's address, with its mark, to its log.
+- The check script's pretend YouTube gives no answer about a video it did not make, so a post
+  another script left in the same check database is never deleted by this one.
+
+Not taken, with the reason:
+- "A second message for the same video, arriving in the instant between YouTube's answer and
+  the helper's writing, is lost": the gap is a few thousandths of a second, and the hourly
+  reading of the list finds the video.
+- "A message without a stated length is read whole before its size is checked": only someone
+  who knows a channel's marked address can send one, and that is Google's hub.
+- "Ending a sign-up is agreed to while the founder's switch is off": that is wanted. The rule
+  is that nobody is signed UP while the switch is off.
+
+After the changes, `posts-push-check` (36 checks) and `posts-check` were run again and passed.
