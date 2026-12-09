@@ -16912,3 +16912,28 @@ was built and what differs from the plan.
 `influencer_app_p103_check`, the two with a running website on port 3215; the whole website
 test suite (2138 tests) and the app's tests for its reader (20).
 
+**Review (Astra, 8 December 2026).** Eight points. Taken, four:
+- *The first visit of the day missed every suggested post.* A day's suggestions are made only
+  after the page is there; the page is then read again, but the feed's box kept the cards it
+  started with. The box now starts afresh when the day's suggestions arrive (website and apps).
+- *An older video of a suggested host came when asked for by its number.* Only her newest one
+  is ever given now, by number too.
+- *A busy feed could crowd a suggested host's video out,* because both kinds were read in one
+  question with one limit. They are asked apart now.
+- *The feed could hold 106 cards.* It ends after 100, the suggested ones counted.
+- Also taken, in the check: the founder's switch is put back even if a delete fails.
+
+Not taken, with the reason:
+- "Mixing moves the pages of ten, so a host can have more than three cards in one page": true
+  at the edges, and only a matter of order. Rebuilding the pages around reserved places is
+  more than this needs.
+- "A card that falls out of the newest 100 leaves the screen at a refresh": answered in part 3
+  (pull request 340), where CodeRabbit raised the same for the apps; the website follows there.
+- "The check scripts empty the whole table of rate-limit counters": older than this part, and
+  the same in many check scripts. Not changed here.
+- "A host followed in another tab keeps the word Suggested until the page is opened again":
+  harmless and rare.
+
+After the changes all three scripts, the website's tests (2138) and the apps' tests (407)
+passed again.
+

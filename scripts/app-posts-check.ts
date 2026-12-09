@@ -253,7 +253,7 @@ async function main() {
       JSON.stringify({ title: suggestedFeed?.title, cards: suggestedFeed?.cards.map((card) => [card.video.words, card.suggested]) }),
     );
     const suggestedMore = await asApp(`/api/app/feed?ids=${shownIds.slice(0, 2).join(",")}`, { who: sam });
-    check("her cards come by their numbers too, marked the same, and the app's own reader takes both answers", (suggestedMore.json as AppFeedMore).cards.map((card) => card.suggested).join() === [POST_WORDS.suggested, POST_WORDS.suggested].join() && isFeed(suggestedFeed) && isFeedMore(suggestedMore.json));
+    check("asked for by number, only her newest video comes, marked the same; the app's own reader takes both answers", (suggestedMore.json as AppFeedMore).cards.map((card) => `${card.video.id} ${card.suggested}`).join() === `${shownIds[0]} ${POST_WORDS.suggested}` && isFeed(suggestedFeed) && isFeedMore(suggestedMore.json));
     check("someone she is not suggested to gets none of them", (await home(ben))?.feed === null && ((await asApp(`/api/app/feed?ids=${shownIds[0]}`, { who: ben })).json as AppFeedMore).cards.length === 0);
     check("nothing in a suggested card says why she is suggested, or names a call", !/people|follow|paid|call with/i.test(JSON.stringify(suggestedFeed?.cards[0]?.suggested)));
     await db.insert(schema.follows).values({ followerId: sam.id, hostId: anna.id, how: "self" });

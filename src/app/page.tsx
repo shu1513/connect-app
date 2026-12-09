@@ -455,7 +455,8 @@ export default async function HomePage(props: PageProps<"/">) {
           </ul>
         </section>
       )}
-        <HomeFeed first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
+        {/* A day's suggestions are made only after the page is there, and the page is then read again: the box starts afresh with them, so their posts are in it. */}
+        <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
       </div>
       </div>
     </SitePage>

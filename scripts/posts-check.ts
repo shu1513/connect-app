@@ -324,6 +324,7 @@ async function main() {
       JSON.stringify(withSuggested.cards.map((card) => [card.post.words, card.suggested])),
     );
     check("its card comes by its number too, marked the same", (await V.feedCards(sam, [shownNow[0].id], feedAt, nobodyNow)).map((card) => card.suggested).join() === "true");
+    check("an older video of a suggested host never comes, by its number either", (await V.feedCards(sam, [shownNow[1].id, shownNow[2].id], feedAt, nobodyNow)).length === 0);
     check("someone she is not suggested to still gets nothing of hers", (await V.feedFor(ben, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(ben, [shownNow[0].id], feedAt, nobodyNow)).length === 0);
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, sam));
     check("a paused person is shown no suggestions, so no card of hers comes by its number", (await suggestedToday(sam, feedAt)).length === 0 && (await V.feedCards(sam, [shownNow[0].id], feedAt, nobodyNow)).length === 0);

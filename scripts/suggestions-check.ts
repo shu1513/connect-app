@@ -651,9 +651,13 @@ async function main() {
           check("a suggested post in the feed does not count as the host's card having been seen", (await written(row.id)).shows.every((s) => s.seenAt === null));
           check("and nothing about it says why she is suggested", !/\b\d+ (people|followers?)\b/i.test(words(box)));
         } finally {
-          await db.delete(schema.networkPosts).where(eq(schema.networkPosts.userId, david.id));
-          await db.delete(schema.postSources).where(eq(schema.postSources.userId, david.id));
-          await setSwitches({ postsNetworks: before });
+          // The founder's switch is put back whatever happens to the deletes.
+          try {
+            await db.delete(schema.networkPosts).where(eq(schema.networkPosts.userId, david.id));
+            await db.delete(schema.postSources).where(eq(schema.postSources.userId, david.id));
+          } finally {
+            await setSwitches({ postsNetworks: before });
+          }
         }
       }
 

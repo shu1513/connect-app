@@ -704,6 +704,8 @@ call with Anna, Carla's call with Anna, or Carla's call with David.
 2. **Only a host who is in the row at this moment** has a suggested post: the feed uses the
    very hosts the home page has just read for the row (not followed, not hidden, not blocked,
    with an open time). The next cards, loaded while scrolling, ask the same again.
+   On the first visit of a day the row is made a moment after the page is there; the feed's
+   box then starts afresh, with the suggested posts in it.
 3. **A paused person** is shown no suggested hosts and so no suggested posts.
 4. **A suggested host who is available now** has "Call now" on her card, like a followed host.
 5. **The website's feed now also drops a card whose video the newest answer no longer knows**
