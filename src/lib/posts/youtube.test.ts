@@ -67,10 +67,9 @@ describe("the posts that leave when a source holds more than it may keep", () =>
     const posts = Array.from({ length: POSTS.keptPerSource + 2 }, (_, n) => ({ id: `p${String(n).padStart(2, "0")}`, publishedAt: at(n) }));
     expect(beyondKept(posts).sort()).toEqual(["p15", "p16"]);
   });
-  it("are first the ones whose video has left her list, however new", () => {
-    // Fifteen posts. She made the second newest private (it waits out its hours) and published a new one: sixteen.
-    const posts = Array.from({ length: POSTS.keptPerSource + 1 }, (_, n) => ({ id: `p${String(n).padStart(2, "0")}`, publishedAt: at(n) }));
-    expect(beyondKept(posts, (post) => post.id !== "p01")).toEqual(["p01"]);
+  it("are none while the source holds no more than it may keep", () => {
+    const posts = Array.from({ length: POSTS.keptPerSource }, (_, n) => ({ id: `p${n}`, publishedAt: at(n) }));
+    expect(beyondKept(posts)).toEqual([]);
   });
 });
 

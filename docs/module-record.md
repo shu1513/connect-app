@@ -17091,3 +17091,8 @@ hand-over could each take a different "newest six"; a title the reader could not
 video look gone. Each has a test or a check now. After the changes every script above passed
 again, with the website's tests.
 
+**Review (CodeRabbit, 9 December 2026).** Two points, both taken: the limit of 15 no longer
+removes a post whose video is only missing from the list for a moment (it counts the posts whose
+video is in the list), and the lawyer's point names both uses of YouTube's API. The plan lists
+them. After the changes the scripts passed again.
+

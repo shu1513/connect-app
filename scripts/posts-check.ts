@@ -137,7 +137,7 @@ async function main() {
     check("a later look takes what is new, and not what is kept or was taken down", R.toTake([{ itemKey: "new1", title: "t", publishedAt: new Date(t0.getTime() + HOUR) }, { itemKey: "new2", title: "t", publishedAt: new Date(t0.getTime() + 2 * HOUR) }, { itemKey: "new3", title: "t", publishedAt: new Date(t0.getTime() + 3 * HOUR) }, ...list], new Set(["new1"]), new Set(["new2"]), { startedAt: t0, firstLook: false }).join() === "new3");
     check("a listed video is shown; one whose title holds a refused word is held back", R.stateFor("Hello", () => false) === "shown" && R.stateFor("Hello", () => true) === "held");
     const many = Array.from({ length: 17 }, (_, n) => ({ id: `p${String(n).padStart(2, "0")}`, publishedAt: new Date(t0.getTime() - n * HOUR) }));
-    check("more than fifteen: the oldest leave, but first the ones whose video has left her list", R.beyondKept(many).sort().join() === "p15,p16" && R.beyondKept(many, (post) => post.id !== "p01" && post.id !== "p02").sort().join() === "p01,p02");
+    check("more than fifteen: the oldest leave", R.beyondKept(many).sort().join() === "p15,p16");
 
     // ---------------------------------------------------------------- reading YouTube's answers
     const UC = "UCBR8-60-B28hp2BmDPdntcQ";
@@ -469,6 +469,27 @@ async function main() {
     check("a list read while another helper finished its own look is thrown away: nothing is written from it", (await postsOf(erin)).length === 1 && superseded.taken === 0 && (await sourceOf(erin))?.nextLookAt.getTime() === handOver.getTime() + 15 * MINUTE, JSON.stringify(superseded));
     await round(new Date(handOver.getTime() + 16 * MINUTE));
     check("the next look of its own takes her new video", (await postsOf(erin)).length === 2);
+
+    // Gina has fifteen posts, one of them hidden by her. For a moment YouTube's list lacks the hidden one, and shows a new video.
+    const gina = await host("gina");
+    const ginaChannel = channel("gina");
+    await confirmYouTube(gina, `pc${RUN}gina`, ginaChannel, new Date());
+    const ginaAt = new Date(Date.now() + 30 * MINUTE);
+    const [ginaSource] = await db.update(sources).set({ startedAt: new Date(ginaAt.getTime() - 2 * DAY), lookedAt: ginaAt, nextLookAt: new Date(ginaAt.getTime() + 15 * MINUTE) }).where(eq(sources.userId, gina)).returning();
+    const fifteen = Array.from({ length: 15 }, (_, i) => 62 + i);
+    for (const n of fifteen) known.set(video(n), { title: `Gina ${n}`, publishedAt: new Date(ginaAt.getTime() - (n - 61) * HOUR) });
+    await db.insert(posts).values(fifteen.map((n) => ({ sourceId: ginaSource.id, userId: gina, network: "youtube", itemKey: video(n), words: `Gina ${n}`, publishedAt: known.get(video(n))!.publishedAt, state: n === 63 ? "hidden" : "shown", checkedAt: ginaAt })));
+    const hiddenId = (await postsOf(gina)).find((post) => post.itemKey === video(63))!.id;
+    known.set(video(77), { title: "Gina new", publishedAt: new Date(ginaAt.getTime() + MINUTE) });
+    listed.set(ginaChannel, [77, ...fifteen.filter((n) => n !== 63)]);
+    await round(new Date(ginaAt.getTime() + 16 * MINUTE));
+    const withNew = await postsOf(gina);
+    check("at the limit of fifteen, a new video does not push out a post whose video is only missing from the list for a moment", withNew.length === 16 && withNew.some((post) => post.itemKey === video(77)) && withNew.find((post) => post.itemKey === video(63))?.id === hiddenId, `${withNew.length} posts`);
+    listed.set(ginaChannel, [77, ...fifteen.filter((n) => n !== 76)]);
+    await round(new Date(ginaAt.getTime() + 32 * MINUTE));
+    const hiddenStill = (await postsOf(gina)).find((post) => post.itemKey === video(63));
+    check("back in the list, it is the same post, still hidden", hiddenStill?.id === hiddenId && hiddenStill.state === "hidden");
+    check("her own page never shows more than fifteen", (await V.postsOfHost(gina, { own: true })).length <= 15, String((await V.postsOfHost(gina, { own: true })).length));
     // What was not seen in its channel's list for 30 days is deleted, whatever the switches say.
     const frank = await host("frank");
     const frankChannel = channel("frank");

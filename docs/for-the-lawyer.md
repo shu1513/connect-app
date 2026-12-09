@@ -3621,8 +3621,10 @@ held back is a video whose title holds a word the message filter refuses.
    "API Services Terms" do not come into it through a key. YouTube's general Terms of Service
    still apply to how its site may be used. Please check that reading this list every 15 to 60
    minutes for each host, and showing the title, the picture and YouTube's own player, is within
-   them. (Connect still uses YouTube's API for one thing: reading which channel a host signed in
-   as, point 57.)
+   them. (Connect still uses YouTube's API to prove that a channel is a host's, in one of two
+   ways. While "Connect your YouTube" is switched on: reading which channel she signed in as,
+   point 57. While it is switched off and Connect's own key is set: reading the channel's public
+   description to find her code. Posts themselves need no key in either case.)
 
 4. **What a host is told.** The slide says "Your new YouTube videos appear on your Connect page
    by themselves". It does not say that every public video shows, with no check. Should the Host

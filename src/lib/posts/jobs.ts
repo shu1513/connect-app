@@ -274,7 +274,9 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<Lo
         .returning({ id: posts.id });
       written = added.length;
       const all = await tx.select({ id: posts.id, itemKey: posts.itemKey, publishedAt: posts.publishedAt }).from(posts).where(eq(posts.sourceId, source.id));
-      const leaving = beyondKept(all, (post) => listed.has(post.itemKey));
+      // The limit counts only the posts whose video is in her list. One whose video has left the list waits out its
+      // hours and is not removed here: if it came back in the next list it would be a new post, and her "Hide" lost.
+      const leaving = beyondKept(all.filter((post) => listed.has(post.itemKey)));
       if (leaving.length > 0) await tx.delete(posts).where(inArray(posts.id, leaving));
     }
     // The hints this look began with are done with. One that arrived while YouTube was being asked stays, and the

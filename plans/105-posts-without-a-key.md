@@ -118,8 +118,8 @@ Taken:
    Gone with the rule.
 3. **The limit of 15 could remove a video that is still in her list.** Anna has 15 posts, makes
    one private and publishes a new one: the private one was still waiting out its hours, so the
-   oldest listed post left instead, for good. Now a post whose video has left the list goes
-   first.
+   oldest listed post left instead, for good. Now the limit counts only posts whose video is in
+   the list (see also what CodeRabbit found).
 4. **Two helpers at a hand-over could each take a different "newest six".** A look is now
    thrown away when another helper finished its own look of the same channel meanwhile.
 5. **A title the reader could not read made the video look gone.** The reader now takes a
@@ -142,4 +142,16 @@ Not taken:
 Astra read as sound: the order of locks between a look, "Hide", "Show again" and the staff's
 "Hide"; that a title cannot reach a page as markup; that nothing still calls the removed
 question; and the 30-day clean-up with the founder's switch off.
+
+## What CodeRabbit found (9 December 2026)
+
+Two points, both taken:
+
+1. **The limit of 15 could take away a post that was only missing from the list for a moment.**
+   After Astra's point 3 the limit removed a post whose video had left the list first. If that
+   post was one Anna had hidden and it came back in the next list, it would have come back as a
+   new post, shown. Now the limit counts only posts whose video is in the list, and never
+   removes one that is waiting out its hours. Her page still shows 15 at most.
+2. **The lawyer's point 3 named only one use of YouTube's API.** It now names both ways a
+   channel is proven and when each is used.
 
