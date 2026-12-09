@@ -394,7 +394,7 @@ export const MEMBER_BOOK_WORDS = {
   paidLabel: "Paid from your membership",
   paid: (minutes: number, cents: number, freeCents: number) => `Uses ${minutes} minutes of your membership (${formatMoney(cents)} of the ${formatMoney(freeCents)} you have left)`,
   pointsTitle: "What happens when you press \"Book\"",
-  points: (input: { hostName: string; minutes: number; /** The month's whole amount, when it is only held so far: this booking takes it. */ heldCents: number | null; freeCancelMinutes: number; monthEndsAt: Date; hostToo: boolean }): Part[][] => [
+  points: (input: { hostName: string; minutes: number; /** The month's whole amount, when it is only held so far: this booking takes it. */ heldCents: number | null; freeCancelMinutes: number; monthEndsAt: Date; hostToo: boolean; /** The time for free cancelling has passed already for this start (plans/101, rule 4). */ cancelPassed?: boolean }): Part[][] => [
     [bold("The call is booked at once."), ` ${input.hostName} does not need to accept it.`],
     ...(input.heldCents !== null
       ? [[`This is your first booking of this month, so the ${formatMoney(input.heldCents)} that is held on your card is `, bold("taken now"), ", before the call is booked. After that, \"Cancel now\" is no longer possible for this month."] as Part[]]
@@ -405,7 +405,8 @@ export const MEMBER_BOOK_WORDS = {
       " If they are late, leave early or do not show up, that time comes back to you.",
     ],
     [MEMBER_END_NOW_RULE],
-    [MEMBER_CANCEL_RULE[input.freeCancelMinutes] ?? ""],
+    // A member's booking is a call at once, with no answer to wait for: so there is no "until she accepts" here.
+    [input.cancelPassed ? `This call starts sooner than ${input.hostName}'s time for free cancelling. Cancelling it uses all the time you booked.` : (MEMBER_CANCEL_RULE[input.freeCancelMinutes] ?? "")],
     ["The call must end before your month ends, on ", time(input.monthEndsAt), "."],
     ...(input.hostToo ? [[bold("You are a host too:"), " nobody can book you during this call, and requests to you for that time end."] as Part[]] : []),
   ],

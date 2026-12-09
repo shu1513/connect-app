@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 // The sentences write money with a helper whose file also reads the database: these tests need no database.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { bookPoints, pointsInView, type Part } from "./book-words";
+import { BOOK_WORDS, bookPoints, pointsInView, type Part, whatIsAskedFor } from "./book-words";
 
 const words = (point: Part[]) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("");
-const fixed = { hostName: "Mia", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: new Date("2026-12-03T12:00:00Z") };
+const fixed = { hostName: "Mia", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: { kind: "day_before" as const, until: new Date("2026-12-03T12:00:00Z") } };
 const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
 const CANCEL_FREE = "You can cancel for free any time before the call starts.";
 
@@ -69,5 +69,44 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
     expect(folded.some((point) => point.startsWith("After the call you are charged"))).toBe(true);
     expect(folded.some((point) => point.startsWith("If your card cannot be held"))).toBe(true);
     expect(folded.some((point) => point.includes("End call now"))).toBe(true);
+  });
+});
+
+describe("booking on short notice (plans/101-booking-on-short-notice.md)", () => {
+  it("the app's first line leaves the cancelling rule out for a paid call that starts sooner than her time for free cancelling", () => {
+    expect(whatIsAskedFor(true, 1440)).toBe("A live, private one-to-one video call. It is not recorded. You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.");
+    expect(whatIsAskedFor(true, 1440, true)).toBe("A live, private one-to-one video call. It is not recorded.");
+    // A free call can always be cancelled for free, however close it is.
+    expect(whatIsAskedFor(false, 1440, true)).toBe(whatIsAskedFor(false, 1440));
+  });
+
+  const all = (input: Parameters<typeof bookPoints>[0]) => bookPoints(input).map(words);
+
+  it("a time whose free cancelling has passed says until when cancelling is free, in the point that is in view", () => {
+    const input = { ...fixed, totalCents: 4000, hostToo: false, cancelPassed: true };
+    const points = bookPoints(input);
+    const inView = pointsInView({ totalCents: 4000, hostToo: false });
+    const at = points.findIndex((point) => words(point).startsWith("This call starts sooner than Mia's time for free cancelling."));
+    expect(words(points[at])).toBe("This call starts sooner than Mia's time for free cancelling. So cancelling is free only until the price is held on your card, which happens right after Mia accepts. After that it costs the full booked price.");
+    expect(inView).toContain(at);
+    expect(all(input)).not.toContain(CANCEL);
+    // For a time she keeps for him the money is held right after he books.
+    expect(all({ ...input, kept: true }).join("\n")).toContain("which happens right after you book. After that it costs the full booked price.");
+  });
+
+  it("the card point: the moment itself far ahead, 24 hours closer in, 15 minutes when the call is very close", () => {
+    const point = (payBy: Parameters<typeof bookPoints>[0]["payBy"]) => all({ ...fixed, totalCents: 4000, hostToo: false, payBy }).find((each) => each.startsWith("If your card cannot be held"));
+    expect(point(fixed.payBy)).toBe("If your card cannot be held, we email you and you can fix it until [a moment]. After that an unpaid call is cancelled at no cost.");
+    expect(point({ kind: "a_day" })).toBe("If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If Mia says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when. After that an unpaid call is cancelled at no cost.");
+    expect(point({ kind: "close" })).toBe("If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call. After that an unpaid call is cancelled at no cost.");
+  });
+
+  it("a customer is told why a close time cannot be asked for, and how close a time can be", () => {
+    expect(BOOK_WORDS.tooSoon("Hana", 10)).toBe("This time starts too soon. Hana takes requests until 10 minutes before a time. Please choose a later one.");
+    expect(`${BOOK_WORDS.tooSoonTitle}. ${BOOK_WORDS.tooSoonWhy("Hana", 1440)}`).toBe(BOOK_WORDS.tooSoon("Hana", 1440));
+    expect(BOOK_WORDS.tooSoon("Hana", 1440)).toContain("until 1 day before a time");
+    expect(BOOK_WORDS.tooSoonKept).toBe("This time starts too soon. A time kept for you can be booked until 10 minutes before it starts.");
+    expect(BOOK_WORDS.askUntil("Hana", 10)).toBe("You can ask Hana for a time until 10 minutes before it starts.");
+    expect(BOOK_WORDS.askUntil("Hana", 2880)).toBe("You can ask Hana for a time until 2 days before it starts.");
   });
 });

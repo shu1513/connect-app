@@ -44,7 +44,7 @@ async function main() {
   const { queueBookingEmails } = await import("../src/lib/booking/emails");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
   const { endBookingsOfSuspendedHost } = await import("../src/lib/booking/moderation");
-  const { answerDeadline, payCutoff, LIMITS, PASSED_OVER } = await import("../src/lib/booking/rules");
+  const { answerDeadline, payByAtYes, LIMITS, PASSED_OVER } = await import("../src/lib/booking/rules");
   const { startHold, syncHold } = await import("../src/lib/payments/hold");
   const { MoneyError } = await import("../src/lib/payments/operations");
   const { cancelCall } = await import("../src/lib/payments/cancel");
@@ -128,7 +128,7 @@ async function main() {
       // Asked by someone whose bank has an open dispute: a free call is no new agreement to pay, so nothing stands in the way.
       const { booking, clientSecret } = await whileDisputed(ann.id, host.id, () => ask(ann, host.id, slot));
       check("a free request goes straight to the host, with no card step (also from someone whose bank has an open dispute)", booking.stage === "waiting" && clientSecret === null);
-      check("the answer deadline is 24 hours after asking", booking.respondBy?.getTime() === answerDeadline({ startsAt: slot, paid: false, freeCancelMinutes: 0, requestedAt: now }).getTime());
+      check("the answer deadline is 24 hours after asking", booking.respondBy?.getTime() === answerDeadline({ startsAt: slot, requestedAt: now }).getTime());
       check("the customer is now taken for that time; the host is not", (await busyOf(ann.id)).length === 1 && (await busyOf(host.id)).length === 0);
       check("the time is still open on the host's page", (await times(host.id)).some((t) => t.getTime() === slot.getTime()));
       check("the customer gets a \"request sent\" email", (await emailsTo(ann.email, "was sent")) === 1);
@@ -358,7 +358,10 @@ async function main() {
       const asked = await ask(tom, host.id, open[10]);
       await B.decline({ bookingId: asked.booking.id, hostId: host.id, now });
       check("a declined customer is told, and is free again", (await emailsTo(tom.email, "could not take your request")) === 1 && (await busyOf(tom.id)).length === 0);
-      check(`and cannot ask that host again for ${LIMITS.declineCooldownDays} days`, await refused(ask(tom, host.id, open[12])));
+      // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
+      const again = await ask(tom, host.id, open[12]);
+      check("and can ask that host for another time at once: there is no wait after a decline", again.booking.stage === "waiting");
+      check("the email about the decline says so", (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, tom.email), like(schema.emailOutbox.body, "%You are welcome to ask for another time.%")))).length === 1);
       check("but can ask another host", (await ask(tom, other.id, (await times(other.id))[0])).booking.stage === "waiting");
 
       const uma = await customer("uma");
@@ -425,7 +428,7 @@ async function main() {
       await cardFor(booking.id, "pm_card_visa");
       const sent = await B.finishCardStep({ bookingId: booking.id, customerId: zoe.id, now });
       check("once Stripe confirms the card is saved, the request goes to the host", sent.stage === "waiting" && Boolean(sent.stripePaymentMethodId));
-      check("the payment cut-off is the end of the host's free-cancelling period", sent.payBy?.getTime() === payCutoff(slot, 1440).getTime());
+      check("no time to pay by is written down yet: that happens at the host's yes (plans/101, rule 3)", sent.payBy === null);
       check("nothing has been held or charged: Stripe has no payment for this customer", (await stripeIntentsOf(zoe.id)).length === 0);
 
       const stale = B.askForCall({ customer: zoe, hostId: hana.id, startsAt: (await paidTimes())[40], lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 1500, freeCancelMinutes: 1440 }, now });
@@ -437,6 +440,7 @@ async function main() {
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 2000 }).where(eq(schema.hostProfiles.userId, hana.id));
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
       const payment = async () => (await db.select().from(schema.payments).where(eq(schema.payments.callId, callId)))[0];
+      check("the yes writes down the time to pay by: for a call days away, 24 hours before its start", (await reload(booking.id)).payBy?.getTime() === payByAtYes({ startsAt: slot, at: now }).getTime() && (await reload(booking.id)).payBy?.getTime() === slot.getTime() - 24 * HOUR);
       check("the call keeps the price it was asked for at", call.pricePer15Cents === 2000 && (await payment()).bookedCents === 4000 && (await payment()).status === "awaiting_payment");
 
       await runBookingJobs(now);
@@ -613,7 +617,7 @@ async function main() {
       await db.update(schema.bookings).set({ holdTriedAt: new Date(Date.now() - 10 * MINUTE) }).where(eq(schema.bookings.id, booking.id));
       await db.insert(schema.moneyOperations).values({ paymentId: p0.id, kind: "hold", label: `holdcard:${p0.id}:1`, params: JSON.stringify({ intentId: p0.stripePaymentIntentId, paymentMethodId: sent.stripePaymentMethodId }), createdAt: new Date(Date.now() - 10 * MINUTE) });
 
-      await runBookingJobs(new Date(sent.payBy!.getTime() + MINUTE));
+      await runBookingJobs(new Date((await reload(booking.id)).payBy!.getTime() + MINUTE));
       check("while the outcome is unknown, the booking is not cancelled at the cut-off and no \"card problem\" email goes out", (await reload(booking.id)).stage === "accepted" && (await emailsTo(una.email, "needs your attention")) === 0);
       await reconcileOperations(new Date(Date.now() + 5 * MINUTE));
       await reconcileOperations(new Date(Date.now() + 5 * MINUTE));
@@ -752,10 +756,10 @@ async function main() {
       const host = await freeHost("host13", 2);
       const eve = await customer("eve13");
       // First with 10 minutes offered as well, to have a time that is good for a 10-minute call.
-      await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 10, 15], noticeHours: 24, horizonWeeks: 2, breakMinutes: 2 });
+      await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 10, 15], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 2 });
       const [goodForTen] = await times(host.id, 10);
       // Then the host ticks 5 and 15 minutes only. (7 is not one of the choices: a made-up value is dropped.)
-      await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 7, 15], noticeHours: 24, horizonWeeks: 2, breakMinutes: 2 });
+      await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 7, 15], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 2 });
       const offer = (await B.offerOf(host.id))!;
       check("a host can offer 5-minute calls", offer.lengths.join(",") === "5,15", offer.lengths.join(","));
       const five = await times(host.id, 5);
@@ -768,7 +772,7 @@ async function main() {
       check("accepting it makes a 5-minute call", call.endsAt.getTime() - call.startsAt.getTime() === 5 * MINUTE);
       check("the next 5-minute time, right after the call and its break, is still open; the taken one is not", (await times(host.id, 5)).some((t) => t.getTime() === five[1].getTime()) && !(await times(host.id, 5)).some((t) => t.getTime() === five[0].getTime()));
       // The shortest break is the 2 minutes that are kept free after every call (plans/42).
-      const oneMinute = await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 15], noticeHours: 24, horizonWeeks: 2, breakMinutes: 1 }).then(() => null, (e: unknown) => e as Error);
+      const oneMinute = await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 15], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 1 }).then(() => null, (e: unknown) => e as Error);
       check("a break of 1 minute can no longer be chosen", /listed breaks/.test(oneMinute?.message ?? ""), oneMinute?.message);
       // A host whose stored break is 1 minute from before that rule counts as 2 for every new request, without saving anything.
       await db.update(schema.hostCalendars).set({ breakMinutes: 1 }).where(eq(schema.hostCalendars.userId, host.id));
@@ -783,7 +787,7 @@ async function main() {
       const { DEFAULT_LENGTHS, lengthRange } = await import("../src/lib/booking/rules");
       const host = await freeHost("host14", 5);
       const fay = await customer("fay14");
-      const choices = { timeZone: "America/New_York", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 };
+      const choices = { timeZone: "America/New_York", noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 };
       await saveCalendarChoices(host.id, { ...choices, lengths: lengthRange(10, 120)! });
       const offer = (await B.offerOf(host.id))!;
       check("10 minutes to 2 hours: every step of 5 minutes between them is offered", offer.lengths.length === 23 && offer.lengths[0] === 10 && offer.lengths[22] === 120, offer.lengths.join(","));

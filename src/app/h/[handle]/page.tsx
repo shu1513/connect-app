@@ -1,3 +1,4 @@
+import { BOOK_WORDS } from "@/lib/booking/book-words";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -410,6 +411,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               {ASK_WORDS.notReserved(profile.displayName)}
             </p>
             <Lengths handle={profile.handle} name="length" section="ask" lengths={offer.lengths} chosen={chosen} words={(minutes) => lengthChoice(minutes, offer.pricePer15Cents)} />
+            {/* How close to its start a time can be asked for: with her times, and also when there are none (plans/101-booking-on-short-notice.md, rule 9). */}
+            <p className="mt-3 text-sm opacity-70">{BOOK_WORDS.askUntil(profile.displayName, offer.noticeMinutes)}</p>
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
             ) : (

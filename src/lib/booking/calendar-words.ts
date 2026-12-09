@@ -6,6 +6,7 @@
  * source, so that the two cannot drift apart unnoticed.
  */
 import { timeWords } from "@/lib/membership/rules";
+import { noticeWords } from "./rules";
 
 export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -76,7 +77,7 @@ export const CALENDAR_WORDS = {
   longest: "Longest call",
   lengthsHint: lengthsHintFor(30),
   noticeLabel: "Shortest notice",
-  noticeHint: "Paid calls sometimes need a little longer than this, so there is time for you to answer and for the price to be held on the customer's card.",
+  noticeHint: "How close to its start a time can still be asked for. You answer a request within 24 hours, and no later than 5 minutes before the start.",
   horizonLabel: "How far ahead you can be booked",
   breakLabel: "Break after each call",
   breakHint: "With a short break, your next customer may already be waiting in their room while you finish. Their waiting is never counted.",
@@ -128,7 +129,8 @@ export const hoursTooMany = (weekday: number) => `That is a lot of separate hour
 
 export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
 export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockWords(hours.startMinute)} to ${clockWords(hours.endMinute)}`;
-export const noticeChoice = (hours: number) => `${hours / 24} ${hours === 24 ? "day" : "days"}`;
+/** One choice of "Shortest notice", from its minutes: "10 minutes", "1 hour", "1 day" (plans/101-booking-on-short-notice.md). */
+export const noticeChoice = (minutes: number) => noticeWords(minutes);
 export const horizonChoice = (weeks: number) => `${weeks} weeks`;
 export const breakChoice = (minutes: number) => `${minutes} minutes`;
 /** One of her own bookings that takes her time. The three moments are already written out in her calendar's zone. */

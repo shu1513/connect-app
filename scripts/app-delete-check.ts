@@ -739,7 +739,7 @@ async function main() {
       const mona = await newPerson("mona");
       const hers = await asHost(mona, "Mona");
       await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, mona.id));
-      await db.insert(schema.hostCalendars).values({ userId: mona.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+      await db.insert(schema.hostCalendars).values({ userId: mona.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: mona.id, weekday, startMinute: 540, endMinute: 1020 })));
       await db.insert(schema.membershipOffers).values({ hostId: mona.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
       await setSwitches({ memberships: "named", membershipsHosts: [...new Set([...before.membershipsHosts, mona.id])] });
@@ -1444,7 +1444,7 @@ async function main() {
       await db.insert(schema.bioChecks).values({ userId: rex.id, network: "instagram", result: "not_found" });
       await db.insert(schema.hostPhotoTries).values({ userId: rex.id, network: "upload", startedAt: now, result: "unusable", endedAt: now });
       const [lockedPhoto] = await db.insert(schema.hostPhotos).values({ userId: rex.id, network: "upload", width: 10, height: 10, byteLength: 3, sha256: `appdel-${RUN}`, bytes: Buffer.from("abc"), takenAt: now, checkedBy: "own", rulesVersion: "1", lockedAt: now, lockedBy: payer.id, lockedContext: `{"name":"${rex.name}"}` }).returning({ id: schema.hostPhotos.id });
-      await db.insert(schema.hostCalendars).values({ userId: rex.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+      await db.insert(schema.hostCalendars).values({ userId: rex.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values({ hostId: rex.id, weekday: 1, startMinute: 540, endMinute: 1020 });
       await db.insert(schema.timeOff).values({ hostId: rex.id, startsAt: later, endsAt: new Date(later.getTime() + DAY) });
       await db.insert(schema.membershipOffers).values({ hostId: rex.id, on: false, pricePer15Cents: 750, includedMinutes: 120 });

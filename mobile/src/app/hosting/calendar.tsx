@@ -411,7 +411,7 @@ export default function HostCalendarScreen() {
         <Chooser label={choices.lengths.longestLabel} choices={choices.lengths.choices} value={form.longest} open={open === "longest"} onToggle={() => toggle("longest")} onPick={(longest) => (change({ longest }), setOpen(null))} disabled={off_} />
         <Words soft>{choices.lengths.hint}</Words>
 
-        <Chooser label={choices.notice.label} choices={choices.notice.choices} value={form.noticeHours} open={open === "notice"} onToggle={() => toggle("notice")} onPick={(noticeHours) => (change({ noticeHours }), setOpen(null))} disabled={off_} />
+        <Chooser label={choices.notice.label} choices={choices.notice.choices} value={form.noticeMinutes} open={open === "notice"} onToggle={() => toggle("notice")} onPick={(noticeMinutes) => (change({ noticeMinutes }), setOpen(null))} disabled={off_} />
         <Words soft>{choices.notice.hint}</Words>
         <Chooser label={choices.horizon.label} choices={choices.horizon.choices} value={form.horizonWeeks} open={open === "horizon"} onToggle={() => toggle("horizon")} onPick={(horizonWeeks) => (change({ horizonWeeks }), setOpen(null))} disabled={off_} />
         <Chooser label={choices.break.label} choices={choices.break.choices} value={form.breakMinutes} open={open === "break"} onToggle={() => toggle("break")} onPick={(breakMinutes) => (change({ breakMinutes }), setOpen(null))} disabled={off_} />

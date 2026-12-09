@@ -146,7 +146,7 @@ async function main() {
     const displayName = `${name} Hidden ${RUN}`;
     await db.insert(schema.hostProfiles).values({ userId: person.id, handle, handleKey: handle, displayName, pricePer15Cents: 1000, status: "approved", usConfirmedAt: now });
     await db.insert(schema.hostSettings).values({ userId: person.id, payoutsReady: true }).onConflictDoNothing();
-    await db.insert(schema.hostCalendars).values({ userId: person.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: person.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     const projectName = `Garden of ${name} ${RUN}`;
     const [project] = await db.insert(schema.projects).values({ hostId: person.id, name: projectName, description: `About the garden of ${name}.`, suggestedOnce: "1000", startedAt: new Date(now.getTime() - 10 * DAY) }).returning();
     const written = new Date(now.getTime() - 60 * MIN);

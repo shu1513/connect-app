@@ -231,7 +231,7 @@ async function main() {
       check("a visitor sees the top bar with the ways in", barOf(noHours.text) === "visitor" && linksOf(noHours.text).includes("/signup") && linksOf(noHours.text).includes("/login"));
 
       await calendar.calendarOf(host.id, "America/New_York");
-      await calendar.saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [15, 30], noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+      await calendar.saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [15, 30], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       for (const weekday of [1, 2, 3, 4, 5, 6, 7]) await calendar.addWeeklyHours(host.id, { weekday, from: "00:00", to: "00:00" });
       const ready = await page("/host", host.jar);
       // The address in full, as "Share your link" hands it on (plans/70, choice N2: the public address first; plans/74-share-your-link.md), and it leads to her page.

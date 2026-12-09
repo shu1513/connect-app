@@ -79,7 +79,7 @@ async function main() {
     await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_mx_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true, freeCancelMinutes: 0 }).onConflictDoNothing();
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: p.id, weekday, startMinute: 540, endMinute: 900 });
     await db.insert(schema.membershipOffers).values({ hostId: p.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
     return p;

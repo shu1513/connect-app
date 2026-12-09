@@ -7,6 +7,7 @@
  * id, which the website's page keeps on the server, never travels; nor does anything of a
  * project, a diary or a contribution, which is not read at all.
  */
+import { BOOK_WORDS } from "@/lib/booking/book-words";
 import "server-only";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { NOW_WORDS, payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
@@ -170,6 +171,9 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
       chosen: closed ? null : page.chosen,
       starts: closed ? [] : page.starts.map((start) => start.toISOString()),
       noTimes: !closed && page.starts.length === 0 ? ASK_WORDS.noTimes : null,
+      // How close to its start a time can be asked for (plans/101-booking-on-short-notice.md, rule 9): with her
+      // times, and also when there are none. An app installed before that change does not know the line.
+      askUntil: !closed && offer ? BOOK_WORDS.askUntil(profile.displayName, offer.noticeMinutes) : null,
     },
     kept:
       page.keptForViewer.length > 0

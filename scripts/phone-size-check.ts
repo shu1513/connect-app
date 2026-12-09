@@ -140,7 +140,7 @@ async function main() {
       // (Marked as able to be paid: a payout account cannot be made ready from a script.)
       await db.insert(schema.hostSettings).values({ userId: id, payoutsReady: true, freeCancelMinutes: 1440 }).onConflictDoNothing();
       if (opts.hours) {
-        await db.insert(schema.hostCalendars).values({ userId: id, timeZone: ZONE, lengths: opts.lengths ?? "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+        await db.insert(schema.hostCalendars).values({ userId: id, timeZone: ZONE, lengths: opts.lengths ?? "15,30", noticeHours: 24, noticeMinutes: 4320, horizonWeeks: 2, breakMinutes: 5 });
         await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: id, weekday, startMinute: opts.hours![0], endMinute: opts.hours![1] })));
       }
       return { id, handle, name: `${name} Display` };
@@ -534,7 +534,7 @@ async function main() {
     // Today's points, from the one list the page and the apps are written from. A moment in a sentence is written by
     // the browser in its own time zone, so any words may stand there; everything else must be there letter for letter.
     const letters = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const today = bookPoints({ hostName: mia.name, totalCents: 4000, freeCancelMinutes: 1440, answerBy: now, payBy: now, hostToo: false }).map((point) => new RegExp(`^${point.map((part) => (typeof part === "string" ? letters(part) : "bold" in part ? letters(part.bold) : ".+")).join("")}$`));
+    const today = bookPoints({ hostName: mia.name, totalCents: 4000, freeCancelMinutes: 1440, answerBy: now, payBy: { kind: "day_before", until: now }, hostToo: false }).map((point) => new RegExp(`^${point.map((part) => (typeof part === "string" ? letters(part) : "bold" in part ? letters(part.bold) : ".+")).join("")}$`));
     const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
     const closed = await pointsNow();
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);

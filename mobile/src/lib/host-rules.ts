@@ -44,6 +44,8 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (data.now !== null && !(isThing(data.now) && isLengths(data.now.lengths) && typeof data.now.answerMinutes === "number" && typeof data.now.paid === "boolean" && typeof data.now.freshSeconds === "number")) return false;
   const ask = data.ask;
   if (!isThing(ask) || !isText(ask.title) || !isText(ask.titleNotNow) || !isTextOrNull(ask.closed) || !isTextOrNull(ask.words) || !isLengths(ask.lengths) || !isNumberOrNull(ask.chosen) || !isTextOrNull(ask.noTimes)) return false;
+  // Until when a time can be asked for (plans/101-booking-on-short-notice.md): a server from before it sends none.
+  if (ask.askUntil !== undefined && !isTextOrNull(ask.askUntil)) return false;
   if (!Array.isArray(ask.starts) || !ask.starts.every(isMoment)) return false;
   // The times she keeps for the person looking (plans/45-phone-apps/15b): each with its id as the server writes ids.
   const kept = data.kept;

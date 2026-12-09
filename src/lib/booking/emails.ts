@@ -296,6 +296,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     case "declined":
       await toCustomer(`${hostShown} could not take your request`, [
         `Your request for a ${length} call on ${whenC} was declined. Nothing was held or charged, and your card details have been removed.`,
+        // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
+        "You are welcome to ask for another time.",
       ]);
       break;
     case "passed_over":
@@ -319,10 +321,16 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       ]);
       break;
     case "card_problem":
-      await toCustomer("Your card needs your attention", [
-        `We could not place the hold for your call with ${hostShown} on ${whenC}. Your bank may have refused it, or may want you to approve it.`,
-        `Please open the call's page and confirm your card there before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
-      ]);
+      await toCustomer(
+        "Your card needs your attention",
+        [
+          `We could not place the hold for your call with ${hostShown} on ${whenC}. Your bank may have refused it, or may want you to approve it.`,
+          `Please open the call's page and confirm your card there before ${whenFor(customer, booking.payBy ?? booking.startsAt)}. If the money is not held by then, the call is cancelled at no cost to you.`,
+        ],
+        page,
+        // Dropped by itself if it is not out before that deadline, which can be minutes away (plans/101, rule 3).
+        booking.payBy ?? undefined,
+      );
       break;
     case "card_reminder":
       await toCustomer(

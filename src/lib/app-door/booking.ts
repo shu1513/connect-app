@@ -49,6 +49,9 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   if (!profile) return null;
   const page = await gatherBookPage(person, profile, { start: asked.start, length: asked.length, ...(typeof asked.kept === "string" ? { kept: asked.kept } : {}) }, now);
   const name = profile.displayName;
+  // Only too close (plans/101-booking-on-short-notice.md, rule 9): the whole reason travels as the title of the
+  // answer every app knows for a time that is gone, so an app installed before this change says it too.
+  if (page.kind === "too_soon") return { kind: "gone", title: page.kept ? BOOK_WORDS.tooSoonKept : BOOK_WORDS.tooSoon(name, page.noticeMinutes), button: BOOK_WORDS.chooseAnother };
   if (page.kind === "gone") return { kind: "gone", title: BOOK_WORDS.gone, button: BOOK_WORDS.chooseAnother };
   if (page.kind === "own") return { kind: "own", title: BOOK_WORDS.ownTitle, words: BOOK_WORDS.own };
   if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words(page.reason, name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
@@ -66,10 +69,10 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     minutes: page.minutes,
     hostTime: BOOK_WORDS.hostTime(name, page.hostZoneTime),
     price: BOOK_WORDS.price(page.totalCents, offer.pricePer15Cents),
-    what: whatIsAskedFor(page.paid, offer.freeCancelMinutes),
+    what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed),
     pointsTitle: forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(name),
     seller: await sellerLine(profile.userId, name),
-    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo, kept: forKept }),
+    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept }),
     // Every point travels, as before; this says which of them are in view from the start (plans/75-easier-to-use.md,
     // choice V). An app that does not know it shows them all.
     inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept }),
@@ -186,7 +189,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   const tooLate = mine && booking.stage === "card" && !cardStepOpen(booking.createdAt, now);
   // A request for a time the host kept, whose kept time is over (she removed it, or its start has passed): it can no
   // longer become a call, so no card is asked for (plans/45-phone-apps/15b, decision 4).
-  const atCard = !withheld && mine && booking.stage === "card" && !tooLate && !found.keptOver && mayEnterCard(booking, switches);
+  // Nor for a time that has meanwhile become too close to ask for: the reason is said at once (plans/101, rule 9).
+  const tooSoon = withheld || tooLate || found.keptOver ? null : (found.cardClock?.tooSoon ?? null);
+  const atCard = !withheld && mine && booking.stage === "card" && !tooLate && !tooSoon && !found.keptOver && mayEnterCard(booking, switches);
   const otherName = withheld ? "" : (found.otherName ?? "");
   // The button to block the other person is not offered again to someone who has blocked them already.
   const otherId = mine ? booking.hostId : booking.customerId;
@@ -206,7 +211,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // Past the card step's time: said as it is, in place of "enter your card".
     // A booking of a kept time that ended at its card step was not left unanswered (the host had said yes by keeping
     // the time): it "was not booked", with the reason under it.
-    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : mine && booking.keptTimeId && booking.stage === "ran_out" ? REQUEST_WORDS.keptNotBooked : stageWords({ ...booking, keptOver: found.keptOver }, role),
+    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : tooSoon ? tooSoon : mine && booking.keptTimeId && booking.stage === "ran_out" ? REQUEST_WORDS.keptNotBooked : stageWords({ ...booking, keptOver: found.keptOver }, role),
     reason: withheld ? null : endedWords(booking, role),
     startsAt: booking.startsAt.toISOString(),
     minutes: booking.lengthMinutes,
@@ -220,7 +225,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           // For a time the host kept, saving the card books the call: nothing is sent for an answer.
           words: booking.keptTimeId ? REQUEST_WORDS.keptCard : REQUEST_WORDS.card,
           button: booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton,
-          deadline: cardDeadlineWords(new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000)),
+          // The earlier of the 30 minutes and the last moment the time can be asked for (plans/101).
+          deadline: cardDeadlineWords(found.cardClock?.until ?? new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000)),
           givenUp: REQUEST_WORDS.cardGivenUp,
           notSaved: REQUEST_WORDS.cardNotSaved,
           notConfirmed: REQUEST_WORDS.cardNotConfirmed,

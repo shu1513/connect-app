@@ -10,7 +10,8 @@ import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
  * The steps of the calendar screen (plans/45-phone-apps/15-a-hosts-hours.md), on the very
  * functions the website's forms call:
  *
- *   POST /api/app/hosting/calendar/choices     { timeZone, shortest, longest, noticeHours, horizonWeeks, breakMinutes }
+ *   POST /api/app/hosting/calendar/choices     { timeZone, shortest, longest, noticeMinutes, horizonWeeks, breakMinutes }
+ *     (an app installed before plan 101 sends the notice as `noticeHours`: still read, see `saveChoicesFor`)
  *   POST /api/app/hosting/calendar/hours       { add? { weekday | weekdays, from, to, membersOnly? }, remove?, cut? { mark, members }, look? }
  *   POST /api/app/hosting/calendar/set         { remove: [id], add: [{ weekday, startMinute, endMinute, membersOnly? }], dates: [{ day, hours: [...] | null }], cut? }
  *                                              (the calendar she paints on, plans/94: everything she painted, saved together or not at all)

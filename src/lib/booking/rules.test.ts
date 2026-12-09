@@ -1,20 +1,90 @@
 import { describe, expect, it } from "vitest";
-import { isUuid, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, payCutoff, readLengths } from "./rules";
-import { KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, proposalExpiresAt, PROPOSAL_HOURS, touches } from "./rules";
+import { isUuid, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, readLengths } from "./rules";
+import { ANSWER_BEFORE_START_MS, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, NOTICE_CHOICES_MINUTES, noticeWords, PAY, payByAtAsking, payByAtYes, proposalExpiresAt, PROPOSAL_HOURS, SHORTEST_NOTICE_MINUTES, touches } from "./rules";
+import { OPEN_EARLY_SECONDS } from "@/lib/calls";
+import { MAX_HOLD_BEFORE_START_MS } from "@/lib/payments/rules";
 
 const S = new Date("2026-11-10T20:00:00Z");
 const hoursBefore = (date: Date, hours: number) => new Date(date.getTime() - hours * 3_600_000);
 
-describe("payCutoff", () => {
-  it("is 24 hours before the start, whatever free-cancelling period the host chose", () => {
-    expect(payCutoff(S, 0)).toEqual(hoursBefore(S, 24));
-    expect(payCutoff(S, 60)).toEqual(hoursBefore(S, 24));
-    expect(payCutoff(S, 720)).toEqual(hoursBefore(S, 24));
-    expect(payCutoff(S, 1440)).toEqual(hoursBefore(S, 24));
+const minutesBefore = (date: Date, minutes: number) => new Date(date.getTime() - minutes * 60_000);
+
+describe("payByAtYes: when the money must be held (plans/101, rule 3)", () => {
+  // Hana's call is at 3:00 PM.
+  const at = (clock: string) => new Date(`2026-12-10T${clock}:00Z`);
+  const start = at("15:00");
+
+  it("a yes 2 days or more ahead: until 24 hours before the start (the founder's rule of 19 November)", () => {
+    expect(payByAtYes({ startsAt: S, at: hoursBefore(S, 48) })).toEqual(hoursBefore(S, 24));
+    expect(payByAtYes({ startsAt: S, at: hoursBefore(S, 200) })).toEqual(hoursBefore(S, 24));
   });
 
-  it("would follow a free-cancelling period longer than 24 hours, so a failed card never dodges the host's rule", () => {
-    expect(payCutoff(S, 2880)).toEqual(hoursBefore(S, 48));
+  it("a yes 30 hours before: 24 hours, so until 6 hours before", () => {
+    expect(payByAtYes({ startsAt: S, at: hoursBefore(S, 30) })).toEqual(hoursBefore(S, 6));
+  });
+
+  it("a yes 22 hours or 4 hours before: until 1 hour before", () => {
+    expect(payByAtYes({ startsAt: S, at: hoursBefore(S, 22) })).toEqual(hoursBefore(S, 1));
+    expect(payByAtYes({ startsAt: S, at: hoursBefore(S, 4) })).toEqual(hoursBefore(S, 1));
+    // A yes at 5:10 PM for 3:00 PM the next day: 2:00 PM that day.
+    expect(payByAtYes({ startsAt: new Date("2026-12-11T15:00:00Z"), at: at("17:10") })).toEqual(new Date("2026-12-11T14:00:00Z"));
+  });
+
+  it("so close that this would leave less than 15 minutes: 15 minutes, and never past the start", () => {
+    expect(payByAtYes({ startsAt: start, at: at("14:30") })).toEqual(at("14:45"));
+    expect(payByAtYes({ startsAt: start, at: at("14:54") })).toEqual(start);
+    expect(payByAtYes({ startsAt: start, at: at("13:50") })).toEqual(at("14:05"));
+    // A whole second, cut off downwards: Stripe dates a bank's approval to the second only, so a card approved in
+    // the fraction of a second after a moment with such a fraction on it would have counted.
+    expect(payByAtYes({ startsAt: start, at: new Date(at("14:30").getTime() + 400) })).toEqual(at("14:45"));
+    // 75 minutes before: the two ways meet (1 hour before the start is 15 minutes after the yes).
+    expect(payByAtYes({ startsAt: start, at: at("13:45") })).toEqual(at("14:00"));
+  });
+
+  it("a yes just before and just after \"2 days before the start\" gives moments a second apart, not hours", () => {
+    const second = 1000;
+    const before = payByAtYes({ startsAt: S, at: new Date(hoursBefore(S, 48).getTime() - second) });
+    const after = payByAtYes({ startsAt: S, at: new Date(hoursBefore(S, 48).getTime() + second) });
+    expect(before).toEqual(hoursBefore(S, 24));
+    expect(after.getTime() - before.getTime()).toBe(second);
+  });
+
+  it("is never after the start, never before the yes, and never moves earlier for a later yes", () => {
+    let last = 0;
+    for (let minutes = 60 * 72; minutes >= 5; minutes -= 7) {
+      const yes = minutesBefore(S, minutes);
+      const by = payByAtYes({ startsAt: S, at: yes });
+      expect(by.getTime()).toBeLessThanOrEqual(S.getTime());
+      expect(by.getTime()).toBeGreaterThan(yes.getTime());
+      expect(by.getTime()).toBeGreaterThanOrEqual(last);
+      last = by.getTime();
+    }
+  });
+
+  it("the card is tried at the moment the money code may first hold it: 2 days before the start", () => {
+    expect(PAY.triedBeforeStartMs).toBe(MAX_HOLD_BEFORE_START_MS);
+  });
+});
+
+describe("payByAtAsking: what the asking page can promise before the yes", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  const ahead = (hours: number, minutes = 0) => new Date(now.getTime() + hours * 3_600_000 + minutes * 60_000);
+
+  it("more than 3 days ahead the yes always comes 2 days or more before: the moment itself, 24 hours before", () => {
+    expect(payByAtAsking({ startsAt: ahead(72), now })).toEqual({ kind: "day_before", until: ahead(48) });
+    expect(payByAtAsking({ startsAt: ahead(200), now })).toEqual({ kind: "day_before", until: ahead(176) });
+    // And whatever the moment of the yes, within her 24 hours to answer, that is what the yes writes down.
+    for (const yesAfterHours of [0, 5, 24]) expect(payByAtYes({ startsAt: ahead(72), at: ahead(yesAfterHours) })).toEqual(ahead(48));
+  });
+
+  it("closer than that: 24 hours, but no later than 1 hour before", () => {
+    expect(payByAtAsking({ startsAt: ahead(71, 59), now })).toEqual({ kind: "a_day" });
+    expect(payByAtAsking({ startsAt: ahead(1, 15), now })).toEqual({ kind: "a_day" });
+  });
+
+  it("less than 75 minutes ahead: the 15 minutes", () => {
+    expect(payByAtAsking({ startsAt: ahead(1, 14), now })).toEqual({ kind: "close" });
+    expect(payByAtAsking({ startsAt: ahead(0, 10), now })).toEqual({ kind: "close" });
   });
 });
 
@@ -46,52 +116,59 @@ describe("cardReminderDue", () => {
   });
 });
 
-describe("latestRequestAt", () => {
-  it("for a free call is just the notice", () => {
-    expect(latestRequestAt({ startsAt: S, paid: false, freeCancelMinutes: 1440, noticeHours: 24 })).toEqual(hoursBefore(S, 24));
+describe("how late a time can be asked for (plans/101, rule 1)", () => {
+  it("the choices: 10 minutes, 1 hour, 4 hours, 1 day, 2 days, 3 days", () => {
+    expect([...NOTICE_CHOICES_MINUTES]).toEqual([10, 60, 240, 1440, 2880, 4320]);
+    expect(NOTICE_CHOICES_MINUTES.map(noticeWords)).toEqual(["10 minutes", "1 hour", "4 hours", "1 day", "2 days", "3 days"]);
+    expect(SHORTEST_NOTICE_MINUTES).toBe(10);
   });
 
-  it("for a paid call also leaves 8 hours before the payment cut-off", () => {
-    expect(latestRequestAt({ startsAt: S, paid: true, freeCancelMinutes: 0, noticeHours: 24 })).toEqual(hoursBefore(S, 32));
-    expect(latestRequestAt({ startsAt: S, paid: true, freeCancelMinutes: 1440, noticeHours: 24 })).toEqual(hoursBefore(S, 32));
-    expect(latestRequestAt({ startsAt: S, paid: true, freeCancelMinutes: 1440, noticeHours: 72 })).toEqual(hoursBefore(S, 72));
+  it("until the host's notice before the start, the same for a paid and a free call", () => {
+    expect(latestRequestAt({ startsAt: S, noticeMinutes: 10 })).toEqual(minutesBefore(S, 10));
+    expect(latestRequestAt({ startsAt: S, noticeMinutes: 1440 })).toEqual(hoursBefore(S, 24));
+    expect(latestRequestAt({ startsAt: S, noticeMinutes: 4320 })).toEqual(hoursBefore(S, 72));
+  });
+
+  it("nobody can ask for a time less than 10 minutes ahead, whatever the calendar says", () => {
+    expect(latestRequestAt({ startsAt: S, noticeMinutes: 0 })).toEqual(minutesBefore(S, 10));
+    expect(latestRequestAt({ startsAt: S, noticeMinutes: 3 })).toEqual(minutesBefore(S, 10));
   });
 
   it("agrees with earliestStartFor", () => {
-    for (const freeCancelMinutes of [0, 60, 720, 1440]) {
-      for (const noticeHours of [24, 48, 72]) {
-        for (const paid of [true, false]) {
-          const now = new Date("2026-11-01T00:00:00Z");
-          const earliest = earliestStartFor({ now, paid, freeCancelMinutes, noticeHours });
-          expect(latestRequestAt({ startsAt: earliest, paid, freeCancelMinutes, noticeHours })).toEqual(now);
-        }
-      }
+    const now = new Date("2026-11-01T00:00:00Z");
+    for (const noticeMinutes of [0, ...NOTICE_CHOICES_MINUTES]) {
+      const earliest = earliestStartFor({ now, noticeMinutes });
+      expect(latestRequestAt({ startsAt: earliest, noticeMinutes })).toEqual(now);
     }
+    // 2:50 PM is the last moment for 3:00 PM.
+    expect(earliestStartFor({ now: new Date("2026-12-10T14:50:00Z"), noticeMinutes: 10 })).toEqual(new Date("2026-12-10T15:00:00Z"));
   });
 });
 
-describe("answerDeadline", () => {
+describe("answerDeadline: until when the host can answer (plans/101, rule 2)", () => {
   it("is 24 hours after the request when the call is far away", () => {
-    const requestedAt = hoursBefore(S, 200);
-    expect(answerDeadline({ startsAt: S, paid: true, freeCancelMinutes: 0, requestedAt })).toEqual(hoursBefore(S, 176));
+    expect(answerDeadline({ startsAt: S, requestedAt: hoursBefore(S, 200) })).toEqual(hoursBefore(S, 176));
   });
 
-  it("for a paid call is never later than 6 hours before the payment cut-off", () => {
-    expect(answerDeadline({ startsAt: S, paid: true, freeCancelMinutes: 0, requestedAt: hoursBefore(S, 32) })).toEqual(hoursBefore(S, 30));
-    expect(answerDeadline({ startsAt: S, paid: true, freeCancelMinutes: 1440, requestedAt: hoursBefore(S, 32) })).toEqual(hoursBefore(S, 30));
+  it("is never later than 5 minutes before the start, when the room opens", () => {
+    expect(answerDeadline({ startsAt: S, requestedAt: hoursBefore(S, 20) })).toEqual(minutesBefore(S, 5));
+    // Sam asks at 2:15 PM for 3:00 PM: Hana can answer until 2:55 PM.
+    expect(answerDeadline({ startsAt: new Date("2026-12-10T15:00:00Z"), requestedAt: new Date("2026-12-10T14:15:00Z") })).toEqual(new Date("2026-12-10T14:55:00Z"));
+    expect(ANSWER_BEFORE_START_MS).toBe(OPEN_EARLY_SECONDS * 1000);
   });
 
-  it("for a free call is never later than 2 hours before the start", () => {
-    expect(answerDeadline({ startsAt: S, paid: false, freeCancelMinutes: 0, requestedAt: hoursBefore(S, 24) })).toEqual(hoursBefore(S, 2));
+  it("always leaves the host at least 5 minutes when the request is sent in time", () => {
+    for (const noticeMinutes of NOTICE_CHOICES_MINUTES) {
+      const requestedAt = latestRequestAt({ startsAt: S, noticeMinutes });
+      expect(answerDeadline({ startsAt: S, requestedAt }).getTime() - requestedAt.getTime()).toBeGreaterThanOrEqual(5 * 60_000);
+    }
   });
 
-  it("always leaves the host at least 2 hours when the request is sent in time", () => {
-    for (const freeCancelMinutes of [0, 60, 720, 1440]) {
-      for (const paid of [true, false]) {
-        const requestedAt = latestRequestAt({ startsAt: S, paid, freeCancelMinutes, noticeHours: 24 });
-        const deadline = answerDeadline({ startsAt: S, paid, freeCancelMinutes, requestedAt });
-        expect(deadline.getTime() - requestedAt.getTime()).toBeGreaterThanOrEqual(2 * 3_600_000);
-      }
+  it("a yes inside that time always gets a time to pay by that is not over", () => {
+    for (const askedMinutesBefore of [10, 11, 30, 60, 600, 6000]) {
+      const requestedAt = minutesBefore(S, askedMinutesBefore);
+      const lastYes = new Date(answerDeadline({ startsAt: S, requestedAt }).getTime() - 1);
+      expect(payByAtYes({ startsAt: S, at: lastYes }).getTime()).toBeGreaterThan(lastYes.getTime());
     }
   });
 });
@@ -210,56 +287,25 @@ describe("a once-only key for the phone app", () => {
 describe("a time a host keeps for one person (plans/56)", () => {
   const now = new Date("2026-12-01T12:00:00Z");
   const after = (hours: number, minutes = 0) => new Date(now.getTime() + hours * 3_600_000 + minutes * 60_000);
-  const free = { paid: false, freeCancelMinutes: 0 };
-  const paid = { paid: true, freeCancelMinutes: 0 };
-
-  it("a free time can be booked only while a time to answer is still left: more than 2 hours ahead", () => {
-    expect(keptStartBookable({ ...free, now, startsAt: after(1) })).toBe(false);
-    expect(keptStartBookable({ ...free, now, startsAt: after(2) })).toBe(false);
-    expect(keptStartBookable({ ...free, now, startsAt: after(2, 1) })).toBe(true);
-    // The time to answer a free request ends 2 hours before the start: bookable exactly while that lies ahead.
-    expect(answerDeadline({ startsAt: after(2), paid: false, freeCancelMinutes: 0, requestedAt: now }) > now).toBe(false);
-    expect(answerDeadline({ startsAt: after(2, 1), paid: false, freeCancelMinutes: 0, requestedAt: now }) > now).toBe(true);
-  });
-
-  it("a paid time needs what any paid request needs, with the host's own notice counted as zero: 24 hours to pay and 8 more", () => {
-    expect(keptStartBookable({ ...paid, now, startsAt: after(31, 59) })).toBe(false);
-    expect(keptStartBookable({ ...paid, now, startsAt: after(32) })).toBe(true);
-    // The same moment the rule for open times gives a host with no notice at all.
-    expect(earliestStartFor({ now, paid: true, freeCancelMinutes: 0, noticeHours: 0 })).toEqual(after(32));
-  });
-
-  it("a free-cancelling period longer than a day moves the earliest paid start with it", () => {
-    expect(keptStartBookable({ paid: true, freeCancelMinutes: 2880, now, startsAt: after(55) })).toBe(false);
-    expect(keptStartBookable({ paid: true, freeCancelMinutes: 2880, now, startsAt: after(56) })).toBe(true);
+  it("can be booked until 10 minutes before its start, a paid and a free call alike (plans/101, rule 6)", () => {
+    expect(KEPT_LEAD_MINUTES).toBe(10);
+    expect(keptStartBookable({ now, startsAt: after(0, 9) })).toBe(false);
+    expect(keptStartBookable({ now, startsAt: after(0, 10) })).toBe(true);
+    expect(keptStartBookable({ now, startsAt: after(32) })).toBe(true);
   });
 
   it("a start that has passed can never be booked", () => {
-    expect(keptStartBookable({ ...free, now, startsAt: after(-1) })).toBe(false);
-    expect(keptStartBookable({ ...paid, now, startsAt: after(-1) })).toBe(false);
+    expect(keptStartBookable({ now, startsAt: after(-1) })).toBe(false);
   });
 
-  it("the hours in the sentence for the host are the hours of the rule", () => {
-    expect(keptLeadHours(free)).toBe(2);
-    expect(keptLeadHours(paid)).toBe(32);
-    expect(keptLeadHours({ paid: true, freeCancelMinutes: 720 })).toBe(32);
-    expect(keptLeadHours({ paid: true, freeCancelMinutes: 2880 })).toBe(56);
-  });
-
-  it("the last moment it can be booked is the start less that lead, and agrees with the rule itself on both sides", () => {
+  it("the last moment it can be booked is 10 minutes before the start, and agrees with the rule itself on both sides", () => {
     const start = after(100);
     const minute = 60_000;
-    for (const terms of [free, paid, { paid: true, freeCancelMinutes: 2880 }]) {
-      const until = keptBookableUntil({ ...terms, startsAt: start });
-      expect(until).toEqual(new Date(start.getTime() - keptLeadHours(terms) * 3_600_000));
-      expect(keptStartBookable({ ...terms, startsAt: start, now: new Date(until.getTime() - minute) })).toBe(true);
-      expect(keptStartBookable({ ...terms, startsAt: start, now: new Date(until.getTime() + minute) })).toBe(false);
-    }
-    // At the moment itself: a paid time can still be booked, a free one no longer (its time to answer has just run out).
-    expect(keptStartBookable({ ...paid, startsAt: start, now: keptBookableUntil({ ...paid, startsAt: start }) })).toBe(true);
-    expect(keptStartBookable({ ...free, startsAt: start, now: keptBookableUntil({ ...free, startsAt: start }) })).toBe(false);
-    expect(keptBookableUntil({ ...free, startsAt: start })).toEqual(after(98));
-    expect(keptBookableUntil({ ...paid, startsAt: start })).toEqual(after(68));
+    const until = keptBookableUntil({ startsAt: start });
+    expect(until).toEqual(after(99, 50));
+    expect(keptStartBookable({ startsAt: start, now: new Date(until.getTime() - minute) })).toBe(true);
+    expect(keptStartBookable({ startsAt: start, now: until })).toBe(true);
+    expect(keptStartBookable({ startsAt: start, now: new Date(until.getTime() + minute) })).toBe(false);
   });
 
   it("the limits: 10 open kept times for a host, 2 for one person, at most 90 days ahead", () => {
@@ -281,15 +327,12 @@ describe("a proposed time expires (plans/69, choice R)", () => {
 
   it("24 hours after she proposes it, when its start is far enough away", () => {
     expect(PROPOSAL_HOURS).toBe(24);
-    expect(proposalExpiresAt({ paid: false, freeCancelMinutes: 0, now, startsAt: after(72) })).toEqual(after(24));
-    expect(proposalExpiresAt({ paid: true, freeCancelMinutes: 0, now, startsAt: after(72) })).toEqual(after(24));
+    expect(proposalExpiresAt({ now, startsAt: after(72) })).toEqual(after(24));
   });
 
-  it("or at the last moment it can still be booked by the clock, when that comes first", () => {
-    // Free: bookable until 2 hours before the start. Paid, with no free cancelling: until 32 hours before it.
-    expect(proposalExpiresAt({ paid: false, freeCancelMinutes: 0, now, startsAt: after(10) })).toEqual(after(8));
-    expect(proposalExpiresAt({ paid: true, freeCancelMinutes: 0, now, startsAt: after(40) })).toEqual(after(8));
-    const paid = { paid: true, freeCancelMinutes: 0, now, startsAt: after(40) };
-    expect(proposalExpiresAt(paid)).toEqual(keptBookableUntil(paid));
+  it("or at the last moment it can still be booked by the clock, 10 minutes before its start, when that comes first", () => {
+    expect(proposalExpiresAt({ now, startsAt: after(10) })).toEqual(new Date(after(10).getTime() - 10 * 60_000));
+    const soon = { now, startsAt: after(3) };
+    expect(proposalExpiresAt(soon)).toEqual(keptBookableUntil(soon));
   });
 });

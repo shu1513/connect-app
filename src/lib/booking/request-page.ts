@@ -12,7 +12,10 @@ import { photosForHost } from "@/lib/profiles/photo";
 import { averageFor } from "@/lib/ratings/ratings";
 import { identityState } from "@/lib/safety/identity";
 import { mayStillAct } from "@/lib/safety/may-act";
+import type { Booking } from "@/db/schema";
+import { BOOK_WORDS } from "./book-words";
 import { bookingFor, cardStepOf } from "./bookings";
+import { cardStepOpen, keptBookableUntil, latestRequestAt, LIMITS, SHORTEST_NOTICE_MINUTES } from "./rules";
 import { keptTimeOver } from "./kept-times";
 import { hostHeading, type HostHeading } from "@/lib/profiles/heading";
 import { publicProfile } from "@/lib/profiles/profiles";
@@ -54,7 +57,32 @@ export type RequestPage = Found & {
    * every other stage, for the host, and when her page shows no account (it is hidden from the public).
    */
   cardHeading: HostHeading | null;
+  /**
+   * For the customer at the card step (plans/101-booking-on-short-notice.md): until when the card can be entered,
+   * and, when the time has meanwhile become too close to ask for, the sentence that says so. Null otherwise.
+   */
+  cardClock: CardClock | null;
 };
+
+export type CardClock = { until: Date; tooSoon: string | null };
+
+/**
+ * The card step of a request, by the clock. A customer has 30 minutes to enter a card, but never longer than the
+ * time can be asked for at all: the host's shortest notice before the start, and 10 minutes for a time she keeps
+ * for him. Past that moment, while the 30 minutes still run, the reason is said at once ("too soon"), only to a
+ * person who may still act with her: whoever may not reads what the page says for them anyway. It stays the reason
+ * once the time has started: a card entered then could send nothing either. A call asked for "now" has no start
+ * to be too close to.
+ */
+export async function cardClockOf(booking: Pick<Booking, "hostId" | "customerId" | "createdAt" | "startsAt" | "source" | "keptTimeId">, hostName: string, now: Date): Promise<CardClock> {
+  const byCard = new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000);
+  if (booking.source === "now") return { until: byCard, tooSoon: null };
+  const [calendar] = booking.keptTimeId ? [] : await db.select({ noticeMinutes: schema.hostCalendars.noticeMinutes }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, booking.hostId));
+  const noticeMinutes = calendar?.noticeMinutes ?? SHORTEST_NOTICE_MINUTES;
+  const askUntil = booking.keptTimeId ? keptBookableUntil({ startsAt: booking.startsAt }) : latestRequestAt({ startsAt: booking.startsAt, noticeMinutes });
+  const tooClose = now > askUntil && cardStepOpen(booking.createdAt, now) && (await mayStillAct(booking.hostId, booking.customerId));
+  return { until: askUntil < byCard ? askUntil : byCard, tooSoon: tooClose ? (booking.keptTimeId ? BOOK_WORDS.tooSoonKept : BOOK_WORDS.tooSoon(hostName, noticeMinutes)) : null };
+}
 
 /** The request, for one of its two people; null for anyone else, and for a host who was never sent it. */
 export async function gatherRequest(userId: string, bookingId: string, now: Date): Promise<RequestPage | null> {
@@ -95,6 +123,7 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     customerPhotoId: showRating ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
     cardHeading: role === "customer" && booking.stage === "card" && profile ? headingToShow(profile.displayName, (await publicProfile(profile.handle))?.socials[0]) : null,
+    cardClock: role === "customer" && booking.stage === "card" ? await cardClockOf(booking, profile?.displayName ?? other?.name ?? "This host", now) : null,
   };
 }
 

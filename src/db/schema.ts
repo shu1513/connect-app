@@ -779,8 +779,13 @@ export const hostCalendars = pgTable("host_calendars", {
   timeZone: text("time_zone").notNull(),
   /** Call lengths offered, in minutes, as a list like "15,30". */
   lengths: text("lengths").notNull().default("30"),
-  /** Shortest notice, in hours. */
+  /**
+   * No longer read (plans/101-booking-on-short-notice.md): her shortest notice in hours, as it was until 8 December
+   * 2026. Kept in the database for the code of other branches that still reads it; `noticeMinutes` is the notice.
+   */
   noticeHours: integer("notice_hours").notNull().default(24),
+  /** Shortest notice, in minutes: how close to its start a time can still be asked for. One of NOTICE_CHOICES_MINUTES. */
+  noticeMinutes: integer("notice_minutes").notNull().default(10),
   /** How far ahead the host can be booked, in weeks. */
   horizonWeeks: integer("horizon_weeks").notNull().default(4),
   /** Break kept free after each call, in minutes. */

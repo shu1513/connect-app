@@ -77,6 +77,9 @@ async function main() {
       await writeCallReminders(new Date(c.startsAt.getTime() - 45 * MINUTE));
       check("the hour-before reminder arrives in its window", (await rows(cust.email, "In an hour")).length === 1);
       await writeCallReminders(new Date(c.startsAt.getTime() - 3 * MINUTE));
+      check("no room-open reminder while the price is not held on the card: nobody can enter (plans/101)", (await rows(cust.email, "room is open")).length === 0 && (await rows(host.email, "room is open")).length === 0);
+      await db.update(schema.payments).set({ status: "held" }).where(eq(schema.payments.callId, c.id));
+      await writeCallReminders(new Date(c.startsAt.getTime() - 3 * MINUTE));
       const open = await rows(cust.email, "room is open");
       check("the room-open reminder says the room is open and links to the call", open.length === 1 && open[0].body.includes(`/calls/${c.id}`));
       await writeCallReminders(new Date(c.startsAt.getTime() + MINUTE));
@@ -117,7 +120,7 @@ async function main() {
       const host = await person("host2");
       const cust = await person("cust2");
       const startsAt = new Date(now.getTime() + 5 * 24 * HOUR);
-      const respondBy = answerDeadline({ startsAt, paid: false, freeCancelMinutes: 0, requestedAt: new Date(now.getTime() - 22.5 * HOUR) });
+      const respondBy = answerDeadline({ startsAt, requestedAt: new Date(now.getTime() - 22.5 * HOUR) });
       const [booking] = await db.insert(schema.bookings).values({ hostId: host.id, customerId: cust.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: new Date(now.getTime() - 22.5 * HOUR), respondBy }).returning();
       await writeRequestReminders(now);
       await writeRequestReminders(now);

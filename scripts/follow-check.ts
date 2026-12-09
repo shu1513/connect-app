@@ -58,7 +58,7 @@ async function main() {
   }
   /** A host who can be asked for a call right now: free calls, a calendar open all week, "Available now" on. */
   async function goOnline(hostId: string, minutes = 60, seenSecondsAgo = 0) {
-    await db.insert(schema.hostCalendars).values({ userId: hostId, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 }).onConflictDoNothing();
+    await db.insert(schema.hostCalendars).values({ userId: hostId, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 }).onConflictDoNothing();
     const [hours] = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId)).limit(1);
     if (!hours) await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId, weekday, startMinute: 0, endMinute: 1440 })));
     const at = new Date();

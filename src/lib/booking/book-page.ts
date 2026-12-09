@@ -9,13 +9,18 @@ import { db } from "@/db";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { customerTakenThen, isHostToo, keptTimeToBook, offerOf, openTimes, type Offer } from "./bookings";
+import { customerTakenThen, isHostToo, keptTimeToBook, keptTooSoon, offerOf, openTimes, tooSoonToAsk, type Offer } from "./bookings";
 import { whenFor } from "./emails";
-import { answerDeadline, payCutoff } from "./rules";
+import { answerDeadline, payByAtAsking } from "./rules";
 
 export type BookPage =
   /** The time cannot be asked for (any more): gone, never offered, or a block either way. They all look the same. */
   | { kind: "gone"; minutes: number }
+  /**
+   * The time can no longer be asked for only because it starts too soon (plans/101-booking-on-short-notice.md,
+   * rule 9). Said only to a person who may see her times: whoever is turned away before that reads "gone".
+   */
+  | { kind: "too_soon"; minutes: number; noticeMinutes: number; kept: boolean }
   /** The person is looking at their own page. */
   | { kind: "own" }
   /** The identity check comes first: before a free call, or because this host asks it of everyone. */
@@ -30,8 +35,13 @@ export type BookPage =
       idConfirmed: boolean;
       /** By when the host must have answered, were the request sent now. */
       answerBy: Date;
-      /** Until when a card that could not be held can be put right. */
-      payBy: Date;
+      /**
+       * How long a card that could not be held can be put right, as far as it can be said before the host's yes
+       * (the moment itself is written down at her yes: plans/101, rule 3).
+       */
+      payBy: ReturnType<typeof payByAtAsking>;
+      /** The host's time for free cancelling has passed already for this start (rule 4): the page says what that means. */
+      cancelPassed: boolean;
       /** The start, written in the host's own time zone. */
       hostZoneTime: string;
       /** The person asking is a host too: the call takes time out of their own calendar. */
@@ -62,8 +72,16 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
   const startsAt = kept ? kept.startsAt : new Date(String(asked.start));
   const open = !forKept && offer && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) ? await openTimes(offer, minutes, now) : [];
   const stillOpen = forKept ? kept !== null : open.some((o) => o.getTime() === startsAt.getTime());
-  // A block either way looks, from here, exactly like a time that is no longer open.
-  if (!offer || !stillOpen || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone", minutes };
+  // Who may see her times comes first. A block either way looks, from here, exactly like a time that is no longer open.
+  if (!offer || !offer.canTakePaid || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone", minutes };
+  if (!stillOpen && person.id !== host.userId) {
+    // Then the clock, before "no longer open": a time that is only too close is said to be that (rule 9). A kept
+    // time answers only for the person it is kept for; an ordinary time only for a length she offers.
+    if (forKept ? await keptTooSoon(db, { keptTimeId: String(asked.kept), customerId: person.id, hostId: host.userId, now }) : offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) && tooSoonToAsk(offer, startsAt, now)) {
+      return { kind: "too_soon", minutes, noticeMinutes: offer.noticeMinutes, kept: forKept };
+    }
+  }
+  if (!stillOpen) return { kind: "gone", minutes };
   if (person.id === host.userId) return { kind: "own" };
 
   const totalCents = bookedTotalCents(offer.pricePer15Cents, minutes * 60);
@@ -78,8 +96,9 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     totalCents,
     paid,
     idConfirmed,
-    answerBy: answerDeadline({ startsAt, paid, freeCancelMinutes: offer.freeCancelMinutes, requestedAt: now }),
-    payBy: payCutoff(startsAt, offer.freeCancelMinutes),
+    answerBy: answerDeadline({ startsAt, requestedAt: now }),
+    payBy: payByAtAsking({ startsAt, now }),
+    cancelPassed: paid && startsAt.getTime() - offer.freeCancelMinutes * 60_000 <= now.getTime(),
     hostZoneTime: whenFor({ timeZone: offer.timeZone }, startsAt),
     hostToo: await isHostToo(person.id),
     keptTimeId: kept?.id ?? null,

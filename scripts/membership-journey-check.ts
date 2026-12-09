@@ -320,7 +320,7 @@ async function main() {
     // A host needs a passed ID check to accept a call, offer a membership or start a project (plans/82): pretended here.
     await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId: `vs_mj_${host.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostSettings).values({ userId: host.id, payoutsReady: true }).onConflictDoNothing();
-    await db.insert(schema.hostCalendars).values({ userId: host.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: host.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     const [monday] = await db.insert(schema.weeklyHours).values({ hostId: host.id, weekday: 1, startMinute: 540, endMinute: 720 }).returning();
     const hostName = `Jo Journey ${RUN}`;
 

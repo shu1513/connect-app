@@ -66,6 +66,12 @@ describe("the server's answers for search and a host's page", () => {
     ).toBe(true);
   });
 
+  it("the line that says until when a time can be asked for (plans/101): with it, with none, and from a server before it", () => {
+    expect(isHostPage({ ...page, ask: { ...page.ask, askUntil: "You can ask Maya for a time until 10 minutes before it starts." } })).toBe(true);
+    expect(isHostPage({ ...page, ask: { ...page.ask, askUntil: null } })).toBe(true);
+    expect(isHostPage(page)).toBe(true);
+  });
+
   it("are not taken when a part the screens read is missing or wrong", () => {
     for (const bad of [{}, null, [], { ...found, hosts: [{ handle: "maya" }] }, { ...found, searched: "yes" }, { ...found, hosts: [{ ...found.hosts[0], languages: "English" }] }]) expect(isSearch(bad)).toBe(false);
     for (const bad of [
@@ -74,6 +80,7 @@ describe("the server's answers for search and a host's page", () => {
       { ...page, ask: undefined },
       { ...page, ask: { ...page.ask, starts: ["tomorrow"] } },
       { ...page, ask: { ...page.ask, lengths: [{ minutes: "30" }] } },
+      { ...page, ask: { ...page.ask, askUntil: 10 } },
       { ...page, follow: "maybe" },
       { ...page, socials: [{ label: "Instagram" }] },
       { ...page, now: { lengths: [] } },

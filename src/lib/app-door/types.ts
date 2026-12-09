@@ -525,7 +525,7 @@ export type AppHostPage = {
    * Asking for a call at a time: the heading, why nothing can be asked (or null), the lengths, the one chosen,
    * and its open times. `titleNotNow` is the heading for when "available now" is no longer believed.
    */
-  ask: { title: string; titleNotNow: string; closed: string | null; words: string | null; lengths: AppLength[]; chosen: number | null; starts: string[]; noTimes: string | null };
+  ask: { title: string; titleNotNow: string; closed: string | null; words: string | null; lengths: AppLength[]; chosen: number | null; starts: string[]; noTimes: string | null; /** "You can ask Hana for a time until 10 minutes before it starts.", or null when nothing can be asked (plans/101). */ askUntil?: string | null };
   /**
    * The times this host keeps for the person looking that can be booked right now
    * (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 2). Null when there is none. Each is booked

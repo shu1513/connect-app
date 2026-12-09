@@ -277,7 +277,7 @@ async function main() {
     // Maya can offer a membership: payouts marked ready, her membership switched on, room in her week, and the founder's switch covering her.
     await db.insert(schema.hostSettings).values({ userId: maya.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
     await db.insert(schema.membershipOffers).values({ hostId: maya.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
-    await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday: 1, startMinute: 540, endMinute: 1020 });
     await setSwitches({ ...before, memberships: "named", membershipsHosts: [...new Set([...before.membershipsHosts, maya.id])], appMemberships: "on", appAvailableNow: true });
 
@@ -477,7 +477,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n6. Hosts you follow");
     // Olga is available now (free calls, open all week, "Available now" on). Ben has a call with Maya in five hours.
-    await db.insert(schema.hostCalendars).values({ userId: olga.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: olga.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: olga.id, weekday, startMinute: 0, endMinute: 1440 })));
     // A host stays "available now" only while her page says "still here" every few seconds: said again before each reading of Ben's list.
     const olgaIsHere = () => db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + HOUR), availableSeenAt: new Date() }).where(eq(schema.hostCalendars.userId, olga.id));

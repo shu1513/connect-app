@@ -71,7 +71,7 @@ async function main() {
     await db.insert(schema.hostProfiles).values({ userId: id, handle, handleKey: handle, displayName: `${name} Look ${RUN}`, about: `About ${name}, which a short card leaves out.`, languages: ["en"], pricePer15Cents: opts.price ?? 0, status: opts.status ?? "approved", hidden: opts.hidden ?? false, usConfirmedAt: now });
     await db.insert(schema.hostSettings).values({ userId: id, payoutsReady: opts.payouts ?? false }).onConflictDoNothing();
     if (opts.hours !== "none") {
-      await db.insert(schema.hostCalendars).values({ userId: id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+      await db.insert(schema.hostCalendars).values({ userId: id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: id, weekday, startMinute: 0, endMinute: 1440, membersOnly: opts.hours === "members" })));
     }
     return { id, handle };

@@ -22,7 +22,7 @@ import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, ope
 import { CalendarError, dayInZone, momentIn } from "./calendar";
 import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
-import { isUuid, KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, proposalExpiresAt, touches } from "./rules";
+import { isUuid, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, proposalExpiresAt, touches } from "./rules";
 import { WAITING_WORDS } from "./waiting-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -92,26 +92,25 @@ export type KeepWeek = {
   /** Her break after a call: it is part of what a kept time takes of her. */
   breakMinutes: number;
   /** How far ahead a kept time must start, for the sentence that says so; null for a host who cannot be booked. */
-  lead: { hours: number; paid: boolean } | null;
+  lead: { minutes: number } | null;
 };
 
 /**
  * The calendar's numbers for a host. A hint for her eye: `keepTime` decides, under its locks, when she presses
- * "Keep this time". The earliest start is the first whole minute the rule allows: a paid call may start exactly at
- * its cut-off, a free one only after it (`keptStartBookable`).
+ * "Keep this time". The earliest start is the first whole minute the rule allows (`keptStartBookable`): 10 minutes
+ * from now, for a paid and a free call alike (plans/101-booking-on-short-notice.md, rule 6).
  */
 export async function keepWeekFor(hostId: string, now: Date): Promise<KeepWeek> {
   const [offer, taken] = await Promise.all([offerOf(hostId), takenAsHost(db, hostId, now)]);
-  const terms = offer ? { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes } : null;
-  const cutOff = now.getTime() + (terms ? keptLeadHours(terms) * 3_600_000 : 0);
   const minute = 60_000;
-  const earliest = terms && !terms.paid ? (Math.floor(cutOff / minute) + 1) * minute : Math.ceil(cutOff / minute) * minute;
+  const cutOff = now.getTime() + (offer ? KEPT_LEAD_MINUTES * minute : 0);
+  const earliest = Math.ceil(cutOff / minute) * minute;
   return {
     taken: taken.map((one) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() })),
     earliest: new Date(earliest).toISOString(),
     latest: new Date(Math.floor((now.getTime() + KEPT.daysAhead * DAY) / minute) * minute).toISOString(),
     breakMinutes: offer?.breakMinutes ?? 0,
-    lead: terms ? { hours: keptLeadHours(terms), paid: terms.paid } : null,
+    lead: offer ? { minutes: KEPT_LEAD_MINUTES } : null,
   };
 }
 
@@ -131,8 +130,7 @@ export async function keepWeekFor(hostId: string, now: Date): Promise<KeepWeek> 
 export async function keptIntroWords(hostId: string): Promise<string> {
   const offer = await offerOf(hostId);
   if (!offer) return KEPT_WORDS.words;
-  const terms = { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes };
-  return `${KEPT_WORDS.words} ${KEPT_WORDS.soonest(keptLeadHours(terms), terms.paid)}`;
+  return `${KEPT_WORDS.words} ${KEPT_WORDS.soonest(KEPT_LEAD_MINUTES)}`;
 }
 
 export async function keepTime(input: { hostId: string; customerId: string; startsAt: Date | null; lengthMinutes: number; now: Date }): Promise<KeptTime> {
@@ -220,8 +218,11 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
   // check keeps one (plans/82-id-check-before-the-first-call.md).
   if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);
   // Far enough ahead that it can still be booked (the same rule the booking itself is held to), and not too far.
-  const terms = { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes };
-  if (!keptStartBookable({ ...terms, startsAt, now })) throw new CalendarError(KEPT_WORDS.tooSoon(keptLeadHours(terms), terms.paid));
+  if (!keptStartBookable({ startsAt, now })) throw new CalendarError(KEPT_WORDS.tooSoon(KEPT_LEAD_MINUTES));
+  // It expires, so it never blocks her slot for long; and never later than it can still be booked by the clock. A
+  // proposal that would have no time left at all is refused here, before the request it stands in place of is ended.
+  const expiresAt = inPlaceOf ? proposalExpiresAt({ startsAt, now }) : null;
+  if (expiresAt && expiresAt <= now) throw new CalendarError(KEPT_WORDS.tooSoon(KEPT_LEAD_MINUTES));
   if (startsAt.getTime() > now.getTime() + KEPT.daysAhead * DAY) throw new CalendarError(KEPT_WORDS.tooFar);
   // She is not taken then: nothing on her list of taken times (her other kept times are on it) touches the call and the break after it.
   const until = new Date(startsAt.getTime() + (lengthMinutes + offer.breakMinutes) * 60_000);
@@ -233,11 +234,9 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
 
   // A proposal: the request for the old time ends in this same step, or nothing is kept.
   if (inPlaceOf && !(await endForProposal(tx, { bookingId: inPlaceOf.id, hostId, now }))) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
-  // It expires, so it never blocks her slot for long; and never later than it can still be booked by the clock.
-  const expiresAt = inPlaceOf ? proposalExpiresAt({ ...terms, startsAt, now }) : null;
   const [kept] = await tx.insert(schema.keptTimes).values({ hostId, customerId, startsAt, lengthMinutes, expiresAt }).returning();
   // Not sent once the time can no longer be booked (for a proposal: once it has expired): an email that arrived then would offer nothing.
-  const worthUntil = expiresAt ?? keptBookableUntil({ ...terms, startsAt });
+  const worthUntil = expiresAt ?? keptBookableUntil({ startsAt });
   const told = await tell(tx, {
     to,
     key: `kept-time:${kept.id}:kept`,

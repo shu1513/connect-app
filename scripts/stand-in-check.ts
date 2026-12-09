@@ -504,7 +504,7 @@ async function main() {
       // A host with a membership of 2 hours at $7.50 per 15 minutes ($60.00 a month), and hours every day.
       const host = await hostPerson("h7");
       await db.insert(schema.hostSettings).values({ userId: host.id, payoutsReady: true, freeCancelMinutes: 0 }).onConflictDoNothing();
-      await db.insert(schema.hostCalendars).values({ userId: host.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+      await db.insert(schema.hostCalendars).values({ userId: host.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: host.id, weekday, startMinute: 540, endMinute: 720 });
       await db.insert(schema.membershipOffers).values({ hostId: host.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
       // (Memberships are switched on for this host, unless they are on for everyone; put back at the end.)

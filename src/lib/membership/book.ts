@@ -16,7 +16,8 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, Membership, MembershipMonth } from "@/db/schema";
-import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, TAKEN_THEN, type Offer } from "@/lib/booking/bookings";
+import { BOOK_WORDS } from "@/lib/booking/book-words";
+import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, TAKEN_THEN, tooSoonToAsk, type Offer } from "@/lib/booking/bookings";
 import { queueBookingEmails } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { memberStarts } from "@/lib/booking/slots";
@@ -45,6 +46,8 @@ const NOT_OPEN = "That time is no longer open. Please choose another.";
 const NO_MEMBERSHIP = "You have no membership time with this host to book from right now.";
 /** What the member is told when the month's money was taken and the time was lost in that very moment. */
 export const PAID_BUT_TIME_GONE = "Your month's payment went through, but that time is no longer open. Please choose another.";
+/** The same when the time became too close while the month's money was taken (plans/101, rule 9): the reason follows. */
+export const paidButTooSoon = (tooSoon: string) => `Your month's payment went through. ${tooSoon}`;
 
 /** The member's month that can be booked from, with its membership: active, the current month, running or still only held, not disputed, not over. */
 async function bookableMonth(reader: Reader, customerId: string, hostId: string, now: Date): Promise<{ membership: Membership; month: MembershipMonth } | null> {
@@ -175,7 +178,11 @@ async function mustBeBookable(
     );
   if (undone.n >= UNDONE_BOOKINGS_PER_DAY) throw new BookingError("You have cancelled several bookings today. Please try again tomorrow.");
   // The time must be open for a member: general or member-only hours, the host's notice, how far ahead, time off, and nothing in the way.
-  if (!memberStarts(slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member")).some(({ start }) => start.getTime() === startsAt.getTime())) throw new BookingError(NOT_OPEN);
+  if (!memberStarts(slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member")).some(({ start }) => start.getTime() === startsAt.getTime())) {
+    // A time that is only too close is said to be that (plans/101-booking-on-short-notice.md, rule 9): asked here,
+    // after everything above has said that this member may book from this membership.
+    throw new BookingError(tooSoonToAsk(offer, startsAt, now) ? BOOK_WORDS.tooSoon(offer.displayName, offer.noticeMinutes) : NOT_OPEN);
+  }
   // And the member must be free then. Said now, before a month's money is taken for a booking that could never be made.
   // (The database still has the last word when the booking is written.)
   if ((await busyOf(tx, customer.id, startsAt)).some((taken) => taken.start < takenUntil(endsAt) && taken.end > startsAt)) throw new BookingError(TAKEN_THEN);
@@ -452,7 +459,7 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
     if (!saved || lost === OUT_OF_DATE) throw new BookingError(lost);
     if (saved.stage !== "paying") return resultOf(saved);
     // It ends, with the plain reason. Its month's money has been taken by now (the booking step only runs for a month that is paid).
-    return endAs(saved, lost === NOT_OPEN ? PAID_BUT_TIME_GONE : lost);
+    return endAs(saved, lost === NOT_OPEN ? PAID_BUT_TIME_GONE : lost.startsWith(BOOK_WORDS.tooSoonTitle) ? paidButTooSoon(lost) : lost);
   }
 }
 

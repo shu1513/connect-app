@@ -2,7 +2,8 @@
  * The work the always-on helper does for bookings, every few seconds:
  *   - drop paid requests whose card was never entered,
  *   - end requests the host did not answer in time,
- *   - tell hosts about new requests (at most one email an hour each, and not while a call of theirs is near or under way),
+ *   - tell hosts about new requests (at most one email an hour each, but at once about a request that must be answered
+ *     within the hour; and not while a call of theirs is near or under way),
  *   - place the hold on the saved card when its time comes (one try),
  *   - tell the customer when that try did not work, and remind them once before the cut-off,
  *   - cancel, for free, bookings whose money is not held by the cut-off,
@@ -42,6 +43,10 @@ function log(message: string, error?: unknown) {
 /**
  * One email per host, at most once an hour, covering every request they have not been told about.
  *
+ * A request whose answer is due within the hour does not wait for that hour to pass
+ * (plans/101-booking-on-short-notice.md, rule 5): a request for a call in 30 minutes would often have run out before
+ * she heard of it. The email then covers everything she has not been told about, as always.
+ *
  * Not while a call of hers, as host or as customer, starts within 15 minutes or is under way
  * (plans/69-home-page-in-order.md, decision 2; `urgent` in src/lib/home/rules.ts, said here to the database): she is
  * passed over this time. Nothing is stored for that: her requests stay "not yet told", and the next run after the
@@ -72,11 +77,18 @@ export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string):
         )
         .limit(1);
       if (urgentCall) return;
-      const [recent] = await tx
-        .select({ id: schema.emailOutbox.id })
-        .from(schema.emailOutbox)
-        .where(and(like(schema.emailOutbox.dedupeKey, `requests:${hostId}:%`), gt(schema.emailOutbox.createdAt, new Date(now.getTime() - HOUR))))
+      const [dueSoon] = await tx
+        .select({ id: schema.bookings.id })
+        .from(schema.bookings)
+        .where(and(eq(schema.bookings.hostId, hostId), eq(schema.bookings.stage, "waiting"), isNull(schema.bookings.hostNotifiedAt), lte(schema.bookings.respondBy, new Date(now.getTime() + HOUR))))
         .limit(1);
+      const [recent] = dueSoon
+        ? []
+        : await tx
+            .select({ id: schema.emailOutbox.id })
+            .from(schema.emailOutbox)
+            .where(and(like(schema.emailOutbox.dedupeKey, `requests:${hostId}:%`), gt(schema.emailOutbox.createdAt, new Date(now.getTime() - HOUR))))
+            .limit(1);
       if (recent) return;
       const fresh = await tx
         .update(schema.bookings)
@@ -107,6 +119,10 @@ export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string):
           ...idLines,
         ].join("\n"),
         key: `requests:${hostId}:${now.getTime()}`,
+        // Out of date once the LAST request it covers has run out, like the alert below: a late email never says
+        // "please answer" when nothing waits any more. (Not at the first deadline: the later ones of the batch are
+        // marked as told with it, and would then never be told.)
+        expiresAt: deadlines.at(-1),
       });
       // The same moment on her phones: one alert for the batch, as often as the email and no more often
       // (plans/45-phone-apps/12-notifications.md). `variant` is the batch's own stamp, for the look before sending.
@@ -152,7 +168,13 @@ async function actionInFlight(paymentId: string): Promise<boolean> {
   return Boolean(op);
 }
 
-/** Records that the saved card did not work, and tells the customer how to fix it. Once per booking. */
+/**
+ * Records that the saved card did not work, and tells the customer how to fix it. Once per booking.
+ *
+ * The time to fix it can be minutes long (plans/101-booking-on-short-notice.md, rule 3), so the answer about the
+ * card can come when that time is over, or the call no longer stands: then nothing is sent. "Please confirm your
+ * card" would be wrong beside "your call was cancelled".
+ */
 async function noteHoldFailed(bookingId: string, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const [booking] = await tx
@@ -160,7 +182,7 @@ async function noteHoldFailed(bookingId: string, now: Date): Promise<void> {
       .set({ holdFailedAt: now })
       .where(and(eq(schema.bookings.id, bookingId), isNull(schema.bookings.holdFailedAt)))
       .returning();
-    if (booking) await queueBookingEmails(tx, booking, "card_problem");
+    if (booking && booking.stage === "accepted" && booking.payBy && booking.payBy > now) await queueBookingEmails(tx, booking, "card_problem");
   });
 }
 
@@ -211,10 +233,13 @@ export async function tryHoldOnce(found: { booking: Booking; call: Call; payment
     log(`no hold for booking ${booking.id}: its two people may not act just now`);
     return "unknown";
   }
+  // The claim looks once more at the booking as it stands: still a booked call, and its time to pay by not over
+  // (it can be minutes away: plans/101-booking-on-short-notice.md, rule 3). No card is tried for a call that is
+  // being cancelled as unpaid at this moment.
   const claimed = await db
     .update(schema.bookings)
     .set({ holdTriedAt: now })
-    .where(and(eq(schema.bookings.id, booking.id), isNull(schema.bookings.holdTriedAt)))
+    .where(and(eq(schema.bookings.id, booking.id), isNull(schema.bookings.holdTriedAt), eq(schema.bookings.stage, "accepted"), gt(schema.bookings.payBy, now)))
     .returning({ id: schema.bookings.id });
   if (claimed.length === 0) return "already_tried";
   try {
@@ -312,8 +337,15 @@ async function remindAboutCards(now: Date): Promise<void> {
   }
 }
 
-/** Money not held by the cut-off: the booking is cancelled for free and both people are told. */
-async function cancelUnpaidAtCutoff(now: Date): Promise<void> {
+/**
+ * Money not held by the cut-off: the booking is cancelled for free and both people are told.
+ *
+ * The always-on helper also does this before its payment work (worker/closer.ts): the cut-off can be the call's own
+ * start (plans/101-booking-on-short-notice.md, rule 3), so a helper that stood still past a short call's end would
+ * otherwise have the payment work close the unpaid payment first, and this job would no longer find the call. It
+ * would stay "accepted", and nobody would be told.
+ */
+export async function cancelUnpaidAtCutoff(now: Date): Promise<void> {
   const late = await unpaidBookings().where(
     and(
       eq(schema.bookings.stage, "accepted"),
