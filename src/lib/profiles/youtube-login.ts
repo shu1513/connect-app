@@ -12,6 +12,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toldAtConfirm } from "@/lib/posts/views";
+import { switches } from "@/lib/safety/switches";
 import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profiles";
 import { hasScope, readLoginNote, sameValue, YOUTUBE_LOGIN_MINUTES, youtubeChannelFor, youtubeLoginUrl, writeLoginNote, type YouTubeLookup, type YouTubeSettings } from "./youtube";
 
@@ -83,7 +84,10 @@ export async function finishYouTubeLogin(input: {
   try {
     const { nameKey } = await confirmSocialByLogin({ userId: input.userId, network: "youtube", accountId: found.channelId, username: found.username, now: input.now });
     // Her new videos are shown from this moment, when the founder has switched that on: she is told in the same message.
-    const videos = await toldAtConfirm(input.userId, "confirmed", "youtube", "website").catch(() => "");
+    // (The founder's switch is asked here too: her own slide can still stand on "on" from a time when posts were on.)
+    const videos = await switches()
+      .then((now) => (now.postsNetworks.includes("youtube") ? toldAtConfirm(input.userId, "confirmed", "youtube", "website") : ""))
+      .catch(() => "");
     return `YouTube @${nameKey} is confirmed.${videos}`;
   } catch (error) {
     if (error instanceof ProfileError) return error.message;

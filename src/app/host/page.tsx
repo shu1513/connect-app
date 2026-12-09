@@ -594,7 +594,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                       <p className="mt-1 text-green-700">
                         {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed}
                       </p>
-                    ) : bySignIn && (expired || !social.claimedAt) ? (
+                    ) : bySignIn && (expired || !social.claimedAt || automatic) ? (
                       <p className="mt-1">Press &quot;{button}&quot; above to confirm this account.</p>
                     ) : expired ? (
                       <p className="mt-1">{ACCOUNT_WORDS.expired}</p>

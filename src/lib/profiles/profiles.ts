@@ -638,7 +638,10 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
       // source of this same channel under an older name is kept and not swept away with the old name.
       if (isPostNetwork(input.network)) {
         const on = (await switches(tx)).postsNetworks.some((named) => named === input.network);
-        await sourceOfSignedInStep(tx, { userId: input.userId, network: input.network, accountKey: input.accountId, nameKey: confirmed.nameKey, on }, now);
+        const hers = await sourceOfSignedInStep(tx, { userId: input.userId, network: input.network, accountKey: input.accountId, nameKey: confirmed.nameKey, on }, now);
+        // The channel's videos are shown for another host already (a channel that changed hands, proven there with a
+        // code under its old name): nothing of this step is kept, also not the removal of her own older source.
+        if (!hers) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
       }
       await writeConfirmed(tx, input.userId, input.network, confirmed);
       await approveIfReadyIn(tx, input.userId);

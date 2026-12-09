@@ -250,10 +250,10 @@ function accountsOf(socials: SocialAccount[], now: Date, videoSlides: Map<string
       // TikTok or YouTube while its sign-in is on: no code and no "I've done it".
       const elsewhere = onWebsite[social.network];
       const bySignIn = elsewhere !== undefined;
-      const wantsCode = !social.confirmedAt && !expired && !(bySignIn && !social.claimedAt) && !(social.claimedAt && !automatic);
+      const wantsCode = !social.confirmedAt && !expired && !(bySignIn && (!social.claimedAt || automatic)) && !(social.claimedAt && !automatic);
       const lines: AppPart[][] = social.confirmedAt
         ? [[social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed]]
-        : bySignIn && (expired || !social.claimedAt)
+        : bySignIn && (expired || !social.claimedAt || automatic)
           ? [[elsewhere]]
           : expired
             ? [[ACCOUNT_WORDS.expired]]

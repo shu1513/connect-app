@@ -17023,7 +17023,7 @@ verify the app (the plan lists the steps). The keys are the ones "Sign in with G
 **How it was checked.**
 - `npx vitest run`: the rules in `youtube.test.ts` (settings, the address at Google, the note,
   both of Google's answers, the two requests).
-- `scripts/youtube-sign-in-check.ts` against a private database, Google pretended: 27 checks.
+- `scripts/youtube-sign-in-check.ts` against a private database, Google pretended: 30 checks.
   With `--app` against the running website with the sign-in on, six more: the return address,
   the button on the Hosting page, pressing it (she is sent to Google with the right return
   address and permission, the note's cookie is HttpOnly, Secure and sent only to the return
@@ -17042,4 +17042,15 @@ verify the app (the plan lists the steps). The keys are the ones "Sign in with G
 
 **Not tried for real:** a whole sign-in at Google with a real channel. It needs the return
 address added at Google first.
+
+**Review (Astra, 8 December 2026).** Seven points; six taken, one in part. The plan lists them
+under "What Astra found in the code". The two that mattered most: an older kind of channel
+address (without "@") was taken as the channel's @name, and a channel whose videos already show
+for another host (it changed hands and was renamed) took the signing-in host's own older videos
+away while the channel's videos stayed with the other host. Both have a test or a check now.
+Not taken: a YouTube line that was waiting for the founder before the switch can still be
+confirmed by hand, as for TikTok.
+
+After the changes every script above passed again, against the running website with the sign-in
+on and with it off, with the website's tests.
 

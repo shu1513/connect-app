@@ -207,6 +207,20 @@ async function main() {
     const byName = await signIn(dora, says({ kind: "channel", channelId: channel("nobody"), username: named("anna") }));
     const doraAfter = await entryOf(dora);
     check("a number or a @name that is confirmed for another host is refused; her own channel, source and posts are untouched", byNumber.includes("already confirmed for another host") && byName.includes("already confirmed for another host") && doraAfter.providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await entryOf(anna)).providerAccountId === channel("anna"), `${byNumber} / ${byName}`);
+    // A channel that changed hands: Mona proved it with a code, under its old @name, and its videos show for her.
+    const mona = await host("mona");
+    await P.addSocialName(mona, "youtube", `@${named("moved.old")}`);
+    const monaTyped = await entryOf(mona);
+    await P.socialNameReady(mona, monaTyped.id, { read: async () => ({ kind: "bio", text: monaTyped.code, accountKey: channel("moved") }), settings: { instagram: null, youtube: { key: "pretend" } }, clock: now });
+    const monaSource = await sourceOf(mona);
+    const movedIn = await signIn(dora, says(found("moved", named("moved.new"))));
+    check("a channel whose videos are shown for another host already, under a name of before: refused, and nothing of hers is lost, her own source and posts included", monaSource?.accountKey === channel("moved") && movedIn.includes("already confirmed for another host") && (await entryOf(dora)).providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await sourceOf(mona))?.id === monaSource.id, movedIn);
+
+    await setSwitches({ postsNetworks: [] });
+    const whileFounderOff = await signIn(cleo, says(found("cleo")));
+    await setSwitches({ postsNetworks: ["youtube"] });
+    check("the founder has switched posts off since: signing in again promises no videos, and her own slide is left as it stands", whileFounderOff === confirmedWords("cleo") && (await sourceOf(cleo))?.isOn === true, whileFounderOff);
+
     const eve = await host("eve");
     const fay = await host("fay");
     const both = await Promise.all([signIn(eve, says(found("same"))), signIn(fay, says(found("same")))]);

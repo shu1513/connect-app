@@ -120,9 +120,11 @@ describe("Google's answer to \"which channel is this key for\"", () => {
   it("says so when the Google account has no channel", () => {
     expect(readChannelAnswer(JSON.stringify({ kind: "youtube#channelListResponse", pageInfo: { totalResults: 0, resultsPerPage: 5 } }))).toEqual({ kind: "no_channel" });
     expect(readChannelAnswer(channels([]))).toEqual({ kind: "no_channel" });
+    expect(readChannelAnswer(refusal(401, "youtubeSignupRequired"))).toEqual({ kind: "no_channel" });
   });
   it("says so when the channel's @name is one Connect cannot keep", () => {
-    for (const customUrl of [undefined, "", "@ab", "@анна", "@name with space", `@${"a".repeat(31)}`, 7]) {
+    // (A value without the "@" is an older kind of address of the channel, not its @name.)
+    for (const customUrl of [undefined, "", "@ab", "@анна", "@name with space", `@${"a".repeat(31)}`, 7, "AnnaCooks", "c/AnnaCooks", "@@anna"]) {
       expect(readChannelAnswer(channels([{ id: CHANNEL, snippet: { title: "T", customUrl } }]))).toEqual({ kind: "no_name" });
     }
     expect(readChannelAnswer(channels([{ id: CHANNEL }]))).toEqual({ kind: "no_name" });

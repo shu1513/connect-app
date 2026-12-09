@@ -146,8 +146,9 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
           // A sign-in at Google for a YouTube channel (plans/104-connect-your-youtube.md), not a check of a bio.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm" data-youtube-sign-in-failing>
             &quot;Connect your YouTube&quot; has been failing: Google did not accept our set-up when a host signed in, {count} {count === 1 ? "time" : "times"} in the
-            last 24 hours. At Google, look at four things: the return address, the permission to view a YouTube account, that &quot;YouTube Data API v3&quot; is switched
-            on for our project, and that its daily allowance is not used up. Hosts are told to try again later; nobody is confirmed wrongly.
+            last 24 hours. At Google, look at four things: our two keys, the permission to view a YouTube account, that &quot;YouTube Data API v3&quot; is switched on
+            for our project, and that its daily allowance is not used up. Hosts are told to try again later; nobody is confirmed wrongly. (A return address
+            that is missing at Google never shows here: Google stops the host on its own page. Press the button once yourself to see.)
           </p>
         ) : (
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">

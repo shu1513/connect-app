@@ -71,9 +71,14 @@ already uses (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`); no new key is needed.
 test users would be stopped at Google with no other way to prove her channel, because the code is
 off while the button is on.
 
-If something in that list is missing, Google refuses Connect's own set-up when a host signs in.
-The host is told "We could not connect YouTube right now. Please try again later.", and the
-founder's page "People" shows a red line that names the four things to look at.
+**Press the button once yourself after setting it on.** If the return address (step 2) is missing
+or misspelled, Google stops the host on its own page ("Error 400: redirect_uri_mismatch"). She
+never comes back to Connect, so Connect cannot notice and nothing warns the founder.
+
+What Connect can notice, it tells: if the service is not switched on (step 1), the keys are not
+accepted or the daily allowance is used up, the host is told "We could not connect YouTube right
+now. Please try again later.", and the founder's page "People" shows a red line that says where
+to look.
 
 ## What is built
 
@@ -134,4 +139,36 @@ Fable's, not confirmed by the founder:
 
 ## What Astra found in the code (8 December 2026)
 
-(Filled in after Astra's reading.)
+Seven points. Six were taken, one in part.
+
+Taken:
+
+1. **An older kind of channel address was taken as the @name.** Google can put an address
+   without "@" where the @name stands. Connect would have kept it as her @name, built the link
+   to her channel from it, and held that name against other hosts. Now only a value that starts
+   with "@" is an @name.
+2. **A channel whose videos already show for another host.** Anna proved a channel with a code;
+   the channel changed hands and got a new @name; Bea signs in with it. Bea's own older videos
+   were removed and the channel's videos stayed with Anna. Now the whole step is given up and
+   Bea is told to write to us.
+3. **A return address from Google that names no permissions** stopped her at once. Now the
+   answer that comes with Google's key decides. (Fable had changed this while Astra was reading.)
+4. **A YouTube line that waits for the founder, on a server that could by now read the code
+   itself,** told her to put the code in and gave her no button. It now tells her to press
+   "Connect your YouTube".
+5. **Signing in again while the founder has posts switched off** told her that her videos will
+   appear, because her own slide still stood on "on". The founder's switch is asked now.
+6. **Google's own answer for "this account has no channel"** (one of two shapes) was read as a
+   key that was not accepted. It now gives the sentence about choosing the right account.
+7. **The plan promised a warning for a missing return address.** Connect cannot notice that one.
+   The plan and the founder's red line say so now.
+
+Not taken, from point 4: a YouTube line that was already waiting for the founder when the button
+was switched on can still be confirmed by the founder by hand. That is how it is for TikTok
+(plan 18), such a confirmation does not count for a page going live, and the line leaves the
+founder's list when she signs in.
+
+Astra read as sound: the note in the browser, the random value, the person check and the
+cookie's flags (the same protections as TikTok's), what is rolled back when the account's own
+rules refuse, the lock order in the slide's new branch, what the phone apps are sent, and that
+a refused sign-in uses up none of her checks of a code.

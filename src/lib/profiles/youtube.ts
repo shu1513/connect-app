@@ -169,6 +169,8 @@ export function readChannelAnswer(body: string): ChannelAnswer {
       .filter((reason): reason is string => typeof reason === "string");
     if (reasons.some((reason) => SERVICE_OFF.includes(reason))) return { kind: "refused", reason: "service_off" };
     if (reasons.some((reason) => ALLOWANCE.includes(reason))) return { kind: "refused", reason: "allowance_used_up" };
+    // Google's own way of saying that this Google account has no YouTube channel.
+    if (reasons.includes("youtubeSignupRequired")) return { kind: "no_channel" };
     return { kind: "failed", reason: reasons.includes("insufficientPermissions") ? "permission missing" : "the key was not accepted" };
   }
   if (answer.items === undefined || (Array.isArray(answer.items) && answer.items.length === 0)) return { kind: "no_channel" };
@@ -178,7 +180,9 @@ export function readChannelAnswer(body: string): ChannelAnswer {
   if (!channel || typeof channel !== "object") return { kind: "failed", reason: "an answer that could not be read" };
   if (typeof channel.id !== "string" || !YOUTUBE_CHANNEL.test(channel.id)) return { kind: "failed", reason: "no channel number" };
   const handle = channel.snippet && typeof channel.snippet === "object" ? channel.snippet.customUrl : undefined;
-  const username = typeof handle === "string" ? handle.replace(/^@/, "") : "";
+  // Only a value that starts with "@" is the channel's @name. Google can also put an older kind of address of the
+  // channel here, without the "@": that is not its @name, and may be another channel's @name today.
+  const username = typeof handle === "string" && handle.startsWith("@") ? handle.slice(1) : "";
   if (!CHANNEL_NAME.test(username)) return { kind: "no_name" };
   return { kind: "channel", channelId: channel.id, username };
 }
