@@ -393,6 +393,7 @@ Where the build differs from the list above, or adds to it:
   - after that time (moved back by hand in the test database): "The time to confirm your card
     for this call has passed. If your card was not confirmed in time, the call is cancelled at
     no cost to you.", and the helper's next look cancelled the call and wrote both emails.
+- **Astra's check of the apps' change:** no findings.
 - **Not walked:** fixing the failed card on the phone inside the time (the server side of it is
   in `scripts/short-notice-check.ts` and `scripts/booking-check.ts`), and an app installed
   before this change (its form under the old name is in `scripts/app-calendar-check.ts`).
