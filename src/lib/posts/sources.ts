@@ -5,8 +5,10 @@
  * The steps ending in "InStep" run inside another file's database step, with the profile's lock
  * held (profiles.ts, closing.ts). This file imports neither of them, so both can use it.
  */
-import { and, eq, isNotNull, notExists, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, notExists, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { switches } from "@/lib/safety/switches";
+import { hintsWith, type HubQuestion } from "./push";
 import { isAccountKey, isPostId, isPostNetwork, POSTS, type PostNetwork } from "./rules";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -88,8 +90,50 @@ export async function setSourceOn(userId: string, network: PostNetwork, on: bool
       await tx.delete(posts).where(eq(posts.sourceId, source.id));
       return "off";
     }
-    if (!source.isOn) await tx.update(sources).set({ isOn: true, startedAt: now, lookedAt: null, nextLookAt: now, failingSince: null }).where(eq(sources.id, source.id));
+    if (!source.isOn) await tx.update(sources).set({ isOn: true, startedAt: now, lookedAt: null, nextLookAt: now, failingSince: null, hinted: [] }).where(eq(sources.id, source.id));
     return "on";
+  });
+}
+
+/**
+ * Google's hub asks back: "did you really ask for this channel's messages?" (part 4).
+ * Yes to a sign-up only when the channel is a source that is switched on, the founder has posts on
+ * for YouTube, and Connect did ask within the last day. The hub's own length for the sign-up is
+ * written down in the same step. Yes to an ending only when no source that is on reads that channel.
+ */
+export async function answerHub(question: HubQuestion, now: Date = new Date()): Promise<boolean> {
+  const ofChannel = and(eq(sources.network, "youtube"), eq(sources.accountKey, question.channel));
+  if (question.mode === "unsubscribe") {
+    const [on] = await db.select({ id: sources.id }).from(sources).where(and(ofChannel, eq(sources.isOn, true))).limit(1);
+    if (on) return false;
+    await db.update(sources).set({ pushUntil: null }).where(ofChannel);
+    return true;
+  }
+  if (!(await switches()).postsNetworks.includes("youtube")) return false;
+  const agreed = await db
+    .update(sources)
+    .set({ pushUntil: new Date(now.getTime() + question.leaseSeconds * 1000) })
+    .where(and(ofChannel, eq(sources.isOn, true), gt(sources.pushAskedAt, new Date(now.getTime() - 24 * 3_600_000))))
+    .returning({ id: sources.id });
+  return agreed.length > 0;
+}
+
+/**
+ * A message from the hub named these videos of a channel (part 4). They are kept as hints, and the
+ * channel is looked at in the helper's next round (within about a minute), where YouTube itself is
+ * asked about them. Nothing happens for a channel that is no source, or whose slide is off.
+ */
+export async function takeHints(channel: string, videos: readonly string[], now: Date = new Date()): Promise<void> {
+  if (videos.length === 0) return;
+  await db.transaction(async (tx) => {
+    // The source's own line is the lock, as everywhere: the helper holds it while it empties the hints it has asked about.
+    const [source] = await tx
+      .select({ id: sources.id, hinted: sources.hinted })
+      .from(sources)
+      .where(and(eq(sources.network, "youtube"), eq(sources.accountKey, channel), eq(sources.isOn, true)))
+      .for("update");
+    if (!source) return;
+    await tx.update(sources).set({ hinted: hintsWith(source.hinted, videos), nextLookAt: now }).where(eq(sources.id, source.id));
   });
 }
 
