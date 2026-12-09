@@ -3509,3 +3509,10 @@ answered.
    (section 13, "Things other people own")?
 9. **The networks' terms for a commercial page.** Do YouTube's, Meta's and TikTok's terms allow
    their players on a page that sells calls, beside a "Book a call" button?
+10. **The videos inside the phone apps (added with part 3, 8 December 2026).** The phone apps
+    show the same videos, each in the network's own player inside the app, after a press on
+    play. The app tells YouTube its name, as YouTube asks of an app. Under each video anyone
+    signed in has "Report", and Connect's staff can take a video down. Is that enough for the
+    rules Apple and Google have for apps that show things their users published (a way to
+    report, and acting on reports), or do the apps need more, for example a sentence in the
+    terms a person accepts?

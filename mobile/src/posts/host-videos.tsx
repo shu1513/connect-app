@@ -20,7 +20,8 @@ export function HostVideos({ videos, onChanged }: { videos: AppVideos; /** A vid
   const [all, setAll] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  // What the server said about the last press, shown at the video that was pressed: the list can be long.
+  const [said, setSaid] = useState<{ id: string; words: string } | null>(null);
   const shown = all ? videos.list : videos.list.slice(0, videos.shownFirst);
 
   async function setHidden(id: string, hidden: boolean) {
@@ -31,7 +32,7 @@ export function HostVideos({ videos, onChanged }: { videos: AppVideos; /** A vid
     // An answer that never came, or cannot be read, is "not known": the step may have been done. A refusal is the server's own sentence.
     const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : answer.code === "unreachable" ? NOT_KNOWN : answer.message;
     await onChanged();
-    setSaid(words);
+    setSaid({ id, words });
     setBusy(null);
   }
 
@@ -39,7 +40,6 @@ export function HostVideos({ videos, onChanged }: { videos: AppVideos; /** A vid
     <Card>
       <Heading>{videos.title}</Heading>
       <Words soft>{videos.note}</Words>
-      {said ? <Notice>{said}</Notice> : null}
       {shown.map((video, index) => (
         <View key={video.id} style={[styles.one, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
           {video.hidden ? <Words soft>{videos.hiddenNote}</Words> : null}
@@ -47,6 +47,7 @@ export function HostVideos({ videos, onChanged }: { videos: AppVideos; /** A vid
             {videos.report ? <TextLink label={videos.report} onPress={() => router.push({ pathname: "/report", params: { video: video.id } })} /> : null}
             {videos.own ? <TextLink label={video.hidden ? videos.showAgain : videos.hide} onPress={() => void setHidden(video.id, !video.hidden)} /> : null}
           </VideoCard>
+          {said?.id === video.id ? <Notice>{said.words}</Notice> : null}
         </View>
       ))}
       {!all && videos.list.length > videos.shownFirst ? <Button label={videos.more} kind="plain" onPress={() => setAll(true)} /> : null}

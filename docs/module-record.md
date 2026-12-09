@@ -16761,3 +16761,32 @@ Home; the six videos before "Show more" (the website's number).
 **A new build of the apps is needed.** The web view is a new built-in piece
 (`react-native-webview`), so a test copy built before this part cannot show the videos.
 
+**How it was checked.** Types, lint and all unit tests of the website and of the app (fifteen
+new ones for what the app takes from the server, which player it shows and where the player's
+window may go). `scripts/app-posts-check.ts` against a private check database: 43 checks, for
+who gets what (a guest, a follower, someone who does not follow, the host herself), that the
+app's own readers take the server's real answers, that her account's number is in no answer,
+and that the founder's switch takes everything away. The existing checks of the answers that
+grew were run again and passed: `app-home-check`, `app-hosts-check`, `app-hosting-check`,
+`app-sweep-check`. The app's bundle was built for both phones (`npx expo export`).
+
+**Walked on both phones** (the iPhone 18 Pro simulator and the Android test phone, each with
+a new test build, against a private database holding fifteen real videos of YouTube's own
+channel): as a guest, a host's page shows her videos with their pictures, and a press on play
+plays the video inside the app, on both; on Android a touch on YouTube's name inside the player
+opens the phone's browser and the app stays as it was. As a follower, Home shows "New from
+your hosts" with ten cards, the next five load by themselves near the end, and the line "That
+is everything new from your hosts." closes the list; "Report" under a card opens the form
+("Tell us what is wrong with this video."), and the report is written down about the host with
+nobody blocked. As the host, her own page shows "Hide" under each video; a press hides it
+("Hidden. Only you see this.", "Show again"), and the server's "Done." line now stands under
+the video that was pressed (it first stood on top of the list, out of sight: found in this
+walk). Under her YouTube account the slide switches her videos off (her posts are deleted at
+once) and on again.
+
+**Not walked:** a real phone; the button "Call now" on a card (no host was available in the
+walk; the check script covers who is named as available); turning the phone or the player's
+full screen; a touch on YouTube's name inside the player on the iPhone (the rule is the same
+code, and its tests cover it). The titles in the walk were stand-ins: this computer has no
+YouTube key, so the question that gives a video's title was answered by a stand-in.
+
