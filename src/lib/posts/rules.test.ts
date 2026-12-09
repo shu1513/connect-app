@@ -32,10 +32,19 @@ describe("the order of the feed", () => {
     const cara = Array.from({ length: 8 }, (_, n) => post(`c${n}`, "cara", 200 + n));
     const order = feedOrder([...anna, ...ben, ...cara], nobody);
     const firstTen = order.slice(0, FEED.page);
-    // Nine places: three of each. The tenth has nobody else to take it, and is filled with the newest post that is left.
+    // Nine places: three of each. The tenth cannot be filled within the limit, so the limit goes up by one: the newest post that is left.
     expect(firstTen).toEqual(["a0", "a1", "a2", "b0", "b1", "b2", "c0", "c1", "c2", "a3"]);
     // Every post is in the order exactly once.
     expect([...order].sort()).toEqual([...anna, ...ben, ...cara].map((one) => one.id).sort());
+  });
+
+  it("shares the places evenly when the limit of three cannot fill the ten", () => {
+    const anna = Array.from({ length: 10 }, (_, n) => post(`a${n}`, "anna", n));
+    const ben = Array.from({ length: 10 }, (_, n) => post(`b${n}`, "ben", 100 + n));
+    const order = feedOrder([...anna, ...ben, post("c0", "cara", 200)], nobody);
+    // Three, three and one; then one more of each in turn. Anna's newer posts do not take all three places that were left.
+    expect(order.slice(0, FEED.page)).toEqual(["a0", "a1", "a2", "b0", "b1", "b2", "c0", "a3", "b3", "a4"]);
+    expect(new Set(order).size).toBe(21);
   });
 
   it("shows everything of the only host a person follows, ten by ten", () => {

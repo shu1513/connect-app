@@ -16713,8 +16713,19 @@ taken:
    front of "Hosts you follow". It is back after it.
 
 Not taken, with the reason: the feed is ordered from the newest 500 posts, so a boosted post could
-be missed only by a person whose hosts published more than 500 videos within a day and a half; and
+be missed only by a person whose hosts published more than 400 videos within a day and a half; and
 a browser without the part that notices the end of the page coming near does not exist among the
 browsers the website runs on. After the fixes the posts check, `home-check` and the unit tests
 were run again and passed.
+
+CodeRabbit read the pull request once and had four points. Three were taken. When the limit of
+three per host cannot fill a page of ten (two hosts with many posts each), the places that are
+left were filled with the newest posts, which could all be one host's; now the limit goes up one
+at a time, so they are shared evenly. A box whose loaded cards had all gone (their hosts
+unfollowed while the page was open) disappeared even while more posts were waiting; it now stays
+and loads them. And the number in the paragraph above is 400, not 500. Not taken: naming the
+hosts whose posts may be seen from a separate question, without the limit of 500 posts. A host's
+cards could only be lost that way if hundreds of new videos arrived while the page stood open.
+CodeRabbit also proposed pages shorter than ten in place of raising the limit; a person who
+follows two hosts would then get six at a time for no gain.
 

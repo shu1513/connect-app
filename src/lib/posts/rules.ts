@@ -196,17 +196,18 @@ export function feedOrder(entries: readonly FeedEntry[], signs: { available: Rea
   while (left.length > 0 && order.length < FEED.most) {
     const page: FeedEntry[] = [];
     const ofHost = new Map<string, number>();
-    for (const entry of left) {
-      if (page.length === FEED.page) break;
-      const has = ofHost.get(entry.hostId) ?? 0;
-      if (has >= FEED.perHostInPage) continue;
-      ofHost.set(entry.hostId, has + 1);
-      page.push(entry);
-    }
-    // Nobody else has a post left: the ten are filled with what there is, in its order.
-    for (const entry of left) {
-      if (page.length === FEED.page) break;
-      if (!page.includes(entry)) page.push(entry);
+    const full = Math.min(FEED.page, left.length);
+    // Three of each host first. If that leaves places empty (every host with a post left already has three), the
+    // limit goes up one at a time, so the places that are left are shared evenly and no page is cut short: a person
+    // who follows one host, or two, still gets ten at a time.
+    for (let most = FEED.perHostInPage; page.length < full; most++) {
+      for (const entry of left) {
+        if (page.length === full) break;
+        const has = ofHost.get(entry.hostId) ?? 0;
+        if (has >= most || page.includes(entry)) continue;
+        ofHost.set(entry.hostId, has + 1);
+        page.push(entry);
+      }
     }
     left = left.filter((entry) => !page.includes(entry));
     order.push(...page.map((entry) => entry.id));
