@@ -59,7 +59,8 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: stri
 
   const still = new Set(props.hosts);
   const shown = cards.filter((card) => still.has(card.host.id));
-  if (shown.length === 0) return null;
+  // (With nothing to show but posts still waiting, the box stays: its end marker is what loads them.)
+  if (shown.length === 0 && rest.length === 0) return null;
   const available = new Set(props.availableNow);
   return (
     <section className={`${warm.card} mt-6`} aria-labelledby="home-feed-title" data-home-feed>
