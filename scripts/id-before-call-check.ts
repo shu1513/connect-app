@@ -76,7 +76,7 @@ async function main() {
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle, handleKey: handle, displayName: `Host ${made}`, pricePer15Cents: opts.price ?? 0, status: "pending", usConfirmedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true, freeCancelMinutes: 0 });
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: ZONE, lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: ZONE, lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: p.id, weekday, startMinute: 540, endMinute: 720 });
     await db.insert(schema.socialAccounts).values({ userId: p.id, network: "youtube", nameTyped: handle, nameKey: handle, url: `https://example.test/youtube/${handle}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: new Date(), confirmedAt: new Date() });
     return { ...p, handle };

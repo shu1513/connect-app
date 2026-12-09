@@ -453,7 +453,8 @@ export function tooSoonToAsk(offer: Pick<Offer, "noticeMinutes">, startsAt: Date
 /**
  * The same for a time the host keeps for one person: it is open, it is this person's and this host's, it has not
  * started, and it starts sooner than a kept time can be booked (10 minutes, whatever her notice: rule 6). Anyone
- * else's kept time answers false here, and so reads "no longer open" like a time that never was.
+ * else's kept time answers false here, and so reads "no longer open" like a time that never was. (A host who can
+ * no longer be paid is asked about by the caller first, as the asking page does: her kept time is "no longer open".)
  */
 export async function keptTooSoon(reader: Pick<typeof db, "select">, input: { keptTimeId: string; customerId: string; hostId: string; now: Date }): Promise<boolean> {
   if (!isUuid(input.keptTimeId)) return false;
@@ -521,7 +522,7 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
     // A time the host keeps for this person (plans/56, decision 8): its own rule stands in for her open times. The
     // request carries the kept time's own start and length; one that says anything else is not a request for it.
     const kept = await keptTimeToBook(tx, { keptTimeId: booking.keptTimeId, customerId: booking.customerId, offer, now });
-    if (!kept && (await keptTooSoon(tx, { keptTimeId: booking.keptTimeId, customerId: booking.customerId, hostId: offer.hostId, now }))) throw new BookingError(BOOK_WORDS.tooSoonKept);
+    if (!kept && offer.canTakePaid && (await keptTooSoon(tx, { keptTimeId: booking.keptTimeId, customerId: booking.customerId, hostId: offer.hostId, now }))) throw new BookingError(BOOK_WORDS.tooSoonKept);
     if (!kept || kept.startsAt.getTime() !== booking.startsAt.getTime() || kept.lengthMinutes !== booking.lengthMinutes) throw new BookingError(NO_LONGER_OPEN);
   } else if (tooSoonToAsk(offer, booking.startsAt, now)) {
     // Said before the look at whether the time is still open, and after the look at who may see her times at all
@@ -730,7 +731,7 @@ export async function askForCall(input: {
         // one rule of `keptTimeToBook`, asked again by `checkMayAsk` below like every time is.)
         const kept = await keptTimeToBook(tx, { keptTimeId: input.keptTimeId, customerId: customer.id, offer: current, now });
         // (Only too close, for the person it is kept for: said as that. plans/101, rule 9.)
-        if (!kept) throw new BookingError((await keptTooSoon(tx, { keptTimeId: input.keptTimeId, customerId: customer.id, hostId: input.hostId, now })) ? BOOK_WORDS.tooSoonKept : NO_LONGER_OPEN);
+        if (!kept) throw new BookingError(current.canTakePaid && (await keptTooSoon(tx, { keptTimeId: input.keptTimeId, customerId: customer.id, hostId: input.hostId, now })) ? BOOK_WORDS.tooSoonKept : NO_LONGER_OPEN);
         ({ startsAt, lengthMinutes } = kept);
       }
       if (!current || !current.lengths.includes(lengthMinutes) || !current.canTakePaid) throw new BookingError("This host cannot be booked right now.");

@@ -100,7 +100,7 @@ async function main() {
     const handle = `pa${RUN}${name}`.toLowerCase();
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle, handleKey: handle, displayName: `Host ${name}`, pricePer15Cents: price, status: "approved", usConfirmedAt: new Date() });
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true });
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
     return { ...p, handle };
   }

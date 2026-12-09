@@ -16395,6 +16395,18 @@ card no longer says "cancel for free until 24 hours before" for a call half an h
 (found on the iPhone before Astra named it). Left, and written under "What is not built": the
 seconds in which the old and the new server run side by side.
 
+**What CodeRabbit's review changed.** CodeRabbit named 9 points; Fable took 5 (the plan lists
+all 9). The website's "Confirm your card" box showed the time to confirm by as raw computer
+time; it is now in the reader's own time. Two check scripts that would have failed with the
+new default notice were put right (`phone-size-check`, `suggestions-check`), the hosts of 31
+more check scripts got their old 1 day's notice back so each still checks what it was written
+for, and `member-calls-check` now expects "This time starts too soon" where a member books
+inside the host's notice. A member whose month was just paid is told so when the time became
+too close meanwhile. A kept time of a host who can no longer be paid reads "no longer open" in
+both places. Not taken: reading the clock again after a wait of a second or two (asking and
+declining), one exact instant for a proposal, and a time to pay by that can come out minutes
+later than the asking page said.
+
 **How it was checked.** Types, lint and 2,093 unit tests. Against a private check database and
 Stripe's test mode: the new `scripts/short-notice-check.ts` (a paid call asked for about 20
 minutes ahead, accepted and held; Stripe's failing test card, cancelled 15 minutes after the
@@ -16404,7 +16416,9 @@ blocked person and for someone else's kept time; asking again after a decline up
 limit; and, after Astra's check, the money work looking before the booking work, an email
 about the card stopped once the host cancelled, and a card step left open past the start), and the changed `booking-check`, `kept-time-check`, `app-booking-check`,
 `app-calendar-check` and the reminders part of `notifications-check`. A walk in a browser on
-a private copy of the website.
+a private copy of the website. After CodeRabbit's review: `short-notice-check`,
+`booking-check`, `kept-time-check`, `member-calls-check`, `membership-check`,
+`id-before-call-check`, `pay-after-check`, `suggestions-check` and `phone-size-check` again, and the "Confirm your card" box looked at in a browser.
 
 ## Plan 102, part 1: "Propose another time" on a calendar (8 December 2026)
 

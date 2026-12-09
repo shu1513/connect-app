@@ -46,6 +46,8 @@ const NOT_OPEN = "That time is no longer open. Please choose another.";
 const NO_MEMBERSHIP = "You have no membership time with this host to book from right now.";
 /** What the member is told when the month's money was taken and the time was lost in that very moment. */
 export const PAID_BUT_TIME_GONE = "Your month's payment went through, but that time is no longer open. Please choose another.";
+/** The same when the time became too close while the month's money was taken (plans/101, rule 9): the reason follows. */
+export const paidButTooSoon = (tooSoon: string) => `Your month's payment went through. ${tooSoon}`;
 
 /** The member's month that can be booked from, with its membership: active, the current month, running or still only held, not disputed, not over. */
 async function bookableMonth(reader: Reader, customerId: string, hostId: string, now: Date): Promise<{ membership: Membership; month: MembershipMonth } | null> {
@@ -457,7 +459,7 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
     if (!saved || lost === OUT_OF_DATE) throw new BookingError(lost);
     if (saved.stage !== "paying") return resultOf(saved);
     // It ends, with the plain reason. Its month's money has been taken by now (the booking step only runs for a month that is paid).
-    return endAs(saved, lost === NOT_OPEN ? PAID_BUT_TIME_GONE : lost);
+    return endAs(saved, lost === NOT_OPEN ? PAID_BUT_TIME_GONE : lost.startsWith(BOOK_WORDS.tooSoonTitle) ? paidButTooSoon(lost) : lost);
   }
 }
 
