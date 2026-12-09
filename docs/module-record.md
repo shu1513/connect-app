@@ -16527,3 +16527,25 @@ the private check database and passed, with the website's unit tests, types and 
 CodeRabbit was asked for a full review on pull request 331 and answered that its limit was
 reached for the next hour. By the standing rule Fable read the whole change itself instead and
 found nothing more to change. The pull request's own checks were green.
+
+## Plan 101, part 2: short notice in the phone apps (8 December 2026)
+
+**What it is.** The phone apps' own side of plan 101 (`plans/101-booking-on-short-notice.md`).
+Most of it reached the apps with part 1, because the asking screen, the request, the call's
+page and the "too soon" answer show the words the server sends. This part changes what only
+the app can do.
+
+**What changed.** The host's calendar settings send her "Shortest notice" in minutes
+(`noticeMinutes`; the server keeps reading the old name from apps installed earlier). A host's
+screen shows the line "You can ask Hana for a time until 10 minutes before it starts." under
+the lengths (a new, optional part of the answer, `ask.askUntil`).
+
+**Fable's choice.** "Too soon" stays one sentence as the headline in the app. The website
+shows a short headline and the reason under it.
+
+**How it was checked.** The apps' types, lint and unit tests (the two changed rule files have
+new cases). A walk on the iPhone simulator as the customer and the Android test phone as the
+host, against a private copy of the website and Stripe's test mode: the plan lists every
+screen that was looked at, and what was not walked. The walk found one thing wrong in part 1,
+fixed there before it was merged: the app's first card said "cancel for free until 24 hours
+before" for a call half an hour away.

@@ -365,6 +365,38 @@ Where the build differs from the list above, or adds to it:
   the asking page for a time 40 minutes ahead (the sentence about cancelling), for a time a
   day ahead and one three days ahead, and the page "This time starts too soon".
 
+## As built: part 2 (8 December 2026)
+
+- **The calendar settings screen** sends the notice in minutes. The six choices and their words
+  come from the server.
+- **A host's screen** shows the line "You can ask Hana for a time until 10 minutes before it
+  starts." under the lengths. An app installed before this change does not show the line; it
+  shows everything else, because the other words come from the server.
+- **"Too soon"** is shown as the server sends it: the whole sentence as the headline, with the
+  button "Choose another time". It is not split into a short headline and a reason, as on the
+  website: that would need a second answer for newer apps only, for a screen few people see.
+- **Walked on both phones** (the iPhone simulator as the customer, the Android test phone as
+  the host, a private copy of the website, Stripe's test mode):
+  - the host's screen with the new line, on both phones;
+  - "Shortest notice" with its six choices: "1 hour" saved from the iPhone and "10 minutes"
+    from the Android phone, each found in the database afterwards;
+  - the asking screen for a time 45 minutes ahead: no "cancel for free until 24 hours before"
+    on the first card, and the point that cancelling is free only until the price is held;
+  - "This time starts too soon" for a time 8 minutes ahead, on both phones;
+  - the card step ("Enter your card by 4:29 PM"), Stripe's test card, then "Sent. You will
+    hear by 4:40 PM" for a 4:45 call;
+  - the host's phone: the request with "Answer by 4:40 PM", accepted there; the customer's
+    phone then shows "$40.00 is held on your card";
+  - a second request with Stripe's card that fails when it is used: accepted on the host's
+    phone, and the customer's phone shows "Confirm your card by 4:20 PM" for a 5:20 call (1
+    hour before it);
+  - after that time (moved back by hand in the test database): "The time to confirm your card
+    for this call has passed. If your card was not confirmed in time, the call is cancelled at
+    no cost to you.", and the helper's next look cancelled the call and wrote both emails.
+- **Not walked:** fixing the failed card on the phone inside the time (the server side of it is
+  in `scripts/short-notice-check.ts` and `scripts/booking-check.ts`), and an app installed
+  before this change (its form under the old name is in `scripts/app-calendar-check.ts`).
+
 ## What Astra said about the code of part 1, and what was done with it
 
 Astra read the whole change and named 14 points. Fable decided which to take.
