@@ -56,7 +56,10 @@ export function isFeed(value: unknown): value is AppFeed {
   return Array.isArray(value.cards) && value.cards.every(isFeedCard);
 }
 
-export const isFeedMore = (value: unknown): value is AppFeedMore => isThing(value) && Array.isArray(value.cards) && value.cards.every(isFeedCard);
+/** The feed's next cards. */
+export function isFeedMore(value: unknown): value is AppFeedMore {
+  return isThing(value) && Array.isArray(value.cards) && value.cards.every(isFeedCard);
+}
 
 /** The slide under a confirmed account. */
 export const isVideosSlide = (value: unknown): value is AppVideosSlide => isThing(value) && isText(value.label) && typeof value.on === "boolean" && isText(value.words) && isTextOrNull(value.failing);
