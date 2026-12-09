@@ -16567,3 +16567,5 @@ host, against a private copy of the website and Stripe's test mode: the plan lis
 screen that was looked at, and what was not walked. The walk found one thing wrong in part 1,
 fixed there before it was merged: the app's first card said "cancel for free until 24 hours
 before" for a call half an hour away.
+Astra's check of the apps' change found nothing. CodeRabbit was at its limit for the next 40
+minutes when asked (pull request 337); Fable read the change itself and found nothing more.

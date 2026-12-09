@@ -394,6 +394,9 @@ Where the build differs from the list above, or adds to it:
     for this call has passed. If your card was not confirmed in time, the call is cancelled at
     no cost to you.", and the helper's next look cancelled the call and wrote both emails.
 - **Astra's check of the apps' change:** no findings.
+- **CodeRabbit** was asked for a full review on pull request 337 and answered that its limit
+  was reached for the next 40 minutes. By the standing rule Fable read the whole change (15
+  lines in six files of the apps) itself instead and found nothing to change.
 - **Not walked:** fixing the failed card on the phone inside the time (the server side of it is
   in `scripts/short-notice-check.ts` and `scripts/booking-check.ts`), and an app installed
   before this change (its form under the old name is in `scripts/app-calendar-check.ts`).
