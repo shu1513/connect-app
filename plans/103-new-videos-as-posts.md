@@ -332,7 +332,9 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 
 | What | Why not now | What it needs |
 |---|---|---|
-| Parts 4 to 7 | Parts 1 to 3 are built (see "Part 1 as built", "Part 2 as built" and "Part 3 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| Parts 5 to 7 | Parts 1 to 4 are built (see "Part 1 as built" to "Part 4 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| YouTube's own messages, tried with Google's real service | Built and checked with a pretend service (part 4). The real one has to reach Connect at a public web address. On this Mac that needs a temporary public address (a "tunnel"), which was not allowed in the building session. | The founder allows a tunnel once, or it is tried on the live site: sign up one channel, see Google ask back, wait for a real message. Until it has been seen for real, the list is still read every 15 minutes for any channel whose sign-up Google has not confirmed, so nothing depends on it. |
+| Ending a sign-up at Google's service when her slide goes off | Not asked for. The sign-up runs out by itself within five days and is not renewed; a message that still arrives for a channel whose slide is off is received and not read. | Nothing to do unless Google asks for it. |
 | The videos in the apps, tried on real phones | Tried on the iPhone simulator and the Android test phone on this Mac. Whether YouTube's player starts with sound at the first press on every real phone is not known. | Real phones (the apps are in no store yet). |
 | Instagram's and TikTok's players inside the apps | The apps play only YouTube's player inside themselves so far. For a player a copy of the app does not know, the play button opens the video's own page instead, so an older copy keeps working when parts 5 and 6 come. | Parts 5 and 6, each with a new copy of the apps. |
 | A player's window that can never show anything but the player | Two gaps are left, both small. On an iPhone, a part inside the player (an advertisement's frame) may load another https page inside the video's rectangle: the app cannot tell the player's own frame from the frames the player needs. On Android, the piece that shows the player (`react-native-webview`) waits a quarter of a second for the app's answer to "may this open?" and lets the page open inside the rectangle when the app was too busy to answer. In both cases the person sees a web page in the video's small rectangle; nothing of Connect is given away, and the next touch is asked about again. | Closing the Android gap means changing that piece's own code. Worth doing if a store's reviewer or a user ever meets it. |
@@ -344,7 +346,6 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 | Posts switched on for real hosts | YouTube's terms ask that Connect's privacy policy names YouTube's service and links Google's privacy policy, and the Host Agreement should say that her public videos are shown. | The lawyer's words (see the lawyer's points); then the founder turns the switch. |
 | Instagram for real hosts | Meta's app is "In development". Whether reading other accounts' posts is allowed in that state for real use is not known. | Meta's review, which needs a registered company. Until then it can be built and tried with the founder's account. |
 | TikTok for real hosts | TikTok has not approved the live site, and must approve the new permission. | TikTok's approval. Until then built and tried in TikTok's test area. |
-| YouTube's message (part 4) on the live site | It needs the live site's web address. | The live site. It can be built and tried through a tunnel before. |
 | Posts a host writes herself, drafts, "only me" posts | C2. | The founder asking for it. |
 | Members-only posts | F5. | A change in the stores' rules. |
 | Emails or notifications about new posts | C13. | The founder asking for it. |
@@ -619,3 +620,44 @@ where the player's window may go, how the feed grows; with tests), `mobile/src/p
 (`video-card.tsx`, `host-videos.tsx`, `home-feed.tsx`), and small changes to the host's page,
 Home, the accounts screen and the report screen. `feedFor` now names each host with her page as
 well. No database change. Checked by `scripts/app-posts-check.ts`.
+
+## Part 4 as built (8 December 2026)
+
+YouTube now tells Connect about a new video by itself, so a post no longer waits for the next
+reading of the list. Nothing changes on any screen, in the website or the apps.
+
+**How it goes, with Anna.** Anna's slide is on. Within a minute the helper asks a service Google
+runs for this ("the hub") to send Connect the messages about Anna's channel. The hub asks back at
+Connect's address, "did you really ask for this?", and Connect answers yes only for a channel it
+did ask about. From then on, when Anna publishes a video, a short message arrives within
+seconds. Connect takes only the video's number from it and asks YouTube itself about that video
+in the helper's next round, within about a minute. The rules of parts 1 to 3 then decide as
+before. The sign-up lasts five days; the helper renews it in its last day.
+
+**What differs from the plan, and why.**
+1. **A message is kept as a hint, not acted on at once.** The address only writes the video's
+   number down beside her source (`hinted`) and marks her channel as due. The helper does the
+   asking. So the hub is answered at once, and nothing a message says is ever believed: an old
+   video whose title she changed (YouTube sends a message for that too) is not taken, because
+   YouTube itself says when it was published.
+2. **The hinted video is asked about directly,** not looked for in the list. The list can lag
+   behind the message by some minutes.
+3. **The list is read once an hour only while a sign-up is alive** (Google asked back, and the
+   time it named has not run out). Without one it stays at every 15 minutes, so a site the hub
+   cannot reach behaves exactly as before part 4.
+4. **Each channel has its own address and its own secret,** both made from the server's own
+   secret, so nothing new has to be set on the server. The address carries a mark only Connect
+   can make: nobody who has not seen it can pretend to be the hub asking back.
+5. **Nothing is asked of the hub from a developer's computer** (an address that is not https,
+   or is this computer's own).
+6. **Database change 0116:** three columns on `post_sources` (`push_asked_at`, `push_until`,
+   `hinted`).
+
+**The numbers (all mine):** a sign-up is asked for 5 days and never believed to last longer than
+10; renewed with less than 24 hours left; the hub is asked about one channel at most once an
+hour, ten channels a round; at most 20 hints are kept for a channel; a message longer than
+100,000 letters is not read.
+
+**Files.** `src/lib/posts/push.ts` (the plain rules, with tests), `src/app/api/youtube/feed/route.ts`
+(the address), `answerHub` and `takeHints` in `src/lib/posts/sources.ts`, the sign-ups and the
+hints in `src/lib/posts/jobs.ts`. Checked by `scripts/posts-push-check.ts`.

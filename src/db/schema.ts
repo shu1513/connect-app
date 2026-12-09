@@ -3685,6 +3685,14 @@ export const postSources = pgTable(
     nextLookAt: timestamp("next_look_at", { withTimezone: true }).notNull().defaultNow(),
     /** Since when every look has failed. Emptied by the first look that works. */
     failingSince: timestamp("failing_since", { withTimezone: true }),
+    /**
+     * YouTube's own message for a new video (part 4). When Google's hub was last asked to send this
+     * channel's messages, and until when the hub said it will. Empty: never asked, or never agreed.
+     */
+    pushAskedAt: timestamp("push_asked_at", { withTimezone: true }),
+    pushUntil: timestamp("push_until", { withTimezone: true }),
+    /** Video numbers that messages named and the helper has not asked YouTube about yet. A hint, never more. */
+    hinted: text("hinted").array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

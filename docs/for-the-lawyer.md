@@ -3518,3 +3518,9 @@ answered.
     rules Apple and Google have for apps that show things their users published (a way to
     report, and acting on reports), or do the apps need more, for example a sentence in the
     terms a person accepts?
+11. **Google is told which channels Connect follows (added with part 4, 8 December 2026).** So
+    that YouTube tells Connect about a new video by itself, Connect signs up at a service Google
+    runs, once for each host whose slide is on, naming her YouTube channel and Connect's own
+    address. Google thereby learns that this channel is followed by Connect. The channel and
+    its videos are public. Does the privacy policy or the Host Agreement need a sentence for
+    this?

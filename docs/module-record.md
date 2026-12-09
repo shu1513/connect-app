@@ -16838,3 +16838,88 @@ open the host's page from the card, go back: the video is a still picture with i
 again). `app-posts-check` and `app-sweep-check` passed again, with the website's tests (2102)
 and the apps' tests (406). Not tried again on the Android phone.
 
+
+
+## Plan 103, part 4: YouTube's own message for a new video (8 December 2026)
+
+**What it is.** Until now the helper read each host's public list of videos every 15 minutes.
+Now YouTube also tells Connect at once: Connect signs up, for each channel whose slide is on, at
+the service Google runs for this ("the hub"), and a short message arrives within seconds of a
+new video. Plan: `plans/103-new-videos-as-posts.md`, last section "Part 4 as built". Nothing
+changes on a screen, in the website or the apps.
+
+**Switched off** with part 1's switch: while the founder has named no network, nobody is signed
+up and a sign-up the hub asks about is answered "not found".
+
+**How it works.** The helper's round (`runPostRound` in `src/lib/posts/jobs.ts`) asks the hub for
+the channels whose sign-up is missing or in its last day, and writes down only that it asked.
+The hub asks back at `/api/youtube/feed` (`src/app/api/youtube/feed/route.ts`); `answerHub`
+says yes only for a channel that is a source, switched on, and asked about within the last day,
+and writes down how long the hub will keep the sign-up. A message is checked by its signature
+(`signedByHub` in `src/lib/posts/push.ts`), and `takeHints` keeps the video numbers it names
+beside the source and marks the source as due. The next round asks YouTube about them with the
+same question as always; a hinted video becomes a post only when YouTube says it is hers,
+public, and published after her slide went on. While a sign-up is alive the list is read once
+an hour; otherwise every 15 minutes as before.
+
+**Database change 0116** (`drizzle/0116_posts_push.sql`): `push_asked_at`, `push_until` and
+`hinted` on `post_sources`.
+
+**How it was checked.** Types, lint, all unit tests (25 new ones for the plain rules: the
+address and its mark, the hub asking back, the signature, reading a message, when a sign-up is
+due). `scripts/posts-push-check.ts` against a private check database, with a pretend YouTube and
+a pretend hub: 33 checks (see the script's head for the list). `scripts/posts-check.ts` was run
+again and passed.
+
+**Not checked: Google's real service.** It has to reach Connect at a public web address. On
+this Mac that needs a temporary public address, which was not allowed in the building session.
+So nobody has seen yet that the real hub takes the sign-up, asks back, and sends a message this
+code accepts. It is in the plan's table of what is open. Until it is seen, nothing depends on
+it: a channel whose sign-up the hub never confirmed is read every 15 minutes as before.
+
+**Review.** Astra read the code once and named eleven points. It found no way for a message
+alone to make an old, private or foreign video, or one staff took down, a post. Eight points
+were taken:
+- When YouTube's list could not be read, a video a message had named waited too. It is now
+  asked about all the same, and the look still counts as a failed one.
+- A message for a channel that was due already moved it to the back of the helper's queue. It
+  now keeps its place.
+- The list could be left unread for up to an hour after a sign-up ran out. The longer wait now
+  holds only while the sign-up outlasts it.
+- Sign-ups are now sent all at once, so a slow hub holds a round up by one wait, not ten.
+- A sign-up is sent only if the channel is still on and nobody asked meanwhile (two helpers
+  during a hand-over could both ask).
+- An address written as bare numbers (a computer in the same room) no longer counts as a public
+  address, nor does "localhost." with a dot at the end.
+- While developing, the site no longer writes the hub's address, with its mark, to its log.
+- The check script's pretend YouTube gives no answer about a video it did not make, so a post
+  another script left in the same check database is never deleted by this one.
+
+Not taken, with the reason:
+- "A second message for the same video, arriving in the instant between YouTube's answer and
+  the helper's writing, is lost": the gap is a few thousandths of a second, and the hourly
+  reading of the list finds the video.
+- "A message without a stated length is read whole before its size is checked": only someone
+  who knows a channel's marked address can send one, and that is Google's hub.
+- "Ending a sign-up is agreed to while the founder's switch is off": that is wanted. The rule
+  is that nobody is signed UP while the switch is off.
+
+After the changes, `posts-push-check` (36 checks) and `posts-check` were run again and passed.
+
+**Review (CodeRabbit, 8 December 2026).** Five points, all small, all taken:
+- *A message that arrived while a look was failing waited 15 minutes.* The failed look wrote
+  "look again in 15 minutes" over the mark the message had just set. It now leaves the channel
+  due when a hint arrived since the look began. (YouTube's own "too often" wait still holds.)
+- *A message's length is held to while it is read,* piece by piece, so a sender who does not
+  say its length first cannot make the server take in a long one. (Astra had raised this; it
+  was not taken then.)
+- *An ending of a sign-up could clear a sign-up given a moment later* to a slide that had just
+  been switched on. The clearing now touches only a source that is still off.
+- *A hint named again counts as just arrived,* so it is not the next one dropped when more
+  than 20 wait.
+- *The rule "when is a sign-up due" stood twice,* once as a function only the tests used. The
+  function is gone; the helper's own question is checked to the minute by the script instead.
+
+After the changes `posts-push-check` (39 checks) and `posts-check` passed again, with the
+website's tests.
+
