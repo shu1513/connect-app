@@ -100,7 +100,6 @@ export const APP_OPERATIONS: AppOperation[] = [
   // Hosting: the profile, accounts, the photo, the payout account, hours.
   read("hosting", "hosting-rules:isHosting"),
   change("hosting/[step]", "app-hosting-check"),
-  change("hosting/accounts", "app-hosting-check"),
   change("hosting/accounts/[id]/[step]", "app-hosting-check"),
   change("hosting/photo", "app-hosting-check"),
   change("hosting/photo/[step]", "app-hosting-check"),

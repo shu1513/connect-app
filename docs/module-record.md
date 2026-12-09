@@ -17096,3 +17096,45 @@ removes a post whose video is only missing from the list for a moment (it counts
 video is in the list), and the lawyer's point names both uses of YouTube's API. The plan lists
 them. After the changes the scripts passed again.
 
+## Plan 106: an account is connected by signing in, and in no other way (9 December 2026)
+
+**What it is.** The founder, 9 December 2026: the code pasted into a bio is "not user-friendly -
+therefore not acceptable", for every network; X and Facebook are skipped; only hosts connect
+accounts; a page still needs one proven account to go live. A host's Hosting page now has three
+buttons, "Connect your Instagram", "Connect your TikTok" and "Connect your YouTube", each shown
+while its sign-in is set up, and a list of connected accounts. Nothing is typed or pasted.
+Connect reads nobody's bio or channel description any more, and the founder's list of accounts
+to check is gone. Under the Instagram button a note says that Meta lets only Creator and
+Business accounts sign in, and how to switch for free. The plan is
+`plans/106-sign-in-only.md`; it says which points are the founder's and which Fable's, and what
+is not built (Instagram's direct sign-in, a sign-in inside the phone apps).
+
+**Where.** `src/lib/profiles/profiles.ts` (the code way removed; `switchVideos` without a
+reader), `bio-check.ts` (only the Instagram photo is left), `social.ts` (no X),
+`hosting-words.ts`, `src/app/host/`, `src/app/admin/people/`, `src/lib/app-door/` and `mobile/`
+(no "add" card; `POST hosting/accounts` and the step "ready" removed),
+`drizzle/0117_sign_in_only.sql` (X accounts and unconfirmed accounts deleted; the old columns
+stay). `YOUTUBE_API_KEY` is read nowhere.
+
+**Checked.** The website's tests; seven check scripts rewritten and run against a private
+database with the website running (`accounts-check`, `app-hosting-check`, `journey-check`,
+`photo-check`, `posts-check`, `stand-in-check`, `youtube-sign-in-check`); the Hosting page in a
+browser. No sign-in at Meta, TikTok or Google was tried for real: none is set up on this
+computer, and the sign-ins themselves did not change.
+
+**Open for the founder.** Until one sign-in is set up on the live service, no new host can
+connect an account, so none can go live: the four steps at Google and `YOUTUBE_SIGN_IN=on`
+(plan 104), Meta's approval, TikTok's approval. For the lawyer: `docs/for-the-lawyer.md`,
+point 59.
+
+**Review (Astra, 9 December 2026).** Five points, all taken; the plan lists them. The one that
+mattered most: an older phone app refused the server's whole Hosting answer once the card "add
+an account" was gone, so the server still sends that card, empty. After the changes the website's
+tests and six of the seven scripts were run again and passed (`photo-check` not: nothing it
+covers changed).
+
+**Review (CodeRabbit, 9 December 2026).** Six points, all taken; the plan lists them. The two
+that touch a person: today's app still opens Hosting when the website is put back to before this
+change, and the videos slide opens nothing for an account paused in the same moment. After the
+changes the website's tests and five scripts passed again (`accounts-check`, `app-hosting-check`,
+`posts-check`, `stand-in-check`, `youtube-sign-in-check`).

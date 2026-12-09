@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { readSocialName } from "./social";
+import { isNetwork, NETWORKS, readSocialName } from "./social";
+
+describe("the networks an account can be connected on", () => {
+  it("are Instagram, TikTok and YouTube, and X is not one of them (plans/106-sign-in-only.md)", () => {
+    expect(Object.keys(NETWORKS)).toEqual(["instagram", "tiktok", "youtube"]);
+    expect(isNetwork("x")).toBe(false);
+  });
+});
 
 describe("readSocialName", () => {
   it("reads a plain name, with or without @, in any capitals", () => {
     expect(readSocialName("instagram", "@Jane.Doe")).toEqual({ nameKey: "jane.doe", url: "https://www.instagram.com/jane.doe/" });
     expect(readSocialName("instagram", "  jane_doe  ")).toEqual({ nameKey: "jane_doe", url: "https://www.instagram.com/jane_doe/" });
-    expect(readSocialName("x", "JaneDoe")).toEqual({ nameKey: "janedoe", url: "https://x.com/janedoe" });
+    expect(readSocialName("tiktok", "JaneDoe")).toEqual({ nameKey: "janedoe", url: "https://www.tiktok.com/@janedoe" });
   });
 
   it("reads a full link to the account", () => {
@@ -18,7 +25,6 @@ describe("readSocialName", () => {
       nameKey: "jane-doe",
       url: "https://www.youtube.com/@jane-doe",
     });
-    expect(readSocialName("x", "https://twitter.com/jane_doe")).toEqual({ nameKey: "jane_doe", url: "https://x.com/jane_doe" });
   });
 
   it("always builds the link itself, never keeps the one that was typed", () => {
@@ -29,12 +35,12 @@ describe("readSocialName", () => {
   it("refuses a link to a different site", () => {
     expect(readSocialName("instagram", "https://evil.example/jane")).toHaveProperty("problem");
     expect(readSocialName("instagram", "https://instagram.com.evil.example/jane")).toHaveProperty("problem");
-    expect(readSocialName("x", "https://www.instagram.com/jane")).toHaveProperty("problem");
+    expect(readSocialName("tiktok", "https://www.instagram.com/jane")).toHaveProperty("problem");
   });
 
   it("refuses names the network does not allow", () => {
-    expect(readSocialName("x", "this_name_is_far_too_long")).toHaveProperty("problem");
-    expect(readSocialName("x", "jane.doe")).toHaveProperty("problem");
+    expect(readSocialName("tiktok", "this_name_is_far_too_long_for_tiktok")).toHaveProperty("problem");
+    expect(readSocialName("youtube", "ja")).toHaveProperty("problem");
     expect(readSocialName("instagram", "jane doe")).toHaveProperty("problem");
     expect(readSocialName("instagram", "jаne")).toHaveProperty("problem"); // Cyrillic look-alike
     expect(readSocialName("instagram", "")).toHaveProperty("problem");
@@ -51,7 +57,5 @@ describe("readSocialName", () => {
     expect(readSocialName("instagram", "https://www.instagram.com/")).toHaveProperty("problem");
     expect(readSocialName("tiktok", "https://www.tiktok.com/video/123")).toHaveProperty("problem");
     expect(readSocialName("youtube", "https://www.youtube.com/watch?v=abc")).toHaveProperty("problem");
-    expect(readSocialName("x", "https://x.com/home")).toHaveProperty("problem");
-    expect(readSocialName("x", "https://x.com/i/status/123")).toHaveProperty("problem");
   });
 });

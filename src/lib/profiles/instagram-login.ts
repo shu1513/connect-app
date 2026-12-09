@@ -17,7 +17,7 @@ import { confirmInstagramBySignIn, noteRefusedSignIn, ProfileError } from "./pro
 
 export const INSTAGRAM_OFF = "Connecting with Instagram is not switched on yet.";
 const NOT_FINISHED = "Instagram was not connected. Nothing was changed. Please try again.";
-const TRY_LATER = "We could not connect Instagram right now. Please try again later, or use the code instead.";
+const TRY_LATER = "We could not connect Instagram right now. Please try again later.";
 
 /** Where to send the host, and the note to keep in their browser until they come back. */
 export function startInstagramLogin(input: { userId: string; now: Date; settings: InstagramSettings }): { url: string; note: string; maxAgeSeconds: number } {

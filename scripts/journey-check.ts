@@ -207,13 +207,12 @@ async function main() {
       const approve = () => profiles.decideProfile({ userId: host.id, decision: "approved", by: admin?.id ?? host.id, seen: { displayName: `Jo Journey ${RUN}`, about: "Here to talk." } });
       check("staff cannot approve it either", (await approve().then(() => null, (e: unknown) => e)) instanceof profiles.ProfileError && (await page(`/h/${handle}`)).status === 404);
 
-      // The host proves her YouTube channel with the code, and Connect reads it itself (YouTube's answer is pretended).
-      // Nobody approves the page, and nobody reads the code: that was the one thing missing, so it goes live by itself
-      // (plans/62-stand-in-hosts.md, part 3; only an automatically confirmed account counts), before the ID check (plans/82).
-      await profiles.addSocialName(host.id, "youtube", `@jrn-${RUN}`);
-      const [claim] = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, host.id));
-      check("the Hosting page shows the code to put in the account's bio", (await page("/host", host.jar)).words.includes(claim.code));
-      await profiles.socialNameReady(host.id, claim.id, { read: async () => ({ kind: "bio", text: `Here to talk. ${claim.code}` }), settings: { instagram: null, youtube: { key: "pretend" } } });
+      // The host connects her TikTok account by signing in there (TikTok's answer is pretended: this is what the return
+      // from the sign-in calls). Nobody approves the page: that was the one thing missing, so it goes live by itself
+      // (plans/62-stand-in-hosts.md, part 3; plans/106-sign-in-only.md), before the ID check (plans/82).
+      const hostingBefore = (await page("/host", host.jar)).words;
+      check("the Hosting page asks for no code and has no field for an account's name", hostingBefore.includes("You connect an account by signing in at Instagram, TikTok or YouTube with a button below") && !hostingBefore.includes("Account name") && !/connect-[a-z0-9]{10}/.test(hostingBefore));
+      await profiles.confirmSocialByLogin({ userId: host.id, network: "tiktok", accountId: `open-jrn-${RUN}`, username: `jrn.${RUN}` });
       const [live] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
       const identity = await import("../src/lib/safety/identity");
       check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);

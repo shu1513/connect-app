@@ -56,7 +56,6 @@ async function main() {
   const { runPostRound, failingSources } = await import("../src/lib/posts/jobs");
   const { setPostHidden, refusePost } = await import("../src/lib/posts/sources");
   const V = await import("../src/lib/posts/views");
-  const { readYouTubeAnswer } = await import("../src/lib/profiles/bio-check");
   const P = await import("../src/lib/profiles/profiles");
   const { closeAccount } = await import("../src/lib/profiles/closing");
   const { switches, setSwitches } = await import("../src/lib/safety/switches");
@@ -112,15 +111,10 @@ async function main() {
   };
   const round = (at: Date) => runPostRound(at, { reader });
 
-  /** Adds a YouTube name to a host's profile and proves it with a pretend answer that carries the code. */
-  async function confirmYouTube(userId: string, name: string, accountKey: string | undefined, at: Date) {
-    await P.addSocialName(userId, "youtube", name);
-    const [entry] = await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, "youtube")));
-    return P.socialNameReady(userId, entry.id, {
-      settings: { instagram: null, youtube: { key: "pretend" } },
-      clock: () => at,
-      read: async () => ({ kind: "bio", text: `hello ${entry.code}`, ...(accountKey ? { accountKey } : {}) }),
-    });
+  /** She signs in at Google, and Google names her channel: what the return from "Connect your YouTube" calls (plans/106-sign-in-only.md). */
+  async function confirmYouTube(userId: string, name: string, accountKey: string, at: Date) {
+    await P.confirmSocialByLogin({ userId, network: "youtube", accountId: accountKey, username: name, now: at });
+    return { outcome: "confirmed" };
   }
 
   try {
@@ -150,9 +144,6 @@ async function main() {
     check("a list in which one of her videos has no title is not used at all", Y.readListAnswer(200, feed.replaceAll("<title>T &amp; t</title>", ""), UC).kind === "unavailable");
     check("a list that names another channel is not used", Y.readListAnswer(200, feed, "UCyyyyyyyyyyyyyyyyyyyyyy").kind === "unavailable");
     check("no such channel, asked too often, and anything else are told apart", Y.readListAnswer(404, "", UC).kind === "no_account" && Y.readListAnswer(429, "", UC).kind === "too_often" && Y.readListAnswer(500, "", UC).kind === "unavailable" && Y.readListAnswer(200, "<html>", UC).kind === "unavailable");
-    const bio = readYouTubeAnswer(JSON.stringify({ kind: "youtube#channelListResponse", items: [{ id: UC, snippet: { customUrl: "@youtube", description: "d" } }] }), "youtube");
-    const bioNoNumber = readYouTubeAnswer(JSON.stringify({ kind: "youtube#channelListResponse", items: [{ id: "nonsense", snippet: { customUrl: "@youtube", description: "d" } }] }), "youtube");
-    check("the answer that proves a channel also gives its lasting number, and only one of the right shape", bio.kind === "bio" && bio.accountKey === UC && bioNoNumber.kind === "bio" && bioNoNumber.accountKey === undefined);
 
     // ---------------------------------------------------------------- the founder's switch off
     const anna = await host("anna");
@@ -417,30 +408,28 @@ async function main() {
     await P.removeSocialName(anna, annaEntry.id);
     check("she removes the account: the source and its posts are gone in the same step", (await sourceOf(anna)) === undefined && (await postsOf(anna)).length === 0);
 
-    await P.addSocialName(ben, "youtube", `pc${RUN}benother`);
-    check("he types another name: the source and its posts are gone in the same step", (await sourceOf(ben)) === undefined && (await postsOf(ben)).length === 0);
+    await P.confirmSocialByLogin({ userId: ben, network: "youtube", accountId: channel("benother"), username: `pc${RUN}benother` });
+    check("he connects another channel: the old source and its posts are gone in the same step, and the new channel's source is opened", (await sourceOf(ben))?.accountKey === channel("benother") && (await postsOf(ben)).length === 0);
+    await P.switchVideos(ben, "youtube", false);
 
     // An account confirmed before Connect kept a channel's number: by its name alone nothing is ever read.
     const carl = await host("carl");
     await db.insert(schema.socialAccounts).values({ userId: carl, network: "youtube", nameTyped: `pc${RUN}carl`, nameKey: `pc${RUN}carl`, url: "https://example.test/yt", code: "CARLCODE", codeExpiresAt: new Date(start.getTime() - DAY), confirmedAt: new Date(start.getTime() - 30 * DAY) });
     const carlChannel = channel("carl");
-    let clock = new Date();
-    const without = await P.switchVideos(carl, "youtube", true, { clock: () => clock, read: async () => ({ kind: "bio", text: "no code here", accountKey: carlChannel }) });
-    check("an earlier account without her code in the description: nothing is opened, and she is told the code", without.outcome === "not_found" && without.code === "CARLCODE" && (await sourceOf(carl)) === undefined);
-    const tooSoon = await P.switchVideos(carl, "youtube", true, { clock: () => clock, read: async () => ({ kind: "bio", text: "CARLCODE", accountKey: carlChannel }) });
-    check("a second try at once is refused, like every check of a bio", tooSoon.outcome === "too_soon" && (await sourceOf(carl)) === undefined);
-    clock = new Date(clock.getTime() + MINUTE);
-    const noNumber = await P.switchVideos(carl, "youtube", true, { clock: () => clock, read: async () => ({ kind: "bio", text: "carlcode" }) });
-    check("an answer with the code and no usable number opens nothing", noNumber.outcome === "unavailable" && (await sourceOf(carl)) === undefined);
-    clock = new Date(clock.getTime() + MINUTE);
-    const withCode = await P.switchVideos(carl, "youtube", true, { clock: () => clock, read: async () => ({ kind: "bio", text: "my code: carlcode", accountKey: carlChannel }) });
-    check("with her code there, the source is opened from that answer's number, switched on", withCode.outcome === "on" && (await sourceOf(carl))?.accountKey === carlChannel && (await sourceOf(carl))?.isOn === true);
+    const clock = new Date();
+    const without = await P.switchVideos(carl, "youtube", true, { clock: () => clock });
+    check("an account from the days of the code has no channel number: nothing is opened, and she is told to sign in once", without.outcome === "sign_in" && (await sourceOf(carl)) === undefined);
+    await P.confirmSocialByLogin({ userId: carl, network: "youtube", accountId: carlChannel, username: `pc${RUN}carl`, now: clock });
+    check("she signs in at Google with that channel: the source is opened from Google's number, switched on", (await sourceOf(carl))?.accountKey === carlChannel && (await sourceOf(carl))?.isOn === true);
 
     // The same channel for a second host.
     const dora = await host("dora");
     await db.insert(schema.socialAccounts).values({ userId: dora, network: "youtube", nameTyped: `pc${RUN}dora`, nameKey: `pc${RUN}dora`, url: "https://example.test/yt", code: "DORACODE", codeExpiresAt: new Date(start.getTime() - DAY), confirmedAt: new Date(start.getTime() - 30 * DAY) });
-    const second = await P.switchVideos(dora, "youtube", true, { read: async () => ({ kind: "bio", text: "DORACODE", accountKey: carlChannel }) });
-    check("a channel that is another host's source already is refused", second.outcome === "taken" && (await sourceOf(dora)) === undefined && (await sourceOf(carl))?.accountKey === carlChannel);
+    const second = await P.confirmSocialByLogin({ userId: dora, network: "youtube", accountId: carlChannel, username: `pc${RUN}dora` }).then(
+      () => "confirmed",
+      (error) => (error instanceof P.ProfileError ? "taken" : Promise.reject(error)),
+    );
+    check("a channel that is another host's source already is refused", second === "taken" && (await sourceOf(dora)) === undefined && (await sourceOf(carl))?.accountKey === carlChannel);
 
     // Staff take the account off; and the account is closed.
     known.set(video(40), { title: "Carl one", publishedAt: new Date(clock.getTime() - DAY) });

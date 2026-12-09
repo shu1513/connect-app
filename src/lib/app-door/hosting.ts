@@ -25,8 +25,8 @@ import { guessHostCountry } from "@/lib/profiles/country-guess";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
-import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountIntro, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { bioSettings } from "@/lib/profiles/bio-check";
+import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -40,7 +40,7 @@ import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
 import { videoSlidesFor } from "./posts";
-import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppPart, AppVideosSlide } from "./types";
+import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppVideosSlide } from "./types";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
@@ -194,7 +194,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         on: Boolean(settings?.verifiedOnly),
       },
     },
-    accounts: profile ? accountsOf(socials, now, await videoSlidesFor(person.id, now)) : null,
+    accounts: profile ? accountsOf(socials, await videoSlidesFor(person.id, now)) : null,
     photo: profile ? await photoOf(person.id, socials) : null,
   };
 }
@@ -225,71 +225,41 @@ async function photoOf(userId: string, socials: SocialAccount[]): Promise<AppHos
 }
 
 /**
- * A host's social media accounts as the app shows them: the website's list, with its sentences
- * for where each one stands, and its form for adding one. Where the website has a button that
- * leads to TikTok or Meta, the app says that this is done on the website for now (part 14b).
+ * A host's social media accounts as the app shows them: the website's list of connected accounts, with the buttons
+ * beside each. An account is connected by signing in at its network (plans/106-sign-in-only.md). Where the website
+ * has a button that leads there, the app says that this is done on the website for now (part 14b).
  */
-function accountsOf(socials: SocialAccount[], now: Date, videoSlides: Map<string, AppVideosSlide>): AppHostingAccounts {
-  const checks = bioSettings();
+function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>): AppHostingAccounts {
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
-  // A YouTube channel while "Connect your YouTube" is on (plans/104-connect-your-youtube.md): the same as TikTok.
   const youtubeOn = youtubeSignInOn();
-  /** The networks that are proven by signing in, and the app's sentence for each: that is done on the website for now. */
-  const onWebsite: Partial<Record<string, string>> = { ...(tiktokOn ? { tiktok: ACCOUNT_WORDS.tiktokOnWebsite } : {}), ...(youtubeOn ? { youtube: ACCOUNT_WORDS.youtubeOnWebsite } : {}) };
-  // With two or more accounts that count, she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
+  const elsewhere = [...(instagramOn ? [ACCOUNT_WORDS.instagramOnWebsite, ACCOUNT_WORDS.instagramKind] : []), ...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeOn ? [ACCOUNT_WORDS.youtubeOnWebsite] : [])];
+  // With two or more accounts, she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   const heading = headingChoice(socials);
   return {
     title: ACCOUNT_WORDS.title,
-    intro: accountIntro(youtubeOn),
-    elsewhere: [...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeOn ? [ACCOUNT_WORDS.youtubeOnWebsite] : []), ...(instagramOn ? [ACCOUNT_WORDS.instagramElsewhere] : [])],
-    list: socials.map((social) => {
-      const expired = social.codeExpiresAt <= now;
-      // Connect looks itself (Instagram and YouTube, when their settings are there), or the founder does.
-      const automatic = isAutomatic(social.network, checks);
-      // TikTok or YouTube while its sign-in is on: no code and no "I've done it".
-      const elsewhere = onWebsite[social.network];
-      const bySignIn = elsewhere !== undefined;
-      const wantsCode = !social.confirmedAt && !expired && !(bySignIn && (!social.claimedAt || automatic)) && !(social.claimedAt && !automatic);
-      const lines: AppPart[][] = social.confirmedAt
-        ? [[social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed]]
-        : bySignIn && (expired || !social.claimedAt || automatic)
-          ? [[elsewhere]]
-          : expired
-            ? [[ACCOUNT_WORDS.expired]]
-            : social.claimedAt && !automatic
-              ? [[accountWaiting(social.code, social.network)], ...(bySignIn ? [[elsewhere]] : [])]
-              : [[accountPutCode(social.network)], [`${ACCOUNT_CODE_UNTIL} `, { time: social.codeExpiresAt.toISOString() }, `.${automatic && social.network === "instagram" ? ACCOUNT_WORDS.creatorOnly : ""}`]];
-      if (instagramOn && social.network === "instagram" && !social.confirmedAt) lines.push([ACCOUNT_WORDS.instagramOnWebsite]);
-      return {
+    intro: ACCOUNT_WORDS.introApp,
+    elsewhere: elsewhere.length > 0 ? elsewhere : [ACCOUNT_WORDS.none],
+    // Only a confirmed account is listed: no other kind is made any more.
+    list: socials
+      .filter((social) => social.confirmedAt)
+      .map((social) => ({
         id: social.id,
         name: `${isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @${social.nameKey}`,
-        lines,
-        code: wantsCode ? social.code : null,
-        ready: !social.confirmedAt && !expired && !bySignIn && (automatic || !social.claimedAt) ? (automatic ? ACCOUNT_WORDS.checkNow : ACCOUNT_WORDS.doneIt) : null,
+        lines: [[countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand]],
+        code: null,
+        ready: null,
         remove: ACCOUNT_WORDS.remove,
         heading: heading?.current === social.id ? ACCOUNT_WORDS.isHeading : null,
         asHeading: heading?.others.includes(social.id) ? ACCOUNT_WORDS.asHeading : null,
-        // The slide for her new videos (plans/103, part 3): under a confirmed account of a network the founder switched on.
-        videos: social.confirmedAt ? (videoSlides.get(social.network) ?? null) : null,
-      };
-    }),
-    add: {
-      network: ACCOUNT_WORDS.network,
-      // A TikTok account cannot be typed in while it is proven by logging in at TikTok.
-      networks: Object.entries(NETWORKS)
-        .filter(([key]) => onWebsite[key] === undefined)
-        .map(([key, rule]) => ({ value: key, label: rule.label })),
-      name: ACCOUNT_WORDS.name,
-      nameMost: ACCOUNT_NAME_MOST,
-      hint: ACCOUNT_WORDS.onePer,
-      button: ACCOUNT_WORDS.add,
-    },
+        // The slide for her new videos (plans/103, part 3): under an account of a network the founder switched on.
+        videos: videoSlides.get(social.network) ?? null,
+      })),
+    hint: ACCOUNT_WORDS.onePer,
+    // For an app from before plans/106-sign-in-only.md (see the type): no network to choose and no letter to type.
+    add: { network: ACCOUNT_WORDS.onWebsiteOnly, networks: [], name: "", nameMost: 0, hint: ACCOUNT_WORDS.onePer, button: ACCOUNT_WORDS.title },
   };
 }
-
-/** The most a person may type for an account's name, as the website's field has it. */
-export const ACCOUNT_NAME_MOST = 200;
 
 /** Whether this person has a host profile: asked before the steps that need one. */
 export async function hasProfile(userId: string): Promise<boolean> {

@@ -29,12 +29,13 @@ const isTextOrAbsent = (value: unknown): boolean => value === undefined || isTex
 /** For the fee of a picked country (plans/78, part 6): sentences by country, or nothing from a server older than them. */
 const isTextsByKeyOrAbsent = (value: unknown): boolean => value === undefined || (isThing(value) && Object.values(value).every(isText));
 
-/** A host's social media accounts, as the answer carries them. */
+/**
+ * A host's social media accounts, as the answer carries them. (`hint` is missing from a server from before
+ * plans/106-sign-in-only.md, whose answer must still be taken: the website put back while this app is out.)
+ */
 function isAccounts(value: unknown): boolean {
-  if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !isThing(value.add)) return false;
-  if (!value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isTextOrNull(one.code) && isTextOrNull(one.ready) && isText(one.remove) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)))) return false;
-  const { add } = value;
-  return isText(add.network) && isChoices(add.networks) && isText(add.name) && isLimit(add.nameMost) && isText(add.hint) && isText(add.button);
+  if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !(value.hint === undefined || isText(value.hint))) return false;
+  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)));
 }
 
 /** A person's photo, as an answer carries it: a host's on the Hosting screens, and that of someone with no host profile on the Account screen. */

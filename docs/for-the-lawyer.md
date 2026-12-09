@@ -3621,13 +3621,55 @@ held back is a video whose title holds a word the message filter refuses.
    "API Services Terms" do not come into it through a key. YouTube's general Terms of Service
    still apply to how its site may be used. Please check that reading this list every 15 to 60
    minutes for each host, and showing the title, the picture and YouTube's own player, is within
-   them. (Connect still uses YouTube's API to prove that a channel is a host's, in one of two
-   ways. While "Connect your YouTube" is switched on: reading which channel she signed in as,
-   point 57. While it is switched off and Connect's own key is set: reading the channel's public
-   description to find her code. Posts themselves need no key in either case.)
+   them. (Connect uses YouTube's API for one thing only: reading which channel a host signed in
+   as at Google, point 57. Since plan 106, point 59, it reads no channel's description and has
+   no key of its own.)
 
 4. **What a host is told.** The slide says "Your new YouTube videos appear on your Connect page
    by themselves". It does not say that every public video shows, with no check. Should the Host
    Agreement say that she is responsible for what her channel publishes, since it shows on
    Connect unseen?
 
+## 59. A host's account is proven by signing in at the network, and in no other way (new, plan 106, 9 December 2026; decided by the founder; built)
+
+Until now a host could prove an Instagram, TikTok, YouTube or X account in two ways: by signing
+in at the network, or by pasting a code from Connect into the account's bio, which Connect or a
+person on staff then read. The founder decided on 9 December 2026 that the code is "not
+user-friendly - therefore not acceptable", for every network, and that X is left out because it
+has no free sign-in. A host now connects an account only with a button: "Connect your
+Instagram" (she signs in at Meta), "Connect your TikTok" or "Connect your YouTube" (she signs
+in at Google). Nothing is typed and nothing is pasted. A page still needs one such account
+before it goes live.
+
+1. **The legal texts still name X and the code.** The Host Agreement says a host needs an
+   account "of a kind the Service accepts (today Instagram, TikTok, YouTube or X)". The Terms of
+   Service (4.5) speak of an "Instagram, TikTok, YouTube or X account" shown as confirmed, and
+   of placing a code. The Privacy Policy names X and says Connect reads an account's public
+   profile text to find a code. No new versions were published for this change: the texts now
+   say more than Connect does, not less. Is it right to wait and correct these passages with the
+   next version of each text, or must they be corrected at once?
+
+2. **Connect no longer reads anyone's public profile text.** The reading of an Instagram bio and
+   of a YouTube channel's description for a code is removed. Connect still fetches a host's
+   Instagram profile picture when she presses "Use my Instagram photo" (point 31 and after).
+   Please check that the Privacy Policy's next version describes only that.
+
+3. **A personal Instagram account cannot be connected.** Meta lets only Creator and Business
+   accounts sign in to other services. Under the button Connect says so and says how to switch
+   for free. A host who will not switch can still connect a TikTok account or a YouTube channel.
+   Is there anything to add for a host who has only a personal Instagram account?
+
+4. **Connect now depends on three sign-ins with no other way.** If Meta, TikTok or Google
+   withdraws or limits the access (their developer terms allow it), hosts of that network cannot
+   connect an account until it is restored; accounts already connected stay. Should the Host
+   Agreement say that connecting an account depends on these services?
+
+5. **Accounts proven earlier with a code stay confirmed.** A host who proved an account with a
+   code before this change keeps it, and it still counts for her page, with no new proof. An
+   account that a person on staff confirmed by reading a code stays shown on her page and, as
+   before, does not count. (Fable's choice, not asked of the founder.)
+
+6. **What was deleted.** With this change every X account on a host's profile, and every
+   account that was typed in and never confirmed, is deleted from the database. A host is not
+   told. On a host's page an X account that was shown is no longer shown. (Fable's choice, not asked
+   of the founder.) Is a notice to those hosts needed?

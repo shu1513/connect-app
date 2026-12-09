@@ -54,7 +54,7 @@ export function instagramSettings(): InstagramSettings | null {
   return { appId, appSecret, configId, returnUrl: `${address.origin}${INSTAGRAM_RETURN_PATH}`, signingSecret };
 }
 
-/** True while an Instagram account can also be proven by signing in at Meta. (The code in the bio stays.) */
+/** True while an Instagram account can be connected by signing in at Meta: the only way there is (plans/106-sign-in-only.md). */
 export function instagramSignInOn(): boolean {
   return instagramSettings() !== null;
 }

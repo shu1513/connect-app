@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
@@ -17,7 +17,7 @@ import { identityState } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { HIGHEST_TOP_PRICE_PER_15_CENTS, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { closeAccountAction, decideProfileAction, decideSocialAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
+import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Hosts and accounts" };
@@ -39,24 +39,12 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   ));
   const notice = readNotice("/admin/people", await props.searchParams);
 
-  const [profiles, claims, closed] = await Promise.all([
+  const [profiles, closed] = await Promise.all([
     db
       .select({ profile: schema.hostProfiles, email: schema.user.email, pausedAt: schema.user.pausedAt, lastActiveAt: schema.user.hostLastActiveAt })
       .from(schema.hostProfiles)
       .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
       .orderBy(desc(schema.hostProfiles.updatedAt)),
-    db
-      .select({ claim: schema.socialAccounts, displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
-      .from(schema.socialAccounts)
-      .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.socialAccounts.userId))
-      .where(
-        and(
-          isNotNull(schema.socialAccounts.claimedAt),
-          isNull(schema.socialAccounts.confirmedAt),
-          gt(schema.socialAccounts.codeExpiresAt, new Date()),
-        ),
-      )
-      .orderBy(asc(schema.socialAccounts.claimedAt)),
     db
       .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, deletedByOwnerAt: schema.user.deletedByOwnerAt, wipedAt: schema.user.wipedAt, wipeFinishedAt: schema.user.wipeFinishedAt })
       .from(schema.user)
@@ -76,7 +64,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   for (const { profile } of profiles) identity.set(profile.userId, await identityState(profile.userId));
   // Checks refused because their ID is linked to another account (plans/86-one-id-one-account.md, decision 13).
   const idRefused = await refusedForStaff();
-  // Automatic checks of a bio that failed because a network did not accept our own key or permission.
+  // Sign-ins and photo requests that failed because a network did not accept our own key or permission.
   const refused = await refusedBioChecks(new Date());
   // The hosts the founder gave a higher top price than everyone's (plans/48).
   const raised = profiles.filter((p) => p.profile.topPricePer15Cents !== null);
@@ -99,7 +87,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   // not among them (plans/82-id-check-before-the-first-call.md): a page may be live before it, and the host cannot
   // accept a call until she has passed.
   const missingOf = (userId: string, paused: boolean): string[] => [
-    // Only an account confirmed automatically counts (decision 25): one that staff confirmed by reading its bio is an extra.
+    // One confirmed account is what a page needs (decision 25; since plans/106-sign-in-only.md an account is confirmed by signing in only).
     ...(confirmed.some((account) => account.userId === userId && countsForLive(account)) ? [] : ["no Instagram, YouTube or TikTok account is confirmed automatically"]),
     ...(paused ? ["the account is paused"] : []),
     // A page is never shown after a result under 18, until its owner has passed a check (plans/82).
@@ -131,19 +119,19 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
 
       {refused.map(({ network, count }) =>
         network === INSTAGRAM_PHOTO ? (
-          // A request for a host's photo, not a check of a bio.
+          // A request for a host's photo.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
             Hosts&apos; photos from Instagram have been failing: Meta did not accept our key or our permission, {count} {count === 1 ? "time" : "times"} in the last 24
             hours. Hosts are told to try again later; no photo is taken wrongly.
           </p>
         ) : network === INSTAGRAM_SIGN_IN ? (
-          // A sign-in at Meta, not a check of a bio: its own words from start to end.
+          // A sign-in at Meta: its own words from start to end.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
             &quot;Connect your Instagram&quot; has been failing: Meta did not accept our app&apos;s number or return address when a host signed in, {count}{" "}
-            {count === 1 ? "time" : "times"} in the last 24 hours. Hosts are told to try again later or to use the code; nobody is confirmed wrongly.
+            {count === 1 ? "time" : "times"} in the last 24 hours. Hosts are told to try again later; nobody is confirmed wrongly.
           </p>
         ) : network === YOUTUBE_SIGN_IN ? (
-          // A sign-in at Google for a YouTube channel (plans/104-connect-your-youtube.md), not a check of a bio.
+          // A sign-in at Google for a YouTube channel (plans/104-connect-your-youtube.md).
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm" data-youtube-sign-in-failing>
             &quot;Connect your YouTube&quot; has been failing: Google did not accept our set-up when a host signed in, {count} {count === 1 ? "time" : "times"} in the
             last 24 hours. At Google, look at four things: our two keys, the permission to view a YouTube account, that &quot;YouTube Data API v3&quot; is switched on
@@ -151,60 +139,18 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
             that is missing at Google never shows here: Google stops the host on its own page. Press the button once yourself to see.)
           </p>
         ) : (
+          // A sign-in at TikTok: the line carries the network's own name.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
-            Automatic {isNetwork(network) ? NETWORKS[network].label : network} checks have been failing:{" "}
-            {network === "youtube" ? "Google" : network === "tiktok" ? "TikTok" : "Meta"} did not accept our key or our permission in {count}{" "}
-            {count === 1 ? "check" : "checks"} in the last 24 hours. Hosts are told to try again later; nobody is confirmed wrongly.
+            &quot;Connect your {isNetwork(network) ? NETWORKS[network].label : network}&quot; has been failing: the network did not accept our key or our permission
+            when a host signed in, {count} {count === 1 ? "time" : "times"} in the last 24 hours. Hosts are told to try again later; nobody is confirmed wrongly.
           </p>
         ),
       )}
 
-      <h2 className="mt-8 text-lg font-semibold">Social media accounts to check ({claims.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Open the link, look for the code in that account&apos;s bio, and say whether it is there. You only read a code: you do not judge the host, and no name is compared
-        with anything. An account you confirm here is shown on the host&apos;s page as an extra. It never makes a page go live: for that the host needs an Instagram, YouTube
-        or TikTok account that Connect confirmed by itself. Those are normally confirmed by Connect itself, and come here only when their keys or sign-in are not set up, or
-        when they were already waiting. X accounts always come here.
-      </p>
-      {claims.length === 0 ? (
-        <p className="mt-3 text-sm opacity-70">Nothing is waiting.</p>
-      ) : (
-        <ul className="mt-3 space-y-4">
-          {claims.map(({ claim, displayName, handle }) => (
-            <li key={claim.id} className="rounded border border-neutral-400 p-4 text-sm">
-              <p className="font-medium">
-                {displayName} <span className="opacity-70">@{handle}</span> says they run{" "}
-                {isNetwork(claim.network) ? NETWORKS[claim.network].label : claim.network} @{claim.nameKey}
-              </p>
-              <p className="mt-1">
-                Open:{" "}
-                <a href={claim.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                  {claim.url}
-                </a>
-              </p>
-              <p className="mt-1">
-                The bio must contain: <code className="font-mono font-semibold">{claim.code}</code>
-              </p>
-              <form action={decideSocialAction} className="mt-3 flex gap-3">
-                <input type="hidden" name="id" value={claim.id} />
-                <input type="hidden" name="nameKey" value={claim.nameKey} />
-                <input type="hidden" name="code" value={claim.code} />
-                <button type="submit" name="found" value="yes" className={primary}>
-                  The code is there: confirm
-                </button>
-                <button type="submit" name="found" value="no" className={button}>
-                  The code is not there
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <h2 className="mt-10 text-lg font-semibold">Host profiles ({profiles.length})</h2>
       <p className="mt-1 text-sm opacity-70">
-        Nobody approves a host page. It goes live by itself once one Instagram, YouTube or TikTok account is confirmed
-        automatically (by signing in, or by Connect reading the bio itself). The identity check comes later: a host must pass it before she can accept a call, be
+        Nobody approves a host page. It goes live by itself once the host has connected one Instagram, YouTube or TikTok account by
+        signing in there. The identity check comes later: a host must pass it before she can accept a call, be
         available now, offer a membership, or keep or propose a time. A page that is not live
         yet says what is missing. &quot;Suspend&quot; and &quot;Approve&quot; are for the rare case: suspend a page that must be down, or must stay down (a page whose last
         account you took off comes back by itself when such an account is confirmed again); approve a page that was suspended or declined.

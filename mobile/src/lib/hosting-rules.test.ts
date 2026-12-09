@@ -45,22 +45,25 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ ...hosting({ profile }), callsPause: { ...callsPause, paragraphs: [] } })).toBe(false);
     expect(isHosting({ ...hosting({ profile }), callsPause: "paused" })).toBe(false);
   });
-  it("is taken with a host's accounts, each with its sentences, its code and its buttons", () => {
+  it("is taken with a host's accounts, each with its sentence and its buttons", () => {
     const accounts = {
       title: "Your social media accounts",
       intro: "…",
       elsewhere: [],
-      list: [{ id: "a1", name: "Instagram: @hana", lines: [["Put this code anywhere in that account's bio:"], ["The code works until ", { time: "2026-12-01T10:00:00.000Z" }, "."]], code: "connect-1234", ready: "Check now", remove: "Remove", heading: null, asHeading: null }],
-      add: { network: "Network", networks: [{ value: "instagram", label: "Instagram" }], name: "Account name", nameMost: 200, hint: "…", button: "Add" },
+      list: [{ id: "a1", name: "Instagram: @hana", lines: [["Confirmed. It is shown on your page."]], remove: "Remove", heading: null, asHeading: null }],
+      hint: "One account per network.",
     };
     expect(isHosting(hosting({ profile, accounts }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], lines: [[{ time: "not a moment" }]] }] } })).toBe(false);
-    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, add: { ...accounts.add, networks: "instagram" } } })).toBe(false);
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, hint: null } })).toBe(false);
+    // An older server's answer, with a form for typing a name and no line under the list, is still taken: the website
+    // put back to before plans/106-sign-in-only.md while this app is out must not close the whole Hosting screen.
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, hint: undefined, add: { network: "Network", networks: [], name: "Account name", nameMost: 200, hint: "…", button: "Add" } } })).toBe(true);
     // "Use as my heading": the sentence under the heading and the button's label are words or nothing.
     expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], heading: "This account is your heading." }, { ...accounts.list[0], id: "a2", asHeading: "Use as my heading" }] } }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], asHeading: true }] } })).toBe(false);
     // An answer from a server from before the heading choice has neither field, and is still taken.
-    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ id: "a1", name: "Instagram: @hana", lines: [["Confirmed."]], code: null, ready: null, remove: "Remove" }] } })).toBe(true);
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ id: "a1", name: "Instagram: @hana", lines: [["Confirmed."]], remove: "Remove" }] } })).toBe(true);
   });
   it("is taken with or without a link to share: none for a page that is hidden or not live, and none from a server from before it", () => {
     expect(isHosting(hosting({ profile: { ...profile, page: null, shareUrl: null } }))).toBe(true);

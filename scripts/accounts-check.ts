@@ -10,7 +10,6 @@ config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
-import type { BioAnswer, BioSettings } from "../src/lib/profiles/bio-check";
 import type { InstagramAccounts, InstagramLookup, InstagramSettings } from "../src/lib/profiles/instagram";
 import type { TikTokAccount, TikTokLookup, TikTokSettings } from "../src/lib/profiles/tiktok";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -74,6 +73,7 @@ async function main() {
   const { sendEmail, EMAIL_LIMITS } = await import("../src/lib/email");
   const { withNotice } = await import("../src/lib/notice");
   const profiles = await import("../src/lib/profiles/profiles");
+  const social = await import("../src/lib/profiles/social");
   // What a person applying to host sends besides the profile (plans/46): business or private, and the Host Agreement as the form showed it.
   const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
   const closing = await import("../src/lib/profiles/closing");
@@ -301,6 +301,12 @@ async function main() {
     // Approval also needs one confirmed social media account; this writes one as the founder's "confirm" would leave it.
     const prove = (userId: string, network: string, nameKey: string) =>
       db.insert(schema.socialAccounts).values({ userId, network, nameTyped: nameKey, nameKey, url: `https://example.test/${network}/${nameKey}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: new Date(), confirmedAt: new Date() });
+    /**
+     * Pretended: an account from the days of a code in the bio, which a person on staff confirmed by reading it
+     * (plans/106-sign-in-only.md). None is made any more. One still in the table is shown as an extra and does not count.
+     */
+    const byHand = (userId: string, network: string, nameKey: string) =>
+      db.insert(schema.socialAccounts).values({ userId, network, nameTyped: nameKey, nameKey, url: `https://example.test/${network}/${nameKey}`, code: "", codeExpiresAt: new Date(), claimedAt: null, confirmedAt: new Date(), confirmedBy: host.id });
     /** Pretended: a host from before 19 November 2026, when a host could still set a price of zero. Their calls skip payment, which keeps these checks away from Stripe. */
     const freeFromBefore = (userId: string) => db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, userId));
     const refusedWith = async (work: Promise<unknown>, words: string) => {
@@ -315,7 +321,7 @@ async function main() {
       check("a price under $5 is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 300 })));
       check("so is a price of zero: a host cannot offer free calls", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 0 }), "at least $5.00"));
       // Where a host can be based: only the countries Connect can pay in (plans/27-hosts-abroad.md). Never guessed.
-      check("a host in a country that cannot be paid (Australia) is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle, country: "AU" })));
+      check("a host in a country that cannot be paid (Brazil) is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle, country: "BR" })));
       check("so is a host who gives no country, or one that is not written as its two capital letters", (await refused(profiles.createHostProfile(host.id, { ...details, handle, country: "" }))) && (await refused(profiles.createHostProfile(host.id, { ...details, handle, country: "gb" }))) && (await refused(profiles.createHostProfile(host.id, { ...details, handle, country: "United Kingdom" }))));
 
       // The languages a host can hold a call in (plans/34-host-languages.md): one to five, from the list. Never guessed, never trimmed.
@@ -419,52 +425,44 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n6. Social media names");
+    console.log("\n6. Social media accounts: connected by signing in, and in no other way (plans/106-sign-in-only.md)");
     await freshLimits();
     {
       const name = `chk.${RUN}`;
-      const claim = async (userId: string) =>
-        (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, "instagram"))))[0];
+      const number = `open-chk-${RUN}`;
+      const entry = async (userId: string) =>
+        (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, "tiktok"))))[0];
+      // What the return from TikTok's sign-in calls, with the account TikTok named.
+      const signIn = (userId: string, accountId: string, username: string) => profiles.confirmSocialByLogin({ userId, network: "tiktok", accountId, username });
+      const TAKEN = "already confirmed for another host";
 
-      check("a link to another site is refused", await refused(profiles.addSocialName(host.id, "instagram", "https://evil.example/someone")));
-      await profiles.addSocialName(host.id, "instagram", `https://www.instagram.com/${name.toUpperCase()}/?hl=en`);
-      const first = await claim(host.id);
-      check("the name is cleaned up and the link is our own", first.nameKey === name && first.url === `https://www.instagram.com/${name}/`, `${first.nameKey} ${first.url}`);
-      check("a code is given", /^connect-[a-z0-9]{10}$/.test(first.code));
-      check("not shown publicly before it is confirmed", !(await page(handle)).text.includes(first.url));
-      check("cannot be confirmed before the host says the code is in place", await refused(profiles.confirmSocialName({ id: first.id, nameKey: name, code: first.code, by: host.id })));
+      const gone = ["addSocialName", "socialNameReady", "markSocialNameReady", "confirmSocialName", "rejectSocialName"];
+      check("the code way is gone: nothing takes a typed name, and nothing checks or confirms a code", gone.every((one) => !(one in profiles)));
+      check("X is not one of the networks", !social.isNetwork("x") && Object.keys(social.NETWORKS).join() === "instagram,tiktok,youtube");
 
-      await profiles.markSocialNameReady(host.id, first.id);
-      check("cannot be confirmed under a different name than the one checked", await refused(profiles.confirmSocialName({ id: first.id, nameKey: "someone.else", code: first.code, by: host.id })));
-      check("nor with a code other than the one checked", await refused(profiles.confirmSocialName({ id: first.id, nameKey: name, code: "connect-aaaaaaaaaa", by: host.id })));
+      await signIn(host.id, number, name.toUpperCase());
+      const first = await entry(host.id);
+      check("the name is cleaned up and the link is our own", first.nameKey === name && first.url === `https://www.tiktok.com/@${name}`, `${first.nameKey} ${first.url}`);
+      check("it is confirmed at once, by nobody, under the network's own number, and carries no code", first.confirmedAt !== null && first.confirmedBy === null && first.providerAccountId === number && first.code === "" && first.claimedAt === null);
+      const shown = await page(handle);
+      check("it is shown publicly", shown.text.includes(first.url) && shown.text.includes("account confirmed"));
 
-      // A second host claims the same name before anyone is confirmed.
+      // A second host signs in with the same account.
       const rival = await newPerson("rival");
       await profiles.createHostProfile(rival.id, { handle: `rival_${RUN}`, displayName: "Check Rival", about: "", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
       await freeFromBefore(rival.id);
-      await profiles.addSocialName(rival.id, "instagram", name);
-      const second = await claim(rival.id);
-      await profiles.markSocialNameReady(rival.id, second.id);
-      check("each host gets a different code", second.code !== first.code);
+      check("the same account cannot be connected for a second host: not under its number", await refusedWith(signIn(rival.id, number, `renamed.${RUN}`), TAKEN));
+      check("nor under its name", await refusedWith(signIn(rival.id, `open-other-${RUN}`, name), TAKEN));
+      const [rivalProfile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, rival.id));
+      check("and the second host has nothing, and her page is not live", (await entry(rival.id)) === undefined && rivalProfile.status === "pending");
+      check("a name the network could not have is not taken", (await refused(signIn(rival.id, `open-bad-${RUN}`, "no spaces allowed"))) && (await entry(rival.id)) === undefined);
 
-      await profiles.confirmSocialName({ id: first.id, nameKey: name, code: first.code, by: host.id });
-      const shown = await page(handle);
-      check("once confirmed it is shown publicly", shown.text.includes(first.url) && shown.text.includes("account confirmed"));
-      check("the same name cannot be confirmed for a second host", await refused(profiles.confirmSocialName({ id: second.id, nameKey: name, code: second.code, by: host.id })));
-      check("nor claimed afresh by anyone else", await refused(profiles.addSocialName(copycat.id, "instagram", name)));
-
-      await profiles.addSocialName(host.id, "instagram", `other.${RUN}`);
-      const changed = await claim(host.id);
-      check("changing the name starts the proof again", changed.confirmedAt === null && changed.claimedAt === null && changed.code !== first.code);
+      await signIn(host.id, `open-chk2-${RUN}`, `other.${RUN}`);
+      const changed = await entry(host.id);
+      check("connecting a different account replaces the old one, confirmed in the same step", changed.id === first.id && changed.nameKey === `other.${RUN}` && changed.confirmedAt !== null && changed.providerAccountId === `open-chk2-${RUN}`);
       check("and the old name is no longer shown", !(await page(handle)).text.includes(first.url));
-
-      await profiles.markSocialNameReady(host.id, changed.id);
-      await db.update(schema.socialAccounts).set({ codeExpiresAt: new Date(Date.now() - 1000) }).where(eq(schema.socialAccounts.id, changed.id));
-      check("a code that has run out cannot be confirmed, even from an admin page left open", await refused(profiles.confirmSocialName({ id: changed.id, nameKey: changed.nameKey, code: changed.code, by: host.id })));
-      await db.update(schema.socialAccounts).set({ claimedAt: null }).where(eq(schema.socialAccounts.id, changed.id));
-      check("a code that has run out cannot be used", await refused(profiles.markSocialNameReady(host.id, changed.id)));
-      check("a link to a post is not taken for an account", await refused(profiles.addSocialName(copycat.id, "instagram", "https://www.instagram.com/p/Cabc123/")));
-      check("saying \"the code is not there\" for an old request does not touch the new one", await refused(profiles.rejectSocialName({ id: changed.id, nameKey: name, code: first.code })));
+      await profiles.removeSocialName(host.id, changed.id);
+      check("she can remove it again while another account holds her page", (await entry(host.id)) === undefined && (await page(handle)).status === 200);
     }
 
     // ----------------------------------------------------------------------
@@ -488,34 +486,24 @@ async function main() {
 
       const ana = await newHost("ana");
       await passId(ana);
-      await profiles.addSocialName(ana.id, "tiktok", `wait.${RUN}`);
+      const NONE = "no Instagram, YouTube or TikTok account that was confirmed automatically";
+      check("with no account at all, staff cannot approve her page", (await refusedWith(approve(ana.id), NONE)) && (await statusOf(ana.id)) === "pending");
+      // An account from the days of the code, which a person at Connect confirmed by reading its bio, is an extra (the
+      // founder, 30 November 2026): it is shown, and does not count for the page being live, by itself or by staff's "Approve".
+      await byHand(ana.id, "tiktok", `wait.${RUN}`);
       const [waitingClaim] = await accounts(ana.id);
-      await profiles.markSocialNameReady(ana.id, waitingClaim.id);
-      check("an account that is waiting to be confirmed does not count", (await refusedWith(approve(ana.id), "no Instagram, YouTube or TikTok account that was confirmed automatically")) && (await statusOf(ana.id)) === "pending");
-      // An account a person at Connect confirmed by reading its bio is an extra (the founder, 30 November 2026): it is
-      // shown, and does not count for the page being live, by itself or by staff's "Approve".
-      await profiles.confirmSocialName({ id: waitingClaim.id, nameKey: waitingClaim.nameKey, code: waitingClaim.code, by: host.id });
-      check("an account a person on staff confirmed does not count either: with the ID check passed the page is not live, and staff cannot approve it", (await confirmedOf(ana.id)).length === 1 && (await statusOf(ana.id)) === "pending" && (await refusedWith(approve(ana.id), "no Instagram, YouTube or TikTok account that was confirmed automatically")) && (await statusOf(ana.id)) === "pending");
+      check("an account a person on staff once confirmed does not count: with the ID check passed the page is not live, and staff cannot approve it", (await confirmedOf(ana.id)).length === 1 && (await statusOf(ana.id)) === "pending" && (await refusedWith(approve(ana.id), NONE)));
       // She then signs in at TikTok with that same account: confirmed automatically, and that is the last thing missing.
       await profiles.confirmSocialByLogin({ userId: ana.id, network: "tiktok", accountId: `open-ana-${RUN}`, username: `wait.${RUN}` });
       check("once the same account is confirmed automatically (she signs in at TikTok), the page is live by itself", (await statusOf(ana.id)) === "approved" && (await confirmedOf(ana.id)).length === 1);
-      // An extra beside it: an X account that a person confirmed. It can always be removed, and the page does not stand on it.
-      await profiles.addSocialName(ana.id, "x", `xa${RUN}`);
-      const extra = (await accounts(ana.id)).find((a) => a.network === "x")!;
-      await profiles.markSocialNameReady(ana.id, extra.id);
-      await profiles.confirmSocialName({ id: extra.id, nameKey: extra.nameKey, code: extra.code, by: host.id });
-      check("with an X account confirmed by a person beside it, she still cannot remove the one her page stands on", (await confirmedOf(ana.id)).length === 2 && (await refusedWith(profiles.removeSocialName(ana.id, waitingClaim.id), LAST)) && (await confirmedOf(ana.id)).length === 2);
+      // An extra beside it: an Instagram account from the days of the code, which a person confirmed. It can always be removed, and the page does not stand on it.
+      await byHand(ana.id, "instagram", `xa${RUN}`);
+      const extra = (await accounts(ana.id)).find((a) => a.network === "instagram")!;
+      check("with an account a person once confirmed beside it, she still cannot remove the one her page stands on", (await confirmedOf(ana.id)).length === 2 && (await refusedWith(profiles.removeSocialName(ana.id, waitingClaim.id), LAST)) && (await confirmedOf(ana.id)).length === 2);
       await profiles.removeSocialName(ana.id, extra.id);
       check("the extra can always be removed", (await confirmedOf(ana.id)).length === 1 && (await statusOf(ana.id)) === "approved");
 
       check("an approved host cannot remove their last confirmed account, and is told why", (await refusedWith(profiles.removeSocialName(ana.id, waitingClaim.id), LAST)) && (await confirmedOf(ana.id)).length === 1);
-      check("nor give it a different name, which would start the proof again", (await refusedWith(profiles.addSocialName(ana.id, "tiktok", `other.${RUN}`), LAST)) && (await confirmedOf(ana.id))[0]?.nameKey === `wait.${RUN}`);
-      await profiles.addSocialName(ana.id, "tiktok", `@WAIT.${RUN}`);
-      check("typing the same name again changes nothing", (await confirmedOf(ana.id)).length === 1);
-      await profiles.addSocialName(ana.id, "x", `x${RUN}`);
-      const pendingX = (await accounts(ana.id)).find((a) => a.network === "x")!;
-      await profiles.removeSocialName(ana.id, pendingX.id);
-      check("an account that is not confirmed can always be removed", (await accounts(ana.id)).length === 1);
       await profiles.removeSocialName(ana.id, randomUUID());
       await profiles.removeSocialName(host.id, waitingClaim.id);
       check("removing an account that is not there, or someone else's, changes nothing", (await confirmedOf(ana.id)).length === 1);
@@ -526,11 +514,10 @@ async function main() {
       const refusedAsLast = (r: PromiseSettledResult<unknown>) => r.status === "rejected" && r.reason instanceof ProfileError && r.reason.message.includes(LAST);
       check("with two confirmed accounts, two removals at the same moment: one goes, one is refused as the last one", both.filter((r) => r.status === "fulfilled").length === 1 && both.filter(refusedAsLast).length === 1 && (await confirmedOf(ana.id)).length === 1, both.map((r) => r.status).join(" "));
 
-      // (An Instagram account: `prove` writes an account as confirmed by nobody, which the app only ever does for the three networks it can confirm itself.)
       await prove(ana.id, "instagram", `ig2.${RUN}`);
-      const [toReplace] = await confirmedOf(ana.id);
-      await profiles.addSocialName(ana.id, toReplace.network, `fresh.${RUN}`.replace(/\./g, toReplace.network === "x" ? "_" : "."));
-      check("with two confirmed accounts, one can be given a new name", (await confirmedOf(ana.id)).length === 1 && (await accounts(ana.id)).length === 2);
+      const [toGo] = await confirmedOf(ana.id);
+      await profiles.removeSocialName(ana.id, toGo.id);
+      check("with two confirmed accounts, one can be removed", (await confirmedOf(ana.id)).length === 1 && (await accounts(ana.id)).length === 1);
 
       await profiles.decideProfile({ userId: ana.id, decision: "declined", by: host.id, reason: { ruleKey: "scam", note: "Made up for this check." } });
       const [lastOne] = await confirmedOf(ana.id);
@@ -560,210 +547,13 @@ async function main() {
         else outcomes.push(`UNEXPECTED ${approval.status} ${removal.status} ${status} ${left}`);
       }
       check("an approval and a removal at the same moment: one wins, the other is refused for that reason, and no approved host is left without an account", outcomes.every((o) => !o.startsWith("UNEXPECTED")), outcomes.join("; "));
-      // Adding an account on another network while the founder approves: both go through (this deadlocked before the person's row was locked the gentler way).
+      // Connecting an account on another network while the founder approves: both go through (this deadlocked before the person's row was locked the gentler way).
       const adder = await newHost("adder");
       await passId(adder);
       await prove(adder.id, "youtube", `adder-${RUN}`);
-      const together = await Promise.allSettled([approve(adder.id), profiles.addSocialName(adder.id, "tiktok", `adder.${RUN}`), profiles.addSocialName(adder.id, "x", `ad${RUN}`)]);
-      check("adding accounts while the founder approves: all go through", together.every((r) => r.status === "fulfilled") && (await statusOf(adder.id)) === "approved" && (await accounts(adder.id)).length === 3, together.map((r) => r.status).join(" "));
+      const together = await Promise.allSettled([approve(adder.id), profiles.confirmSocialByLogin({ userId: adder.id, network: "tiktok", accountId: `open-adder-${RUN}`, username: `adder.${RUN}` })]);
+      check("connecting an account while the founder approves: both go through", together.every((r) => r.status === "fulfilled") && (await statusOf(adder.id)) === "approved" && (await accounts(adder.id)).length === 2, together.map((r) => r.status).join(" "));
     }
-    // ----------------------------------------------------------------------
-    console.log("\n6c. Connect looks at the bio itself (Instagram and YouTube)");
-    await freshLimits();
-    {
-      // The networks' answers, the settings and the time are pretended here. Nothing is asked of Meta or Google.
-      const AUTO: BioSettings = { instagram: { token: "pretend", accountId: "17841400000000000" }, youtube: { key: "pretend" } };
-      let asked = 0;
-      const answering = (answer: BioAnswer | (() => BioAnswer)) => async () => {
-        asked++;
-        return typeof answer === "function" ? answer() : answer;
-      };
-      let time = Date.now();
-      const clock = () => new Date(time);
-      const later = (seconds = 31) => (time += seconds * 1000);
-      const ready = (userId: string, id: string, read: () => Promise<BioAnswer>, settings: BioSettings = AUTO) =>
-        profiles.socialNameReady(userId, id, { read, settings, clock }).then((r) => r.outcome);
-      const entryOf = async (userId: string, network: string) =>
-        (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network))))[0];
-      const onFoundersList = async (userId: string) =>
-        (await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId))).filter((a) => a.claimedAt !== null && a.confirmedAt === null && a.codeExpiresAt > new Date()).length;
-      const checksOf = (userId: string) => db.select().from(schema.bioChecks).where(eq(schema.bioChecks.userId, userId)).orderBy(schema.bioChecks.startedAt);
-      const newHost = async (label: string) => {
-        const person = await newPerson(label);
-        await profiles.createHostProfile(person.id, { handle: `${label}_${RUN}`, displayName: `Check ${label}`, about: "", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
-        await freeFromBefore(person.id);
-        return person;
-      };
-      /** An answer that is held back until the script lets it go, to do something while a check is under way. */
-      const heldBack = () => {
-        let release!: (answer: BioAnswer) => void;
-        let started!: () => void;
-        const answer = new Promise<BioAnswer>((resolve) => (release = resolve));
-        const underWay = new Promise<void>((resolve) => (started = resolve));
-        return { read: async () => (asked++, started(), answer), release, underWay };
-      };
-      /** Waits until a held-back check is really asking. Fails at once if the check ended without asking (a limit, say). */
-      const whenAsking = (held: ReturnType<typeof heldBack>, running: Promise<string>) =>
-        Promise.race([held.underWay, running.then((outcome) => Promise.reject(new Error(`the check ended before anything was asked: ${outcome}`)))]);
-
-      // Not found, then found.
-      const bea = await newHost("bea");
-      await passId(bea);
-      await profiles.addSocialName(bea.id, "instagram", `bea.${RUN}`);
-      const beaEntry = await entryOf(bea.id, "instagram");
-      check("the code is not in the bio yet: not found, nothing confirmed, the code unchanged", (await ready(bea.id, beaEntry.id, answering({ kind: "bio", text: "Dancer. No code here." }))) === "not_found" && (await entryOf(bea.id, "instagram")).confirmedAt === null && (await entryOf(bea.id, "instagram")).code === beaEntry.code && asked === 1);
-      check("a second check within 30 seconds asks nobody", (await ready(bea.id, beaEntry.id, answering({ kind: "bio", text: beaEntry.code }))) === "too_soon" && asked === 1 && (await entryOf(bea.id, "instagram")).confirmedAt === null);
-      check("someone else cannot have this entry checked", (await refused(profiles.socialNameReady(host.id, beaEntry.id, { read: answering({ kind: "bio", text: beaEntry.code }), settings: AUTO, clock }))) && asked === 1);
-      later();
-      check("the code is in the bio (in capitals, between other words): confirmed at once", (await ready(bea.id, beaEntry.id, answering({ kind: "bio", text: `Dancer ✨ ${beaEntry.code.toUpperCase()} ✨ bookings below` }))) === "confirmed" && asked === 2);
-      const beaDone = await entryOf(bea.id, "instagram");
-      check("confirmed by Connect, not by a person, and never on the founder's list", beaDone.confirmedAt !== null && beaDone.confirmedBy === null && beaDone.claimedAt === null && (await onFoundersList(bea.id)) === 0);
-      check("each check is noted with how it ended, never with the bio's text", (await checksOf(bea.id)).map((c) => c.result).join(",") === "not_found,found" && Object.keys((await checksOf(bea.id))[0]).sort().join(",") === "id,network,result,startedAt,userId");
-      await approve(bea.id);
-      check("a host whose only account was confirmed this way can be approved, and then cannot remove it", (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, bea.id)))[0].status === "approved" && (await refusedWith(profiles.removeSocialName(bea.id, beaDone.id), "needs one confirmed Instagram, TikTok or YouTube account")));
-      later();
-      check("a confirmed account is not checked again", (await ready(bea.id, beaDone.id, answering({ kind: "bio", text: "" }))) === "gone" && asked === 2);
-
-      // Every way it can fail: its own answer, and nothing confirmed.
-      const cal = await newHost("cal");
-      await profiles.addSocialName(cal.id, "youtube", `@cal-${RUN}`);
-      const calEntry = await entryOf(cal.id, "youtube");
-      const refusedCount = async (network: string) => (await profiles.refusedBioChecks(clock())).find((r) => r.network === network)?.count ?? 0;
-      const refusedBefore = await refusedCount("youtube");
-      const failures: Array<[string, () => Promise<BioAnswer>, string]> = [
-        ["no account of that name", answering({ kind: "no_account" }), "no_account"],
-        ["asked too often", answering({ kind: "too_often", code: 403 }), "unavailable"],
-        ["our key was refused", answering({ kind: "refused", code: 400 }), "unavailable"],
-        ["not available", answering({ kind: "unavailable" }), "unavailable"],
-        ["the request breaks", answering(() => { throw new Error("boom"); }), "unavailable"],
-      ];
-      const got: string[] = [];
-      for (const [, read] of failures) {
-        later();
-        got.push(await ready(cal.id, calEntry.id, read));
-      }
-      const calAfter = await entryOf(cal.id, "youtube");
-      check("no account, asked too often, key refused, not available, a broken request: each its own answer, nothing confirmed", got.join(",") === failures.map((f) => f[2]).join(",") && calAfter.confirmedAt === null && calAfter.code === calEntry.code && calAfter.claimedAt === null, got.join(","));
-      check("and each is noted for what it was", (await checksOf(cal.id)).map((c) => c.result).join(",") === "no_account,too_often,refused,unavailable,unavailable");
-      // Counted from this person's own rows, so that whatever else is in the table does not matter.
-      const calRefused = (await checksOf(cal.id)).filter((c) => c.result === "refused");
-      check("a refused key shows up for the founder's page: once, for the right network, and not the host's own mistakes", calRefused.length === 1 && calRefused[0].network === "youtube" && (await refusedCount("youtube")) >= refusedBefore + 1);
-
-      // The limits.
-      const before = asked;
-      for (let i = 0; i < profiles.BIO_CHECKS_PER_HOUR - failures.length; i++) {
-        later();
-        await ready(cal.id, calEntry.id, answering({ kind: "bio", text: "" }));
-      }
-      later();
-      check("after 10 checks in an hour, the next one asks nobody", asked === before + profiles.BIO_CHECKS_PER_HOUR - failures.length && (await ready(cal.id, calEntry.id, answering({ kind: "bio", text: calEntry.code }))) === "limit" && asked === before + profiles.BIO_CHECKS_PER_HOUR - failures.length);
-      await profiles.removeSocialName(cal.id, calEntry.id);
-      await profiles.addSocialName(cal.id, "youtube", `@cal-${RUN}`);
-      await profiles.addSocialName(cal.id, "instagram", `cal.${RUN}`);
-      later();
-      const calAgain = await entryOf(cal.id, "youtube");
-      const askedAtLimit = asked;
-      check("removing the entry and adding it again, or using the other network, does not get around that", (await ready(cal.id, calAgain.id, answering({ kind: "bio", text: calAgain.code }))) === "limit" && (await ready(cal.id, (await entryOf(cal.id, "instagram")).id, answering({ kind: "bio", text: "" }))) === "limit" && asked === askedAtLimit);
-
-      const dan = await newHost("dan");
-      await profiles.addSocialName(dan.id, "instagram", `dan.${RUN}`);
-      const danEntry = await entryOf(dan.id, "instagram");
-      const askedBeforeMany = asked;
-      const many = await Promise.all(Array.from({ length: 6 }, () => ready(dan.id, danEntry.id, answering({ kind: "bio", text: "" }))));
-      check("six presses at the same moment make one request", asked === askedBeforeMany + 1 && many.filter((o) => o === "not_found").length === 1 && many.filter((o) => o === "too_soon").length === 5, many.join(" "));
-
-      // All of Instagram together.
-      const eve = await newHost("eve");
-      await profiles.addSocialName(eve.id, "instagram", `eve.${RUN}`);
-      await profiles.addSocialName(eve.id, "youtube", `@eve-${RUN}`);
-      const filler = await db.insert(schema.bioChecks).values(Array.from({ length: profiles.INSTAGRAM_CHECKS_PER_HOUR }, () => ({ userId: dan.id, network: "instagram", startedAt: clock(), result: "not_found" }))).returning({ id: schema.bioChecks.id });
-      const askedBeforeBusy = asked;
-      check("when everyone together has used the hour's Instagram checks, nobody is asked", (await ready(eve.id, (await entryOf(eve.id, "instagram")).id, answering({ kind: "bio", text: "" }))) === "busy" && asked === askedBeforeBusy);
-      check("YouTube is not held up by that", (await ready(eve.id, (await entryOf(eve.id, "youtube")).id, answering({ kind: "bio", text: (await entryOf(eve.id, "youtube")).code }))) === "confirmed");
-      await db.delete(schema.bioChecks).where(inArray(schema.bioChecks.id, filler.map((f) => f.id)));
-
-      // Things that happen while a check is under way.
-      const fay = await newHost("fay");
-      let round = 0;
-      const during = async (label: string, meanwhile: (entry: Awaited<ReturnType<typeof entryOf>>) => Promise<unknown>, expected: string, then: (entry: Awaited<ReturnType<typeof entryOf>> | undefined) => boolean) => {
-        later();
-        await profiles.addSocialName(fay.id, "instagram", `fay${++round}.${RUN}`);
-        const entry = await entryOf(fay.id, "instagram");
-        const held = heldBack();
-        const running = ready(fay.id, entry.id, held.read);
-        let outcome: string;
-        try {
-          await whenAsking(held, running);
-          await meanwhile(entry);
-        } finally {
-          // Whatever happened, the held-back answer is let go, so nothing is left waiting.
-          held.release({ kind: "bio", text: `my bio ${entry.code}` });
-          outcome = await running;
-        }
-        const after = await entryOf(fay.id, "instagram");
-        check(label, outcome === expected && then(after), `${outcome}, confirmed: ${Boolean(after?.confirmedAt)}`);
-        if (after) await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.id, after.id));
-      };
-      await during("while a check is under way the host gives the entry another name: nothing is confirmed", () => profiles.addSocialName(fay.id, "instagram", `fay.other.${RUN}`), "gone", (after) => after?.confirmedAt === null && after.nameKey === `fay.other.${RUN}`);
-      await during("... the host removes the entry and adds it again (a new code): nothing is confirmed", async (entry) => {
-        await profiles.removeSocialName(fay.id, entry.id);
-        await profiles.addSocialName(fay.id, "instagram", entry.nameKey);
-      }, "gone", (after) => after?.confirmedAt === null);
-      await during("... the code runs out: nothing is confirmed", (entry) => db.update(schema.socialAccounts).set({ codeExpiresAt: new Date(time - 1000) }).where(eq(schema.socialAccounts.id, entry.id)), "gone", (after) => after?.confirmedAt === null);
-      await during("... the founder confirms it by hand first: it stays confirmed by the founder", async (entry) => {
-        await db.update(schema.socialAccounts).set({ claimedAt: new Date() }).where(eq(schema.socialAccounts.id, entry.id));
-        await profiles.confirmSocialName({ id: entry.id, nameKey: entry.nameKey, code: entry.code, by: host.id });
-      }, "gone", (after) => after?.confirmedAt != null && after.confirmedBy === host.id);
-      await during("... the founder says \"the code is not there\" for an entry that was waiting: the check that finds it still confirms", async (entry) => {
-        await db.update(schema.socialAccounts).set({ claimedAt: new Date() }).where(eq(schema.socialAccounts.id, entry.id));
-        await profiles.rejectSocialName({ id: entry.id, nameKey: entry.nameKey, code: entry.code });
-      }, "confirmed", (after) => after?.confirmedAt != null && after.confirmedBy === null && after.claimedAt === null);
-
-      // The same name, two hosts: the first one confirmed keeps it.
-      const gus = await newHost("gus");
-      const ian = await newHost("ian");
-      const shared = `same.${RUN}`;
-      await profiles.addSocialName(gus.id, "instagram", shared);
-      await profiles.addSocialName(ian.id, "instagram", shared);
-      const gusEntry = await entryOf(gus.id, "instagram");
-      const ianEntry = await entryOf(ian.id, "instagram");
-      const heldGus = heldBack();
-      const gusRunning = ready(gus.id, gusEntry.id, heldGus.read);
-      let ianOutcome = "";
-      try {
-        await whenAsking(heldGus, gusRunning);
-        ianOutcome = await ready(ian.id, ianEntry.id, answering({ kind: "bio", text: `${gusEntry.code} ${ianEntry.code}` }));
-      } finally {
-        heldGus.release({ kind: "bio", text: `${gusEntry.code} ${ianEntry.code}` });
-      }
-      check("two hosts prove the same account at the same moment: one gets it, the other is told it is taken", ianOutcome === "confirmed" && (await gusRunning) === "taken" && (await entryOf(gus.id, "instagram")).confirmedAt === null && (await entryOf(ian.id, "instagram")).confirmedAt !== null);
-
-      // A code that has run out, an entry that was already waiting, and the by-hand way.
-      const hal = await newHost("hal");
-      await profiles.addSocialName(hal.id, "youtube", `@hal-${RUN}`);
-      const halYoutube = await entryOf(hal.id, "youtube");
-      await db.update(schema.socialAccounts).set({ codeExpiresAt: new Date(time - 1000) }).where(eq(schema.socialAccounts.id, halYoutube.id));
-      const askedBeforeHal = asked;
-      check("a code that has run out is not checked", (await ready(hal.id, halYoutube.id, answering({ kind: "bio", text: halYoutube.code }))) === "gone" && asked === askedBeforeHal);
-      await profiles.addSocialName(hal.id, "instagram", `hal.${RUN}`);
-      const halInstagram = await entryOf(hal.id, "instagram");
-      await profiles.markSocialNameReady(hal.id, halInstagram.id);
-      check("an entry that was already waiting for the founder can be checked, and then leaves the founder's list", (await onFoundersList(hal.id)) === 1 && (await ready(hal.id, halInstagram.id, answering({ kind: "bio", text: halInstagram.code }))) === "confirmed" && (await onFoundersList(hal.id)) === 0);
-
-      const jo = await newHost("jo");
-      for (const [network, name] of [["instagram", `jo.${RUN}`], ["youtube", `@jo-${RUN}`], ["tiktok", `jo.${RUN}`], ["x", `jo${RUN}`]] as const) await profiles.addSocialName(jo.id, network, name);
-      const askedBeforeJo = asked;
-      const noInstagram: BioSettings = { ...AUTO, instagram: null };
-      const noYouTube: BioSettings = { ...AUTO, youtube: null };
-      const byHand = [
-        await ready(jo.id, (await entryOf(jo.id, "instagram")).id, answering({ kind: "bio", text: "" }), noInstagram),
-        await ready(jo.id, (await entryOf(jo.id, "youtube")).id, answering({ kind: "bio", text: "" }), noYouTube),
-        await ready(jo.id, (await entryOf(jo.id, "tiktok")).id, answering({ kind: "bio", text: "" })),
-        await ready(jo.id, (await entryOf(jo.id, "x")).id, answering({ kind: "bio", text: "" })),
-      ];
-      check("with its settings missing, Instagram or YouTube goes to the founder as before; TikTok and X always do; nobody is asked", byHand.every((o) => o === "waiting") && asked === askedBeforeJo && (await onFoundersList(jo.id)) === 4 && (await checksOf(jo.id)).length === 0, byHand.join(" "));
-    }
-
     // ----------------------------------------------------------------------
     console.log("\n6d. TikTok is proven by signing in at TikTok");
     await freshLimits();
@@ -849,20 +639,14 @@ async function main() {
       check("a different account replaces the old one in one step: the approved host is never without a confirmed account", (await signIn(kim.id, says(account(open("kim-2"), `kim2.${tag}`)))) === `TikTok @kim2.${tag} is confirmed.` && (await entryOf(kim.id)).providerAccountId === open("kim-2") && (await confirmedOf(kim.id)).length === 1 && (await statusOf(kim.id)) === "approved");
 
       const lee = await newHost("lee");
-      await profiles.addSocialName(lee.id, "tiktok", `lee.${tag}`);
+      await byHand(lee.id, "tiktok", `lee.${tag}`);
       const leeByHand = await entryOf(lee.id);
-      await profiles.markSocialNameReady(lee.id, leeByHand.id);
-      await profiles.confirmSocialName({ id: leeByHand.id, nameKey: leeByHand.nameKey, code: leeByHand.code, by: host.id });
-      check("an account confirmed by hand stays confirmed and gets TikTok's number", (await signIn(lee.id, says(account(open("lee"), `lee.${tag}`)))) === `TikTok @lee.${tag} is confirmed.` && (await entryOf(lee.id)).id === leeByHand.id && (await entryOf(lee.id)).providerAccountId === open("lee") && (await entryOf(lee.id)).confirmedAt !== null);
-      check("the founder's \"confirm\" or \"the code is not there\" from a page left open changes nothing after that", (await refused(profiles.confirmSocialName({ id: leeByHand.id, nameKey: leeByHand.nameKey, code: leeByHand.code, by: host.id }))) && (await refused(profiles.rejectSocialName({ id: leeByHand.id, nameKey: leeByHand.nameKey, code: leeByHand.code }))) && (await entryOf(lee.id)).providerAccountId === open("lee"));
+      check("an account from the days of the code, which a person confirmed, stays confirmed and gets TikTok's number", (await signIn(lee.id, says(account(open("lee"), `lee.${tag}`)))) === `TikTok @lee.${tag} is confirmed.` && (await entryOf(lee.id)).id === leeByHand.id && (await entryOf(lee.id)).providerAccountId === open("lee") && (await entryOf(lee.id)).confirmedAt !== null && (await entryOf(lee.id)).confirmedBy === null);
 
       const max = await newHost("max");
-      await profiles.addSocialName(max.id, "tiktok", `max.${tag}`);
-      const maxOwn = await entryOf(max.id);
       const byName = await signIn(max.id, says(account(open("max"), `kim2.${tag}`)));
       const byNumber = await signIn(max.id, says(account(open("kim-2"), `brand.new.${tag}`)));
-      const maxAfter = await entryOf(max.id);
-      check("a name or a number that is confirmed for another host is refused, and the host's own entry is untouched", byName.includes("already confirmed for another host") && byNumber.includes("already confirmed for another host") && maxAfter.nameKey === maxOwn.nameKey && maxAfter.code === maxOwn.code && maxAfter.confirmedAt === null && maxAfter.providerAccountId === null, `${byName} | ${byNumber}`);
+      check("a name or a number that is confirmed for another host is refused, and nothing is saved for this host", byName.includes("already confirmed for another host") && byNumber.includes("already confirmed for another host") && (await entryOf(max.id)) === undefined, `${byName} | ${byNumber}`);
 
       const ned = await newHost("ned");
       const oli = await newHost("oli");
@@ -906,39 +690,9 @@ async function main() {
       const ours = await signIn(pia.id, says({ kind: "refused", reason: "invalid_client" }));
       check("a code TikTok will not take, or a request that breaks, is not blamed on our keys", !notOurs.includes("is confirmed") && !broke.includes("is confirmed") && afterOthers === before && (await entryOf(pia.id)) === undefined);
       check("when TikTok refuses our own keys, the host is told to try later and it shows up for the founder's page", ours.includes("try again later") && (await refusedRows(pia.id)) === before + 1 && (await profiles.refusedBioChecks(now())).some((r) => r.network === "tiktok" && r.count >= 1) && (await entryOf(pia.id)) === undefined);
-      await db.insert(schema.bioChecks).values(Array.from({ length: profiles.BIO_CHECKS_PER_HOUR + 2 }, () => ({ userId: pia.id, network: "tiktok", startedAt: now(), result: "refused" })));
-      await profiles.addSocialName(pia.id, "youtube", `@pia-${tag}`);
-      const piaYoutube = await entryOf(pia.id, "youtube");
-      const stillChecks = await profiles.socialNameReady(pia.id, piaYoutube.id, { read: async () => ({ kind: "bio", text: piaYoutube.code }), settings: { instagram: null, youtube: { key: "pretend" } }, clock: now });
-      check("those rows do not use up the host's own Instagram and YouTube checks", stillChecks.outcome === "confirmed", stillChecks.outcome);
 
-      // The by-hand way for TikTok, while the sign-in is on and off.
       await freshLimits(); // this section signs up many people
-      const ria = await newHost("ria");
-      await profiles.addSocialName(ria.id, "tiktok", `ria.${tag}`);
-      const riaEntry = await entryOf(ria.id);
       const sam = await newHost("sam");
-      await profiles.addSocialName(sam.id, "tiktok", `sam.${tag}`);
-      const samEntry = await entryOf(sam.id);
-      await profiles.markSocialNameReady(sam.id, samEntry.id);
-      switchOn();
-      try {
-        const USE = "Connect your TikTok";
-        check("while the sign-in is on, a TikTok name cannot be typed in, also not the one already confirmed", (await refusedWith(profiles.addSocialName(ria.id, "tiktok", `ria.other.${tag}`), USE)) && (await refusedWith(profiles.addSocialName(lee.id, "tiktok", `lee.${tag}`), USE)) && (await entryOf(ria.id)).nameKey === `ria.${tag}`);
-        check("and \"I've done it\" from an old page cannot put a TikTok request on the founder's list", (await refusedWith(profiles.markSocialNameReady(ria.id, riaEntry.id), USE)) && (await refusedWith(profiles.socialNameReady(ria.id, riaEntry.id), USE)) && (await onFoundersList(ria.id)) === 0);
-        await profiles.addSocialName(ria.id, "x", `ria${tag}`);
-        check("the other networks are as before", (await entryOf(ria.id, "x")).nameKey === `ria${tag}`);
-        check("a TikTok entry that was already waiting stays on the founder's list, and leaves it when the host connects", (await onFoundersList(sam.id)) === 1 && (await signIn(sam.id, says(account(open("sam"), `sam.${tag}`)))).includes("is confirmed") && (await onFoundersList(sam.id)) === 0 && (await entryOf(sam.id)).id === samEntry.id);
-      } finally {
-        switchOff();
-      }
-      // (Her page went live with the sign-in: a proven account is all a page needs, plans/82. A live page must keep one
-      // such account, so it is set back to waiting here: this check is about typing a new name over a proven one.)
-      await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, sam.id));
-      await profiles.addSocialName(sam.id, "tiktok", `sam.new.${tag}`);
-      const samTyped = await entryOf(sam.id);
-      check("with the sign-in off again, typing a name works as before and clears TikTok's number with the old proof", samTyped.nameKey === `sam.new.${tag}` && samTyped.confirmedAt === null && samTyped.providerAccountId === null);
-
       // Through the running app, as a browser would. A note that is not ours is sent along. Whether the app
       // has TikTok's keys (then the note is refused) or not (then it is switched off), nothing may be saved,
       // and the note must be removed: read from the cookie line the app really sends.
@@ -950,11 +704,11 @@ async function main() {
       sam.jar.set(tiktok.TIKTOK_COOKIE, "a-note-from-before");
       const reply = await send(returnAddress, { jar: sam.jar });
       const landed = decodeURIComponent(reply.location ?? "");
-      check("logged in, with a note that is not ours: the note is removed, back on the Hosting page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/host?notice=") && (landed.includes(tiktokLogin.TIKTOK_OFF) || landed.includes("TikTok was not connected")) && (await entryOf(sam.id)).nameKey === `sam.new.${tag}`, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
+      check("logged in, with a note that is not ours: the note is removed, back on the Hosting page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/host?notice=") && (landed.includes(tiktokLogin.TIKTOK_OFF) || landed.includes("TikTok was not connected")) && (await entryOf(sam.id)) === undefined, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n6e. Instagram can also be proven by signing in at Meta (the code stays)");
+    console.log("\n6e. Instagram is connected by signing in at Meta");
     await freshLimits();
     {
       // Meta's side, the settings and the time are pretended here. Nothing is asked of Meta.
@@ -998,12 +752,11 @@ async function main() {
         await freeFromBefore(person.id);
         return person;
       };
-      /** The code way, with Meta's bio service pretended: the code is in the bio. */
-      const byCode = async (userId: string, typed: string) => {
-        await profiles.addSocialName(userId, "instagram", typed);
-        const entry = await entryOf(userId);
-        return profiles.socialNameReady(userId, entry.id, { read: async () => ({ kind: "bio", text: `hello ${entry.code}` }), settings: { instagram: { token: "pretend", accountId: "12345" }, youtube: null }, clock: now });
-      };
+      /**
+       * Pretended: an account from the days of a code in the bio, which Connect confirmed by reading it
+       * (plans/106-sign-in-only.md). None is made any more; one still in the table is confirmed, with no number.
+       */
+      const byCode = (userId: string, typed: string) => prove(userId, "instagram", typed);
 
       // Switched off, and the return's own checks.
       const ivo = await newHost("ivo");
@@ -1039,52 +792,14 @@ async function main() {
 
       // The code and the sign-in, for one entry.
       const kai = await newHost("kai");
-      const coded = await byCode(kai.id, name("kai"));
+      await byCode(kai.id, name("kai"));
       const kaiByCode = await entryOf(kai.id);
-      check("(the code still confirms an Instagram account by itself)", coded.outcome === "confirmed" && kaiByCode.confirmedAt !== null && kaiByCode.providerAccountId === null, coded.outcome);
       check("an account confirmed with the code stays confirmed and gains Meta's number", (await signIn(kai.id, says(shared([3, name("kai")])))) === `Instagram @${name("kai")} is confirmed.` && (await entryOf(kai.id)).id === kaiByCode.id && (await entryOf(kai.id)).providerAccountId === num(3) && (await entryOf(kai.id)).confirmedAt !== null);
       const kip = await newHost("kip");
       await byCode(kip.id, name("kip.x"));
       await passId(kip);
       await approve(kip.id);
       check("an approved host whose account was confirmed with the code shares only a different account: it replaces the old one in one step", (await signIn(kip.id, says(shared([5, name("kip.y")])))) === `Instagram @${name("kip.y")} is confirmed.` && (await entryOf(kip.id)).providerAccountId === num(5) && (await confirmedOf(kip.id)).length === 1 && (await statusOf(kip.id)) === "approved");
-      const lea = await newHost("lea");
-      await profiles.addSocialName(lea.id, "instagram", name("lea.typed"));
-      const leaTyped = await entryOf(lea.id);
-      const leaSigned = await signIn(lea.id, says(shared([4, name("lea.real")])));
-      check("a name the host typed is never confirmed when Meta did not list it: the one shared account takes its place", leaSigned === `Instagram @${name("lea.real")} is confirmed.` && (await entryOf(lea.id)).nameKey === name("lea.real") && (await entryOf(lea.id)).providerAccountId === num(4) && (await confirmedOf(lea.id)).every((a) => a.nameKey !== leaTyped.nameKey), leaSigned);
-      check("a \"Check now\" for the old code, from a page left open, changes nothing after that", (await profiles.socialNameReady(lea.id, leaTyped.id, { read: async () => ({ kind: "bio", text: leaTyped.code }), settings: { instagram: { token: "pretend", accountId: "12345" }, youtube: null }, clock: now })).outcome === "gone" && (await entryOf(lea.id)).providerAccountId === num(4));
-
-      const liv = await newHost("liv");
-      await profiles.addSocialName(liv.id, "instagram", name("liv"));
-      const livTyped = await entryOf(liv.id);
-      let signedMeanwhile = "";
-      const lateLook = await profiles.socialNameReady(liv.id, livTyped.id, {
-        read: async () => {
-          // While the bio is being read, the host signs in at Meta with a different account.
-          signedMeanwhile = await signIn(liv.id, says(shared([6, name("liv.other")])));
-          return { kind: "bio", text: livTyped.code };
-        },
-        settings: { instagram: { token: "pretend", accountId: "12345" }, youtube: null },
-        clock: now,
-      });
-      check("a look at the bio that began before the sign-in and comes back after it cannot put the old name back", signedMeanwhile === `Instagram @${name("liv.other")} is confirmed.` && lateLook.outcome === "gone" && (await entryOf(liv.id)).nameKey === name("liv.other") && (await entryOf(liv.id)).providerAccountId === num(6), `${signedMeanwhile} | ${lateLook.outcome}`);
-      // The founder's "confirm" for an entry that waits on the founder's list, pressed at the moment the host signs in.
-      const lou = await newHost("lou");
-      await profiles.addSocialName(lou.id, "instagram", name("lou"));
-      const louTyped = await entryOf(lou.id);
-      await profiles.markSocialNameReady(lou.id, louTyped.id);
-      const said0 = (r: PromiseSettledResult<unknown>) => (r.status === "fulfilled" ? String(r.value) : `refused: ${r.reason instanceof Error ? r.reason.message : r.reason}`);
-      const confirmAndSignIn = await Promise.allSettled([profiles.confirmSocialName({ id: louTyped.id, nameKey: louTyped.nameKey, code: louTyped.code, by: host.id }), signIn(lou.id, says(shared([7, name("lou")])))]);
-      const louAfter = await entryOf(lou.id);
-      // The founder's press either went through (it was first) or was told that the entry is no longer waiting (the sign-in was first): nothing else.
-      const founderOk = confirmAndSignIn[0].status === "fulfilled" || (confirmAndSignIn[0].status === "rejected" && confirmAndSignIn[0].reason instanceof ProfileError);
-      check("the founder's \"confirm\" and the host's sign-in at the same moment (in whichever order this run took them): the entry ends as the sign-in's proof, with Meta's number, by nobody's hand", founderOk && said0(confirmAndSignIn[1]) === `Instagram @${name("lou")} is confirmed.` && louAfter.id === louTyped.id && louAfter.confirmedAt !== null && louAfter.confirmedBy === null && louAfter.claimedAt === null && louAfter.providerAccountId === num(7) && (await confirmedOf(lou.id)).length === 1, confirmAndSignIn.map(said0).join(" | "));
-      const louProof = await proofOf(lou.id);
-      const staleConfirm = await refused(profiles.confirmSocialName({ id: louTyped.id, nameKey: louTyped.nameKey, code: louTyped.code, by: host.id }));
-      const afterStaleConfirm = await proofOf(lou.id);
-      const staleReject = await refused(profiles.rejectSocialName({ id: louTyped.id, nameKey: louTyped.nameKey, code: louTyped.code }));
-      check("and the founder's \"confirm\" or \"the code is not there\" from a page left open is refused, and after each the entry is exactly as it was", staleConfirm && afterStaleConfirm === louProof && staleReject && (await proofOf(lou.id)) === louProof);
 
       // Several accounts shared: the rule, case by case.
       await freshLimits(); // this section signs up many people
@@ -1092,11 +807,12 @@ async function main() {
       const none = await signIn(mia.id, says(shared()));
       const severalNoEntry = await signIn(mia.id, says(shared([10, name("mia.a")], [11, name("mia.b")])));
       check("none shared, and several shared by a host with no entry: nothing is taken, each with its own sentence", none === profiles.NO_INSTAGRAM_SHARED && severalNoEntry === profiles.SEVERAL_INSTAGRAM_SHARED && (await entryOf(mia.id)) === undefined, `${none} | ${severalNoEntry}`);
-      await profiles.addSocialName(mia.id, "instagram", name("mia.b"));
+      // Her page carries an account from the days of the code: a name, and no number.
+      await byCode(mia.id, name("mia.b"));
       const miaTyped = await entryOf(mia.id);
       const noMatch = await signIn(mia.id, says(shared([10, name("mia.a")], [12, name("mia.c")])));
       const afterNoMatch = await entryOf(mia.id);
-      check("several shared, and none has the name on the host's page: nothing is taken, and the entry keeps its code", noMatch === profiles.SEVERAL_INSTAGRAM_SHARED && afterNoMatch.nameKey === miaTyped.nameKey && afterNoMatch.code === miaTyped.code && afterNoMatch.confirmedAt === null);
+      check("several shared, and none has the name on the host's page: nothing is taken, and the entry is as it was", noMatch === profiles.SEVERAL_INSTAGRAM_SHARED && afterNoMatch.nameKey === miaTyped.nameKey && afterNoMatch.providerAccountId === null && afterNoMatch.confirmedAt?.getTime() === miaTyped.confirmedAt?.getTime());
       check("several shared, and exactly one has that name: that one", (await signIn(mia.id, says(shared([10, name("mia.a")], [11, `IG.Mia.B.${tag}`])))) === `Instagram @${name("mia.b")} is confirmed.` && (await entryOf(mia.id)).providerAccountId === num(11) && (await entryOf(mia.id)).id === miaTyped.id);
       // Her account (number 11) is renamed, and another shared account now carries its old name.
       const renamed = await signIn(mia.id, says(shared([13, name("mia.b")], [11, name("mia.new")])));
@@ -1110,21 +826,15 @@ async function main() {
       // One owner for an account.
       await freshLimits(); // this section signs up many people
       const noa = await newHost("noa");
-      await profiles.addSocialName(noa.id, "instagram", name("noa"));
+      await byCode(noa.id, name("noa"));
       const noaOwn = await proofOf(noa.id);
       const byName = await signIn(noa.id, says(shared([20, name("kai")])));
       const afterByName = await proofOf(noa.id);
       const byNumber = await signIn(noa.id, says(shared([3, name("brand.new")])));
       const afterByNumber = await proofOf(noa.id);
-      // Another host has typed the same name, while nobody had it confirmed yet.
-      const oda = await newHost("oda");
-      await profiles.addSocialName(oda.id, "instagram", name("noa"));
-      const odaOwn = await proofOf(oda.id);
-      const pickedIsTaken = await signIn(noa.id, says(shared([21, name("noa")], [22, name("free")])));
-      check("(with several shared, her own name picks her own account)", pickedIsTaken === `Instagram @${name("noa")} is confirmed.`, pickedIsTaken);
-      const noFallback = await signIn(oda.id, says(shared([21, name("noa")], [23, name("free")])));
       check("a name or a number that is confirmed for another host is refused, and after each refusal the host's own entry is exactly as it was", byName.includes("already confirmed for another host") && byNumber.includes("already confirmed for another host") && afterByName === noaOwn && afterByNumber === noaOwn, `${byName} | ${byNumber}`);
-      check("when the account the rule picks belongs to another host, no other shared account is taken in its place, and the entry is exactly as it was", noFallback.includes("already confirmed for another host") && (await proofOf(oda.id)) === odaOwn, noFallback);
+      const pickedIsHers = await signIn(noa.id, says(shared([21, name("noa")], [22, name("free")])));
+      check("with several shared, the name on her page picks her own account", pickedIsHers === `Instagram @${name("noa")} is confirmed.` && (await entryOf(noa.id)).providerAccountId === num(21), pickedIsHers);
       // The same for an entry that is already confirmed: a refusal leaves the old proof whole.
       const kaiProof = await proofOf(kai.id);
       const kaiRefused = await signIn(kai.id, says(shared([21, name("noa")])));
@@ -1137,14 +847,15 @@ async function main() {
       // The entry changes while Meta is answering: the choice is made on the entry as it is when it is saved.
       await freshLimits(); // this section signs up many people
       const rex = await newHost("rex");
-      await profiles.addSocialName(rex.id, "instagram", name("rex.a"));
+      await byCode(rex.id, name("rex.a"));
       const changedMeanwhile = await signIn(rex.id, async () => {
-        await profiles.addSocialName(rex.id, "instagram", name("rex.b"));
+        // While Meta is answering she signs in once more, in another window, with another account.
+        await profiles.confirmInstagramBySignIn({ userId: rex.id, shared: [{ accountId: num(41), username: name("rex.b") }] });
         return shared([40, name("rex.a")], [41, name("rex.b")]);
       });
-      check("the host changes the name on their page while Meta is answering: the account is chosen by the page as it is then", changedMeanwhile === `Instagram @${name("rex.b")} is confirmed.` && (await entryOf(rex.id)).providerAccountId === num(41), changedMeanwhile);
+      check("the account on her page changes while Meta is answering: the account is chosen by the page as it is then", changedMeanwhile === `Instagram @${name("rex.b")} is confirmed.` && (await entryOf(rex.id)).providerAccountId === num(41), changedMeanwhile);
       const sue = await newHost("sue");
-      await profiles.addSocialName(sue.id, "instagram", name("sue"));
+      await byCode(sue.id, name("sue"));
       const removedMeanwhile = await signIn(sue.id, async () => {
         await profiles.removeSocialName(sue.id, (await entryOf(sue.id)).id);
         return shared([42, name("sue.a")], [43, name("sue")]);
@@ -1184,7 +895,7 @@ async function main() {
       const noProfile = await newPerson("val");
       check("an account paused or closed while Meta was answering, or a person with no host profile: nothing is saved", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && (await entryOf(uma.id)) === undefined && (await signIn(noProfile.id, says(shared([51, name("val")])))) === "Fill in your host profile first." && (await entryOf(noProfile.id)) === undefined);
 
-      // The founder's warning, and the bio check's limits.
+      // The founder's warning.
       const before = await signInRows(uma.id);
       const notOurs = await signIn(uma.id, says({ kind: "failed", reason: "the code was not accepted" }));
       const broke = await signIn(uma.id, async () => {
@@ -1194,11 +905,9 @@ async function main() {
       const ours = await signIn(uma.id, says({ kind: "refused" }));
       const forFounder = await profiles.refusedBioChecks(now());
       check("a code Meta will not take, or a request that breaks, is not blamed on our set-up", !notOurs.includes("is confirmed") && !broke.includes("is confirmed") && afterOthers === before && (await entryOf(uma.id)) === undefined);
-      check("when Meta refuses our own set-up, the host is told to try later or use the code, and it shows up for the founder's page under its own name", ours.includes("try again later") && ours.includes("use the code") && (await signInRows(uma.id)) === before + 1 && forFounder.some((r) => r.network === profiles.INSTAGRAM_SIGN_IN && r.count >= 1) && (await entryOf(uma.id)) === undefined, ours);
-      // Right after that refusal, and with far more of them than any limit: the bio check is as free as before.
-      await db.insert(schema.bioChecks).values(Array.from({ length: profiles.INSTAGRAM_CHECKS_PER_HOUR + 5 }, () => ({ userId: uma.id, network: profiles.INSTAGRAM_SIGN_IN, startedAt: now(), result: "refused" })));
-      const atOnce = await byCode(uma.id, name("uma"));
-      check("refused sign-ins use up none of the bio check's limits: not the 30 seconds, not the person's hour, not everyone's hour", atOnce.outcome === "confirmed" && profiles.INSTAGRAM_CHECKS_PER_HOUR + 5 > profiles.BIO_CHECKS_PER_HOUR, atOnce.outcome);
+      check("when Meta refuses our own set-up, the host is told to try later, and it shows up for the founder's page under its own name", ours.includes("try again later") && !ours.includes("code") && (await signInRows(uma.id)) === before + 1 && forFounder.some((r) => r.network === profiles.INSTAGRAM_SIGN_IN && r.count >= 1) && (await entryOf(uma.id)) === undefined, ours);
+      // (An account from the days of the code, for the checks through the running app below.)
+      await byCode(uma.id, name("uma"));
 
       // Through the running app, as a browser would. A note that is not ours is sent along. Whether the app
       // has Meta's settings (then the note is refused) or not (then it is switched off), nothing may be saved,
@@ -1215,13 +924,19 @@ async function main() {
       const reply = await send(returnAddress, { jar: uma.jar });
       const landed = decodeURIComponent(reply.location ?? "");
       check(`logged in, with a note that is not ours (the sign-in is ${on ? "on: the note is refused" : "off"}): the note is removed, back on the Hosting page with a plain message, and the entry is exactly as it was`, noteRemoved(reply) && landed.includes("/host?notice=") && landed.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && (await proofOf(uma.id)) === umaBefore, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
-      // The Hosting page keeps the code for Instagram in every state; the button is there only while the sign-in is on.
+      // The Hosting page (plans/106-sign-in-only.md): no code and no field for a name; a button for each network whose sign-in is on.
       const wes = await newHost("wes");
-      await profiles.addSocialName(wes.id, "instagram", name("wes"));
       const hosting = await send("/host", { jar: wes.jar });
-      // (One state of the page, in whichever position the app's switch is. The other states and the other position are looked at in the browser.)
       const button = /<button[^>]*type="submit"[^>]*>\s*Connect your Instagram\s*<\/button>/.test(hosting.text);
-      check(`the Hosting page shows an Instagram account that is not confirmed with its code and "Check now" or "I've done it"; the button is ${on ? "there, as a real button, with the line that points to it" : "not there, and nothing points to it"} (the sign-in is ${on ? "on" : "off"} for the app)`, hosting.status === 200 && hosting.text.includes((await entryOf(wes.id)).code) && /Check now|I(&#x27;|')ve done it/.test(hosting.text) && button === on && hosting.text.includes("Or press") === on, String(hosting.status));
+      const section = hosting.text.slice(hosting.text.indexOf('id="social"'), hosting.text.indexOf('id="photo"'));
+      check(
+        `the Hosting page has no code, no "Check now" and no field for an account's name; the Instagram button is ${on ? "there, as a real button, with the note about Creator accounts" : "not there"} (the sign-in is ${on ? "on" : "off"} for the app)`,
+        hosting.status === 200 && section.length > 0 && !/connect-[a-z0-9]{10}|Check now|I(&#x27;|')ve done it|Account name|name="network"/.test(section) && button === on && section.includes("Instagram lets only Creator and Business accounts") === on,
+        String(hosting.status),
+      );
+      // (Asked of the page itself: this script switches its own TikTok settings off, so they do not say what the running app shows.)
+      const noneOn = !/<button[^>]*>\s*Connect your (Instagram|TikTok|YouTube)\s*<\/button>/.test(section);
+      check(`the page says that connecting is not possible at the moment exactly when it shows no button to connect (here: ${noneOn ? "no button" : "at least one"})`, section.includes("Connecting an account is not possible at the moment") === noneOn);
     }
 
     // ----------------------------------------------------------------------
@@ -1246,24 +961,20 @@ async function main() {
         const [started] = await db.insert(schema.identityChecks).values({ userId: person.id, stripeSessionId: `vs_acct_${randomUUID()}`, status: "started" }).returning();
         await I.saveAdultResult(person.id, started.id, { status: "verified", adult: true, verifiedName: person.name, checkedAt: new Date() });
       };
-      /** An account a person on staff confirms after reading the code in its bio (X always goes this way). An extra: it does not count. */
-      const staffConfirms = async (userId: string, name: string) => {
-        await profiles.addSocialName(userId, "x", name);
-        const claim = (await accountsOf(userId)).find((a) => a.network === "x")!;
-        await profiles.markSocialNameReady(userId, claim.id);
-        await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: host.id });
-      };
+      /** An Instagram account from the days of the code, which a person on staff confirmed by reading its bio. An extra: it does not count. */
+      const staffConfirms = (userId: string, name: string) => byHand(userId, "instagram", name);
       /**
-       * An account confirmed automatically: she puts the code in her YouTube channel's description and Connect reads it
-       * itself. (YouTube's answer is pretended; each reading is a minute after the last, as the limits ask.)
+       * An account confirmed automatically: she signs in at Google, and Google names her channel (what the return from
+       * the sign-in calls, plans/104-connect-your-youtube.md). "refused" when Connect does not take it.
        */
-      let minutes = 0;
-      const connectReads = async (userId: string, name: string) => {
-        await profiles.addSocialName(userId, "youtube", name);
-        const claim = (await accountsOf(userId)).find((a) => a.network === "youtube")!;
-        const at = new Date(Date.now() + ++minutes * 60_000);
-        return (await profiles.socialNameReady(userId, claim.id, { read: async () => ({ kind: "bio", text: `hello ${claim.code}` }), settings: { instagram: null, youtube: { key: "pretend" } }, clock: () => at })).outcome;
-      };
+      const connectReads = (userId: string, name: string) =>
+        profiles.confirmSocialByLogin({ userId, network: "youtube", accountId: `UC${`${name}${RUN}`.replace(/[^A-Za-z0-9]/g, "").padEnd(22, "0").slice(-22)}`, username: name }).then(
+          () => "confirmed",
+          (error) => {
+            if (error instanceof ProfileError) return "refused";
+            throw error;
+          },
+        );
       const details = (name: string) => ({ displayName: name, about: "", pricePer15Cents: 500, languages: ["en"] });
       const reason = { ruleKey: "scam", note: "Made up for this check." };
 
@@ -1272,12 +983,12 @@ async function main() {
       const idFirst = await newHost("gl1");
       await adultResult(idFirst);
       check("the identity check alone does not make a page live", (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
-      // The founder, 30 November 2026: only an account confirmed automatically counts. An X account, which a person reads, is an extra.
+      // The founder, 30 November 2026: only an account confirmed automatically counts. One that a person once confirmed by reading a code is an extra.
       await staffConfirms(idFirst.id, `g1${RUN}`);
-      check("an X account that a person on staff confirmed does not make it live: it is confirmed, and the page stays hidden", (await confirmedOf(idFirst.id)).length === 1 && (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404 && (await liveMails(idFirst.email)) === 0);
+      check("an account that a person on staff once confirmed does not make it live: it is confirmed, and the page stays hidden", (await confirmedOf(idFirst.id)).length === 1 && (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404 && (await liveMails(idFirst.email)) === 0);
       const second = await connectReads(idFirst.id, `gl1-${RUN}`);
       const liveNow = await profileOf(idFirst.id);
-      check("the second step, an account Connect confirmed by itself (the code in her YouTube channel's description), makes it live at once, with no person deciding", second === "confirmed" && liveNow.status === "approved" && liveNow.decidedBy === null && liveNow.decidedAt !== null && (await page(idFirst.handle)).status === 200, `${second} ${liveNow.status}`);
+      check("the second step, a YouTube channel she signs in with at Google, makes it live at once, with no person deciding", second === "confirmed" && liveNow.status === "approved" && liveNow.decidedBy === null && liveNow.decidedAt !== null && (await page(idFirst.handle)).status === 200, `${second} ${liveNow.status}`);
       check("and the host gets the email that exists, once", (await liveMails(idFirst.email)) === 1, String(await liveMails(idFirst.email)));
 
       const accountFirst = await newHost("gl2");
@@ -1289,10 +1000,8 @@ async function main() {
       // Each of the other ways an account is proven.
       const byBio = await newHost("gl3");
       await adultResult(byBio);
-      await profiles.addSocialName(byBio.id, "instagram", `gl3.${RUN}`);
-      const [bioClaim] = await accountsOf(byBio.id);
-      const read = await profiles.socialNameReady(byBio.id, bioClaim.id, { read: async () => ({ kind: "bio", text: `hello ${bioClaim.code}` }), settings: { instagram: { token: "pretend", accountId: "17841400000000000" }, youtube: { key: "pretend" } } });
-      check("an account Connect read itself (the code in an Instagram bio) makes the page live", read.outcome === "confirmed" && (await statusOf(byBio.id)) === "approved" && (await liveMails(byBio.email)) === 1, read.outcome);
+      await profiles.confirmInstagramBySignIn({ userId: byBio.id, shared: [{ accountId: `17841${Date.now()}`, username: `gl3.${RUN}` }] });
+      check("an Instagram account she signs in with at Meta makes the page live", (await statusOf(byBio.id)) === "approved" && (await liveMails(byBio.email)) === 1);
       const byTikTok = await newHost("gl4");
       await adultResult(byTikTok);
       await profiles.confirmSocialByLogin({ userId: byTikTok.id, network: "tiktok", accountId: `open-gl4-${RUN}`, username: `gl4.${RUN}` });
@@ -1308,10 +1017,12 @@ async function main() {
       await profiles.createHostProfile(both.id, { handle: `gl6_${RUN}`, country: "US", ...details("Check gl6"), ...consent });
       check("someone who has both when the profile is made is live at once", (await statusOf(both.id)) === "approved" && (await page(`gl6_${RUN}`)).status === 200);
 
-      // A paused account: her account is proven while she is paused, and lifting the pause is then the last step.
+      // A paused account: she cannot connect an account while paused. With one from before, lifting the pause is the last step.
       const paused = await newHost("gl7");
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "Made up for this check." }).where(eq(schema.user.id, paused.id));
-      await connectReads(paused.id, `gl7-${RUN}`);
+      const whilePaused = await connectReads(paused.id, `gl7-${RUN}`);
+      check("a paused account cannot connect an account: nothing is saved", whilePaused === "refused" && (await confirmedOf(paused.id)).length === 0, whilePaused);
+      await prove(paused.id, "youtube", `gl7-${RUN}`);
       await adultResult(paused);
       check("not for a paused account: her account is proven, and the page stays hidden", (await statusOf(paused.id)) === "pending" && (await page(paused.handle)).status === 404 && (await liveMails(paused.email)) === 0);
       const lifted = await R.liftPause({ adminId: host.id, userId: paused.id });
@@ -1344,7 +1055,7 @@ async function main() {
       const standsOn = async () => (await confirmedOf(idFirst.id)).find((a) => a.network === "youtube")!;
       const only = await standsOn();
       const off = await profiles.takeAccountOff({ id: only.id, nameKey: only.nameKey, by: host.id });
-      check("staff take off the one account her page stands on: the page is hidden, although the X account a person confirmed is still there", off.hidden && (await confirmedOf(idFirst.id)).map((a) => a.network).join() === "x" && (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
+      check("staff take off the one account her page stands on: the page is hidden, although the account a person once confirmed is still there", off.hidden && (await confirmedOf(idFirst.id)).map((a) => a.network).join() === "instagram" && (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
       const back = await connectReads(idFirst.id, `gl1b-${RUN}`);
       check("a newly, automatically confirmed account brings it back by itself", back === "confirmed" && (await statusOf(idFirst.id)) === "approved" && (await page(idFirst.handle)).status === 200);
       const again = await standsOn();
@@ -1374,10 +1085,7 @@ async function main() {
       await freshLimits();
       const lia = await newHost("gl11");
       await adultResult(lia);
-      await profiles.addSocialName(lia.id, "tiktok", `lia.${RUN}`);
-      const liaClaim = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!;
-      await profiles.markSocialNameReady(lia.id, liaClaim.id);
-      await profiles.confirmSocialName({ id: liaClaim.id, nameKey: liaClaim.nameKey, code: liaClaim.code, by: host.id });
+      await byHand(lia.id, "tiktok", `lia.${RUN}`);
       const byHandDay = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!.confirmedAt!.getTime();
       await connectReads(lia.id, `lia-yt-${RUN}`);
       await profiles.confirmSocialByLogin({ userId: lia.id, network: "tiktok", accountId: `open-lia-${RUN}`, username: `lia.${RUN}`, now: new Date(Date.now() + 60 * 60_000) });
@@ -1399,24 +1107,24 @@ async function main() {
       };
       const marked = async (userId: string) => (await accountsOf(userId)).filter((a) => a.isHeading).map((a) => a.network).join();
       const mine = async (network: string) => (await accountsOf(mia.id)).find((a) => a.network === network)!;
-      // Someone with one account that counts and an X account a person confirmed: nothing to choose.
+      // Someone with one account that counts and one a person once confirmed: nothing to choose.
       const solo = await newHost("gl12");
       await adultResult(solo);
       await connectReads(solo.id, `gl12-${RUN}`);
       await staffConfirms(solo.id, `gl12x${RUN}`);
-      const soloX = (await accountsOf(solo.id)).find((a) => a.network === "x")!;
-      check("with one account that counts (and an X account beside it), her Hosting page has no \"Use as my heading\" button", (await statusOf(solo.id)) === "approved" && (await hostingPage(solo)) === "0 button(s), 0 line(s)", await hostingPage(solo));
-      check("an X account cannot be picked: refused in the server's words, and nothing is marked", (await refusedWith(profiles.chooseHeading(solo.id, soloX.id), profiles.HEADING_MUST_COUNT)) && (await marked(solo.id)) === "" && (await profiles.publicProfile(solo.handle))?.socials[0]?.label === "YouTube");
-      // Mia has two that count (YouTube, proven first, and TikTok), and gets an X account as well.
+      const soloX = (await accountsOf(solo.id)).find((a) => a.network === "instagram")!;
+      check("with one account that counts (and one a person once confirmed beside it), her Hosting page has no \"Use as my heading\" button", (await statusOf(solo.id)) === "approved" && (await hostingPage(solo)) === "0 button(s), 0 line(s)", await hostingPage(solo));
+      check("an account a person once confirmed cannot be picked: refused in the server's words, and nothing is marked", (await refusedWith(profiles.chooseHeading(solo.id, soloX.id), profiles.HEADING_MUST_COUNT)) && (await marked(solo.id)) === "" && (await profiles.publicProfile(solo.handle))?.socials[0]?.label === "YouTube");
+      // Mia has two that count (YouTube, proven first, and TikTok), and gets an Instagram account that a person once confirmed as well.
       await staffConfirms(mia.id, `miax${RUN}`);
-      check("with two accounts that count, the page says which one is the heading and has one button, beside the other; the X account has none", (await hostingPage(mia)) === "1 button(s), 1 line(s)", await hostingPage(mia));
-      check("her X account cannot be picked either, and an account that is not hers is not found", (await refusedWith(profiles.chooseHeading(mia.id, (await mine("x")).id), profiles.HEADING_MUST_COUNT)) && (await refusedWith(profiles.chooseHeading(solo.id, (await mine("tiktok")).id), NOT_HERS)) && (await marked(mia.id)) === "" && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
+      check("with two accounts that count, the page says which one is the heading and has one button, beside the other; the account a person once confirmed has none", (await hostingPage(mia)) === "1 button(s), 1 line(s)", await hostingPage(mia));
+      check("that account cannot be picked either, and an account that is not hers is not found", (await refusedWith(profiles.chooseHeading(mia.id, (await mine("instagram")).id), profiles.HEADING_MUST_COUNT)) && (await refusedWith(profiles.chooseHeading(solo.id, (await mine("tiktok")).id), NOT_HERS)) && (await marked(mia.id)) === "" && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
       await profiles.chooseHeading(mia.id, (await mine("tiktok")).id);
       const pickedPage = await page(mia.handle);
       const pickedFound = (await searchHosts(mia.handle, null, new Date())).find((h) => h.handle === mia.handle);
       check(
         "she picks her TikTok account: it is the heading on her page, in the page's title and in the search, and the account proven first is listed below it",
-        (await headingOf()) === `TikTok @other.${RUN}` && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>TikTok @other\\.${RUN}</a>`).test(pickedPage.text) && new RegExp(`<title>[^<]*TikTok @other\\.${RUN}`).test(pickedPage.text) && pickedPage.text.includes(`href="https://example.test/youtube/mia-yt-${RUN}"`) && pickedFound?.socials[0]?.name === `other.${RUN}` && pickedFound.socials.length === 3 && pickedFound.socials[2].network === "x",
+        (await headingOf()) === `TikTok @other.${RUN}` && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>TikTok @other\\.${RUN}</a>`).test(pickedPage.text) && new RegExp(`<title>[^<]*TikTok @other\\.${RUN}`).test(pickedPage.text) && pickedPage.text.includes(`href="https://example.test/youtube/mia-yt-${RUN}"`) && pickedFound?.socials[0]?.name === `other.${RUN}` && pickedFound.socials.length === 3 && pickedFound.socials[2].network === "instagram",
         `${await headingOf()} / ${pickedFound?.socials.map((one) => `${one.network}:${one.name}`).join()} / ${pickedPage.text.match(/<title>([^<]*)/)?.[1]}`,
       );
       check("her Hosting page then has the button beside the other account, still one", (await hostingPage(mia)) === "1 button(s), 1 line(s)" && (await marked(mia.id)) === "tiktok", `${await hostingPage(mia)} ${await marked(mia.id)}`);
@@ -1432,12 +1140,12 @@ async function main() {
       const beforeRemoval = await headingOf();
       await profiles.removeSocialName(mia.id, (await mine("tiktok")).id);
       check("she removes the picked account: the heading falls back, and with one account that counts the button is gone", beforeRemoval === `TikTok @third.${RUN}` && (await headingOf()) === `YouTube @mia-yt-${RUN}` && (await marked(mia.id)) === "" && (await hostingPage(mia)) === "0 button(s), 0 line(s)", `${beforeRemoval} / ${await headingOf()} / ${await hostingPage(mia)}`);
-      // The picked account's name is typed again as another one: its proof starts again, and it stops counting.
+      // She connects another channel in place of the picked one: a different account does not inherit the choice.
       await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-fourth-${RUN}`, username: `fourth.${RUN}` });
       await profiles.chooseHeading(mia.id, (await mine("youtube")).id);
       const pickedFirst = await marked(mia.id);
-      await profiles.addSocialName(mia.id, "youtube", `mia-yt-two-${RUN}`);
-      check("she types another name over the picked account, which then waits for its proof: the choice is cleared, and the heading is the account that still counts", pickedFirst === "youtube" && (await marked(mia.id)) === "" && (await headingOf()) === `TikTok @fourth.${RUN}` && (await mine("youtube")).confirmedAt === null, `${pickedFirst} / ${await marked(mia.id)} / ${await headingOf()}`);
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "youtube", accountId: `UC${`miatwo${RUN}`.padEnd(22, "0")}`, username: `mia-yt-two-${RUN}`, now: new Date(Date.now() + 2 * 3_600_000) });
+      check("she connects another channel in place of the picked account: the choice is cleared, and the heading is the account that was proven first", pickedFirst === "youtube" && (await marked(mia.id)) === "" && (await headingOf()) === `TikTok @fourth.${RUN}` && (await mine("youtube")).nameKey === `mia-yt-two-${RUN}`, `${pickedFirst} | ${await headingOf()}`);
     }
 
     // ----------------------------------------------------------------------
@@ -1521,6 +1229,8 @@ async function main() {
     // on for another, point at that person.
     if (ids.length > 0) {
       await db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids));
+      // A sign-in at Google opens the channel's source for posts (section 6f).
+      await db.delete(schema.postSources).where(inArray(schema.postSources.userId, ids));
       await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
       // The Host Agreement's line that applying to host writes (plans/46).
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

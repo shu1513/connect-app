@@ -1877,13 +1877,11 @@ export type AppHostingPhoto = {
   after: string | null;
   elsewhere: string[];
 };
-/** One account: its name, where it stands in the server's sentences, the code to put in its bio while one is wanted, and the buttons there are. */
+/** One connected account: its name, the server's sentence about it, and the buttons there are. */
 export type AppHostingAccount = {
   id: string;
   name: string;
   lines: AppPart[][];
-  code: string | null;
-  ready: string | null;
   remove: string;
   /** Said under the account that is her heading now. Null for every account while fewer than two of hers count. */
   heading: string | null;
@@ -1891,14 +1889,26 @@ export type AppHostingAccount = {
   asHeading: string | null;
   /** The slide for her new videos as posts (plans/103, part 3); absent or null where there is none. */
   videos?: AppVideosSlide | null;
+  /** Always sent, as null. Only for an app from before plans/106-sign-in-only.md, which refuses the whole Hosting answer without these two. */
+  code?: null;
+  ready?: null;
 };
 export type AppHostingAccounts = {
   title: string;
   intro: string;
-  /** What the website does with a button that leads to TikTok or Meta, and the app does not have yet. */
+  /**
+   * An account is connected by signing in at its network (plans/106-sign-in-only.md). The website has a button for
+   * that, and the app does not yet: these lines say where it is done, one for each network that can be connected.
+   */
   elsewhere: string[];
   list: AppHostingAccount[];
-  add: { network: string; networks: AppChoice[]; name: string; nameMost: number; hint: string; button: string };
+  /** Said under the list: one account per network. Always sent; the app also takes an answer without it, from a server before plans/106. */
+  hint?: string;
+  /**
+   * Only for an app from before plans/106-sign-in-only.md, which refuses the whole Hosting answer without it: its
+   * card "add an account", filled so that it says where connecting is done and takes no name. Always sent; today's app does not read it.
+   */
+  add?: { network: string; networks: AppChoice[]; name: string; nameMost: number; hint: string; button: string };
 };
 /** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppHostingDone = {

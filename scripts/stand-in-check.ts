@@ -746,10 +746,7 @@ async function main() {
       check('the last confirmed account: the page goes back to "pending", which hides it', last.hidden && (await accountsOf(host.id)).length === 0 && (await profileOf(host.id)).status === "pending" && (await P.publicProfile(handle)) === null);
       const lastMail = await emailsTo(host.email, "An account was taken off your Connect profile");
       check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until such an account is confirmed again")));
-      // An account that was only typed, never confirmed, is not staff's to take off.
-      await P.addSocialName(host.id, "youtube", `si${RUN}tube`);
-      const [typed] = await accountsOf(host.id);
-      check("the account can be added again by whoever controls it, and an account that is not confirmed cannot be taken off", typed?.confirmedAt === null && /no longer confirmed/.test((await refused(P.takeAccountOff({ id: typed.id, nameKey: typed.nameKey, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
+      check("her line for that network is gone: the account can be connected again by whoever controls it", (await accountsOf(host.id)).length === 0);
       // Nothing moves by itself: the account that was taken off belongs to nobody until someone proves it.
       const other = await hostPerson("o10");
       check("nothing moved to anyone else by itself", (await accountsOf(other.id)).length === 0 && (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.nameKey, insta.nameKey), eq(schema.socialAccounts.network, "instagram")))).length === 0);
@@ -952,15 +949,10 @@ async function main() {
       const waiting = await rowOf();
       check("the page that is not live says what is missing, and can be suspended", words(waiting.row).includes("Not live yet") && words(waiting.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically. It goes live by itself when nothing is missing.") && waiting.row.includes('value="suspended"') && !waiting.row.includes('value="approved"'), words(waiting.row).slice(0, 300));
 
-      // An account a person on staff confirms by reading its bio (X always) is an extra: it is shown, and never makes a page
-      // go live (the founder, 30 November 2026). Pressed through staff's own form.
-      await P.addSocialName(host.id, "x", `s13${RUN}`);
-      const extra = (await accountsOf(host.id)).find((account) => account.network === "x")!;
-      await P.markSocialNameReady(host.id, extra.id);
-      const byHand = await press("/admin/people", [`name="id" value="${extra.id}"`, "The code is there: confirm"], { found: "yes" }, staffJar);
-      const withExtra = await rowOf();
-      check("an X account that staff confirm is confirmed and changes nothing else: the page stays hidden, and still says that an automatically confirmed account is missing", noticeOf(byHand.to) === "The account is confirmed. It is shown on the host's page whenever that page is public." && (await accountsOf(host.id)).some((account) => account.id === extra.id && account.confirmedAt !== null) && (await profileOf(host.id)).status === "pending" && words(withExtra.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically."), noticeOf(byHand.to));
-      check("staff's page says so above the accounts to check", words(withExtra.html).includes("It never makes a page go live: for that the host needs an Instagram, YouTube or TikTok account that Connect confirmed by itself."));
+      // (Until plans/106-sign-in-only.md a person on staff could confirm an account by reading a code in its bio, here
+      // on this page. That list and its buttons are gone.)
+      const staffPage = words((await rowOf()).html);
+      check("staff's page has no list of accounts to check and no button to confirm one", !staffPage.includes("Social media accounts to check") && !staffPage.includes("The code is there: confirm"));
 
       // Whoever holds an account proves it again automatically (here: she signs in at TikTok), and the page is back with nobody approving it.
       const proveAgain = async (name: string) => {

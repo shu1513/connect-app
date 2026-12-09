@@ -419,8 +419,8 @@ export const hostProfiles = pgTable("host_profiles", {
 );
 
 /**
- * A host's claim to a social media account, proven with a code in that account's bio or, for
- * TikTok, by signing in there.
+ * A host's social media account, proven by signing in at the network (plans/106-sign-in-only.md). Until then one
+ * could also be proven with a code in the account's bio: a line from those days may still be here, confirmed.
  */
 export const socialAccounts = pgTable(
   "social_accounts",
@@ -429,18 +429,18 @@ export const socialAccounts = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id),
-    /** instagram, tiktok, youtube or x. */
+    /** instagram, tiktok or youtube. */
     network: text("network").notNull(),
-    /** The name as the host typed it. */
+    /** The account's name as the network gave it at her sign-in. */
     nameTyped: text("name_typed").notNull(),
     /** The cleaned-up name: no @, small letters. This is what is compared and shown. */
     nameKey: text("name_key").notNull(),
     /** The link to that account, built by us from the cleaned-up name. */
     url: text("url").notNull(),
-    /** The code the host must put in the account's bio. Bound to this host, network and name. */
+    /** Left from the days of a code in the account's bio (plans/106-sign-in-only.md). Nothing reads it; a new line carries an empty text. */
     code: text("code").notNull(),
     codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }).notNull(),
-    /** When the host said the code is in the bio. */
+    /** Left from the same days: when the host said the code was in the bio. Nothing reads it; a new line leaves it empty. */
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     confirmedBy: text("confirmed_by").references(() => user.id),
@@ -2088,9 +2088,9 @@ export const connectionTests = pgTable(
 );
 
 /**
- * One row each time Connect itself looks at an account's bio for a host's proof code. Used for the
- * limits (per person, and for all of Instagram together) and for the founder's warning when a
- * network does not accept our key. The bio's text is never stored.
+ * One row each time a network did not accept Connect's own key or set-up (see `network`), for the founder's
+ * warning. Until plans/106-sign-in-only.md also one row each time Connect read an account's bio for a host's proof
+ * code, which is where the table's name comes from; no such row is written any more.
  */
 export const bioChecks = pgTable(
   "bio_checks",
@@ -2100,10 +2100,10 @@ export const bioChecks = pgTable(
       .notNull()
       .references(() => user.id),
     /**
-     * instagram or youtube for a look at a bio. Also "tiktok" and "instagram_sign_in": a sign-in at that
+     * "tiktok", "instagram_sign_in" and "youtube_sign_in": a sign-in at that
      * network that our own keys or set-up made fail (result "refused"), and "instagram_photo": a request for
      * a host's photo that Meta refused for the same reason (plans/29). Kept here for the founder's warning.
-     * Those three names are never counted by the bio check's limits.
+     * (Older rows: "instagram" or "youtube" for a look at a bio.)
      */
     network: text("network").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),

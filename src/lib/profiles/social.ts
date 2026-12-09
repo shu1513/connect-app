@@ -39,13 +39,6 @@ export const NETWORKS = {
     sites: ["youtube.com"],
     linkNeedsAt: true,
   },
-  x: {
-    label: "X",
-    pattern: /^[a-z0-9_]{1,15}$/,
-    link: (name) => `https://x.com/${name}`,
-    sites: ["x.com", "twitter.com"],
-    notAccounts: ["home", "explore", "search", "i", "intent", "share", "hashtag", "settings", "notifications", "messages", "login", "signup"],
-  },
 } as const satisfies Record<string, NetworkRule>;
 
 export type Network = keyof typeof NETWORKS;
