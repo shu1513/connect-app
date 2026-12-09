@@ -143,7 +143,6 @@ async function main() {
       ["Google returns a refusal", (r) => (r.refused = true)],
       ["no code", (r) => (r.code = null)],
       ["the permission was not given", (r) => (r.scopes = "openid email")],
-      ["no permissions named", (r) => (r.scopes = null)],
     ];
     const notStopped: string[] = [];
     for (const [label, change] of wrong) {
@@ -162,6 +161,8 @@ async function main() {
       first === confirmedWords("anna") && asked === 1 && annaEntry?.confirmedAt !== null && annaEntry.providerAccountId === channel("anna") && annaEntry.confirmedBy === null && annaEntry.claimedAt === null && annaEntry.nameKey === named("anna") && annaEntry.url === `https://www.youtube.com/@${named("anna")}`,
       first,
     );
+    const unnamed = await host("una");
+    check("an address that names no permissions at all: the answer that comes with Google's key decides", (await signIn(unnamed, says(found("una")), (r) => (r.scopes = null))) === confirmedWords("una") && (await signIn(stranger, says({ kind: "failed", reason: "permission missing" }), (r) => (r.scopes = null))) === L.YOUTUBE_NOT_ALLOWED && (await entryOf(stranger)) === undefined);
     check("the founder has not switched posts on: her slide is kept off, and she is told nothing about videos", annaSource?.isOn === false && annaSource.accountKey === channel("anna") && !first.includes("videos"));
 
     await setSwitches({ postsNetworks: ["youtube"] });

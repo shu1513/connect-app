@@ -59,7 +59,10 @@ export async function finishYouTubeLogin(input: {
   // channel from being attached to another person's Connect account.
   if (!started || !input.state || !sameValue(started.state, input.state) || started.userId !== input.userId) return NOT_FINISHED;
   if (input.refused || !input.code) return "You did not connect YouTube. Nothing was changed.";
-  if (!hasScope(input.scopes)) return YOUTUBE_NOT_ALLOWED;
+  // Google names the permissions it gave in the address, though no rule makes it. When it does and ours is not
+  // among them, she is told at once. When it names none, the answer that comes with the key decides
+  // (`readTokenAnswer`): no channel is ever read with a key that lacks the permission.
+  if (input.scopes !== null && !hasScope(input.scopes)) return YOUTUBE_NOT_ALLOWED;
 
   const [person] = await db.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
   if (!person || person.pausedAt || person.closedAt) return NOT_FINISHED;
