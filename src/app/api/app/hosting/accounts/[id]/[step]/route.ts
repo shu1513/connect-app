@@ -1,4 +1,5 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { signInOnFor } from "@/lib/profiles/sign-ins";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { ACCOUNT_WORDS, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { and, eq } from "drizzle-orm";
@@ -40,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, me.id)));
       if (!mine || !isPostNetwork(mine.network)) return refuse("not_found");
       const { outcome } = await switchVideos(me.id, mine.network, step === "videos-on");
-      return answer({ said: slideWords(outcome, NETWORK_NAMES[mine.network], mine.nameKey) } satisfies AppHostingDone);
+      return answer({ said: slideWords(outcome, NETWORK_NAMES[mine.network], mine.nameKey, signInOnFor(mine.network)) } satisfies AppHostingDone);
     }
     if (step === "remove") {
       await removeSocialName(me.id, id);

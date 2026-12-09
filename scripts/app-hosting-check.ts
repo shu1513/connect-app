@@ -339,7 +339,8 @@ async function main() {
       const none = (await read(hana)).accounts;
       // Which sign-ins are on is read from this script's own settings, which are the running app's.
       const elsewhere = [...(instagramSignInOn() ? [ACCOUNT_WORDS.instagramOnWebsite, ACCOUNT_WORDS.instagramKind] : []), ...(tiktokSignInOn() ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeSignInOn() ? [ACCOUNT_WORDS.youtubeOnWebsite] : [])];
-      check("a host with no account yet: an empty list, the introduction, and one account per network", none?.list.length === 0 && none.intro === ACCOUNT_WORDS.intro && none.hint === ACCOUNT_WORDS.onePer && !("add" in none));
+      check("a host with no account yet: an empty list, the introduction, and one account per network", none?.list.length === 0 && none.intro === ACCOUNT_WORDS.introApp && !none.intro.includes("button below") && none.hint === ACCOUNT_WORDS.onePer);
+      check("an app from before this change still gets its card for adding, with no network to choose and no letter to type, so that it can read the answer", none?.add?.networks.length === 0 && none.add.nameMost === 0 && none.add.network === ACCOUNT_WORDS.onWebsiteOnly);
       check("the app says where an account is connected: on the website, for each sign-in that is on (or that it is not possible now)", JSON.stringify(none?.elsewhere) === JSON.stringify(elsewhere.length > 0 ? elsewhere : [ACCOUNT_WORDS.none]), JSON.stringify(none?.elsewhere));
       check("nothing takes a typed name any more: the request an older app sends is not answered, and nothing is written", (await account(hana, "", { network: "instagram", name: `h${RUN}` })).status !== 200 && (await rowsOf(hana)).length === 0);
       // She connects her TikTok account by signing in there, on the website (what the return from the sign-in calls).
@@ -348,7 +349,7 @@ async function main() {
       const [added] = await rowsOf(hana);
       await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
       const confirmed = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
-      check("the screen shows it as confirmed, with no code and nothing to press but \"Remove\", and the step \"prove one account\" is done", confirmed?.name === `TikTok: @${ttName}` && JSON.stringify(confirmed.lines) === JSON.stringify([[ACCOUNT_WORDS.confirmed]]) && confirmed.remove === ACCOUNT_WORDS.remove && !("code" in confirmed) && !("ready" in confirmed) && (await read(hana)).start?.steps.find((one) => one.key === "account")?.done === true);
+      check("the screen shows it as confirmed, with no code and nothing to press but \"Remove\", and the step \"prove one account\" is done", confirmed?.name === `TikTok: @${ttName}` && JSON.stringify(confirmed.lines) === JSON.stringify([[ACCOUNT_WORDS.confirmed]]) && confirmed.remove === ACCOUNT_WORDS.remove && confirmed.code === null && confirmed.ready === null && (await read(hana)).start?.steps.find((one) => one.key === "account")?.done === true);
       // (For another person the entry does not exist: the step says what the website says of an account that is not on their profile, and changes nothing.)
       check("another person cannot remove it", said(await account(lia, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && (await rowsOf(hana)).length === 1);
       check("an id that is none, a step that is none (the old \"I've done it\" too), and nobody: refused", refusal(await account(hana, "/not-an-id/remove")) === "not_found" && refusal(await account(hana, `/${added.id}/confirm`)) === "not_found" && refusal(await account(hana, `/${added.id}/ready`)) === "not_found" && refusal(await account(null, `/${added.id}/remove`)) === "not_signed_in" && (await rowsOf(hana)).length === 1);
@@ -376,8 +377,8 @@ async function main() {
       const [claim] = await db.insert(schema.socialAccounts).values({ userId: mia.id, network: "instagram", nameTyped: xName, nameKey: xName, url: `https://www.instagram.com/${xName}`, code: "", codeExpiresAt: new Date(), confirmedAt: new Date(Date.now() - 86_400_000), confirmedBy: mia.id }).returning();
       const withExtra = await read(mia);
       check(
-        "an account that a person once confirmed is shown as confirmed and does not count: step 2 is still open, and the list still asks for an Instagram, TikTok or YouTube account",
-        withExtra.accounts?.list.find((one) => one.id === claim.id)?.lines[0]?.[0] === ACCOUNT_WORDS.confirmed && withExtra.start?.steps.find((one) => one.key === "account")?.done === false && withExtra.start.steps.find((one) => one.key === "account")?.words === "Prove one Instagram, TikTok or YouTube account." && (await noteOf(mia)) === "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).",
+        "an account that a person once confirmed is shown as confirmed and said not to count: step 2 is still open, and the list still asks for an Instagram, TikTok or YouTube account",
+        withExtra.accounts?.list.find((one) => one.id === claim.id)?.lines[0]?.[0] === ACCOUNT_WORDS.confirmedByHand && withExtra.start?.steps.find((one) => one.key === "account")?.done === false && withExtra.start.steps.find((one) => one.key === "account")?.words === "Prove one Instagram, TikTok or YouTube account." && (await noteOf(mia)) === "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).",
         String(await noteOf(mia)),
       );
       // Then her YouTube channel, confirmed by nobody (a line from the days of the code, which counts). Her account is paused:

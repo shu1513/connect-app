@@ -238,7 +238,7 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
   const heading = headingChoice(socials);
   return {
     title: ACCOUNT_WORDS.title,
-    intro: ACCOUNT_WORDS.intro,
+    intro: ACCOUNT_WORDS.introApp,
     elsewhere: elsewhere.length > 0 ? elsewhere : [ACCOUNT_WORDS.none],
     // Only a confirmed account is listed: no other kind is made any more.
     list: socials
@@ -246,7 +246,9 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
       .map((social) => ({
         id: social.id,
         name: `${isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @${social.nameKey}`,
-        lines: [[ACCOUNT_WORDS.confirmed]],
+        lines: [[countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand]],
+        code: null,
+        ready: null,
         remove: ACCOUNT_WORDS.remove,
         heading: heading?.current === social.id ? ACCOUNT_WORDS.isHeading : null,
         asHeading: heading?.others.includes(social.id) ? ACCOUNT_WORDS.asHeading : null,
@@ -254,6 +256,8 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         videos: videoSlides.get(social.network) ?? null,
       })),
     hint: ACCOUNT_WORDS.onePer,
+    // For an app from before plans/106-sign-in-only.md (see the type): no network to choose and no letter to type.
+    add: { network: ACCOUNT_WORDS.onWebsiteOnly, networks: [], name: "", nameMost: 0, hint: ACCOUNT_WORDS.onePer, button: ACCOUNT_WORDS.title },
   };
 }
 

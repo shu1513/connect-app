@@ -2,7 +2,7 @@
  * Host profiles and social media names: everything that changes them goes
  * through here, so the rules are in one place. (Closing accounts is in closing.ts.)
  */
-import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { lockCalendar } from "@/lib/membership/locks";
 import { memberPriceFloor } from "@/lib/membership/room";
@@ -745,7 +745,8 @@ export async function refusedBioChecks(now: Date): Promise<Array<{ network: stri
   return db
     .select({ network: schema.bioChecks.network, count: sql<number>`count(*)::int` })
     .from(schema.bioChecks)
-    .where(and(eq(schema.bioChecks.result, "refused"), gt(schema.bioChecks.startedAt, new Date(now.getTime() - 24 * 3_600_000))))
+    // (A line named "instagram" or "youtube" is from the days when Connect read a bio for a code: it is no sign-in, and is left out.)
+    .where(and(eq(schema.bioChecks.result, "refused"), inArray(schema.bioChecks.network, [INSTAGRAM_SIGN_IN, YOUTUBE_SIGN_IN, INSTAGRAM_PHOTO, "tiktok"]), gt(schema.bioChecks.startedAt, new Date(now.getTime() - 24 * 3_600_000))))
     .groupBy(schema.bioChecks.network)
     .orderBy(schema.bioChecks.network);
 }

@@ -1889,6 +1889,9 @@ export type AppHostingAccount = {
   asHeading: string | null;
   /** The slide for her new videos as posts (plans/103, part 3); absent or null where there is none. */
   videos?: AppVideosSlide | null;
+  /** Always sent, as null. Only for an app from before plans/106-sign-in-only.md, which refuses the whole Hosting answer without these two. */
+  code?: null;
+  ready?: null;
 };
 export type AppHostingAccounts = {
   title: string;
@@ -1901,6 +1904,11 @@ export type AppHostingAccounts = {
   list: AppHostingAccount[];
   /** Said under the list: one account per network. */
   hint: string;
+  /**
+   * Only for an app from before plans/106-sign-in-only.md, which refuses the whole Hosting answer without it: its
+   * card "add an account", filled so that it says where connecting is done and takes no name. Always sent; today's app does not read it.
+   */
+  add?: { network: string; networks: AppChoice[]; name: string; nameMost: number; hint: string; button: string };
 };
 /** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppHostingDone = {

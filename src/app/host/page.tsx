@@ -579,7 +579,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <p className="font-medium">
                     {isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @{social.nameKey}
                   </p>
-                  <p className="mt-1 text-green-700">{ACCOUNT_WORDS.confirmed}</p>
+                  <p className="mt-1 text-green-700">{countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand}</p>
                   {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under an account, while the founder has switched this network on. */}
                   {isPostNetwork(social.network) && postsOn.includes(social.network) && (
                     <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>

@@ -1,5 +1,6 @@
 "use server";
 
+import { signInOnFor } from "@/lib/profiles/sign-ins";
 import { and, eq } from "drizzle-orm";
 import { readShown } from "@/legal/accept";
 import { cookies } from "next/headers";
@@ -285,7 +286,7 @@ export async function setVideos(formData: FormData) {
       .select({ nameKey: schema.socialAccounts.nameKey })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.userId, user.id), eq(schema.socialAccounts.network, network)));
-    notice = slideWords(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "");
+    notice = slideWords(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "", signInOnFor(network));
   } catch (error) {
     notice = problem(error);
   }

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { slideWords } from "@/lib/posts/words";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_WORDS, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords, type StartFacts } from "./hosting-words";
 
@@ -113,6 +114,21 @@ describe("a host's social media accounts, as the website and the app both say th
     expect(ACCOUNT_WORDS.removed).toBe("That account is no longer on your profile.");
     expect(ACCOUNT_WORDS.confirmed).toBe("Confirmed. It is shown on your page.");
     expect(ACCOUNT_WORDS.none).toBe("Connecting an account is not possible at the moment. Please try again later, or write to us.");
+  });
+
+  it("the phone apps are not sent to a button they do not have, and an account a person confirmed says that it does not count", () => {
+    expect(ACCOUNT_WORDS.intro).toContain("with a button below");
+    expect(ACCOUNT_WORDS.introApp).not.toContain("below");
+    expect(ACCOUNT_WORDS.introApp).toContain("on Connect's website");
+    expect(ACCOUNT_WORDS.confirmedByHand).toContain("does not count toward your page going live");
+    expect(ACCOUNT_WORDS.confirmedByHand).not.toContain("code");
+    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("ACCOUNT_WORDS.introApp");
+  });
+
+  it("the videos slide of a channel from the days of the code names the button only while the sign-in is set up", () => {
+    expect(slideWords("sign_in", "YouTube", "anna")).toContain('Press "Connect your YouTube"');
+    expect(slideWords("sign_in", "YouTube", "anna", false)).not.toContain("Press");
+    expect(slideWords("sign_in", "YouTube", "anna", false)).toContain("not possible at the moment");
   });
 
   it("tell a host with a personal Instagram account how to switch, under the button and in the app", () => {

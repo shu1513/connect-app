@@ -49,11 +49,14 @@ export const POST_WORDS = {
 } as const;
 
 /** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */
-export function slideWords(outcome: string, networkName: string, nameKey: string): string {
+export function slideWords(outcome: string, networkName: string, nameKey: string, canSignIn = true): string {
   const words: Record<string, string> = {
     on: `Done. Your new ${networkName} videos will appear on your Connect page.`,
     off: `Done. Your ${networkName} videos are no longer shown on Connect.`,
-    sign_in: `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect your ${networkName}" on Connect's website, under "Hosting", and sign in once. Your videos are shown from then on.`,
+    // (While the sign-in is not set up there is no such button to send her to.)
+    sign_in: canSignIn
+      ? `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect your ${networkName}" on Connect's website, under "Hosting", and sign in once. Your videos are shown from then on.`
+      : `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours, by a sign-in at ${networkName}. That is not possible at the moment. Please try again later, or write to us.`,
     gone: "This made no change. Look at the account below to see where it stands.",
     taken: "The videos of that channel are shown for another host already. If the channel is yours, write to us.",
   };

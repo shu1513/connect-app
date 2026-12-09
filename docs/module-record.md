@@ -17126,3 +17126,9 @@ computer, and the sign-ins themselves did not change.
 connect an account, so none can go live: the four steps at Google and `YOUTUBE_SIGN_IN=on`
 (plan 104), Meta's approval, TikTok's approval. For the lawyer: `docs/for-the-lawyer.md`,
 point 59.
+
+**Review (Astra, 9 December 2026).** Five points, all taken; the plan lists them. The one that
+mattered most: an older phone app refused the server's whole Hosting answer once the card "add
+an account" was gone, so the server still sends that card, empty. After the changes the website's
+tests and six of the seven scripts were run again and passed (`photo-check` not: nothing it
+covers changed).

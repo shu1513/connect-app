@@ -268,7 +268,14 @@ export const ACCOUNT_WORDS = {
     "People find you by these names, and each one shows that you run that account. You connect an account by signing in at Instagram, TikTok or YouTube with a button below: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.",
   /** Said in place of the buttons while none of the three sign-ins is set up. */
   none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
+  /** The same sentences for the phone apps, where there is no button: connecting is done on the website. */
+  introApp:
+    "People find you by these names, and each one shows that you run that account. You connect an account on Connect's website, under \"Hosting\", by signing in at Instagram, TikTok or YouTube: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.",
   confirmed: "Confirmed. It is shown on your page.",
+  /** What an older phone app shows on its card for adding an account, which no longer adds one. */
+  onWebsiteOnly: "An account is connected on Connect's website, under \"Hosting\", by signing in at the network. Nothing is typed here any more.",
+  /** An account from the days of the code that a person at Connect confirmed by reading it: shown, and it does not count (plans/62, decision 25). */
+  confirmedByHand: "Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.",
   remove: "Remove",
   /** Only for a host with two or more accounts (plans/62-stand-in-hosts.md, "Heading choice"). */
   asHeading: "Use as my heading",

@@ -130,3 +130,23 @@ Fable's, not asked of the founder:
   show, for a host with a TikTok account and a YouTube channel.
 - **Not tried for real:** a sign-in at Meta, TikTok or Google. None of the three is set up on
   this computer. The sign-ins themselves are unchanged by this plan.
+
+## What Astra found in the code (9 December 2026)
+
+Five points, all taken.
+
+1. **An older phone app could no longer open its Hosting screen.** It refuses the server's whole
+   answer when the card "add an account" or an account's code is missing. The server now still
+   sends that card, with no network to choose and no letter to type, and the sentence that
+   connecting is done on the website. Today's app does not read it.
+2. **A channel from the days of the code, with "Connect your YouTube" not set up.** Anna switches
+   her videos slide on and was told to press a button that is not shown. She is now told that
+   the sign-in is not possible at the moment.
+3. **An account a person on staff once confirmed** read only "Confirmed. It is shown on your
+   page", while her page stayed hidden. It says again that it does not count and that she needs
+   to connect an account by signing in.
+4. **The phone apps' introduction spoke of "a button below"**, and the apps have none. They now
+   get their own sentence: connecting is done on Connect's website.
+5. **The founder's warning "Connect your YouTube has been failing"** could show for a day after
+   this change, from an old refused reading of a description. Only the lines of a sign-in or of
+   a photo count for the warnings now.
