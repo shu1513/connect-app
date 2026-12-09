@@ -1,7 +1,10 @@
 /**
- * The helper's work for posts (plans/103-new-videos-as-posts.md): one round looks at the sources
- * whose turn it is, confirms the kept videos whose turn it is, and deletes what grew too old.
+ * The helper's work for posts (plans/103-new-videos-as-posts.md, plans/105-posts-without-a-key.md):
+ * one round reads the list of each channel whose turn it is, and deletes what grew too old.
  * Called from worker/closer.ts, about once a minute, never waited for by anything else.
+ *
+ * A channel's public list is all that is read. What is in it becomes a post; a kept post that is
+ * in it is seen again (and takes the title of today); a kept post that is no longer in it leaves.
  *
  * A network is never asked inside a database step. What it answered is written in one short step
  * that first takes the source's own line, the same line the host's slide takes: a slide switched
@@ -12,8 +15,8 @@ import { db, schema } from "@/db";
 import { hasNotAllowedWord } from "@/lib/conversations/filter";
 import { switches } from "@/lib/safety/switches";
 import { HUB, lookEvery, publicBase, PUSH, signUpForm } from "./push";
-import { beyondKept, cutWords, isHers, nextState, POSTS, type PostState, stateFor, toTake, YOUTUBE_VIDEO } from "./rules";
-import { FACTS_PER_REQUEST, youtube, type YouTubeReader } from "./youtube";
+import { beyondKept, cutWords, POSTS, stateFor, toTake, YOUTUBE_VIDEO } from "./rules";
+import { youtube, type YouTubeReader } from "./youtube";
 
 const sources = schema.postSources;
 const posts = schema.networkPosts;
@@ -24,6 +27,7 @@ const hours = (from: Date, n: number) => minutes(from, n * 60);
 /** After "you ask too often", YouTube is left alone until this moment. Kept in the helper's memory only. */
 let quietUntil = 0;
 
+/** `confirmed`: kept posts seen in their channel's list again. `removed`: posts that left. */
 export type RoundResult = { looked: number; taken: number; confirmed: number; removed: number; signedUp: number };
 
 /** Sends one sign-up to Google's hub and says what the hub answered: its status, or null when it could not be reached. */
@@ -45,7 +49,7 @@ const sendToHub: HubSender = async (form) => {
  */
 export async function runPostRound(now: Date = new Date(), options: { reader?: YouTubeReader; hub?: HubSender } = {}): Promise<RoundResult> {
   const result: RoundResult = { looked: 0, taken: 0, confirmed: 0, removed: 0, signedUp: 0 };
-  // Whatever could not be confirmed with its network for 30 days is deleted, whatever the switches say.
+  // Whatever was not seen in its channel's list for 30 days is deleted, whatever the switches say.
   const old = await db
     .delete(posts)
     .where(lt(posts.checkedAt, hours(now, -24 * POSTS.dropAfterDays)))
@@ -81,17 +85,12 @@ export async function runPostRound(now: Date = new Date(), options: { reader?: Y
     const outcome = await lookAt(source, now, reader);
     result.looked++;
     result.taken += outcome.taken;
+    result.confirmed += outcome.confirmed;
+    result.removed += outcome.removed;
     if (outcome.tooOften) {
       quiet();
       return result;
     }
-  }
-
-  const again = await confirmKept(now, reader);
-  if (again === "too_often") quiet();
-  else {
-    result.confirmed += again.confirmed;
-    result.removed += again.removed;
   }
   return result;
 }
@@ -142,8 +141,14 @@ async function signUps(now: Date, hub: HubSender): Promise<number> {
   return taken.filter(Boolean).length;
 }
 
-/** Looks at one source: which videos are new, what YouTube says about them, and the posts written. */
-async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ taken: number; tooOften: boolean }> {
+type Looked = { taken: number; confirmed: number; removed: number; tooOften: boolean };
+
+/**
+ * Looks at one source: reads her channel's list, writes the posts that are new, marks the kept
+ * ones that are still in it, and deletes the kept ones that have left it.
+ */
+async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<Looked> {
+  const nothing = { taken: 0, confirmed: 0, removed: 0 };
   // The hints as this look found them. A hint that arrives while the look is under way has marked the channel as
   // due; a look that could not read YouTube must not push that back, or the new video would wait 15 minutes.
   const hintsAtStart = sql`array[${sql.join(source.hinted.map((itemKey) => sql`${itemKey}`), sql`, `)}]::text[]`;
@@ -162,21 +167,21 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
   const list = await reader.list(source.accountKey).catch(() => ({ kind: "unavailable" as const }));
   if (list.kind === "too_often") {
     await later(POSTS.tooOftenWaitMinutes, false, true);
-    return { taken: 0, tooOften: true };
+    return { ...nothing, tooOften: true };
   }
-  const listRead = list.kind === "listed";
-  // Our own key refused is never about her channel; everything else counts towards "we could not read your channel".
-  const listFailing = !listRead && list.kind !== "refused";
-  const listVideos = list.kind === "listed" ? list.videos : [];
-  // Videos that YouTube's own messages named and the list does not show (yet). A hint only: YouTube is asked about each.
-  const hinted = [...new Set(source.hinted)].filter((itemKey) => YOUTUBE_VIDEO.test(itemKey) && !listVideos.some((video) => video.itemKey === itemKey));
-  if (!listRead && hinted.length === 0) {
-    await later(POSTS.lookEveryMinutes, listFailing);
-    return { taken: 0, tooOften: false };
+  if (list.kind !== "listed") {
+    // The hints stay as they are: they are looked at with the first list that can be read.
+    // Nothing is deleted for an answer that is no list, "no such channel" included: YouTube gives that answer and
+    // "try later" by turns (seen for real on 8 December 2026), so it proves nothing about her videos.
+    await later(POSTS.lookEveryMinutes, true);
+    return { ...nothing, tooOften: false };
   }
-  // From here on with a list that could not be read: only for the videos a message named. The list failing
-  // does not hold those back, and it is still written down as a failed look.
-  const listedKeys = [...listVideos.map((video) => video.itemKey), ...hinted];
+
+  const listed = new Map(list.videos.map((video) => [video.itemKey, video]));
+  const listedKeys = [...listed.keys()];
+  // A video that YouTube's own message named and the list does not show (yet): the list is read once more, soon.
+  const notYet = source.hinted.some((itemKey) => YOUTUBE_VIDEO.test(itemKey) && !listed.has(itemKey));
+  // One video is one post, for good: a video that is anybody's post already is not taken again.
   const kept = listedKeys.length === 0 ? [] : await db.select({ itemKey: posts.itemKey }).from(posts).where(and(eq(posts.network, "youtube"), inArray(posts.itemKey, listedKeys)));
   const refused =
     listedKeys.length === 0
@@ -185,41 +190,60 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
           .select({ itemKey: schema.postRefusals.itemKey })
           .from(schema.postRefusals)
           .where(and(eq(schema.postRefusals.network, "youtube"), inArray(schema.postRefusals.itemKey, listedKeys)));
-  const keptKeys = new Set(kept.map((one) => one.itemKey));
-  const refusedKeys = new Set(refused.map((one) => one.itemKey));
-  const fromList = toTake(listVideos, keptKeys, refusedKeys, {
+  const taking = toTake(list.videos, new Set(kept.map((one) => one.itemKey)), new Set(refused.map((one) => one.itemKey)), {
     startedAt: source.startedAt,
     firstLook: source.lookedAt === null,
   });
-  const fromHints = hinted.filter((itemKey) => !keptKeys.has(itemKey) && !refusedKeys.has(itemKey));
-  const asking = [...fromList, ...fromHints];
+  const fresh = list.videos.filter((video) => taking.includes(video.itemKey));
 
-  const facts = asking.length === 0 ? { kind: "facts" as const, videos: [] } : await reader.facts(asking).catch(() => ({ kind: "unavailable" as const }));
-  if (facts.kind !== "facts") {
-    // The channel itself was read. What is missing is our own question about its videos: tried again at the next turn.
-    await later(facts.kind === "too_often" ? POSTS.tooOftenWaitMinutes : POSTS.lookEveryMinutes, listFailing, facts.kind === "too_often");
-    return { taken: 0, tooOften: facts.kind === "too_often" };
-  }
-
-  // A hinted video is taken only when YouTube itself says it was published after her slide went on: a message
-  // also comes when she changes an old video's title, and an old video is never a new post.
-  const fresh = facts.videos.filter(
-    (video) => isHers(video, source) && (fromList.includes(video.itemKey) || (fromHints.includes(video.itemKey) && video.publishedAt.getTime() > source.startedAt.getTime())),
-  );
-  const taken = await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     // The person first, then the source: the order everything locks in. (An owner deleting her account holds her own
     // line in full and then deletes the source; a post written here points at that line. Taking it first, lightly,
     // makes the two happen one after the other, never each waiting for the other.)
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, source.userId)).for("key share");
-    // Then the source's own line. It must still be this one, switched on, and started when we began.
+    // Then the source's own line. It must still be this one, switched on, started when we began, and not looked at
+    // by anyone else since (a second helper during a hand-over): a list read earlier never undoes a later one, and
+    // "her newest six" are taken once.
     const [still] = await tx
       .select({ id: sources.id, hinted: sources.hinted })
       .from(sources)
-      .where(and(eq(sources.id, source.id), eq(sources.isOn, true), eq(sources.accountKey, source.accountKey), eq(sources.startedAt, source.startedAt)))
+      .where(
+        and(
+          eq(sources.id, source.id),
+          eq(sources.isOn, true),
+          eq(sources.accountKey, source.accountKey),
+          eq(sources.startedAt, source.startedAt),
+          source.lookedAt ? eq(sources.lookedAt, source.lookedAt) : isNull(sources.lookedAt),
+        ),
+      )
       .for("update");
-    if (!still) return 0;
+    if (!still) return nothing;
     // The founder's switch once more: switched off while YouTube answered, nothing more is written.
-    if (!(await switches(tx)).postsNetworks.includes("youtube")) return 0;
+    if (!(await switches(tx)).postsNetworks.includes("youtube")) return nothing;
+
+    // Her kept posts. In the list: seen again now. Not in the list: she deleted the video, made it private or
+    // unlisted, or it is no longer among her newest. It leaves when it was last seen some hours ago AND the list
+    // read before this one did not show it either: one list alone never removes a post, however long ago the one
+    // before it was read (YouTube can hand out an older copy of a list for a moment).
+    const hers = await tx.select({ id: posts.id, itemKey: posts.itemKey, words: posts.words, publishedAt: posts.publishedAt, state: posts.state, checkedAt: posts.checkedAt }).from(posts).where(eq(posts.sourceId, source.id));
+    const seen = hers.filter((post) => listed.has(post.itemKey));
+    const before = source.lookedAt?.getTime() ?? 0;
+    const gone = hers.filter((post) => !listed.has(post.itemKey) && post.checkedAt.getTime() < before && post.checkedAt.getTime() <= hours(now, -POSTS.goneAfterHours).getTime());
+    const removed = gone.length === 0 ? 0 : (await tx.delete(posts).where(inArray(posts.id, gone.map((post) => post.id))).returning({ id: posts.id })).length;
+    if (seen.length > 0) await tx.update(posts).set({ checkedAt: now }).where(inArray(posts.id, seen.map((post) => post.id)));
+    for (const post of seen) {
+      const video = listed.get(post.itemKey);
+      if (!video) continue;
+      const words = cutWords(video.title);
+      const state = stateFor(video.title, hasNotAllowedWord);
+      if (words === post.words && video.publishedAt.getTime() === post.publishedAt.getTime() && (post.state === "hidden" || post.state === state)) continue;
+      // What she hid stays hidden, also when she pressed "Hide" a moment ago: the line itself is asked, not what was read above.
+      await tx
+        .update(posts)
+        .set({ words, publishedAt: video.publishedAt, state: sql`case when ${posts.state} = 'hidden' then 'hidden' else ${state} end` })
+        .where(eq(posts.id, post.id));
+    }
+
     let written = 0;
     // What staff took down is asked once more, with the source's line held: a "Hide" pressed since the list was read counts.
     const downNow =
@@ -241,7 +265,7 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
             itemKey: video.itemKey,
             words: cutWords(video.title),
             publishedAt: video.publishedAt,
-            state: stateFor(video, hasNotAllowedWord),
+            state: stateFor(video.title, hasNotAllowedWord),
             checkedAt: now,
           })),
         )
@@ -249,66 +273,28 @@ async function lookAt(source: Due, now: Date, reader: YouTubeReader): Promise<{ 
         .onConflictDoNothing()
         .returning({ id: posts.id });
       written = added.length;
-      const all = await tx.select({ id: posts.id, publishedAt: posts.publishedAt }).from(posts).where(eq(posts.sourceId, source.id));
-      const leaving = beyondKept(all);
+      const all = await tx.select({ id: posts.id, itemKey: posts.itemKey, publishedAt: posts.publishedAt }).from(posts).where(eq(posts.sourceId, source.id));
+      // The limit counts only the posts whose video is in her list. One whose video has left the list waits out its
+      // hours and is not removed here: if it came back in the next list it would be a new post, and her "Hide" lost.
+      const leaving = beyondKept(all.filter((post) => listed.has(post.itemKey)));
       if (leaving.length > 0) await tx.delete(posts).where(inArray(posts.id, leaving));
     }
-    // The hints this look began with are done with, whatever YouTube said about them. One that arrived while
-    // YouTube was being asked stays, and the source is looked at again in the next round for it.
+    // The hints this look began with are done with. One that arrived while YouTube was being asked stays, and the
+    // source is looked at again in the next round for it.
     const hintsLeft = still.hinted.filter((itemKey) => !source.hinted.includes(itemKey));
+    const usual = lookEvery(source, now, POSTS.lookEveryMinutes);
     await tx
       .update(sources)
       .set({
-        // Only a list that was read counts as a look that worked.
-        ...(listRead ? { lookedAt: now, failingSince: null } : listFailing ? { failingSince: sql`coalesce(${sources.failingSince}, ${now.toISOString()}::timestamptz)` } : {}),
-        nextLookAt: hintsLeft.length > 0 ? now : minutes(now, listRead ? lookEvery(source, now, POSTS.lookEveryMinutes) : POSTS.lookEveryMinutes),
+        lookedAt: now,
+        failingSince: null,
+        nextLookAt: hintsLeft.length > 0 ? now : minutes(now, notYet ? Math.min(POSTS.hintAgainMinutes, usual) : usual),
         hinted: hintsLeft,
       })
       .where(eq(sources.id, source.id));
-    return written;
+    return { taken: written, confirmed: seen.length, removed };
   });
-  return { taken, tooOften: false };
-}
-
-/**
- * Confirms kept videos with YouTube again, up to one request's worth a round: the ones not
- * confirmed for a day, and the ones held back, every hour (a broadcast that has started, or a
- * video she has since allowed on other sites, should not wait a day). A video YouTube no longer
- * answers about, or that is no longer public or hers, is deleted. A failed request changes nothing.
- */
-async function confirmKept(now: Date, reader: YouTubeReader): Promise<{ confirmed: number; removed: number } | "too_often"> {
-  const due = await db
-    .select({ id: posts.id, itemKey: posts.itemKey, state: posts.state, accountKey: sources.accountKey })
-    .from(posts)
-    .innerJoin(sources, eq(sources.id, posts.sourceId))
-    .where(
-      and(
-        eq(posts.network, "youtube"),
-        or(lte(posts.checkedAt, hours(now, -POSTS.recheckHours)), and(eq(posts.state, "held"), lte(posts.checkedAt, hours(now, -POSTS.recheckHeldHours)))),
-      ),
-    )
-    .orderBy(asc(posts.checkedAt))
-    .limit(FACTS_PER_REQUEST);
-  if (due.length === 0) return { confirmed: 0, removed: 0 };
-  const facts = await reader.facts(due.map((post) => post.itemKey)).catch(() => ({ kind: "unavailable" as const }));
-  if (facts.kind === "too_often") return "too_often";
-  if (facts.kind !== "facts") return { confirmed: 0, removed: 0 };
-
-  let confirmed = 0;
-  let removed = 0;
-  for (const post of due) {
-    const video = facts.videos.find((one) => one.itemKey === post.itemKey);
-    // Each change holds only while the post stands where it was read: "Hide" pressed meanwhile is never undone here.
-    // (Such a post is not marked as confirmed, and so comes up again in the next round.)
-    const asRead = and(eq(posts.id, post.id), eq(posts.state, post.state));
-    if (!video || !isHers(video, post)) {
-      removed += (await db.delete(posts).where(asRead).returning({ id: posts.id })).length;
-      continue;
-    }
-    const state = nextState(post.state as PostState, stateFor(video, hasNotAllowedWord));
-    confirmed += (await db.update(posts).set({ words: cutWords(video.title), publishedAt: video.publishedAt, state, checkedAt: now }).where(asRead).returning({ id: posts.id })).length;
-  }
-  return { confirmed, removed };
+  return { ...outcome, tooOften: false };
 }
 
 /** The sources whose every look has failed for three days or longer. For the host's page and the founder's. */

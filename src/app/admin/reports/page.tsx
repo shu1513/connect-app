@@ -27,7 +27,6 @@ import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
 import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, postsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
-import { bioSettings } from "@/lib/profiles/bio-check";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
 import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
@@ -781,7 +780,9 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <p className="mt-1 text-sm opacity-70">
         Ticked: a host&apos;s new public videos on that network appear on her Connect page by themselves, played in the network&apos;s own player. Not ticked: that
         network is not read, and none of its videos is shown anywhere. A host can switch it off for herself on her Hosting page.
-        {!bioSettings().youtube && " YouTube's key is NOT set on this server (YOUTUBE_API_KEY): until it is, no YouTube video can be read, ticked or not."}
+        {" "}Connect reads only the channel&apos;s public list of newest videos (no key is needed): whatever she publishes for everyone is shown, with no check of the
+        video itself, except that a title with a word the message filter refuses is held back. A video she deletes or makes private leaves Connect a few
+        hours later, once Connect has read her list twice without it.
       </p>
       <form action={postsSwitchAction} className="mt-2 space-y-2 text-sm">
         {POST_NETWORKS.map((network) => (

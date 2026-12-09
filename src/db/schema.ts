@@ -3710,8 +3710,8 @@ export const postSources = pgTable(
  * `state`:
  *   shown    everyone who can see her page sees it
  *   hidden   she pressed "Hide": nobody but her sees it
- *   held     found, but not shown by a rule (it cannot be played on other sites, is adults-only or made for
- *            children, has not started, or its title holds a refused word); looked at again with the daily look
+ *   held     found, but not shown, because its title holds a word the message filter refuses; looked at again
+ *            every time her channel's list is read
  */
 export const networkPosts = pgTable(
   "network_posts",

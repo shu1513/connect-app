@@ -17059,3 +17059,40 @@ longer replaces a source that her sign-in opened at the same moment, and the add
 sends her back to is left out of the development log (it holds a one-time code). The plan lists
 them. After the changes the scripts passed again.
 
+## Plan 105: a host's videos as posts, with no YouTube key and no check of the video (8 December 2026)
+
+Plan: `plans/105-posts-without-a-key.md`. The founder: "we don't need these 2", then "Drop them".
+
+**What it does.** Connect reads only a channel's public list of newest videos. What is in it is
+a post; nothing else about a video is asked of YouTube. The checks "may it play on other sites",
+"adults only", "made for children" and "has the broadcast started", and the daily re-check, are
+gone. A title with a refused word is still held back. A post leaves about three hours after its
+video left the list (deleted, private, unlisted, or no longer among her newest 15), and only
+when two lists in a row did not show it. Posts need no key and have no daily allowance.
+
+**Where.** `src/lib/posts/youtube.ts` (the list's reader now takes the title; the reader of
+"tell me about these videos" is removed), `src/lib/posts/rules.ts` (`stateFor` takes a title;
+`goneAfterHours`, `hintAgainMinutes`; 15 kept), `src/lib/posts/jobs.ts` (`lookAt` does the whole
+work in one step; `confirmKept` is removed), `src/lib/posts/sources.ts` ("Show again" asks the
+title rule at once), the founder's page (the warning about the key is replaced). No change to
+the database. Nothing in `mobile/` changed: the apps show what the server sends.
+
+**Checked.** `src/lib/posts/youtube.test.ts` (new); `scripts/posts-check.ts` and
+`scripts/posts-push-check.ts`, both rewritten for the new rules, against a private database.
+For real: YouTube's public list of a real channel read with no key (15 videos, each with a
+title); a channel number that does not exist is answered "503" or "404" by turns, which is why
+one such answer removes nothing.
+
+**Review (Astra, 8 December 2026).** Nine points; seven taken, two not. The plan lists them
+under "What Astra found in the code". The ones that mattered: a rule that removed a channel's
+posts after three days of "no such channel" could fire on one such answer after an outage, so
+the rule is gone; the limit of 15 could remove a video still in her list; two helpers at a
+hand-over could each take a different "newest six"; a title the reader could not read made the
+video look gone. Each has a test or a check now. After the changes every script above passed
+again, with the website's tests.
+
+**Review (CodeRabbit, 9 December 2026).** Two points, both taken: the limit of 15 no longer
+removes a post whose video is only missing from the list for a moment (it counts the posts whose
+video is in the list), and the lawyer's point names both uses of YouTube's API. The plan lists
+them. After the changes the scripts passed again.
+

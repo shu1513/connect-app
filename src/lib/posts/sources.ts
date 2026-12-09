@@ -9,7 +9,8 @@ import { and, eq, gt, isNotNull, notExists, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { switches } from "@/lib/safety/switches";
 import { hintsWith, type HubQuestion } from "./push";
-import { isAccountKey, isPostId, isPostNetwork, POSTS, type PostNetwork } from "./rules";
+import { hasNotAllowedWord } from "@/lib/conversations/filter";
+import { isAccountKey, isPostId, isPostNetwork, type PostNetwork, stateFor } from "./rules";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -164,15 +165,26 @@ export async function takeHints(channel: string, videos: readonly string[], now:
 
 /**
  * "Hide" and "Show again" on one of her own posts. A post that is held back by a rule stays held.
- * A post shown again is also marked for a fresh look by the helper's next round (within about a
- * minute): while it was hidden, the rules were not applied to it, and it may have to be held back now.
+ * A post shown again is held back at once when the title it has by now holds a refused word: its
+ * title was kept up to date while it was hidden.
+ *
+ * Says where the post stands now, or nothing when this changed nothing (not her post, or not in
+ * the state the button was for).
  */
-export async function setPostHidden(userId: string, postId: string, hidden: boolean, now: Date = new Date()): Promise<void> {
-  if (!isPostId(postId)) return;
-  await db
-    .update(posts)
-    .set(hidden ? { state: "hidden" } : { state: "shown", checkedAt: new Date(now.getTime() - (POSTS.recheckHours + 1) * 3_600_000) })
-    .where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.state, hidden ? "shown" : "hidden")));
+export async function setPostHidden(userId: string, postId: string, hidden: boolean): Promise<"hidden" | "shown" | "held" | null> {
+  if (!isPostId(postId)) return null;
+  if (hidden) {
+    const done = await db.update(posts).set({ state: "hidden" }).where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.state, "shown"))).returning({ id: posts.id });
+    return done.length > 0 ? "hidden" : null;
+  }
+  return db.transaction(async (tx) => {
+    const [post] = await tx.select({ words: posts.words }).from(posts).where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.state, "hidden"))).for("update");
+    if (!post) return null;
+    // Its title may have changed while it was hidden: the rule for a title is asked of the title of today.
+    const state = stateFor(post.words, hasNotAllowedWord);
+    await tx.update(posts).set({ state }).where(eq(posts.id, postId));
+    return state;
+  });
 }
 
 /**

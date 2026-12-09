@@ -19,6 +19,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   if (!isPostId(id) || typeof sent.hidden !== "boolean") return refuse("not_valid");
-  await setPostHidden(asked.person!.id, id, sent.hidden);
-  return answer({ said: sent.hidden ? POST_WORDS.hiddenDone : POST_WORDS.shownDone } satisfies AppHostingDone);
+  const now = await setPostHidden(asked.person!.id, id, sent.hidden);
+  return answer({ said: sent.hidden ? POST_WORDS.hiddenDone : now === "held" ? POST_WORDS.heldDone : POST_WORDS.shownDone } satisfies AppHostingDone);
 }

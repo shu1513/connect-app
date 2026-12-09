@@ -15,7 +15,7 @@
  * starts afresh. Removing the account, typing another name, staff taking the account off and closing the account
  * each delete the source with its posts. An account confirmed earlier has to carry her code once more before
  * anything is read by its name; a channel that is another host's source already is refused. "You ask too often"
- * stops the round, and three days of failed looks are told. What could not be confirmed for 30 days is deleted.
+ * stops the round, and three days of failed looks are told. What was not seen in its list for 30 days is deleted.
  *
  * It sets the founder's switch for posts, so it only runs against a database made for checking (its name must end
  * in "_check"), never the shared test database. It makes its own people, removes what it made, and puts the switch
@@ -87,36 +87,28 @@ async function main() {
   const postsOf = async (userId: string) => db.select().from(posts).where(eq(posts.userId, userId));
   const stateOf = async (userId: string, n: number) => (await postsOf(userId)).find((post) => post.itemKey === video(n))?.state ?? "none";
 
-  /** The pretend YouTube: what each channel lists, and what is known about each video. */
-  type Known = { accountKey: string; title: string; publishedAt: Date; privacy?: string; embeddable?: boolean; madeForKids?: boolean; adultsOnly?: boolean; broadcast?: string };
+  /** The pretend YouTube: what each channel's public list holds, and each video's title and day. */
+  type Known = { title: string; publishedAt: Date };
   const listed = new Map<string, number[]>();
   const known = new Map<string, Known>();
-  const asked = { list: [] as string[], facts: [] as string[][] };
+  const asked = { list: [] as string[] };
   let listTrouble: "too_often" | "unavailable" | null = null;
+  /** Something that happens while a list is being read (a second helper finishing its own look). */
+  let duringList: (() => Promise<unknown>) | null = null;
   const reader: typeof Y.youtube = {
     async list(accountKey) {
+      // A channel this run did not make (another script left it in this database) cannot be read here.
+      if (!accountKey.startsWith(`UC${RUN}`)) return { kind: "unavailable" };
       asked.list.push(accountKey);
+      if (duringList) await duringList();
       if (listTrouble) return { kind: listTrouble };
       const numbers = listed.get(accountKey);
       if (!numbers) return { kind: "no_account" };
-      return { kind: "listed", videos: numbers.flatMap((n) => (known.has(video(n)) ? [{ itemKey: video(n), publishedAt: known.get(video(n))!.publishedAt }] : [])) };
-    },
-    async facts(itemKeys) {
-      asked.facts.push([...itemKeys]);
-      return {
-        kind: "facts",
-        videos: itemKeys.flatMap((itemKey) => {
-          const one = known.get(itemKey);
-          // A private video is not answered about at all.
-          if (!one || one.privacy === "private") return [];
-          return [{ itemKey, accountKey: one.accountKey, title: one.title, publishedAt: one.publishedAt, privacy: one.privacy ?? "public", embeddable: one.embeddable ?? true, madeForKids: one.madeForKids ?? false, adultsOnly: one.adultsOnly ?? false, broadcast: one.broadcast ?? "none" }];
-        }),
-      };
+      return { kind: "listed", videos: numbers.flatMap((n) => (known.has(video(n)) ? [{ itemKey: video(n), ...known.get(video(n))! }] : [])) };
     },
   };
   const forget = () => {
     asked.list.length = 0;
-    asked.facts.length = 0;
   };
   const round = (at: Date) => runPostRound(at, { reader });
 
@@ -139,33 +131,25 @@ async function main() {
     check("a picture is fetched from YouTube's picture server only", R.pictureAddresses("youtube", "dQw4w9WgXcQ").every((address) => new URL(address).hostname === "i.ytimg.com"));
     check("a long title is cut, a short one kept, line breaks become spaces", Array.from(R.cutWords("a".repeat(500))).length === R.POSTS.wordsMax && R.cutWords("  two\nlines ") === "two lines");
     const t0 = new Date("2026-12-01T12:00:00Z");
-    const list = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ itemKey: `old${n}`, publishedAt: new Date(t0.getTime() - n * DAY) }));
+    const list = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ itemKey: `old${n}`, title: "t", publishedAt: new Date(t0.getTime() - n * DAY) }));
     check("the first look takes her newest six", R.toTake(list, new Set(), new Set(), { startedAt: t0, firstLook: true }).join() === "old1,old2,old3,old4,old5,old6");
     check("a later look takes nothing that is older than the start", R.toTake(list, new Set(), new Set(), { startedAt: t0, firstLook: false }).length === 0);
-    check("a later look takes what is new, and not what is kept or was taken down", R.toTake([{ itemKey: "new1", publishedAt: new Date(t0.getTime() + HOUR) }, { itemKey: "new2", publishedAt: new Date(t0.getTime() + 2 * HOUR) }, { itemKey: "new3", publishedAt: new Date(t0.getTime() + 3 * HOUR) }, ...list], new Set(["new1"]), new Set(["new2"]), { startedAt: t0, firstLook: false }).join() === "new3");
-    const facts = { itemKey: "x", accountKey: "UCa", title: "Hello", publishedAt: t0, privacy: "public", embeddable: true, madeForKids: false, adultsOnly: false, broadcast: "none" };
-    check("a public video of her own channel is hers; an unlisted one, or another channel's, is not", R.isHers(facts, { accountKey: "UCa" }) && !R.isHers({ ...facts, privacy: "unlisted" }, { accountKey: "UCa" }) && !R.isHers(facts, { accountKey: "UCb" }));
-    const never = () => false;
-    check("an ordinary video is shown; a broadcast that runs is shown too", R.stateFor(facts, never) === "shown" && R.stateFor({ ...facts, broadcast: "live" }, never) === "shown");
-    check("held back: not playable elsewhere, adults only, made for children, not started, a refused word", [{ embeddable: false }, { adultsOnly: true }, { madeForKids: true }, { broadcast: "upcoming" }].every((change) => R.stateFor({ ...facts, ...change }, never) === "held") && R.stateFor(facts, () => true) === "held");
-    check("what she hid stays hidden whatever the rules say", R.nextState("hidden", "shown") === "hidden" && R.nextState("held", "shown") === "shown" && R.nextState(null, "held") === "held");
-    const many = Array.from({ length: 33 }, (_, n) => ({ id: `p${String(n).padStart(2, "0")}`, publishedAt: new Date(t0.getTime() - n * HOUR) }));
-    check("more than thirty: the oldest leave", R.beyondKept(many).sort().join() === "p30,p31,p32");
+    check("a later look takes what is new, and not what is kept or was taken down", R.toTake([{ itemKey: "new1", title: "t", publishedAt: new Date(t0.getTime() + HOUR) }, { itemKey: "new2", title: "t", publishedAt: new Date(t0.getTime() + 2 * HOUR) }, { itemKey: "new3", title: "t", publishedAt: new Date(t0.getTime() + 3 * HOUR) }, ...list], new Set(["new1"]), new Set(["new2"]), { startedAt: t0, firstLook: false }).join() === "new3");
+    check("a listed video is shown; one whose title holds a refused word is held back", R.stateFor("Hello", () => false) === "shown" && R.stateFor("Hello", () => true) === "held");
+    const many = Array.from({ length: 17 }, (_, n) => ({ id: `p${String(n).padStart(2, "0")}`, publishedAt: new Date(t0.getTime() - n * HOUR) }));
+    check("more than fifteen: the oldest leave", R.beyondKept(many).sort().join() === "p15,p16");
 
     // ---------------------------------------------------------------- reading YouTube's answers
     const UC = "UCBR8-60-B28hp2BmDPdntcQ";
     const entry = (id: string, owner: string, at: string) => `<entry><id>yt:video:${id}</id><yt:videoId>${id}</yt:videoId><yt:channelId>${owner}</yt:channelId><title>T &amp; t</title><published>${at}</published></entry>`;
     const feed = `<?xml version="1.0"?><feed xmlns:yt="x"><yt:channelId>${UC.slice(2)}</yt:channelId><title>C</title>${entry("ixuNjxjSfmM", UC, "2026-12-08T17:00:28+00:00")}${entry("dpolCzpQ_bk", "UCxxxxxxxxxxxxxxxxxxxxxx", "2026-12-07T17:00:28+00:00")}${entry("bad id here", UC, "2026-12-06T17:00:28+00:00")}${entry("ixuNjxjSfmM", UC, "2026-12-08T17:00:28+00:00")}</feed>`;
     const read = Y.readListAnswer(200, feed, UC);
-    check("the channel's list: only its own videos, each once, with a number of the right shape", read.kind === "listed" && read.videos.length === 1 && read.videos[0].itemKey === "ixuNjxjSfmM" && read.videos[0].publishedAt.toISOString() === "2026-12-08T17:00:28.000Z");
+    check("the channel's list: only its own videos, each once, with a number of the right shape", read.kind === "listed" && read.videos.length === 1 && read.videos[0].itemKey === "ixuNjxjSfmM" && read.videos[0].publishedAt.toISOString() === "2026-12-08T17:00:28.000Z" && read.videos[0].title === "T & t");
+    const odd = Y.readListAnswer(200, feed.replace("T &amp; t", "It&#39;s &amp;lt; &#x1F600; &#0; here"), UC);
+    check("a title's letters written by number are read, and nothing is read twice", odd.kind === "listed" && odd.videos[0]?.title === "It's &lt; \u{1F600}  here", JSON.stringify(odd));
+    check("a list in which one of her videos has no title is not used at all", Y.readListAnswer(200, feed.replaceAll("<title>T &amp; t</title>", ""), UC).kind === "unavailable");
     check("a list that names another channel is not used", Y.readListAnswer(200, feed, "UCyyyyyyyyyyyyyyyyyyyyyy").kind === "unavailable");
     check("no such channel, asked too often, and anything else are told apart", Y.readListAnswer(404, "", UC).kind === "no_account" && Y.readListAnswer(429, "", UC).kind === "too_often" && Y.readListAnswer(500, "", UC).kind === "unavailable" && Y.readListAnswer(200, "<html>", UC).kind === "unavailable");
-    const item = (id: string, over: Record<string, unknown> = {}) => ({ id, snippet: { channelId: UC, title: "A title", publishedAt: "2026-12-08T17:00:28Z", liveBroadcastContent: "none" }, status: { privacyStatus: "public", embeddable: true, madeForKids: false }, contentDetails: {}, ...over });
-    const body = JSON.stringify({ kind: "youtube#videoListResponse", items: [item("ixuNjxjSfmM"), item("dpolCzpQ_bk", { contentDetails: { contentRating: { ytRating: "ytAgeRestricted" } } }), item("notAskedFor1"), item("aaaaaaaaaaa", { status: { privacyStatus: "public" } }), item("bbbbbbbbbbb", { status: { privacyStatus: "public", embeddable: true } })] });
-    const told = Y.readFactsAnswer(body, ["ixuNjxjSfmM", "dpolCzpQ_bk", "aaaaaaaaaaa", "bbbbbbbbbbb"]);
-    check("the answer about videos: only what was asked, and nothing that lacks what the rules need", told.kind === "facts" && told.videos.map((one) => one.itemKey).join() === "ixuNjxjSfmM,dpolCzpQ_bk,bbbbbbbbbbb");
-    check("adults only is read; a video that does not say whether it is for children counts as for children", told.kind === "facts" && told.videos[1].adultsOnly && !told.videos[0].adultsOnly && told.videos[2].madeForKids && !told.videos[0].madeForKids);
-    check("our own key refused, and asked too often, are told apart", Y.readFactsAnswer(JSON.stringify({ error: { code: 403, errors: [{ reason: "quotaExceeded" }] } }), []).kind === "too_often" && Y.readFactsAnswer(JSON.stringify({ error: { code: 400, details: [{ reason: "API_KEY_INVALID" }] } }), []).kind === "refused" && Y.readFactsAnswer("nonsense", []).kind === "unavailable");
     const bio = readYouTubeAnswer(JSON.stringify({ kind: "youtube#channelListResponse", items: [{ id: UC, snippet: { customUrl: "@youtube", description: "d" } }] }), "youtube");
     const bioNoNumber = readYouTubeAnswer(JSON.stringify({ kind: "youtube#channelListResponse", items: [{ id: "nonsense", snippet: { customUrl: "@youtube", description: "d" } }] }), "youtube");
     check("the answer that proves a channel also gives its lasting number, and only one of the right shape", bio.kind === "bio" && bio.accountKey === UC && bioNoNumber.kind === "bio" && bioNoNumber.accountKey === undefined);
@@ -184,11 +168,11 @@ async function main() {
     const offSource = await sourceOf(anna);
     check("switch off: her account is confirmed, and its source is kept switched off", whileOff.outcome === "confirmed" && offSource?.isOn === false && offSource.accountKey === annaChannel);
     check("switch off: the slide cannot be switched on", (await P.switchVideos(anna, "youtube", true)).outcome === "gone" && (await sourceOf(anna))?.isOn === false);
-    for (let n = 1; n <= 8; n++) known.set(video(n), { accountKey: annaChannel, title: `Video ${n}`, publishedAt: new Date(day0.getTime() - n * DAY) });
+    for (let n = 1; n <= 8; n++) known.set(video(n), { title: `Video ${n}`, publishedAt: new Date(day0.getTime() - n * DAY) });
     listed.set(annaChannel, [1, 2, 3, 4, 5, 6, 7, 8]);
     await db.update(sources).set({ isOn: true }).where(eq(sources.userId, anna));
     await round(day0);
-    check("switch off: nobody is asked, even for a source that is on", asked.list.length === 0 && asked.facts.length === 0);
+    check("switch off: nobody is asked, even for a source that is on", asked.list.length === 0);
     await db.update(sources).set({ isOn: false }).where(eq(sources.userId, anna));
 
     // ---------------------------------------------------------------- switched on
@@ -196,40 +180,36 @@ async function main() {
     check("the switch is read back", (await switches()).postsNetworks.join() === "youtube");
     check("switched on by her: no new proof is needed for a channel whose number is kept", (await P.switchVideos(anna, "youtube", true, { clock: () => day0 })).outcome === "on" && (await sourceOf(anna))?.isOn === true);
 
-    // Of her newest six: 2 cannot be played elsewhere, 3 is made for children, 4 is another channel's, 5 is private, 6 has a refused word.
-    known.get(video(2))!.embeddable = false;
-    known.get(video(3))!.madeForKids = true;
-    known.get(video(4))!.accountKey = benChannel;
-    known.get(video(5))!.privacy = "private";
-    known.get(video(6))!.title = "jiz video";
+    // Of her newest six, video 3 has a word in its title that the message filter refuses.
+    known.get(video(3))!.title = "jiz video";
     const { hasNotAllowedWord } = await import("../src/lib/conversations/filter");
     check("(the word used below is one the filter refuses)", hasNotAllowedWord("jiz video"));
     forget();
     const first = await round(day0);
-    check("the first look asks about her newest six, in one request", asked.list.join() === annaChannel && asked.facts.length === 1 && [...asked.facts[0]].sort().join() === [1, 2, 3, 4, 5, 6].map(video).join(), JSON.stringify(first));
-    check("one is shown, three are held back, another channel's and a private one are not taken", (await stateOf(anna, 1)) === "shown" && (await stateOf(anna, 2)) === "held" && (await stateOf(anna, 3)) === "held" && (await stateOf(anna, 4)) === "none" && (await stateOf(anna, 5)) === "none" && (await stateOf(anna, 6)) === "held" && (await postsOf(anna)).length === 4);
-    check("her page shows the one, with addresses built from its number", (await V.postsOfHost(anna)).map((post) => post.address).join() === `https://www.youtube.com/watch?v=${video(1)}`);
+    check("the first look reads her channel's list once, and nothing else is asked of YouTube", asked.list.join() === annaChannel, JSON.stringify(first));
+    const states = async (numbers: number[]) => (await Promise.all(numbers.map((n) => stateOf(anna, n)))).join();
+    check("her newest six are posts: five shown, the one with the refused word held back; the two older ones are not taken", (await states([1, 2, 3, 4, 5, 6, 7, 8])) === "shown,shown,held,shown,shown,shown,none,none", await states([1, 2, 3, 4, 5, 6, 7, 8]));
+    check("each post has its title from the list", (await postsOf(anna)).find((post) => post.itemKey === video(2))?.words === "Video 2");
+    check("her page shows the five, newest first, with addresses built from their numbers", (await V.postsOfHost(anna)).map((post) => post.address).join() === [1, 2, 4, 5, 6].map((n) => `https://www.youtube.com/watch?v=${video(n)}`).join());
     forget();
     await round(new Date(day0.getTime() + 5 * MINUTE));
     check("five minutes later it is not her turn", asked.list.length === 0);
 
-    // A new video, and a broadcast that has not started.
-    known.set(video(20), { accountKey: annaChannel, title: "Brand new", publishedAt: new Date(day0.getTime() + 10 * MINUTE) });
-    known.set(video(21), { accountKey: annaChannel, title: "Going live", publishedAt: new Date(day0.getTime() + 11 * MINUTE), broadcast: "upcoming" });
+    // Two new videos.
+    known.set(video(20), { title: "Brand new", publishedAt: new Date(day0.getTime() + 10 * MINUTE) });
+    known.set(video(21), { title: "Going live", publishedAt: new Date(day0.getTime() + 11 * MINUTE) });
     listed.set(annaChannel, [21, 20, 1, 2, 3, 4, 5, 6, 7, 8]);
-    forget();
-    await round(new Date(day0.getTime() + 16 * MINUTE));
-    check("a later look asks only about what is new", asked.facts.length === 1 && [...asked.facts[0]].sort().join() === [video(20), video(21)].sort().join(), JSON.stringify(asked.facts));
-    check("the new video is shown, the broadcast waits", (await stateOf(anna, 20)) === "shown" && (await stateOf(anna, 21)) === "held");
+    const at16 = new Date(day0.getTime() + 16 * MINUTE);
+    const secondLook = await round(at16);
+    check("a later look takes what is new, and nothing that is older than her start", (await states([20, 21, 7, 8])) === "shown,shown,none,none" && secondLook.taken === 2, JSON.stringify(secondLook));
+    check("the kept ones that are still in the list are marked as seen", secondLook.confirmed === 6 && (await postsOf(anna)).every((post) => post.checkedAt.getTime() === at16.getTime()), JSON.stringify(secondLook));
 
-    // An hour on: the broadcast has started, and she allowed video 2 on other sites.
-    known.get(video(21))!.broadcast = "live";
-    known.get(video(2))!.embeddable = true;
-    listed.set(annaChannel, []);
-    forget();
-    await round(new Date(day0.getTime() + 80 * MINUTE));
-    check("after an hour the held videos are asked about again, and only they", asked.facts.length === 1 && [...asked.facts[0]].sort().join() === [video(2), video(3), video(6), video(21)].sort().join(), JSON.stringify(asked.facts));
-    check("what is allowed now is shown; the rest stays held", (await stateOf(anna, 21)) === "shown" && (await stateOf(anna, 2)) === "shown" && (await stateOf(anna, 3)) === "held" && (await stateOf(anna, 6)) === "held");
+    // A title changes; another title gains a refused word.
+    known.get(video(2))!.title = "A better title";
+    known.get(video(6))!.title = "jiz again";
+    const at80 = new Date(day0.getTime() + 80 * MINUTE);
+    await round(at80);
+    check("a kept post takes the title of today, and is held back when that title holds a refused word", (await postsOf(anna)).find((post) => post.itemKey === video(2))?.words === "A better title" && (await stateOf(anna, 6)) === "held" && (await stateOf(anna, 2)) === "shown");
 
     // "Hide" and "Show again".
     const idOf = async (n: number) => (await postsOf(anna)).find((post) => post.itemKey === video(n))!.id;
@@ -241,25 +221,38 @@ async function main() {
     check("everyone else no longer sees it, she does", !(await V.postsOfHost(anna)).some((post) => post.id.length > 0 && post.address.endsWith(video(20))) && (await V.postsOfHost(anna, { own: true })).some((post) => post.hidden && post.address.endsWith(video(20))));
     check("a hidden post cannot be reported or opened by address, its picture can still be fetched for her", (await V.openPost(await idOf(20))) === null && (await V.pictureOf(await idOf(20)))?.itemKey === video(20) && (await V.pictureOf(await idOf(3))) === null);
 
-    // A day on: 1 is gone at YouTube, 2 has a new title, 20 is still hidden.
-    known.delete(video(1));
-    known.get(video(2))!.title = "A better title";
+    // For a moment YouTube hands out an older copy of her list, without video 1 and without her newest one.
+    const idOf1 = await idOf(1);
+    const idOf21 = await idOf(21);
+    listed.set(annaChannel, [20, 2, 3, 4, 5, 6, 7, 8]);
+    const stale = await round(new Date(day0.getTime() + 95 * MINUTE));
+    check("a video that is missing from the list for a moment keeps its post", (await stateOf(anna, 1)) === "shown" && (await stateOf(anna, 21)) === "shown" && stale.removed === 0, JSON.stringify(stale));
+    listed.set(annaChannel, []);
+    const empty = await round(new Date(day0.getTime() + 110 * MINUTE));
+    check("a list that comes back empty once removes nothing", (await postsOf(anna)).length === 8 && empty.removed === 0, JSON.stringify(empty));
+    listed.set(annaChannel, [21, 20, 1, 2, 3, 4, 5, 6, 7, 8]);
+    await round(new Date(day0.getTime() + 125 * MINUTE));
+    check("back in the list, it is the same post as before, and the hidden one is still hidden", (await idOf(1)) === idOf1 && (await idOf(21)) === idOf21 && (await stateOf(anna, 20)) === "hidden");
+
+    // A day on: she deleted video 1 (or made it private or unlisted: the list shows none of those). Video 6 has its
+    // old title back. The hidden video 20 has a refused word in its title now.
+    listed.set(annaChannel, [21, 20, 2, 3, 4, 5, 6, 7, 8]);
+    known.get(video(6))!.title = "Video 6";
+    known.get(video(20))!.title = "jiz new";
     forget();
     const dayOn = new Date(day0.getTime() + 26 * HOUR);
     const again = await round(dayOn);
-    check("after a day every kept video is asked about again", asked.facts.length === 1 && asked.facts[0].length === 6, JSON.stringify(again));
-    check("the one that is gone is deleted, the title is changed, the hidden one stays hidden", (await stateOf(anna, 1)) === "none" && (await postsOf(anna)).find((post) => post.itemKey === video(2))?.words === "A better title" && (await stateOf(anna, 20)) === "hidden");
-    await setPostHidden(anna, await idOf(20), false, dayOn);
-    const shownAgain = (await postsOf(anna)).find((post) => post.itemKey === video(20))!;
-    check("\"Show again\" shows it again, and marks it for a fresh look by the next round", shownAgain.state === "shown" && shownAgain.checkedAt.getTime() < dayOn.getTime() - 24 * HOUR);
-    known.get(video(20))!.madeForKids = true;
-    forget();
-    await round(new Date(dayOn.getTime() + MINUTE));
-    check("a video shown again that a rule now keeps back is held within a minute", (await stateOf(anna, 20)) === "held" && asked.facts.length === 1 && asked.facts[0].join() === video(20), JSON.stringify(asked.facts));
-    known.get(video(20))!.madeForKids = false;
-    forget();
-    await round(new Date(dayOn.getTime() + 62 * MINUTE));
-    check("and shown once the rule no longer holds", (await stateOf(anna, 20)) === "shown");
+    check("one list without it removes nothing, however long ago the list before it was read", (await stateOf(anna, 1)) === "shown" && again.removed === 0 && asked.list.join() === annaChannel, JSON.stringify(again));
+    check("a title without the refused word is shown again; the hidden one stays hidden and takes its new title", (await stateOf(anna, 6)) === "shown" && (await stateOf(anna, 20)) === "hidden" && (await postsOf(anna)).find((post) => post.itemKey === video(20))?.words === "jiz new");
+    const shownAgain = await setPostHidden(anna, await idOf(20), false);
+    check("\"Show again\" on a video whose title holds a refused word by now: held back at once, and the step says so", (await stateOf(anna, 20)) === "held" && shownAgain === "held");
+    known.get(video(20))!.title = "Brand new";
+    const secondWithout = await round(new Date(dayOn.getTime() + 16 * MINUTE));
+    check("the second list without it, more than three hours after it was last seen: its post is deleted", (await stateOf(anna, 1)) === "none" && secondWithout.removed === 1, JSON.stringify(secondWithout));
+    check("and the held one is shown once its title no longer holds the word", (await stateOf(anna, 20)) === "shown");
+    const hid = await setPostHidden(anna, await idOf(20), true);
+    const back = await setPostHidden(anna, await idOf(20), false);
+    check("\"Show again\" on an ordinary video shows it at once", (await stateOf(anna, 20)) === "shown" && hid === "hidden" && back === "shown" && (await setPostHidden(ben, await idOf(20), true)) === null);
 
     // A paused host, and a block.
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna));
@@ -369,7 +362,7 @@ async function main() {
     listed.set(annaChannel, [21, 20]);
     forget();
     await round(new Date(dayOn.getTime() + 90 * MINUTE));
-    check("a video that was taken down is never asked about or taken again", asked.list.length === 1 && asked.facts.length === 0 && (await stateOf(anna, 21)) === "none");
+    check("a video that was taken down is never taken again", asked.list.length === 1 && (await stateOf(anna, 21)) === "none");
 
     // The slide off and on.
     check("the slide off deletes her posts in the same step and keeps the source, switched off", (await P.switchVideos(anna, "youtube", false)).outcome === "off" && (await postsOf(anna)).length === 0 && (await sourceOf(anna))?.isOn === false);
@@ -393,7 +386,7 @@ async function main() {
     const benAt = new Date(backOn.getTime() + HOUR);
     const benConfirmed = await confirmYouTube(ben, `pc${RUN}ben`, benChannel, benAt);
     check("confirmed with the switch on: her slide is on from that moment", benConfirmed.outcome === "confirmed" && (await sourceOf(ben))?.isOn === true && (await V.slidesOf(ben)).get("youtube")?.on === true);
-    known.set(video(30), { accountKey: benChannel, title: "Ben one", publishedAt: new Date(benAt.getTime() - DAY) });
+    known.set(video(30), { title: "Ben one", publishedAt: new Date(benAt.getTime() - DAY) });
     listed.set(benChannel, [30]);
     listTrouble = "too_often";
     forget();
@@ -408,6 +401,16 @@ async function main() {
     listTrouble = null;
     await round(new Date(failAt.getTime() + HOUR));
     check("the first look that works clears it, and takes his video", (await sourceOf(ben))?.failingSince === null && (await postsOf(ben)).length === 1);
+
+    // YouTube says "no such channel" about his channel.
+    listed.delete(benChannel);
+    const goneAt = new Date(failAt.getTime() + 2 * HOUR);
+    await round(goneAt);
+    check("one \"no such channel\" removes nothing", (await postsOf(ben)).length === 1 && (await sourceOf(ben))?.failingSince?.getTime() === goneAt.getTime());
+    const laterAt = new Date(goneAt.getTime() + HOUR);
+    await db.update(sources).set({ failingSince: new Date(laterAt.getTime() - 3 * DAY - MINUTE), nextLookAt: laterAt }).where(eq(sources.userId, ben));
+    const closed = await round(laterAt);
+    check("nor does it after three days: YouTube gives that answer for a channel it only cannot read right now too", (await postsOf(ben)).length === 1 && closed.removed === 0 && (await failingSources(laterAt, ben)).length === 1, JSON.stringify(closed));
 
     // ---------------------------------------------------------------- the account changes
     const [annaEntry] = await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, anna), eq(schema.socialAccounts.network, "youtube")));
@@ -440,7 +443,7 @@ async function main() {
     check("a channel that is another host's source already is refused", second.outcome === "taken" && (await sourceOf(dora)) === undefined && (await sourceOf(carl))?.accountKey === carlChannel);
 
     // Staff take the account off; and the account is closed.
-    known.set(video(40), { accountKey: carlChannel, title: "Carl one", publishedAt: new Date(clock.getTime() - DAY) });
+    known.set(video(40), { title: "Carl one", publishedAt: new Date(clock.getTime() - DAY) });
     listed.set(carlChannel, [40]);
     await round(new Date(clock.getTime() + MINUTE));
     check("(Carl has a post now)", (await postsOf(carl)).length === 1);
@@ -451,11 +454,43 @@ async function main() {
     const erin = await host("erin");
     const erinChannel = channel("erin");
     const erinConfirmed = await confirmYouTube(erin, `pc${RUN}erin`, erinChannel, new Date());
-    known.set(video(50), { accountKey: erinChannel, title: "Erin one", publishedAt: new Date(Date.now() - DAY) });
+    known.set(video(50), { title: "Erin one", publishedAt: new Date(Date.now() - DAY) });
     listed.set(erinChannel, [50]);
     await round(new Date(Date.now() + MINUTE));
     check("(Erin has a post now)", erinConfirmed.outcome === "confirmed" && (await postsOf(erin)).length === 1);
-    // What could not be confirmed for 30 days is deleted, whatever the switches say.
+    // Two helpers at a hand-over: while this one reads her list, the other one finishes its own look.
+    known.set(video(51), { title: "Erin two", publishedAt: new Date(Date.now() + 2 * MINUTE) });
+    listed.set(erinChannel, [51, 50]);
+    const handOver = new Date(Date.now() + 3 * MINUTE);
+    await db.update(sources).set({ nextLookAt: handOver }).where(eq(sources.userId, erin));
+    duringList = () => db.update(sources).set({ lookedAt: handOver, nextLookAt: new Date(handOver.getTime() + 15 * MINUTE) }).where(eq(sources.userId, erin));
+    const superseded = await round(handOver);
+    duringList = null;
+    check("a list read while another helper finished its own look is thrown away: nothing is written from it", (await postsOf(erin)).length === 1 && superseded.taken === 0 && (await sourceOf(erin))?.nextLookAt.getTime() === handOver.getTime() + 15 * MINUTE, JSON.stringify(superseded));
+    await round(new Date(handOver.getTime() + 16 * MINUTE));
+    check("the next look of its own takes her new video", (await postsOf(erin)).length === 2);
+
+    // Gina has fifteen posts, one of them hidden by her. For a moment YouTube's list lacks the hidden one, and shows a new video.
+    const gina = await host("gina");
+    const ginaChannel = channel("gina");
+    await confirmYouTube(gina, `pc${RUN}gina`, ginaChannel, new Date());
+    const ginaAt = new Date(Date.now() + 30 * MINUTE);
+    const [ginaSource] = await db.update(sources).set({ startedAt: new Date(ginaAt.getTime() - 2 * DAY), lookedAt: ginaAt, nextLookAt: new Date(ginaAt.getTime() + 15 * MINUTE) }).where(eq(sources.userId, gina)).returning();
+    const fifteen = Array.from({ length: 15 }, (_, i) => 62 + i);
+    for (const n of fifteen) known.set(video(n), { title: `Gina ${n}`, publishedAt: new Date(ginaAt.getTime() - (n - 61) * HOUR) });
+    await db.insert(posts).values(fifteen.map((n) => ({ sourceId: ginaSource.id, userId: gina, network: "youtube", itemKey: video(n), words: `Gina ${n}`, publishedAt: known.get(video(n))!.publishedAt, state: n === 63 ? "hidden" : "shown", checkedAt: ginaAt })));
+    const hiddenId = (await postsOf(gina)).find((post) => post.itemKey === video(63))!.id;
+    known.set(video(77), { title: "Gina new", publishedAt: new Date(ginaAt.getTime() + MINUTE) });
+    listed.set(ginaChannel, [77, ...fifteen.filter((n) => n !== 63)]);
+    await round(new Date(ginaAt.getTime() + 16 * MINUTE));
+    const withNew = await postsOf(gina);
+    check("at the limit of fifteen, a new video does not push out a post whose video is only missing from the list for a moment", withNew.length === 16 && withNew.some((post) => post.itemKey === video(77)) && withNew.find((post) => post.itemKey === video(63))?.id === hiddenId, `${withNew.length} posts`);
+    listed.set(ginaChannel, [77, ...fifteen.filter((n) => n !== 76)]);
+    await round(new Date(ginaAt.getTime() + 32 * MINUTE));
+    const hiddenStill = (await postsOf(gina)).find((post) => post.itemKey === video(63));
+    check("back in the list, it is the same post, still hidden", hiddenStill?.id === hiddenId && hiddenStill.state === "hidden");
+    check("her own page never shows more than fifteen", (await V.postsOfHost(gina, { own: true })).length <= 15, String((await V.postsOfHost(gina, { own: true })).length));
+    // What was not seen in its channel's list for 30 days is deleted, whatever the switches say.
     const frank = await host("frank");
     const frankChannel = channel("frank");
     await confirmYouTube(frank, `pc${RUN}frank`, frankChannel, new Date());
@@ -467,7 +502,7 @@ async function main() {
     await setSwitches({ postsNetworks: [] });
     forget();
     await round(new Date());
-    check("not confirmed for 30 days: deleted, with the founder's switch off and nobody asked", (await postsOf(frank)).map((post) => post.itemKey).join() === video(61) && asked.list.length === 0 && asked.facts.length === 0);
+    check("not seen for 30 days: deleted, with the founder's switch off and nobody asked", (await postsOf(frank)).map((post) => post.itemKey).join() === video(61) && asked.list.length === 0);
     await setSwitches({ postsNetworks: ["youtube"] });
 
     await closeAccount({ userId: erin, by: staff, byOwner: false });

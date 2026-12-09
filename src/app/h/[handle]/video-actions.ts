@@ -15,7 +15,7 @@ import { requireActiveUser } from "@/lib/session";
 export async function setVideoHidden(formData: FormData) {
   const user = await requireActiveUser();
   const hidden = formData.get("hidden") === "1";
-  await setPostHidden(user.id, String(formData.get("id") ?? ""), hidden);
+  const now = await setPostHidden(user.id, String(formData.get("id") ?? ""), hidden);
   const [mine] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", hidden ? POST_WORDS.hiddenDone : POST_WORDS.shownDone));
+  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", hidden ? POST_WORDS.hiddenDone : now === "held" ? POST_WORDS.heldDone : POST_WORDS.shownDone));
 }
