@@ -41,7 +41,7 @@ const calendar: AppCalendar = {
     title: "Your choices",
     zone: { label: "Calendar time zone", hint: "Changing this moves your future open times.", saved: "Europe/Berlin", zones: ["UTC", "Europe/Berlin"], common: [{ zone: "America/New_York", name: "Eastern Time (New York, Toronto)" }, { zone: "Europe/Berlin", name: "Central Europe (Paris, Berlin, Madrid, Rome)" }] },
     lengths: { label: "Call lengths you offer", shortestLabel: "Shortest call", longestLabel: "Longest call", hint: "A customer picks any length.", choices: [choice(15, "15 minutes"), choice(60, "1 hour")], shortest: 15, longest: 60 },
-    notice: { label: "Shortest notice", hint: "Paid calls need longer.", choices: [choice(24, "1 day")], saved: 24 },
+    notice: { label: "Shortest notice", hint: "How close to its start a time can still be asked for.", choices: [choice(10, "10 minutes"), choice(1440, "1 day")], saved: 10 },
     horizon: { label: "How far ahead", choices: [choice(4, "4 weeks")], saved: 4 },
     break: { label: "Break after each call", hint: "With a short break…", choices: [choice(5, "5 minutes")], saved: 5 },
     save: "Save",
@@ -208,7 +208,7 @@ describe("what the calendar screen sends", () => {
   });
 
   it("her choices start as the server says they stand", () => {
-    expect(choicesOf(calendar)).toEqual({ timeZone: "Europe/Berlin", shortest: 15, longest: 60, noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
+    expect(choicesOf(calendar)).toEqual({ timeZone: "Europe/Berlin", shortest: 15, longest: 60, noticeMinutes: 10, horizonWeeks: 4, breakMinutes: 5 });
     expect(wordsOf(calendar.choices.lengths.choices, 60)).toBe("1 hour");
     expect(wordsOf(calendar.choices.lengths.choices, 45)).toBe("45");
   });
