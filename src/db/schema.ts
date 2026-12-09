@@ -720,6 +720,12 @@ export const siteSwitches = pgTable("site_switches", {
    * set in src/lib/quality-member/switch.ts, and nowhere else.
    */
   qualityMember: text("quality_member").notNull().default("on"),
+  /**
+   * The networks whose videos are shown as posts (plans/103-new-videos-as-posts.md), separated by commas:
+   * "youtube", later "instagram" and "tiktok". Born empty: nothing is read from a network and no post is shown
+   * until the founder names it.
+   */
+  postsNetworks: text("posts_networks").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -3638,6 +3644,109 @@ export const faceChecks = pgTable(
   },
   (t) => [index("face_checks_call_idx").on(t.callId, t.userId), check("face_checks_outcome", sql`${t.outcome} in ('passed', 'failed', 'by_eye')`)],
 );
+
+// ---------------------------------------------------------------------------
+// A host's new videos shown as posts (plans/103-new-videos-as-posts.md).
+// ---------------------------------------------------------------------------
+
+/**
+ * One line for each confirmed account whose new videos Connect shows as posts: at most one per host and network.
+ * It is written in the step that proves the account (the slide is on from that moment, the founder's decision of
+ * 8 December 2026), and deleted, with its posts, when the account is removed or replaced.
+ *
+ * `accountKey` is the network's own lasting number for the account (a YouTube channel's "UC…" number), taken from
+ * the very answer that proved the account. A name can pass to another person; the number cannot. Videos are only
+ * ever read by this number, and a video is only taken when the network says it belongs to it.
+ * `nameKey` is the account's name at that proof: a source counts only while the host's confirmed account on that
+ * network still has this name (so a source can never outlive the account it was proven for).
+ */
+export const postSources = pgTable(
+  "post_sources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    /** youtube today; instagram and tiktok with their parts of the plan. */
+    network: text("network").notNull(),
+    accountKey: text("account_key").notNull(),
+    nameKey: text("name_key").notNull(),
+    /** The host's slide "Show my new videos on Connect". */
+    isOn: boolean("is_on").notNull().default(true),
+    /** Videos published after this moment are new; at the first look her newest few are taken as well. */
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The last look that got an answer from the network, and when the next one is due. Empty: never looked. */
+    lookedAt: timestamp("looked_at", { withTimezone: true }),
+    nextLookAt: timestamp("next_look_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Since when every look has failed. Emptied by the first look that works. */
+    failingSince: timestamp("failing_since", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("post_sources_user_network_uq").on(t.userId, t.network),
+    // One host per account at a network: a channel is never read for two hosts.
+    uniqueIndex("post_sources_account_uq").on(t.network, t.accountKey),
+    index("post_sources_due_idx").on(t.nextLookAt),
+  ],
+);
+
+/**
+ * One line for each video of a source. Connect keeps no video and no picture: only which video it is, its title,
+ * when it was published, and where the post stands. The line goes with its source.
+ *
+ * `state`:
+ *   shown    everyone who can see her page sees it
+ *   hidden   she pressed "Hide": nobody but her sees it
+ *   held     found, but not shown by a rule (it cannot be played on other sites, is adults-only or made for
+ *            children, has not started, or its title holds a refused word); looked at again with the daily look
+ */
+export const networkPosts = pgTable(
+  "network_posts",
+  {
+    /** Used in the post's own addresses: /posts/<id>/picture. */
+    id: uuid("id").primaryKey().defaultRandom(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => postSources.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    network: text("network").notNull(),
+    /** The network's own number of the video. Its web address and its player's address are built from it. */
+    itemKey: text("item_key").notNull(),
+    /** The title, cut short. Shown as plain words, never as a link. */
+    words: text("words").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    state: text("state").notNull().default("shown"),
+    /** The last time the network confirmed this video. A line that cannot be confirmed for 30 days is deleted. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("network_posts_item_uq").on(t.network, t.itemKey),
+    index("network_posts_host_idx").on(t.userId, t.publishedAt),
+    index("network_posts_source_idx").on(t.sourceId),
+    check("network_posts_state", sql`${t.state} in ('shown', 'hidden', 'held')`),
+  ],
+);
+
+/**
+ * A video that Connect itself took down (the founder's "Hide"). Only the network and the video's number are kept,
+ * so that it is never taken again, whatever the host switches off and on. Deleting the line allows it again.
+ */
+export const postRefusals = pgTable(
+  "post_refusals",
+  {
+    network: text("network").notNull(),
+    itemKey: text("item_key").notNull(),
+    /** The account ID of the person on staff who took it down. Not tied to the account: the line must outlive it. */
+    by: text("by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.network, t.itemKey] })],
+);
+export type PostSource = typeof postSources.$inferSelect;
+export type NetworkPost = typeof networkPosts.$inferSelect;
 export type ReportConversation = typeof reportConversations.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type ConversationMessage = typeof conversationMessages.$inferSelect;

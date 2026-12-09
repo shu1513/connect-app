@@ -22,6 +22,7 @@ import { photosOf } from "@/lib/profiles/photo";
 import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
 import { contributionOf } from "@/lib/projects/ask";
 import { postsOf } from "@/lib/projects/posts";
+import { postsOfHost } from "@/lib/posts/views";
 import { diaryFor } from "@/lib/projects/projects";
 import { averageFor } from "@/lib/ratings/ratings";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -89,5 +90,8 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   const offerIdCheck = Boolean(offer?.verifiedOnly && viewer && viewer.id !== profile.userId && !(await identityState(viewer.id)).passed);
   // The times she keeps for this viewer (plans/56, decision 7): only those the one rule says can be booked right now.
   const keptForViewer = options.kept && offer && viewer && viewer.id !== profile.userId ? await keptTimesFor(viewer.id, offer, new Date()) : [];
-  return { keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck };
+  // Her new videos as posts (plans/103-new-videos-as-posts.md): only on a page that is open to everyone, and not with a
+  // block either way. She herself also gets the ones she hid, to show them again.
+  const videos = profile.openToAll && !blocked ? await postsOfHost(profile.userId, { own: viewer?.id === profile.userId }) : [];
+  return { keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos };
 }

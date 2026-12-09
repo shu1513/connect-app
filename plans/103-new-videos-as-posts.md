@@ -332,7 +332,11 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 
 | What | Why not now | What it needs |
 |---|---|---|
-| Everything: nothing is built | This is the plan. | The founder's go-ahead. |
+| Parts 2 to 7 | Part 1 is built (see "Part 1 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| One real question to Google ("tell me about these videos") | This computer has no YouTube key (`YOUTUBE_API_KEY` is not in `.env.local`). The channel's list was read from the real YouTube; the answer about the videos was a stand-in, and its reading is covered by the check script from the shape Google documents. | The key pasted into `.env.local`; then one round with `runPostRound` against a public channel. Until then the founder's switch stays off. |
+| The slide for an account confirmed by signing in | Only YouTube can be a source so far, and YouTube is always proven by a code. | Parts 5 and 6. |
+| Telling a host that staff took one of her videos down | Not asked for. The video simply is not on Connect; nothing else of hers changes. | The founder asking for it. |
+| Bringing back a video staff took down | No button. Its number is one line in `post_refusals`; deleting the line allows it again. | The founder asking for it. |
 | Posts switched on for real hosts | YouTube's terms ask that Connect's privacy policy names YouTube's service and links Google's privacy policy, and the Host Agreement should say that her public videos are shown. | The lawyer's words (see the lawyer's points); then the founder turns the switch. |
 | Instagram for real hosts | Meta's app is "In development". Whether reading other accounts' posts is allowed in that state for real use is not known. | Meta's review, which needs a registered company. Until then it can be built and tried with the founder's account. |
 | TikTok for real hosts | TikTok has not approved the live site, and must approve the new permission. | TikTok's approval. Until then built and tried in TikTok's test area. |
@@ -445,3 +449,60 @@ were right and small, and all six are worked in above, each marked "(Astra's che
 6. The diary's "News from your hosts" is not replaced, and `HostCard` has no call button.
 
 Nothing was left out.
+
+## Part 1 as built (8 December 2026)
+
+YouTube posts on a host's page, on the website. The founder's switch is born off: nothing is
+read from YouTube and nothing is shown until the founder ticks "YouTube" on the admin page
+"Reports and safety", under "Hosts' videos as posts".
+
+**What a person sees.** On Anna's page, under everything that books a call, a box "New from
+Anna" with her videos: the picture, the title, "YouTube" and the day, and "Watch on YouTube".
+Six at first, then "Show more". A press on a picture loads YouTube's player in its place. A
+signed-in visitor has "Report" under each video. Anna herself has "Hide" and "Show again".
+On her Hosting page, under her confirmed YouTube account, the slide "Show my new YouTube
+videos on Connect". The founder has the tick box, a line for a channel that could not be read
+for three days, and the newest 50 videos with "Hide".
+
+**What differs from the plan above, and why.**
+
+1. *Three tables, not two.* `post_sources`, `network_posts`, and `post_refusals`. A video the
+   founder takes down is written into `post_refusals` (network and video number only) and its
+   post is deleted. The plan kept the post's line as "hidden by Connect"; but a post's line
+   goes when she switches the slide off or removes the account, and the video would then have
+   come back. A line of its own cannot be lost that way.
+2. *A post's states are shown, hidden (by her) and held.* "Held" is new: a video that a rule
+   keeps back (C7, or a refused word in its title) is kept, not shown, so that it is not asked
+   about every 15 minutes, and it is asked about again every hour (a broadcast that has
+   started, a video she has since allowed on other sites). "Gone" is not a state: a video
+   YouTube no longer answers about is deleted at the daily look.
+3. *The address of the picture is not kept.* It is built from the video's number each time
+   (`pictureAddresses`), like the video's own address. Nothing a network sends is ever used
+   as an address.
+4. *The slide starts on only while the founder's switch is on.* An account confirmed while
+   YouTube is not ticked gets its source switched off: that host was told nothing, so nothing
+   of hers appears when the founder ticks the box later. She can move the slide herself.
+5. *An account confirmed earlier, or by a person on staff.* Connect holds no channel number
+   for it. When she moves the slide on, Connect reads the channel once more and takes the
+   number only from an answer that carries her proof code (the code she was given when she
+   added the account). If the code is no longer there she is told to put it back. This is the
+   "fresh code proof" of the rules above, without taking her confirmed account away.
+6. *The failing line's words.* A channel is read by its number, so "check that its name is
+   still @anna" would be wrong. It says: "We have not been able to read your YouTube channel
+   for a few days, so no new videos are added. If you closed or moved the channel, remove it
+   here and add your channel again."
+7. *The words about cookies stand once*, under the box's title, not under every card.
+8. *Where the box stands:* last on her page, above "Report this page". The builder's choice.
+9. *A video that says nothing about being made for children* counts as made for children, and
+   is held back.
+10. *The helper looks at up to 20 sources a round* (about once a minute), and confirms up to
+    50 kept videos a round. `sourcesPerRound` in `src/lib/posts/rules.ts`.
+
+**Files.** `src/lib/posts/` (`rules.ts`, `youtube.ts`, `sources.ts`, `jobs.ts`, `views.ts`,
+`words.ts`); `src/app/posts/[id]/picture/route.ts`; `src/components/video-posts.tsx` and
+`videos-slide.tsx`; `src/app/h/[handle]/video-actions.ts`; changes in
+`src/lib/profiles/bio-check.ts` (the channel's number is read from the answer that proves the
+account), `profiles.ts` (`switchVideos`, and the source opened or dropped in the same step as
+the account), `closing.ts`, `host-page.ts`, `src/lib/safety/` (a report from a video is a place
+of its own, "video"), `switches.ts`, the Hosting page, the admin page, `worker/closer.ts`.
+Database change 0114. Checked by `scripts/posts-check.ts`.

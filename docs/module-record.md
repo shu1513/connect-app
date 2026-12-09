@@ -16457,3 +16457,52 @@ the private check database and passed, with the website's unit tests, types and 
 CodeRabbit was asked for a full review on pull request 331 and answered that its limit was
 reached for the next hour. By the standing rule Fable read the whole change itself instead and
 found nothing more to change. The pull request's own checks were green.
+
+## Plan 103, part 1: a host's new YouTube videos as posts on her page (8 December 2026)
+
+**What it is.** When a host has confirmed her YouTube channel, her new public videos appear
+on her Connect page by themselves, in a box "New from Anna". A video's picture comes through
+Connect's own address; YouTube's player is loaded only when a person presses play. Plan:
+`plans/103-new-videos-as-posts.md` (its last section, "Part 1 as built", lists what differs
+from the plan and why).
+
+**Switched off.** The founder's switch (`site_switches.posts_networks`) is born empty. While
+"YouTube" is not ticked on the admin page, nothing is read from YouTube and no post is shown
+anywhere. It waits for the lawyer's words (section 56 of `docs/for-the-lawyer.md`) and for one
+real question to Google, which needs a YouTube key on a computer that has one.
+
+**How it works.** The step that proves a YouTube account by its code also reads the channel's
+lasting number from that same answer and opens a line in `post_sources`. The helper
+(`runPostRound` in `src/lib/posts/jobs.ts`, about once a minute, never waited for) reads the
+public list of each channel whose turn it is (every 15 minutes), asks YouTube about the videos
+that are new, and writes a line in `network_posts` for each one that is public and the
+channel's own: shown, or held back by a rule (cannot be played on other sites, adults only,
+made for children, a broadcast that has not started, a refused word in the title). Every kept
+video is asked about again once a day, a held one every hour; one YouTube no longer answers
+about is deleted; one not confirmed for 30 days is deleted whatever the switches say. The
+host's slide off deletes her posts in the same step; so do removing or replacing the account,
+staff taking it off, and closing or deleting the account. Staff's "Hide" deletes the post and
+writes the video's number into `post_refusals`, so it is never taken again. Connect keeps no
+video and no picture: the picture route fetches YouTube's own picture by an address built from
+the video's number and holds it in memory for an hour at most.
+
+**Which points are whose.** The founder: the feature, the slide on from the moment she
+confirms with a line telling her, the picture handed on by Connect with no copy kept. Fable:
+every number in `src/lib/posts/rules.ts`, where the box stands on her page, the "held" state,
+the third table, the slide starting off while the founder's switch is off, and the proof by
+her code for an account confirmed earlier.
+
+**What is not built, and why.** In the plan's table. In short: the feed on the home page
+(part 2), the phone apps (part 3), YouTube's own message (part 4), Instagram, TikTok and
+suggested posts (parts 5 to 7). No email or notification about a new video. A host is not told
+when staff take one of her videos down.
+
+**How it was checked.** Types, lint, all unit tests. `scripts/posts-check.ts` against a private
+check database, YouTube pretended: 69 checks, every rule above. For real: the helper's round
+read the real YouTube's list of a public channel (15 videos) and wrote six posts; the second
+question was a stand-in, because this computer has no YouTube key. In the browser, on that
+private database: the box on the host's page with six cards; no other site was contacted
+until a press on play, then YouTube's player loaded and played; the slide off (posts deleted)
+and on; "Hide" and "Show again" on her own page; the founder's tick box, list and "Hide"; a
+visitor then saw four cards, each with "Report", and the report form named the video.
+

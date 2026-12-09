@@ -1,0 +1,21 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { db, schema } from "@/db";
+import { withNotice } from "@/lib/notice";
+import { setPostHidden } from "@/lib/posts/sources";
+import { POST_WORDS } from "@/lib/posts/words";
+import { requireActiveUser } from "@/lib/session";
+
+/**
+ * "Hide" and "Show again" under one of her own videos, on her own page (plans/103-new-videos-as-posts.md). Whose
+ * post it is is decided on the server from who is signed in: the form only names the post.
+ */
+export async function setVideoHidden(formData: FormData) {
+  const user = await requireActiveUser();
+  const hidden = formData.get("hidden") === "1";
+  await setPostHidden(user.id, String(formData.get("id") ?? ""), hidden);
+  const [mine] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", hidden ? POST_WORDS.hiddenDone : POST_WORDS.shownDone));
+}

@@ -25,6 +25,9 @@ import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, getUser } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
 import { VisitSignal } from "@/components/visit-signal";
+import { VideoPosts } from "@/components/video-posts";
+import { POST_WORDS } from "@/lib/posts/words";
+import { setVideoHidden } from "./video-actions";
 import { switches } from "@/lib/safety/switches";
 import { warm } from "@/components/warm-ui";
 
@@ -117,7 +120,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const viewer = await getUser();
   const query = await props.searchParams;
   const notice = readNotice(`/h/${profile.handle}`, query);
-  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer, videos } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // Whether she offers calls as a business or as a private person, by her own statement (plans/46, decision 10).
   const seller = await sellerLine(profile.userId, profile.displayName);
   // The account she proved first is the heading, and here it is a link to that account; the typed name sits below it.
@@ -417,6 +420,24 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           </>
         )}
       </section>
+
+      {/* Her new videos as posts (plans/103-new-videos-as-posts.md), under everything that books a call. Nothing of a
+          network is loaded with the page: a picture comes from Connect's own address, a player only after a press on play. */}
+      {videos.length > 0 && (
+        <section id="videos" className={`${warm.card} mt-6 scroll-mt-4`} data-videos>
+          <h2 className="text-lg font-semibold">{POST_WORDS.title(profile.displayName)}</h2>
+          <p className="mt-1 text-sm opacity-70">
+            {[...new Set(videos.map((video) => video.networkName))].map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}
+            {viewer?.id === profile.userId && ` ${POST_WORDS.ownNote}`}
+          </p>
+          <VideoPosts
+            posts={videos.map((video) => ({ id: video.id, networkName: video.networkName, words: video.words, publishedIso: video.publishedAt.toISOString(), hidden: video.hidden, address: video.address, player: video.player }))}
+            own={viewer?.id === profile.userId}
+            report={Boolean(viewer) && viewer?.id !== profile.userId}
+            setHidden={setVideoHidden}
+          />
+        </section>
+      )}
 
       {/* Last on the page, one tap as before (plans/75, choice B). Only on a page that is open to everyone, as in the apps: a report
           about a page is looked up as such a page, so from a hidden page the link would lead to a form that cannot be sent. */}

@@ -2,6 +2,7 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { ACCOUNT_WORDS, accountReadyWords, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { chooseHeading, ProfileError, removeSocialName, socialNameReady, USE_TIKTOK_SIGN_IN } from "@/lib/profiles/profiles";
+import { toldAtConfirm } from "@/lib/posts/views";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,7 +36,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return answer({ said: ACCOUNT_WORDS.headingChanged } satisfies AppHostingDone);
     }
     const { outcome, network, nameKey } = await socialNameReady(me.id, id);
-    return answer({ said: accountReadyWords(outcome, network, nameKey) } satisfies AppHostingDone);
+    // Her new videos are shown from this moment, and she is told so here too (plans/103-new-videos-as-posts.md, the founder's decision).
+    return answer({ said: accountReadyWords(outcome, network, nameKey) + (await toldAtConfirm(me.id, outcome, network, "app")) } satisfies AppHostingDone);
   } catch (error) {
     // (A TikTok entry pressed after TikTok's sign-in was switched on: the server names a button the app does not have.)
     if (error instanceof ProfileError) return refuse("not_valid", error.message === USE_TIKTOK_SIGN_IN ? ACCOUNT_WORDS.tiktokOnWebsite : error.message);

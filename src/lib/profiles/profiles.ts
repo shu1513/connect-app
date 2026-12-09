@@ -14,7 +14,7 @@ import { identityState } from "@/lib/safety/identity";
 import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, type Shown } from "@/legal/accept";
 import { queueNoticesFor } from "@/legal/notices";
 import { RULES } from "@/lib/terms";
-import { sixCountriesOpen } from "@/lib/safety/switches";
+import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
 import { bioHasCode, bioSettings, isAutomatic, readBio, type BioNetwork, type BioReader, type BioSettings } from "./bio-check";
 import { queueAccountTakenOffEmail, queueProfileDecisionEmail, queueTopPriceEmail } from "./emails";
@@ -23,6 +23,8 @@ import { noteHostActive } from "./last-active";
 import { chooseAccount, type SharedAccount } from "./instagram";
 import { chosenLanguages } from "./languages";
 import { dropPhotoIfSourceGone } from "./photo-steps";
+import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn } from "@/lib/posts/sources";
+import { isPostNetwork } from "@/lib/posts/rules";
 import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
 import { tiktokSignInOn } from "./tiktok";
 import { moneyText } from "@/lib/format";
@@ -591,6 +593,8 @@ export async function addSocialName(userId: string, network: string, typed: stri
       .onConflictDoUpdate({ target: [schema.socialAccounts.userId, schema.socialAccounts.network], set: fresh });
     // A photo taken from the account that was confirmed here until now goes with it (plans/29).
     await dropPhotoIfSourceGone(tx, userId);
+    // So do the posts made from its videos (plans/103-new-videos-as-posts.md).
+    await dropSourcesIfAccountGone(tx, userId);
   });
 }
 
@@ -673,6 +677,8 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
     .onConflictDoUpdate({ target: [schema.socialAccounts.userId, schema.socialAccounts.network], set: entry });
   // If this is another account than the one the host's photo came from, the photo goes in this same step (plans/29).
   await dropPhotoIfSourceGone(tx, userId);
+  // So do the posts made from the videos of an account that was replaced (plans/103-new-videos-as-posts.md).
+  await dropSourcesIfAccountGone(tx, userId);
 }
 
 /** Said in the phone app when the account that would be saved is no longer the one the host said yes to (her profile changed meanwhile). */
@@ -786,6 +792,32 @@ export async function socialNameReady(
 }
 
 /**
+ * The limits on reading bios, and the line that says a check starts. Called with the locks of a check held
+ * (all of Instagram first, then the person), in the step that has just found the entry.
+ */
+async function startBioCheck(tx: Tx, userId: string, network: BioNetwork, now: Date): Promise<"too_soon" | "limit" | "busy" | { id: string }> {
+  // A check counts from the moment it starts, whether or not it has ended and however it ended.
+  const hourAgo = new Date(now.getTime() - 3_600_000);
+  const mine = await tx
+    .select({ network: schema.bioChecks.network, startedAt: schema.bioChecks.startedAt })
+    .from(schema.bioChecks)
+    .where(and(eq(schema.bioChecks.userId, userId), inArray(schema.bioChecks.network, ["instagram", "youtube"]), gt(schema.bioChecks.startedAt, hourAgo)))
+    .orderBy(desc(schema.bioChecks.startedAt));
+  const lastHere = mine.find((check) => check.network === network);
+  if (lastHere && now.getTime() - lastHere.startedAt.getTime() < BIO_CHECK_SECONDS_APART * 1000) return "too_soon";
+  if (mine.length >= BIO_CHECKS_PER_HOUR) return "limit";
+  if (network === "instagram") {
+    const [all] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.bioChecks)
+      .where(and(eq(schema.bioChecks.network, "instagram"), gt(schema.bioChecks.startedAt, hourAgo)));
+    if (all.n >= INSTAGRAM_CHECKS_PER_HOUR) return "busy";
+  }
+  const [check] = await tx.insert(schema.bioChecks).values({ userId, network, startedAt: now }).returning({ id: schema.bioChecks.id });
+  return check;
+}
+
+/**
  * Connect looks at the account's bio itself and confirms the entry when the code is there.
  *
  * 1. One short step under two locks (all of Instagram first, then the person): find the entry,
@@ -822,25 +854,8 @@ async function checkBioNow(
         ),
       );
     if (!entry) return "gone" as const;
-    // A check counts from the moment it starts, whether or not it has ended and however it ended.
-    const hourAgo = new Date(now.getTime() - 3_600_000);
-    const mine = await tx
-      .select({ network: schema.bioChecks.network, startedAt: schema.bioChecks.startedAt })
-      .from(schema.bioChecks)
-      .where(and(eq(schema.bioChecks.userId, userId), inArray(schema.bioChecks.network, ["instagram", "youtube"]), gt(schema.bioChecks.startedAt, hourAgo)))
-      .orderBy(desc(schema.bioChecks.startedAt));
-    const lastHere = mine.find((check) => check.network === network);
-    if (lastHere && now.getTime() - lastHere.startedAt.getTime() < BIO_CHECK_SECONDS_APART * 1000) return "too_soon" as const;
-    if (mine.length >= BIO_CHECKS_PER_HOUR) return "limit" as const;
-    if (network === "instagram") {
-      const [all] = await tx
-        .select({ n: sql<number>`count(*)::int` })
-        .from(schema.bioChecks)
-        .where(and(eq(schema.bioChecks.network, "instagram"), gt(schema.bioChecks.startedAt, hourAgo)));
-      if (all.n >= INSTAGRAM_CHECKS_PER_HOUR) return "busy" as const;
-    }
-    const [check] = await tx.insert(schema.bioChecks).values({ userId, network, startedAt: now }).returning({ id: schema.bioChecks.id });
-    return { checkId: check.id, nameKey: entry.nameKey, code: entry.code };
+    const checkId = await startBioCheck(tx, userId, network, now);
+    return typeof checkId === "string" ? checkId : { checkId: checkId.id, nameKey: entry.nameKey, code: entry.code };
   });
   if (typeof reserved === "string") return { outcome: reserved };
 
@@ -872,6 +887,13 @@ async function checkBioNow(
         )
         .returning({ id: schema.socialAccounts.id });
       if (changed.length > 0) await approveIfReadyIn(tx, userId);
+      // Her new videos are shown as posts from this moment (plans/103-new-videos-as-posts.md, the founder's decision
+      // of 8 December 2026). The channel's lasting number comes from the very answer that proved the account.
+      // While the founder has not switched posts on for this network, the source is kept switched off: she was told nothing.
+      if (changed.length > 0) {
+        const on = (await switches(tx)).postsNetworks.some((named) => named === network);
+        await openSourceInStep(tx, { userId, network, accountKey: answer.accountKey, nameKey: reserved.nameKey, on }, at);
+      }
       return changed.length > 0;
     });
     return { outcome: confirmed ? "confirmed" : "gone", nameKey: reserved.nameKey };
@@ -880,6 +902,78 @@ async function checkBioNow(
     if (isTaken(error)) return { outcome: "taken", nameKey: reserved.nameKey };
     throw error;
   }
+}
+
+export type VideosOutcome =
+  | "on"
+  | "off"
+  /** Her proof code is no longer in the account's bio. It has to be there once more. */
+  | "not_found"
+  | "no_account"
+  | "unavailable"
+  | "too_soon"
+  | "limit"
+  | "busy"
+  /** The account is not on her profile, or not confirmed, any more. */
+  | "gone"
+  /** That channel's videos are shown for another host already. */
+  | "taken";
+
+/**
+ * The host's slide "Show my new videos on Connect" for one network (plans/103-new-videos-as-posts.md).
+ *
+ * Switching off, and switching on an account whose lasting number Connect holds, is one step (`setSourceOn`).
+ * An account that was confirmed before Connect kept that number, or by a person on staff, has none. A name alone
+ * is never trusted for this: a name can pass to another person. So the account is read once more, and the number
+ * is taken only from an answer that carries her proof code, the same proof as on the day she confirmed it. The
+ * reading counts towards the same limits as every other check of a bio.
+ *
+ * `code` is given with "not_found": the code she has to put back.
+ */
+export async function switchVideos(
+  userId: string,
+  network: string,
+  on: boolean,
+  /** Only the check script passes these, to pretend the network's answer and the time. */
+  options: { read?: BioReader; clock?: () => Date } = {},
+): Promise<{ outcome: VideosOutcome; code?: string }> {
+  if (!isPostNetwork(network)) return { outcome: "gone" };
+  // Nothing can be switched on while the founder has not switched posts on for this network. Off always works.
+  if (on && !(await switches()).postsNetworks.includes(network)) return { outcome: "gone" };
+  const clock = options.clock ?? (() => new Date());
+  const slide = await setSourceOn(userId, network, on, clock());
+  if (slide !== "needs_proof") return { outcome: slide };
+
+  const herEntry = (tx: Tx | typeof db) =>
+    tx
+      .select({ nameKey: schema.socialAccounts.nameKey, code: schema.socialAccounts.code })
+      .from(schema.socialAccounts)
+      .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
+  const reserved = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`bio-check:user:${userId}`}))`);
+    const [entry] = await herEntry(tx);
+    if (!entry) return "gone" as const;
+    const check = await startBioCheck(tx, userId, network, clock());
+    return typeof check === "string" ? check : { checkId: check.id, ...entry };
+  });
+  if (typeof reserved === "string") return { outcome: reserved };
+
+  const answer = await (options.read ?? readBio)(network, reserved.nameKey).catch(() => ({ kind: "unavailable" as const }));
+  const found = answer.kind === "bio" && bioHasCode(answer.text, reserved.code);
+  await db.update(schema.bioChecks).set({ result: answer.kind === "bio" ? (found ? "found" : "not_found") : answer.kind }).where(eq(schema.bioChecks.id, reserved.checkId));
+  if (answer.kind !== "bio") return { outcome: answer.kind === "no_account" ? "no_account" : "unavailable" };
+  if (!found) return { outcome: "not_found", code: reserved.code };
+  // A good answer without a usable number: nothing can be opened from it.
+  if (!answer.accountKey) return { outcome: "unavailable" };
+
+  return db.transaction(async (tx) => {
+    // The person and the profile first, then the account: the order everything here locks in.
+    await lockedProfile(tx, userId);
+    const [entry] = await herEntry(tx);
+    if (!entry || entry.nameKey !== reserved.nameKey || entry.code !== reserved.code) return { outcome: "gone" as const };
+    const opened = await openSourceInStep(tx, { userId, network, accountKey: answer.accountKey, nameKey: reserved.nameKey, on: true }, clock());
+    return { outcome: opened ? ("on" as const) : ("taken" as const) };
+  });
 }
 
 /** How often a network did not accept our own key or permission, in the last 24 hours. For the founder's page. */
@@ -958,6 +1052,8 @@ export async function removeSocialName(userId: string, id: string): Promise<void
     await tx.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
     // A photo taken from this account goes with it (plans/29).
     await dropPhotoIfSourceGone(tx, userId);
+    // So do the posts made from its videos (plans/103-new-videos-as-posts.md).
+    await dropSourcesIfAccountGone(tx, userId);
   });
 }
 
@@ -987,6 +1083,8 @@ export async function takeAccountOff(input: { id: string; nameKey: string; by: s
     if (!taken) throw new ProfileError(GONE);
     // A photo taken from this account goes with it (plans/29).
     await dropPhotoIfSourceGone(tx, found.userId);
+    // So do the posts made from its videos (plans/103-new-videos-as-posts.md).
+    await dropSourcesIfAccountGone(tx, found.userId);
     const hidden = profile?.status === "approved" && (await countingAccounts(tx, found.userId)) === 0;
     if (hidden) await tx.update(schema.hostProfiles).set({ status: "pending", updatedAt: new Date() }).where(eq(schema.hostProfiles.userId, found.userId));
     const account = `${isNetwork(taken.network) ? NETWORKS[taken.network].label : taken.network} @${taken.nameKey}`;

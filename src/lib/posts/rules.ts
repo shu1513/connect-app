@@ -1,0 +1,158 @@
+/**
+ * A host's new videos shown as posts (plans/103-new-videos-as-posts.md): the rules that are plain
+ * logic. The numbers, which video becomes a post, where a post stands, and the addresses that are
+ * built from a video's number. No database, no network.
+ *
+ * The numbers are starting values, chosen by the builder. They are here, in one place, to be
+ * adjusted once there is something to learn from.
+ */
+
+export const POSTS = {
+  /** When a source is looked at for the first time, her newest videos are taken, up to this many (C8). */
+  takenAtStart: 6,
+  /** The most posts kept for one source. The oldest leave (C8). */
+  keptPerSource: 30,
+  /** A source is looked at again after this many minutes (C6). */
+  lookEveryMinutes: 15,
+  /** After "you ask too often" from a network, a source is left alone for this long. */
+  tooOftenWaitMinutes: 60,
+  /** Every kept video is confirmed with its network again after this many hours (C11). */
+  recheckHours: 24,
+  /** A video that is held back by a rule is asked about again after this many hours: a broadcast may have started since. */
+  recheckHeldHours: 1,
+  /** A kept video that could not be confirmed for this many days is deleted (the networks' limit for what an app may keep). */
+  dropAfterDays: 30,
+  /** A title is cut at this many letters. */
+  wordsMax: 200,
+  /** How many sources one round of the helper looks at. */
+  sourcesPerRound: 20,
+  /** A source whose every look has failed for this many days is told to the host and the founder. */
+  failingDays: 3,
+} as const;
+
+/** The networks whose videos can be posts so far. */
+export const POST_NETWORKS = ["youtube"] as const;
+export type PostNetwork = (typeof POST_NETWORKS)[number];
+
+export function isPostNetwork(value: string): value is PostNetwork {
+  return (POST_NETWORKS as readonly string[]).includes(value);
+}
+
+/** A saved list of networks ("youtube,instagram"), read strictly: only networks that exist, each once. */
+export function readNetworks(saved: string | null | undefined): PostNetwork[] {
+  const named = new Set((saved ?? "").split(",").map((one) => one.trim()));
+  return POST_NETWORKS.filter((network) => named.has(network));
+}
+
+export type PostState = "shown" | "hidden" | "held";
+
+/** A YouTube video's number, and a channel's lasting number. Nothing else is ever put into an address. */
+export const YOUTUBE_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+export const YOUTUBE_CHANNEL = /^UC[A-Za-z0-9_-]{22}$/;
+
+/** Whether this is a video number of that network as Connect keeps it. */
+export function isItemKey(network: PostNetwork, itemKey: string): boolean {
+  return network === "youtube" && YOUTUBE_VIDEO.test(itemKey);
+}
+
+/** Whether this is an account's lasting number at that network. */
+export function isAccountKey(network: PostNetwork, accountKey: string): boolean {
+  return network === "youtube" && YOUTUBE_CHANNEL.test(accountKey);
+}
+
+/** The video's own page at the network. Built here from its number, never taken from anyone. */
+export function postAddress(network: PostNetwork, itemKey: string): string | null {
+  if (!isItemKey(network, itemKey)) return null;
+  return `https://www.youtube.com/watch?v=${itemKey}`;
+}
+
+/**
+ * The address of the network's player for one video. For YouTube it is the address that holds
+ * cookies back until the video plays. It is only ever loaded after a press on "play" (C4).
+ */
+export function playerAddress(network: PostNetwork, itemKey: string): string | null {
+  if (!isItemKey(network, itemKey)) return null;
+  return `https://www.youtube-nocookie.com/embed/${itemKey}?autoplay=1&rel=0`;
+}
+
+/**
+ * Where the network keeps the picture of a video (its thumbnail), the best first. Connect's
+ * server fetches it and hands it on; a browser is never sent to these addresses (C5).
+ */
+export function pictureAddresses(network: PostNetwork, itemKey: string): string[] {
+  if (!isItemKey(network, itemKey)) return [];
+  // The wide picture exists for most videos; the small one for all of them. Both are wide, with no black bars.
+  return [`https://i.ytimg.com/vi/${itemKey}/hq720.jpg`, `https://i.ytimg.com/vi/${itemKey}/mqdefault.jpg`];
+}
+
+/** A title as it is kept: one line, cut at the limit. */
+export function cutWords(title: string): string {
+  const oneLine = title.replace(/\s+/g, " ").trim();
+  // Cut by whole characters, so that a picture-letter at the limit is never cut in half.
+  const letters = Array.from(oneLine);
+  return letters.length <= POSTS.wordsMax ? oneLine : `${letters.slice(0, POSTS.wordsMax - 1).join("")}…`;
+}
+
+/** One video in a channel's list of newest videos. */
+export type Listed = { itemKey: string; publishedAt: Date };
+
+/**
+ * Which of the listed videos are asked about now: none that is kept already or that Connect took
+ * down; everything published since the source began; and, at the very first look, her newest few
+ * as well, so that her page is not empty on the first day (C8).
+ */
+export function toTake(listed: Listed[], kept: ReadonlySet<string>, refused: ReadonlySet<string>, source: { startedAt: Date; firstLook: boolean }): string[] {
+  const fresh = listed.filter((one) => !kept.has(one.itemKey) && !refused.has(one.itemKey));
+  const newestFirst = [...fresh].sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+  const atStart = source.firstLook ? new Set(newestFirst.slice(0, POSTS.takenAtStart).map((one) => one.itemKey)) : new Set<string>();
+  return newestFirst.filter((one) => atStart.has(one.itemKey) || one.publishedAt.getTime() > source.startedAt.getTime()).map((one) => one.itemKey);
+}
+
+/** What the network says about one video, as far as the rules need it. */
+export type VideoFacts = {
+  itemKey: string;
+  /** The lasting number of the channel the video belongs to. */
+  accountKey: string;
+  title: string;
+  publishedAt: Date;
+  /** "public", "unlisted" or "private", in the network's own word. */
+  privacy: string;
+  /** May it be played on other sites? */
+  embeddable: boolean;
+  madeForKids: boolean;
+  adultsOnly: boolean;
+  /** "none" for an ordinary video, "live" while a broadcast runs, "upcoming" before it starts. */
+  broadcast: string;
+};
+
+/**
+ * Is this video the source's own, and open to everyone? If not, it is no post at all: a kept
+ * line of it is deleted. (A private video is usually not answered about in the first place.)
+ */
+export function isHers(facts: VideoFacts, source: { accountKey: string }): boolean {
+  return facts.accountKey === source.accountKey && facts.privacy === "public";
+}
+
+/**
+ * Where a video that is hers and public stands (C7): held back when it cannot be played on other
+ * sites, is for adults only, is made for children, has not started yet, or its title holds a word
+ * the message filter refuses. Everything else is shown.
+ */
+export function stateFor(facts: VideoFacts, hasRefusedWord: (text: string) => boolean): Exclude<PostState, "hidden"> {
+  if (!facts.embeddable || facts.adultsOnly || facts.madeForKids || facts.broadcast === "upcoming") return "held";
+  if (hasRefusedWord(facts.title)) return "held";
+  return "shown";
+}
+
+/** The state to save: what she hid stays hidden, whatever the rules say today. */
+export function nextState(was: PostState | null, now: Exclude<PostState, "hidden">): PostState {
+  return was === "hidden" ? "hidden" : now;
+}
+
+/** The posts that leave because the source holds more than it may keep: the oldest ones. */
+export function beyondKept<T extends { id: string; publishedAt: Date }>(posts: T[]): string[] {
+  return [...posts]
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || (a.id < b.id ? -1 : 1))
+    .slice(POSTS.keptPerSource)
+    .map((post) => post.id);
+}

@@ -8,7 +8,7 @@ import { safeNext } from "@/lib/safe-next";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block, BlockError, unblock } from "@/lib/safety/blocks";
 import { blockReported, sendReportFor } from "@/lib/safety/report-form";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { isAboutAPost, REPORT_WORDS } from "@/lib/safety/report-words";
 import { ReportError } from "@/lib/safety/reports";
 import { requireUser } from "@/lib/session";
 
@@ -34,7 +34,7 @@ export async function sendReport(formData: FormData) {
   // A report about a post: the thank-you on the home page, as before. A report about a person: the thank-you on the
   // report's own page, where one picture can be added (plans/62-stand-in-hosts.md, part 2, decision 13). That page
   // has the "Block" button only when the block that follows a report did not go through cleanly.
-  if (context === "post") redirect(withNotice("/", notice));
+  if (isAboutAPost(context)) redirect(withNotice("/", notice));
   redirect(withNotice(`/report/saved/${reference}${receipt ? "?block=1" : ""}`, notice));
 }
 

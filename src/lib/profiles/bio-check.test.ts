@@ -69,7 +69,10 @@ describe("readYouTubeAnswer", () => {
   it("reads the channel's description", () => {
     // The shape seen for real on 15 November 2026.
     const body = list([{ id: "UCBR8-60-B28hp2BmDPdntcQ", snippet: { title: "YouTube", customUrl: "@youtube", description: `Official. ${CODE}` } }]);
-    expect(readYouTubeAnswer(body, "youtube")).toEqual({ kind: "bio", text: `Official. ${CODE}` });
+    // With the channel's lasting number, from the same answer (plans/103-new-videos-as-posts.md).
+    expect(readYouTubeAnswer(body, "youtube")).toEqual({ kind: "bio", text: `Official. ${CODE}`, accountKey: "UCBR8-60-B28hp2BmDPdntcQ" });
+    // A number of another shape is left out, and the bio is still read.
+    expect(readYouTubeAnswer(list([{ id: "not-a-channel", snippet: { customUrl: "@youtube", description: "d" } }]), "youtube")).toEqual({ kind: "bio", text: "d" });
     expect(readYouTubeAnswer(list([{ snippet: { title: "No handle given back", description: "d" } }]), "jane")).toEqual({ kind: "bio", text: "d" });
     expect(readYouTubeAnswer(list([{ snippet: { customUrl: "@Jane-Doe" } }]), "jane-doe")).toEqual({ kind: "bio", text: "" });
   });
