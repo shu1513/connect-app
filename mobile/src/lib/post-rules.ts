@@ -23,6 +23,8 @@ export const PLAYER_BASE = `https://${APP_ID}/`;
  * of the app does not know (a network that came later) is not shown inside the app: play then opens the video's own page.
  */
 const PLAYERS = [/^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?[A-Za-z0-9=&_-]*$/];
+/** The players' own sites: what the player loads from its own site is part of the player. */
+const OWN = /^https:\/\/www\.youtube-nocookie\.com\//;
 /** The sites a touch inside the player may open in the phone's browser: the networks' own. Anything else is not opened at all. */
 const OUTSIDE = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)(\/|$)/;
 
@@ -71,7 +73,9 @@ export function playerPage(player: string): string | null {
  */
 export function playerMove(address: string, topFrame: boolean): "stay" | "outside" | "no" {
   if (address === PLAYER_BASE || address === "about:blank" || address === "about:srcdoc") return "stay";
-  // (Only an iPhone asks about the parts inside the page: those are the player and what it loads itself.)
+  // The player itself. (An Android phone does not say which part of the page asks, so this is decided by the address alone.)
+  if (OWN.test(address)) return "stay";
+  // (An iPhone says when it is a part inside the page that asks: those are the player and what it loads itself.)
   if (!topFrame) return /^https:\/\//.test(address) || address.startsWith("about:") ? "stay" : "no";
   return OUTSIDE.test(address) ? "outside" : "no";
 }

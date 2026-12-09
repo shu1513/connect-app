@@ -84,6 +84,9 @@ describe("where the player's window may go", () => {
     expect(playerMove(PLAYER_BASE, true)).toBe("stay");
     expect(playerMove("about:blank", true)).toBe("stay");
     expect(playerMove("https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=1", false)).toBe("stay");
+    // An Android phone does not say which part of the page asks: the player's own site stays either way.
+    expect(playerMove("https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=1", true)).toBe("stay");
+    expect(playerMove("https://www.youtube-nocookie.com.evil.example/embed/abcdefghijk", true)).toBe("no");
   });
   it("opens the network's own pages in the phone's browser", () => {
     expect(playerMove("https://www.youtube.com/watch?v=abcdefghijk", true)).toBe("outside");
@@ -94,7 +97,6 @@ describe("where the player's window may go", () => {
     expect(playerMove("https://elsewhere.example/", true)).toBe("no");
     expect(playerMove("https://www.youtube.com.evil.example/", true)).toBe("no");
     expect(playerMove("intent://www.youtube.com/watch#Intent;end", true)).toBe("no");
-    expect(playerMove("https://www.youtube-nocookie.com/embed/abcdefghijk", true)).toBe("no");
     expect(playerMove("javascript:alert(1)", false)).toBe("no");
   });
 });

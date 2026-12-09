@@ -16729,3 +16729,35 @@ cards could only be lost that way if hundreds of new videos arrived while the pa
 CodeRabbit also proposed pages shorter than ten in place of raising the limit; a person who
 follows two hosts would then get six at a time for no gain.
 
+## Plan 103, part 3: a host's new videos in the phone apps (8 December 2026)
+
+**What it is.** What parts 1 and 2 brought to the website, in both phone apps: "New from Anna"
+on a host's page, "New from your hosts" on Home, "Hide" and "Show again" for the host, "Report"
+for everyone else, and the slide under a confirmed YouTube account. Plan:
+`plans/103-new-videos-as-posts.md`; its last section, "Part 3 as built", lists what differs from
+the plan and why.
+
+**Switched off** with part 1's switch. The server decides with every answer, so the apps show
+nothing of this until the founder ticks a network, and need no new copy when he does.
+
+**How it works.** The server's door (`src/lib/app-door/posts.ts`) hands the apps what the
+website's pages show, from the same readings and in the same words; a host is named by her
+page's name, never by her account's number. The app draws each video as a picture from
+Connect's server with a play button. A press on play puts the network's player there, in a web
+view that is told the app's name (YouTube asks that of an app) and may go nowhere else: a
+touch on YouTube's own name opens the phone's browser, anything else opens nothing. The home
+feed keeps its cards while Home is read again every minute, asks for the next ten by their
+numbers when the end comes near, and drops the cards of a host the newest answer no longer
+names.
+
+**Which points are whose.** The founder: everything in the phone apps too; the feed loads more
+by itself. Fable: the feed last on Home; one video playing at a time; the play button opening
+the video's own page where the app does not know a player; "Done" after a report leading to
+Home; the six videos before "Show more" (the website's number).
+
+**What is not built, and why.** Instagram's and TikTok's players inside the apps (parts 5 and
+6). A try on real phones: the apps are in no store yet.
+
+**A new build of the apps is needed.** The web view is a new built-in piece
+(`react-native-webview`), so a test copy built before this part cannot show the videos.
+

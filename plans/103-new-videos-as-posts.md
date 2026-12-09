@@ -332,7 +332,9 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 
 | What | Why not now | What it needs |
 |---|---|---|
-| Parts 3 to 7 | Parts 1 and 2 are built (see "Part 1 as built" and "Part 2 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| Parts 4 to 7 | Parts 1 to 3 are built (see "Part 1 as built", "Part 2 as built" and "Part 3 as built" at the end). The founder said on 8 December 2026: build all parts. | They follow, one pull request each. |
+| The videos in the apps, tried on real phones | Tried on the iPhone simulator and the Android test phone on this Mac. Whether YouTube's player starts with sound at the first press on every real phone is not known. | Real phones (the apps are in no store yet). |
+| Instagram's and TikTok's players inside the apps | The apps play only YouTube's player inside themselves so far. For a player a copy of the app does not know, the play button opens the video's own page instead, so an older copy keeps working when parts 5 and 6 come. | Parts 5 and 6, each with a new copy of the apps. |
 | "Suggested hosts" after the first five posts on a phone (C9) | On a phone it stands before the feed instead. The box counts which of its cards were really seen; standing in two places at once, or moving between them, would have needed a second copy of it. | The founder asking for it. |
 | One real question to Google ("tell me about these videos") | This computer has no YouTube key (`YOUTUBE_API_KEY` is not in `.env.local`). The channel's list was read from the real YouTube; the answer about the videos was a stand-in, and its reading is covered by the check script from the shape Google documents. | The key pasted into `.env.local`; then one round with `runPostRound` against a public channel. Until then the founder's switch stays off. |
 | The slide for an account confirmed by signing in | Only YouTube can be a source so far, and YouTube is always proven by a code. | Parts 5 and 6. |
@@ -542,8 +544,10 @@ on the right "Hosts you follow", "Suggested hosts" and the links to past calls.
    afresh for the person signed in. So the order is fixed when the page opens without the
    server remembering anything, and a post the person may no longer see is simply left out.
 5. *The feed ends after 100 posts* (`FEED.most`). The builder's number.
-6. *"At most three of one host in each ten"* holds while another host still has a post to
-   show. A person who follows one host sees all her posts, ten by ten.
+6. *"At most three of one host in each ten"* holds while the ten can be filled that way. A
+   person who follows one host sees all her posts, ten by ten. Where three of each cannot fill
+   the ten (two hosts with many posts each), the limit goes up one at a time, so the places that
+   are left are shared evenly between them. (The second sentence came from CodeRabbit's review.)
 7. *The home page asks the server again every minute.* The cards on the screen stay as they
    are, so that a feed being read does not move. Two things are taken afresh: who is available
    now, and of which hosts the person may still see posts; the cards of a host who is no longer
@@ -560,3 +564,55 @@ on the right "Hosts you follow", "Suggested hosts" and the links to past calls.
 `src/components/video-posts.tsx` so that both places draw a video the same way; the columns in
 `src/app/page.tsx`. No database change. Checked by `scripts/posts-check.ts`.
 
+## Part 3 as built (8 December 2026)
+
+The phone apps, both of them. Like parts 1 and 2 they show nothing while the founder's switch
+is off; the server decides each time, so the switch needs no new copy of the apps.
+
+**What a person sees.** On Anna's page in the app, under everything that books a call, is "New
+from Anna": the picture of each video with a play button, its title, "YouTube" and the day, and
+"Watch on YouTube". The first six are shown, then "Show more". A press on play puts YouTube's
+own player in the picture's place. Sam, signed in, has "Report" under each video; Anna herself
+has "Hide" or "Show again". On Sam's Home, last on the page, is "New from your hosts": ten cards
+at first, and the next ten by themselves as he nears the end. Under Anna's confirmed YouTube
+account on Hosting, "Your social media accounts", is the slide "Show my new YouTube videos on
+Connect".
+
+**What differs from the plan above, and why.**
+
+1. *The apps need a new build.* The player runs in a web view (`react-native-webview`), which
+   the apps did not have. A copy built before this part cannot show the videos.
+2. *The player is told the app's name and nothing else.* YouTube asks an app that shows its
+   player to say which app it is. The small page around the player stands at
+   `https://app.connect.mobile/` (the name both stores know the app by); nothing is ever fetched
+   from that address.
+3. *The window of the player goes nowhere.* It loads YouTube's player in its form without
+   cookies before play. A touch on YouTube's own name or title inside the player opens YouTube
+   in the phone's browser; any other address is not opened at all.
+4. *A player the app does not know is not shown inside the app.* The play button then opens the
+   video's own page. So a copy of the app from today keeps working when Instagram and TikTok
+   come (parts 5 and 6).
+5. *One video plays at a time* in a list. A press on the next one takes the first player away.
+6. *The picture comes from Connect's server*, as on the website. Nothing is asked of YouTube
+   before play.
+7. *The feed stands last on Home*, after "Hosts you follow" and "Suggested hosts", as on a
+   narrow screen of the website.
+8. *Home asks the server again every minute, and the cards stay* as on the website; a card
+   leaves when the newest answer no longer names its host. Pulling the page down starts the
+   feed afresh.
+9. *A host is named by her page's name in every answer to the apps.* Her account's number
+   stays on the server, as everywhere in the apps.
+10. *A report from a video* uses the report screen the apps have, with the website's sentence
+    for a video. It blocks nobody and names no rules page. "Done" leads to Home.
+11. *The sentence at confirmation changed for the apps:* "You can switch that off under the
+    account." (Part 1 sent people to the website for it.)
+
+**Files.** The door: `src/lib/app-door/posts.ts` (`videosFor`, `feedForApp`, `moreFeedForApp`,
+`videoSlidesFor`), new parts in `types.ts`, `host-page.ts`, `home.ts`, `hosting.ts`, `report.ts`.
+Addresses: `GET /api/app/feed?ids=…`, `POST /api/app/posts/[id]/hidden`, and the steps
+`videos-on` and `videos-off` under `/api/app/hosting/accounts/[id]/`. The apps:
+`mobile/src/lib/post-rules.ts` (what the app takes from the server, which player it shows,
+where the player's window may go, how the feed grows; with tests), `mobile/src/posts/`
+(`video-card.tsx`, `host-videos.tsx`, `home-feed.tsx`), and small changes to the host's page,
+Home, the accounts screen and the report screen. `feedFor` now names each host with her page as
+well. No database change. Checked by `scripts/app-posts-check.ts`.
