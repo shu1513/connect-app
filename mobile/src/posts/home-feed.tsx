@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppFeed, AppFeedCard, AppFeedMore } from "../../../src/lib/app-door/types";
@@ -27,6 +27,8 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
   const view = usePageView();
   const [list, setList] = useState<{ cards: AppFeedCard[]; rest: string[] }>({ cards: feed.cards, rest: feed.rest });
   const [playing, setPlaying] = useState<string | null>(null);
+  // The player stops when another screen comes over Home (a host's page, the report screen): a covered player would go on sounding.
+  useFocusEffect(useCallback(() => () => setPlaying(null), []));
   const [asking, setAsking] = useState(false);
   /** The last asking failed: the next cards then wait for a press, and are not asked for again by themselves. */
   const [failed, setFailed] = useState(false);

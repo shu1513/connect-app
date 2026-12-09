@@ -112,9 +112,15 @@ export function withMore(now: { cards: AppFeedCard[]; rest: string[] }, asked: r
  * The cards that may be on the screen now: only those the newest answer still knows. A card stays when its
  * host is still named and its video is still among the answer's cards or the numbers that wait. So a video
  * its host has hidden since, or a host who blocked the person since, leaves the screen with the next answer.
+ *
+ * One exception: the server's list ends after `FEED_FULL` videos. When the newest answer is that long, a
+ * video missing from it may only have fallen behind newer ones (or behind a host who became available now),
+ * so nothing can be told from its absence and the card stays while its host is named.
  */
+export const FEED_FULL = 100;
 export const cardsNow = (cards: readonly AppFeedCard[], newest: { cards: readonly AppFeedCard[]; rest: readonly string[]; hosts: readonly string[] }): AppFeedCard[] => {
   const named = new Set(newest.hosts);
   const known = new Set([...newest.cards.map((card) => card.video.id), ...newest.rest]);
-  return cards.filter((card) => named.has(card.host.handle) && known.has(card.video.id));
+  const whole = known.size < FEED_FULL;
+  return cards.filter((card) => named.has(card.host.handle) && (!whole || known.has(card.video.id)));
 };

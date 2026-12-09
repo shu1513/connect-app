@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { AppHostingDone, AppVideos } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -19,6 +19,8 @@ export function HostVideos({ videos, onChanged }: { videos: AppVideos; /** A vid
   const colors = useColors();
   const [all, setAll] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  // The player stops when another screen comes over this one (the report screen): a covered player would go on sounding.
+  useFocusEffect(useCallback(() => () => setPlaying(null), []));
   const [busy, setBusy] = useState<string | null>(null);
   // What the server said about the last press, shown at the video that was pressed: the list can be long.
   const [said, setSaid] = useState<{ id: string; words: string } | null>(null);
