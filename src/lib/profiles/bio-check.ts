@@ -12,8 +12,12 @@
 export type BioNetwork = "instagram" | "youtube";
 
 export type BioAnswer =
-  /** The account was read. `text` is its bio (Instagram) or channel description (YouTube), possibly empty. */
-  | { kind: "bio"; text: string }
+  /**
+   * The account was read. `text` is its bio (Instagram) or channel description (YouTube), possibly empty.
+   * `accountKey` is the network's own lasting number for the account, from the same answer: a YouTube channel's
+   * "UC…" number (plans/103-new-videos-as-posts.md). Left out when the answer did not carry a usable one.
+   */
+  | { kind: "bio"; text: string; accountKey?: string }
   /** There is no account of that name that we can read (on Instagram also: it is a personal account). */
   | { kind: "no_account" }
   /** The network says we asked too often. */
@@ -112,33 +116,44 @@ const GOOGLE_KEY = [
   "SERVICE_DISABLED",
 ];
 
+/** What Google's answer says went wrong, or null when it does not carry an error. The same for every question asked of the YouTube Data API. */
+export function googleFailure(answer: Record<string, unknown>): Exclude<Failure, { kind: "no_account" }> | null {
+  const error = answer.error as { code?: unknown; errors?: unknown; details?: unknown } | undefined;
+  if (!error || typeof error !== "object") return null;
+  const code = Number.isInteger(error.code) ? (error.code as number) : undefined;
+  const reasons = [...(Array.isArray(error.errors) ? error.errors : []), ...(Array.isArray(error.details) ? error.details : [])]
+    .map((entry) => (entry && typeof entry === "object" ? (entry as { reason?: unknown }).reason : undefined))
+    .filter((reason): reason is string => typeof reason === "string");
+  if (reasons.some((reason) => GOOGLE_KEY.includes(reason))) return { kind: "refused", code };
+  if (reasons.some((reason) => GOOGLE_TOO_OFTEN.includes(reason))) return { kind: "too_often", code };
+  return { kind: "unavailable", code };
+}
+
+/** A YouTube channel's lasting number, as Google writes it. */
+const YOUTUBE_CHANNEL_NUMBER = /^UC[A-Za-z0-9_-]{22}$/;
+
 /** Reads Google's answer to "the channel whose handle is @<nameKey>". */
 export function readYouTubeAnswer(body: string, nameKey: string): BioAnswer {
   const answer = parsed(body);
   if (!answer) return { kind: "unavailable" };
-  const error = answer.error as { code?: unknown; errors?: unknown; details?: unknown } | undefined;
-  if (error && typeof error === "object") {
-    const code = Number.isInteger(error.code) ? (error.code as number) : undefined;
-    const reasons = [...(Array.isArray(error.errors) ? error.errors : []), ...(Array.isArray(error.details) ? error.details : [])]
-      .map((entry) => (entry && typeof entry === "object" ? (entry as { reason?: unknown }).reason : undefined))
-      .filter((reason): reason is string => typeof reason === "string");
-    if (reasons.some((reason) => GOOGLE_KEY.includes(reason))) return { kind: "refused", code };
-    if (reasons.some((reason) => GOOGLE_TOO_OFTEN.includes(reason))) return { kind: "too_often", code };
-    return { kind: "unavailable", code };
-  }
+  const failure = googleFailure(answer);
+  if (failure) return failure;
   if (answer.kind !== "youtube#channelListResponse") return { kind: "unavailable" };
   // A handle that leads nowhere is a good answer with no channel in it.
   if (answer.items === undefined) return { kind: "no_account" };
   if (!Array.isArray(answer.items)) return { kind: "unavailable" };
   if (answer.items.length === 0) return { kind: "no_account" };
   if (answer.items.length !== 1) return { kind: "unavailable" };
-  const snippet = (answer.items[0] as { snippet?: { customUrl?: unknown; description?: unknown } } | null)?.snippet;
+  const channel = answer.items[0] as { id?: unknown; snippet?: { customUrl?: unknown; description?: unknown } } | null;
+  const snippet = channel?.snippet;
   if (!snippet || typeof snippet !== "object") return { kind: "unavailable" };
   // The one channel an exact handle leads to is trusted. When the answer names a handle, it must be ours.
   // (The channel's title is a display name and is never compared.)
   if (typeof snippet.customUrl === "string" && snippet.customUrl.toLowerCase() !== `@${nameKey.toLowerCase()}`) return { kind: "unavailable" };
   if (snippet.description !== undefined && typeof snippet.description !== "string") return { kind: "unavailable" };
-  return { kind: "bio", text: snippet.description ?? "" };
+  // The channel's lasting number, from this same answer. A name can pass to another channel; this cannot.
+  const accountKey = typeof channel?.id === "string" && YOUTUBE_CHANNEL_NUMBER.test(channel.id) ? channel.id : undefined;
+  return { kind: "bio", text: snippet.description ?? "", ...(accountKey ? { accountKey } : {}) };
 }
 
 export type BioSettings = {
@@ -174,11 +189,19 @@ const ANSWER_MAX_BYTES = 256 * 1024;
  * real answer, or could not be read. It is read piece by piece and dropped the moment it is too long.
  */
 async function ask(address: URL, keyHeader: Record<string, string>): Promise<string | null> {
+  return (await askNetwork(address, keyHeader))?.body ?? null;
+}
+
+/**
+ * The same one careful request, for the other questions Connect asks a network with its own key or with none
+ * (plans/103-new-videos-as-posts.md): the answer's text together with the HTTP number it came with. Null as above.
+ */
+export async function askNetwork(address: URL, headers: Record<string, string>): Promise<{ status: number; body: string } | null> {
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
-    const answer = await fetch(address, { headers: keyHeader, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(TIME_LIMIT_MS) });
+    const answer = await fetch(address, { headers, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(TIME_LIMIT_MS) });
     reader = answer.body?.getReader();
-    if (!reader) return "";
+    if (!reader) return { status: answer.status, body: "" };
     const pieces: Uint8Array[] = [];
     let size = 0;
     for (;;) {
@@ -189,7 +212,7 @@ async function ask(address: URL, keyHeader: Record<string, string>): Promise<str
       pieces.push(next.value);
     }
     // Read as a browser's own "text()" reads it: a mark at the very start that only says "this is UTF-8" is left out.
-    return new TextDecoder().decode(Buffer.concat(pieces));
+    return { status: answer.status, body: new TextDecoder().decode(Buffer.concat(pieces)) };
   } catch {
     return null;
   } finally {

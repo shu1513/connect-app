@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readNotice } from "@/lib/notice";
 import { publicPost } from "@/lib/projects/posts";
+import { openPost } from "@/lib/posts/views";
+import { POST_WORDS } from "@/lib/posts/words";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
 import { REPORT_TEXT_MAX, REPORT_WORDS } from "@/lib/safety/report-words";
@@ -16,11 +18,14 @@ export const metadata: Metadata = { title: "Report" };
 export default async function ReportPage(props: PageProps<"/report">) {
   const user = await requireUser();
   const query = await props.searchParams;
-  const context = (["call", "booking", "profile", "post", "message"] as const).find((c) => typeof query[c] === "string");
+  const context = (["call", "booking", "profile", "post", "video", "message"] as const).find((c) => typeof query[c] === "string");
   if (!context) notFound();
   const contextId = String(query[context]);
   // A post that cannot be seen cannot be reported: removed, hidden, or with projects switched off for its host (plans/69, decision 6).
   if (context === "post" && !(await publicPost(contextId))) notFound();
+  // The same for one of a host's videos shown as a post (plans/103-new-videos-as-posts.md).
+  const video = context === "video" ? await openPost(contextId, user.id) : null;
+  if (context === "video" && !video) notFound();
   const notice = readNotice("/report", query);
   // Said only when true: the call really was ended with the button. And "has been ended for both" only once the
   // room is written down as closed; until then, "is being ended" (as in the phone app).
@@ -41,12 +46,17 @@ export default async function ReportPage(props: PageProps<"/report">) {
       )}
       {money && <p className="mt-2 text-sm">{money}</p>}
       <p className="mt-2 text-sm opacity-70">
-        {context === "post" ? REPORT_WORDS.aboutPost : REPORT_WORDS.aboutPerson} {REPORT_WORDS.readThe}{" "}
+        {context === "video" ? POST_WORDS.aboutVideo : context === "post" ? REPORT_WORDS.aboutPost : REPORT_WORDS.aboutPerson} {REPORT_WORDS.readThe}{" "}
         <Link href="/rules" target="_blank" className="underline underline-offset-2">
           {REPORT_WORDS.rules}
         </Link>
         .
       </p>
+      {video && (
+        <p className="mt-2 text-sm" data-report-video>
+          {video.hostName}: {video.post.words}
+        </p>
+      )}
       {notice && (
         <p role="alert" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {notice}

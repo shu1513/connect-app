@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { readShown } from "@/legal/accept";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -25,8 +25,12 @@ import {
   chooseHeading,
   setProfileHidden,
   socialNameReady,
+  switchVideos,
   updateHostProfile,
 } from "@/lib/profiles/profiles";
+import { isPostNetwork } from "@/lib/posts/rules";
+import { NETWORK_NAMES, toldAtConfirm } from "@/lib/posts/views";
+import { slideWords } from "@/lib/posts/words";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
@@ -293,7 +297,26 @@ export async function socialReady(formData: FormData) {
   let notice: string;
   try {
     const { outcome, network, nameKey } = await socialNameReady(user.id, String(formData.get("id") ?? ""));
-    notice = accountReadyWords(outcome, network, nameKey);
+    // Her new videos are shown from this moment, and she is told so here (plans/103-new-videos-as-posts.md, the founder's decision).
+    notice = accountReadyWords(outcome, network, nameKey) + (await toldAtConfirm(user.id, outcome, network, "website"));
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */
+export async function setVideos(formData: FormData) {
+  const user = await requireActiveUser();
+  const network = String(formData.get("network") ?? "");
+  let notice: string;
+  try {
+    const { outcome, code } = await switchVideos(user.id, network, formData.get("on") === "1");
+    const [account] = await db
+      .select({ nameKey: schema.socialAccounts.nameKey })
+      .from(schema.socialAccounts)
+      .where(and(eq(schema.socialAccounts.userId, user.id), eq(schema.socialAccounts.network, network)));
+    notice = slideWords(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "", code);
   } catch (error) {
     notice = problem(error);
   }

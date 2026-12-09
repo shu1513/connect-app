@@ -25,14 +25,18 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, postsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
+import { bioSettings } from "@/lib/profiles/bio-check";
+import { failingSources } from "@/lib/posts/jobs";
+import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
+import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 
 export const metadata: Metadata = { title: "Reports and safety" };
 
-const CONTEXT_LABEL: Record<string, string> = { call: "a call", booking: "a request", profile: "a host's page", post: "a post of a host's diary", message: "a message" };
+const CONTEXT_LABEL: Record<string, string> = { call: "a call", booking: "a request", profile: "a host's page", post: "a post of a host's diary", video: "a video shown as a post", message: "a message" };
 
 export default async function AdminReportsPage(props: PageProps<"/admin/reports">) {
   await requireAdmin();
@@ -48,11 +52,24 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       .orderBy(desc(schema.adminActions.createdAt))
       .limit(50),
   ]);
+  // Hosts' videos as posts (plans/103-new-videos-as-posts.md): the newest kept, and the sources that cannot be read.
+  const [videoPosts, videosFailing] = await Promise.all([allPosts(50), failingSources(new Date())]);
   // The hosts the founder has named for memberships, shown by their handle.
   const namedHosts = current.membershipsHosts.length
     ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.membershipsHosts))
     : [];
   // Read on its own, oldest first: a request whose host has gone silent must not sink out of sight.
+  // Which reported videos are still on Connect: only those have "Hide this video" on their report.
+  const videosKept = await postsStillKept(
+    reports.flatMap(({ report }) => {
+      try {
+        const id = (JSON.parse(report.snapshot) as { video?: { id?: unknown } }).video?.id;
+        return typeof id === "string" ? [id] : [];
+      } catch {
+        return [];
+      }
+    }),
+  );
   // What has become of the photos that were showing when a page was reported (plans/29).
   const photosNow = await photoStates(
     reports.flatMap(({ report }) => {
@@ -252,6 +269,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
               call?: { id?: string; safetyEndedAt?: string | null; endedNowBy?: string | null } | null;
               profile?: { displayName: string; handle: string; about: string } | null;
               post?: { id: string; projectName: string; text: string; links: string[]; pictures?: string[] } | null;
+              /** One of a host's videos shown as a post (plans/103-new-videos-as-posts.md): which video, and its title when it was reported. */
+              video?: { id: string; network: string; number: string; title: string } | null;
               /** The photo the reported person had: on their page when the page was reported (plans/29), or theirs when they were reported from a call or a request (plans/35). */
               photoId?: string | null;
             };
@@ -294,6 +313,34 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 {/* Only THAT messages are kept, and how many. Their words come through the button, whose press is written down first. */}
                 {kept && <KeptMessages reportId={report.id} keptCount={kept.keptCount} olderLeftOut={kept.olderLeftOut} reporterName={reporterName} reportedName={reported?.name ?? "the person reported"} />}
                 {snapshot.booking?.note && <p className="mt-1 opacity-70">The request&apos;s note said: &ldquo;{snapshot.booking.note}&rdquo;</p>}
+                {snapshot.video && (
+                  <p className="mt-1 opacity-70" data-report-video>
+                    The video: &ldquo;{snapshot.video.title}&rdquo;
+                    {/* The address is built here from the video's number, never read from what was kept. */}
+                    {isPostNetwork(snapshot.video.network) && postAddress(snapshot.video.network, snapshot.video.number) && (
+                      <>
+                        {" "}
+                        (
+                        <a href={postAddress(snapshot.video.network, snapshot.video.number) ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
+                          open it at {NETWORK_NAMES[snapshot.video.network]}
+                        </a>
+                        )
+                      </>
+                    )}
+                    .
+                  </p>
+                )}
+                {/* The button is here, on the report: the list further down holds only the newest videos. */}
+                {snapshot.video && !videosKept.has(snapshot.video.id) && <p className="mt-1 opacity-70">This video is not on Connect any more.</p>}
+                {snapshot.video && videosKept.has(snapshot.video.id) && (
+                  <form action={hideVideoPostAction} className="mt-1" data-report-video-hide>
+                    <input type="hidden" name="postId" value={snapshot.video.id} />
+                    <button type="submit" className={button}>
+                      Hide this video on Connect
+                    </button>{" "}
+                    <span className="opacity-70">It is taken down for everyone and never taken again. The host is not told. The report stays open.</span>
+                  </form>
+                )}
                 {snapshot.profile && (
                   <p className="mt-1 opacity-70">
                     Their page at the time: &ldquo;{snapshot.profile.displayName}&rdquo; (@{snapshot.profile.handle}){snapshot.profile.about ? `: "${snapshot.profile.about}"` : ""}
@@ -729,6 +776,60 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
           Save
         </button>
       </form>
+
+      <h2 id="video-posts" className="mt-10 scroll-mt-4 text-lg font-semibold">Hosts&apos; videos as posts</h2>
+      <p className="mt-1 text-sm opacity-70">
+        Ticked: a host&apos;s new public videos on that network appear on her Connect page by themselves, played in the network&apos;s own player. Not ticked: that
+        network is not read, and none of its videos is shown anywhere. A host can switch it off for herself on her Hosting page.
+        {!bioSettings().youtube && " YouTube's key is NOT set on this server (YOUTUBE_API_KEY): until it is, no YouTube video can be read, ticked or not."}
+      </p>
+      <form action={postsSwitchAction} className="mt-2 space-y-2 text-sm">
+        {POST_NETWORKS.map((network) => (
+          <label key={network} className="flex items-center gap-2">
+            <input type="checkbox" name={`posts-${network}`} defaultChecked={current.postsNetworks.includes(network)} /> {NETWORK_NAMES[network]}
+          </label>
+        ))}
+        <button type="submit" className={button}>
+          Save
+        </button>
+      </form>
+      {videosFailing.length > 0 && (
+        <ul className="mt-3 space-y-1 text-sm" data-videos-failing>
+          {videosFailing.map((failing) => (
+            <li key={`${failing.userId}:${failing.network}`}>
+              Could not be read for {POSTS.failingDays} days or longer: {NETWORK_NAMES[failing.network as keyof typeof NETWORK_NAMES] ?? failing.network} @{failing.nameKey}, since{" "}
+              <LocalTime iso={failing.failingSince.toISOString()} dateOnly />.
+            </li>
+          ))}
+        </ul>
+      )}
+      {videoPosts.length > 0 && (
+        <>
+          <p className="mt-4 text-sm opacity-70">
+            The newest {videoPosts.length} videos kept. &quot;Hide&quot; takes one down for everyone, and it is never taken again. The host is not told.
+          </p>
+          <ul className="mt-2 space-y-2 text-sm" data-admin-video-posts>
+            {videoPosts.map((post) => (
+              <li key={post.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="min-w-0 break-words">
+                  @{post.handle}:{" "}
+                  <a href={post.address} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
+                    {post.words || "(no title)"}
+                  </a>{" "}
+                  ({post.networkName}, <LocalTime iso={post.publishedAt.toISOString()} dateOnly />
+                  {post.state === "hidden" ? ", hidden by her" : post.state === "held" ? ", held back by a rule" : ""})
+                </span>
+                <form action={hideVideoPostAction}>
+                  <input type="hidden" name="postId" value={post.id} />
+                  <button type="submit" className={button}>
+                    Hide
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h2 className="mt-10 text-lg font-semibold">Recent admin actions</h2>
       <ul className="mt-2 space-y-1 text-sm">

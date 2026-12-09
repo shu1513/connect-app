@@ -12,6 +12,7 @@ import { cancelCall } from "@/lib/payments/cancel";
 import { roomState } from "@/lib/calls";
 import { removeFromRoom } from "@/lib/video/livekit";
 import { deletePhotoInStep, stopTriesInStep } from "./photo-steps";
+import { deleteSourcesInStep } from "@/lib/posts/sources";
 import { ProfileError } from "./profiles";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { deletedEmail } from "./delete-words";
@@ -90,6 +91,8 @@ export async function closeAccount(input: {
     // Their photo is deleted, and a try at taking one that is under way writes nothing (plans/29). A locked photo is kept.
     await stopTriesInStep(tx, input.userId, now, "the account was closed");
     const photoDeleted = await deletePhotoInStep(tx, input.userId);
+    // The posts made from their videos are deleted at once, not with the wipe later (plans/103-new-videos-as-posts.md).
+    await deleteSourcesInStep(tx, input.userId);
     if (input.byOwner) {
       await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }), key: `account-deleted:${input.userId}` });
     }

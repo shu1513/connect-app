@@ -25,7 +25,8 @@ import { AUTO_PAUSE, AUTO_PAUSE_WORDS } from "./auto-pause-rules";
 import { block } from "./blocks";
 import { tellHostOfFaceChecks } from "./face-check";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
-import { type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
+import { isAboutAPost, type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
+import { openPost } from "@/lib/posts/views";
 import { reallyPaidCall } from "./paid-call";
 import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
@@ -104,6 +105,16 @@ async function reportedPersonFor(reporterId: string, context: string, contextId:
       snapshot: {
         post: { id: found.post.id, projectId: found.project.id, projectName: found.project.name, text: found.post.text, links: linksOf(found.post.links), writtenAt: found.post.createdAt, pictures: ((await picturesOf([found.post.id])).get(found.post.id) ?? []).map((picture) => picture.id) },
       },
+    };
+  }
+  if (context === "video") {
+    // One of a host's videos shown as a post (plans/103-new-videos-as-posts.md). Only one that anyone can see right
+    // now. Which video it was and what its title said are kept: the post's own line may be gone tomorrow.
+    const found = await openPost(contextId, reporterId);
+    if (!found) throw new ReportError("Post not found.");
+    return {
+      reportedId: found.hostId,
+      snapshot: { video: { id: found.post.id, network: found.post.network, number: found.itemKey, address: found.post.address, title: found.post.words, publishedAt: found.post.publishedAt } },
     };
   }
   if (context === "message") {
@@ -204,7 +215,7 @@ export async function createReport(input: { reporterId: string; context: string;
     }
     return row;
   });
-  if (input.context === "post") return { reference: report.reference, reportedId, block: "none", callsNotCancelled: 0, standIn: null };
+  if (isAboutAPost(input.context)) return { reference: report.reference, reportedId, block: "none", callsNotCancelled: 0, standIn: null };
   // A second customer with such a report pauses the host at once (decision 8). The report is saved whatever
   // becomes of this: staff were emailed in its own step, and the next such report counts again.
   if (standIn) await pauseForStandIns(reportedId).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));

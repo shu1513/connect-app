@@ -1,0 +1,51 @@
+/**
+ * The words of posts (plans/103-new-videos-as-posts.md), in one place, for the website and later
+ * the phone apps. Plain text only: nothing here imports anything.
+ */
+export const POST_WORDS = {
+  /** The section on a host's page. */
+  title: (name: string) => `New from ${name}`,
+  /** Said once under the section's title (choice C4): the player is only loaded when a person presses play. */
+  cookies: (networkName: string) => `Playing loads ${networkName}'s player. ${networkName} sets its own cookies.`,
+  play: (words: string) => `Play: ${words}`,
+  watchOn: (networkName: string) => `Watch on ${networkName}`,
+  more: "Show more",
+  report: "Report",
+  hide: "Hide",
+  showAgain: "Show again",
+  hiddenNote: "Hidden. Only you see this.",
+  ownNote: "Only you see the buttons under each video.",
+  hiddenDone: "Done. That video is hidden on Connect.",
+  shownDone: "Done. That video is shown again.",
+
+  /** The host's slide, under a confirmed account on her Hosting page. */
+  slide: (networkName: string) => `Show my new ${networkName} videos on Connect`,
+  slideOn: (networkName: string) =>
+    `On. Your new ${networkName} videos appear on your Connect page by themselves, and play in ${networkName}'s own player. Switch this off and they are removed from Connect at once.`,
+  slideOff: (networkName: string) => `Off. None of your ${networkName} videos are shown on Connect.`,
+  /** Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her). */
+  onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your Connect page by themselves. You can switch that off below, under the account.`,
+  /** The same in the phone app, which has no slide for it yet (part 3 of the plan brings it). */
+  onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your Connect page by themselves. You can switch that off on Connect's website, under "Hosting".`,
+  failing: (networkName: string) =>
+    `We have not been able to read your ${networkName} channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.`,
+
+  aboutVideo: "Tell us what is wrong with this video. Only our team reads this.",
+} as const;
+
+/** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */
+export function slideWords(outcome: string, networkName: string, nameKey: string, code?: string): string {
+  const words: Record<string, string> = {
+    on: `Done. Your new ${networkName} videos will appear on your Connect page.`,
+    off: `Done. Your ${networkName} videos are no longer shown on Connect.`,
+    not_found: `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Put the code ${code ?? ""} in the channel's description, save it, wait a minute, and switch this on again. You can remove the code afterwards.`,
+    no_account: `We could not read @${nameKey}. If the channel's name changed, remove the account and add it again.`,
+    unavailable: "We could not check right now. Please try again in a few minutes.",
+    busy: "Many people are checking right now. Please try again in a little while.",
+    too_soon: "Please wait a moment before trying again.",
+    limit: "You have tried many times. Please try again in an hour.",
+    gone: "This made no change. Look at the account below to see where it stands.",
+    taken: "The videos of that channel are shown for another host already. If the channel is yours, write to us.",
+  };
+  return words[outcome] ?? words.unavailable;
+}

@@ -11,7 +11,7 @@ import { callForParticipant } from "@/lib/payments/access";
 import { askBy } from "@/lib/refunds/requests";
 import { BLOCK_WORDS } from "./block-words";
 import { block, BlockError } from "./blocks";
-import { reportNotice } from "./report-words";
+import { isAboutAPost, reportNotice } from "./report-words";
 import { createReport, REPORT_REASONS } from "./reports";
 import { mayReportStandIn } from "./stand-in";
 import { STAND_IN, STAND_IN_WORDS } from "./stand-in-words";
@@ -90,7 +90,7 @@ export async function reportedOf(reporterId: string, reference: number): Promise
   if (!Number.isInteger(reference) || reference < 1) return null;
   const [row] = await db.select({ reportedId: schema.reports.reportedId, context: schema.reports.context }).from(schema.reports).where(and(eq(schema.reports.reference, reference), eq(schema.reports.reporterId, reporterId)));
   // A report about a post blocks nobody, so it has no receipt with a "Block" button.
-  return row && row.context !== "post" ? row.reportedId : null;
+  return row && !isAboutAPost(row.context) ? row.reportedId : null;
 }
 
 /**

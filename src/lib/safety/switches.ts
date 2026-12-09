@@ -12,6 +12,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { payWayOf } from "@/lib/payments/pay-way";
+import { type PostNetwork, readNetworks } from "@/lib/posts/rules";
 
 export type MembershipsSwitch = "off" | "named" | "everyone";
 /** Memberships in the phone apps: everything; only spending time already paid for; or only seeing and cancelling one's own. */
@@ -59,6 +60,12 @@ export type Switches = {
    */
   sixCountriesOff: boolean;
   /**
+   * The networks whose videos are shown as posts (plans/103-new-videos-as-posts.md, C14). Born empty, and empty
+   * also where no switch has been saved yet: nothing is read from a network and no post is shown anywhere until
+   * the founder names it. Every place that reads a network or shows a post asks this each time.
+   */
+  postsNetworks: PostNetwork[];
+  /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A): null means off, a moment means on since
    * then. Born off, and off also where no switch has been saved yet. Set by `setPageVisits`, not by `setSwitches`.
    */
@@ -103,6 +110,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     faceCheckOff: row?.faceCheckOff ?? false,
     // The six countries are open unless the founder closed them: no row yet means open, like the column's own default.
     sixCountriesOff: row?.sixCountriesOff ?? false,
+    // Posts from a network are off until the founder names the network: no row yet means none.
+    postsNetworks: readNetworks(row?.postsNetworks),
     pageVisitsOnAt: row?.pageVisitsOnAt ?? null,
   };
 }
@@ -130,6 +139,7 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.accountDeletion !== undefined ? { accountDeletion: values.accountDeletion } : {}),
     ...(values.faceCheckOff !== undefined ? { faceCheckOff: values.faceCheckOff } : {}),
     ...(values.sixCountriesOff !== undefined ? { sixCountriesOff: values.sixCountriesOff } : {}),
+    ...(values.postsNetworks !== undefined ? { postsNetworks: readNetworks(values.postsNetworks.join(",")).join(",") } : {}),
     updatedAt: new Date(),
   };
   await writer

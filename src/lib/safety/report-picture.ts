@@ -15,7 +15,7 @@ import { makeCopy } from "@/lib/projects/copy";
 import { oneOf } from "@/lib/one-of";
 import { ProjectError } from "@/lib/projects/rules";
 import { stillNeeded } from "@/lib/still-needed";
-import { REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
+import { isAboutAPost, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
 export { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
@@ -70,7 +70,7 @@ export async function addReportPicture(input: { reporterId: string; reference: n
 async function mayAdd(reader: Pick<typeof db, "select">, reporterId: string, reference: number, hold = false): Promise<{ id: string } | null> {
   const query = reader.select().from(schema.reports).where(and(eq(schema.reports.reference, reference), eq(schema.reports.reporterId, reporterId)));
   const [report] = hold ? await query.for("update") : await query;
-  if (!report || report.context === "post") return null;
+  if (!report || isAboutAPost(report.context)) return null;
   if (!takesPicture(report)) throw new ReportPictureError(REPORT_PICTURE_WORDS.notForThis);
   if (report.status !== "open") throw new ReportPictureError(REPORT_PICTURE_WORDS.closed);
   const [picture] = await reader.select({ reportId: schema.reportPictures.reportId }).from(schema.reportPictures).where(eq(schema.reportPictures.reportId, report.id));

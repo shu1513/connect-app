@@ -113,9 +113,18 @@ export const REPORT_PICTURE_WORDS = {
   onWebsite: "Add a picture on the website",
 } as const;
 
+/**
+ * A report about something a host put up, not about a person the reporter met: a post of her diary ("post") or one of
+ * her videos shown as a post ("video", plans/103-new-videos-as-posts.md). Such a report blocks nobody, carries no
+ * picture, and is thanked for on the home page.
+ */
+export function isAboutAPost(context: string): boolean {
+  return context === "post" || context === "video";
+}
+
 /** Whether a report made from this place for this reason may carry a picture at all: a report about a person, and not for one of the two reasons. */
 export function takesPicture(report: { context: string; reason: string }): boolean {
-  return report.context !== "post" && !NO_PICTURE_REASONS.includes(report.reason);
+  return !isAboutAPost(report.context) && !NO_PICTURE_REASONS.includes(report.reason);
 }
 
 /**

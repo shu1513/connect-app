@@ -35,7 +35,12 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { runningProjectOf, startProblem } from "@/lib/projects/projects";
-import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
+import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches";
+import { failingSources } from "@/lib/posts/jobs";
+import { isPostNetwork } from "@/lib/posts/rules";
+import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
+import { POST_WORDS } from "@/lib/posts/words";
+import { VideosSlide } from "@/components/videos-slide";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
@@ -56,6 +61,7 @@ import {
   saveProfile,
   saveVerifiedOnly,
   setHidden,
+  setVideos,
   socialReady,
   startPayoutSetup,
   usePhoto,
@@ -173,6 +179,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   // With two or more such accounts she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   const heading = headingChoice(socials);
   const checkSettings = bioSettings();
+  // Her new videos as posts (plans/103-new-videos-as-posts.md): the networks the founder switched on, her slides, and a source that could not be read for days.
+  const postsOn = (await switches()).postsNetworks;
+  const videoSlides = postsOn.length > 0 ? await slidesOf(user.id) : new Map<string, { on: boolean }>();
+  const videosFailing = postsOn.length > 0 ? await failingSources(now, user.id) : [];
   // While this is on, a TikTok account is proven by signing in at TikTok, and no longer with a code.
   const tiktokOn = tiktokSignInOn();
   // While this is on, an Instagram account can also be proven by signing in at Meta. The code stays.
@@ -589,6 +599,23 @@ export default async function HostPage(props: PageProps<"/host">) {
                         </p>
 
                       </>
+                    )}
+                    {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under a confirmed account, while the founder has switched this network on. */}
+                    {social.confirmedAt && isPostNetwork(social.network) && postsOn.includes(social.network) && (
+                      <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>
+                        <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={POST_WORDS.slide(NETWORK_NAMES[social.network])} change={setVideos} />
+                        <p className="min-w-0">
+                          <span className="font-medium">{POST_WORDS.slide(NETWORK_NAMES[social.network])}</span>
+                          <span className="block opacity-70">
+                            {videoSlides.get(social.network)?.on ? POST_WORDS.slideOn(NETWORK_NAMES[social.network]) : POST_WORDS.slideOff(NETWORK_NAMES[social.network])}
+                          </span>
+                          {videosFailing.some((failing) => failing.network === social.network) && (
+                            <span className="mt-1 block" data-videos-failing>
+                              {POST_WORDS.failing(NETWORK_NAMES[social.network])}
+                            </span>
+                          )}
+                        </p>
+                      </div>
                     )}
                     {heading?.current === social.id && (
                       <p className="mt-1 opacity-70" data-heading-now>

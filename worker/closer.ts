@@ -56,6 +56,7 @@ async function main() {
   const { stillNeeded } = await import("../src/lib/still-needed");
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
   const { runMissedCalls } = await import("../src/lib/missed-calls/missed-calls");
+  const { runPostRound } = await import("../src/lib/posts/jobs");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
@@ -107,6 +108,7 @@ async function main() {
   let passes = 0;
   /** The round of pauses by the app itself that is under way, if one is: waited for before the helper exits. */
   let autoPauseRound: Promise<void> | null = null;
+  let postRound: Promise<void> | null = null;
   async function pass() {
     const now = new Date();
     // Payments first, so anything whose outcome was unknown is settled before bookings act on it.
@@ -172,6 +174,17 @@ async function main() {
         .catch((error) => console.error("[auto-pause] the round failed; will retry", error))
         .finally(() => {
           autoPauseRound = null;
+        });
+    }
+    // About once a minute: hosts' new videos become posts, and kept ones are confirmed with their network again
+    // (plans/103-new-videos-as-posts.md). Not waited for: it asks another service, and must never hold up the money
+    // work of the next passes. One round at a time. While the founder has named no network, it asks nobody.
+    if (passes % 12 === 0 && postRound === null) {
+      postRound = runPostRound(now)
+        .then(() => undefined)
+        .catch((error) => console.error("[posts] the round failed; will retry", error))
+        .finally(() => {
+          postRound = null;
         });
     }
     // About once an hour: the notes about connection quality of calls that ended more than 60 days ago are removed.

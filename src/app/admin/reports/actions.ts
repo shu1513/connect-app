@@ -14,6 +14,8 @@ import { closeReport, hostTookCall, liftPause, pauseAccount, ReportError, someon
 import { stopSwitchesFrom } from "@/lib/safety/switch-form";
 import { turnAppMemberships } from "@/lib/membership/app-switch";
 import { setPageVisits, setSwitches } from "@/lib/safety/switches";
+import { POST_NETWORKS } from "@/lib/posts/rules";
+import { refusePost } from "@/lib/posts/sources";
 import { requireAdmin } from "@/lib/session";
 
 function back(text: string): never {
@@ -169,6 +171,28 @@ export async function faceCheckSwitchAction(formData: FormData) {
   await setSwitches({ faceCheckOff: !on });
   await recordAdminAction({ adminId: admin.id, action: "face check switch set", detail: on ? "on" : "off" });
   back(on ? "The face check is switched on." : "The face check is switched off. No host is asked for one, and nobody is kept out of a call because of one.");
+}
+
+/**
+ * Hosts' new videos as posts (plans/103-new-videos-as-posts.md, choice C14): one tick per network, all born off.
+ * While a network is not ticked, nothing is read from it and none of its posts is shown anywhere. Posts already
+ * kept stay kept for up to 30 days, so ticking it again brings them back.
+ */
+export async function postsSwitchAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = POST_NETWORKS.filter((network) => formData.get(`posts-${network}`) === "on");
+  await setSwitches({ postsNetworks: on });
+  await recordAdminAction({ adminId: admin.id, action: "posts switch set", detail: on.length > 0 ? on.join(", ") : "off" });
+  back(on.length > 0 ? `Videos are shown as posts for: ${on.join(", ")}.` : "No videos are shown as posts now, and no network is read.");
+}
+
+/** "Hide" on one video post: it is taken down for everyone and never taken again. The host is not told. */
+export async function hideVideoPostAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const gone = await refusePost(String(formData.get("postId") ?? ""), admin.id);
+  if (!gone) back("That post is no longer there. Nothing was changed.");
+  await recordAdminAction({ adminId: admin.id, action: "video post hidden", targetUserId: gone.userId, detail: `${gone.network} ${gone.itemKey}` });
+  back("That video is no longer shown on Connect, and it will not be taken again.");
 }
 
 /**
