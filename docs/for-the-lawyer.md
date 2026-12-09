@@ -3468,8 +3468,9 @@ Connect, as today. When she publishes a new video there, Connect finds it by its
 as a post: on her page, for everyone who can see her page, and on the home page of the people
 who follow her. The video stays with the network. It plays in that network's own player, inside
 Connect, and only after the person pressed play. Connect keeps the video's number, its web
-address, its title or the first 200 letters of its caption, the day it was published and a small
-still picture. Beside each confirmed account the host has a slide "Show my new videos on
+address, its title or the first 200 letters of its caption, and the day it was published. It
+keeps no picture: the picture the network has for the video is fetched by Connect's server and
+handed on. Beside each confirmed account the host has a slide "Show my new videos on
 Connect", and she can hide any single post. Nothing is sold: the posts are free and public, and
 there are no posts for members only. All switches are off until the questions below are
 answered.
@@ -3479,9 +3480,9 @@ answered.
 1. **YouTube's terms for apps.** They ask that the privacy policy says Connect uses YouTube's
    service and links Google's privacy policy, and that users are held to YouTube's terms. Which
    words are needed, and in which of the documents?
-2. **A still picture kept by Connect.** May Connect keep a small still picture of a host's
-   YouTube, Instagram or TikTok video on its own servers, to show the post before a player is
-   loaded? Meta's own pages say that pictures of other accounts' posts are "subject to download
+2. **The video's picture, handed on by Connect.** May Connect fetch the picture a network has
+   for a host's video (its thumbnail) and hand it on through its own server, without keeping
+   it, to show the post before a player is loaded? Meta's own pages say that pictures of other accounts' posts are "subject to download
    and copyright protections". If the answer is no for a network, the post of that network is
    shown without a picture.
 3. **Cookies of the networks' players.** A player is loaded only when the person presses play,
@@ -3494,8 +3495,9 @@ answered.
 5. **Reading Instagram with Connect's own key.** Connect would read the public posts of a
    host's confirmed Creator or Business account with its own key at Meta, without a sign-in by
    her (the way it reads her bio today). Do Meta's terms allow that for this use?
-6. **A TikTok key kept for a year.** TikTok shows a person's videos only to an app she allowed.
-   Connect would keep her key, encrypted, for up to a year. What must the privacy policy say,
+6. **A TikTok key kept while her slide is on.** TikTok shows a person's videos only to an app
+   she allowed. Connect would keep her key, encrypted, for as long as the slide is on (TikTok
+   replaces it at every use; one key lasts 180 days). What must the privacy policy say,
    and when must the key be deleted?
 7. **Suggested posts, and a paid call counts double.** Posts of suggested hosts would stand in
    the feed, marked "Suggested", and in the rule that orders suggestions a call that was held
