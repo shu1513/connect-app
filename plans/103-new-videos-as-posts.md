@@ -93,6 +93,12 @@ today. Sam is a customer who follows Anna.
   with a line telling her, and a slide to stop it." (8 December 2026, after reading both plans.)
 - F9. The video's own picture comes through Connect's server, with no copy kept and no picture
   check: "if you think this is the best, we can go with this." (8 December 2026.)
+- F10. On Instagram all three kinds become posts, not only videos: "yes, include the instagram
+  photos too. all 3 like you suggested." Reels, photos, and sets of photos or videos to swipe
+  through (one post for the whole set). Stories are left out: Instagram does not let other
+  sites show them. (8 December 2026.)
+- F11. People who are not signed in see a host's posts on her page only: "leave the front page
+  as it is for now." (8 December 2026.)
 - Older rules that hold here too: Connect stores no video; everything is in the phone apps as
   well; nothing puts the 4.9% at risk; no over-engineering; points for a lawyer go into
   `docs/for-the-lawyer.md`.
@@ -193,7 +199,8 @@ channel. Check that its name is still @anna.") and the founder one line on the a
   it once more with a fresh code when she switches the slide on. The number is compared at
   every read: a name that now belongs to another account stops the source. (Astra's check,
   point 1.)
-- Reels and video posts become posts. Photo posts too (see open question 3).
+- Reels, photos and sets to swipe through all become posts, one post for each thing she
+  published (F10). Stories do not.
 - Played with Instagram's own embedded post, built from the post's web address. Astra found
   that Meta now allows this without a key.
 - If Meta's terms or the lawyer say that Connect's own key may not be used for this (Astra's
@@ -325,7 +332,7 @@ suggested posts away; a suggested post in the feed does not count as her card ha
 | Members-only posts | F5. | A change in the stores' rules. |
 | Emails or notifications about new posts | C13. | The founder asking for it. |
 | Pasting the link of an older video by hand | The founder chose "an easier way instead of posts that hosts have to do themselves". Astra's plan has it; here her newest 6 are taken instead (C8). | The founder asking for it. |
-| Posts on the front page for people who are not signed in | Not asked for. Astra's plan proposes it. See open question 5. | The founder's yes. |
+| Posts on the front page for people who are not signed in | The founder: "leave the front page as it is for now" (F11). Astra's plan proposed it. | The founder asking for it. |
 | A link "Watch on YouTube" for a video that may not be played on other sites | Such a video is simply not a post (C7). A link would send people away from Connect. | The founder asking for it. |
 | X (Twitter) posts | Not asked for; X charges for reading posts. | The founder asking for it. |
 | Likes, comments, counts of views | Not asked for. | The founder asking for it. |
@@ -359,12 +366,9 @@ suggested posts away; a suggested post in the feed does not count as her card ha
    way: above the calendar for a person who is not a host. Your order of 1 December speaks for
    the first; "posts get people into calls" speaks for the second.
 2. **Settled on 8 December 2026:** the slide is on from the moment she confirms the account (F8).
-3. **Instagram photo posts:** shown as posts too, or only reels and videos? Fable's advice: photos
-   too. Many hosts post more photos than videos, so her page and the feed fill sooner, and it is
-   the same request to Meta.
+3. **Settled on 8 December 2026:** Instagram photos and sets become posts too (F10).
 4. **The numbers** in C8, C9, C15 and C16.
-5. **People who are not signed in:** should the front page show recent posts of hosts (Astra's
-   proposal), or do they meet a host's posts only on her page (this plan)?
+5. **Settled on 8 December 2026:** the front page stays as it is (F11).
 6. **Settled on 8 December 2026:** the card shows the network's own picture of the video,
    handed on by Connect's server, with no copy kept (C5). Say so if you would rather have the
    picture come straight from the network, which is a little less to build, but lets the network
@@ -409,7 +413,7 @@ not arise for free public posts. One switch per confirmed account for the host.
 | How a new YouTube video is found first | YouTube's message, with a second look through YouTube's request counter. | The channel's public list every 15 minutes (free), the message as part 4. | It works today on any computer and is needed as the safety net anyway. |
 | Instagram | Anna signs in at Meta for this; Connect keeps her key. | Connect's own key, as the bio check; Astra's way if that is not allowed. | Nothing is asked of her and no key of hers is kept. To be proven on the build day. |
 | Her older videos | None; she may paste the link of one. | Her newest 6 are taken. | No work for her. |
-| People who are not signed in | Recent posts on the front page. | Only on a host's page. | Not asked for. Open question 5. |
+| People who are not signed in | Recent posts on the front page. | Only on a host's page. | The founder: "leave the front page as it is for now" (F11). |
 | A video that may not be played elsewhere | A link "Watch on YouTube". | Not a post. | A link sends people away. |
 | How often a suggested post | 1 after every 3. | 1 in every 5. | A starting value either way. |
 | Number of pull requests | 9. | 7. | The same work, cut differently. |
