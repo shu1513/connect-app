@@ -73,7 +73,10 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
   // page though the call is over: the customer's step to pay, in its own words. (The state is "pay", which every
   // copy of the app knows.)
   const owes = page.state === "owes" && page.owed !== null;
-  const state = owes ? "pay" : (page.state !== "cancelled" && roomState(call, now) === "closed") || page.state === "owes" ? "ended" : stopped ? "blocked" : page.state;
+  // The time to confirm the card is over (plans/101-booking-on-short-notice.md): no card is asked for any more. Said
+  // with the state every app knows for a call that cannot go ahead, and its own sentence.
+  const payOver = page.state === "pay" && page.payOver;
+  const state = owes ? "pay" : (page.state !== "cancelled" && roomState(call, now) === "closed") || page.state === "owes" ? "ended" : stopped || payOver ? "blocked" : page.state;
   const over = state === "cancelled" || state === "ended";
   // The call itself is over also while its customer still owes for it: no note to read while waiting, no cancelling.
   // (The ways on from a call that is over, `details` and `afterEnd`, come with the states "ended" and "cancelled" and
@@ -103,7 +106,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     ...(owedNote ? { owedNote } : {}),
     serverNow: now.toISOString(),
     state,
-    ...(stopped && state === "blocked" ? { words: [CALL_WORDS.cannotGoAhead], small: null } : stateWords({ ...page, state })),
+    ...(stopped && state === "blocked" ? { words: [CALL_WORDS.cannotGoAhead], small: null } : payOver && state === "blocked" ? { words: [CALL_WORDS.payOver], small: null } : stateWords({ ...page, state })),
     pay:
       owes && page.owed
         ? {
@@ -118,7 +121,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
         : state === "pay" && page.bookedPrice && page.pricePer15
         ? {
             title: CALL_WORDS.payTitle,
-            points: payPoints({ pricePer15: page.pricePer15, bookedPrice: page.bookedPrice, cancelRule: cancelRuleSentence(call.freeCancelMinutes, page.bookedPrice), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept }),
+            points: payPoints({ pricePer15: page.pricePer15, bookedPrice: page.bookedPrice, cancelRule: cancelRuleSentence(call.freeCancelMinutes, page.bookedPrice), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy }),
             button: CALL_WORDS.payButton(page.bookedPrice),
             givenUp: CALL_WORDS.payGivenUp,
             notHeld: CALL_WORDS.payNotHeld,

@@ -139,7 +139,7 @@ async function main() {
     atStripe.add(account.id);
     await stripe().accounts.update(account.id, hostsTyping(country, host.email) as never);
     await db.insert(schema.hostSettings).values({ userId: host.id, stripeAccountId: account.id });
-    await db.insert(schema.hostCalendars).values({ userId: host.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: host.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values({ hostId: host.id, weekday: 1, startMinute: 540, endMinute: 720 });
     await db.insert(schema.membershipOffers).values({ hostId: host.id, on: true, pricePer15Cents: PRICE, includedMinutes: MINUTES });
     let ready = false;

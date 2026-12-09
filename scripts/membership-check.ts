@@ -97,7 +97,7 @@ async function main() {
     await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_mc_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script. Only the collecting journey sends money, and it borrows the real test account.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true }).onConflictDoNothing();
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values({ hostId: p.id, weekday: 1, startMinute: 540, endMinute: 540 + (opts.weeklyMinutes ?? 180) });
     if (opts.offer !== false) await db.insert(schema.membershipOffers).values({ hostId: p.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
     if (opts.named !== false) {

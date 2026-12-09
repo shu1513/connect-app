@@ -228,7 +228,8 @@ own rule after a declined call now (15 minutes) stays too.
   (today one is stored when the request is made; the two check scripts that expect it there
   are changed). A request that was waiting when this goes live gets its moment at the yes like
   any other. An accepted paid call without that moment would be missed by the hold and by the
-  cancelling, so a unit test pins that the yes always writes it. `decline` refuses once the
+  cancelling, so the two real checks pin that the yes always writes it (`booking-check`,
+  `short-notice-check`); the rule for the moment itself has unit tests. `decline` refuses once the
   time to answer has passed (rule 2).
 - `src/lib/booking/jobs.ts` and the money code, read again against a pay-by that is minutes
   away instead of a day away:
@@ -263,9 +264,8 @@ own rule after a declined call now (15 minutes) stays too.
   - The card point: "If your card cannot be held, we email you at once and you have 24 hours
     to fix it on the call's page, but no later than 1 hour before the call. If Hana says yes
     close to the call, you have at least 15 minutes, but never past its start. The call's
-    page shows until when. After that an unpaid call is cancelled at no
-    cost." For a time less
-    than 75 minutes ahead: "… you have 15 minutes to fix it on the call's page, and never
+    page shows until when. After that an unpaid call is cancelled at no cost." For a time
+    less than 75 minutes ahead: "… you have 15 minutes to fix it on the call's page, and never
     past the start of the call." For a time more than 3 days ahead the yes always comes 2
     days or more before it, so the page names the moment as today: "… you can fix it until
     [24 hours before]."
@@ -327,16 +327,143 @@ own rule after a declined call now (15 minutes) stays too.
   start is refused; Friday's call keeps Thursday 3:00 PM; a yes at 5:10 PM for 3:00 PM the
   next day gives 2:00 PM that day; a yes 30 hours before gives 6 hours before; a yes just
   before and just after "2 days before the start" gives moments a second apart, not hours).
-- A check script against a private check database and Stripe's test mode: a paid request for a
+- A check script (`scripts/short-notice-check.ts`) against a private check database and
+  Stripe's test mode: a paid request for a
   time 20 minutes ahead is sent, accepted, and held; one with Stripe's failing test card is
   cancelled after 15 minutes and both are told; an unanswered one ends 5 minutes before the
   start and can then be neither accepted nor declined; a hold that lands after the pay-by is
-  released; the helper that stood still past a short unpaid call's end still cancels it and
+  released (in `scripts/booking-check.ts`, part 12; the new script checks that a helper which
+  wakes after the pay-by does not try the card at all); the helper that stood still past a short unpaid call's end still cancels it and
   tells both; a time 9 minutes ahead is refused with "too soon" for a customer who may see
   her times, and with "no longer open" for a person she has blocked and for a kept time that
   is someone else's; a customer whose request was declined asks the same host for another
   time at once, and his fourth request to her within 24 hours is refused.
 - A walk in a browser and on both phones.
+
+## As built: part 1 (8 December 2026)
+
+Where the build differs from the list above, or adds to it:
+
+- **The card step on the website shows no moment** and never did; only the app shows one. So
+  only the app's moment became "the earlier of the two". On the website a customer whose time
+  has become too close reads the reason in place of the card form, with "Choose the time
+  again".
+- **How the new answers reach an app installed before this change.** "Too soon" is sent as the
+  title of the answer it already knows for a time that is gone. A call whose time to confirm
+  the card has passed is sent as the state it already knows for a call that cannot be paid,
+  with its own sentence: "The time to confirm your card for this call has passed. If your card
+  was not confirmed in time, the call is cancelled at no cost to you."
+- **The host's calendar settings from an older app.** It sends the notice under the old name.
+  The server reads 24, 48 and 72 there as hours and any other value as minutes, which is how
+  an older app sends back one of the new choices the server gave it.
+- **The line on the host's page:** "You can ask Hana for a time until 10 minutes before it
+  starts."
+- **An unpaid call can be cancelled as unpaid after its room was written down as closed.** The
+  cancelling refused that until now, which is why a helper that stood still past a short
+  call's end would have left it "accepted".
+- **Walked in a browser** on a private copy of the website: the host's page with the new line,
+  the asking page for a time 40 minutes ahead (the sentence about cancelling), for a time a
+  day ahead and one three days ahead, and the page "This time starts too soon".
+
+## What Astra said about the code of part 1, and what was done with it
+
+Astra read the whole change and named 14 points. Fable decided which to take.
+
+- **Taken: an unpaid call that stayed "accepted" with nobody told.** The helper stood still past
+  the end of a short call while a try of the saved card was still being asked about. The money
+  work then closed the unpaid payment, and the job that cancels unpaid calls no longer found
+  the call. Now the money work leaves the unpaid payment of a booked call alone: the booking
+  work cancels that call and tells both people, whichever of the two looks first.
+- **Taken: a card approved a fraction of a second too late counted.** Stripe gives the moment a
+  bank approved a card to the second only. The time to pay by is now a whole second.
+- **Taken: "The call is cancelled" said too early.** In the moments after the time to pay by,
+  a card confirmed in the last seconds may not be written down yet. The sentence now reads:
+  "If your card was not confirmed in time, the call is cancelled at no cost to you."
+- **Taken: the saved card tried a few seconds after the time to pay by.** The booking work used
+  a clock read before the payment work, which can take seconds. It now reads the clock itself.
+  (A hold placed too late never counted and was let go; the customer could have seen it for a
+  short while.)
+- **Taken: the first email about a failed card, sent after the call was cancelled.** It is now
+  looked at once more before it goes out, as its reminder already was: not sent once the call
+  is cancelled or the money is held.
+- **Taken: the card form came back once the time had started.** A customer who left the card
+  step open kept reading "too soon" only until the start. Now the reason stays.
+- **Taken (found on the iPhone first): the app's first card said "cancel for free until 24
+  hours before" for a call half an hour away,** above the point that says cancelling is free
+  only until the price is held. That first line now leaves the rule out for such a call. It is
+  a sentence the server sends, so apps already installed show it right too.
+- **Not taken: a request or a decline that reaches the server in time but waits a second or two
+  inside it.** It arrived in time, so it counts.
+- **Not taken: a request whose time to answer just ran out, ended a moment later by another
+  reason** (the host accepts someone else for that time, or the customer takes it back). The
+  customer is told the truth either way, and nothing was held.
+- **Not taken: the card step names the host's present notice even when she has hidden her page
+  meanwhile.** The notice is a number she shows on her own page; nothing private.
+- **Not taken: "too soon" is said also for a time that is, besides, no longer open** (kept for
+  somebody else, or taken out of her hours). Both reasons are true, and "too soon" tells
+  nothing about anybody else.
+- **Not taken: a time the host proposed cannot be booked in the one instant exactly 10 minutes
+  before it.** One thousandth of a second.
+- **Not taken: the asking page names "24 hours before the call" for a time just over 3 days
+  ahead, and the real moment can be up to half an hour later.** It is never earlier than
+  promised, and the call's page shows the real one.
+- **Not taken: a yes given by the old server in the seconds of the change-over.** See "What is
+  not built".
+
+## What CodeRabbit said about the code of part 1, and what was done with it
+
+CodeRabbit named 9 points on pull request 332 (1 major, 8 minor). Fable took 5.
+
+**Taken:**
+
+1. **The website's "Confirm your card" box showed the time to confirm by as raw computer time**
+   ("2026-12-10T17:00:00.000Z"). It is now shown in the reader's own time, like every other
+   moment ("Dec 8, 5:51 PM PST"). The apps were right already. Looked at in a browser.
+2. **`scripts/phone-size-check.ts` would fail** (the major point): its host got the new
+   10 minutes by default, so the first time on her page was minutes away and the page said the
+   close-call words, not the ones the check expects. Its hosts now have 3 days' notice.
+3. **`scripts/suggestions-check.ts` would fail:** its "open only in ten days" host was written
+   with the old field and had become open at once. It now says so in minutes.
+   On top of these two, Fable gave the hosts of 31 more check scripts their old 1 day
+   (`noticeMinutes: 1440`), so that each still checks what it was written to check, and ran
+   some of them. That found one more check that was out of date,
+   `scripts/member-calls-check.ts`: a member who books inside the host's notice is now told
+   "This time starts too soon…", and the check still expected "no longer open".
+4. **A member whose month was just paid, and whose time became too close in those seconds,**
+   was told only "This time starts too soon". The sentence now starts with "Your month's
+   payment went through.", as it does when the time is simply gone.
+5. **A kept time of a host who can no longer be paid, asked for 9 minutes before it:** the
+   answer to the press said "too soon", the page said "no longer open". Both say "no longer
+   open" now.
+
+**Not taken, with the reason:**
+
+6. **Read the clock again after waiting for the calendar's lock, when asking** (a request that
+   arrives 1 second before the 10 minutes and waits 2 seconds is still sent), and
+7. **the same for a decline** (a decline pressed 1 second before the time to answer counts as a
+   decline, not as "not answered"). The same as Astra's point 6: a second or two on the
+   server's side of a rule that is told in minutes. Nobody loses anything either way.
+8. **A proposal for a time exactly 10 minutes away is refused with the words "at least 10
+   minutes".** True only at the one exact instant; a moment earlier it is taken, a moment later
+   the words are right.
+9. **The asking page names "24 hours before the call" for a time 3 days ahead, and the real
+   moment can come out a few minutes later** if the customer waits before sending. The same as
+   Astra's point 14: the customer never gets less time than he was told.
+
+**CodeRabbit's second look, at the fixes (3 points, 1 taken):**
+
+10. **Taken: `scripts/app-requests-check.ts` still expected the 7-day wait after a decline.** It
+    now checks that the customer can ask again at once.
+11. **Not taken: a member who presses twice, where the second press finds the month paid by the
+    first and the time now too close, is told "too soon" without "Your month's payment went
+    through".** The same has always been so for "no longer open" at that place; it needs two
+    presses in the same seconds as the 10 minutes run out, and his membership page shows the
+    month as paid.
+12. **Not taken: do not ask Stripe again for a hold once the time to pay by has passed.** The
+    helper asks again only when its first request may never have arrived, and asking again
+    under the same label is the one way to know for certain what Stripe did. A hold that comes
+    back too late is not counted, and it is let go when the call is cancelled. Not asking would
+    leave a request that might still land with nobody looking at it.
 
 ## What Astra said about this plan, and what was done with it
 
@@ -429,6 +556,13 @@ The second review, of the three later additions: four points, all taken.
   time vanished, a grey time can be added to the host's page alone.
 - **A short-notice request does not ring.** The ring (plan 90) is for "Available now". The host
   gets an email and a phone alert. A ring can be added if hosts miss these requests.
+- **Nothing for the seconds in which the old and the new server run side by side.** A request
+  sent through the new server and accepted through the old one in those seconds would get no
+  time to pay by: its card would not be tried, and it would not be cancelled as unpaid. Astra
+  named this. It is left, because Connect has no real customers yet (payments run in Stripe's
+  test mode) and it needs a request sent and answered inside those seconds. The same holds if
+  this change is ever taken back: requests waiting at that moment must then be looked at by
+  hand. Before real customers, the fix is small: the helper gives such a call a time to pay by.
 - **Nothing is held when the customer asks.** Holding at that moment would make a yes always
   count, but it would put a hold on the card of everyone who is then declined. The founder's
   rule stays: nothing is held before the host's yes.

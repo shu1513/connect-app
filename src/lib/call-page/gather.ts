@@ -72,6 +72,13 @@ export type CallPage = {
   /** The hold may land any second (a booked call about to start). */
   follows: boolean;
   /**
+   * For the customer at the step to confirm the card ("pay"): until when that can be done, as it was written down at
+   * the host's yes (plans/101-booking-on-short-notice.md, rule 3). `payOver`: that moment has passed, so no card is
+   * asked for any more; the helper cancels the call at no cost. Null and false in every other state.
+   */
+  payBy: Date | null;
+  payOver: boolean;
+  /**
    * "$40.00 is held on your card. You are charged after the call.": for the customer of a call paid by card, from
    * the moment the hold is in place until the booked start (plans/63-three-small-decisions.md). Null for the host,
    * for a free call and for a member's call. Not after the start: time added during a call is held on its own.
@@ -134,7 +141,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   const bookedPrice = payment ? formatMoney(payment.bookedCents) : null;
   // The booking's total grows when time is added during the call; the call's own payment (the figure above, used
   // for paying and cancelling before the call) does not.
-  const [booking] = payment ? await db.select({ totalCents: schema.bookings.totalCents, cardConsentVersion: schema.bookings.cardConsentVersion }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
+  const [booking] = payment ? await db.select({ totalCents: schema.bookings.totalCents, cardConsentVersion: schema.bookings.cardConsentVersion, payBy: schema.bookings.payBy, source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
 
   // The very question the step that cancels asks, so the page never says one thing and the cancelling does another:
   // free also past the free period when the call's two people may no longer act.
@@ -171,10 +178,13 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
         : blocked
           ? "blocked"
           : "room";
+  const payBy = state === "pay" && booking?.source === "customer" ? (booking.payBy ?? null) : null;
   return {
     call,
     role,
     payment,
+    payBy,
+    payOver: payBy !== null && payBy <= now,
     // A customer knows the host by the name on her page, and by nothing else: never by her account name.
     otherName,
     about,

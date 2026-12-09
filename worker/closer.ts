@@ -29,7 +29,7 @@ async function main() {
   const { runPaymentJobs } = await import("../src/lib/payments/jobs");
   const { runMembershipJobs } = await import("../src/lib/membership/jobs");
   const { runContributionJobs } = await import("../src/lib/contributions/jobs");
-  const { runBookingJobs } = await import("../src/lib/booking/jobs");
+  const { runBookingJobs, cancelUnpaidAtCutoff } = await import("../src/lib/booking/jobs");
   const { closeFinishedExtensions } = await import("../src/lib/extend/extend");
   const { refreshPendingIdentityChecks } = await import("../src/lib/safety/identity");
   const { finishPausesAndClosures } = await import("../src/lib/profiles/closing");
@@ -113,6 +113,10 @@ async function main() {
     // If the payment work fails, the booking work waits for a pass in which it went through.
     try {
       if (stripeConfigured()) {
+        // Before the payment work: a booked call whose money was not held by its time to pay by is cancelled as
+        // unpaid, and both are told (plans/101-booking-on-short-notice.md; see `cancelUnpaidAtCutoff`). It asks
+        // Stripe itself, and leaves alone anything whose outcome is not known yet.
+        await cancelUnpaidAtCutoff(now).catch((error) => console.error("[bookings] cancelling unpaid calls before the payment work failed; will retry", error));
         await runPaymentJobs(now);
         // Memberships right after. A round in which the membership work failed is not a finished round
         // (so the health address notices), but it never holds up the booking work that follows.
@@ -141,7 +145,9 @@ async function main() {
       // a hold on a customer's card is never kept waiting behind an unrelated failure.
       await closeFinishedExtensions(now).catch((error) => console.error("[more time] closing requests failed; will retry", error));
     }
-    await runBookingJobs(now);
+    // With a clock read now, not the one from the start of this pass: the payment work above can take seconds, and a
+    // saved card must not be tried for a call whose time to pay by ran out meanwhile (plans/101, rule 3).
+    await runBookingJobs(new Date());
     // Identity checks are read back on their own rhythm (about once a minute), so slow answers from
     // Stripe never hold up closing rooms or the money jobs.
     if (stripeConfigured() && passes % 12 === 0) await refreshPendingIdentityChecks().catch((error) => console.error("[identity] refresh failed; will retry", error));

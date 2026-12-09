@@ -27,7 +27,7 @@ import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppBooking, AppBookSent, AppBookSummary, AppCardStep, AppHome, AppHostPage, AppIdentity, AppIdentityStart, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
-import { answerDeadline, CARD_CONSENT_VERSION, LIMITS, newRequestKey, payCutoff, REQUEST_KEY_LIFE_MS, requestKeyMadeAt } from "../src/lib/booking/rules";
+import { answerDeadline, CARD_CONSENT_VERSION, LIMITS, newRequestKey, payByAtAsking, REQUEST_KEY_LIFE_MS, requestKeyMadeAt } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -266,7 +266,7 @@ async function main() {
       check("a free call has no box about a card, and its button sends the request", f?.cardTerms === null && f.cardTermsVersion === null && f.button === "Send request" && f.seen.price === 0 && f.seen.freeCancel === 1440);
       check("it says what is asked for: a live one-to-one call that is not recorded, and a free call's own cancelling rule", f?.what === "A live, private one-to-one video call. It is not recorded. You can cancel for free any time before the call starts." && !JSON.stringify(f).includes("24 hours"), f?.what);
       check("the host's own time is written in her time zone", f?.hostTime.startsWith(`For ${maya.displayName}: `) === true && /C[SD]T$/.test(f?.hostTime ?? ""), f?.hostTime);
-      const answerBy = answerDeadline({ startsAt: new Date(slot), paid: false, freeCancelMinutes: 0, requestedAt: new Date() }).getTime();
+      const answerBy = answerDeadline({ startsAt: new Date(slot), requestedAt: new Date() }).getTime();
       const said = f?.points.flat().find((part): part is { time: string } => typeof part === "object" && "time" in part);
       check("the points are the website's, with the moment the answer comes by as a moment for the phone to write", f?.points.length === 5 && typeof f.points[0][0] === "object" && "bold" in f.points[0][0] && f.points[0][0].bold === "This is a request, not a reservation." && said !== undefined && Math.abs(new Date(said.time).getTime() - answerBy) < 5000, JSON.stringify(f?.points[1]));
       // Which points are in view from the start (plans/75-easier-to-use.md, part 6): every point still travels, and three of them are named.
@@ -283,7 +283,11 @@ async function main() {
       check("a paid call: the most it can cost, and the price it is worked out from", p?.price === "$40.00 at most ($20.00 per 15 minutes)" && p.seen.price === 2000 && p.seen.freeCancel === 60, p?.price);
       check("the box about the card carries the website's sentence, word for word", p?.cardTerms === CARD_TERMS("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Continue to card details");
       check("a paid call says the same, with the host's own cancelling rule", p?.what === "A live, private one-to-one video call. It is not recorded. You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price.", p?.what);
-      check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is held or charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && p.points[8].some((part) => typeof part === "object" && "time" in part && new Date(part.time).getTime() === payCutoff(new Date(paidSlot), 60).getTime()));
+      check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is held or charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && (() => {
+        // The card point says what can be said before the host's yes (plans/101, rule 3): the moment itself for a time more than 3 days ahead, "24 hours" closer in.
+        const promised = payByAtAsking({ startsAt: new Date(paidSlot), now: new Date() });
+        return promised.kind === "day_before" ? p.points[8].some((part) => typeof part === "object" && "time" in part && new Date(part.time).getTime() === new Date(paidSlot).getTime() - 24 * 3_600_000) : JSON.stringify(p.points[8]).includes(promised.kind === "a_day" ? "you have 24 hours to fix it" : "you have 15 minutes to fix it");
+      })());
       check("three of the nine are in view from the start: that it is a request, that nothing is held or charged now, and the cancelling rule", JSON.stringify(p?.inView) === "[0,4,7]" && JSON.stringify(p?.points[4][0]) === JSON.stringify({ bold: "Nothing is held or charged now." }) && String(p?.points[7][0]).startsWith("You can cancel for free until 1 hour before the call starts."), JSON.stringify(p?.inView));
       // The website's own page for the same time says the same.
       const web = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
@@ -636,7 +640,7 @@ async function main() {
       made1 = await row(id);
       check("once Stripe says the card is saved, the request goes to the host", saved.status === 200 && after.stage === "waiting" && made1.stage === "waiting" && made1.requestedAt !== null && Boolean(made1.stripePaymentMethodId), `${saved.status} ${after.stage}`);
       check("the answer is the request's page as it stands now", keys(after) === keys(page) && after.card === null && after.takeBack === "Take this request back" && after.hearBy?.at === made1.respondBy?.toISOString() && after.waitingWords?.includes("Nothing is held on your card unless you are accepted.") === true && after.waitingWords.includes("that is a hold, not a charge") && after.waitingWords.endsWith("You are charged after the call."));
-      check("with the website's deadlines for a paid call", made1.payBy?.getTime() === payCutoff(new Date(slot), 60).getTime() && Math.abs((made1.respondBy?.getTime() ?? 0) - answerDeadline({ startsAt: new Date(slot), paid: true, freeCancelMinutes: 60, requestedAt: made1.requestedAt! }).getTime()) < 1000);
+      check("with the website's deadline for the answer, and no time to pay by before the host's yes (plans/101, rule 3)", made1.payBy === null && Math.abs((made1.respondBy?.getTime() ?? 0) - answerDeadline({ startsAt: new Date(slot), requestedAt: made1.requestedAt! }).getTime()) < 1000);
       check("the customer's time is kept and the email has gone", (await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 1);
       const repeat = await step(id, "card-saved", second.jar);
       check("said again, nothing changes and nothing is sent twice", (repeat.json as AppBooking).stage === "waiting" && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 1);
@@ -1187,12 +1191,12 @@ async function main() {
           refusedAlike(ravis, wall(asked), ZONE, "That is the time they asked for. Accept the request."),
           refusedAlike(ravis, "", ZONE, KEPT_WORDS.noStart),
           refusedAlike(ravis, "tomorrow at five", ZONE, KEPT_WORDS.noStart),
-          refusedAlike(ravis, wall(new Date(Date.now() + 3_600_000)), ZONE, null),
+          refusedAlike(ravis, wall(new Date(Date.now() + 5 * 60_000)), ZONE, null),
           refusedAlike(ravis, wall(new Date(Date.now() + 120 * 24 * 3_600_000)), ZONE, KEPT_WORDS.tooFar),
           refusedAlike(ravis, wall(offered), "Europe/Berlin", WAITING_WORDS.proposeZoneChanged),
         ])
       ).filter(Boolean);
-      const tooSoon = await propose(ravis, { start: wall(new Date(Date.now() + 3_600_000)), zone: ZONE }, pia.jar);
+      const tooSoon = await propose(ravis, { start: wall(new Date(Date.now() + 5 * 60_000)), zone: ZONE }, pia.jar);
       const noParts = await propose(ravis, {}, pia.jar);
       check(
         "the very time asked for, no time, a time too soon, one too far ahead, and a time zone her calendar no longer has: each refused in the website's own sentence, and nothing is kept",

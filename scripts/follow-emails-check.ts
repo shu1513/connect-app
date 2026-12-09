@@ -71,7 +71,7 @@ async function main() {
     // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
     await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_host_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostSettings).values({ userId: p.id });
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
     const [project] = await db.insert(schema.projects).values({ hostId: p.id, name: `Secret project of ${name}`, description: "A description only the site shows.", startedAt: T0 }).returning();
     projects.push(project.id);

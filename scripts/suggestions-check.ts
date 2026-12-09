@@ -64,7 +64,7 @@ async function main() {
     const displayName = `Host ${name} ${RUN}`;
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle, handleKey: handle, displayName, pricePer15Cents: 0, status: "approved", usConfirmedAt: now, ...extra });
     if (open !== "never") {
-      await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: open === "later" ? 240 : 24, horizonWeeks: 4, breakMinutes: 5 });
+      await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: open === "later" ? 240 : 24, noticeMinutes: open === "later" ? 14400 : 1440, horizonWeeks: 4, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
       if (open === "now") {
         const at = new Date();
@@ -262,7 +262,7 @@ async function main() {
       await S.hideSuggestion(seeker.id, hiddenByX.handle, now);
       const seekerHost = await db.insert(schema.hostProfiles).values({ userId: seeker.id, handle: `sg${RUN}seeker`, handleKey: `sg${RUN}seeker`, displayName: "Seeker as host", pricePer15Cents: 0, status: "approved", usConfirmedAt: now }).returning();
       // With a calendar of their own, so that only the rule about oneself can keep them out.
-      await db.insert(schema.hostCalendars).values({ userId: seeker.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
+      await db.insert(schema.hostCalendars).values({ userId: seeker.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: seeker.id, weekday, startMinute: 0, endMinute: 1440 })));
       cases.push(["the person themselves", { id: seeker.id, handle: seekerHost[0].handle }]);
 

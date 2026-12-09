@@ -36,7 +36,7 @@ export function hintOf(week: KeepWeek, start: string, minutes: number, timeZone:
   if (!begun) return null;
   const earliest = clockOf(week.earliest, timeZone);
   const latest = clockOf(week.latest, timeZone);
-  if (week.lead && isBefore(begun, earliest)) return KEPT_WORDS.tooSoon(week.lead.hours, week.lead.paid);
+  if (week.lead && isBefore(begun, earliest)) return KEPT_WORDS.tooSoon(week.lead.minutes);
   if (isBefore(latest, begun)) return KEPT_WORDS.tooFar;
   // By the clock: asked for its own day and the next, whatever days are in view.
   const taken = week.taken.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));

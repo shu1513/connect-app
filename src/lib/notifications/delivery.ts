@@ -204,8 +204,9 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   // reminder emails, but not when it is no longer true (the renewal was stopped, or the membership paused or ended).
   const monthReminder = key.match(/^month-reminder:(.+)$/);
   if (monthReminder) return membershipReminderProblem(monthReminder[1], email.subject, email.body);
-  // The reminder about a card that did not work says "pay before the cut-off": wrong once the money is held or the call is cancelled.
-  const cardReminder = key.match(/^card_reminder:([^:]+):customer$/);
+  // The email about a card that did not work, and its reminder, say "confirm your card before the cut-off": wrong once
+  // the money is held or the call is cancelled (which can be minutes after the email was written: plans/101, rule 3).
+  const cardReminder = key.match(/^card_(?:reminder|problem):([^:]+):customer$/);
   if (cardReminder) {
     const [found] = await db
       .select({ stage: schema.bookings.stage, payment: schema.payments.status })

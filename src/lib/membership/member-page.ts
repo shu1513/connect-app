@@ -12,7 +12,7 @@ import "server-only";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipOffer, MembershipRefund } from "@/db/schema";
-import { isHostToo } from "@/lib/booking/bookings";
+import { isHostToo, tooSoonToAsk } from "@/lib/booking/bookings";
 import { formatMoney } from "@/lib/payments/access";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
@@ -198,14 +198,20 @@ export async function resumeView(host: HostForMember, membership: Membership): P
  */
 export type MemberBookPage =
   | { kind: "gone" }
+  /**
+   * Only too close: the time starts sooner than the host's shortest notice (plans/101-booking-on-short-notice.md,
+   * rule 9). Said only to a member who may book from this membership; everyone else reads "gone".
+   */
+  | { kind: "too_soon"; noticeMinutes: number }
   | { kind: "confirm_id" }
-  | { kind: "ok"; view: MemberBookingView; membersOnly: boolean; cents: number; /** The member is a host too: nobody can book them during this call. */ hostToo: boolean };
+  | { kind: "ok"; view: MemberBookingView; membersOnly: boolean; cents: number; /** The member is a host too: nobody can book them during this call. */ hostToo: boolean; /** The host's time for free cancelling has passed already for this start (rule 4). */ cancelPassed: boolean };
 
 export async function gatherMemberBook(person: { id: string }, host: { userId: string }, minutes: number, startsAt: Date, now: Date): Promise<MemberBookPage> {
   const view = person.id !== host.userId && !(await isBlockedEitherWay(person.id, host.userId)) ? await memberBookingView(person.id, host.userId, now) : null;
   const open = view && !Number.isNaN(startsAt.getTime()) ? await memberOpenTimes(view, minutes, now) : [];
   const time = open.find((o) => o.startsAt.getTime() === startsAt.getTime());
+  if (view && !time && view.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) && tooSoonToAsk(view.offer, startsAt, now)) return { kind: "too_soon", noticeMinutes: view.offer.noticeMinutes };
   if (!view || !time) return { kind: "gone" };
   if (view.offer.verifiedOnly && !(await identityState(person.id)).passed) return { kind: "confirm_id" };
-  return { kind: "ok", view, membersOnly: time.membersOnly, cents: memberCallCents(view.month.pricePer15Cents, minutes), hostToo: await isHostToo(person.id) };
+  return { kind: "ok", view, membersOnly: time.membersOnly, cents: memberCallCents(view.month.pricePer15Cents, minutes), hostToo: await isHostToo(person.id), cancelPassed: startsAt.getTime() - view.offer.freeCancelMinutes * 60_000 <= now.getTime() };
 }

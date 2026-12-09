@@ -12,8 +12,11 @@ describe("a host's calendar, as the website and the app both say it", () => {
   const grid = read("src/components/hours-grid.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
-    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, lengthsHint, dayPast, dayTooFar, hoursSaved, hoursTitle, ...onThePage } = CALENDAR_WORDS;
+    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, lengthsHint, dayPast, dayTooFar, hoursSaved, hoursTitle, noticeHint, ...onThePage } = CALENDAR_WORDS;
     for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
+    // The line under "Shortest notice" is said from the shared words themselves (plans/101-booking-on-short-notice.md).
+    expect(page).toContain("{CALENDAR_WORDS.noticeHint}");
+    expect(noticeHint).toBe("How close to its start a time can still be asked for. You answer a request within 24 hours, and no later than 5 minutes before the start.");
     // The note under the call lengths is made here for the host's country (plans/78, piece 2a): the page and the app both ask for it.
     expect(page).toContain("{lengthsHintFor(");
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("hint: lengthsHintFor(");
@@ -94,12 +97,12 @@ describe("a host's calendar, as the website and the app both say it", () => {
 
   it("the sentences the page writes around a value: the pieces are in its source", () => {
     expect(zoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York). They stay the same for you when the clocks change.");
-    for (const piece of ["Times are in your calendar's time zone (", '{hours / 24} {hours === 24 ? "day" : "days"}', "{weeks} weeks", "{minutes} minutes"]) expect(page).toContain(piece);
+    for (const piece of ["Times are in your calendar's time zone (", "{noticeChoice(minutes)}", "{weeks} weeks", "{minutes} minutes"]) expect(page).toContain(piece);
     expect(GRID_WORDS.zone("America/New_York")).toBe("Times are in your calendar's time zone (America/New York).");
     expect(hoursLine({ weekday: 1, startMinute: 1110, endMinute: 1440 })).toBe("Monday, 6:30 PM to midnight");
     expect(hoursLine({ weekday: 1, startMinute: 0, endMinute: 725 })).toBe("Monday, 12:00 AM to 12:05 PM");
     expect(clockText(65)).toBe("01:05");
-    expect([noticeChoice(24), noticeChoice(48), horizonChoice(4), breakChoice(2)]).toEqual(["1 day", "2 days", "4 weeks", "2 minutes"]);
+    expect([noticeChoice(10), noticeChoice(60), noticeChoice(240), noticeChoice(1440), noticeChoice(2880), horizonChoice(4), breakChoice(2)]).toEqual(["10 minutes", "1 hour", "4 hours", "1 day", "2 days", "4 weeks", "2 minutes"]);
     expect(ownLine({ from: "A", to: "B", hostName: "Maya", waiting: true, freeAgain: "C" })).toBe("A to B: your request to Maya, waiting for an answer. You can be booked again from C.");
     expect(ownLine({ from: "A", to: "B", hostName: "Maya", waiting: false, freeAgain: "C" })).toBe("A to B: your call with Maya. You can be booked again from C.");
     for (const piece of ["your request to ${own.hostName}, waiting for an answer", "your call with ${own.hostName}", "You can be booked again from {inZone(calendar.timeZone, own.freeAgainAt)}."]) expect(page).toContain(piece);

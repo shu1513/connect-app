@@ -8,7 +8,7 @@ import { db, schema } from "@/db";
 import type { DayBlock, HostCalendar } from "@/db/schema";
 import { CALENDAR_WORDS, dayOverlap, dayTooMany, hoursOverlap, hoursTooMany } from "./calendar-words";
 import { ownDaysOf } from "./own-days";
-import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_HOURS } from "./rules";
+import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_MINUTES } from "./rules";
 import { hasBlockFrom, isCalendarZone, todayIn } from "./slots";
 import { randomUUID } from "node:crypto";
 import type { Membership } from "@/db/schema";
@@ -52,17 +52,17 @@ export async function calendarOf(userId: string, fallbackZone: string | null): P
 
 export async function saveCalendarChoices(
   userId: string,
-  input: { timeZone: string; lengths: number[]; noticeHours: number; horizonWeeks: number; breakMinutes: number },
+  input: { timeZone: string; lengths: number[]; noticeMinutes: number; horizonWeeks: number; breakMinutes: number },
 ): Promise<void> {
   const lengths = [...new Set(input.lengths)].filter((n) => includes(LENGTH_CHOICES_MINUTES, n)).sort((a, b) => a - b);
   if (!isCalendarZone(input.timeZone)) throw new CalendarError("Choose your calendar's time zone from the list.");
   if (lengths.length === 0) throw new CalendarError("Offer at least one call length.");
-  if (!includes(NOTICE_CHOICES_HOURS, input.noticeHours)) throw new CalendarError("Choose one of the listed notice periods.");
+  if (!includes(NOTICE_CHOICES_MINUTES, input.noticeMinutes)) throw new CalendarError("Choose one of the listed notice periods.");
   if (!includes(HORIZON_CHOICES_WEEKS, input.horizonWeeks)) throw new CalendarError("Choose how far ahead you can be booked from the list.");
   if (!includes(BREAK_CHOICES_MINUTES, input.breakMinutes)) throw new CalendarError("Choose one of the listed breaks.");
   await db
     .update(schema.hostCalendars)
-    .set({ timeZone: input.timeZone, lengths: lengths.join(","), noticeHours: input.noticeHours, horizonWeeks: input.horizonWeeks, breakMinutes: input.breakMinutes, updatedAt: new Date() })
+    .set({ timeZone: input.timeZone, lengths: lengths.join(","), noticeMinutes: input.noticeMinutes, horizonWeeks: input.horizonWeeks, breakMinutes: input.breakMinutes, updatedAt: new Date() })
     .where(eq(schema.hostCalendars.userId, userId));
 }
 

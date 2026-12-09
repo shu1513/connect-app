@@ -14,7 +14,7 @@
  *
  * Each job is safe to run again and again, and safe to run on two helpers at once.
  */
-import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
@@ -521,6 +521,17 @@ export async function settleFinishedCalls(now: Date, /** For the check scripts: 
         // Not a payment the customer owes after the bank's no (plans/85-call-now-pay-after.md): it is paid by hand,
         // and there is nothing for the helper to do with it until it is held.
         or(isNull(schema.payments.unpaidAt), eq(schema.payments.status, "held")),
+        // Nor the unpaid payment of a booked call (plans/101-booking-on-short-notice.md, rule 3): its time to pay by
+        // can be the call's own start, and the booking work cancels such a call as unpaid and tells both people
+        // (`cancelUnpaidAtCutoff`, src/lib/booking/jobs.ts). Closed here first (the helper stood still, and a card
+        // try was still being asked about when that job looked), the call would stay "accepted" with nobody told.
+        // (A call ended with "End call now" is never cancelled: its unpaid payment is closed here, as before.)
+        or(
+          ne(schema.payments.status, "awaiting_payment"),
+          isNotNull(schema.payments.extensionId),
+          isNotNull(schema.calls.safetyEndedAt),
+          sql`not exists (select 1 from ${schema.bookings} booked where booked.call_id = ${schema.calls.id} and booked.stage = 'accepted' and booked.source = 'customer' and booked.pay_by is not null)`,
+        ),
         onlyCallId ? eq(schema.calls.id, onlyCallId) : undefined,
       ),
     );

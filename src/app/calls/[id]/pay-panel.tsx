@@ -5,8 +5,9 @@ import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApproveStep, type Approve } from "@/components/approve-step";
+import { LocalTime } from "@/components/local-time";
 
-/** A piece of a sentence: plain words, or words to stress (src/lib/booking/book-words.ts; this panel's points name no moments). */
+/** A piece of a sentence: plain words, words to stress, or a moment, shown in the reader's own time (src/lib/booking/book-words.ts). */
 type Part = string | { bold: string } | { time: string };
 
 /**
@@ -106,7 +107,7 @@ export function PayPanel(props: Props) {
       <h2 className="text-lg font-semibold">{props.title}</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
         {props.points.map((point, index) => (
-          <li key={index}>{point.map((part, at) => (typeof part === "string" ? part : "bold" in part ? <strong key={at}>{part.bold}</strong> : part.time))}</li>
+          <li key={index}>{point.map((part, at) => (typeof part === "string" ? part : "bold" in part ? <strong key={at}>{part.bold}</strong> : <LocalTime key={at} iso={part.time} />))}</li>
         ))}
       </ul>
 

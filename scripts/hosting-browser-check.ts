@@ -542,7 +542,7 @@ async function main() {
     kept = await keptOf();
     check("and the server refuses it, beside the button: still one kept time, and what she chose is still there to change", (await wordsOf("[data-keep-answer]")) === KEPT_WORDS.taken && kept.length === 1 && (await valueOf(person)) === older.id && (await valueOf(startField)) === `${otherDay}T10:00` && (await there(`[data-keep-card="${older.id}"]`)), `${await wordsOf("[data-keep-answer]")} / ${kept.length} kept, ${await valueOf(person)} / ${await valueOf(startField)}`);
     await fill(startField, `${today}T00:00`);
-    check("a time that is too soon says so too", (await there('[data-keep-said="hint"]')) && (await wordsOf("[data-keep-said]")).endsWith(KEPT_WORDS.tooSoon(2, false)), await wordsOf("[data-keep-said]"));
+    check("a time that is too soon says so too", (await there('[data-keep-said="hint"]')) && (await wordsOf("[data-keep-said]")).endsWith(KEPT_WORDS.tooSoon(10)), await wordsOf("[data-keep-said]"));
 
     // On a phone: three days, and a tap puts the block.
     await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
