@@ -3733,3 +3733,42 @@ the list of companies.
    2.3 and the list of companies), which plan 106 ended. Left as it was in this change; it
    needs the same tidy-up in its next draft.
 
+
+## 61. A public page invites creators to become hosts (new, plan 108, 9 December 2026; decided by the founder; a plan only, nothing is built)
+
+**What it is.** One public page, at /become-a-host, for a creator who has never heard of
+Connect. It says what hosting is, shows example screens with made-up people (a host "Maya"
+and a follower "Sam"), gives a money example, answers a few questions, lists who can be a
+host, and has a button that leads to "Create your account" and then to the Hosting page.
+Nothing new is collected and no rule about money changes. The page's words are in
+`plans/108-become-a-host-page.md`.
+
+**Points to check.**
+
+1. **The money example.** The page says: "A follower books a one-hour call with you and pays
+   $100.00. You get $94.80. Connect's fee for hosting is 2%: $2.00. Stripe, the card payment
+   company, has a payment processing fee of 2.9% plus 30 cents: $3.20. (A host in the United States, a follower paying with a card from
+   the United States. Before your own taxes.) This is an example, not a promise. What you earn depends on your price and on how
+   many followers book." Are these words enough for an earnings example, and may the heading
+   say "Get paid to talk with your followers"?
+
+2. **Memberships.** The page says a member "pays you every month for talk time". It shows
+   the offer a host can make, not members who have paid. Is it clear enough that this is not
+   income she can count on?
+
+3. **What is said before the Host Agreement.** The page says, in short sentences: joining is
+   free and there is no monthly fee; Connect takes 2% and Stripe its own fee (4.9% plus 30
+   cents in all for a host in the United States); collecting costs 25 cents; the money for a
+   call is ready 24 hours after it ends, or later; a first payout typically takes 7 to 14
+   days; she decides on every request; she confirms her ID before her first call; she can
+   end a call, block and report. Do these match the Host Agreement and the Payment Terms,
+   for both ways Stripe pays hosts?
+
+4. **"Do followers get my phone number? No."** Calls happen inside Connect and Connect
+   keeps no phone number. In the six countries where the customer's card is charged in the
+   host's own name, the host's name stands on the customer's card statement, and section
+   44 (point 16) still asks whether a real bank shows more than the name there. Should the page say
+   this to a creator before she applies?
+
+5. **Example screens.** Four pictures are real screens of Connect with made-up people, one
+   is a drawn call, each marked "Example screen". Is that mark enough?
