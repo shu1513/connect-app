@@ -56,6 +56,11 @@ sent.
 Google sign-in is switched on by adding `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env.local`.
 Without them the Google button is simply not shown.
 
+"Continue with Facebook" (`plans/107-continue-with-facebook.md`) is switched on the same way, by
+`FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET`: the app ID and app secret of the Meta app "Connect
+sign in", not of the one hosts connect Instagram with. At Meta, that app's "Valid OAuth Redirect URIs"
+must hold `<the website>/api/auth/callback/facebook`.
+
 The admin account logs in with a password plus a 6-digit code from an authenticator app. For the test
 admin, `npx tsx scripts/secure-test-admin.ts` sets that up once (with the app running) and saves the
 secret in `test-accounts.local.md`; `npx tsx scripts/admin-code.ts` then prints the current code.

@@ -75,7 +75,7 @@ describe("the account page, as the website and the app both say it", () => {
 
   it("the website's own lists of contributions and tips, and its switch for followed hosts, stay written in its page", () => {
     const page = source("src/app/account/page.tsx");
-    for (const piece of ["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it", "You sign in with Google, so there is no password here."]) expect(page).toContain(piece);
+    for (const piece of ["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it", "so there is no password here.", "FACEBOOK_WORDS.passwordNote"]) expect(page).toContain(piece);
   });
 });
 

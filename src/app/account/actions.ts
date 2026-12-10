@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import * as steps from "@/lib/account/account-steps";
 import { setFollowEmails } from "@/lib/follows/emails";
 import { withNotice } from "@/lib/notice";
+import { stopFacebookFor } from "@/lib/facebook-sign-in-store";
 import { removePhoto } from "@/lib/profiles/photo";
 import { requireActiveUser, requireUser } from "@/lib/session";
 
@@ -27,6 +28,12 @@ export async function saveAccount(formData: FormData) {
   // "saved", or which of the two was wrong ("name", "zone"): the page has a sentence for each.
   const outcome = await steps.saveDetails(user.id, { name: String(formData.get("name") ?? ""), timeZone: String(formData.get("timeZone") ?? "") });
   redirect(`/account?notice=${outcome}`);
+}
+
+/** "Stop signing in with Facebook" (plans/107-continue-with-facebook.md). Refused while Facebook is the only way in. */
+export async function stopFacebookSignIn() {
+  const user = await requireUser("/account");
+  redirect(`/account?notice=${(await stopFacebookFor(user.id)) ? "facebook-off" : "facebook-only"}`);
 }
 
 /** The person removes their own photo, from the Account page (plans/35). A host does this on the Hosting page. */

@@ -100,7 +100,7 @@ export const DELETE_WORDS = {
   wrongCode: "That code is not right. Nothing was deleted.",
   tooManyTries: "Too many wrong tries. Please try again in an hour. Nothing was deleted.",
   /** Website only: the app has no Google sign-in, so everyone signed in there has a password. */
-  noPassword: 'You sign in with Google, so there is no password to confirm with. To add one, sign out and use "Forgot password" on the sign-in page. Then come back here.',
+  noPassword: 'You sign in with Google or Facebook, so there is no password to confirm with. To add one, sign out and use "Forgot password" on the sign-in page. Then come back here.',
   off: "Deleting an account is not available right now. Nothing was deleted.",
   failed: "Something went wrong. Nothing was deleted. Please try again.",
 

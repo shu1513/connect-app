@@ -17145,3 +17145,29 @@ takes an Instagram account or a Facebook account and needs no Facebook Page. The
 now carries `prompt=login`, so Meta's first screen always offers both, and the sentence under
 the button says so. Seen on Meta's real screen in the founder's Chrome; a whole sign-in was not
 tried. The plan has the details under "After the merge".
+
+## Plan 107: "Continue with Facebook", a way to sign up and sign in (9 December 2026)
+
+**What the founder asked for.** "Log in with Facebook" as a convenience, with no email
+confirmation for a person who joins that way.
+
+**What was built.** A "Continue with Facebook" button on the sign-in and sign-up pages, shown
+only while `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` are set. A new person is in at
+once. The button never opens an account that already exists under the same address: that
+person signs in the old way and presses "Also sign in with Facebook" on the Account page
+(new part "Signing in with Facebook", with "Stop signing in with Facebook"). A password set by
+"Forgot password?" switches Facebook off for the account, and the reset email tells a person
+who signs in with Facebook that no password is needed. Connect keeps no key to a Facebook
+account and no picture from it. A new draft of the Privacy Policy (11 December 2026). The
+phone apps got one changed sentence on their sign-in screen; they have no outside sign-in.
+
+**Meta.** The existing Meta app cannot ask for an email address alone, so there is a second
+app, "Connect sign in", of the plain Facebook Login kind. Its keys are the two settings.
+
+**Tried.** `scripts/facebook-sign-in-check.ts` (every rule, against a pretended Facebook), the
+website's tests, and the pages in a browser with made-up settings. **Not tried:** a sign-in at
+the real Facebook; that waits for the second app's keys.
+
+**Whose decisions.** The three rules are the founder's (plans/107-continue-with-facebook.md
+lists them and Fable's own choices). Lawyer: point 60.
+

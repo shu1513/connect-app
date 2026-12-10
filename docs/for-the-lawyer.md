@@ -3673,3 +3673,54 @@ before it goes live.
    account that was typed in and never confirmed, is deleted from the database. A host is not
    told. On a host's page an X account that was shown is no longer shown. (Fable's choice, not asked
    of the founder.) Is a notice to those hosts needed?
+
+## 60. A person signs up and signs in with Facebook (new, plan 107, 9 December 2026; decided by the founder; built, switched off)
+
+**What it is.** On the sign-in page and the sign-up page there is a button "Continue with
+Facebook" beside "Continue with Google". A person presses it, says yes on Facebook's screen and
+has a Connect account, or is signed in to the one they have. It is switched off until Connect's
+second app at Meta has its keys, and Meta lets only the app's own testers use it until Meta has
+verified the business and reviewed the app.
+
+**What Connect gets and keeps.** From Meta: the person's name, email address and the Facebook
+account's number. Connect does not keep the Facebook picture and keeps no key to the Facebook
+account. The new draft of the Privacy Policy (11 December 2026) says this in section 2.1 and in
+the list of companies.
+
+**Points to check.**
+
+1. **No confirmation email.** A person who joins with Facebook is not sent a link to confirm
+   the email address: the founder's decision. Facebook hands over an address only once the
+   person has confirmed it at Facebook, but its answer does not say so, and Meta makes no
+   promise. Connect's emails (receipts, reminders, notices under the agreements) then go to an
+   address that Connect itself never confirmed. Is a notice sent to such an address good
+   notice under the Terms of Service?
+
+2. **What guards against a wrong address.** The Facebook button never opens an account that
+   already exists under the same address; only the person signed in to that account can switch
+   Facebook on for it. A password set by "Forgot password?" switches Facebook off for the
+   account. So a person who gave Facebook someone else's address can at most hold a new, empty
+   account under it until the address's owner uses "Forgot password?". Is that enough, or
+   should the owner of the address be told by email that an account was made with it?
+
+3. **Age.** Facebook lets people of 13 and over have an account. Connect asks every new
+   person, also one who came with Facebook, to confirm that they are 18 or older and to accept
+   the terms before anything else. Nothing about age is read from Facebook.
+
+4. **Meta's rules for apps that use Facebook Login.** Meta's Platform Terms ask for a privacy
+   policy at a public address, a way for a person to ask for their data to be deleted, and
+   that the data is used only for what the person was told. Connect's own account deletion
+   exists (plan 39). Meta also asks for an address it can call, or instructions, for "data
+   deletion requests". Not built: please say which of the two is wanted. (Fable's finding, not
+   asked of the founder.)
+
+5. **Switching Facebook off does not remove Connect at Facebook.** "Stop signing in with
+   Facebook" on the Account page, and a password reset, remove the connection on Connect's
+   side. Connect stays in the person's list of apps at Facebook until they remove it there,
+   because Connect keeps no key with which it could do so. The Privacy Policy does not say
+   this yet.
+
+6. **The Privacy Policy still names X and reading a YouTube channel's description** (section
+   2.3 and the list of companies), which plan 106 ended. Left as it was in this change; it
+   needs the same tidy-up in its next draft.
+

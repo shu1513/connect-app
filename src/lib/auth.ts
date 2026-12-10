@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { haveIBeenPwned, twoFactor } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -9,6 +9,8 @@ import * as z from "zod";
 import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
+import { FACEBOOK, facebookAddressTrusted, facebookJoinProblem, isFacebookSwitchOn, resetEmailText, withoutFacebookKeys } from "./facebook-sign-in";
+import { signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
 
@@ -23,6 +25,13 @@ const nobody = () => `${randomUUID()}@closed-account.invalid`;
 
 /** Google sign-in is offered only when its keys are set in .env.local. */
 export const googleSignInConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+/**
+ * "Continue with Facebook" is offered only when its keys are set in .env.local (plans/107-continue-with-facebook.md).
+ * They are the keys of a Meta app of their own ("Connect sign in"), not of the one hosts connect Instagram with:
+ * Meta does not let that one ask for an email address alone.
+ */
+export const facebookSignInConfigured = Boolean(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET);
 
 /** While developing, also accept logins made through the temporary secure tunnel (and only that one). */
 function developmentOrigins(): string[] {
@@ -62,6 +71,9 @@ const phoneApp = {
  * - Sign-up, password reset and "send again" answer the same way whether or not the address has an account.
  * - A Google login joins an existing account only when that account's email is already confirmed.
  *   Google is deliberately NOT a "trusted provider": that would skip this check.
+ * - A Facebook login makes a new account without a confirmation email, and never joins an existing one
+ *   by its address: only the person signed in to an account can switch Facebook on for it, and setting a
+ *   password by "Forgot password?" switches it off again (plans/107-continue-with-facebook.md).
  */
 export const auth = betterAuth({
   appName: APP_NAME,
@@ -92,8 +104,15 @@ export const auth = betterAuth({
         to: user.email,
         kind: "reset",
         subject: `Reset your ${APP_NAME} password`,
-        text: `Someone asked to reset the password for this ${APP_NAME} account.\n\nTo choose a new password, open this link within one hour:\n${url}\n\nIf this was not you, ignore this email. Your password stays the same.`,
+        // An account that signs in with Facebook is told that it needs no password, and what setting one does.
+        text: resetEmailText(APP_NAME, url, await signsInWithFacebook(user.id)),
       });
+    },
+    // A password set by "Forgot password?" switches Facebook off for the account. Whoever joined a Facebook
+    // account to it before the address's owner took it over is out, like every device (above). The owner can
+    // switch Facebook on again on the Account page.
+    onPasswordReset: async ({ user }) => {
+      await stopFacebook(user.id);
     },
     // Someone tried to sign up with an address that already has an account. The screen
     // says nothing; the owner of the address is told here.
@@ -123,23 +142,47 @@ export const auth = betterAuth({
     },
   },
 
-  socialProviders: googleSignInConfigured
-    ? {
-        google: {
-          clientId: process.env.GOOGLE_CLIENT_ID!,
-          clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-          // Only Google accounts whose email Google itself has confirmed.
-          requireEmailVerification: true,
-          // Only the normal "go to Google and come back" login. The other way (a token sent by the
-          // browser) would skip the admin's second step.
-          disableIdTokenSignIn: true,
-        },
-      }
-    : {},
+  socialProviders: {
+    ...(googleSignInConfigured
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+            // Only Google accounts whose email Google itself has confirmed.
+            requireEmailVerification: true,
+            // Only the normal "go to Google and come back" login. The other way (a token sent by the
+            // browser) would skip the admin's second step.
+            disableIdTokenSignIn: true,
+          },
+        }
+      : {}),
+    ...(facebookSignInConfigured
+      ? {
+          facebook: {
+            clientId: process.env.FACEBOOK_CLIENT_ID!,
+            clientSecret: process.env.FACEBOOK_CLIENT_SECRET!,
+            // Only "go to Facebook and come back", as with Google.
+            disableIdTokenSignIn: true,
+            // Facebook's answer does not say whether the address is confirmed, and the login tool would then
+            // take it as not confirmed. The founder's rule: Facebook's address is taken as the person's own,
+            // with no confirmation email from us. Facebook's picture is not kept.
+            mapProfileToUser: (profile: { email?: unknown; email_verified?: unknown }) => ({ emailVerified: facebookAddressTrusted(profile), image: undefined }),
+          },
+        }
+      : {}),
+  },
 
   user: {
-    // Checked before an account is created or joined, and on every later Google login.
-    validateUserInfo: async ({ user, source }) => outsideLoginProblem(user, source),
+    // Checked before an account is created or joined, and on every later Google or Facebook login.
+    validateUserInfo: async ({ user, source }, ctx) => {
+      const problem = outsideLoginProblem(user, source);
+      if (problem) return problem;
+      // Facebook is joined to an account that exists only for the person signed in to it right now.
+      if (source.method === "oauth" && source.oauth?.providerId === FACEBOOK && source.action === "link-account") {
+        const signedIn = ctx ? await getSessionFromCtx(ctx) : null;
+        return facebookJoinProblem(signedIn?.user.id ?? null, user.id);
+      }
+    },
   },
 
   account: {
@@ -174,6 +217,11 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    // Facebook's keys are never kept: Connect asks Facebook one question at sign-in and nothing afterwards.
+    account: {
+      create: { before: async (row) => ({ data: withoutFacebookKeys(row) }) },
+      update: { before: async (row) => ({ data: withoutFacebookKeys(row) }) },
+    },
     session: {
       create: {
         // A closed account cannot log in, by any method. An admin cannot log in with Google:
@@ -208,7 +256,8 @@ export const auth = betterAuth({
     // Changing the password always logs out every other device, whatever the browser sends.
     before: createAuthMiddleware(async (ctx) => {
       // Parts of the login tool this app does not use are switched off.
-      if (isSwitchedOffLoginPath(ctx.path)) throw new APIError("NOT_FOUND");
+      // One of them is open for one thing: the Account page's "Also sign in with Facebook".
+      if (isSwitchedOffLoginPath(ctx.path) && !isFacebookSwitchOn(ctx.path, ctx.body, facebookSignInConfigured)) throw new APIError("NOT_FOUND");
       // Wherever the login tool is asked to send someone on to, it must be the website: when an email
       // is asked for, and again when its link is opened. (See leadsToTheWebsite: trusting the phone
       // app's name must not let a confirmation or reset link lead into an app.)
