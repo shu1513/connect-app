@@ -722,10 +722,11 @@ export const siteSwitches = pgTable("site_switches", {
   qualityMember: text("quality_member").notNull().default("on"),
   /**
    * The networks whose videos are shown as posts (plans/103-new-videos-as-posts.md), separated by commas:
-   * "youtube", later "instagram" and "tiktok". Born empty: nothing is read from a network and no post is shown
-   * until the founder names it.
+   * "youtube", later "instagram" and "tiktok". Born with "youtube" (the founder's decision of 9 December 2026):
+   * a host's new YouTube videos are posts unless the founder unticks the network. Empty: nothing is read and
+   * no post is shown.
    */
-  postsNetworks: text("posts_networks").notNull().default(""),
+  postsNetworks: text("posts_networks").notNull().default("youtube"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

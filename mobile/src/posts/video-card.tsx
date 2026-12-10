@@ -6,18 +6,18 @@ import { SERVER } from "@/lib/config";
 import { dateOnly } from "@/lib/home-rules";
 import { PLAYER_BASE, playerMove, playerPage } from "@/lib/post-rules";
 import { openOutside } from "@/lib/website";
-import { TextLink } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
  * One of a host's videos (plans/103-new-videos-as-posts.md, part 3), as on the website: its picture with a play
- * button, its title, the network and the day, and the way to its own page at the network.
+ * button, its title, the network and the day. There is no link to its own page at the network (the founder,
+ * 9 December 2026): a video is watched here, by a press on play.
  *
  * The picture comes from Connect's own server. Nothing is asked of the network until play is pressed; then the
  * network's own player takes the picture's place. Only one video plays at a time: which one is the list's to say.
  * A player this copy of the app does not know is not shown inside the app; play then opens the video's own page.
  */
-export function VideoCard({ video, playing, onPlay, children }: { video: AppVideo; playing: boolean; onPlay: () => void; /** What stands beside "Watch on YouTube": "Report", or "Hide". */ children?: ReactNode }) {
+export function VideoCard({ video, playing, onPlay, children }: { video: AppVideo; playing: boolean; onPlay: () => void; /** What stands under the day: "Report", or "Hide". */ children?: ReactNode }) {
   const colors = useColors();
   const [noPicture, setNoPicture] = useState(false);
   const page = playerPage(video.player);
@@ -55,10 +55,7 @@ export function VideoCard({ video, playing, onPlay, children }: { video: AppVide
       <Text style={[styles.small, { color: colors.soft }]}>
         {video.network}, {dateOnly(video.publishedAt)}
       </Text>
-      <View style={styles.links}>
-        <TextLink label={video.watch} onPress={() => void openOutside(video.address)} />
-        {children}
-      </View>
+      {children ? <View style={styles.links}>{children}</View> : null}
     </View>
   );
 }

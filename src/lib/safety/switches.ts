@@ -110,8 +110,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     faceCheckOff: row?.faceCheckOff ?? false,
     // The six countries are open unless the founder closed them: no row yet means open, like the column's own default.
     sixCountriesOff: row?.sixCountriesOff ?? false,
-    // Posts from a network are off until the founder names the network: no row yet means none.
-    postsNetworks: readNetworks(row?.postsNetworks),
+    // Posts from YouTube are on unless the founder unticked it: no row yet means "youtube", like the column's own default.
+    postsNetworks: readNetworks(row ? row.postsNetworks : "youtube"),
     pageVisitsOnAt: row?.pageVisitsOnAt ?? null,
   };
 }

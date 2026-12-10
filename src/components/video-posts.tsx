@@ -55,7 +55,11 @@ function Card(props: { post: VideoPost; own: boolean; report: boolean; setHidden
   );
 }
 
-/** One video: its picture with the play button, its title, and the links under it. Used on a host's page and in the home feed. */
+/**
+ * One video: its picture with the play button, its title, the network and the day, and "Report" or "Hide" under
+ * it. Used on a host's page and in the home feed. There is no link to the video's own page at the network (the
+ * founder, 9 December 2026): a video is watched here, by a press on play.
+ */
 export function VideoCard({ post, own, report, setHidden }: { post: VideoPost; own: boolean; report: boolean; setHidden?: (formData: FormData) => Promise<void> }) {
   const [playing, setPlaying] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
@@ -100,9 +104,6 @@ export function VideoCard({ post, own, report, setHidden }: { post: VideoPost; o
       </p>
       {/* A plain box, not a paragraph: a form may not stand inside a paragraph. */}
       <div className="flex flex-wrap items-center gap-x-4 text-sm">
-        <a href={post.address} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {POST_WORDS.watchOn(post.networkName)}
-        </a>
         {report && (
           <Link href={`/report?video=${post.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70" data-video-report>
             {POST_WORDS.report}

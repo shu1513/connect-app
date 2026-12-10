@@ -464,12 +464,20 @@ Nothing was left out.
 
 ## Part 1 as built (8 December 2026)
 
-YouTube posts on a host's page, on the website. The founder's switch is born off: nothing is
-read from YouTube and nothing is shown until the founder ticks "YouTube" on the admin page
+YouTube posts on a host's page, on the website. The founder's switch was born off: nothing was
+read from YouTube and nothing shown until the founder ticked "YouTube" on the admin page
 "Reports and safety", under "Hosts' videos as posts".
+
+**Switched on, 9 December 2026** (the founder: "switch on the Youtube part"). From database
+change 0118 the switch is born with YouTube ticked, and a row that named no network is moved
+to YouTube. The founder can untick it on the same admin page. What still keeps posts from
+showing: a host's channel has to be proven, and "Connect your YouTube"
+(plans/104-connect-your-youtube.md) waits for the founder's steps at Google.
 
 **What a person sees.** On Anna's page, under everything that books a call, a box "New from
 Anna" with her videos: the picture, the title, "YouTube" and the day, and "Watch on YouTube".
+(Changed on 9 December 2026, the founder: there is no "Watch on YouTube"; see "No link to
+YouTube" at the end.)
 Six at first, then "Show more". A press on a picture loads YouTube's player in its place. A
 signed-in visitor has "Report" under each video. Anna herself has "Hide" and "Show again".
 On her Hosting page, under her confirmed YouTube account, the slide "Show my new YouTube
@@ -580,7 +588,8 @@ is off; the server decides each time, so the switch needs no new copy of the app
 
 **What a person sees.** On Anna's page in the app, under everything that books a call, is "New
 from Anna": the picture of each video with a play button, its title, "YouTube" and the day, and
-"Watch on YouTube". The first six are shown, then "Show more". A press on play puts YouTube's
+"Watch on YouTube" (the link is gone since 9 December 2026, see "No link to YouTube" at the end). The
+first six are shown, then "Show more". A press on play puts YouTube's
 own player in the picture's place. Sam, signed in, has "Report" under each video; Anna herself
 has "Hide" or "Show again". On Sam's Home, last on the page, is "New from your hosts": ten cards
 at first, and the next ten by themselves as he nears the end. Under Anna's confirmed YouTube
@@ -734,3 +743,26 @@ reader. Walked on the iPhone simulator and the Android test phone with a made-up
 host: her video stood as the fifth card with "Suggested" above her name. On the iPhone, after
 a press on her X in "Suggested hosts" her card left the feed. Not looked at by eye in a
 browser (the check script reads the home page's own HTML).
+
+## No link to YouTube (9 December 2026)
+
+The founder, on seeing the pictures: "I don't want to give the "Watch on youtube" option.
+they can watch it by click on the triangle on Connect site/app that is it. I don't want to take
+them away from Connect". (The founder first also asked for the day alone, without "YouTube,"
+before it, and then said: "actually we can keep the network". So "YouTube, Dec 9, 2026" stays.)
+
+- The link "Watch on YouTube" is gone, on the website and in the phone apps, and the server no
+  longer sends its words to the apps.
+- A signed-in person still has "Report", and the host "Hide" or "Show again".
+
+**What still leads to YouTube, and why it stays.** YouTube's own player, once play is pressed,
+shows YouTube's name and a link to the video there; YouTube does not allow that to be covered
+or removed. A video its owner does not allow to be played on other sites shows YouTube's own
+"Watch on YouTube" message inside the player (the check for such videos was dropped in plan
+105). In the apps, a press inside the player that leads to YouTube opens the phone's browser.
+A player the app cannot show inside itself (a network that comes later) still opens the
+video's own page on play; with YouTube alone that never happens.
+
+**Not changed.** The network and the day under a video's title, the founder's page "Reports
+and safety", and the sentence about cookies above the videos.
+

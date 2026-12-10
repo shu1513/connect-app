@@ -17182,3 +17182,35 @@ a message.
 **Whose decisions.** The three rules are the founder's (plans/107-continue-with-facebook.md
 lists them and Fable's own choices). Lawyer: point 60.
 
+## YouTube posts switched on (9 December 2026)
+
+The founder: "switch on the Youtube part". The founder's switch "Hosts' videos as posts"
+(plans/103-new-videos-as-posts.md) is now born with YouTube ticked: database change 0118 sets
+the column's starting value to "youtube" and moves a row that named no network; with no row
+yet the code reads "youtube" too. The founder can untick it on the admin page "Reports and
+safety". Nothing else changed: Instagram and TikTok are not built, and the check scripts set
+the switch themselves, so none leaned on the old starting value.
+
+**What still keeps posts from showing.** A host's channel must be proven, and the only way,
+"Connect your YouTube" (plan 104), is off until the founder's four steps at Google are done
+and `YOUTUBE_SIGN_IN=on` is set.
+
+**Tried.** `scripts/posts-check.ts` and the website's tests on a private database at 0118; a
+real round read YouTube's own channel into a test host's page (15 videos, with their pictures),
+and pictures of her page and of a follower's home feed were made for the founder.
+
+**Lawyer.** Point 56 now says the switch is on before its questions were answered.
+
+## Videos as posts: no link to YouTube (9 December 2026)
+
+The founder, on seeing the pictures of the feed: no "Watch on YouTube" under a video ("I
+don't want to take them away from Connect"). "YouTube," before the day stays ("actually we can
+keep the network"). Changed on the website (`src/components/video-posts.tsx`), in the phone apps
+(`mobile/src/posts/video-card.tsx`) and in what the server sends the apps (the words `watch`
+are gone from a video). YouTube's own player still shows YouTube's name and its own link once
+play is pressed; that cannot be removed. plans/103-new-videos-as-posts.md, "No link to
+YouTube".
+
+**Tried.** The website's tests, the apps' tests, `scripts/posts-check.ts`, and new pictures
+of a host's page and a follower's feed. Not walked on a phone.
+
