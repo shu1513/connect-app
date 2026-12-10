@@ -220,7 +220,7 @@ async function main() {
     const first = forGuest?.videos?.list[0];
     check(
       "each video carries its picture on Connect's own server, YouTube's player without cookies, its own page there, and its words",
-      first?.picture === `/posts/${idOf(1)}/picture` && first.player === `https://www.youtube-nocookie.com/embed/${key(1)}?autoplay=1&rel=0` && first.address.includes(key(1)) && first.address.startsWith("https://www.youtube.com/") && first.network === "YouTube" && first.words === `Video 1 of ${RUN}` && first.play === POST_WORDS.play(first.words) && first.watch === POST_WORDS.watchOn("YouTube") && first.hidden === false && !Number.isNaN(Date.parse(first.publishedAt)),
+      first?.picture === `/posts/${idOf(1)}/picture` && first.player === `https://www.youtube-nocookie.com/embed/${key(1)}?autoplay=1&rel=0` && first.address.includes(key(1)) && first.address.startsWith("https://www.youtube.com/") && first.network === "YouTube" && first.words === `Video 1 of ${RUN}` && first.play === POST_WORDS.play(first.words) && !("watch" in first) && first.hidden === false && !Number.isNaN(Date.parse(first.publishedAt)),
       JSON.stringify(first),
     );
     check("a guest has no \"Report\" and no \"Hide\"; the first six are shown before \"Show more\"", forGuest?.videos?.own === false && forGuest.videos.report === null && forGuest.videos.shownFirst === 6 && forGuest.videos.more === POST_WORDS.more);

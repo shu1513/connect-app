@@ -8,7 +8,6 @@ export const POST_WORDS = {
   /** Said once under the section's title (choice C4): the player is only loaded when a person presses play. */
   cookies: (networkName: string) => `Playing loads ${networkName}'s player. ${networkName} sets its own cookies.`,
   play: (words: string) => `Play: ${words}`,
-  watchOn: (networkName: string) => `Watch on ${networkName}`,
   more: "Show more",
   report: "Report",
   hide: "Hide",

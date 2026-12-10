@@ -25,7 +25,6 @@ const video = (post: { id: string; networkName: string; words: string; published
   player: post.player,
   address: post.address,
   play: POST_WORDS.play(post.words),
-  watch: POST_WORDS.watchOn(post.networkName),
 });
 
 /** The videos on a host's page, from what the page's gathering read. Null when there are none. */

@@ -28,12 +28,12 @@ const OWN = /^https:\/\/www\.youtube-nocookie\.com\//;
 /** The sites a touch inside the player may open in the phone's browser: the networks' own. Anything else is not opened at all. */
 const OUTSIDE = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)(\/|$)/;
 
-/** A video whose player is one the app knows has its own page at that network: "Watch on YouTube" never leads anywhere else. */
+/** A video whose player is one the app knows has its own page at that network: its address never leads anywhere else. */
 const fits = (player: string, address: string): boolean => !PLAYERS.some((known) => known.test(player)) || OUTSIDE.test(address);
 
 /** One video, whole. Its picture is always the path of its own id: no other address is ever asked for a picture. */
 export function isVideo(value: unknown): value is AppVideo {
-  return isThing(value) && isId(value.id) && isText(value.network) && isText(value.words) && isMoment(value.publishedAt) && typeof value.hidden === "boolean" && value.picture === `/posts/${value.id}/picture` && isHttps(value.player) && isHttps(value.address) && isText(value.play) && isText(value.watch) && fits(value.player, value.address);
+  return isThing(value) && isId(value.id) && isText(value.network) && isText(value.words) && isMoment(value.publishedAt) && typeof value.hidden === "boolean" && value.picture === `/posts/${value.id}/picture` && isHttps(value.player) && isHttps(value.address) && isText(value.play) && fits(value.player, value.address);
 }
 
 /** The videos on a host's page. */

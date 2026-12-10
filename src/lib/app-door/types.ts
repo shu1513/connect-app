@@ -1199,9 +1199,10 @@ export type AppBlocked = { notice: string };
  *
  * `picture`: the path of the video's picture on Connect's own server (it hands on the network's picture and keeps
  * no copy). `player`: the network's own player, which the app loads only after a press on play. `address`: the
- * video's own page at the network.
+ * video's own page at the network. The app shows no link to it (the founder, 9 December 2026); play opens it only
+ * for a player this copy of the app cannot show inside itself.
  */
-export type AppVideo = { id: string; network: string; words: string; publishedAt: string; hidden: boolean; picture: string; player: string; address: string; play: string; watch: string };
+export type AppVideo = { id: string; network: string; words: string; publishedAt: string; hidden: boolean; picture: string; player: string; address: string; play: string };
 /** The videos on a host's page. `own`: she is looking at her own page, and has "Hide" and "Show again". `report`: the label of "Report" under a video, or null. */
 export type AppVideos = { title: string; note: string; shownFirst: number; more: string; list: AppVideo[]; own: boolean; report: string | null; hide: string; showAgain: string; hiddenNote: string };
 /** One card of the home feed. The host is named by her page's handle; her account id stays on the server. */

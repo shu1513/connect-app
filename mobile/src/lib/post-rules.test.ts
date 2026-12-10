@@ -12,7 +12,6 @@ const video = (n: number, more: Record<string, unknown> = {}) => ({
   player: "https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=1&rel=0",
   address: "https://www.youtube.com/watch?v=abcdefghijk",
   play: `Play: Video ${n}`,
-  watch: "Watch on YouTube",
   ...more,
 });
 const card = (n: number, handle = "anna") => ({ video: video(n), host: { handle, name: "Anna", photoId: null, price: "$5.00 for 15 minutes" } });
@@ -54,7 +53,7 @@ describe("a video as the server sends it", () => {
     expect(isVideo(video(1))).toBe(true);
     expect(isVideos({ title: "New from Anna", note: "n", shownFirst: 6, more: "Show more", list: [video(1), video(2)], own: false, report: "Report", hide: "Hide", showAgain: "Show again", hiddenNote: "h" })).toBe(true);
   });
-  it("is refused when \"Watch on YouTube\" would lead to another site than YouTube", () => {
+  it("is refused when its own page would be at another site than YouTube", () => {
     expect(isVideo(video(1, { address: "https://elsewhere.example/watch?v=abcdefghijk" }))).toBe(false);
     expect(isVideo(video(1, { address: "https://youtu.be/abcdefghijk" }))).toBe(true);
     // A player this copy of the app does not know (a network that came later) keeps its own address.
