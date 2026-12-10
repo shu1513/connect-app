@@ -3472,8 +3472,16 @@ address, its title or the first 200 letters of its caption, and the day it was p
 keeps no picture: the picture the network has for the video is fetched by Connect's server and
 handed on. Beside each confirmed account the host has a slide "Show my new videos on
 Connect", and she can hide any single post. Nothing is sold: the posts are free and public, and
-there are no posts for members only. All switches are off until the questions below are
+there are no posts for members only. All switches were off until the questions below are
 answered.
+
+**Changed on 9 December 2026: the founder switched YouTube posts on** ("switch on the Youtube
+part"), before these questions were answered. From database change 0118 the founder's switch
+"Hosts' videos as posts" is born with YouTube ticked; the founder can untick it on the admin
+page "Reports and safety". Instagram and TikTok are not built. A host's videos still show
+only once her channel is proven, and "Connect your YouTube" (point 57) is still switched off
+until the founder's steps at Google are done, so in practice no post shows yet. The questions
+below stay open and now concern something that is on.
 
 **The questions.**
 
