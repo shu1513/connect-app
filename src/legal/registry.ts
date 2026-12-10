@@ -45,6 +45,7 @@ import privacyPolicy20261207 from "./documents/privacy-policy/2026-12-07";
 import privacyPolicy20261208 from "./documents/privacy-policy/2026-12-08";
 import privacyPolicy20261209 from "./documents/privacy-policy/2026-12-09";
 import privacyPolicy20261210 from "./documents/privacy-policy/2026-12-10";
+import privacyPolicy20261211 from "./documents/privacy-policy/2026-12-11";
 import termsOfService20261120 from "./documents/terms-of-service/2026-11-20";
 import termsOfService20261130 from "./documents/terms-of-service/2026-11-30";
 import termsOfService20261203 from "./documents/terms-of-service/2026-12-03";
@@ -63,7 +64,7 @@ export const TEXTS: Record<DocumentName, Record<string, string>> = {
   "payment-terms": { "2026-11-20": paymentTerms20261120, "2026-12-03": paymentTerms20261203, "2026-12-06": paymentTerms20261206 },
   "community-rules": { "2026-11-20": communityRules20261120, "2026-11-30": communityRules20261130, "2026-12-03": communityRules20261203 },
   "host-agreement": { "2026-11-20": hostAgreement20261120, "2026-11-30": hostAgreement20261130, "2026-12-03": hostAgreement20261203, "2026-12-04": hostAgreement20261204, "2026-12-05": hostAgreement20261205, "2026-12-06": hostAgreement20261206, "2026-12-07": hostAgreement20261207, "2026-12-08": hostAgreement20261208, "2026-12-09": hostAgreement20261209, "2026-12-10": hostAgreement20261210, "2026-12-11": hostAgreement20261211, "2026-12-12": hostAgreement20261212, "2026-12-13": hostAgreement20261213 },
-  "privacy-policy": { "2026-11-20": privacyPolicy20261120, "2026-11-30": privacyPolicy20261130, "2026-12-01": privacyPolicy20261201, "2026-12-02": privacyPolicy20261202, "2026-12-03": privacyPolicy20261203, "2026-12-04": privacyPolicy20261204, "2026-12-05": privacyPolicy20261205, "2026-12-06": privacyPolicy20261206, "2026-12-07": privacyPolicy20261207, "2026-12-08": privacyPolicy20261208, "2026-12-09": privacyPolicy20261209, "2026-12-10": privacyPolicy20261210 },
+  "privacy-policy": { "2026-11-20": privacyPolicy20261120, "2026-11-30": privacyPolicy20261130, "2026-12-01": privacyPolicy20261201, "2026-12-02": privacyPolicy20261202, "2026-12-03": privacyPolicy20261203, "2026-12-04": privacyPolicy20261204, "2026-12-05": privacyPolicy20261205, "2026-12-06": privacyPolicy20261206, "2026-12-07": privacyPolicy20261207, "2026-12-08": privacyPolicy20261208, "2026-12-09": privacyPolicy20261209, "2026-12-10": privacyPolicy20261210, "2026-12-11": privacyPolicy20261211 },
   "copyright-policy": { "2026-11-20": copyrightPolicy20261120, "2026-12-03": copyrightPolicy20261203 },
   "identity-check-notice": { "2026-11-20": identityCheckNotice20261120, "2026-11-30": identityCheckNotice20261130, "2026-12-01": identityCheckNotice20261201, "2026-12-03": identityCheckNotice20261203, "2026-12-04": identityCheckNotice20261204, "2026-12-05": identityCheckNotice20261205 },
   "face-check-notice": { "2026-11-30": faceCheckNotice20261130, "2026-12-03": faceCheckNotice20261203 },

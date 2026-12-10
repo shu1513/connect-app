@@ -68,7 +68,7 @@ export default function SignIn() {
       />
       <Button label="Sign in" busy={busy} disabled={!email.trim() || !password} onPress={() => void submit()} />
       <TextLink label="Forgot password?" onPress={() => router.push("/forgot")} />
-      <Words soft>Joined on the website with Google? Use &quot;Forgot password?&quot; once to set a password for the app.</Words>
+      <Words soft>Joined on the website with Google or Facebook? Use &quot;Forgot password?&quot; once to set a password for the app.</Words>
       <TextLink label="New here? Create an account" onPress={() => router.replace("/sign-up")} />
     </Page>
   );

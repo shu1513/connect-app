@@ -83,6 +83,16 @@ describe("the list of legal documents", () => {
     expect(members).toContain("No new month begins while your hosting is stopped");
   });
 
+  // plans/107-continue-with-facebook.md (the founder's decision of 9 December 2026).
+  it("the newest Privacy Policy says what signing in with Facebook gives Connect, and what Connect does not keep", () => {
+    const privacy = textOf("privacy-policy", DOCUMENTS["privacy-policy"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    expect(privacy).toContain("**If you sign in with Facebook:** your name, your email address and your Facebook account's number, from Meta.");
+    expect(privacy).toContain("We do not keep your Facebook picture, and we keep no key to your Facebook account");
+    expect(privacy).toContain('| Meta | "Continue with Facebook" | That you signed in to Connect with your Facebook account |');
+    // The draft before it had neither.
+    expect(textOf("privacy-policy", "2026-12-10")).not.toContain("Facebook account");
+  });
+
   // plans/98-your-followers.md (the founder's decision of 7 December 2026): a host sees her followers. The drafts
   // before said "A host is not told who follows them or how many people do" and "You do not get ... who follows you".
   it("the newest Privacy Policy and Host Agreement say that a host sees her followers, and no longer that she does not", () => {

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { ChangePasswordForm } from "@/components/auth-forms";
+import { FacebookSwitchOn } from "@/components/facebook-switch";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TimeZoneSelect } from "@/components/time-zone-select";
 import { db, schema } from "@/db";
@@ -23,7 +24,10 @@ import { ownPhotoState } from "@/lib/profiles/photo";
 import { ownPhotoIntro, PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
 import { HostPhoto } from "@/components/host-photo";
-import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders } from "./actions";
+import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
+import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
+import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
+import { signInWaysOf } from "@/lib/facebook-sign-in-store";
 import { SitePage } from "@/components/site-page";
 import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 import { switches } from "@/lib/safety/switches";
@@ -38,6 +42,9 @@ const NOTICES: Record<string, string> = {
   reminders: ACCOUNT_WORDS.remindersSaved,
   name: ACCOUNT_WORDS.nameWrong,
   zone: ACCOUNT_WORDS.zoneWrong,
+  "facebook-on": FACEBOOK_WORDS.switchedOn,
+  "facebook-off": FACEBOOK_WORDS.switchedOff,
+  "facebook-only": FACEBOOK_WORDS.needsPassword,
 };
 
 const MEMBERSHIP_STATE: Record<string, string> = {
@@ -74,10 +81,12 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const query = await props.searchParams;
   const { notice } = query;
   const signed = readNotice("/account", query);
-  const [password] = await db
-    .select({ id: schema.account.id })
-    .from(schema.account)
-    .where(and(eq(schema.account.userId, user.id), eq(schema.account.providerId, "credential")));
+  // How this account signs in: with a password, with Google, with Facebook (plans/107-continue-with-facebook.md).
+  const ways = await signInWaysOf(user.id);
+  const password = ways.includes("credential");
+  const facebook = ways.includes(FACEBOOK);
+  // The switch came back from Facebook without joining it: a fixed sentence for the reason, never the address bar's own words.
+  const facebookProblem = query.via === FACEBOOK && typeof query.error === "string" ? facebookSwitchProblem(query.error) : null;
   const blocked = await blockedBy(user.id);
   const [{ reminders }] = await db.select({ reminders: schema.user.reminderEmails }).from(schema.user).where(eq(schema.user.id, user.id));
   // The switch for emails about hosts they follow, only while those emails exist at all (plans/31).
@@ -105,9 +114,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold">{ACCOUNT_WORDS.title}</h1>
 
-      {((typeof notice === "string" && NOTICES[notice]) || signed) && (
+      {((typeof notice === "string" && NOTICES[notice]) || signed || facebookProblem) && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
-          {signed ?? NOTICES[String(notice)]}
+          {facebookProblem ?? signed ?? NOTICES[String(notice)]}
         </p>
       )}
 
@@ -215,11 +224,39 @@ export default async function AccountPage(props: PageProps<"/account">) {
           <ChangePasswordForm />
         ) : (
           <p className="mt-2 text-sm opacity-70">
-            You sign in with Google, so there is no password here. To add one, sign out and use &quot;Forgot password&quot;
-            on the sign-in page.
+            You sign in with {facebook ? (ways.includes("google") ? "Google or Facebook" : "Facebook") : "Google"}, so there is no password here. To
+            add one, sign out and use &quot;Forgot password&quot; on the sign-in page.{facebook ? ` ${FACEBOOK_WORDS.passwordNote}` : ""}
           </p>
         )}
       </section>
+
+      {/* "Also sign in with Facebook" (plans/107-continue-with-facebook.md): shown while Facebook sign-in is set up, and to anyone who has it on. */}
+      {(facebook || facebookSignInConfigured) && (
+        <section id="facebook" className="mt-10 scroll-mt-4" data-account-facebook>
+          <h2 className="text-lg font-semibold">{FACEBOOK_WORDS.title}</h2>
+          {facebook ? (
+            <>
+              <p className="mt-2 text-sm">{facebookSignInConfigured ? FACEBOOK_WORDS.on : FACEBOOK_WORDS.onButClosed}</p>
+              {hasAnotherWayIn(ways, googleSignInConfigured) ? (
+                <form action={stopFacebookSignIn} className="mt-3">
+                  <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
+                    {FACEBOOK_WORDS.switchOff}
+                  </button>
+                </form>
+              ) : (
+                <p className="mt-1 text-sm opacity-70">{FACEBOOK_WORDS.needsPassword}</p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-sm opacity-70">{FACEBOOK_WORDS.offNote}</p>
+              <div className="mt-3">
+                <FacebookSwitchOn />
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {memberships.length > 0 && (
         <section id="memberships" className="mt-10 scroll-mt-4">

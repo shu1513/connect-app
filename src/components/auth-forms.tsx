@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CopyLink } from "@/components/copy-link";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { authClient } from "@/lib/auth-client";
+import { FACEBOOK, FACEBOOK_WORDS } from "@/lib/facebook-sign-in";
 import { GOOGLE_NOTE_WORDS, googleNote, type InAppBrowser } from "@/lib/in-app-browser";
 
 const input = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -67,6 +68,40 @@ function GoogleButton({ next, errorTo, quiet = false }: { next: string; errorTo:
   );
 }
 
+/**
+ * "Continue with Facebook" (plans/107-continue-with-facebook.md). The page it comes back to after a refusal is
+ * told which button was pressed, so that its sentence can name Facebook.
+ */
+function FacebookButton({ next, errorTo }: { next: string; errorTo: string }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        data-facebook-button
+        onClick={async () => {
+          setBusy(true);
+          setFailed(false);
+          // On the way to Facebook the page is left. An answer with an error means it never set off.
+          const result = await authClient.signIn.social({ provider: FACEBOOK, callbackURL: next, errorCallbackURL: `${errorTo}${errorTo.includes("?") ? "&" : "?"}via=${FACEBOOK}` }).catch(() => ({ error: true }));
+          setFailed(Boolean(result?.error));
+          setBusy(false);
+        }}
+        className="w-full rounded border border-neutral-500 px-4 py-2 font-medium disabled:opacity-50"
+      >
+        {FACEBOOK_WORDS.button}
+      </button>
+      {failed && (
+        <p role="alert" className="text-sm text-red-600">
+          {GENERIC}
+        </p>
+      )}
+    </>
+  );
+}
+
 function OrDivider() {
   return <p className="my-4 text-center text-sm opacity-60">or</p>;
 }
@@ -90,18 +125,34 @@ function GoogleNote({ found, page, next, errorTo }: { found: InAppBrowser; page:
   );
 }
 
-/** The Google button with its "or", or the note in its place. `inApp` comes from the page, which read the browser's name. */
-function GoogleWay({ inApp, page, next, errorTo }: { inApp: InAppBrowser | null; page: "login" | "signup"; next: string; errorTo: string }) {
-  if (inApp) return <GoogleNote found={inApp} page={page} next={next} errorTo={errorTo} />;
+/** Which outside sign-ins the page offers: each only while its keys are set. */
+export type OutsideSignIns = { google: boolean; facebook: boolean };
+
+/**
+ * The buttons above the email form, with their "or". Inside another app's built-in browser a note stands in the
+ * Google button's place; the Facebook button stays, since Facebook does not refuse a sign-in there. `inApp` comes
+ * from the page, which read the browser's name.
+ */
+function OutsideWays({ ways, inApp, page, next, errorTo }: { ways: OutsideSignIns; inApp: InAppBrowser | null; page: "login" | "signup"; next: string; errorTo: string }) {
+  if (!ways.google && !ways.facebook) return null;
+  const note = ways.google && inApp;
   return (
     <>
-      <GoogleButton next={next} errorTo={errorTo} />
-      <OrDivider />
+      {note && <GoogleNote found={inApp} page={page} next={next} errorTo={errorTo} />}
+      {(ways.facebook || !note) && (
+        <>
+          <div className="space-y-3">
+            {ways.google && !note && <GoogleButton next={next} errorTo={errorTo} />}
+            {ways.facebook && <FacebookButton next={next} errorTo={errorTo} />}
+          </div>
+          <OrDivider />
+        </>
+      )}
     </>
   );
 }
 
-export function LoginForm({ google, inApp, next }: { google: boolean; inApp: InAppBrowser | null; next: string }) {
+export function LoginForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: InAppBrowser | null; next: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -173,7 +224,7 @@ export function LoginForm({ google, inApp, next }: { google: boolean; inApp: InA
 
   return (
     <div className="mt-6">
-      {google && <GoogleWay inApp={inApp} page="login" next={next} errorTo={carrying("/login", next)} />}
+      <OutsideWays ways={ways} inApp={inApp} page="login" next={next} errorTo={carrying("/login", next)} />
       <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Email
@@ -204,7 +255,7 @@ export function LoginForm({ google, inApp, next }: { google: boolean; inApp: InA
 }
 
 /** `next` is the page the person was on their way to (a booking, usually). It travels through the confirmation email and the welcome step. */
-export function SignUpForm({ google, inApp, next }: { google: boolean; inApp: InAppBrowser | null; next: string }) {
+export function SignUpForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: InAppBrowser | null; next: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -231,7 +282,7 @@ export function SignUpForm({ google, inApp, next }: { google: boolean; inApp: In
 
   return (
     <div className="mt-6">
-      {google && <GoogleWay inApp={inApp} page="signup" next={afterWelcome(next)} errorTo={carrying("/login", next)} />}
+      <OutsideWays ways={ways} inApp={inApp} page="signup" next={afterWelcome(next)} errorTo={carrying("/login", next)} />
       <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Your name
