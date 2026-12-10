@@ -3782,11 +3782,10 @@ Nothing new is collected and no rule about money changes. The page's words are i
 minutes (`src/lib/payments/pricing.ts`), is below the minimum wage of some countries, and
 then said about the Host Agreement: "make it explicit". The draft of 14 December 2026 now
 uses the word "self-employed" in its short version and in section 3.1, names "a minimum
-wage" and "overtime pay" among the things a host has no right to from Connect, and has three
-new sections: 3.8 (what a host earns is not a wage, and the lowest price is not one), 3.9
-(her own duties as a self-employed person, and that she is allowed to host as one where she
-lives) and 3.10 (a decision of a court or an authority counts for its own purpose only).
-Nothing in the app changed. This adds to the question "Are hosts really self-employed?" in
+wage" and "overtime pay" among the things the agreement gives a host no right to from
+Connect, and has two new sections: 3.8 (her price is what her customer pays, not a wage from
+Connect and not a promise of earnings) and 3.9 (her own duties as a self-employed person, and
+that she has every permission she needs where she does the work). Nothing in the app changed. This adds to the question "Are hosts really self-employed?" in
 the wider questions above.
 
 **Points to check.**
@@ -3805,21 +3804,28 @@ the wider questions above.
    look at.
 
 3. **Does a lowest price itself count against independence?** Connect sets a lowest and a
-   highest price (section 6.1) and says in section 3.8 why the lowest one is there: every
-   paid call has costs of its own. Is that reason enough, or would having no lowest price be
+   highest price (section 6.1) and calls them "limits of the Service" in section 3.8. The
+   lowest one is there because every paid call has costs of its own (the card payment and
+   the video); the agreement does not say so. Should it, or would having no lowest price be
    safer, at the cost of calls that lose Connect money?
 
-4. **Section 3.9, "You confirm that you are allowed to host as a self-employed person where
-   you live".** Is this a fair thing to ask (a person on a visa that forbids self-employment,
-   say), and does Connect have to check anything itself?
+4. **Section 3.9, "You confirm that you have every permission you need to offer paid calls
+   as a self-employed person in the place where you do the work".** Is this a fair thing to
+   ask (a person on a visa that forbids self-employment, say), and does Connect have to check
+   anything itself?
 
-5. **Section 3.10, a decision "counts for that purpose only".** Does this sentence help, is
-   it without effect, or could it be read against Connect?
+5. **Status said as a fact.** The short version and section 3.1 say "You are self-employed"
+   and "You are not our employee and not our worker" as facts, and add that both sides intend
+   this. The second reviewer (Astra) would say only what both sides intend, and add "Your
+   legal status depends on how hosting works in practice and on the law that applies". The
+   founder asked for the plain statement, so it was kept. Which is safer for Connect?
 
 6. **Rights that cannot be signed away.** In many countries a person cannot give up a
-   minimum wage, paid holidays or sick pay by agreement if she is in fact an employee. Does
-   section 3.1's list ("You have no right to ...") need a sentence that it leaves such rights
-   alone, so that the section is not struck out as a whole?
+   minimum wage, paid holidays or sick pay by agreement if she is in fact an employee (in
+   the United Kingdom, section 49 of the National Minimum Wage Act 1998 makes such a term
+   void). Section 3.1 therefore says "This agreement gives you no right to ...", not "You
+   have no right to ...". Is that enough, or does it need a sentence that it leaves such
+   rights alone, as the second reviewer proposed ("You keep every right the law gives you")?
 
 7. **The European Union's platform work law** (Directive 2024/2831) presumes employment when
    a platform directs and controls the work. Which of its duties (telling a person about

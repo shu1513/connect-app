@@ -105,9 +105,9 @@ and you are not paid.
 3.1 **Self-employed, not an employee.** You host as a self-employed person: an independent
 provider of your own service, in business on your own account. You are not our employee and not
 our worker, and nothing in this agreement makes you our employee, worker, agent, partner or
-franchisee. You and we both intend this, and sections 3.2 to 3.8 say how it is so in fact. You
-have no right to wages, a minimum wage, overtime pay, paid holidays, sick pay, benefits,
-insurance or a pension from us.
+franchisee. You and we both intend this, and sections 3.2 to 3.7 say how it is so in fact. This
+agreement gives you no right to wages, a minimum wage, overtime pay, paid holidays, sick pay,
+benefits, insurance or a pension from us.
 
 3.2 **Your choices are yours.** You alone decide:
 
@@ -139,22 +139,19 @@ reputation that bring customers to you are yours; you built them outside Connect
 them. Whether hosting earns you much, little or nothing depends on your own choices. We set no
 least number of hours or calls, and declining a request has no consequence for you.
 
-3.8 **What you earn is not a wage.** Your customers pay you for your calls; what reaches you is
-their payment less our fee (sections 5 and 6). We do not pay you for your time, and the time
-you are open for requests without a call is not paid. The lowest price the Service allows
-(section 6.1) is a limit of the Service, there because every paid call has costs of its own
-(the card payment and the video). It is not a wage, not an hourly rate and not a promise of
-earnings.
+3.8 **Your price is not a wage.** Your customers pay for your calls. Sections 5 to 9 say what
+you are paid from each payment and when, and section 21 says so for hosts in the six countries
+it names. We do not pay you for your time. Being open for requests brings no payment by itself;
+what you are paid when a customer is late for a booked call or does not join it is in section
+8.1. The lowest and the highest price the Service allows (section 6.1) are limits of the
+Service. Your price is what your customer pays for your call: it is not a wage from us, and it
+is not a promise of earnings.
 
-3.9 **Your own duties as a self-employed person.** You are responsible for whatever the law of
-your place asks of a self-employed person: for example registering your activity, any permit
-you need to work for yourself, your own social-security and pension payments, and your own
-insurance. Section 16 is about your taxes. You confirm that you are allowed to host as a
-self-employed person where you live.
-
-3.10 **If an authority sees it differently.** If a court or an authority ever decides, for some
-purpose, that you are not self-employed in hosting, that decision counts for that purpose only,
-and everything else in this agreement stays as it is.
+3.9 **Your own duties as a self-employed person.** You confirm that you have every permission
+you need to offer paid calls as a self-employed person in the place where you do the work. You
+are responsible for whatever the law of that place asks of you personally: for example
+registering your activity, your own social-security and pension payments, and any insurance it
+requires. Section 16 is about your taxes.
 
 ## 4. Your service to customers
 

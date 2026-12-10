@@ -57,7 +57,7 @@ describe("the list of legal documents", () => {
   // length: sections 4.12, 6.2 and 8.7; the one of 11 December, plans/98, a host's followers: sections 12.5 and 15;
   // the one of 12 December, plans/99, two missed calls in a row: sections 4.3, 10.7a and 17.2a; the one of
   // 13 December, plans/98, part 3, a follower's own host page: section 12.5; the one of 14 December, the word
-  // "self-employed": the short version and sections 3.1 and 3.8 to 3.10.)
+  // "self-employed": the short version and sections 3.1, 3.8 and 3.9.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
     expect(newest.version).toBe("2026-12-14");
@@ -71,15 +71,17 @@ describe("the list of legal documents", () => {
   });
 
   // The founder's decision of 9 December 2026 ("make it explicit"): the Host Agreement uses the word "self-employed",
-  // in its short version and in section 3, and says that what a host earns is not a wage.
+  // in its short version and in section 3, and says that a host's price is not a wage.
   it("the newest Host Agreement says in so many words that a host is self-employed", () => {
     const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
     const short = agreement.slice(agreement.indexOf("## The short version"), agreement.indexOf("## 1."));
     expect(short).toContain("**You are self-employed.** You work for yourself, in a business of your own. You are not our employee or worker.");
     const section = agreement.slice(agreement.indexOf("## 3. You are self-employed"), agreement.indexOf("## 4."));
     expect(section).toContain("3.1 **Self-employed, not an employee.** You host as a self-employed person");
-    expect(section).toContain("You have no right to wages, a minimum wage, overtime pay, paid holidays, sick pay, benefits, insurance or a pension from us.");
-    expect(section).toContain("It is not a wage, not an hourly rate and not a promise of earnings.");
+    expect(section).toContain("This agreement gives you no right to wages, a minimum wage, overtime pay, paid holidays, sick pay, benefits, insurance or a pension from us.");
+    expect(section).toContain("Your price is what your customer pays for your call: it is not a wage from us, and it is not a promise of earnings.");
+    expect(section).toContain("3.9 **Your own duties as a self-employed person.**");
+    expect(section).not.toContain("3.10");
   });
 
   // plans/99-host-misses-calls.md (the founder's decision of 7 December 2026): two booked calls in a row that a host is

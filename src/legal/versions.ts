@@ -405,7 +405,7 @@ const SELF_EMPLOYED_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-09",
   draft: true,
   summary:
-    "The short version and section 3.1 now say in so many words that you host as a self-employed person, not as our employee or worker, and that you have no right to a minimum wage or overtime pay from us. New sections 3.8 to 3.10: what you earn is not a wage, and the lowest price is not one; your own duties as a self-employed person; and what a decision of a court or an authority changes.",
+    "The short version and section 3.1 now say in so many words that you host as a self-employed person, not as our employee or worker, and that this agreement gives you no right to a minimum wage or overtime pay from us. New sections 3.8 and 3.9: your price is what your customer pays, not a wage from us; and your own duties as a self-employed person.",
 };
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {

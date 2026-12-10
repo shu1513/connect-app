@@ -17295,17 +17295,18 @@ few cents a call, and would make the minimum wage question worse.
   business of your own. You are not our employee or worker."
 - Section 3 is headed "You are self-employed". Section 3.1 says "You host as a self-employed
   person", that she is not Connect's employee and not its worker, that both sides intend
-  this, and adds "a minimum wage" and "overtime pay" to what she has no right to from Connect.
-- New section 3.8: what she earns is not a wage; time open for requests without a call is
-  not paid; the lowest price is a limit of the Service because every paid call has costs,
-  and is not a wage, an hourly rate or a promise of earnings.
-- New section 3.9: what her country asks of a self-employed person is hers to do, and she
-  confirms she is allowed to host as one where she lives.
-- New section 3.10: if a court or an authority decides otherwise for some purpose, that
-  counts for that purpose only.
+  this, and adds "a minimum wage" and "overtime pay" to what the agreement gives her no
+  right to from Connect.
+- New section 3.8, "Your price is not a wage": customers pay for her calls; Connect does not
+  pay her for her time; being open for requests brings no payment by itself; the lowest and
+  the highest price are limits of the Service; her price is not a wage from Connect and not
+  a promise of earnings.
+- New section 3.9: she confirms she has every permission she needs to offer paid calls as a
+  self-employed person where she does the work, and what the law there asks of her
+  personally is hers to do.
 
 **The builder's choices, not confirmed by the founder.** The wording of every sentence;
-sections 3.8 to 3.10 (the founder asked for the word, and for "water tight"); that the
+sections 3.8 and 3.9 (the founder asked for the word, and for "water tight"); that the
 Terms of Service, which say hosts are "independent people" and "not our employees", were
 left as they are; that nothing was added to the sign-up form.
 
@@ -17313,6 +17314,22 @@ left as they are; that nothing was added to the sign-up form.
 be an employee, and a right to close the page of a host who claims to be one: both are
 struck out by courts in several countries and would make the agreement look like a cover.
 
-**Tried.** The tests of the legal documents, with a new one that pins the words above.
+**Astra's check of the words** (gpt-6.2-astra, effort high; seven points, six called "must
+fix"). Taken: section 3.1 said "You have no right to ... a minimum wage", which reads as
+giving up a right the law gives (void in the United Kingdom), so it now says "This agreement
+gives you no right to ..."; a section 3.10 ("a decision of a court counts for that purpose
+only") was taken out, because an agreement cannot set that and the Terms already keep the
+rest when one part falls; section 3.8 no longer says in one sentence what reaches a host
+(sections 5 to 9 and 21 do), points to section 8.1 for a customer who is late or does not
+join, and no longer says "not an hourly rate" or why the lowest price is there; section 3.9
+speaks of the place where she does the work and of insurance only where the law requires it.
+Not taken: saying only that both sides "intend" her to be self-employed and adding "Your
+legal status depends on how hosting works in practice", in place of "You are self-employed.
+You are not our employee or worker". The founder asked for the plain statement, the drafts
+before already said "You are not our employee", and the question is put to the lawyer
+(section 62, point 5). Also not taken: "You keep every right the law gives you" (section
+62, point 6). CodeRabbit was not asked: the change is only words.
+
+**Tried.** All the website's tests, with a new one that pins the words above; the type check.
 
 **Lawyer.** Section 62.
