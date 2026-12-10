@@ -17172,7 +17172,10 @@ the real Facebook; that waits for the second app's keys.
 by its address to an account a stranger made with Facebook, so nothing is joined to an account
 that only Facebook opens. Astra, six points, five taken (a sign-in on its way during a
 password reset, "Stop signing in with Facebook" beside an unusable Google sign-in, three weak
-spots in the check); the plan says which one was not and why.
+spots in the check); the plan says which one was not and why. CodeRabbit (#347), three points,
+all taken: the second look at a joined Facebook row asks the database anew, the Account page
+says when Facebook sign-in is switched off on Connect, and a press that never set off shows
+a message.
 
 **Whose decisions.** The three rules are the founder's (plans/107-continue-with-facebook.md
 lists them and Fable's own choices). Lawyer: point 60.

@@ -236,7 +236,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
           <h2 className="text-lg font-semibold">{FACEBOOK_WORDS.title}</h2>
           {facebook ? (
             <>
-              <p className="mt-2 text-sm">{FACEBOOK_WORDS.on}</p>
+              <p className="mt-2 text-sm">{facebookSignInConfigured ? FACEBOOK_WORDS.on : FACEBOOK_WORDS.onButClosed}</p>
               {hasAnotherWayIn(ways, googleSignInConfigured) ? (
                 <form action={stopFacebookSignIn} className="mt-3">
                   <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">

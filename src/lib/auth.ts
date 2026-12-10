@@ -10,7 +10,7 @@ import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
 import { FACEBOOK, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, resetEmailText, withoutFacebookKeys } from "./facebook-sign-in";
-import { signInWaysOf, signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
+import { signInStands, signInWaysOf, signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
 
@@ -235,8 +235,10 @@ export const auth = betterAuth({
         // them out is taken back. An account that has no other way in was just made with Facebook, and stays.
         after: async (row, ctx) => {
           if (row.providerId !== FACEBOOK || onlyFacebookOpens(await signInWaysOf(row.userId))) return;
+          // The login tool remembers the sign-in it read earlier in this request, so the database is asked anew.
           const signedIn = ctx ? await getSessionFromCtx(ctx).catch(() => null) : null;
-          if (signedIn?.user.id !== row.userId) await db.delete(schema.account).where(eq(schema.account.id, row.id));
+          const stands = signedIn?.user.id === row.userId && (await signInStands(signedIn.session.id, row.userId));
+          if (!stands) await db.delete(schema.account).where(eq(schema.account.id, row.id));
         },
       },
       update: { before: async (row) => ({ data: withoutFacebookKeys(row) }) },

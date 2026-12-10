@@ -122,6 +122,21 @@ Not taken:
   row fails (the database gone in that instant), the new password is set and the row stays
   until the next reset. The person sees an error.
 
+CodeRabbit (pull request 347), three points, all taken:
+
+- The second look at a joined Facebook row used the sign-in the login tool had read earlier in
+  the same request. It now asks the database anew, so a sign-in a reset removed in between
+  no longer counts.
+- The Account page said "You can sign in with Facebook" for an account with Facebook on while
+  Connect's own Facebook keys were out. It now says that it is switched off at the moment.
+- A press of the Facebook button that never set off (the server down) showed nothing. It
+  now shows "Something went wrong. Please try again."
+
+**Left open, on purpose.** These second looks are not one lock. A person who is already
+signed in to the account and lands a join of a second Facebook account and a Facebook
+sign-in in the same instant as the owner's reset could, on paper, keep a sign-in. Closing it
+would need every sign-in to wait on one lock per account; not built.
+
 ## The second app at Meta
 
 Meta does not let the app hosts connect Instagram with ("Connect", a business app) ask for an

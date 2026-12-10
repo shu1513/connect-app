@@ -95,7 +95,7 @@ async function main() {
   const { db, schema } = await import("../src/db");
   const { auth, facebookSignInConfigured } = await import("../src/lib/auth");
   const { FACEBOOK, FACEBOOK_NEEDS_SIGN_IN, FACEBOOK_ONLY_ACCOUNT } = await import("../src/lib/facebook-sign-in");
-  const { signInWaysOf, stopFacebookFor } = await import("../src/lib/facebook-sign-in-store");
+  const { signInStands, signInWaysOf, stopFacebookFor } = await import("../src/lib/facebook-sign-in-store");
   check("Facebook sign-in is on while its two settings are there", facebookSignInConfigured);
 
   /** A browser: its cookies, and one request to the login tool. */
@@ -296,6 +296,13 @@ async function main() {
     await db.insert(schema.admins).values({ userId: mark.id });
     check("an admin cannot sign in with Facebook (it would skip the second step)", (await pressFacebook(browser(), "mark")).includes("error="));
     await db.delete(schema.admins).where(eq(schema.admins.userId, mark.id));
+    // The second look at a joined Facebook row asks the database whether the sign-in is still there.
+    const [marksSignIn] = await db.select({ id: schema.session.id }).from(schema.session).where(eq(schema.session.userId, mark.id)).limit(1);
+    check("a sign-in that is in the database stands, for its own account only", Boolean(marksSignIn) && (await signInStands(marksSignIn.id, mark.id)) === true && (await signInStands(marksSignIn.id, anna.id)) === false);
+    await db.update(schema.session).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(schema.session.id, marksSignIn.id));
+    check("one that has run out does not", (await signInStands(marksSignIn.id, mark.id)) === false);
+    await db.delete(schema.session).where(eq(schema.session.id, marksSignIn.id));
+    check("and one that was removed does not", (await signInStands(marksSignIn.id, mark.id)) === false);
     check("Facebook as the only way in cannot be stopped", (await stopFacebookFor(mark.id, true)) === false && (await facebookRowsOf(mark.id)).length === 1);
     // Google beside Facebook, and no password: Google counts as a way in only while Google sign-in is set up.
     atFacebook.set("gina", { id: `fb-${RUN}-11`, name: "Gina Check", email: address("gina") });

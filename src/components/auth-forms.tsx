@@ -74,20 +74,31 @@ function GoogleButton({ next, errorTo, quiet = false }: { next: string; errorTo:
  */
 function FacebookButton({ next, errorTo }: { next: string; errorTo: string }) {
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   return (
-    <button
-      type="button"
-      disabled={busy}
-      data-facebook-button
-      onClick={async () => {
-        setBusy(true);
-        await authClient.signIn.social({ provider: FACEBOOK, callbackURL: next, errorCallbackURL: `${errorTo}${errorTo.includes("?") ? "&" : "?"}via=${FACEBOOK}` });
-        setBusy(false);
-      }}
-      className="w-full rounded border border-neutral-500 px-4 py-2 font-medium disabled:opacity-50"
-    >
-      {FACEBOOK_WORDS.button}
-    </button>
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        data-facebook-button
+        onClick={async () => {
+          setBusy(true);
+          setFailed(false);
+          // On the way to Facebook the page is left. An answer with an error means it never set off.
+          const result = await authClient.signIn.social({ provider: FACEBOOK, callbackURL: next, errorCallbackURL: `${errorTo}${errorTo.includes("?") ? "&" : "?"}via=${FACEBOOK}` }).catch(() => ({ error: true }));
+          setFailed(Boolean(result?.error));
+          setBusy(false);
+        }}
+        className="w-full rounded border border-neutral-500 px-4 py-2 font-medium disabled:opacity-50"
+      >
+        {FACEBOOK_WORDS.button}
+      </button>
+      {failed && (
+        <p role="alert" className="text-sm text-red-600">
+          {GENERIC}
+        </p>
+      )}
+    </>
   );
 }
 

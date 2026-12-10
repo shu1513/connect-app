@@ -2,7 +2,7 @@
  * "Continue with Facebook" (plans/107-continue-with-facebook.md): the two things that touch the database.
  * The rules and the words are in facebook-sign-in.ts.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { FACEBOOK, hasAnotherWayIn } from "./facebook-sign-in";
 
@@ -11,6 +11,19 @@ const facebookOf = (userId: string) => and(eq(schema.account.userId, userId), eq
 /** Whether a Facebook account can sign in to this account. */
 export async function signsInWithFacebook(userId: string): Promise<boolean> {
   const [row] = await db.select({ id: schema.account.id }).from(schema.account).where(facebookOf(userId)).limit(1);
+  return Boolean(row);
+}
+
+/**
+ * Whether this sign-in is in the database this instant, for this account, and not run out. Asked anew each time:
+ * the login tool remembers a sign-in for the length of one request, and a password reset may have removed it since.
+ */
+export async function signInStands(sessionId: string, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: schema.session.id })
+    .from(schema.session)
+    .where(and(eq(schema.session.id, sessionId), eq(schema.session.userId, userId), gt(schema.session.expiresAt, new Date())))
+    .limit(1);
   return Boolean(row);
 }
 
