@@ -56,10 +56,11 @@ describe("the list of legal documents", () => {
   // added section 21 for hosts in six more countries; the one of 10 December, plans/85, a call now with no fixed
   // length: sections 4.12, 6.2 and 8.7; the one of 11 December, plans/98, a host's followers: sections 12.5 and 15;
   // the one of 12 December, plans/99, two missed calls in a row: sections 4.3, 10.7a and 17.2a; the one of
-  // 13 December, plans/98, part 3, a follower's own host page: section 12.5.)
+  // 13 December, plans/98, part 3, a follower's own host page: section 12.5; the one of 14 December, the word
+  // "self-employed": the short version and sections 3.1 and 3.8 to 3.10.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-13");
+    expect(newest.version).toBe("2026-12-14");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -67,6 +68,18 @@ describe("the list of legal documents", () => {
     expect(text).toContain("We keep the same 25 cents each time we send your earnings for you: after 90 days without a sign of life, or once your account is closed, by you or by us (section 7.7). If 25 cents or less is all that is ready in a closed account, we send it whole and keep nothing.");
     expect(text).toContain("and 25 cents each time you collect your earnings, or we send them for you: after 90 days without a sign of life from you, or once your account is closed, by you or by us.");
     expect(text).not.toContain("without the collection charge");
+  });
+
+  // The founder's decision of 9 December 2026 ("make it explicit"): the Host Agreement uses the word "self-employed",
+  // in its short version and in section 3, and says that what a host earns is not a wage.
+  it("the newest Host Agreement says in so many words that a host is self-employed", () => {
+    const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    const short = agreement.slice(agreement.indexOf("## The short version"), agreement.indexOf("## 1."));
+    expect(short).toContain("**You are self-employed.** You work for yourself, in a business of your own. You are not our employee or worker.");
+    const section = agreement.slice(agreement.indexOf("## 3. You are self-employed"), agreement.indexOf("## 4."));
+    expect(section).toContain("3.1 **Self-employed, not an employee.** You host as a self-employed person");
+    expect(section).toContain("You have no right to wages, a minimum wage, overtime pay, paid holidays, sick pay, benefits, insurance or a pension from us.");
+    expect(section).toContain("It is not a wage, not an hourly rate and not a promise of earnings.");
   });
 
   // plans/99-host-misses-calls.md (the founder's decision of 7 December 2026): two booked calls in a row that a host is
