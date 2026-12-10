@@ -3748,7 +3748,8 @@ Nothing new is collected and no rule about money changes. The page's words are i
 1. **The money example.** The page says: "A follower books a one-hour call with you and pays
    $100.00. You get $94.80. Connect's fee for hosting is 2%: $2.00. Stripe, the card payment
    company, has a payment processing fee of 2.9% plus 30 cents: $3.20. (A host in the United States, a follower paying with a card from
-   the United States. Before your own taxes.) This is an example, not a promise. What you earn depends on your price and on how
+   the United States. Before your own taxes. Collecting the money to your bank costs 25
+   cents.) This is an example, not a promise. What you earn depends on your price and on how
    many followers book." Are these words enough for an earnings example, and may the heading
    say "Get paid to talk with your followers"?
 
@@ -3759,8 +3760,9 @@ Nothing new is collected and no rule about money changes. The page's words are i
 3. **What is said before the Host Agreement.** The page says, in short sentences: joining is
    free and there is no monthly fee; Connect takes 2% and Stripe its own fee (4.9% plus 30
    cents in all for a host in the United States, with a card from the United States); collecting costs 25 cents; the money for a
-   call is ready 24 hours after it ends at the earliest; for a host in the United States a
-   first payout typically takes 7 to 14 days; she decides on every request; she confirms her ID before she accepts her first call; she can
+   call is ready 24 hours after it ends at the earliest, and in some countries Stripe itself
+   makes new money available only after some days; for a host in the United States a
+   first payout typically takes 7 to 14 days; anyone of 18 or older with a Connect account can ask, unless she has blocked them; she decides on every request; she confirms her ID before she accepts her first call; she can
    end a call, block and report. Do these match the Host Agreement and the Payment Terms,
    for both ways Stripe pays hosts?
 
@@ -3770,5 +3772,6 @@ Nothing new is collected and no rule about money changes. The page's words are i
    44 (point 16) still asks whether a real bank shows more than the name there. Should the page say
    this to a creator before she applies?
 
-5. **Example screens.** Four pictures are real screens of Connect with made-up people, one
-   is a drawn call, each marked "Example screen". Is that mark enough?
+5. **Example screens.** Six pictures are real screens of Connect with made-up people, each
+   marked "Example screen". One more is a drawn call, marked "Drawing of a call". The real
+   screens show the days around the day they were taken. Are these marks enough?

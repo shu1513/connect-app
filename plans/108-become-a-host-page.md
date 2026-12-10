@@ -491,3 +491,53 @@ both lead here. The picture for a pasted link.
 - The two lines in the phone apps, on a phone: they need a new build of the apps.
 - The page inside Instagram's and TikTok's own browsers on a real phone, and the link
   pasted into a real chat app: these need the real address.
+
+## Astra's check of the code (9 December 2026)
+
+Astra read the commit of the build and gave 15 points. The builder decided what to take.
+
+**Taken.**
+
+- A host whose profile was declined or suspended saw "Continue host setup". Only staff can
+  change such a profile, so her button now reads "Go to Hosting", and the notice and the
+  closing sentence are not shown to her.
+- A person who is signed in was told "You create a Connect account". She now reads "You
+  fill in your host profile. Then you connect your … account". A host who has begun reads
+  no such sentence.
+- Step 4 now says "24 hours after the call ends, at the earliest", as the answer under
+  "Good to know" already did. That answer also says that in some countries Stripe itself
+  makes new money available only after some days (the six countries where the card is
+  charged in the host's own name).
+- "Of each paid call" is now "Of each payment a follower makes": a member's monthly payment
+  carries the fee once, not once for each call.
+- "Who can book me?" now adds "unless you have blocked them".
+- The drawn call shows the clock, "Time left 42:10", as this plan said it would.
+- A heading jumped to, or a link reached with the Tab key, now stops below the top bar
+  instead of under it.
+- The picture for a pasted link is drawn once and kept, not drawn again for every request.
+- The picture tool: it asks the database itself for its name before writing anything; it
+  removes only the two people of its own run, known by their addresses before they exist
+  (also when the run breaks right after signing Maya up); it no longer removes what earlier
+  runs left.
+- Seen while checking the fixes (the builder's own): a host who has saved her profile
+  already reads "New host pages cannot go live yet." without "You can save your profile
+  today."
+- The lawyer's section 61 now quotes the example with its 25 cents, counts six real
+  pictures, and names the drawing's own mark.
+
+**Not taken, and why.**
+
+- The picture tool empties the table that counts sign-in tries. Every check script that
+  signs someone up does this, and the tool only runs on a private test database.
+- The picture tool could sign Maya up on another running copy of the website if the wrong
+  address is given. Then it finds no email, stops, and says so. One unconfirmed made-up
+  account would stay on that other copy; a guard against it would be more code than the
+  mistake is worth.
+- Two picture tools at the same moment could reach the same hidden browser. The other
+  check scripts choose the browser's door the same way; one person runs this tool, once.
+- "Propose another time" is not offered for a request for a call right now. The page does
+  not speak of calls right now at all.
+- Memberships can be switched off by the founder's switch. They are on for every host; if
+  that changes, the page's sentence about members must go in the same change.
+- A paused account, or a customer who owes for an earlier call, cannot ask. Too fine for
+  this page; the rules pages say it.

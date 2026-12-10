@@ -27,7 +27,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { and, desc, eq, inArray, like } from "drizzle-orm";
+import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { DEFAULT_FEE_TERMS, splitCharge } from "../src/lib/payments/pricing";
 import { BECOME_STORY } from "../src/lib/profiles/become-words";
@@ -84,10 +84,14 @@ async function main() {
   const database = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1);
   if (!database.endsWith("_check")) throw new Error(`This tool puts made-up people into the database, so it only runs against one made for checking (a name ending in "_check"), not "${database}".`);
   const { db, schema } = await import("../src/db");
+  // The address was read above; here the database itself says its name, before anything is written or removed.
+  const [{ name: connected }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (connected !== database || !connected.endsWith("_check")) throw new Error(`Connected to "${connected}", not to "${database}". Nothing was touched.`);
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first, on the same database.`);
 
   const now = new Date();
-  const made: string[] = [];
+  // The two made-up people of this run, known by their addresses before either exists: whatever happens after, these two and nobody else are removed.
+  const addresses = [`become-${RUN}-maya@example.test`, `become-${RUN}-sam@example.test`];
   /** Removes the made-up people and every row that hangs on them, and nobody else. */
   const removePeople = async (ids: string[]) => {
     if (ids.length === 0) return;
@@ -109,9 +113,6 @@ async function main() {
     await db.delete(schema.account).where(inArray(schema.account.userId, ids));
     await db.delete(schema.user).where(inArray(schema.user.id, ids));
   };
-  // What an earlier run of this very tool left behind, if it was stopped half-way: its people are known by their addresses.
-  await removePeople((await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, "become-%@example.test"))).map((row) => row.id));
-  await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, "become-%@example.test"));
   const profile = mkdtempSync(join(tmpdir(), "become-a-host-pictures-"));
   const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--lang=en-US", "about:blank"], { stdio: "ignore" });
   mkdirSync(OUT, { recursive: true });
@@ -121,7 +122,7 @@ async function main() {
   try {
     await db.delete(schema.rateLimit);
     // Maya signs up the way the form does, and opens the link in the confirmation email: her own sign-in is what the pictures are taken with.
-    const maya = { email: `become-${RUN}-maya@example.test`, jar: new Map() as Jar, id: "" };
+    const maya = { email: addresses[0], jar: new Map() as Jar, id: "" };
     await send("/api/auth/sign-up/email", { body: { name: host, email: maya.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
     let link = "";
     for (let i = 0; i < 25 && !link; i++) {
@@ -132,13 +133,11 @@ async function main() {
     if (!link) throw new Error("No confirmation email for Maya.");
     await send(link, { jar: maya.jar });
     maya.id = (await db.select().from(schema.user).where(eq(schema.user.email, maya.email)))[0].id;
-    made.push(maya.id);
     const welcomed = { adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE };
     await db.update(schema.user).set(welcomed).where(eq(schema.user.id, maya.id));
 
     const samId = `become-${RUN}-sam`;
-    await db.insert(schema.user).values({ id: samId, name: follower, email: `become-${RUN}-sam@example.test`, emailVerified: true, ...welcomed });
-    made.push(samId);
+    await db.insert(schema.user).values({ id: samId, name: follower, email: addresses[1], emailVerified: true, ...welcomed });
 
     // Her host profile, live: one proven account, a passed ID check, a payout account that is pretended ready, her hours and her membership offer.
     await db.insert(schema.hostProfiles).values({ userId: maya.id, handle, handleKey: handle, displayName: host, about: "I make cooking videos. Ask me anything about your kitchen.", pricePer15Cents, status: "approved", sellerKind: "private", languages: ["en"], usConfirmedAt: now });
@@ -285,8 +284,8 @@ async function main() {
     chrome.kill();
     await pause(300);
     rmSync(profile, { recursive: true, force: true });
-    await removePeople(made);
-    await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `become-${RUN}-%`));
+    await removePeople((await db.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.email, addresses))).map((row) => row.id));
+    await db.delete(schema.emailOutbox).where(inArray(schema.emailOutbox.to, addresses));
   }
 }
 

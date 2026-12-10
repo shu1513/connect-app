@@ -72,4 +72,9 @@ describe("the words", () => {
     expect(BECOME.whoCreator("TikTok or YouTube")).toBe("You are a creator with a TikTok or YouTube account, and you want to talk with your followers.");
     expect(BECOME.whoCreator("YouTube")).toBe("You are a creator with a YouTube account, and you want to talk with your followers.");
   });
+
+  it("sends a host whose profile was declined or suspended to Hosting, without \"continue\"", () => {
+    expect(becomeButton("stopped", true)).toEqual({ label: "Go to Hosting", href: "/host" });
+    expect(becomeButton("stopped", false)).toEqual({ label: "Go to Hosting", href: "/host" });
+  });
 });

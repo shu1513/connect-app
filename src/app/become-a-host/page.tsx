@@ -50,12 +50,13 @@ function CallDrawing() {
     <figure className="mx-auto w-full max-w-[340px]">
       <div
         role="img"
-        aria-label={`A video call between ${host} and ${follower}. ${follower} fills the screen, ${host} is in a small box in the corner, and under them is the button "End call now".`}
+        aria-label={`A video call between ${host} and ${follower}. ${follower} fills the screen, ${host} is in a small box in the corner, above them is the clock "${BECOME.drawnTimeLeft}", and under them is the button "End call now".`}
         className="overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-[#292524]"
       >
         <div aria-hidden="true" className="relative flex aspect-[3/4] flex-col items-center justify-center">
           <div className="flex size-24 items-center justify-center rounded-full bg-[#fdba74] text-4xl font-bold text-[#7c2d12]">{follower[0]}</div>
           <p className="mt-3 text-sm text-white/80">{follower}</p>
+          <span className="absolute top-3 left-3 rounded-full bg-black/40 px-3 py-1 text-xs text-white/90">{BECOME.drawnTimeLeft}</span>
           <div className="absolute top-3 right-3 flex h-24 w-[72px] flex-col items-center justify-center rounded-xl bg-[#44403c]">
             <div className="flex size-10 items-center justify-center rounded-full bg-[#c2410c] text-lg font-bold text-white">{host[0]}</div>
             <p className="mt-1 text-[11px] text-white/80">You</p>
@@ -94,14 +95,17 @@ export default async function BecomeAHostPage() {
   let viewer: BecomeViewer = "visitor";
   if (person && !person.closed && person.emailVerified) {
     const [profile] = await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id));
-    viewer = !profile ? "member" : profile.status === "approved" ? "live" : "started";
+    // A declined or suspended profile is changed by staff only: she is sent to Hosting, which says so, and is not told to continue.
+    viewer = !profile ? "member" : profile.status === "approved" ? "live" : profile.status === "pending" ? "started" : "stopped";
   }
   const networks = { instagram: instagramSignInOn(), tiktok: tiktokSignInOn(), youtube: youtubeSignInOn() };
   // While no network can be connected, no new host's page can go live: the page says so before anyone gives an email address.
   const canConnect = networks.instagram || networks.tiktok || networks.youtube;
   const names = networkNames(networks);
   const button = becomeButton(viewer, canConnect);
-  const notYet = !canConnect && viewer !== "live";
+  const notYet = !canConnect && viewer !== "live" && viewer !== "stopped";
+  // What happens after the button: only for someone who has not begun a host profile.
+  const after = viewer === "visitor" ? BECOME.after(names) : viewer === "member" ? BECOME.afterMember(names) : null;
   const example = becomeExample();
   const countries = hostCountries(await sixCountriesOpen());
   const focus = warm.focus;
@@ -116,6 +120,8 @@ export default async function BecomeAHostPage() {
 
   return (
     <div className={warm.root} data-become-a-host={viewer}>
+      {/* The bar stays at the top: a heading jumped to, or a link reached with the Tab key, must stop below it, not under it. */}
+      <style>{"html { scroll-padding-top: 76px; }"}</style>
       {/* The bar stays in view while the page scrolls, so a button is always within reach (plans/108, "The button that stays in view"). No script. */}
       <header data-site-header="become" className="sticky top-0 z-10 border-b border-[#e7e5e4] bg-[#fffbf7]/95 backdrop-blur">
         {/* The narrowest phones (320 wide) get smaller letters and less air, so that the three things fit on one line. */}
@@ -148,7 +154,7 @@ export default async function BecomeAHostPage() {
           <p className="mt-3 text-sm text-[#57534e]">{BECOME.free}</p>
           {notYet && (
             <p className="mx-auto mt-3 max-w-[420px] rounded-xl border border-[#fed7aa] bg-[#fff7ed] px-4 py-2.5 text-sm text-[#7c2d12]" data-not-yet>
-              {BECOME.notYet}
+              {viewer === "started" ? BECOME.notYetStarted : BECOME.notYet}
             </p>
           )}
         </section>
@@ -246,10 +252,10 @@ export default async function BecomeAHostPage() {
           </p>
           {notYet ? (
             <p className="mx-auto mt-4 max-w-[420px] rounded-xl border border-[#fed7aa] bg-[#fff7ed] px-4 py-2.5 text-sm text-[#7c2d12]" data-not-yet>
-              {BECOME.notYet}
+              {viewer === "started" ? BECOME.notYetStarted : BECOME.notYet}
             </p>
           ) : (
-            viewer !== "live" && <p className="mx-auto mt-4 max-w-[520px] text-[15px] leading-[1.6] text-[#57534e]">{BECOME.after(names)}</p>
+            after && <p className="mx-auto mt-4 max-w-[520px] text-[15px] leading-[1.6] text-[#57534e]">{after}</p>
           )}
         </section>
       </main>

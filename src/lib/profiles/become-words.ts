@@ -42,14 +42,19 @@ export function becomeExample(): { paid: string; host: string; fees: string; fra
 }
 
 /** Who is looking: a visitor, a signed-in person with no host profile, a host who has started, a host whose page is live. */
-export type BecomeViewer = "visitor" | "member" | "started" | "live";
+/**
+ * Who is looking at the page: nobody signed in, a member with no host profile, a host whose profile waits to go
+ * live, a host whose page is live, or a host whose profile was declined or suspended ("stopped": only staff can
+ * change that, so she is not told to continue a setup).
+ */
+export type BecomeViewer = "visitor" | "member" | "started" | "live" | "stopped";
 
 /**
  * The one button of the page, by who is looking. `canConnect`: whether at least one network can be connected today;
  * while none can, nobody is promised a page that goes live.
  */
 export function becomeButton(viewer: BecomeViewer, canConnect: boolean): { label: string; href: string } {
-  if (viewer === "live") return { label: "Go to Hosting", href: HOSTING };
+  if (viewer === "live" || viewer === "stopped") return { label: "Go to Hosting", href: HOSTING };
   if (viewer === "started") return { label: "Continue host setup", href: HOSTING };
   if (!canConnect) return { label: "Start my host profile", href: viewer === "visitor" ? BECOME_SIGN_UP : HOSTING };
   return viewer === "visitor" ? { label: "Become a host", href: BECOME_SIGN_UP } : { label: "Set up my host page", href: HOSTING };
@@ -79,19 +84,23 @@ export const BECOME = {
   signIn: "Sign in",
   // While no network can be connected: said beside the button, before anyone gives an email address. No date is promised.
   notYet: "You can save your profile today. New host pages cannot go live yet.",
+  /** The same for a host who has saved her profile already. */
+  notYetStarted: "New host pages cannot go live yet.",
 
   how: "How it works",
   steps: [
     { title: "Share your link.", text: "You get your own Connect link. Put it in your bio or send it in a message." },
     { title: "Followers ask for a time.", text: "You set your hours. When a request comes in, you accept it, decline it or propose another time." },
     { title: "Talk with your follower.", text: "A private video call, just the two of you, right in your phone's or computer's browser. Nothing to install." },
-    { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends. You collect it to your bank with one button." },
+    { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends, at the earliest. You collect it to your bank with one button." },
   ],
   exampleLink: "Example host link",
   // The names of the "Share your link" list, in the founder's order (plans/87-share-menu.md).
   shareTo: ["Instagram", "TikTok", "X", "Facebook", "Linktree"],
   exampleScreen: "Example screen",
   drawing: "Drawing of a call",
+  /** The clock of a booked call, as the real room words it ("Time left", src/lib/call-page/room-words.ts), with a made-up time. */
+  drawnTimeLeft: "Time left 42:10",
 
   exampleTitle: "An example",
 
@@ -103,15 +112,15 @@ export const BECOME = {
   answers: [
     {
       q: "What does it cost?",
-      a: `Joining is free and there is no monthly fee. Of each paid call, Connect's fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and Stripe, the card payment company, has its own payment processing fee. For a host in the United States, with a card from the United States, that is ${rate} in all. Collecting your money costs ${PAYOUT_FEE_CENTS} cents each time. You see the exact rates for your country on the sign-up form, before you apply.`,
+      a: `Joining is free and there is no monthly fee. Of each payment a follower makes, Connect's fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and Stripe, the card payment company, has its own payment processing fee. For a host in the United States, with a card from the United States, that is ${rate} in all. Collecting your money costs ${PAYOUT_FEE_CENTS} cents each time. You see the exact rates for your country on the sign-up form, before you apply.`,
     },
     {
       q: "When do I get the money?",
-      a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. You can collect once every 24 hours. Then Stripe pays your bank on its own schedule; for a host in the United States a first payout typically takes 7 to 14 days.",
+      a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. In some countries Stripe itself makes new money available only after some days. You can collect once every 24 hours. Then Stripe pays your bank on its own schedule; for a host in the United States a first payout typically takes 7 to 14 days.",
     },
     {
       q: "Who can book me?",
-      a: "Anyone who is 18 or older and has a Connect account can ask. You decide on every request: accept, decline or propose another time. A member books your open times with the time he has paid for, without asking again. You can also choose to take requests only from people who have confirmed their ID.",
+      a: "Anyone who is 18 or older and has a Connect account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. A member books your open times with the time he has paid for, without asking again. You can also choose to take requests only from people who have confirmed their ID.",
     },
     { q: "Do followers get my phone number?", a: "No. Calls happen inside Connect, and Connect never asks you for a phone number." },
     { q: "What if a call goes badly?", a: "Press \"End call now\" and confirm. The call ends for both of you. Then you can block the person or report them." },
@@ -130,6 +139,8 @@ export const BECOME = {
 
   ready: "Ready?",
   after: (names: string) => `You create a Connect account and fill in your host profile. Then you connect your ${names} account, so followers know the page is really yours.`,
+  /** The same for someone who is signed in already and has no host profile yet. */
+  afterMember: (names: string) => `You fill in your host profile. Then you connect your ${names} account, so followers know the page is really yours.`,
 
   // On "Create your account", for a person on her way to the Hosting page.
   signUpLine: "First create your Connect account. Then you set up your host page.",
