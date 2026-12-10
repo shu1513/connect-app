@@ -1,6 +1,6 @@
 # Plan 108: a "Become a host" page for creators who have never heard of Connect
 
-**Status:** A plan only. Nothing is built. Written on 9 December 2026 by the builder, after the
+**Status:** A plan, checked by Astra on 9 December 2026 (see the end). Nothing is built. Written on 9 December 2026 by the builder, after the
 founder described the page and agreed to eight suggestions. The founder asked for two plans,
 one by the builder and one by Astra, each written without seeing the other, and for the best
 of both. This file is that merged plan. What came from which plan is at the end.
@@ -107,7 +107,7 @@ pictures: what Sam pays, what Maya gets, and who keeps the rest.
 > Connect's fee for hosting is 2%: $2.00. Stripe, the card payment company, has a payment
 > processing fee of 2.9% plus 30 cents: $3.20.
 > (A host in the United States, a follower paying with a card from the United States. Before
-> your own taxes.)
+> your own taxes. Collecting the money to your bank costs 25 cents.)
 > This is an example, not a promise. What you earn depends on your price and on how many
 > followers book.
 
@@ -118,8 +118,8 @@ cannot drift from the real fee.
 
 > ## Your followers come back
 >
-> **Regulars.** Sam can ask again from the same link. Each request shows how many calls that
-> follower has had with you, and you can keep a time for someone.
+> **Regulars.** Sam can ask again from the same link. A request from someone you
+> have talked with says how many calls you have had, and you can keep a time for that person.
 >
 > **Members.** Invite a follower you have talked with to become a member. A member pays you
 > every month for talk time, at a price and for an amount of time you choose.
@@ -137,26 +137,29 @@ promises no income.
 > **What does it cost?** Joining is free and there is no monthly fee. Of each paid call,
 > Connect's fee for hosting is 2%, and Stripe, the card payment company, has its own
 > payment processing fee.
-> For a host in the United States that is 4.9% plus 30 cents in all. Collecting your money
+> For a host in the United States, with a card from the United States, that is 4.9% plus 30
+> cents in all. Collecting your money
 > costs 25 cents each time. You see the exact rates for your country on the sign-up form,
 > before you apply.
 >
-> **When do I get the money?** The money for a call is ready 24 hours after the call ends,
-> or later if the follower has not paid yet or asks for a refund. You can collect once every
-> 24 hours. Then Stripe pays your bank; a first payout typically takes 7 to 14 days.
+> **When do I get the money?** The money for a call is ready 24 hours after the call ends
+> at the earliest: later if the follower has not paid yet, asks for a refund, or his bank
+> disputes the payment. You can collect once every 24 hours. Then Stripe pays your bank on
+> its own schedule; for a host in the United States a first payout typically takes 7 to 14
+> days.
 >
-> **Who can book me?** Anyone can ask, and you decide on every request. A member you
-> invited books your open times without asking again. You can also choose to take requests
+> **Who can book me?** Anyone who is 18 or older and has a Connect account can ask.
+> You decide on every request: accept, decline or propose another time. A member books your
+> open times with the time he has paid for, without asking again. You can also choose to take requests
 > only from people who have confirmed their ID.
 >
 > **Do followers get my phone number?** No. Calls happen inside Connect, and Connect never
 > asks you for a phone number.
 >
-> **What if a call goes badly?** Press "End call now" and it ends for both of you. Then you
-> can block the person or report them.
+> **What if a call goes badly?** Press "End call now" and confirm. The call ends for both
+> of you. Then you can block the person or report them.
 >
-> **Can I choose my own price?** Yes, from $5.00 for 15 minutes. You can change it whenever
-> you like.
+> **Can I choose my own price?** Yes, from $5.00 for 15 minutes, in US dollars.
 
 **6. Who can be a host.**
 
@@ -168,8 +171,8 @@ promises no income.
 > - You live in a country where Connect can pay hosts. **See the countries** *(opens a list
 >   in place: every country by its name, in the order of the alphabet, the same list the
 >   sign-up form offers that day.)*
-> - You can confirm who you are with a photo of your ID and a selfie. You do this once,
->   before your first call.
+> - You can confirm who you are with a photo of your ID and a selfie. You do this before
+>   you accept your first call.
 > - You have a bank account, to be paid.
 
 Only the networks whose sign-in is switched on that day are named. If Instagram is one of
@@ -181,15 +184,17 @@ them, a line says: "Instagram needs a Creator or Business account. Switching is 
 >
 > **[ Become a host ]**
 >
-> You create a Connect account. Then you connect your Instagram, TikTok or YouTube account,
-> so followers know the page is really yours.
+> You create a Connect account and fill in your host profile. Then you connect your
+> Instagram, TikTok or YouTube account, so followers know the page is really yours.
 
 **The foot of the page.** The same links to the legal texts as on the front page.
 
 **While no network can be connected** (true on 9 December 2026, see "Before the link is sent
 to creators"), the page says so beside the first button, before anyone gives an email
-address: "You can start your profile today. New host pages cannot go live yet: connecting
-Instagram, TikTok and YouTube opens soon." The buttons then read "Start my host profile".
+address: "You can save your profile today. New host pages cannot go live yet." It stands at the
+opening and at the closing, where it takes the place of the sentence about connecting an
+account. No date is promised. The buttons then read "Start my host profile"; a host whose
+page is live still reads "Go to Hosting".
 
 **Left off the page on purpose:** tips, projects, contributions and the diary. The page is
 shorter without them, and it can then be opened from the phone apps, which may say nothing
@@ -235,7 +240,10 @@ Every "Become a host" button does the same, by who is looking:
   pass its link on.
 
 One hole to close on the way: a person who presses "Forgot password?" while signing in
-loses where she was going and ends on the home page. The reset is to carry it too.
+loses where she was going and ends on the home page. The reset is to carry it too, through its email and the sign-in after it.
+
+"Sign in" in the top bar carries the same destination, so a returning creator lands on the
+Hosting page and not on the home page.
 
 Inside Instagram's or TikTok's own browser the Google button is replaced by a note (plan
 73), as today. Email and Facebook work there.
@@ -272,7 +280,8 @@ money in the picture.
 - The front page's "Become a host" link at the bottom leads here instead of to the Hosting
   page.
 - On the signed-in home page, "Take calls yourself" leads here for a person who has never
-  started a host profile. A host keeps the direct way to Hosting.
+  started a host profile. A host keeps the direct way to Hosting. The link is shown when it
+  is shown today.
 - Nothing is added to the front page's top bar: it is full on a phone.
 
 ## The phone apps
@@ -284,7 +293,9 @@ one set of words to keep.
 Part 2, right after the website: the app's first screen (before signing in) gets a line
 "Become a host", and the Hosting screen of a person with no host profile gets "About
 hosting". Both open this page in the browser sheet the apps already use for website pages.
-Becoming a host inside the app already exists (the Hosting screens).
+The apps keep a list of the website pages they may open; this page is added to it.
+Becoming a host inside the app already exists (the Hosting screens), and its own button for
+applying stays the direct way.
 
 ## What is not built, and why
 
@@ -395,3 +406,35 @@ Section 61 of `docs/for-the-lawyer.md`, added with this plan:
   a sentence on the page. What is known is that the host's name stands there in six
   countries; whether more is shown is an open question for the lawyer (point 4 above).
 - A line "Already have an account? Sign in" under each button: "Sign in" is in the top bar.
+
+## Astra's check of the merged plan (9 December 2026)
+
+Astra (gpt-6.2-astra, high effort) read the merged plan against the code and found it sound,
+with seven corrections. Taken:
+
+1. The notice while no network can be connected promises no date ("opens soon" is gone) and
+   stands at the closing too.
+2. The example says that collecting costs 25 cents. The United States' rate is said "with a
+   card from the United States". "24 hours" is the earliest; a bank dispute can delay it too.
+   The 7 to 14 days are said for a host in the United States only.
+3. "Sign in" in the top bar carries the way to Hosting, and the password reset carries it
+   through its email and the sign-in after it.
+4. Who can ask is said exactly (18 or older, with a Connect account). Only a request from
+   someone she has talked with says how many calls they have had.
+5. The closing names the host profile as a step. The ID check is "before you accept your
+   first call", without "once" (a later face check can be asked for). "End call now" is
+   pressed and confirmed.
+6. This page is added to the list of website pages the apps may open; without that both
+   lines in the apps would do nothing.
+7. "You can change it whenever you like" is gone: a member's price can stand in the way of
+   a change.
+
+Not taken:
+
+- An instruction "open in your browser" for a visitor inside Instagram's or TikTok's browser
+  when YouTube is the only network that can be connected. That step is on the Hosting page,
+  which is where it would be said, and it is not this page's job.
+- Naming the call language, the kind of seller and the Host Agreement in the closing. "Fill
+  in your host profile" covers them; the form asks for them.
+- "Where memberships are enabled": they are on for every host.
+- The way to the form as "/host#profile": plain "/host", as a booking's way is carried today.

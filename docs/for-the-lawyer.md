@@ -3758,9 +3758,9 @@ Nothing new is collected and no rule about money changes. The page's words are i
 
 3. **What is said before the Host Agreement.** The page says, in short sentences: joining is
    free and there is no monthly fee; Connect takes 2% and Stripe its own fee (4.9% plus 30
-   cents in all for a host in the United States); collecting costs 25 cents; the money for a
-   call is ready 24 hours after it ends, or later; a first payout typically takes 7 to 14
-   days; she decides on every request; she confirms her ID before her first call; she can
+   cents in all for a host in the United States, with a card from the United States); collecting costs 25 cents; the money for a
+   call is ready 24 hours after it ends at the earliest; for a host in the United States a
+   first payout typically takes 7 to 14 days; she decides on every request; she confirms her ID before she accepts her first call; she can
    end a call, block and report. Do these match the Host Agreement and the Payment Terms,
    for both ways Stripe pays hosts?
 
