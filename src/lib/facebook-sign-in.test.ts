@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   FACEBOOK_NEEDS_SIGN_IN,
+  FACEBOOK_ONLY_ACCOUNT,
+  hasAnotherWayIn,
+  joinProblem,
+  onlyFacebookOpens,
   facebookAddressTrusted,
   facebookJoinProblem,
   facebookSwitchProblem,
@@ -35,6 +39,42 @@ describe("facebookJoinProblem", () => {
     expect(facebookJoinProblem("mark", "anna")?.error).toBe(FACEBOOK_NEEDS_SIGN_IN);
     expect(facebookJoinProblem("anna", undefined)?.error).toBe(FACEBOOK_NEEDS_SIGN_IN);
     expect(facebookJoinProblem(null, null)?.error).toBe(FACEBOOK_NEEDS_SIGN_IN);
+  });
+});
+
+describe("joinProblem", () => {
+  it("joins Facebook only for the person signed in to the account, whatever else opens it", () => {
+    expect(joinProblem("facebook", ["credential"], "anna", "anna")).toBeUndefined();
+    expect(joinProblem("facebook", ["credential"], null, "anna")?.error).toBe(FACEBOOK_NEEDS_SIGN_IN);
+    expect(joinProblem("facebook", [], "mark", "anna")?.error).toBe(FACEBOOK_NEEDS_SIGN_IN);
+  });
+
+  it("joins Google by the address as before, to an account with a password or with nothing of Facebook", () => {
+    expect(joinProblem("google", ["credential"], null, "anna")).toBeUndefined();
+    expect(joinProblem("google", ["credential", "facebook"], null, "anna")).toBeUndefined();
+    expect(joinProblem("google", [], null, "anna")).toBeUndefined();
+  });
+
+  it("does not join Google to an account that only Facebook opens, unless its own person is signed in", () => {
+    expect(joinProblem("google", ["facebook"], null, "zoe")?.error).toBe(FACEBOOK_ONLY_ACCOUNT);
+    expect(joinProblem("google", ["facebook"], "mark", "zoe")?.error).toBe(FACEBOOK_ONLY_ACCOUNT);
+    expect(joinProblem("google", ["facebook"], "zoe", "zoe")).toBeUndefined();
+  });
+});
+
+describe("the ways into an account", () => {
+  it("knows an account that only Facebook opens", () => {
+    expect(onlyFacebookOpens(["facebook"])).toBe(true);
+    expect(onlyFacebookOpens(["facebook", "credential"])).toBe(false);
+    expect(onlyFacebookOpens(["google"])).toBe(false);
+    expect(onlyFacebookOpens([])).toBe(false);
+  });
+
+  it("counts a password always, and Google only while Google sign-in is set up", () => {
+    expect(hasAnotherWayIn(["facebook", "credential"], false)).toBe(true);
+    expect(hasAnotherWayIn(["facebook", "google"], true)).toBe(true);
+    expect(hasAnotherWayIn(["facebook", "google"], false)).toBe(false);
+    expect(hasAnotherWayIn(["facebook"], true)).toBe(false);
   });
 });
 
@@ -88,6 +128,8 @@ describe("the sentences", () => {
     expect(words).toContain("Please sign in the way you did before.");
     expect(words).toContain('"Also sign in with Facebook" on your Account page');
     expect(outsideSignInProblem("account_not_linked", "facebook")).toContain('Use "Forgot password" to make it yours');
+    // Google pressed for an account that only Facebook opens.
+    expect(outsideSignInProblem(FACEBOOK_ONLY_ACCOUNT, undefined)).toBe('This email address already has an account that signs in with Facebook. Press "Continue with Facebook", or use "Forgot password" to set a password for it.');
   });
 
   it("never shows the address bar's own words", () => {

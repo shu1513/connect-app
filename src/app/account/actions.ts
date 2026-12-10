@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import * as steps from "@/lib/account/account-steps";
 import { setFollowEmails } from "@/lib/follows/emails";
 import { withNotice } from "@/lib/notice";
+import { googleSignInConfigured } from "@/lib/auth";
 import { stopFacebookFor } from "@/lib/facebook-sign-in-store";
 import { removePhoto } from "@/lib/profiles/photo";
 import { requireActiveUser, requireUser } from "@/lib/session";
@@ -33,7 +34,7 @@ export async function saveAccount(formData: FormData) {
 /** "Stop signing in with Facebook" (plans/107-continue-with-facebook.md). Refused while Facebook is the only way in. */
 export async function stopFacebookSignIn() {
   const user = await requireUser("/account");
-  redirect(`/account?notice=${(await stopFacebookFor(user.id)) ? "facebook-off" : "facebook-only"}`);
+  redirect(`/account?notice=${(await stopFacebookFor(user.id, googleSignInConfigured)) ? "facebook-off" : "facebook-only"}`);
 }
 
 /** The person removes their own photo, from the Account page (plans/35). A host does this on the Hosting page. */

@@ -128,11 +128,15 @@ function OutsideWays({ ways, inApp, page, next, errorTo }: { ways: OutsideSignIn
   return (
     <>
       {note && <GoogleNote found={inApp} page={page} next={next} errorTo={errorTo} />}
-      <div className="space-y-3">
-        {ways.google && !note && <GoogleButton next={next} errorTo={errorTo} />}
-        {ways.facebook && <FacebookButton next={next} errorTo={errorTo} />}
-      </div>
-      {(ways.facebook || !note) && <OrDivider />}
+      {(ways.facebook || !note) && (
+        <>
+          <div className="space-y-3">
+            {ways.google && !note && <GoogleButton next={next} errorTo={errorTo} />}
+            {ways.facebook && <FacebookButton next={next} errorTo={errorTo} />}
+          </div>
+          <OrDivider />
+        </>
+      )}
     </>
   );
 }

@@ -25,8 +25,8 @@ import { ownPhotoIntro, PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
 import { HostPhoto } from "@/components/host-photo";
 import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
-import { facebookSignInConfigured } from "@/lib/auth";
-import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem } from "@/lib/facebook-sign-in";
+import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
+import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
 import { signInWaysOf } from "@/lib/facebook-sign-in-store";
 import { SitePage } from "@/components/site-page";
 import { DELETE_WORDS } from "@/lib/profiles/delete-words";
@@ -237,7 +237,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
           {facebook ? (
             <>
               <p className="mt-2 text-sm">{FACEBOOK_WORDS.on}</p>
-              {ways.some((way) => way !== FACEBOOK) ? (
+              {hasAnotherWayIn(ways, googleSignInConfigured) ? (
                 <form action={stopFacebookSignIn} className="mt-3">
                   <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
                     {FACEBOOK_WORDS.switchOff}

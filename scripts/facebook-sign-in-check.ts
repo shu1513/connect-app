@@ -10,8 +10,9 @@
  *
  * What is real and what is pretended:
  *   real       the login tool with Connect's settings, the database, the emails written to the outbox.
- *   pretended  Facebook (its three answers are made up here; nothing is asked of Meta), the list of
- *              leaked passwords (always "not on the list"), and the browsers (a jar of cookies each).
+ *   pretended  Facebook (its three answers are made up here; nothing is asked of Meta), Google (its one
+ *              answer, for the rule about an account that only Facebook opens), the list of leaked
+ *              passwords (always "not on the list"), and the browsers (a jar of cookies each).
  *
  * It makes its own people (their email is "fb-<run>-<name>@example.test") and removes them at the end.
  * Nothing leaves this computer. It only runs against a database on this computer whose name ends in "_check".
@@ -30,6 +31,9 @@ const SITE = "http://localhost:3000";
 const APP_ID = "1234567890";
 process.env.FACEBOOK_CLIENT_ID = APP_ID;
 process.env.FACEBOOK_CLIENT_SECRET = "pretend-not-a-secret";
+// Google too, for the one rule that is about Google: the pretended Google below answers for it.
+process.env.GOOGLE_CLIENT_ID = "made-up-google-id";
+process.env.GOOGLE_CLIENT_SECRET = "pretend-not-a-secret";
 process.env.BETTER_AUTH_URL = SITE;
 process.env.PUBLIC_APP_URL = SITE;
 
@@ -51,6 +55,7 @@ async function main() {
 
   // The pretended Facebook: who each "code" stands for. Everything else that tries to leave this computer is refused.
   const atFacebook = new Map<string, FacebookPerson>();
+  const atGoogle = new Map<string, { id: string; name: string; email: string; nonce?: string }>();
   let askedFacebook = 0;
   const answer = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -72,6 +77,16 @@ async function main() {
         return answer({ ...who, picture: { data: { height: 50, width: 50, is_silhouette: false, url: "https://pictures.example.test/face.jpg" } } });
       }
     }
+    // The pretended Google: one answer, saying who signed in, with a confirmed address.
+    if (url.hostname === "oauth2.googleapis.com") {
+      const sent = new URLSearchParams(typeof init?.body === "string" ? init.body : init?.body instanceof URLSearchParams ? init.body.toString() : "");
+      const who = atGoogle.get(sent.get("code") ?? "");
+      if (!who) return new Response("{}", { status: 400 });
+      const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+      const now = Math.floor(Date.now() / 1000);
+      const claims = { iss: "https://accounts.google.com", aud: process.env.GOOGLE_CLIENT_ID, sub: who.id, email: who.email, email_verified: true, name: who.name, nonce: who.nonce, iat: now, exp: now + 600 };
+      return answer({ access_token: "made-up", token_type: "Bearer", expires_in: 600, id_token: `${part({ alg: "RS256", typ: "JWT" })}.${part(claims)}.made-up` });
+    }
     // The list of leaked passwords: nothing on it.
     if (url.hostname === "api.pwnedpasswords.com") return new Response("", { status: 200 });
     throw new Error(`The check tried to reach ${url.hostname}: nothing may leave this computer.`);
@@ -79,7 +94,7 @@ async function main() {
 
   const { db, schema } = await import("../src/db");
   const { auth, facebookSignInConfigured } = await import("../src/lib/auth");
-  const { FACEBOOK, FACEBOOK_NEEDS_SIGN_IN } = await import("../src/lib/facebook-sign-in");
+  const { FACEBOOK, FACEBOOK_NEEDS_SIGN_IN, FACEBOOK_ONLY_ACCOUNT } = await import("../src/lib/facebook-sign-in");
   const { signInWaysOf, stopFacebookFor } = await import("../src/lib/facebook-sign-in-store");
   check("Facebook sign-in is on while its two settings are there", facebookSignInConfigured);
 
@@ -108,20 +123,25 @@ async function main() {
     const session = (await response.json().catch(() => null)) as { user?: { id?: string } } | null;
     return session?.user?.id ?? null;
   };
-  /** The page a press ended on, as path and question part. */
+  /** The page a press ended on, as path and question part. A page on any other site is given whole, so that it matches nothing. */
   const landing = (response: Response) => {
     const to = response.headers.get("location");
     if (!to) return `(no page: ${response.status})`;
     const url = new URL(to, SITE);
-    return `${url.pathname}${url.search}`;
+    return url.origin === SITE ? `${url.pathname}${url.search}` : url.href;
   };
-  /** Goes to the pretended Facebook as `who` and comes back, from a button's own first answer. */
-  async function throughFacebook(jar: Browser, start: Response, who: string): Promise<string> {
+  /** Goes to the pretended Facebook (or Google) as `who` and comes back, from a button's own first answer. */
+  async function throughFacebook(jar: Browser, start: Response, who: string, company: "facebook" | "google" = "facebook"): Promise<string> {
     const begun = (await start.json().catch(() => null)) as { url?: string } | null;
     if (!begun?.url) return `(not begun: ${start.status})`;
-    const state = new URL(begun.url).searchParams.get("state") ?? "";
-    return landing(await ask(jar, "GET", `/callback/facebook?code=${encodeURIComponent(who)}&state=${encodeURIComponent(state)}`));
+    const sent = new URL(begun.url).searchParams;
+    const person = atGoogle.get(who);
+    if (company === "google" && person) person.nonce = sent.get("nonce") ?? undefined;
+    return landing(await ask(jar, "GET", `/callback/${company}?code=${encodeURIComponent(who)}&state=${encodeURIComponent(sent.get("state") ?? "")}`));
   }
+  /** "Continue with Google" on the sign-in page. */
+  const pressGoogle = async (jar: Browser, who: string) => throughFacebook(jar, await ask(jar, "POST", "/sign-in/social", { provider: "google", callbackURL: "/", errorCallbackURL: "/login", disableRedirect: true }), who, "google");
+  const waysOf = async (userId: string) => (await signInWaysOf(userId)).sort().join();
   /** "Continue with Facebook" on the sign-in page. */
   const pressFacebook = async (jar: Browser, who: string) =>
     throughFacebook(jar, await ask(jar, "POST", "/sign-in/social", { provider: FACEBOOK, callbackURL: "/", errorCallbackURL: `/login?via=${FACEBOOK}`, disableRedirect: true }), who);
@@ -203,7 +223,12 @@ async function main() {
     const annaLater = browser();
     check("from then on the Facebook button opens her account", (await pressFacebook(annaLater, "anna")) === "/" && (await signedInAs(annaLater)) === anna.id);
     check("the stranger's Facebook account still does not", (await pressFacebook(browser(), "mark-as-anna")).includes("error="));
-    check("a Facebook account that signs in to one account is not joined to a second", (await pressSwitch(marksOwn, "anna")).includes("error=") && (await facebookRowsOf(mark.id)).length === 1);
+    // Anna's Facebook account, after its address there was changed to Mark's: the address now fits Mark's account,
+    // so what refuses it is that it already signs in to Anna's.
+    atFacebook.set("anna-with-marks-address", { id: `fb-${RUN}-5`, name: "Anna Check", email: address("mark") });
+    check("a Facebook account that signs in to one account is not joined to a second", (await pressSwitch(marksOwn, "anna-with-marks-address")).startsWith(`/account?via=${FACEBOOK}&error=account_already_linked_to_different_user`), await pressSwitch(marksOwn, "anna-with-marks-address"));
+    const annasStill = await facebookRowsOf(anna.id);
+    check("it still signs in to the first, and the second has only its own", annasStill.length === 1 && annasStill[0].accountId === `fb-${RUN}-5` && (await facebookRowsOf(mark.id)).length === 1 && (await facebookRowsOf(mark.id))[0].accountId === `fb-${RUN}-3`);
     check("nobody who is signed out can press the switch", (await ask(browser(), "POST", "/link-social", { provider: FACEBOOK, callbackURL: "/account", disableRedirect: true })).status === 401);
 
     console.log("\nThe switch is the only thing that address does");
@@ -212,7 +237,10 @@ async function main() {
     check("a token handed in by the browser is refused", (await refused("/link-social", { provider: FACEBOOK, callbackURL: "/account", idToken: { token: "made-up" } })) === 404);
     check("asking Facebook for more than name and address is refused", (await refused("/link-social", { provider: FACEBOOK, callbackURL: "/account", scopes: ["user_friends"] })) === 404);
     check("the login tool's own unlinking stays switched off", (await refused("/unlink-account", { providerId: FACEBOOK })) === 404);
-    check("a token handed in at sign-in is refused", (await ask(browser(), "POST", "/sign-in/social", { provider: FACEBOOK, idToken: { token: "made-up", accessToken: "key-for-sam" } })).status !== 200 && (await signedInAs(browser())) === null);
+    const tokenBrowser = browser();
+    const withToken = await ask(tokenBrowser, "POST", "/sign-in/social", { provider: FACEBOOK, idToken: { token: "made-up", accessToken: "key-for-sam" } });
+    const tokenAnswer = (await withToken.json().catch(() => null)) as { code?: string } | null;
+    check("a token handed in at sign-in is refused as a way that is switched off, though it names a real person", withToken.status !== 200 && tokenAnswer?.code === "ID_TOKEN_NOT_SUPPORTED" && (await signedInAs(tokenBrowser)) === null, tokenAnswer);
 
     console.log("\n\"Forgot password?\" on an account that signs in with Facebook");
     const samsEmail = await forgot("sam");
@@ -242,6 +270,20 @@ async function main() {
     check("the stranger is signed out", (await signedInAs(squatter)) === null);
     check("and his Facebook account no longer opens her account", (await pressFacebook(squatter, "mark-as-zoe")).includes(`error=${FACEBOOK_NEEDS_SIGN_IN}`) && (await signedInAs(squatter)) === null && (await facebookRowsOf(zoe.id)).length === 0);
 
+    console.log("\nThe same, when she comes with Google instead");
+    atFacebook.set("mark-as-yara", { id: `fb-${RUN}-10`, name: "Mark Stranger", email: address("yara") });
+    await pressFacebook(browser(), "mark-as-yara");
+    const yara = await userOf(address("yara"));
+    atGoogle.set("yara", { id: `g-${RUN}-1`, name: "Yara Check", email: address("yara") });
+    const yarasBrowser = browser();
+    check("Google is not joined to an account that only Facebook opens", (await pressGoogle(yarasBrowser, "yara")).startsWith(`/login?error=${FACEBOOK_ONLY_ACCOUNT}`), await pressGoogle(browser(), "yara"));
+    check("she is not signed in to it, and it has no Google sign-in", (await signedInAs(yarasBrowser)) === null && (await waysOf(yara.id)) === FACEBOOK);
+    const yarasEmail = await forgot("yara");
+    check("she sets a password, which puts the stranger's Facebook out", (await ask(browser(), "POST", "/reset-password", { newPassword, token: yarasEmail.token })).status === 200 && (await waysOf(yara.id)) === "credential");
+    check("and now Google is joined, as for any account with a confirmed address", (await pressGoogle(yarasBrowser, "yara")) === "/" && (await signedInAs(yarasBrowser)) === yara.id && (await waysOf(yara.id)) === "credential,google");
+    atGoogle.set("anna", { id: `g-${RUN}-2`, name: "Anna Check", email: address("anna") });
+    check("an account with a password and Facebook still takes Google as before", (await pressGoogle(browser(), "anna")) === "/" && (await waysOf(anna.id)) === "credential,facebook,google");
+
     console.log("\nWhat Facebook may answer");
     atFacebook.set("no-address", { id: `fb-${RUN}-8`, name: "Phone Only" });
     check("no email address from Facebook: no account, and a sentence for it", (await pressFacebook(browser(), "no-address")) === `/login?via=${FACEBOOK}&error=email_not_found`);
@@ -254,9 +296,18 @@ async function main() {
     await db.insert(schema.admins).values({ userId: mark.id });
     check("an admin cannot sign in with Facebook (it would skip the second step)", (await pressFacebook(browser(), "mark")).includes("error="));
     await db.delete(schema.admins).where(eq(schema.admins.userId, mark.id));
-    check("Facebook as the only way in cannot be stopped", (await stopFacebookFor(mark.id)) === false && (await facebookRowsOf(mark.id)).length === 1);
-    check("with a password beside it, it can", (await stopFacebookFor(anna.id)) === true && (await facebookRowsOf(anna.id)).length === 0 && (await signInWaysOf(anna.id)).join() === "credential");
-    check("stopping what is not on changes nothing", (await stopFacebookFor(plain.id)) === true && (await signInWaysOf(plain.id)).join() === "credential");
+    check("Facebook as the only way in cannot be stopped", (await stopFacebookFor(mark.id, true)) === false && (await facebookRowsOf(mark.id)).length === 1);
+    // Google beside Facebook, and no password: Google counts as a way in only while Google sign-in is set up.
+    atFacebook.set("gina", { id: `fb-${RUN}-11`, name: "Gina Check", email: address("gina") });
+    atGoogle.set("gina", { id: `g-${RUN}-3`, name: "Gina Check", email: address("gina") });
+    const ginasBrowser = browser();
+    await pressGoogle(ginasBrowser, "gina");
+    const gina = await userOf(address("gina"));
+    await db.insert(schema.account).values({ id: `fb-${RUN}-gina`, accountId: `fb-${RUN}-11`, providerId: FACEBOOK, userId: gina.id });
+    check("with only a Google sign-in beside it, and Google not set up, it cannot be stopped either", (await waysOf(gina.id)) === "facebook,google" && (await stopFacebookFor(gina.id, false)) === false && (await facebookRowsOf(gina.id)).length === 1);
+    check("with Google set up, it can", (await stopFacebookFor(gina.id, true)) === true && (await waysOf(gina.id)) === "google");
+    check("with a password beside it, it can", (await stopFacebookFor(anna.id, false)) === true && (await facebookRowsOf(anna.id)).length === 0 && (await waysOf(anna.id)) === "credential,google");
+    check("stopping what is not on changes nothing", (await stopFacebookFor(plain.id, false)) === true && (await waysOf(plain.id)) === "credential");
     check("Facebook was asked only by this check's own presses", askedFacebook > 0);
   } finally {
     const made = (await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `fb-${RUN}-%@example.test`))).map((row) => row.id);

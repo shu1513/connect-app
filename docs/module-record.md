@@ -17168,6 +17168,12 @@ app, "Connect sign in", of the plain Facebook Login kind. Its keys are the two s
 website's tests, and the pages in a browser with made-up settings. **Not tried:** a sign-in at
 the real Facebook; that waits for the second app's keys.
 
+**Reviews (9 December 2026).** A safety review of the commit: Google would have been joined
+by its address to an account a stranger made with Facebook, so nothing is joined to an account
+that only Facebook opens. Astra, six points, five taken (a sign-in on its way during a
+password reset, "Stop signing in with Facebook" beside an unusable Google sign-in, three weak
+spots in the check); the plan says which one was not and why.
+
 **Whose decisions.** The three rules are the founder's (plans/107-continue-with-facebook.md
 lists them and Fable's own choices). Lawyer: point 60.
 

@@ -3699,7 +3699,8 @@ the list of companies.
 2. **What guards against a wrong address.** The Facebook button never opens an account that
    already exists under the same address; only the person signed in to that account can switch
    Facebook on for it. A password set by "Forgot password?" switches Facebook off for the
-   account. So a person who gave Facebook someone else's address can at most hold a new, empty
+   account, and while Facebook is an account's only way in, Google is not joined to it by
+   its address. So a person who gave Facebook someone else's address can at most hold a new, empty
    account under it until the address's owner uses "Forgot password?". Is that enough, or
    should the owner of the address be told by email that an account was made with it?
 

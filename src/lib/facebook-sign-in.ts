@@ -7,6 +7,11 @@
  *   - The Facebook button never opens an account that already exists under the same address. Only the person
  *     who is signed in to that account can switch Facebook on for it, on the Account page.
  *   - Setting a password by "Forgot password?" switches Facebook off for that account, and the email says so.
+ *
+ * And what follows from them: while Facebook is an account's ONLY way in, nothing else is joined to it by its
+ * address either (Google would be, both addresses counting as confirmed). Such an account may have been made by
+ * someone who gave Facebook another person's address; its owner comes in with Facebook, or sets a password, which
+ * puts the stranger out.
  */
 
 /** The login tool's name for Facebook. */
@@ -34,6 +39,35 @@ export const FACEBOOK_NEEDS_SIGN_IN = "facebook_sign_in_first";
 export function facebookJoinProblem(signedInUserId: string | null, accountUserId: unknown): { error: string; errorDescription: string } | undefined {
   if (signedInUserId !== null && typeof accountUserId === "string" && signedInUserId === accountUserId) return undefined;
   return { error: FACEBOOK_NEEDS_SIGN_IN, errorDescription: "This address already has an account. Sign in to it first." };
+}
+
+/** The refusal's name when another sign-in (Google) was pressed for an account that only Facebook opens. */
+export const FACEBOOK_ONLY_ACCOUNT = "facebook_only_account";
+
+/**
+ * Whether an account has a way in besides Facebook that works today: a password always, Google only while Google
+ * sign-in is set up (a Google row is kept when its keys are taken out, and then opens nothing).
+ */
+export function hasAnotherWayIn(ways: string[], googleOn: boolean): boolean {
+  return ways.some((way) => way === "credential" || (way === "google" && googleOn));
+}
+
+/** Whether Facebook is an account's only way in. `ways` are the names of its sign-ins ("credential", "google", "facebook"). */
+export function onlyFacebookOpens(ways: string[]): boolean {
+  return ways.length > 0 && ways.every((way) => way === FACEBOOK);
+}
+
+/**
+ * Whether joining a sign-in to an account that exists must be refused, and under which name. `provider` is the
+ * sign-in that came back, `ways` are the account's sign-ins as they are now.
+ *   - Facebook is joined only for the person signed in to the account (facebookJoinProblem).
+ *   - Anything else is joined as before, except to an account that only Facebook opens: there too only for the
+ *     person signed in to it.
+ */
+export function joinProblem(provider: unknown, ways: string[], signedInUserId: string | null, accountUserId: unknown): { error: string; errorDescription: string } | undefined {
+  if (provider === FACEBOOK) return facebookJoinProblem(signedInUserId, accountUserId);
+  if (!onlyFacebookOpens(ways)) return undefined;
+  return facebookJoinProblem(signedInUserId, accountUserId) && { error: FACEBOOK_ONLY_ACCOUNT, errorDescription: "This account signs in with Facebook. Sign in to it first." };
 }
 
 /** What the browser may send when the switch on the Account page is pressed. Anything else is refused. */
@@ -76,6 +110,9 @@ export function outsideSignInProblem(code: string, via: unknown): string {
   const facebook = via === FACEBOOK;
   if (code === FACEBOOK_NEEDS_SIGN_IN) {
     return `This email address already has an account. Please sign in the way you did before. Once you are in, you can switch on "${FACEBOOK_WORDS.off}" on your Account page.`;
+  }
+  if (code === FACEBOOK_ONLY_ACCOUNT) {
+    return `This email address already has an account that signs in with Facebook. Press "${FACEBOOK_WORDS.button}", or use "Forgot password" to set a password for it.`;
   }
   if (code === "account_not_linked") {
     return 'This email address already has an account that was never confirmed. Use "Forgot password" to make it yours, then sign in.';

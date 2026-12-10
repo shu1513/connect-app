@@ -4,7 +4,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { FACEBOOK } from "./facebook-sign-in";
+import { FACEBOOK, hasAnotherWayIn } from "./facebook-sign-in";
 
 const facebookOf = (userId: string) => and(eq(schema.account.userId, userId), eq(schema.account.providerId, FACEBOOK));
 
@@ -20,15 +20,16 @@ export async function signInWaysOf(userId: string): Promise<string[]> {
 }
 
 /**
- * The person's own "Stop signing in with Facebook". Refused (false) while Facebook is the only way in: the
- * account would have no door left. Both steps under one lock on the account's row, so two presses at once, or
- * a press beside a change of the other ways, cannot leave it with none.
+ * The person's own "Stop signing in with Facebook". Refused (false) while Facebook is the only way in that works
+ * (`googleOn`: whether Google sign-in is set up today): the account would have no door left. Both steps under
+ * one lock on the account's row, so two presses at once, or a press beside a change of the other ways, cannot
+ * leave it with none.
  */
-export async function stopFacebookFor(userId: string): Promise<boolean> {
+export async function stopFacebookFor(userId: string, googleOn: boolean): Promise<boolean> {
   return db.transaction(async (tx) => {
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
     const ways = (await tx.select({ way: schema.account.providerId }).from(schema.account).where(eq(schema.account.userId, userId))).map((row) => row.way);
-    if (!ways.some((way) => way !== FACEBOOK)) return false;
+    if (!hasAnotherWayIn(ways, googleOn)) return false;
     await tx.delete(schema.account).where(facebookOf(userId));
     return true;
   });

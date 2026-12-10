@@ -55,6 +55,12 @@ Fable's, not asked of the founder:
 - An admin cannot sign in with Facebook, as with Google: it would skip the second step.
 - Inside Instagram's or TikTok's own browser, where a note stands in the Google button's
   place, the Facebook button stays.
+- While Facebook is an account's only way in, Google is not joined to it by its address
+  either (see "Why these rules"). The person is told: "This email address already has an
+  account that signs in with Facebook. Press "Continue with Facebook", or use "Forgot password"
+  to set a password for it."
+- "Stop signing in with Facebook" is offered only while the account has another way in that
+  works: a password, or Google while Google sign-in is set up.
 
 ## Why these rules
 
@@ -69,6 +75,9 @@ account that someone else may own:
 - Mark does the same with Zoe's address before Zoe has ever come to Connect, and gets a new
   account under it. When Zoe comes, signing up tells her she already has an account, she uses
   "Forgot password?", and rule 3 cuts Mark's Facebook from the account and signs him out.
+- Had Zoe come with "Continue with Google" instead, Google would have been joined to that
+  account by its address (both count as confirmed) and Mark's Facebook would have stayed. So
+  nothing is joined by its address to an account that only Facebook opens.
 
 ## How it is built
 
@@ -85,6 +94,34 @@ account that someone else may own:
   `src/lib/facebook-sign-in-store.ts`. No change to the database.
 - A new draft of the Privacy Policy (11 December 2026) says what Connect gets from Meta.
 
+## What the reviews found (9 December 2026)
+
+A safety review of the commit and Astra's reading. Taken:
+
+- **Google beside a stranger's Facebook** (the safety review): the last point of "Why these
+  rules".
+- **A sign-in on its way during a password reset** (Astra, 1). The library signs every device
+  out before Connect's step runs. Now Connect removes the Facebook row and then signs every
+  device out once more; a sign-in that comes back from Facebook is looked at again after it is
+  written and removed if the row is gone; and a Facebook row joined to an account that has
+  another way in is looked at again after it is written and removed unless the browser is
+  signed in to that account. In each pair the second look comes after the first write, so no
+  order of the two leaves a sign-in or a row behind.
+- **"Stop signing in with Facebook" with only an unusable Google sign-in beside it** (Astra, 3).
+- **Three places where the check could pass with the rule broken** (Astra, 4 to 6): a token
+  handed in at sign-in is now refused by name; a Facebook account that signs in to one account
+  is tried on a second whose address fits; a page on another site matches nothing.
+
+Not taken:
+
+- **Astra, 2: an ordinary press of the Facebook button, finished in a browser that is signed
+  in to the account by then, switches Facebook on without the Account page.** The login tool
+  gives no way to tell the two presses apart at that point. The person is signed in to that
+  account and has shown the Facebook account with its address, which is all the switch asks.
+- **One thing Astra named under 1 is left as it is:** if the step that removes the Facebook
+  row fails (the database gone in that instant), the new password is set and the row stays
+  until the next reset. The person sees an error.
+
 ## The second app at Meta
 
 Meta does not let the app hosts connect Instagram with ("Connect", a business app) ask for an
@@ -100,7 +137,8 @@ anyone but the app's own testers can use it.
 ## Tried, and not tried
 
 - `scripts/facebook-sign-in-check.ts`: every rule above, through the library's own addresses,
-  against a pretended Facebook (its three answers are made up; nothing is asked of Meta).
+  against a pretended Facebook and a pretended Google (their answers are made up; nothing is
+  asked of Meta or Google). Not tried: the timing itself of a sign-in beside a reset.
 - The pages, in a browser, with made-up settings.
 - **Not tried: a sign-in at the real Facebook.** It needs the second app's two keys in
   `.env.local`. Facebook accepts a return address on localhost while the app is in development,

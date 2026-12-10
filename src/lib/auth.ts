@@ -9,8 +9,8 @@ import * as z from "zod";
 import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
-import { FACEBOOK, facebookAddressTrusted, facebookJoinProblem, isFacebookSwitchOn, resetEmailText, withoutFacebookKeys } from "./facebook-sign-in";
-import { signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
+import { FACEBOOK, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, resetEmailText, withoutFacebookKeys } from "./facebook-sign-in";
+import { signInWaysOf, signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
 
@@ -73,7 +73,8 @@ const phoneApp = {
  *   Google is deliberately NOT a "trusted provider": that would skip this check.
  * - A Facebook login makes a new account without a confirmation email, and never joins an existing one
  *   by its address: only the person signed in to an account can switch Facebook on for it, and setting a
- *   password by "Forgot password?" switches it off again (plans/107-continue-with-facebook.md).
+ *   password by "Forgot password?" switches it off again. While Facebook is an account's only way in,
+ *   Google is not joined to it by its address either (plans/107-continue-with-facebook.md).
  */
 export const auth = betterAuth({
   appName: APP_NAME,
@@ -111,8 +112,12 @@ export const auth = betterAuth({
     // A password set by "Forgot password?" switches Facebook off for the account. Whoever joined a Facebook
     // account to it before the address's owner took it over is out, like every device (above). The owner can
     // switch Facebook on again on the Account page.
+    // The login tool has signed every device out before it calls this. A Facebook sign-in that was on its way
+    // in that moment could still make a sign-in of its own, so they are all removed once more, AFTER the
+    // Facebook row is gone: whatever comes later finds no row (see the sign-in's own look below).
     onPasswordReset: async ({ user }) => {
       await stopFacebook(user.id);
+      await db.delete(schema.session).where(eq(schema.session.userId, user.id));
     },
     // Someone tried to sign up with an address that already has an account. The screen
     // says nothing; the owner of the address is told here.
@@ -177,10 +182,14 @@ export const auth = betterAuth({
     validateUserInfo: async ({ user, source }, ctx) => {
       const problem = outsideLoginProblem(user, source);
       if (problem) return problem;
-      // Facebook is joined to an account that exists only for the person signed in to it right now.
-      if (source.method === "oauth" && source.oauth?.providerId === FACEBOOK && source.action === "link-account") {
+      // Joining a sign-in to an account that exists. Facebook is joined only for the person signed in to that
+      // account right now; and nothing is joined by its address to an account that only Facebook opens.
+      if (source.method === "oauth" && source.action === "link-account") {
+        const provider = source.oauth?.providerId;
+        const ways = provider === FACEBOOK || typeof user.id !== "string" ? [] : await signInWaysOf(user.id);
+        if (joinProblem(provider, ways, null, user.id) === undefined) return undefined;
         const signedIn = ctx ? await getSessionFromCtx(ctx) : null;
-        return facebookJoinProblem(signedIn?.user.id ?? null, user.id);
+        return joinProblem(provider, ways, signedIn?.user.id ?? null, user.id);
       }
     },
   },
@@ -219,7 +228,17 @@ export const auth = betterAuth({
   databaseHooks: {
     // Facebook's keys are never kept: Connect asks Facebook one question at sign-in and nothing afterwards.
     account: {
-      create: { before: async (row) => ({ data: withoutFacebookKeys(row) }) },
+      create: {
+        before: async (row) => ({ data: withoutFacebookKeys(row) }),
+        // The rule for joining Facebook (validateUserInfo, below) is looked at once more after the row is
+        // written: a join that began while the person was signed in and landed after a password reset signed
+        // them out is taken back. An account that has no other way in was just made with Facebook, and stays.
+        after: async (row, ctx) => {
+          if (row.providerId !== FACEBOOK || onlyFacebookOpens(await signInWaysOf(row.userId))) return;
+          const signedIn = ctx ? await getSessionFromCtx(ctx).catch(() => null) : null;
+          if (signedIn?.user.id !== row.userId) await db.delete(schema.account).where(eq(schema.account.id, row.id));
+        },
+      },
       update: { before: async (row) => ({ data: withoutFacebookKeys(row) }) },
     },
     session: {
@@ -238,7 +257,13 @@ export const auth = betterAuth({
           }
         },
         // A new sign-in is a sign of life (plans/79-silent-host-is-sent-her-earnings.md): written down for a person who hosts.
-        after: async (session) => {
+        after: async (session, ctx) => {
+          // A sign-in that came back from Facebook is looked at once more after it is written: if Facebook was
+          // switched off for the account in that moment (a password reset), the sign-in is removed again.
+          if (ctx?.path?.startsWith("/callback") && ctx.params?.id === FACEBOOK && !(await signsInWithFacebook(session.userId))) {
+            await db.delete(schema.session).where(eq(schema.session.id, session.id));
+            return;
+          }
           await noteHostActiveQuietly(session.userId);
         },
       },
