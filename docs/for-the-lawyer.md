@@ -3776,6 +3776,16 @@ Nothing new is collected and no rule about money changes. The page's words are i
    marked "Example screen". One more is a drawn call, marked "Drawing of a call". The real
    screens show the days around the day they were taken. Are these marks enough?
 
+**Made shorter by the founder (9 December 2026, plans/108, "The founder makes the page
+shorter").** The page no longer shows the money example of point 1, no longer speaks of
+members (point 2), and shows three real pictures and the drawn call (point 5). Points 1 and 2
+no longer apply to this page as it stands; they are kept here in case the parts come back.
+Points 3 and 4 stand: the sentences about cost, about when the money comes and about the
+phone number are still on the page, now under "Common questions", each closed until it is
+pressed. New question: an answer that is closed until pressed is still "said" to her before
+she applies, is it?
+
+
 ## 62. The Host Agreement says "self-employed", and the lowest price against minimum wages (new, 9 December 2026; decided by the founder; a draft of the Host Agreement, 14 December 2026)
 
 **What it is.** The founder asked whether the lowest price a host may set, $5.00 for 15

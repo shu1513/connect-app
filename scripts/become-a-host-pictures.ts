@@ -8,7 +8,6 @@
  *   1. Sam asks Maya for one hour on Tuesday at 3:00 PM: $100.00 at her price of $25.00 for 15 minutes.
  *      Pictures: her week with her open hours, the request.
  *   2. The call has happened and is paid. Pictures: her earnings ("Ready to collect").
- *   3. Sam asks again. Pictures: the request, which now says that they have had a call before; her membership offer.
  *
  * Run it again whenever a pictured screen or a money rule changes, in the same change, and copy the sizes it prints
  * into src/lib/profiles/become-shots.ts. The made-up names, times and amounts are in this file and nowhere else.
@@ -149,7 +148,6 @@ async function main() {
     // Her calendar: 2:00 PM to 6:00 PM, every day, so that the picture of her week shows open hours whatever day this is run on.
     await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: ZONE, lengths: "15,30,45,60", noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ hostId: maya.id, weekday, startMinute: 14 * 60, endMinute: 18 * 60 })));
-    await db.insert(schema.membershipOffers).values({ hostId: maya.id, on: true, pricePer15Cents: 2000, includedMinutes: 60 });
 
     const request = async (startsAt: Date) => {
       const [row] = await db
@@ -264,14 +262,6 @@ async function main() {
       .values({ callId: call.id, coversFrom: startsAt, coversUntil: endsAt, pricePer15Cents, bookedCents: totalCents, feePercentBps: terms.percentBps, feeFixedCents: terms.fixedCents, feeForeignCardBps: terms.foreignCardBps, status: "charged", chargedCents: totalCents, chargedAt: endsAt, originalFeeCents: split.feeCents, originalHostShareCents: split.hostShareCents, transferDueAt: new Date(endsAt.getTime() + DAY) });
     await open("/host", "[data-earnings]");
     await shoot("earnings", part("[data-earnings]"));
-
-    // ---------------------------------------------------------------------- 3. Sam asks again
-    const second = await request(nextWeekdayAt(4, 16, 2));
-    await open("/host/requests", `[data-request="${second.id}"]`);
-    await shoot("regular", requestBox(second.id));
-    await open("/host", "#membership");
-    // Her offer as the Hosting page states it, in one sentence; the form under it is left out.
-    await shoot("membership", part("#membership"), `[...document.querySelectorAll("#membership p")].find((one) => one.textContent.includes("Your membership is on"))`);
 
     socket.close();
     if (!LOOK) {

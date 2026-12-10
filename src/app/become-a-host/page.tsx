@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
-import { BECOME, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeButton, becomeExample, networkNames, type BecomeViewer } from "@/lib/profiles/become-words";
+import { BECOME, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeButton, networkNames, type BecomeViewer } from "@/lib/profiles/become-words";
 import { BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
 import { hostCountries } from "@/lib/profiles/countries";
 import { siteAddress } from "@/lib/profiles/host-page";
@@ -81,20 +81,23 @@ export default async function BecomeAHostPage() {
     viewer = !profile ? "member" : profile.status === "approved" ? "live" : profile.status === "pending" ? "started" : "stopped";
   }
   const networks = { instagram: instagramSignInOn(), tiktok: tiktokSignInOn(), youtube: youtubeSignInOn() };
-  // While no network can be connected, no new host's page can go live: the page says so before anyone gives an email address.
   const canConnect = networks.instagram || networks.tiktok || networks.youtube;
   const names = networkNames(networks);
-  const button = becomeButton(viewer, canConnect);
-  const notYet = !canConnect && viewer !== "live" && viewer !== "stopped";
-  // What happens after the button: only for someone who has not begun a host profile.
-  const after = viewer === "visitor" ? BECOME.after(names) : viewer === "member" ? BECOME.afterMember(names) : null;
-  const example = becomeExample();
+  const button = becomeButton(viewer);
+  // What happens after the button: only for someone who has not begun a host profile, and only while a network can be connected.
+  const after = !canConnect ? null : viewer === "visitor" ? BECOME.after(names) : viewer === "member" ? BECOME.afterMember(names) : null;
   const countries = hostCountries(await sixCountriesOpen());
   const focus = warm.focus;
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${DARK} ${focus}`;
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   const pictures = [
-    [<Shot key="week" shot={BECOME_SHOTS.week} />, <Shot key="request" shot={BECOME_SHOTS.request} />],
+    [
+      <Shot key="week" shot={BECOME_SHOTS.week} />,
+      <p key="request-line" className="text-center text-[17px] leading-[1.6] text-[#57534e]">
+        {BECOME.requestLine}
+      </p>,
+      <Shot key="request" shot={BECOME_SHOTS.request} />,
+    ],
     [<CallDrawing key="call" />],
     [<Shot key="earnings" shot={BECOME_SHOTS.earnings} />],
   ];
@@ -132,12 +135,6 @@ export default async function BecomeAHostPage() {
               {button.label}
             </Link>
           </p>
-          <p className="mt-3 text-sm text-[#57534e]">{BECOME.free}</p>
-          {notYet && (
-            <p className="mx-auto mt-3 max-w-[420px] rounded-xl border border-[#fed7aa] bg-[#fff7ed] px-4 py-2.5 text-sm text-[#7c2d12]" data-not-yet>
-              {viewer === "started" ? BECOME.notYetStarted : BECOME.notYet}
-            </p>
-          )}
         </section>
 
         <section className="mt-14 sm:mt-20" aria-labelledby="how-it-works">
@@ -156,49 +153,6 @@ export default async function BecomeAHostPage() {
               </li>
             ))}
           </ol>
-
-          <div className="mx-auto mt-10 max-w-[560px] rounded-2xl border border-[#fed7aa] bg-[#fff7ed] p-5 sm:p-6" data-money-example>
-            <h3 className="text-sm font-semibold tracking-wide text-[#9a3412] uppercase">{BECOME.exampleTitle}</h3>
-            <p className="mt-2 text-[19px] leading-[1.5] font-semibold">
-              A follower books a one-hour call with you and pays {example.paid}. You get {example.host}.
-            </p>
-            <p className="mt-2 text-[15px] leading-[1.6] text-[#44403c]">{example.fees}</p>
-            <p className="mt-2 text-sm leading-[1.6] text-[#57534e]">{example.frame}</p>
-            <p className="mt-2 text-sm leading-[1.6] text-[#57534e]">{example.promise}</p>
-          </div>
-        </section>
-
-        <section className="mt-14 sm:mt-20" aria-labelledby="come-back">
-          <h2 id="come-back" className="text-center text-[26px] font-extrabold sm:text-[32px]">
-            {BECOME.back}
-          </h2>
-          <div className="mt-8 grid items-start gap-8 sm:grid-cols-2 sm:gap-10">
-            {[
-              { words: BECOME.regulars, shot: BECOME_SHOTS.regular },
-              { words: BECOME.members, shot: BECOME_SHOTS.membership },
-            ].map(({ words, shot }) => (
-              <div key={words.title} className="space-y-4">
-                <p className="text-center text-[17px] leading-[1.6] text-[#57534e] sm:text-left">
-                  <strong className="text-[#1c1917]">{words.title}</strong> {words.text}
-                </p>
-                <Shot shot={shot} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mx-auto mt-14 max-w-[680px] sm:mt-20" aria-labelledby="good-to-know">
-          <h2 id="good-to-know" className="text-center text-[26px] font-extrabold sm:text-[32px]">
-            {BECOME.know}
-          </h2>
-          <dl className="mt-6 divide-y divide-[#e7e5e4]">
-            {BECOME.answers.map((one) => (
-              <div key={one.q} className="py-4">
-                <dt className="text-[17px] font-bold">{one.q}</dt>
-                <dd className="mt-1 text-[16px] leading-[1.6] text-[#57534e]">{one.a}</dd>
-              </div>
-            ))}
-          </dl>
         </section>
 
         <section className="mx-auto mt-14 max-w-[680px] sm:mt-20" aria-labelledby="who-can-host">
@@ -231,13 +185,27 @@ export default async function BecomeAHostPage() {
               {button.label}
             </Link>
           </p>
-          {notYet ? (
-            <p className="mx-auto mt-4 max-w-[420px] rounded-xl border border-[#fed7aa] bg-[#fff7ed] px-4 py-2.5 text-sm text-[#7c2d12]" data-not-yet>
-              {viewer === "started" ? BECOME.notYetStarted : BECOME.notYet}
-            </p>
-          ) : (
-            after && <p className="mx-auto mt-4 max-w-[520px] text-[15px] leading-[1.6] text-[#57534e]">{after}</p>
-          )}
+          {after && <p className="mx-auto mt-4 max-w-[520px] text-[15px] leading-[1.6] text-[#57534e]">{after}</p>}
+        </section>
+
+        {/* The questions stand last, each one closed until it is pressed (the founder, 9 December 2026). They open in place, with no script. */}
+        <section className="mx-auto mt-14 max-w-[680px] sm:mt-20" aria-labelledby="questions">
+          <h2 id="questions" className="text-center text-[26px] font-extrabold sm:text-[32px]">
+            {BECOME.know}
+          </h2>
+          <div className="mt-6 divide-y divide-[#e7e5e4] border-y border-[#e7e5e4]">
+            {BECOME.answers.map((one) => (
+              <details key={one.q} className="group" data-question>
+                <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[17px] font-bold [&::-webkit-details-marker]:hidden ${focus}`}>
+                  {one.q}
+                  <span aria-hidden="true" className="text-xl font-normal text-[#78716c] transition-transform group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <p className="pb-4 text-[16px] leading-[1.6] text-[#57534e]">{one.a}</p>
+              </details>
+            ))}
+          </div>
         </section>
       </main>
 
