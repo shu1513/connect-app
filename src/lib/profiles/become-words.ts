@@ -6,8 +6,8 @@
  * No database and no network.
  */
 import { moneyText } from "@/lib/format";
-import { CONNECT_PART_BPS, feeParts } from "@/lib/payments/fee-parts";
-import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS, splitCharge } from "@/lib/payments/pricing";
+import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
+import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
 
 export const BECOME_PATH = "/become-a-host";
 
@@ -16,32 +16,11 @@ const HOSTING = "/host";
 export const BECOME_SIGN_UP = `/signup?next=${encodeURIComponent(HOSTING)}`;
 export const BECOME_SIGN_IN = `/login?next=${encodeURIComponent(HOSTING)}`;
 
-/** The made-up call of the page's one story: Sam books one hour with Maya, whose price is $25.00 for 15 minutes. */
+/** The made-up call of the page's pictures: Sam books one hour with Maya, whose price is $25.00 for 15 minutes. */
 export const BECOME_STORY = { host: "Maya", follower: "Sam", handle: "maya", pricePer15Cents: 2500, minutes: 60 } as const;
 
 const percentOf = (bps: number) => String(bps / 100);
 
-/**
- * The money example (the founder, 9 December 2026: a $100 example, and say what the money goes into, with the
- * percentages). For a host in the United States and a card from the United States: the terms every page starts from.
- */
-export function becomeExample(): { paid: string; host: string; fees: string; frame: string; promise: string } {
-  const terms = DEFAULT_FEE_TERMS;
-  const paidCents = BECOME_STORY.pricePer15Cents * (BECOME_STORY.minutes / 15);
-  const split = splitCharge(paidCents, terms, false);
-  const parts = feeParts({ paidCents, feeCents: split.feeCents, percentBps: terms.percentBps });
-  return {
-    paid: moneyText(paidCents),
-    host: moneyText(split.hostShareCents),
-    fees:
-      `Connect's fee for hosting is ${percentOf(CONNECT_PART_BPS)}%: ${moneyText(parts.connectCents)}. ` +
-      `Stripe, the card payment company, has a payment processing fee of ${percentOf(terms.percentBps - CONNECT_PART_BPS)}% plus ${terms.fixedCents} cents: ${moneyText(parts.stripeCents)}.`,
-    frame: `(A host in the United States, a follower paying with a card from the United States. Before your own taxes. Collecting the money to your bank costs ${PAYOUT_FEE_CENTS} cents.)`,
-    promise: "This is an example, not a promise. What you earn depends on your price and on how many followers book.",
-  };
-}
-
-/** Who is looking: a visitor, a signed-in person with no host profile, a host who has started, a host whose page is live. */
 /**
  * Who is looking at the page: nobody signed in, a member with no host profile, a host whose profile waits to go
  * live, a host whose page is live, or a host whose profile was declined or suspended ("stopped": only staff can
@@ -50,14 +29,13 @@ export function becomeExample(): { paid: string; host: string; fees: string; fra
 export type BecomeViewer = "visitor" | "member" | "started" | "live" | "stopped";
 
 /**
- * The one button of the page, by who is looking. `canConnect`: whether at least one network can be connected today;
- * while none can, nobody is promised a page that goes live.
+ * The one button of the page, by who is looking. Anyone with no host profile reads "Become a host" (the founder,
+ * 9 December 2026), also while no network can be connected yet.
  */
-export function becomeButton(viewer: BecomeViewer, canConnect: boolean): { label: string; href: string } {
+export function becomeButton(viewer: BecomeViewer): { label: string; href: string } {
   if (viewer === "live" || viewer === "stopped") return { label: "Go to Hosting", href: HOSTING };
   if (viewer === "started") return { label: "Continue host setup", href: HOSTING };
-  if (!canConnect) return { label: "Start my host profile", href: viewer === "visitor" ? BECOME_SIGN_UP : HOSTING };
-  return viewer === "visitor" ? { label: "Become a host", href: BECOME_SIGN_UP } : { label: "Set up my host page", href: HOSTING };
+  return { label: "Become a host", href: viewer === "visitor" ? BECOME_SIGN_UP : HOSTING };
 }
 
 export type NetworksOn = { instagram: boolean; tiktok: boolean; youtube: boolean };
@@ -80,31 +58,23 @@ export const BECOME = {
 
   heading: "Become a host. Get paid to talk with your followers.",
   intro: "Your followers want to talk to you. On Connect they book a private video call with you. You set the price and choose when you are free.",
-  free: "Free to join. No monthly fee.",
   signIn: "Sign in",
-  // While no network can be connected: said beside the button, before anyone gives an email address. No date is promised.
-  notYet: "You can save your profile today. New host pages cannot go live yet.",
-  /** The same for a host who has saved her profile already. */
-  notYetStarted: "New host pages cannot go live yet.",
 
   how: "How it works",
   steps: [
-    { title: "Followers ask for a time.", text: "You set your hours. When a request comes in, you accept it, decline it or propose another time." },
+    { title: "Followers ask for a time.", text: "You set the hours when you are free." },
     { title: "Talk with your follower.", text: "A private video call, just the two of you, right in your phone's or computer's browser. Nothing to install." },
-    { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends, at the earliest. You collect it to your bank with one button." },
+    { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends, at the earliest. You collect it to your bank with the click of one button." },
   ],
+  /** Before the picture of a request (the founder: one sentence that says what it is). */
+  requestLine: "Your follower can request a call with you. You accept it, decline it or propose another time.",
   exampleScreen: "Example screen",
   drawing: "Drawing of a call",
   /** The clock of a booked call, as the real room words it ("Time left", src/lib/call-page/room-words.ts), with a made-up time. */
   drawnTimeLeft: "Time left 42:10",
 
-  exampleTitle: "An example",
-
-  back: "Your followers come back",
-  regulars: { title: "Regulars.", text: "Sam can ask again. A request from someone you have talked with says how many calls you have had, and you can keep a time for that person." },
-  members: { title: "Members.", text: "Invite a follower you have talked with to become a member. A member pays you every month for talk time, at a price and for an amount of time you choose." },
-
-  know: "Good to know",
+  // The questions stand last on the page, each one closed until it is pressed (the founder, 9 December 2026).
+  know: "Common questions",
   answers: [
     {
       q: "What does it cost?",
@@ -116,7 +86,7 @@ export const BECOME = {
     },
     {
       q: "Who can book me?",
-      a: "Anyone who is 18 or older and has a Connect account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. A member books your open times with the time he has paid for, without asking again. You can also choose to take requests only from people who have confirmed their ID.",
+      a: "Anyone who is 18 or older and has a Connect account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. You can also choose to take requests only from people who have confirmed their ID.",
     },
     { q: "Do followers get my phone number?", a: "No. Calls happen inside Connect, and Connect never asks you for a phone number." },
     { q: "What if a call goes badly?", a: "Press \"End call now\" and confirm. The call ends for both of you. Then you can block the person or report them." },

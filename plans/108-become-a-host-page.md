@@ -559,3 +559,50 @@ are in this branch's history (the commit before this one) and can be brought bac
 were. Everything above in this file that speaks of four steps, of six pictures or of the
 example link describes the page before this decision.
 
+## The founder makes the page shorter (9 December 2026, after the merge)
+
+After the page was merged, the founder read it again: "we want it to be concise." In the
+founder's own list:
+
+1. Remove "Free to join. No monthly fee." under the button.
+2. The button reads "Become a host", not "Start my host profile".
+3. Remove "You can save your profile today. New host pages cannot go live yet."
+4. Before the picture of the request, one sentence that says what it is, "something like
+   'your follower can request a conversation with you'".
+5. "You collect it to your bank with the click of one button."
+6. Remove the example box and the example itself ($100.00, $94.80).
+7. Remove "Your followers come back", regulars and members both.
+8. Then "Who can be a host", and the questions last, each one closed until it is pressed.
+   "Should it be called FAQ? not sure."
+
+**As built.** The page is now: the heading and the button; "How it works" in three steps;
+"Who can be a host"; "Ready?" with the button; "Common questions" last, six questions that
+open one by one. Three real pictures are left (her calendar, the request, her earnings) and
+the drawn call. The picture tool no longer makes the other two.
+
+**The builder's choices inside this list, to confirm.**
+
+- The sentence before the request: "Your follower can request a call with you. You accept
+  it, decline it or propose another time." "Call", not "conversation", because every other
+  page of Connect says call. The step's own sentence above the calendar became "You set the
+  hours when you are free."
+- The heading of the questions is "Common questions": the same thing as FAQ in plain words.
+  One word to change if the founder prefers "FAQ".
+- "Ready?" and the second button stand after "Who can be a host", so the questions are
+  truly last.
+- A signed-in person with no host profile reads "Become a host" too (it was "Set up my host
+  page").
+- In "Who can book me?" the sentence about a member is gone, since members are no longer
+  named on the page.
+
+**What the removals mean.**
+
+- With point 3 gone, nothing on this page tells a creator that her page cannot go live while
+  no network sign-in is set up (true on 9 December 2026). She learns it on the Hosting page,
+  after she has signed up. The link should still not go to creators before one sign-in works.
+- With the example gone, the only place the page speaks of amounts is "What does it cost?"
+  among the questions (2%, 4.9% plus 30 cents in all, 25 cents to collect).
+
+Everything above in this file that speaks of the example, of regulars, of members or of the
+notice describes the page before this decision. It is in the history (pull request 350).
+

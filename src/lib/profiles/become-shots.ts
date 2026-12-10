@@ -12,6 +12,4 @@ export const BECOME_SHOTS = {
   week: { file: "week.png", width: 750, height: 1334, alt: "Maya's calendar: three days, each open for calls from 2:00 PM to 6:00 PM." },
   request: { file: "request.png", width: 750, height: 519, alt: "A request from Sam for a call at 3:00 PM: 60 minutes, $100.00, with the buttons Accept, Decline and Propose another time." },
   earnings: { file: "earnings.png", width: 750, height: 652, alt: "Maya's earnings after the call: ready to collect, $94.80 from 1 call. Less the 25-cent collection charge, $94.55 will be sent to her payout account. Under it the button Collect earnings." },
-  regular: { file: "regular.png", width: 750, height: 559, alt: "A second request from Sam. Under his name it says: 1 call before." },
-  membership: { file: "membership.png", width: 750, height: 376, alt: "Maya's membership offer: members pay $80.00 a month for 1 hour, $20.00 per 15 minutes. Her regular price for 1 hour is $100.00." },
 } as const satisfies Record<string, BecomeShot>;

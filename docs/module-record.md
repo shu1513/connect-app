@@ -17333,3 +17333,22 @@ before already said "You are not our employee", and the question is put to the l
 **Tried.** All the website's tests, with a new one that pins the words above; the type check.
 
 **Lawyer.** Section 62.
+
+## "Become a host": made shorter (9 December 2026)
+
+The founder, after the page was merged: "we want it to be concise." Removed: "Free to join.
+No monthly fee.", the notice that new host pages cannot go live yet, the $100 example, and
+"Your followers come back" (regulars and members). The button reads "Become a host" for
+everyone with no host profile. One sentence stands before the picture of the request.
+"Who can be a host" comes right after the steps, and the questions stand last as "Common
+questions", each closed until it is pressed. plans/108-become-a-host-page.md, "The founder
+makes the page shorter", lists which words are the builder's.
+
+**Tried.** The words' tests, all the website's tests, the picture tool on a private test
+database, and the page in a browser at a phone's width. New pictures went to the founder.
+
+**Still true.** No new host can go live until one network sign-in is set up, and the page no
+longer says so.
+
+**Lawyer.** Section 61 has a note on what left the page and one new question.
+
