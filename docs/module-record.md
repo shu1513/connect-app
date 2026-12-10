@@ -17165,8 +17165,10 @@ phone apps got one changed sentence on their sign-in screen; they have no outsid
 app, "Connect sign in", of the plain Facebook Login kind. Its keys are the two settings.
 
 **Tried.** `scripts/facebook-sign-in-check.ts` (every rule, against a pretended Facebook), the
-website's tests, and the pages in a browser with made-up settings. **Not tried:** a sign-in at
-the real Facebook; that waits for the second app's keys.
+website's tests, and the pages in a browser with made-up settings. **And a sign-in at the real
+Facebook** (9 December 2026, the founder's own account, a test website on this computer): a
+new account, "Your email address is confirmed", no email sent, no picture and no key saved.
+The plan says what was not tried there.
 
 **Reviews (9 December 2026).** A safety review of the commit: Google would have been joined
 by its address to an account a stranger made with Facebook, so nothing is joined to an account

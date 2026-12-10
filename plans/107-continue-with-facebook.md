@@ -143,8 +143,13 @@ Meta does not let the app hosts connect Instagram with ("Connect", a business ap
 email address alone: "To add the email permission, you need to select another permission", and
 the others are Instagram ones. The plain "Facebook Login" kind cannot be added to it either.
 So "Continue with Facebook" has a Meta app of its own, "Connect sign in", with the use case
-"Authenticate and request data from users with Facebook Login", in the same business
-portfolio. Its two keys are the two settings above; they are not the Instagram app's.
+"Authenticate and request data from users with Facebook Login". Its two keys are the two
+settings above; they are not the Instagram app's.
+
+The app was made on 9 December 2026, with "email" added to its Facebook Login. It has no
+business portfolio yet: to connect one, Meta asked for a further "verify your session in
+Business Home" step, and its own screen offers to make the app without one and connect it
+later (in Meta Business Suite). It has to be connected before business verification.
 
 Meta's own screen for that app says business verification and App Review are required before
 anyone but the app's own testers can use it.
@@ -155,9 +160,17 @@ anyone but the app's own testers can use it.
   against a pretended Facebook and a pretended Google (their answers are made up; nothing is
   asked of Meta or Google). Not tried: the timing itself of a sign-in beside a reset.
 - The pages, in a browser, with made-up settings.
-- **Not tried: a sign-in at the real Facebook.** It needs the second app's two keys in
-  `.env.local`. Facebook accepts a return address on localhost while the app is in development,
-  so the founder's own Facebook account can try it on this computer.
+- **A sign-in at the real Facebook** (9 December 2026), by the founder with their own
+  Facebook account, on a test website on this computer (Facebook accepts a return address on
+  localhost while the app is in development). Facebook's screen named the app and asked for
+  "Name and profile picture" and "Email address". After "Continue as …" the person landed on
+  "One last step" with "Your email address is confirmed", and no email was sent. Saved: the
+  account, with no picture, and one Facebook row with no key in it. The Account page showed
+  "You can sign in with Facebook" and that it stays on while it is the only way in.
+  Seen on the way: Facebook asks "Would you like to continue?" again at every later sign-in
+  (one press), and adds `#_=_` to the address the person lands on (it changes nothing).
+  Not tried at the real Facebook: a second sign-in to the end, the switch on the Account page
+  of an account with a password, and a Facebook account with no email address.
 
 ## Not built, and why
 
@@ -175,9 +188,11 @@ anyone but the app's own testers can use it.
 
 ## Open, for the founder
 
-1. Finish creating the app "Connect sign in" at Meta (Meta asks for the Facebook password),
-   then put its app ID and app secret into `.env.local` as `FACEBOOK_CLIENT_ID` and
-   `FACEBOOK_CLIENT_SECRET`, and at Meta add the return address
+1. Done on 9 December 2026: the app "Connect sign in" exists and its two keys are in
+   `.env.local` on this computer. Still to do when the website has its real address: the same
+   two settings on the server, and at Meta the return address
    `https://<the website>/api/auth/callback/facebook` under "Valid OAuth Redirect URIs".
-2. For the public: business verification and App Review at Meta, and the app set to Live.
+2. For the public: connect the business portfolio to the app, business verification and App
+   Review at Meta, and the app set to Live. Meta also lists as missing: an app icon
+   (1024 x 1024), the privacy policy's web address, "User data deletion" and a category.
 3. The lawyer's look at point 60 of `docs/for-the-lawyer.md`.
