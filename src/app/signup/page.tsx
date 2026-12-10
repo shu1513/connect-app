@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { SignUpForm } from "@/components/auth-forms";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { inAppBrowser } from "@/lib/in-app-browser";
+import { BECOME, leadsToHosting } from "@/lib/profiles/become-words";
 import { returnPath } from "@/lib/safe-next";
 import { getSignedIn } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
@@ -20,6 +21,12 @@ export default async function SignUpPage(props: PageProps<"/signup">) {
   return (
     <SitePage bare className={warm.auth}>
       <h1 className={warm.title}>Create your account</h1>
+      {/* A creator who came from "Become a host" is told what comes after this form (plans/108). */}
+      {leadsToHosting(next) && (
+        <p className="mt-2 text-sm opacity-70" data-on-the-way-to-hosting>
+          {BECOME.signUpLine}
+        </p>
+      )}
       {/* Inside Instagram's or TikTok's own browser a note stands in the Google button's place (plans/73-google-in-app-browsers.md). */}
       <SignUpForm ways={{ google: googleSignInConfigured, facebook: facebookSignInConfigured }} inApp={inAppBrowser((await headers()).get("user-agent"))} next={next} />
     </SitePage>

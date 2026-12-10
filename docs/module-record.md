@@ -17214,3 +17214,58 @@ YouTube".
 **Tried.** The website's tests, the apps' tests, `scripts/posts-check.ts`, and new pictures
 of a host's page and a follower's feed. Not walked on a phone.
 
+## "Become a host": a page for creators (9 December 2026)
+
+The founder's idea: a page for a creator who has never heard of Connect, which shows what
+hosting is and why to start. Built from plans/108-become-a-host-page.md, a plan merged from
+the builder's and from Astra's, each written without seeing the other.
+
+**What there is now.** A public page at /become-a-host: "Become a host. Get paid to talk
+with your followers.", three steps with five real example screens of two made-up people (Maya
+and Sam) and a drawn call, the founder's $100 example ($94.80 to the host, Connect $2.00,
+Stripe $3.20), "Your followers come back", six questions under "Good to know", who can be a
+host, and one button that stays in view in the top bar. The button leads through sign-up
+to the Hosting form. Its words follow who is looking: a visitor, a member, a host who has
+begun, a host who is live, a host whose profile was declined or suspended. While no network
+sign-in is switched on (today), the button reads "Start my host profile" and a notice says
+that new host pages cannot go live yet. The words stand in
+`src/lib/profiles/become-words.ts`.
+
+**Around it.** The front page's "Become a host" and the home page's "Take calls yourself"
+lead here. The sign-up page says "First create your Connect account. Then you set up your
+host page." for someone on this way. "Forgot password?" now keeps the page a person was
+heading for, through the email and the sign-in after it (for every such way, a booking's
+too). A pasted link shows a drawn card (/become-a-host/preview). The phone apps got
+"Become a host" on the first screen and "About hosting" on the Hosting screen; both open
+the page in the browser sheet, and they reach phones with the next build of the apps.
+
+**The first step taken off.** The page was built with a first step, "Share your link.",
+with a picture of Maya's page and an example link. On seeing the pictures the founder took
+the whole step off "for now". It is in the branch's history.
+
+**The pictures.** `scripts/become-a-host-pictures.ts` takes the five pictures from the real
+pages on a private test database and removes the two people it made. They show the days
+around the day they were taken; running it again gives fresh ones.
+
+**Reviews.** Astra checked the plan (seven corrections taken) and the code (15 points; ten
+taken, six not, each with its reason in the plan). CodeRabbit read the whole pull request and had
+one point, about the picture tool's note on Stripe; taken. The change that took the first
+step off came after CodeRabbit's limit of one review an hour, so the builder read that
+change himself.
+
+**Tried.** All the website's tests and all the apps' tests; the real build. In a browser on
+a private test database, at a phone's width, at 320 wide and on a computer's screen: the
+page with no network switched on and with YouTube switched on by made-up keys; the whole
+way of a new person from the page to the Hosting form; the way through "Forgot password?";
+the button for every kind of person looking. Pictures of the page went to the founder.
+
+**Not tried.** The page with Instagram switched on; the two lines in the apps on a phone;
+the page inside Instagram's and TikTok's own browsers on a real phone; the link pasted into
+a real chat app. These need the real address or a new build of the apps.
+
+**Before the link goes to creators.** At least one network sign-in must work, or nobody who
+signs up can go live.
+
+**Lawyer.** Section 61: the money example, the sentence about members, what is said before
+the Host Agreement, the phone number answer, the example screens.
+

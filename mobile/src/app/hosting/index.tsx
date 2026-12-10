@@ -7,7 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting, shownOf, tickWords } from "@/lib/hosting-rules";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { useOpening } from "@/lib/opening";
-import { openWebsite } from "@/lib/website";
+import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 
@@ -175,6 +175,8 @@ export default function HostingScreen() {
           <>
             <Words>{page.form.intro}</Words>
             <Button label="Apply to host" disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} />
+            {/* What hosting is, with example screens: the website's page, in the browser sheet (plans/108). Applying stays the button above. */}
+            <TextLink label="About hosting" onPress={() => void openWebsite(BECOME_A_HOST_PAGE)} />
           </>
         )}
       </Card>

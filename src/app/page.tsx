@@ -27,6 +27,7 @@ import { timeWords } from "@/lib/membership/rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { feedFor } from "@/lib/posts/views";
 import { readNotice } from "@/lib/notice";
+import { BECOME_PATH } from "@/lib/profiles/become-words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
@@ -106,7 +107,7 @@ async function FrontPage() {
       </main>
 
       <footer className="mx-auto flex max-w-[1040px] flex-wrap justify-center gap-x-5 px-6 pt-6 pb-12 text-sm text-[#57534e]">
-        <Link href="/host" className={`${footerLink} font-semibold text-[#9a3412]`}>Become a host</Link>
+        <Link href={BECOME_PATH} className={`${footerLink} font-semibold text-[#9a3412]`}>Become a host</Link>
         {LEGAL_LINKS.map((link) => (
           <Link key={link.href} href={link.href} className={footerLink}>{link.words}</Link>
         ))}
@@ -410,7 +411,7 @@ export default async function HomePage(props: PageProps<"/">) {
           People you have talked to
         </Link>
         {soonest.length === 0 && (
-          <Link href="/host" className={plainLink}>
+          <Link href={ownProfile ? "/host" : BECOME_PATH} className={plainLink}>
             Take calls yourself
           </Link>
         )}
