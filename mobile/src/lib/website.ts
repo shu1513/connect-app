@@ -27,8 +27,15 @@ const REPORT_PAGE = /^\/report\/saved\/[0-9]{1,12}$/;
  */
 const FACE_CHECK_PAGE = /^\/face-check\?call=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/**
+ * The website's page "Become a host" (plans/108-become-a-host-page.md): what hosting is, for anyone, with example
+ * screens. It needs no sign-in and says nothing of what the apps may not name, so the app's first screen and its
+ * Hosting screen may open it. Becoming a host inside the app stays the Hosting screen's own "Apply to host".
+ */
+export const BECOME_A_HOST_PAGE = "/become-a-host";
+
 export function isWebsitePage(page: string): boolean {
-  return READABLE.test(page) || REPORT_PAGE.test(page) || FACE_CHECK_PAGE.test(page);
+  return page === BECOME_A_HOST_PAGE || READABLE.test(page) || REPORT_PAGE.test(page) || FACE_CHECK_PAGE.test(page);
 }
 
 /** Whether this is the page of a face check before a call: the only page the call's screen opens. */

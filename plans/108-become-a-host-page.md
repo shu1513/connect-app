@@ -1,6 +1,7 @@
 # Plan 108: a "Become a host" page for creators who have never heard of Connect
 
-**Status:** A plan, checked by Astra on 9 December 2026 (see the end). Nothing is built. Written on 9 December 2026 by the builder, after the
+**Status:** Built on 9 December 2026: the website page and the two lines in the phone apps (see "As built" at the
+end). The plan was checked by Astra first. Written on 9 December 2026 by the builder, after the
 founder described the page and agreed to eight suggestions. The founder asked for two plans,
 one by the builder and one by Astra, each written without seeing the other, and for the best
 of both. This file is that merged plan. What came from which plan is at the end.
@@ -202,10 +203,10 @@ about those four.
 
 ## The pictures
 
-**Four pictures are real screens of Connect, and two are drawn by the page.**
+**Six pictures are real screens of Connect, and two are drawn by the page.**
 
 - **Real screens, cut to the part that matters:** Maya's page top, her week with open
-  hours, Sam's request, her earnings box, and the regulars and membership picture. They are
+  hours, Sam's request, her earnings box, Sam's second request and her membership offer. They are
   taken from the real website at a phone's width, with the made-up people. A creator who
   signs up then sees the same thing she was shown, which is the point of the page.
 - **Drawn by the page:** the call, and the example link. A real call cannot be photographed
@@ -438,3 +439,55 @@ Not taken:
   in your host profile" covers them; the form asks for them.
 - "Where memberships are enabled": they are on for every host.
 - The way to the form as "/host#profile": plain "/host", as a booking's way is carried today.
+
+## As built (9 December 2026)
+
+The page is at /become-a-host, with the words of this plan. What the building added or
+changed, and what was not looked at:
+
+- **The pictures.** Six small picture files, in `public/become-a-host/`, made by one
+  command: `scripts/become-a-host-pictures.ts`. It only runs on a private test database
+  (one whose name ends in "_check"), puts Maya and Sam there, saves each cut from the real
+  pages at a phone's width, prints the sizes for `src/lib/profiles/become-shots.ts`, and
+  removes Maya and Sam again. The six: her page's top with her price, three days of her
+  calendar, Sam's request, her earnings box ("Ready to collect: $94.80"), Sam's second
+  request ("1 call before"), and her membership offer in the Hosting page's own sentence.
+- **The pictures carry dates.** A real screen shows real days: "December 2026" on the
+  calendar, "Dec 15, 3:00 PM" on the request, "1 call before, on Dec 7, 2026". They are the
+  days around the day the command was run. Nothing on the page depends on them, but in a
+  year they will look old. Running the command again takes a minute and gives fresh ones.
+- **The picture for a pasted link** is not a saved file. The address
+  /become-a-host/preview draws it when it is asked for (two circles, "Get paid to talk with
+  your followers", "Connect"), the same way a host page's picture is drawn.
+- **The top bar on the narrowest phones** (320 wide) uses smaller letters and less air, so
+  that "Connect", "Sign in" and the button fit on one line.
+- **"Forgot password?" keeps the way.** The link, the email, the new-password page and the
+  sign-in after it all carry the page the person was heading for. This holds for every such
+  way, a booking's too, not only for hosting.
+- **"A YouTube account", "an Instagram account".** The sentence under "Who can be a host"
+  picks the right small word for the first network in its list.
+- **The phone apps.** "Become a host" on the first screen and "About hosting" on the Hosting
+  screen of a person with no host profile. Both open the page in the apps' browser sheet;
+  the page is on the apps' list of website pages they may open. These two lines reach
+  people's phones with the next build of the apps, not before.
+
+**Tried.** The words' own tests (12), all the website's tests and all the apps' tests. In a
+browser on a private test database, at a phone's width: the page with no network switched
+on (the button reads "Start my host profile" and the notice stands under it) and with
+YouTube switched on by made-up keys (the button reads "Become a host", no notice, YouTube
+named). The whole way of a new person: the page, sign up by email, the confirmation link,
+"I am 18 or older", and the landing on the Hosting page. The way through "Forgot
+password?", which also ends on the Hosting page. The page at 320 wide and on a computer's
+screen. The front page's "Become a host" and the home page's "Take calls yourself", which
+both lead here. The picture for a pasted link.
+
+**Not tried, and why.**
+
+- The page with Instagram switched on (the line "Instagram needs a Creator or Business
+  account"): Instagram's switch only goes on at a real, secure address, which a test
+  computer does not have. The line is one plain "if" on the page.
+- The button's words for a person who has begun a host profile ("Continue host setup") and
+  for a host who is live ("Go to Hosting"): in the words' tests only, not seen in a browser.
+- The two lines in the phone apps, on a phone: they need a new build of the apps.
+- The page inside Instagram's and TikTok's own browsers on a real phone, and the link
+  pasted into a real chat app: these need the real address.

@@ -3734,7 +3734,7 @@ the list of companies.
    needs the same tidy-up in its next draft.
 
 
-## 61. A public page invites creators to become hosts (new, plan 108, 9 December 2026; decided by the founder; a plan only, nothing is built)
+## 61. A public page invites creators to become hosts (new, plan 108, 9 December 2026; decided by the founder; built on 9 December 2026)
 
 **What it is.** One public page, at /become-a-host, for a creator who has never heard of
 Connect. It says what hosting is, shows example screens with made-up people (a host "Maya"

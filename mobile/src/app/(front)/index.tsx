@@ -2,6 +2,7 @@ import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { checkEmailStep } from "@/lib/auth";
 import { forFront, keepForFront } from "@/lib/delete-rules";
+import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { frontStart } from "@/lib/where-rules";
 import { Button, Loading, Notice, Page, TextLink, Words } from "@/ui/pieces";
 
@@ -30,6 +31,8 @@ export default function FirstOpening() {
       <Button label="Create account" kind="plain" onPress={() => router.push("/sign-up")} />
       {/* As on the website, hosts can be looked for, and their pages read, without an account (part 05). */}
       <TextLink label="Look for a host first" onPress={() => router.push("/find")} />
+      {/* For a creator: the website's page about hosting, in the phone's browser sheet (plans/108-become-a-host-page.md). */}
+      <TextLink label="Become a host" onPress={() => void openWebsite(BECOME_A_HOST_PAGE)} />
     </Page>
   );
 }

@@ -28,14 +28,18 @@ import { averageFor } from "@/lib/ratings/ratings";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 
+/** The site's own public address, without a slash at the end: what a full address sent out to a chat app starts with. */
+export function siteAddress(): string {
+  return (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
 /**
  * The full address of a host's page, as it is handed out to paste elsewhere: the website's "Share your link" and the
  * phone app's "Share this page" (plans/70-open-times-calendar.md, choice N2). The site's public address comes first;
  * the sign-in address stands in only when that is not set. One rule, so the two can never hand out different addresses.
  */
 export function hostPageAddress(handle: string): string {
-  const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-  return `${site}/h/${handle}`;
+  return `${siteAddress()}/h/${handle}`;
 }
 
 /**

@@ -240,7 +240,7 @@ export function LoginForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: 
         </button>
       </form>
       <p className="mt-4 text-sm">
-        <Link href="/forgot-password" className="inline-flex min-h-11 items-center underline underline-offset-2">
+        <Link href={carrying("/forgot-password", next)} className="inline-flex min-h-11 items-center underline underline-offset-2">
           Forgot password?
         </Link>
       </p>
@@ -356,7 +356,8 @@ export function ResendConfirmationForm({ next }: { next: string }) {
 }
 
 /** Asks for a password-reset link. Always answers the same way. */
-export function ForgotPasswordForm() {
+/** `next` is the page the person was on their way to: it travels through the emailed link to the new-password page and the sign-in after it (plans/108). */
+export function ForgotPasswordForm({ next = "/" }: { next?: string }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -366,7 +367,7 @@ export function ForgotPasswordForm() {
     setBusy(true);
     setError(null);
     const form = new FormData(event.currentTarget);
-    const result = await authClient.requestPasswordReset({ email: String(form.get("email") ?? ""), redirectTo: "/reset-password" });
+    const result = await authClient.requestPasswordReset({ email: String(form.get("email") ?? ""), redirectTo: carrying("/reset-password", next) });
     setBusy(false);
     if (result.error?.status === 429) {
       setError(TOO_MANY);
@@ -397,7 +398,7 @@ export function ForgotPasswordForm() {
 }
 
 /** Sets a new password using the token from the emailed link. */
-export function NewPasswordForm({ token }: { token: string }) {
+export function NewPasswordForm({ token, next = "/" }: { token: string; next?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -417,7 +418,7 @@ export function NewPasswordForm({ token }: { token: string }) {
       );
       return;
     }
-    router.push("/login?notice=reset");
+    router.push(next === "/" ? "/login?notice=reset" : `/login?notice=reset&next=${encodeURIComponent(next)}`);
   }
 
   return (
