@@ -464,9 +464,15 @@ Nothing was left out.
 
 ## Part 1 as built (8 December 2026)
 
-YouTube posts on a host's page, on the website. The founder's switch is born off: nothing is
-read from YouTube and nothing is shown until the founder ticks "YouTube" on the admin page
+YouTube posts on a host's page, on the website. The founder's switch was born off: nothing was
+read from YouTube and nothing shown until the founder ticked "YouTube" on the admin page
 "Reports and safety", under "Hosts' videos as posts".
+
+**Switched on, 9 December 2026** (the founder: "switch on the Youtube part"). From database
+change 0118 the switch is born with YouTube ticked, and a row that named no network is moved
+to YouTube. The founder can untick it on the same admin page. What still keeps posts from
+showing: a host's channel has to be proven, and "Connect your YouTube"
+(plans/104-connect-your-youtube.md) waits for the founder's steps at Google.
 
 **What a person sees.** On Anna's page, under everything that books a call, a box "New from
 Anna" with her videos: the picture, the title, "YouTube" and the day, and "Watch on YouTube".

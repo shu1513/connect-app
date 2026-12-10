@@ -17182,3 +17182,21 @@ a message.
 **Whose decisions.** The three rules are the founder's (plans/107-continue-with-facebook.md
 lists them and Fable's own choices). Lawyer: point 60.
 
+## YouTube posts switched on (9 December 2026)
+
+The founder: "switch on the Youtube part". The founder's switch "Hosts' videos as posts"
+(plans/103-new-videos-as-posts.md) is now born with YouTube ticked: database change 0118 sets
+the column's starting value to "youtube" and moves a row that named no network; with no row
+yet the code reads "youtube" too. The founder can untick it on the admin page "Reports and
+safety". Nothing else changed: Instagram and TikTok are not built, and the check scripts set
+the switch themselves, so none leaned on the old starting value.
+
+**What still keeps posts from showing.** A host's channel must be proven, and the only way,
+"Connect your YouTube" (plan 104), is off until the founder's four steps at Google are done
+and `YOUTUBE_SIGN_IN=on` is set.
+
+**Tried.** `scripts/posts-check.ts` and the website's tests on a private database at 0118; a
+real round read YouTube's own channel into a test host's page (15 videos, with their pictures),
+and pictures of her page and of a follower's home feed were made for the founder.
+
+**Lawyer.** Point 56 now says the switch is on before its questions were answered.
