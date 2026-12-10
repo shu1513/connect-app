@@ -3775,3 +3775,59 @@ Nothing new is collected and no rule about money changes. The page's words are i
 5. **Example screens.** Five pictures are real screens of Connect with made-up people, each
    marked "Example screen". One more is a drawn call, marked "Drawing of a call". The real
    screens show the days around the day they were taken. Are these marks enough?
+
+## 62. The Host Agreement says "self-employed", and the lowest price against minimum wages (new, 9 December 2026; decided by the founder; a draft of the Host Agreement, 14 December 2026)
+
+**What it is.** The founder asked whether the lowest price a host may set, $5.00 for 15
+minutes (`src/lib/payments/pricing.ts`), is below the minimum wage of some countries, and
+then said about the Host Agreement: "make it explicit". The draft of 14 December 2026 now
+uses the word "self-employed" in its short version and in section 3.1, names "a minimum
+wage" and "overtime pay" among the things the agreement gives a host no right to from
+Connect, and has two new sections: 3.8 (her price is what her customer pays, not a wage from
+Connect and not a promise of earnings) and 3.9 (her own duties as a self-employed person, and
+that she has every permission she needs where she does the work). Nothing in the app changed. This adds to the question "Are hosts really self-employed?" in
+the wider questions above.
+
+**Points to check.**
+
+1. **Words do not decide it.** Courts and labour offices look at how the work is really
+   done, not at what the agreement calls it. Do the facts in sections 3.2 to 3.8 hold in
+   each host country, and is there a country where the word "self-employed" (or "worker",
+   which the United Kingdom uses for a middle group) should be said differently?
+
+2. **The lowest price as a wage.** $5.00 for 15 minutes is $20 for an hour of calls. A host
+   is paid only for the time of a call, not for the time she is open for requests, and
+   Connect's and Stripe's fee comes off it. If a host were ever found to be an employee or a
+   worker, would the hours she was open count as working time, and in which host countries
+   would what she earned then fall below the minimum wage? Places with a minimum wage above
+   $20 an hour (the canton of Geneva, some cities in the United States) are the first to
+   look at.
+
+3. **Does a lowest price itself count against independence?** Connect sets a lowest and a
+   highest price (section 6.1) and calls them "limits of the Service" in section 3.8. The
+   lowest one is there because every paid call has costs of its own (the card payment and
+   the video); the agreement does not say so. Should it, or would having no lowest price be
+   safer, at the cost of calls that lose Connect money?
+
+4. **Section 3.9, "You confirm that you have every permission you need to offer paid calls
+   as a self-employed person in the place where you do the work".** Is this a fair thing to
+   ask (a person on a visa that forbids self-employment, say), and does Connect have to check
+   anything itself?
+
+5. **Status said as a fact.** The short version and section 3.1 say "You are self-employed"
+   and "You are not our employee and not our worker" as facts, and add that both sides intend
+   this. The second reviewer (Astra) would say only what both sides intend, and add "Your
+   legal status depends on how hosting works in practice and on the law that applies". The
+   founder asked for the plain statement, so it was kept. Which is safer for Connect?
+
+6. **Rights that cannot be signed away.** In many countries a person cannot give up a
+   minimum wage, paid holidays or sick pay by agreement if she is in fact an employee (in
+   the United Kingdom, section 49 of the National Minimum Wage Act 1998 makes such a term
+   void). Section 3.1 therefore says "This agreement gives you no right to ...", not "You
+   have no right to ...". Is that enough, or does it need a sentence that it leaves such
+   rights alone, as the second reviewer proposed ("You keep every right the law gives you")?
+
+7. **The European Union's platform work law** (Directive 2024/2831) presumes employment when
+   a platform directs and controls the work. Which of its duties (telling a person about
+   automated decisions, a human look at a pause) reach Connect even when its hosts are
+   truly self-employed?
