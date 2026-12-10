@@ -3772,6 +3772,6 @@ Nothing new is collected and no rule about money changes. The page's words are i
    44 (point 16) still asks whether a real bank shows more than the name there. Should the page say
    this to a creator before she applies?
 
-5. **Example screens.** Six pictures are real screens of Connect with made-up people, each
+5. **Example screens.** Five pictures are real screens of Connect with made-up people, each
    marked "Example screen". One more is a drawn call, marked "Drawing of a call". The real
    screens show the days around the day they were taken. Are these marks enough?

@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { BECOME, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeButton, becomeExample, networkNames, type BecomeViewer } from "@/lib/profiles/become-words";
 import { BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
 import { hostCountries } from "@/lib/profiles/countries";
-import { hostPageAddress, siteAddress } from "@/lib/profiles/host-page";
+import { siteAddress } from "@/lib/profiles/host-page";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { PREVIEW_SIZE } from "@/lib/profiles/preview-words";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
@@ -71,24 +71,6 @@ function CallDrawing() {
   );
 }
 
-/** Maya's link as plain letters: it stays sharp on a small phone, and it cannot be pressed, so nobody shares it as her own. */
-function ExampleLink() {
-  const link = hostPageAddress(BECOME_STORY.handle).replace(/^https?:\/\//, "");
-  return (
-    <div className="mx-auto mt-3 w-full max-w-[340px] rounded-2xl border border-[#e7e5e4] bg-white p-4 text-left" data-example-link>
-      <p className="text-xs font-semibold tracking-wide text-[#78716c] uppercase">{BECOME.exampleLink}</p>
-      <p className="mt-1 text-[17px] font-semibold break-all text-[#9a3412]">{link}</p>
-      <p className="mt-3 flex flex-wrap gap-1.5 text-xs text-[#57534e]">
-        {BECOME.shareTo.map((name) => (
-          <span key={name} className="rounded-full border border-[#e7e5e4] px-2.5 py-1">
-            {name}
-          </span>
-        ))}
-      </p>
-    </div>
-  );
-}
-
 export default async function BecomeAHostPage() {
   const person = await getSignedIn();
   // Who is looking. Someone whose address is not confirmed yet is a visitor here: the button takes them through sign-up or sign-in.
@@ -112,7 +94,6 @@ export default async function BecomeAHostPage() {
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${DARK} ${focus}`;
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   const pictures = [
-    [<Shot key="page" shot={BECOME_SHOTS.page} />, <ExampleLink key="link" />],
     [<Shot key="week" shot={BECOME_SHOTS.week} />, <Shot key="request" shot={BECOME_SHOTS.request} />],
     [<CallDrawing key="call" />],
     [<Shot key="earnings" shot={BECOME_SHOTS.earnings} />],

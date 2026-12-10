@@ -6,7 +6,7 @@
  * shows into public/become-a-host. Then it removes the people again. The story it plays, in this order:
  *
  *   1. Sam asks Maya for one hour on Tuesday at 3:00 PM: $100.00 at her price of $25.00 for 15 minutes.
- *      Pictures: the top of her page, her week with her open hours, the request.
+ *      Pictures: her week with her open hours, the request.
  *   2. The call has happened and is paid. Pictures: her earnings ("Ready to collect").
  *   3. Sam asks again. Pictures: the request, which now says that they have had a call before; her membership offer.
  *
@@ -14,7 +14,9 @@
  * into src/lib/profiles/become-shots.ts. The made-up names, times and amounts are in this file and nowhere else.
  *
  * It needs: the app running on the same database (a name ending in "_check"), and Google Chrome on this computer
- * (CHROME=/path/to/chrome otherwise). It asks nothing of Stripe: the payout account is pretended.
+ * (CHROME=/path/to/chrome otherwise). The app must run with Stripe's TEST key, as a test computer does: without a
+ * key the Hosting page shows no earnings box and the tool stops there. The payout account is pretended, with a made-up
+ * number; the tool itself asks nothing of Stripe, and no real account or money is touched.
  *
  * Usage: DATABASE_URL=…/something_check npx tsx scripts/become-a-host-pictures.ts --app=http://localhost:3218
  *        … --look=/some/folder    saves whole pages there instead, to choose the cuts by eye; public/ is not touched
@@ -240,10 +242,6 @@ async function main() {
 
     // ---------------------------------------------------------------------- 1. Sam asks for the first time
     const first = await request(nextWeekdayAt(2, 15, 2));
-    await signIn(false);
-    await open(`/h/${handle}`, "h1");
-    // From the top of her page to the box with her price.
-    await shoot("page", part("main"), `[...document.querySelectorAll("main *")].find((one) => one.children.length === 0 && one.textContent.includes("per 15 minutes"))?.parentElement`);
     await signIn(true);
     await open("/host/calendar", "[data-hours-calendar]");
     // The month, the days in view with her hours, and the key under them.

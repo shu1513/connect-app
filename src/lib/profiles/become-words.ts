@@ -75,7 +75,7 @@ export const BECOME = {
   title: "Become a host",
   // The card a chat app makes from the page's address.
   cardTitle: "Become a host on Connect",
-  cardLine: "Offer private video calls to your followers. Set your price, choose your hours and share your own link.",
+  cardLine: "Offer private video calls to your followers. Set your price and choose your hours.",
   cardPicture: "Get paid to talk with your followers",
 
   heading: "Become a host. Get paid to talk with your followers.",
@@ -89,14 +89,10 @@ export const BECOME = {
 
   how: "How it works",
   steps: [
-    { title: "Share your link.", text: "You get your own Connect link. Put it in your bio or send it in a message." },
     { title: "Followers ask for a time.", text: "You set your hours. When a request comes in, you accept it, decline it or propose another time." },
     { title: "Talk with your follower.", text: "A private video call, just the two of you, right in your phone's or computer's browser. Nothing to install." },
     { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends, at the earliest. You collect it to your bank with one button." },
   ],
-  exampleLink: "Example host link",
-  // The names of the "Share your link" list, in the founder's order (plans/87-share-menu.md).
-  shareTo: ["Instagram", "TikTok", "X", "Facebook", "Linktree"],
   exampleScreen: "Example screen",
   drawing: "Drawing of a call",
   /** The clock of a booked call, as the real room words it ("Time left", src/lib/call-page/room-words.ts), with a made-up time. */
@@ -105,7 +101,7 @@ export const BECOME = {
   exampleTitle: "An example",
 
   back: "Your followers come back",
-  regulars: { title: "Regulars.", text: "Sam can ask again from the same link. A request from someone you have talked with says how many calls you have had, and you can keep a time for that person." },
+  regulars: { title: "Regulars.", text: "Sam can ask again. A request from someone you have talked with says how many calls you have had, and you can keep a time for that person." },
   members: { title: "Members.", text: "Invite a follower you have talked with to become a member. A member pays you every month for talk time, at a price and for an amount of time you choose." },
 
   know: "Good to know",

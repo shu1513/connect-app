@@ -541,3 +541,21 @@ Astra read the commit of the build and gave 15 points. The builder decided what 
   that changes, the page's sentence about members must go in the same change.
 - A paused account, or a customer who owes for an earlier call, cannot ask. Too fine for
   this page; the rules pages say it.
+
+## The founder takes the first step off (9 December 2026)
+
+After seeing the pictures of the built page, the founder: "maybe remove this part for now",
+about step 1, "Share your link." Asked what exactly, the founder chose the whole step: its
+heading, its sentence, the picture of Maya's page and the box with the example link.
+
+So the page now has three steps: "Followers ask for a time.", "Talk with your follower.",
+"Get paid." Five real pictures are left (the picture of Maya's page is gone from the
+folder and from the picture tool). Two sentences that leaned on the step were changed to
+match: "Sam can ask again from the same link" is now "Sam can ask again", and the card for a
+pasted link says "Set your price and choose your hours." without "and share your own link".
+
+"For now" is the founder's word. The step, its words, its picture and the example link box
+are in this branch's history (the commit before this one) and can be brought back as they
+were. Everything above in this file that speaks of four steps, of six pictures or of the
+example link describes the page before this decision.
+

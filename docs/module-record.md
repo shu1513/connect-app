@@ -17221,7 +17221,7 @@ hosting is and why to start. Built from plans/108-become-a-host-page.md, a plan 
 the builder's and from Astra's, each written without seeing the other.
 
 **What there is now.** A public page at /become-a-host: "Become a host. Get paid to talk
-with your followers.", four steps with six real example screens of two made-up people (Maya
+with your followers.", three steps with five real example screens of two made-up people (Maya
 and Sam) and a drawn call, the founder's $100 example ($94.80 to the host, Connect $2.00,
 Stripe $3.20), "Your followers come back", six questions under "Good to know", who can be a
 host, and one button that stays in view in the top bar. The button leads through sign-up
@@ -17239,12 +17239,19 @@ too). A pasted link shows a drawn card (/become-a-host/preview). The phone apps 
 "Become a host" on the first screen and "About hosting" on the Hosting screen; both open
 the page in the browser sheet, and they reach phones with the next build of the apps.
 
-**The pictures.** `scripts/become-a-host-pictures.ts` takes the six pictures from the real
+**The first step taken off.** The page was built with a first step, "Share your link.",
+with a picture of Maya's page and an example link. On seeing the pictures the founder took
+the whole step off "for now". It is in the branch's history.
+
+**The pictures.** `scripts/become-a-host-pictures.ts` takes the five pictures from the real
 pages on a private test database and removes the two people it made. They show the days
 around the day they were taken; running it again gives fresh ones.
 
 **Reviews.** Astra checked the plan (seven corrections taken) and the code (15 points; ten
-taken, six not, each with its reason in the plan).
+taken, six not, each with its reason in the plan). CodeRabbit read the whole pull request and had
+one point, about the picture tool's note on Stripe; taken. The change that took the first
+step off came after CodeRabbit's limit of one review an hour, so the builder read that
+change himself.
 
 **Tried.** All the website's tests and all the apps' tests; the real build. In a browser on
 a private test database, at a phone's width, at 320 wide and on a computer's screen: the
