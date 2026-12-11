@@ -3879,3 +3879,66 @@ creatorblvd.com the same day; nothing runs there yet.
 5. **Names that must match.** Which name must stand on a card statement, on a receipt, in an
    email's sender line and in the app stores, and must any of them match the company's legal
    name or a registered trade name ("doing business as")?
+
+## 64. People's details are kept on a server in the United States (new, 10 December 2026; raised by the founder's question about a hosting company; nothing is chosen or built)
+
+The founder asked where Connect should be hosted and whether one server in the United States is
+allowed for hosts in 39 countries. No hosting company is chosen yet. The builder's and the
+second reviewer's (Astra's) pick is Render, a company in the United States, with the website,
+the helper and the database in its Virginia region. With Anna as a host in Germany and Ben as a
+host in London: everything Connect keeps about them (name, email, profile, bookings, messages,
+pictures, money records) would sit in that database in Virginia.
+
+**What the builder found on the official pages (10 December 2026), for the lawyer to check:**
+
+- Connect has no office in Europe. European and UK law reach it because it offers its service
+  to people there (GDPR Article 3(2), and the same article of the UK GDPR). The European
+  Commission's own questions and answers on the standard contractual clauses (question 23) say
+  that a business outside Europe whose work falls under the GDPR can use those clauses when it
+  passes details to a company outside Europe. The UK regulator's "three step test" for a
+  "restricted transfer" gives the same answer for Ben.
+- Render's Terms of Service name its Data Processing Addendum as part of what a customer
+  agrees to at sign-up, so there is nothing to sign separately. That addendum says details
+  from the EU, the UK and Switzerland move under the Data Privacy Framework and, where that
+  does not apply or falls away, under the standard contractual clauses, which count as signed,
+  with the UK's addendum and the Swiss changes. Render says it has been certified under the
+  framework, its UK extension and the Swiss one since 6 January 2025. The builder did not see
+  Render's entry on the United States government's own list (dataprivacyframework.gov).
+- The framework is under appeal at the Court of Justice (Latombe v Commission, case
+  C-703/25 P). The lower court upheld it on 3 September 2025. No ruling was found.
+- Section 5 of the Privacy Policy already names both the clauses and the framework. Its table
+  in section 4.3 still has the blanks [HOSTING PROVIDER] and [DATABASE PROVIDER].
+
+**Questions:**
+
+1. **Which of the two routes counts for Connect?** The framework speaks of details sent from
+   the European Union to a certified company. Connect is itself in the United States and
+   collects Anna's details straight from her. Is the framework a route at all here, or do only
+   the clauses count? Is section 5 of the Privacy Policy right to name both?
+2. **A written look at the risks.** Where the clauses are the route, they ask for a written
+   assessment of the law in the receiving country (clause 14; in the UK a "transfer risk
+   assessment"). Does Connect need one, is one paper for all its companies in the United States
+   enough, and who writes it?
+3. **If the Court of Justice strikes the framework down:** is anything needed beyond the
+   clauses that are already in each company's agreement?
+4. **The same for every other company in section 4.3 of the Privacy Policy.** Stripe, the video
+   service, the email service, Amazon, the picture checkers and the notification service each
+   publish an agreement of this kind. Does each one apply by itself, as Render's does, or must
+   some be asked for or accepted by hand? (The builder read Render's, and saw that Resend's and
+   OpenAI's exist with the clauses and the UK addendum; the others were not read.)
+5. **A written record of what Connect does with people's details** (GDPR Article 30). The
+   exception for small firms does not cover work that goes on all the time. Does Connect have
+   to keep this record from the first day, and in what form?
+6. **Would a server in Europe change anything?** Render also has a region in Frankfurt. The
+   founder and the outside companies would still reach the details from the United States. Is
+   there any gain in law from Frankfurt, weighed against slower pages for customers, who are
+   mostly in the United States?
+7. **The other countries hosts can be in.** The builder found no rule in Japan, Singapore,
+   Australia, New Zealand, Hong Kong, Canada or Switzerland that says a private company must
+   keep details inside the country. Is that right? Two points stood out and were not read at
+   the source: Japan's law (Article 28 of its personal information act) asks for the person's
+   yes or for a receiver that keeps equal protection, and for telling the person which country;
+   Quebec's law asks for a written assessment before details leave Quebec. Do the agreement
+   with the hosting company and section 5 of the Privacy Policy cover these, or is more needed?
+8. **Switzerland.** Does Connect have to name a representative in Switzerland as well as in the
+   European Union and the United Kingdom (section 12 of the first review)?
