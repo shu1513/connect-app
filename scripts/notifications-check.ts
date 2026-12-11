@@ -179,7 +179,7 @@ async function main() {
       await deliverEmails(new Date(), fake("ok"), ONLY);
       const linkAfter = await row(link.id);
       check("a queued email is sent once, recorded with the service's reference, and its login link is purged", linkAfter.status === "sent" && Boolean(linkAfter.providerId?.startsWith("fake_")) && linkAfter.body === "" && idsSeen.includes(link.id), linkAfter.status);
-      check("the email's own ID is what the service is given as the idempotency key", idsSeen.includes(link.id) && idsSeen.every((id) => /^[0-9a-f-]{36}$/.test(id)));
+      check("the email's own ID is what the service is given, to label the email with", idsSeen.includes(link.id) && idsSeen.every((id) => /^[0-9a-f-]{36}$/.test(id)));
       await deliverEmails(new Date(), fake("ok"), ONLY);
       check("sent emails are not sent again", sentTo.filter((t) => t === addr("link")).length === 1);
 
@@ -218,7 +218,7 @@ async function main() {
       const [busy] = await rows(addr("busy"), "Busy");
       // Measured against the moments around the delivery itself, so a slow computer cannot fail this check.
       const before = Date.now();
-      await deliverEmails(new Date(), async () => ({ ok: false, permanent: false, error: "429 rate_limit_exceeded", slowDown: 2000 }), ONLY);
+      await deliverEmails(new Date(), async () => ({ ok: false, permanent: false, error: "429 TooManyRequestsException Maximum sending rate exceeded.", slowDown: 2000 }), ONLY);
       const after = Date.now();
       const slowed = await row(busy.id);
       check("being asked to slow down does not count as a try, and the email is due again shortly", slowed.status === "queued" && slowed.attempts === 0 && slowed.firstTriedAt === null && slowed.nextAttemptAt.getTime() >= before + 2000 && slowed.nextAttemptAt.getTime() <= after + 2000, `${slowed.status} ${slowed.attempts}`);
@@ -245,14 +245,15 @@ async function main() {
       check("a try whose answer was lost more than a day ago is not repeated blindly", (await row(lost.id)).status === "failed" && !sentTo.includes(addr("lost")));
 
       // A helper that died mid-send: the row sits in "sending" with a lease that has run out. It is picked up again
-      // (the same ID goes to the service, which remembers it for a day), and the login link is not kept once it is out.
+      // (whether the earlier try reached the service is not known; its report would have marked the email as sent),
+      // and the login link is not kept once it is out.
       await db.transaction((tx) => queueEmail(tx, { to: addr("crashed"), subject: "Crashed", text: "x", key: `crashed:${RUN}` }));
       const [crashed] = await rows(addr("crashed"), "Crashed");
       await db.update(schema.emailOutbox).set({ status: "sending", attempts: 1, firstTriedAt: new Date(now.getTime() - 10 * MINUTE), leaseUntil: new Date(now.getTime() - 5 * MINUTE), lastError: "unknown: the sending service was asked and has not answered yet" }).where(eq(schema.emailOutbox.id, crashed.id));
       await deliverEmails(new Date(), fake("ok"), ONLY);
       const recovered = await row(crashed.id);
       check("an email left mid-send by a helper that died is picked up again with the same ID, once", recovered.status === "sent" && recovered.attempts === 2 && idsSeen.filter((id) => id === crashed.id).length === 1, `${recovered.status} ${recovered.attempts}`);
-      // The same, but the lost try is older than the service's memory: it is not repeated.
+      // The same, but the lost try is more than a day old: it is not repeated.
       await db.update(schema.emailOutbox).set({ status: "sending", attempts: 1, firstTriedAt: new Date(now.getTime() - 26 * HOUR), leaseUntil: new Date(now.getTime() - 5 * MINUTE) }).where(eq(schema.emailOutbox.id, crashed.id));
       await deliverEmails(new Date(), fake("ok"), ONLY);
       check("but not if that lost try is more than a day old", (await row(crashed.id)).status === "failed" && idsSeen.filter((id) => id === crashed.id).length === 1);
@@ -273,6 +274,106 @@ async function main() {
       }
       const manyIds = (await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `many:${RUN}:%`))).map((r) => r.id);
       check("two helpers sending at the same time send each email exactly once", manyIds.length === 6 && manyIds.every((id) => idsSeen.filter((seen) => seen === id).length === 1), String(sentTo.filter((t) => t.includes("many")).length));
+
+      // ------------------------------------------------------------------
+      // The sending service's reports (plans/110-email-through-amazon.md). Each report names the email by the label
+      // it was sent with: the email's own ID.
+      const { applyReport } = await import("../src/lib/notifications/provider-events");
+      const { readReport } = await import("../src/lib/notifications/amazon-reports");
+      const { EMAIL_LABEL } = await import("../src/lib/notifications/amazon-send");
+      const tookAt = new Date(now.getTime() - 3 * MINUTE);
+      const reportOf = (id: string, to: string, more: Record<string, unknown>) => readReport({ mail: { messageId: `amazon-${id.slice(0, 8)}`, timestamp: tookAt.toISOString(), destination: [to], tags: { [EMAIL_LABEL]: [id] } }, ...more })!;
+      const stopped = async (address: string) => (await db.select().from(schema.emailSuppressions).where(eq(schema.emailSuppressions.address, address)))[0]?.reason ?? null;
+      const noAnswer: Transport = async () => ({ ok: false, permanent: false, error: "no answer: TimeoutError The operation was aborted due to timeout" });
+
+      // The service took the email, and its answer never arrived. Its report does.
+      await sendEmail({ to: addr("unanswered"), kind: "confirm", subject: `Confirm your email address for ${APP_NAME} (unanswered)`, text: "http://localhost:3000/api/auth/verify-email?token=secret-too" });
+      const [unanswered] = await rows(addr("unanswered"), "(unanswered)");
+      await deliverEmails(new Date(), noAnswer, ONLY);
+      const waitingAgain = await row(unanswered.id);
+      check("an email whose answer was lost waits for another try", waitingAgain.status === "queued" && waitingAgain.attempts === 1 && waitingAgain.body !== "");
+      check("the service's report that it took the email is written down", (await applyReport(reportOf(unanswered.id, addr("unanswered"), { eventType: "Send", send: {} }))) === true);
+      const adopted = await row(unanswered.id);
+      check(
+        "that report marks the email as sent, at the time the service took it, with the service's reference, and its login link is purged",
+        adopted.status === "sent" && adopted.sentAt?.getTime() === tookAt.getTime() && adopted.providerId === `amazon-${unanswered.id.slice(0, 8)}` && adopted.body === "" && adopted.leaseUntil === null && adopted.lastError === null,
+        `${adopted.status} ${adopted.providerId}`,
+      );
+      await deliverEmails(new Date(waitingAgain.nextAttemptAt.getTime() + 1000), fake("ok"), ONLY);
+      check("so it is not sent a second time when its next try would have come", !idsSeen.includes(unanswered.id) && (await row(unanswered.id)).status === "sent");
+
+      // The report arrives before the helper has the service's answer: the helper's late answer writes over nothing.
+      await db.transaction((tx) => queueEmail(tx, { to: addr("raced"), subject: "Raced", text: "x", key: `raced:${RUN}` }));
+      const [raced] = await rows(addr("raced"), "Raced");
+      await deliverEmails(
+        new Date(),
+        async (email) => {
+          await applyReport(reportOf(email.id, email.to, { eventType: "Delivery", delivery: {} }), tookAt);
+          return { ok: false, permanent: true, error: "500 made up: an answer that came too late" };
+        },
+        ONLY,
+      );
+      const racedAfter = await row(raced.id);
+      check("a report that comes before the helper's own answer stands: sent and delivered, whatever the helper heard", racedAfter.status === "sent" && racedAfter.deliveredAt?.getTime() === tookAt.getTime() && racedAfter.lastError === null, `${racedAfter.status} ${racedAfter.lastError}`);
+
+      // A report about an email this app never wrote (the founder's other site uses the same account) changes nothing.
+      const strangers = reportOf(randomUUID(), addr("stranger"), { eventType: "Bounce", bounce: { bounceType: "Permanent", bounceSubType: "General" } });
+      check("a report about an email the app does not know records nothing and stops no address", (await applyReport(strangers)) === false && (await stopped(addr("stranger"))) === null);
+      const unlabelled = readReport({ eventType: "Complaint", complaint: {}, mail: { messageId: "amazon-other-site", timestamp: tookAt.toISOString(), destination: [addr("spam")], tags: {} } })!;
+      check("and so does a report without our label", (await applyReport(unlabelled)) === false);
+
+      const sentOne = async (name: string, to = addr(name)) => {
+        await db.transaction((tx) => queueEmail(tx, { to, subject: `Report ${name}`, text: "x", key: `report:${RUN}:${name}` }));
+        const [mail] = await rows(to, `Report ${name}`);
+        await deliverEmails(new Date(), fake("ok"), ONLY);
+        return mail.id;
+      };
+
+      // A permanent bounce: the email is marked, and the address is not written to again.
+      const hard = await sentOne("hard");
+      await applyReport(reportOf(hard, addr("hard"), { eventType: "Bounce", bounce: { bounceType: "Permanent", bounceSubType: "General" } }));
+      check("a permanent bounce marks the email and stops the address", (await row(hard)).bouncedAt !== null && (await row(hard)).status === "sent" && (await stopped(addr("hard"))) === "bounced (General)");
+      await applyReport(reportOf(hard, addr("hard"), { eventType: "Delivery", delivery: {} }));
+      check("a report of delivery that comes after it does not hide the bounce", (await row(hard)).bouncedAt !== null && (await row(hard)).lastError === "bounced: Permanent General");
+
+      // A full mailbox: the email did not arrive, but the next one is tried as usual.
+      const soft = await sentOne("soft");
+      await applyReport(reportOf(soft, addr("soft"), { eventType: "Bounce", bounce: { bounceType: "Transient", bounceSubType: "MailboxFull" } }));
+      check("a temporary bounce marks the email only", (await row(soft)).bouncedAt !== null && (await stopped(addr("soft"))) === null);
+
+      // The service keeps its own list of addresses that bounced, shared with the founder's other site. It takes
+      // such an email and does not send it; its report says so.
+      const listed = await sentOne("listed");
+      await applyReport(reportOf(listed, addr("listed"), { eventType: "Bounce", bounce: { bounceType: "Permanent", bounceSubType: "OnAccountSuppressionList" } }));
+      check("an email the service held back for an address on its own bounce list counts as bounced, and we stop writing there too", (await row(listed)).bouncedAt !== null && (await stopped(addr("listed"))) === "bounced (OnAccountSuppressionList)");
+
+      // The same list can hold a complaint from another email, maybe not even one of ours.
+      const moaner = await person("moaner");
+      const held = await sentOne("held", moaner.email);
+      await applyReport(reportOf(held, moaner.email, { eventType: "Complaint", complaint: { complaintSubType: "OnAccountSuppressionList" } }));
+      const [afterHeld] = await db.select().from(schema.user).where(eq(schema.user.id, moaner.id));
+      check("an email the service held back for a complaint it keeps is marked as not arrived, and the person is left alone", (await row(held)).bouncedAt !== null && (await stopped(moaner.email)) === null && afterHeld.reminderEmails === true);
+
+      // A real complaint: the person marked this email as spam.
+      const marked = await sentOne("marked", moaner.email);
+      await applyReport(reportOf(marked, moaner.email, { eventType: "Complaint", complaint: { complaintFeedbackType: "abuse" } }));
+      const [afterMarked] = await db.select().from(schema.user).where(eq(schema.user.id, moaner.id));
+      check("an email marked as spam stops the address for all but sign-in links, and switches the person's reminders off", (await stopped(moaner.email)) === "complained" && afterMarked.reminderEmails === false && (await row(marked)).bouncedAt === null);
+      // The person switches reminders on again, and the topic posts the same report a second time (it may).
+      await db.update(schema.user).set({ reminderEmails: true }).where(eq(schema.user.id, moaner.id));
+      await applyReport(reportOf(marked, moaner.email, { eventType: "Complaint", complaint: { complaintFeedbackType: "abuse" } }));
+      const [afterTwice] = await db.select().from(schema.user).where(eq(schema.user.id, moaner.id));
+      check("the same complaint posted a second time does not switch the reminders off again", afterTwice.reminderEmails === true && (await stopped(moaner.email)) === "complained");
+      // "Not spam" is the opposite of a complaint: somebody took an email of ours out of the spam folder.
+      const cleared = await sentOne("cleared");
+      await applyReport(reportOf(cleared, addr("cleared"), { eventType: "Complaint", complaint: { complaintFeedbackType: "not-spam" } }));
+      check("a report that an email was marked as not spam stops nothing", (await stopped(addr("cleared"))) === null && (await row(cleared)).bouncedAt === null && (await row(cleared)).status === "sent");
+      // And when that address later bounces for good, nothing reaches it any more: it is kept as bounced.
+      await suppressAddress(moaner.email, "bounced (General)");
+      check("an address kept as complained that then bounces for good is kept as bounced", (await stopped(moaner.email)) === "bounced (General)");
+      await suppressAddress(moaner.email, "complained");
+      await suppressAddress(addr("hard"), "bounced (NoEmail)");
+      check("and the first reason stays otherwise", (await stopped(moaner.email)) === "bounced (General)" && (await stopped(addr("hard"))) === "bounced (General)");
     }
   } finally {
     const ids = made.length ? made : ["-"];

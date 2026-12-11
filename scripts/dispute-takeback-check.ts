@@ -534,14 +534,14 @@ async function main() {
 
       // It goes out after all, two days later. Accepted by the sending service is not yet arrived.
       const sentAt = new Date(NOW.getTime() + 2 * DAYS);
-      await setMail(noticeId, { status: "sent", sentAt, lastError: null, providerId: `takebackcheck-${RUN}-a` });
+      await setMail(noticeId, { status: "sent", sentAt, lastError: null });
       await passOnly(NOW, c.disputeId);
       check("sent, and not yet reported as delivered: still no day", (await debtOf(c.disputeId)).dueAt === null && (await debtOf(c.disputeId)).noticeProblemToldAt === null);
       // The sending service's own report, through the same door the real reports come through.
-      check("a report about an email the app does not know records nothing", (await recordEmailEvent(`takebackcheck-${RUN}-unknown`, "delivered", null)) === false);
+      check("a report about an email the app does not know records nothing", (await recordEmailEvent(randomUUID(), "delivered", null)) === false);
       // Reported as delivered a day after it was sent: the days count from that arrival.
       const arrivedAt = new Date(sentAt.getTime() + DAYS);
-      check("the sending service reports it as delivered, a day after the sending", (await recordEmailEvent(`takebackcheck-${RUN}-a`, "delivered", null, arrivedAt)) === true && (await mailRow(noticeId)).deliveredAt?.getTime() === arrivedAt.getTime());
+      check("the sending service reports it as delivered, a day after the sending", (await recordEmailEvent(noticeId, "delivered", null, arrivedAt)) === true && (await mailRow(noticeId)).deliveredAt?.getTime() === arrivedAt.getTime());
       await passOnly(NOW, c.disputeId);
       debt = await debtOf(c.disputeId);
       const firstDue = new Date(arrivedAt.getTime() + NOTICE_MS);
@@ -594,8 +594,7 @@ async function main() {
       await passOnly(NOW, early.disputeId);
       check("an address that is only known to bounce for another email does not take the day away", (await debtOf(early.disputeId)).dueAt?.getTime() === itsFirstDay.getTime());
       await db.delete(schema.emailSuppressions).where(eq(schema.emailSuppressions.address, host.email));
-      await setMail(second.noticeEmailId!, { providerId: `takebackcheck-${RUN}-b` });
-      await recordEmailEvent(`takebackcheck-${RUN}-b`, "bounced", "bounced: Permanent General");
+      await recordEmailEvent(second.noticeEmailId!, "bounced", "bounced: Permanent General");
       await passOnly(NOW, early.disputeId);
       await passOnly(NOW, early.disputeId);
       second = await debtOf(early.disputeId);
@@ -604,7 +603,7 @@ async function main() {
       await passOnly(new Date(itsFirstDay.getTime() + DAYS), early.disputeId);
       check("and nothing is taken while that is so, also after its old day", (await debtOf(early.disputeId)).status === "told" && (await transferAt(early.transferId)).amount_reversed === 0 && (await operationsOf(early.payment.id)).length === 0);
       // A "delivered" that arrives late, or out of order, does not undo the bounce.
-      await recordEmailEvent(`takebackcheck-${RUN}-b`, "delivered", null);
+      await recordEmailEvent(second.noticeEmailId!, "delivered", null);
       await passOnly(NOW, early.disputeId);
       check("a report of delivery that arrives after the bounce does not bring the day back", (await debtOf(early.disputeId)).dueAt === null && (await mailRow(second.noticeEmailId!)).bouncedAt !== null);
       // The founder sends the notice again: a new message and a new email, and the days count from that one arriving.
@@ -697,7 +696,7 @@ async function main() {
       const stopped = await collectedThenLost(host, await person("customer"));
       await pass(NOW, stopped.disputeId);
       let sixth = await debtOf(stopped.disputeId);
-      await setMail(sixth.noticeEmailId!, { sentAt: longAgo, deliveredAt: longAgo, providerId: `takebackcheck-${RUN}-d` });
+      await setMail(sixth.noticeEmailId!, { sentAt: longAgo, deliveredAt: longAgo });
       await db.update(debts).set({ firstDueAt: null }).where(eq(debts.id, sixth.id));
       await passOnly(new Date(0), stopped.disputeId);
       sixth = await debtOf(stopped.disputeId);
@@ -705,7 +704,7 @@ async function main() {
       const begunToo = await db.transaction((tx) => startMoneyOperation(tx, takePlan(sixth, new Date())));
       if (begunToo === "already_done") throw new Error("The take-back was already done.");
       // Now the sending service reports that the notice bounced. The helper finds the unanswered request.
-      await recordEmailEvent(`takebackcheck-${RUN}-d`, "bounced", "bounced: Permanent General");
+      await recordEmailEvent(sixth.noticeEmailId!, "bounced", "bounced: Permanent General");
       await age(begunToo.operationId, 2 * 60_000);
       await reconcileOperations(new Date(), { operationIds: [begunToo.operationId] });
       [itsOperation] = await operationsOf(stopped.payment.id);
@@ -753,11 +752,11 @@ async function main() {
       await passOnly(NOW, waitingOne.disputeId);
       check("and the helper's pass takes that day away again", (await debtOf(waitingOne.disputeId)).dueAt === null && (await operationsOf(waitingOne.payment.id)).length === 0);
       // Sent long ago, and the sending service never said that it arrived (as every email from before this rule).
-      await setMail(fifth.noticeEmailId!, { status: "sent", sentAt: new Date(NOW.getTime() - 20 * DAYS), providerId: `takebackcheck-${RUN}-e` });
+      await setMail(fifth.noticeEmailId!, { status: "sent", sentAt: new Date(NOW.getTime() - 20 * DAYS) });
       await passOnly(NOW, waitingOne.disputeId);
       const unconfirmed = await founderMail(fifth.id, "undelivered:");
       check("an email the sending service never reported as delivered gives no day, and after two days each admin is told", (await debtOf(waitingOne.disputeId)).dueAt === null && toldEachAdmin(unconfirmed) && unconfirmed.every((mail) => mail.body.includes("has not confirmed that it was delivered")), `${unconfirmed.length}`);
-      await recordEmailEvent(`takebackcheck-${RUN}-e`, "delivered", null, new Date(NOW.getTime() - 20 * DAYS));
+      await recordEmailEvent(fifth.noticeEmailId!, "delivered", null, new Date(NOW.getTime() - 20 * DAYS));
       await passOnly(new Date(0), waitingOne.disputeId);
       check("once it is reported as delivered, an old take-back keeps the day its notice named as the earliest", (await debtOf(waitingOne.disputeId)).dueAt?.getTime() === NOW.getTime() - DAYS && (await debtOf(waitingOne.disputeId)).noticeProblemToldAt === null);
     }

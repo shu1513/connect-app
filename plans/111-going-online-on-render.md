@@ -132,9 +132,9 @@ after that; each is its own small piece of work.
    uses the same Google keys, needs the return address `/api/social/youtube/return` and the
    "read only" YouTube permission at Google, and the setting `YOUTUBE_SIGN_IN=on` (plan 104).
 9. **Email.** A person can fill in the sign-up form, but cannot confirm the address or sign in
-   with a password until the app can send email. The code on `main` sends through Resend; the
-   founder chose Amazon instead (plan 110, on its own branch, not merged yet, with six steps at
-   Amazon for the founder).
+   with a password until the app can send email. Emails go out through Amazon (plan 110). That
+   needs the founder's six steps at Amazon first, and then the six `EMAIL_...` settings the
+   README lists, added to the settings group in Render.
 10. **The founder's admin account.** A new database has no admin, and the test accounts are
     never created online. After step 9: the founder signs up, confirms the email, one line is
     added to the database's `admins` table for that account (from Render's own shell, since the
@@ -163,7 +163,7 @@ after that; each is its own small piece of work.
    online address, and real notices from the store builds, are a step of their own
    (plan 45). The website works on a phone's browser meanwhile.
 5. **The Privacy Policy's blank for the hosting company.** It becomes Render, in Ohio, in a new
-   dated version after the lawyer's look (docs/for-the-lawyer.md, section 64).
+   dated version after the lawyer's look (docs/for-the-lawyer.md, section 65).
 6. **A practice restore of the database.** Render keeps backups of a paid database for 3 days on
    the free workspace plan. Restoring one should be tried once before real customers.
 7. **The picture checker.** While it checks a photo the helper needs about 250 MB more, which

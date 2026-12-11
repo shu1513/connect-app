@@ -51,11 +51,20 @@ Anyone can sign up at `/signup`. Four ready-made test accounts also exist: a hos
 stranger and an admin. Their emails and passwords are in `test-accounts.local.md` (also kept out of
 version history). To create them again on a fresh database: `npm run db:migrate` then `npm run seed`.
 
-Emails go into an outbox. With both `RESEND_API_KEY` (a Resend account) and `EMAIL_FROM` (the sending
-address, on the company's own domain set up at Resend) in `.env.local`, the helper sends them; without
-either, nothing is really sent and the full text is shown on the admin "Emails" page.
-`RESEND_WEBHOOK_SECRET` lets Resend tell us about bounces and complaints, so bad addresses are never
-written to again.
+Emails go into an outbox. The helper sends them through Amazon's email service (Amazon SES,
+`plans/110-email-through-amazon.md`) when these five settings are in `.env.local`; without any one of
+them, nothing is really sent and the full text is shown on the admin "Emails" page:
+
+- `EMAIL_FROM`: the sending address, on the company's own domain, proven at Amazon;
+- `EMAIL_AWS_REGION`: the region of the Amazon account that may send (`us-east-2`);
+- `EMAIL_AWS_ACCESS_KEY_ID` and `EMAIL_AWS_SECRET_ACCESS_KEY`: the key of an Amazon user that may
+  only send email as that domain (not the face check's user);
+- `EMAIL_AWS_CONFIGURATION_SET`: the name of the app's own configuration set at Amazon.
+
+A sixth, `EMAIL_AWS_REPORTS_TOPIC`, is the full name (it starts with `arn:aws:sns:`) of the topic
+Amazon publishes its reports to. The topic posts them to `/api/ses/webhook`, so the app learns that an
+email was delivered, bounced or marked as spam, and bad addresses are never written to again. The
+website and the helper need the same settings: the helper sends, the website receives the reports.
 
 Emails to followers ("Anna is available now", "Anna wrote in her diary", `plans/31`) are switched off
 until `FOLLOW_EMAILS_ADDRESS` is set in `.env.local`: the postal address of the sender, which goes on
