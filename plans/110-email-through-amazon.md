@@ -151,7 +151,13 @@ Before anything is believed, each message is checked:
   is refused;
 - its signature must be Amazon's: the certificate is fetched only from Amazon's own address for
   the notification service (`https://sns.<region>.amazonaws.com/…`), and both of Amazon's
-  signature versions are accepted.
+  signature versions are accepted;
+- its own time, which is part of what Amazon signed, must be no more than two hours old. The
+  topic repeats a message for an hour at most, so every real one gets through, and a real
+  message somebody kept a copy of cannot be posted again later. (The old service's check had
+  such a limit; an automatic security review of the commit noticed that the new one did not.)
+  A list of the messages already seen was suggested too and not built: writing the same report
+  down twice changes nothing, and the topic itself may post a message twice.
 
 The first message a topic ever sends asks "do you want these messages?". Connect answers yes by
 itself, and only when that message passed both checks.

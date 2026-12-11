@@ -91,11 +91,27 @@ async function amazonsCertificate(address: string): Promise<string> {
 }
 
 /**
- * Whether a message is really Amazon's and really from Connect's own topic. Without the topic's name nothing is
- * believed. `certificate` is Amazon's own unless a test passes something else.
+ * How old a message may be. The time in a message is signed, and it is the time the report was published: the topic
+ * posts a message again for an hour at most when we do not answer (Amazon's own limit for such a plan), always with
+ * that first time. So two hours lets every real message through, and a real message that somebody kept a copy of
+ * cannot be posted again later, for example to switch a person's reminders off once more.
  */
-export async function messageIsOurs(message: TopicMessage, topic: string, certificate: (address: string) => Promise<string> = amazonsCertificate): Promise<boolean> {
+const OLDEST_MS = 2 * 3_600_000;
+const CLOCKS_APART_MS = 5 * 60_000;
+
+/** Whether a message's own, signed time is near enough to now. */
+export function recentEnough(message: TopicMessage, now: Date): boolean {
+  const published = new Date(message.Timestamp).getTime();
+  return !Number.isNaN(published) && published >= now.getTime() - OLDEST_MS && published <= now.getTime() + CLOCKS_APART_MS;
+}
+
+/**
+ * Whether a message is really Amazon's, really from Connect's own topic, and of now. Without the topic's name
+ * nothing is believed. `certificate` is Amazon's own unless a test passes something else.
+ */
+export async function messageIsOurs(message: TopicMessage, topic: string, certificate: (address: string) => Promise<string> = amazonsCertificate, now: Date = new Date()): Promise<boolean> {
   if (!topic || message.TopicArn !== topic) return false;
+  if (!recentEnough(message, now)) return false;
   if (!amazonsOwnAddress(message.SigningCertURL, topic) || !new URL(message.SigningCertURL).pathname.endsWith(".pem")) return false;
   try {
     const key = createPublicKey(await certificate(message.SigningCertURL));

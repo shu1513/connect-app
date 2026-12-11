@@ -12,6 +12,9 @@ const EMAIL = "6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
 /** A made-up key pair stands in for Amazon's: the public half is what Amazon's certificate address would hand out. */
 const amazon = generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
 const handsOut = async () => amazon.publicKey;
+/** The moment the made-up messages are published and read. */
+const NOW = new Date("2026-12-10T12:00:05.000Z");
+const ours = (message: TopicMessage, topic = TOPIC, certificate: (address: string) => Promise<string> = handsOut, now = NOW) => messageIsOurs(message, topic, certificate, now);
 
 function signed(fields: Partial<TopicMessage>, version: "1" | "2" = "2"): TopicMessage {
   const message = { Type: "Notification", MessageId: "22b80b92-fdea-4c2c-8f9d-bdfb0c7bf324", TopicArn: TOPIC, Message: "{}", Timestamp: "2026-12-10T12:00:00.000Z", SignatureVersion: version, Signature: "", SigningCertURL: CERTIFICATE, ...fields } as TopicMessage;
@@ -79,30 +82,30 @@ describe("what a failed call to Amazon means", () => {
 
 describe("whether a posted message is Amazon's and from our own topic", () => {
   it("a message signed by Amazon for our topic is believed, with either of Amazon's two signature versions", async () => {
-    expect(await messageIsOurs(signed({}), TOPIC, handsOut)).toBe(true);
-    expect(await messageIsOurs(signed({}, "1"), TOPIC, handsOut)).toBe(true);
-    expect(await messageIsOurs(signed({ Subject: "Amazon SES Email Event Notification" }), TOPIC, handsOut)).toBe(true);
+    expect(await ours(signed({}), TOPIC, handsOut)).toBe(true);
+    expect(await ours(signed({}, "1"), TOPIC, handsOut)).toBe(true);
+    expect(await ours(signed({ Subject: "Amazon SES Email Event Notification" }), TOPIC, handsOut)).toBe(true);
   });
 
   it("the question whether we want the messages is signed over its own fields", async () => {
     const question = signed({ Type: "SubscriptionConfirmation", Token: "2336412f37", SubscribeURL: "https://sns.us-east-2.amazonaws.com/?Action=ConfirmSubscription&Token=2336412f37", Message: "You have chosen to subscribe" });
     expect(signedText(question)).toContain("SubscribeURL\nhttps://sns.us-east-2.amazonaws.com/");
-    expect(await messageIsOurs(question, TOPIC, handsOut)).toBe(true);
-    expect(await messageIsOurs({ ...question, SubscribeURL: "https://sns.us-east-2.amazonaws.com/?Action=ConfirmSubscription&Token=another" }, TOPIC, handsOut)).toBe(false);
+    expect(await ours(question, TOPIC, handsOut)).toBe(true);
+    expect(await ours({ ...question, SubscribeURL: "https://sns.us-east-2.amazonaws.com/?Action=ConfirmSubscription&Token=another" }, TOPIC, handsOut)).toBe(false);
   });
 
   it("a changed message, another topic, or no topic set is not believed", async () => {
-    expect(await messageIsOurs({ ...signed({}), Message: '{"eventType":"Delivery"}' }, TOPIC, handsOut)).toBe(false);
+    expect(await ours({ ...signed({}), Message: '{"eventType":"Delivery"}' }, TOPIC, handsOut)).toBe(false);
     const other = "arn:aws:sns:us-east-2:123456789012:voteapp-ses-notifications";
-    expect(await messageIsOurs(signed({ TopicArn: other }), TOPIC, handsOut)).toBe(false);
-    expect(await messageIsOurs(signed({}), "", handsOut)).toBe(false);
+    expect(await ours(signed({ TopicArn: other }), TOPIC, handsOut)).toBe(false);
+    expect(await ours(signed({}), "", handsOut)).toBe(false);
   });
 
   it("a certificate is fetched from nowhere but Amazon's own address in the topic's region", async () => {
     let asked = 0;
     const counts = async () => (asked++, amazon.publicKey);
     for (const address of ["https://sns.us-east-2.amazonaws.com.evil.example/x.pem", "http://sns.us-east-2.amazonaws.com/x.pem", "https://sns.us-west-1.amazonaws.com/x.pem", "https://evil.example/sns.us-east-2.amazonaws.com/x.pem", "https://sns.us-east-2.amazonaws.com/x.txt", "not an address"]) {
-      expect(await messageIsOurs(signed({ SigningCertURL: address }), TOPIC, counts)).toBe(false);
+      expect(await ours(signed({ SigningCertURL: address }), TOPIC, counts)).toBe(false);
     }
     expect(asked).toBe(0);
     expect(amazonsOwnAddress("https://sns.us-east-2.amazonaws.com/?Action=ConfirmSubscription", TOPIC)).toBe(true);
@@ -112,13 +115,27 @@ describe("whether a posted message is Amazon's and from our own topic", () => {
 
   it("a signature made with another key is not believed, and neither is a certificate that cannot be read", async () => {
     const stranger = generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
-    expect(await messageIsOurs(signed({}), TOPIC, async () => stranger.publicKey)).toBe(false);
-    expect(await messageIsOurs(signed({}), TOPIC, async () => "not a certificate")).toBe(false);
+    expect(await ours(signed({}), TOPIC, async () => stranger.publicKey)).toBe(false);
+    expect(await ours(signed({}), TOPIC, async () => "not a certificate")).toBe(false);
     expect(
-      await messageIsOurs(signed({}), TOPIC, async () => {
+      await ours(signed({}), TOPIC, async () => {
         throw new Error("Amazon could not be reached");
       }),
     ).toBe(false);
+  });
+
+  it("a real message that is posted again much later is not believed: its signed time is too old", async () => {
+    const report = signed({});
+    const after = (ms: number) => new Date(new Date(report.Timestamp).getTime() + ms);
+    // The topic's own repeats, up to an hour after the first try, get through.
+    expect(await ours(report, TOPIC, handsOut, after(61 * 60_000))).toBe(true);
+    expect(await ours(report, TOPIC, handsOut, after(2 * 3_600_000 + 1000))).toBe(false);
+    // A clock a little behind Amazon's is fine; a message from the future is not.
+    expect(await ours(report, TOPIC, handsOut, after(-4 * 60_000))).toBe(true);
+    expect(await ours(report, TOPIC, handsOut, after(-6 * 60_000))).toBe(false);
+    expect(await ours(signed({ Timestamp: "not a time" }), TOPIC, handsOut, NOW)).toBe(false);
+    // The time cannot be moved: it is part of what Amazon signed.
+    expect(await ours({ ...report, Timestamp: after(3 * 3_600_000).toISOString() }, TOPIC, handsOut, after(3 * 3_600_000))).toBe(false);
   });
 
   it("only a text with a message's shape is read at all", () => {

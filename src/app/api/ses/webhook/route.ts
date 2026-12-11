@@ -5,8 +5,8 @@ import { applyReport } from "@/lib/notifications/provider-events";
  * Amazon's reports about emails we sent: sent, delivered, bounced, marked as spam (plans/110-email-through-amazon.md).
  *
  * Amazon's email service publishes each report to our topic of its notification service, and the topic posts it
- * here. Nothing is believed before the message is shown to be Amazon's own and from our own topic, whose full name
- * is the setting EMAIL_AWS_REPORTS_TOPIC. What a report then does is in provider-events.ts: it marks the email as
+ * here. Nothing is believed before the message is shown to be Amazon's own, from our own topic, whose full name is
+ * the setting EMAIL_AWS_REPORTS_TOPIC, and no more than two hours old by its own signed time. What a report then does is in provider-events.ts: it marks the email as
  * sent, delivered or bounced; a permanent bounce means we stop writing to that address; a complaint (marked as spam)
  * switches the person's reminders off and stops every email to the address except the sign-in links they ask for
  * themselves (delivery.ts).
