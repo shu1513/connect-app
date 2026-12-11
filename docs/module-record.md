@@ -17389,3 +17389,6 @@ A real check script (`scripts/app-booking-check.ts`) then showed that a sentence
 code, so a check looking for the whole sentence fails. 45 sentences in 20 files are one piece
 again. Proof for the whole change: each changed file compiled before and after is the same
 program in 249 of 276 files; the other 27 are the changes meant.
+
+CodeRabbit did not review pull request #353: 281 files are more than its limit of 100. In its
+place stand the proof above for every changed file and a reading of the hand-made changes.
