@@ -17488,7 +17488,13 @@ question for the lawyer).
 
 **The automatic security check of the commit** had one point, taken: saving the acceptance made
 the answer to a sign-up slower for a new address than for one that has an account. The saving
-is now started and not waited for.
+is now started and not waited for. Its check of the second commit asked to hold the email
+about a coming version back until the address is confirmed. Not taken, on purpose: see the
+plan, decision 7, and the next paragraph.
+
+**CodeRabbit's review** (one round, pull request 366): one small point, taken. The five cases
+in the check script that must write nothing relied on a short pause; they now also read the
+account and its lines of proof once more at the very end.
 
 **Astra's check of the code** (gpt-6.2-astra, effort high; one round) found the hook sound (the
 login tool hands it the path and the body, an address that has an account never reaches it,

@@ -435,7 +435,12 @@ async function main() {
         const proof = before ? await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, before.id)) : [];
         await asBrowser(mail.link, { jar: new Map() });
         await asApp("/api/auth/sign-in/email", { body: { email: person.email, password: person.password }, jar: person.jar });
-        return { made, before, proof, next: (await start(person.jar)).body?.me?.next };
+        const next = (await start(person.jar)).body?.me?.next;
+        // Read once more at the very end: a pause alone does not prove that a write started beside the answer has
+        // finished, so a case that must write nothing is also looked at after everything else has happened.
+        const after = await userByEmail(person.email);
+        const proofAfter = after ? await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, after.id)) : [];
+        return { made, before, proof, after, proofAfter, next };
       }
 
       const whole = await signedUpWith("form-whole", { adult: true, agreements: agreed, timeZone: "Europe/Lisbon" });
@@ -452,7 +457,7 @@ async function main() {
         ["as a copy of the app that is already installed sends it", "form-old-app", {}],
       ] as const) {
         const one = await signedUpWith(name, sentAlong);
-        check(`${label}: the account is made all the same, nothing is written as accepted, and the welcome step asks`, one.made.status === 200 && one.before?.adultConfirmedAt === null && one.before.termsAcceptedAt === null && one.before.termsVersion === null && one.proof.length === 0 && one.next === "welcome", JSON.stringify([one.made.status, one.before?.termsVersion, one.proof.length, one.next]));
+        check(`${label}: the account is made all the same, nothing is written as accepted, and the welcome step asks`, one.made.status === 200 && one.before?.adultConfirmedAt === null && one.before.termsAcceptedAt === null && one.before.termsVersion === null && one.proof.length === 0 && one.after?.adultConfirmedAt === null && one.after.termsVersion === null && one.proofAfter.length === 0 && one.next === "welcome", JSON.stringify([one.made.status, one.before?.termsVersion, one.proof.length, one.after?.termsVersion, one.proofAfter.length, one.next]));
       }
     }
 

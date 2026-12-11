@@ -47,7 +47,12 @@ Fable's (not confirmed one by one; the founder said yes to the proposal as a who
    so someone who ticked before the last day for a notice and confirmed after it would be
    reported as "told too late", with the advice to move the version's day. Written in the
    same step, the notice is as early as it can be. The price: an address that is not
-   confirmed yet can get this one email besides the confirmation email.
+   confirmed yet can get this one email besides the confirmation email. The automatic
+   security check of the commit asked to hold it back again for that reason. Kept as it is:
+   it is one email for each address and each new version, never a second one (a sign-up
+   with an address that has an account writes nothing), it holds nothing but the name that
+   was typed and the day of the new version, and the person who ticked the box is owed the
+   notice from the tick. The point is in the lawyer's file (section 66).
 8. **The "Show" button is in every password field**, on the website (sign in, sign up, new
    password, change password) and in the phone apps (every field that hides what is typed):
    one small piece each, used everywhere. It says "Show", then "Hide".
