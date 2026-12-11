@@ -229,9 +229,11 @@ email.
    Rejects, Deliveries, Hard bounces and Complaints. The topic's access policy got one added
    statement: Amazon's email service (`ses.amazonaws.com`) may publish, only for this account and
    only for the set `connect`. The topic has no subscription yet (step 5).
-5. **Subscribe Connect's web address to the topic** (`https://<the app's domain>/api/ses/webhook`,
-   protocol HTTPS, "raw message delivery" left off), after the app runs there with the setting of
-   step 4. Connect confirms by itself. Open: it needs the app online at its real address.
+5. **Subscribe Connect's web address to the topic.** Done on 10 December 2026, by Fable in the
+   founder's Amazon account: `https://creatorblvd.com/api/ses/webhook`, protocol HTTPS, "raw
+   message delivery" off. The live app confirmed by itself: Amazon showed "Pending confirmation"
+   and, seconds later, "Confirmed". That is also the first proof with Amazon's real signature:
+   the app believed a message signed by Amazon and answered it.
 6. **Make an Amazon user for Connect's email, and its key.** The user is made (10 December 2026,
    by Fable, after the founder's "Yes, create it"): `connect-ses-sender`, with no password and no
    sign-in to Amazon's website. Its one permission, `connect-ses-send-only`, allows
@@ -242,8 +244,10 @@ email.
    `EMAIL_AWS_ACCESS_KEY_ID` and `EMAIL_AWS_SECRET_ACCESS_KEY`. The key is kept in a private file
    on the founder's computer, outside this project, and is not in the local test settings: with
    it there, the local app would really write to the test accounts' made-up addresses, and those
-   bounces would count against the Amazon account both sites share. Open: the six settings go
-   into the hosting settings when the app goes online.
+   bounces would count against the Amazon account both sites share. The six settings are in the
+   hosting settings since 10 December 2026 (Render, settings group `creatorblvd-settings`; the
+   founder pasted them, Fable saved them and started the website and the helper again), together
+   with `SUPPORT_EMAIL=contact@creatorblvd.com`. From then on the live app really sends.
 
 The sender's address is `contact@creatorblvd.com` (the founder, 10 December 2026), so
 `EMAIL_FROM=Creator Blvd <contact@creatorblvd.com>`. Amazon needs nothing more for it: every
@@ -259,9 +263,9 @@ still thrown away (Cloudflare's "catch-all" rule is off). The forwarding only re
 written from that inbox goes out under the inbox's own address, not as contact@creatorblvd.com.
 Tried with a real email the same day: it arrived (see "What is not built, and why").
 
-Open: a reply to one of Connect's emails goes to the support address (`SUPPORT_EMAIL`), which is
-still the placeholder `support@connect.example`. Before real people get emails it has to be an
-address that arrives somewhere, for example the same `contact@creatorblvd.com`.
+The support address (`SUPPORT_EMAIL`), where a reply to one of Connect's emails goes, is
+`contact@creatorblvd.com` in the live app since 10 December 2026 (Fable proposed it with the six
+email settings; the founder pasted the lines).
 
 The elections site has the same kind of key already: an Amazon user `voteapp-ses-sender` whose one
 permission is `ses:SendEmail` (looked at on 10 December 2026, not changed). Its permission names
@@ -294,7 +298,14 @@ No real email went out yet: that needs the key of step 6.
 - **No real report has been received.** Amazon's reports need a web address that Amazon can reach
   from outside, which this computer does not have. The signature check is tried with a made-up
   key; the first real report will be the first real proof.
-- **The subscription is not made.** Step 5 above: it needs the app online at its real address.
+- **The live outbox was not looked into before sending was switched on.** Fable meant to count
+  the waiting emails first, so that none goes to a made-up test address. There is no admin
+  account on the live site yet, and opening a command line on the live server was refused by
+  Fable's own safety check. What stands in for the look: an email past its time is closed, never
+  sent late (`expireStaleEmails`), and a sign-up or reset link lives one hour.
+- **Not seen yet in the live app:** an email the helper sent by itself, and a report "delivered"
+  written to an outbox email. Both need one real sign-up at creatorblvd.com; the password of a
+  sign-up is the founder's to type.
 - **Emails to followers** (plan 31, switched off) would better go out from a sub-domain of their
   own, so that complaints about them cannot hurt sign-in links. To decide when they are switched
   on.
