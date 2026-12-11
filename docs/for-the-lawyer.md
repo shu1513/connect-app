@@ -3918,12 +3918,17 @@ another service, which never sent an email for the app.
 5. **The sender's name and address.** The emails will come from an address at creatorblvd.com
    and are signed "Creator Blvd", while the legal documents say "Connect" (section 63, point 5).
 
-## 65. People's details are kept on a server in the United States (new, 10 December 2026; raised by the founder's question about a hosting company; nothing is chosen or built)
+## 65. People's details are kept on a server in the United States (new, 10 December 2026; raised by the founder's question about a hosting company; the founder chose Render, in Ohio, the same day; nothing is created there yet)
+
+**Where it stands today:** the founder chose Render, a company in the United States, with
+everything in its Ohio region (see the last paragraph of this section). The text below was
+written earlier the same day, before that choice, when the proposal still named Virginia. Read
+"Virginia" as "Ohio"; both are in the United States, so the questions are the same.
 
 The founder asked where Connect should be hosted and whether one server in the United States is
-allowed for hosts in 39 countries. No hosting company is chosen yet. The builder's and the
-second reviewer's (Astra's) pick is Render, a company in the United States, with the website,
-the helper and the database in its Virginia region. With Anna as a host in Germany and Ben as a
+allowed for hosts in 39 countries. At that moment no hosting company was chosen. The builder's
+and the second reviewer's (Astra's) pick was Render, a company in the United States, with the
+website, the helper and the database in its Virginia region. With Anna as a host in Germany and Ben as a
 host in London: everything Connect keeps about them (name, email, profile, bookings, messages,
 pictures, money records) would sit in that database in Virginia.
 

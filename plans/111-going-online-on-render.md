@@ -87,6 +87,10 @@ with the database, come to about $31: more than four small parts.
 Steps 1 to 5 put the app online. Steps 6 to 11 are what a real try by a tester still needs
 after that; each is its own small piece of work.
 
+**One rule for every step below that adds or changes a setting in Render:** saving the setting
+is not enough. The website and the helper are started again by hand afterwards ("Manual
+Deploy", "Deploy latest commit"), as in step 4. Only then do they use the new setting.
+
 1. **Render reads the repository.** The repository `shu1513/connect-app` is public, so Render
    can read it by its web address. The Render account has no connection to GitHub today and
    does not need one for this.
@@ -118,13 +122,16 @@ after that; each is its own small piece of work.
    Render's memory graph of each part stays under 512 MB.
 6. **LiveKit's messages to the new address.** LiveKit tells the website each time somebody
    enters or leaves a room; the attendance record and the call-quality part depend on it. In
-   the LiveKit project, the address `https://creatorblvd.onrender.com/api/livekit/webhook` is
-   added, signed with the same key the website uses. Then one test call must show a "joined"
-   and a "left".
+   the LiveKit project, the website's address from step 2 followed by `/api/livekit/webhook` is
+   added (`https://creatorblvd.onrender.com/api/livekit/webhook` if Render gave that name),
+   signed with the same key the website uses. Then one test call must show a "joined" and a
+   "left".
 7. **Stripe's messages to the new address** (test mode). `scripts/stripe-webhook-setup.ts`
    cannot be used as it is: it removes the address it set up before and writes into
    `.env.local`, so this computer would stop receiving Stripe's messages. It needs a way to add
-   a second address and show its two secrets to the founder only.
+   a second address and show its two secrets to the founder only. The founder then adds both
+   to the settings group (`STRIPE_WEBHOOK_SECRET` and `STRIPE_CONNECT_WEBHOOK_SECRET`) and the
+   website is started again. Without them the website refuses every message from Stripe.
 8. **Sign-in with Google and Facebook, and one way for a host to prove a channel.** The new
    address must be added in Google's and Meta's consoles (the founder's accounts). Until then
    their keys stay out of Render, so the buttons do not show. A host's page only goes live
@@ -132,9 +139,12 @@ after that; each is its own small piece of work.
    uses the same Google keys, needs the return address `/api/social/youtube/return` and the
    "read only" YouTube permission at Google, and the setting `YOUTUBE_SIGN_IN=on` (plan 104).
 9. **Email.** A person can fill in the sign-up form, but cannot confirm the address or sign in
-   with a password until the app can send email. Emails go out through Amazon (plan 110). That
-   needs the founder's six steps at Amazon first, and then the six `EMAIL_...` settings the
-   README lists, added to the settings group in Render.
+   with a password until the app can send email. Emails go out through Amazon (plan 110), and
+   plan 110 lists six steps at Amazon for the founder. Their order matters here: the topic's
+   name (`EMAIL_AWS_REPORTS_TOPIC`) goes into the settings group and the website is started
+   again **before** the website's address is subscribed to the topic (plan 110, step 5), or the
+   website refuses Amazon's confirmation. The other five `EMAIL_...` settings follow, and the
+   website and the helper are started once more.
 10. **The founder's admin account.** A new database has no admin, and the test accounts are
     never created online. After step 9: the founder signs up, confirms the email, one line is
     added to the database's `admins` table for that account (from Render's own shell, since the
@@ -143,8 +153,10 @@ after that; each is its own small piece of work.
 11. **An outside watcher** that asks `/api/health` every few minutes and tells the founder when
     it says "not healthy" or nothing at all.
 12. **Later:** add creatorblvd.com to the website in Render, set the records Render asks for at
-    Cloudflare, change the two address lines in `render.yaml`, and give LiveKit, Stripe, Google
-    and Meta the new address.
+    Cloudflare, and change the two address lines in `render.yaml`. Because "Auto Sync" is off,
+    the change is then brought in by hand (the Blueprint's "Manual Sync") and the website and
+    the helper are started again. Only after that are LiveKit, Stripe, Amazon, Google and Meta
+    given the new address.
 
 ## What is not built, and why
 
@@ -157,22 +169,28 @@ after that; each is its own small piece of work.
    test keys no real money can go wrong. **It must be settled before live keys:** the simplest
    way is one lock the helper holds while it runs, so a second helper waits. Not built now
    because it changes the program that moves money and deserves its own plan and checks.
-3. **Live payments.** The app refuses a live Stripe key unless `ALLOW_LIVE_STRIPE=yes` is set.
+3. **Two call-quality parts side by side at a new version of that part.** Both would enter a
+   running call under the same name, and each entry pushes the other one out, until the old one
+   stops. The record of that call's connection can then have gaps, and a call without a clear
+   record goes to the host. Render has no setting that stops the old one first. So a new
+   version of the call-quality part is started only while no call is running. That part
+   changes rarely (8 file changes in two weeks).
+4. **Live payments.** The app refuses a live Stripe key unless `ALLOW_LIVE_STRIPE=yes` is set.
    That, a company, and a live Stripe account come first.
-4. **The phone apps.** They are built to talk to one server address. Builds that talk to the
+5. **The phone apps.** They are built to talk to one server address. Builds that talk to the
    online address, and real notices from the store builds, are a step of their own
    (plan 45). The website works on a phone's browser meanwhile.
-5. **The Privacy Policy's blank for the hosting company.** It becomes Render, in Ohio, in a new
+6. **The Privacy Policy's blank for the hosting company.** It becomes Render, in Ohio, in a new
    dated version after the lawyer's look (docs/for-the-lawyer.md, section 65).
-6. **A practice restore of the database.** Render keeps backups of a paid database for 3 days on
+7. **A practice restore of the database.** Render keeps backups of a paid database for 3 days on
    the free workspace plan. Restoring one should be tried once before real customers.
-7. **The picture checker.** While it checks a photo the helper needs about 250 MB more, which
+8. **The picture checker.** While it checks a photo the helper needs about 250 MB more, which
    does not fit in 512 MB. Only projects use it, and projects are switched off. Before projects
    are switched on, the helper moves to the next size ($25).
-8. **Not measured:** a photo upload on the website, the call-quality part inside a real call,
+9. **Not measured:** a photo upload on the website, the call-quality part inside a real call,
    and a real Render machine (a Mac and a Linux server use memory a little differently). Step 5
    looks at Render's own graphs.
-9. **Whose address the app sees.** Behind Render every visitor comes through Render's own
+10. **Whose address the app sees.** Behind Render every visitor comes through Render's own
    machines. The limits on sign-in attempts count by address, so on the first day it must be
    checked that the app sees each visitor's own address and not Render's.
 
@@ -214,3 +232,13 @@ step 8 (a host must prove a channel), step 10 (no admin in a new database), the 
 in step 3, "Auto Sync" in step 2, the call-quality part reaching the website inside Render
 instead of over the internet, and three sentences that said more than is true (about the memory
 limit, about signing up by email, and about how long two helpers overlap). Nothing was left out.
+
+## What CodeRabbit found (pull request 354, 10 December 2026)
+
+Seven points, all about the order of the steps, none about a command. All taken: the rule
+that the programs are started again after every change of a setting; Stripe's two secrets going
+into the settings group (step 7); Amazon's topic set before the subscription (step 9); the
+change to an own domain brought in by hand because "Auto Sync" is off (step 12); LiveKit's
+address following the name Render really gives (step 6); the heading of the lawyer's section 65
+saying what is decided today; and two call-quality parts side by side, which is written down
+under "What is not built" with a rule for when to start a new version, not built around.
