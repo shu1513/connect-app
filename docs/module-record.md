@@ -17352,3 +17352,23 @@ longer says so.
 
 **Lawyer.** Section 61 has a note on what left the page and one new question.
 
+## The app's name in one place, and "Creator Blvd" for the demo (10 December 2026)
+
+The founder: "I am thinking to do creatorblvd just so we can have an app ready for demo,
+later we can change the names", then "should we do something where we can do 1 rename in the
+future that woudl change all names?", then "do it carefully". plans/109-the-apps-name-in-one-place.md.
+
+**Built.** The name is one line, `src/lib/home/app-name.ts`, and says "Creator Blvd". Every
+sentence, email, tab title, link card, notification and phone screen that named the app reads
+it from there: 975 pieces in 262 files, rewritten by a small tool that proved for each piece
+that the text stayed the same, in a first step where the line still said "Connect". The phone
+apps' settings file (`mobile/app.json`) carries the name itself, in five places, and a new
+test keeps it equal to the line.
+
+**Left as "Connect", on purpose.** The legal documents and the summaries of their versions;
+"Connect your YouTube" and its like (the verb); builders' notes, plans, records and the titles
+of checks; the apps' hidden identity, link scheme and header; everything at outside services.
+The plan has the list for a later rename and which points are the builder's.
+
+**Lawyer.** Section 63.
+

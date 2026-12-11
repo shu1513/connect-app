@@ -7,4 +7,4 @@
  * It lives in `src/lib/home` because the phone apps read that folder as it is
  * (mobile/metro.config.js). It must import nothing.
  */
-export const APP_NAME = "Connect";
+export const APP_NAME = "Creator Blvd";

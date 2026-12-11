@@ -3841,3 +3841,41 @@ the wider questions above.
    a platform directs and controls the work. Which of its duties (telling a person about
    automated decisions, a human look at a pause) reach Connect even when its hosts are
    truly self-employed?
+
+## 63. The app is shown as "Creator Blvd" while every legal document says "Connect" (new, plan 109, 10 December 2026; decided by the founder; built)
+
+**What it is.** The founder wants to show the app under the name "Creator Blvd" for a demo,
+and may change the name again later. Since 10 December 2026 every screen, email and
+notification says "Creator Blvd". The legal documents were left untouched on purpose: the
+Terms of Service, the Privacy Policy, the Community Rules, the Host Agreement, the notices,
+and the short summaries of what changed between versions all still say "Connect". No
+document was accepted under the new name by anyone. The founder registered the web address
+creatorblvd.com the same day; nothing runs there yet.
+
+**Points to check.**
+
+1. **Two names at once.** A person who signs up reads "Creator Blvd" on the screen and
+   accepts Terms that speak of "Connect" throughout. Is that acceptance sound, for a demo
+   with test people and for real people? Would one sentence at the top of each document be
+   enough ("Creator Blvd is the name under which Connect is offered"), or does each document
+   need a new dated version with the name changed?
+
+2. **A rename and the people who already accepted.** When the final name is chosen, is a
+   change of the name alone a change people must be told about, or asked to accept again, the
+   way a change of substance is (section 51)?
+
+3. **The short rules beside the document.** The app's own short list of rules now says "No
+   paying for a Creator Blvd call outside Creator Blvd", while the same heading inside the
+   Community Rules says "Connect". Does the difference matter when a host is paused under
+   that rule?
+
+4. **Is the name free to use?** Nobody has searched trademarks for "Creator Blvd". The web
+   address creatorboulevard.com, the name spelled out, belongs to someone else. The founder
+   also thought about "Meetdoor": the United States register showed no "Meetdoor" on 10
+   December 2026, but "Nextdoor" is a registered, well-known name in the same classes
+   (software, communication, social networks). Before a final name: a proper search in the
+   United States, the European Union, the United Kingdom and the other host countries.
+
+5. **Names that must match.** Which name must stand on a card statement, on a receipt, in an
+   email's sender line and in the app stores, and must any of them match the company's legal
+   name or a registered trade name ("doing business as")?
