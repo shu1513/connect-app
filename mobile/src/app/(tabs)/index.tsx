@@ -134,7 +134,7 @@ export default function HomePlace() {
       {/* "5 followers": the way to her list (plans/98-your-followers.md, part 2). Nothing while nobody follows her. */}
       {home.hosting?.followers ? <TextLink label={home.hosting.followers} onPress={() => router.push("/hosting/followers")} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
-      {/* Someone with nothing on the page yet gets the website's welcome line. Search is its own place in the bar below. */}
+      {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}
       {home.noCall ? (
         <Card>
           <Words soft>{home.noCall}</Words>

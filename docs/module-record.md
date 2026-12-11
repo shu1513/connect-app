@@ -17521,3 +17521,48 @@ confirming, a sign-in that lands on the home screen with no step in between. Not
 Android phone.
 
 **Lawyer.** Section 66.
+
+## The home page of someone new: the search box alone (11 December 2026)
+
+The founder signed up, confirmed the email and saw the home page of someone new: a card with
+the line "Welcome to Creator Blvd. Find someone you follow, and ask them for a call." over the
+search box. The founder asked for the line to go and for the box to say "Search by name or
+@handle".
+
+**What was built.**
+
+- **No line for someone new.** A person who follows nobody and has never asked anyone gets the
+  search box alone on the home page. The phone apps get the line from the server and now get
+  none for such a person, so their home screen shows no card there (search is its own place in
+  the bar at the bottom, as before).
+- **The hint in the box** is "Search by name or @handle", on the home page and on the search
+  page (they share one box). The visitor's front page keeps "Who would you like to talk to?".
+- **On a phone** the card around the home page's box keeps 12 pixels of room instead of 24, so
+  the longer hint is not cut on a screen 360 pixels wide.
+
+- **"Take calls yourself" is gone** from the links at the bottom of the home page ("Past
+  calls" and "People you have talked to" stay). "Hosting" in the top bar leads to the same
+  place. The apps never showed that link; the server still sends them its yes or no, because
+  the apps installed today refuse an answer without it.
+
+**What was decided.** The founder's: the line goes, the new hint, and "Take calls yourself"
+goes. The founder also asked whether "Find a host" in the top bar is needed; it was kept,
+because the home page has a search box only for someone with nothing on it yet, and on every
+other page the bar's link is the only way to the search. The builder's: the same
+hint on the search page; the phone apps lose the line too; the line "You have no call coming
+up. Find a host to ask for one." stays for someone who has asked before and has nothing coming
+(and "You have no call coming up." for a paused person); the smaller room around the box on a
+phone. A host who never asked anyone herself, and whose page is otherwise empty, used to get
+the "Welcome" line too; she now gets the box alone as well.
+
+**Not built.** A signed-in person who is not a host no longer has a link to the page "Become
+a host" (the one with the pictures): "Hosting" opens the hosting page itself. The search screen of the phone apps keeps its own label over the field ("Name,
+@handle, or Instagram, TikTok or YouTube name"): it is a label, not a hint inside the box, and
+the founder did not ask about it.
+
+**Checked.** All tests, the type check and the style check pass. `scripts/home-check.ts`,
+`scripts/app-home-check.ts` and `scripts/phone-size-check.ts` (the three that named the old
+words, changed with them) pass on a private database. By hand in a browser on that database:
+the test customer's home page on a computer and at 360 pixels wide shows the box alone, with
+the hint whole. No look by Astra or CodeRabbit: the founder said none is needed. Not walked on
+a phone: the apps' code changed in a comment only.

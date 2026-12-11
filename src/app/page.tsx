@@ -143,7 +143,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -159,6 +159,8 @@ export default async function HomePage(props: PageProps<"/">) {
   const nowSlide = await nowSlideOf(user.id, user.paused);
   const toList = nowSlide && !nowSlide.locked ? toAnswer.filter(({ booking }) => booking.source !== "now") : toAnswer;
   const requestTimes = timesAskedFor(toList);
+  // The line over the home page's search box; none for someone new, who has never asked anyone.
+  const noCall = noCallWords(requests.length === 0);
   // The calendar is drawn for someone who has anything on it (see below).
   const hasCalendar = hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || hasNotes || keptTimes.length > 0;
   // The people who asked for each time on the calendar, for the box a press on that time's block opens
@@ -297,18 +299,12 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
-      {/* Someone with no call coming, no request alive either way and nobody followed gets the welcome line and the search box (plans/69, choice C). Everyone else finds search in the top bar. */}
-      {/* A request that has ended is not on the page any more, so it does not take the search box away; the line then no longer says "Welcome". */}
+      {/* Someone with no call coming, no request alive either way and nobody followed gets the search box (plans/69, choice C). Everyone else finds search in the top bar. */}
+      {/* Someone new gets the box alone, with no line over it (the founder, 2026-12-11). A request that has ended is not on the page any more, so it does not take the search box away; a line over the box then says no call is coming. */}
       {!next && followed.length === 0 && ownAsks.length === 0 && toAnswer.length === 0 && (
         <section className={`${warm.card} mt-6`} data-welcome>
-          <p className="text-[#57534e]">{noCallWords(requests.length === 0)}</p>
-          <SearchBox
-            min={SEARCH.min}
-            max={SEARCH.max}
-            label="Find a host by name, handle or social media name"
-            placeholder="Name or @handle"
-            className="mt-4"
-          />
+          {noCall && <p className="text-[#57534e]">{noCall}</p>}
+          <SearchBox min={SEARCH.min} max={SEARCH.max} label="Find a host by name, handle or social media name" className={noCall ? "mt-4" : ""} />
         </section>
       )}
 
@@ -412,11 +408,7 @@ export default async function HomePage(props: PageProps<"/">) {
         <Link href="/contacts" className={plainLink}>
           People you have talked to
         </Link>
-        {soonest.length === 0 && (
-          <Link href={ownProfile ? "/host" : BECOME_PATH} className={plainLink}>
-            Take calls yourself
-          </Link>
-        )}
+        {/* No "Take calls yourself" here: "Hosting" in the top bar leads there (the founder, 2026-12-11). */}
       </p>
       </aside>
 
