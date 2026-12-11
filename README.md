@@ -44,6 +44,10 @@ describes the four parts; Render reads it and creates them. No secret is in that
 outside companies are typed into a settings group in Render's dashboard.
 `plans/111-going-online-on-render.md` has the steps in order, what was measured, and what is
 not built yet. A new version goes online when a person starts it in Render, not at every change.
+Stripe's messages for the online website (test mode) are set up with
+`npx tsx scripts/stripe-webhook-setup.ts https://creatorblvd.com --online`: it leaves this
+computer's entries and `.env.local` alone and writes the two secrets into
+`.env.stripe-online.local`, to be pasted into the settings group in Render.
 
 ## Test accounts
 
