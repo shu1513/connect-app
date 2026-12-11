@@ -17,7 +17,7 @@
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const EVENTS = [
   "payment_intent.amount_capturable_updated",
@@ -54,7 +54,8 @@ function setEnv(name: string, value: string) {
   const line = `${name}=${value}`;
   if (new RegExp(`^${name}=.*$`, "m").test(text)) text = text.replace(new RegExp(`^${name}=.*$`, "m"), () => line);
   else text = text.trim() ? `${text.replace(/\n*$/, "\n")}\n${line}\n` : `${line}\n`;
-  // Only the owner may read a file this script creates.
+  // Only the owner may read the online secrets: a file left from before is closed first, a new one is made closed.
+  if (ONLINE && existsSync(SECRETS_FILE)) chmodSync(SECRETS_FILE, 0o600);
   writeFileSync(SECRETS_FILE, text, { mode: 0o600 });
 }
 
