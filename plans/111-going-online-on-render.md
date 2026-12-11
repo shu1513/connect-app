@@ -144,6 +144,25 @@ Deploy", "Deploy latest commit"), as in step 4. Only then do they use the new se
    a second address and show its two secrets to the founder only. The founder then adds both
    to the settings group (`STRIPE_WEBHOOK_SECRET` and `STRIPE_CONNECT_WEBHOOK_SECRET`) and the
    website is started again. Without them the website refuses every message from Stripe.
+   **Done on 10 December 2026** (the founder: "yes"). The script has a second way of running
+   now: `npx tsx scripts/stripe-webhook-setup.ts https://creatorblvd.com --online`. Run like
+   that, it makes entries with a mark of their own ("connect-app-online"), removes only its own
+   earlier ones, does not touch `.env.local`, and writes the two secrets into
+   `.env.stripe-online.local` (not in git, readable by the owner only) without printing them.
+   Stripe's test account has two new entries for `https://creatorblvd.com/api/stripe/webhook`:
+   one for Connect's own account (13 kinds of message) and one for hosts' payout accounts (1
+   kind). The founder pasted the two secrets into `creatorblvd-settings`; the website was
+   started again (only the website reads them). Checked: before, the website answered "Stripe
+   messages are not set up"; after, a real test payment made and cancelled at once (no card, no
+   money) made Stripe send "payment_intent.canceled", and Stripe recorded the website's answer;
+   a message signed with a wrong secret was refused; the site still says "healthy".
+   **Not tried:** a real message about a host's payout account, which is signed with the second
+   secret. It needs a host with a payout account on the online site.
+   Good to know: the online site and the builder's Mac use the same Stripe test account, so each
+   receives messages about the other's test payments. The app ignores a payment it does not
+   know. The Mac's own entry at Stripe was found switched off by Stripe (its tunnel address is
+   gone) and with only 5 kinds of message; run the script without `--online` before the next
+   payment test on the Mac.
 8. **Sign-in with Google and Facebook, and one way for a host to prove a channel.** The new
    address must be added in Google's and Meta's consoles (the founder's accounts). Until then
    their keys stay out of Render, so the buttons do not show. A host's page only goes live
