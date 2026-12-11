@@ -24,6 +24,7 @@ import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed } from "./stopped-customer";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -698,7 +699,7 @@ async function main() {
     s = await shareOf(m.paymentId);
     const hers = { fee: (await ledger({ paymentId: s.id }, "platform_fee")).total, share: (await ledger({ paymentId: s.id }, "host_share")).total };
     await db.update(schema.payments).set({ transferStatus: "sent", transferCents: hers.share, transferredAt: new Date() }).where(eq(schema.payments.id, s.id));
-    check("once her share was sent, the host can no longer refund", /only Connect/.test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 100, by: "host", deciderId: host.id, reason: "", requestKey: randomUUID() }))) ?? ""));
+    check("once her share was sent, the host can no longer refund", new RegExp(`only ${APP_NAME}`).test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 100, by: "host", deciderId: host.id, reason: "", requestKey: randomUUID() }))) ?? ""));
     const own = await R.refundContribution({ paymentId: m.paymentId, amountCents: 1000, by: "founder", deciderId: admin.id, reason: "A mistake of ours", requestKey: randomUUID() });
     await R.runRefunds(new Date());
     s = await shareOf(m.paymentId);
@@ -1344,7 +1345,7 @@ async function main() {
     const m = await held(host, { kind: "monthly", amountCents: 1000 });
     const first = (await CO(m.contributionId)).firstHoldAt!;
     sent = await mail(m.giver, "Your monthly contribution to");
-    check("a monthly contribution's first hold: the agreement is confirmed at once, word for word, with how to stop", sent.length === 1 && sent[0].body.includes("\"I agree that Connect holds $10.00 on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.\"") && sent[0].body.includes("Stop contributing") && sent[0].body.includes(page(m)));
+    check("a monthly contribution's first hold: the agreement is confirmed at once, word for word, with how to stop", sent.length === 1 && sent[0].body.includes(`"I agree that ${APP_NAME} holds $10.00 on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel."`) && sent[0].body.includes("Stop contributing") && sent[0].body.includes(page(m)));
     check("and the email for the payment is sent as well", (await mail(m.giver, "Your contribution to")).length === 1);
     await C.takePayment(m.paymentId, (await PM(m.paymentId)).takeAt!);
     await rounds(monthlyDue(first, 2));
@@ -1755,7 +1756,7 @@ async function main() {
     const once = summarySentences({ kind: "once", amountCents: 2500, hostName: "Hana", projectName: "Bread" }).join(" ");
     const monthlyWords = summarySentences({ kind: "monthly", amountCents: 1000, hostName: "Hana", projectName: "Bread" }).join(" ");
     check("before paying once, the page says what the rulebook asks: the amount, held first and normally three days, cancel and pay nothing, supports the project and buys no call or reward, no charity and no tax deduction, refunds are the host's decision", /\$25\.00, once/.test(once) && /first only held/.test(once) && /three days/.test(once) && /cancel and pay nothing/.test(once) && /does not buy a call or any promised reward/.test(once) && /not a donation to a charity/.test(once) && /no charitable tax deduction/.test(once) && /Hana's decision/.test(once));
-    check("before a monthly contribution it also says: every month, starting with a hold today, taken three days later each time, how to stop", /\$10\.00 every month, starting with a hold today/.test(monthlyWords) && /taken three days later/.test(monthlyWords) && /stop at any time/.test(monthlyWords) && agreementBox(1000) === "I agree that Connect holds $10.00 on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.");
+    check("before a monthly contribution it also says: every month, starting with a hold today, taken three days later each time, how to stop", /\$10\.00 every month, starting with a hold today/.test(monthlyWords) && /taken three days later/.test(monthlyWords) && /stop at any time/.test(monthlyWords) && agreementBox(1000) === `I agree that ${APP_NAME} holds $10.00 on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`);
     const ownPage = readFileSync("src/app/contributions/[id]/page.tsx", "utf8");
     check("\"nothing was charged\" is said on the page only for a payment whose hold is certainly gone; until then it says the payment is being cancelled", /state === "cancelling" && \(\s*<>\s*<p className="mt-1">We are cancelling this payment\./.test(ownPage) && /state === "cancelled" && <p className="mt-1">\{payment\.authorisedAt \? "Cancelled\. The hold was let go, and nothing was charged\."/.test(ownPage));
     const { stateOf } = await import("../src/lib/contributions/views");
@@ -2013,7 +2014,7 @@ async function main() {
     l = await lineOf(lineU.id);
     const paidU = await ofLine(h.paymentId, lineU.id);
     let mailsU = await mailsFor(paidU[0]?.id ?? "none");
-    check("a refund that Stripe pays although its try was written down as \"not made\" changes nothing in the books, and each admin gets one email: the refund's line, Stripe's number for the refund, that Stripe shows it as paid, and that the books have no refund for it", paidU.length === 1 && paidU[0].status === "succeeded" && (await tryOf(tryU.started.operationId)).status === "failed" && l.status === "owed" && l.attempt === 2 && (await PM(h.paymentId)).refundedCents === 800 && eachAdminOnce(mailsU) && mailsU.every((mail) => mail.body.includes(paidU[0].id) && mail.body.includes(lineU.id) && mail.body.includes("What Stripe shows for it: paid.") && mail.body.includes("What Connect's books have: no refund for this money.")), { atStripe: paidU.length, status: l.status, attempt: l.attempt, admins: admins.length, mails: mailsU.length });
+    check("a refund that Stripe pays although its try was written down as \"not made\" changes nothing in the books, and each admin gets one email: the refund's line, Stripe's number for the refund, that Stripe shows it as paid, and that the books have no refund for it", paidU.length === 1 && paidU[0].status === "succeeded" && (await tryOf(tryU.started.operationId)).status === "failed" && l.status === "owed" && l.attempt === 2 && (await PM(h.paymentId)).refundedCents === 800 && eachAdminOnce(mailsU) && mailsU.every((mail) => mail.body.includes(paidU[0].id) && mail.body.includes(lineU.id) && mail.body.includes("What Stripe shows for it: paid.") && mail.body.includes(`What ${APP_NAME}'s books have: no refund for this money.`)), { atStripe: paidU.length, status: l.status, attempt: l.attempt, admins: admins.length, mails: mailsU.length });
     await sayIfRefundNotInBooks({ operationId: tryU.started.operationId, refund: paidU[0], booked: async () => (await lineOf(lineU.id)).stripeRefundId, about: "the check script's own second sighting", next: "nothing." });
     mailsU = await mailsFor(paidU[0].id);
     check("seen a second time, it is not said a second time", eachAdminOnce(mailsU) && mailsU.every((mail) => !mail.body.includes("second sighting")));
@@ -2041,7 +2042,7 @@ async function main() {
     const sentY = await sentDuring(() => instead("list", bookOwnAfterSearch, () => look(twoY.started.operationId)));
     const mailsY = await mailsFor(oneY.first!.id);
     l = await lineOf(lineY.id);
-    check("two refunds for one line, this try's own in the books: the helper that holds the earlier try's refund says it, naming the one in the books", sentY.length === 0 && (await ofLine(k.paymentId, lineY.id)).length === 2 && l.status === "done" && l.stripeRefundId === twoY.first!.id && eachAdminOnce(mailsY) && mailsY.every((mail) => mail.body.includes(oneY.first!.id) && mail.body.includes(`What Connect's books have: another refund for this money, ${twoY.first!.id}.`)) && (await mailsFor(twoY.first!.id)).length === 0, { sentY, status: l.status, mails: mailsY.length });
+    check("two refunds for one line, this try's own in the books: the helper that holds the earlier try's refund says it, naming the one in the books", sentY.length === 0 && (await ofLine(k.paymentId, lineY.id)).length === 2 && l.status === "done" && l.stripeRefundId === twoY.first!.id && eachAdminOnce(mailsY) && mailsY.every((mail) => mail.body.includes(oneY.first!.id) && mail.body.includes(`What ${APP_NAME}'s books have: another refund for this money, ${twoY.first!.id}.`)) && (await mailsFor(twoY.first!.id)).length === 0, { sentY, status: l.status, mails: mailsY.length });
     await db.delete(schema.emailOutbox).where(or(...[paidU[0], oneY.first, twoY.first].filter((refund) => refund !== undefined && refund !== null).map((refund) => like(schema.emailOutbox.dedupeKey, `refund-not-in-books:${refund!.id}:%`))));
   });
 
@@ -2099,7 +2100,7 @@ async function main() {
         await C.giveUp(third.paymentId, "cancelled", new Date());
         const both = await press(new Date(two.at.getTime() + 33 * DAY));
         check("after their 30 days both are collected in one collection", both === null && (await shareOf(one.paymentId)).transferStatus === "sent" && (await shareOf(two.paymentId)).transferStatus === "sent", both?.message);
-        check("after that the host can no longer refund it; only the founder can", /only Connect/.test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 100, by: "host", deciderId: host.id, reason: "", requestKey: randomUUID() }))) ?? ""));
+        check("after that the host can no longer refund it; only the founder can", new RegExp(`only ${APP_NAME}`).test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 100, by: "host", deciderId: host.id, reason: "", requestKey: randomUUID() }))) ?? ""));
         // ---- Plan 50, part 1: the founder refunds it after she collected, and she owes her share of it back. ----
         {
           const TB = await import("../src/lib/disputes/takeback");

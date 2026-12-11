@@ -36,6 +36,7 @@ import type { AppPart, AppRefund, AppRefundAsked, AppRefundLook, AppRefundStep, 
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -429,7 +430,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log('\n5. After the money was taken: "no refund", and words a person at Connect typed');
+    console.log(`\n5. After the money was taken: "no refund", and words a person at ${APP_NAME} typed`);
     {
       const f = await pastCall(host, cust);
       await pretendCharged(f);
@@ -456,7 +457,7 @@ async function main() {
       const toHim = await box(f.call.id, cust.jar);
       const toHer = await box(f.call.id, host.jar);
       const site = await page(f.call.id, cust.jar);
-      check("what a person at Connect typed is on the website's page and in neither answer: a sentence says where to read it", site.includes(`${typed}, about the request.`) && site.includes(`${typed}, about the refund.`) && !toHim.reply.text.includes(typed) && !toHer.reply.text.includes(typed) && toHim.body?.request?.message === REFUND_WORDS.reasonElsewhere && toHer.body?.request?.message === REFUND_WORDS.reasonElsewhere && toHim.body.givenBack.includes(`Refund of $1.00 by Connect: sent. ${REFUND_WORDS.reasonElsewhere}`), JSON.stringify(toHim.body?.givenBack));
+      check("what a person at Connect typed is on the website's page and in neither answer: a sentence says where to read it", site.includes(`${typed}, about the request.`) && site.includes(`${typed}, about the refund.`) && !toHim.reply.text.includes(typed) && !toHer.reply.text.includes(typed) && toHim.body?.request?.message === REFUND_WORDS.reasonElsewhere && toHer.body?.request?.message === REFUND_WORDS.reasonElsewhere && toHim.body.givenBack.includes(`Refund of $1.00 by ${APP_NAME}: sent. ${REFUND_WORDS.reasonElsewhere}`), JSON.stringify(toHim.body?.givenBack));
       check("what the host wrote to the customer with a refund is read by both, as on the website", toHim.body?.givenBack.includes(`Refund of $2.00 by the host: sent. Message: "Sorry about the noise ${RUN}."`) === true && toHer.body?.givenBack.join() === toHim.body?.givenBack.join() && site.includes(`Sorry about the noise ${RUN}.`), JSON.stringify(toHer.body?.givenBack));
     }
 

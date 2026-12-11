@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appealWords, beganWords, choiceWords, endedWords, lateWords, type Facts } from "./words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const facts: Facts = {
   stage: "chargeback",
@@ -28,9 +29,9 @@ describe("what the host is told when a chargeback opens", () => {
   it("says they choose, by when, and that no choice means Connect fights", () => {
     const told = beganWords("host", facts).text;
     expect(told).toContain("Ben's bank has opened a dispute over the payment for the call on Monday ($13.33)");
-    expect(told).toContain("You choose what Connect does: fight the dispute, or give the money back");
+    expect(told).toContain(`You choose what ${APP_NAME} does: fight the dispute, or give the money back`);
     expect(told).toContain("Choose by Saturday, November 21 at 8:00 PM EST");
-    expect(told).toContain("If you do not choose by then, Connect fights it");
+    expect(told).toContain(`If you do not choose by then, ${APP_NAME} fights it`);
   });
 
   it("says Connect fights at once when there is no time to ask", () => {
@@ -43,13 +44,13 @@ describe("what the host is told when a chargeback opens", () => {
     for (const none of [{ ...facts, noAnswer: true, plan: "leave" as const, askUntil: null }, { ...facts, standing: "with_bank" as const, askUntil: null }, { ...facts, plan: "leave" as const, compliance: true, askUntil: null }]) {
       expect(beganWords("host", none).text).not.toMatch(/You choose|Choose by/);
     }
-    expect(beganWords("host", { ...facts, plan: "leave", compliance: true, askUntil: null }).text).toContain("costs Connect 500 dollars");
+    expect(beganWords("host", { ...facts, plan: "leave", compliance: true, askUntil: null }).text).toContain(`costs ${APP_NAME} 500 dollars`);
   });
 
   it("calls a bank's question a question, and says Connect answers it", () => {
     const told = beganWords("host", question);
     expect(told.text).toContain("not yet a dispute");
-    expect(told.text).toContain("Connect is answering it now");
+    expect(told.text).toContain(`${APP_NAME} is answering it now`);
     expect(all(told)).not.toMatch(/opened a dispute|You choose/);
   });
 });
@@ -78,7 +79,7 @@ describe("what the customer is told", () => {
   it("says this dispute no longer stops them when a chargeback ends without a lasting stop, and promises nothing about any other", () => {
     for (const outcome of ["won", "closed", "lost"] as const) {
       const told = endedWords("customer", facts, outcome).text;
-      expect(told).toContain("This dispute no longer keeps you from starting new bookings and payments on Connect");
+      expect(told).toContain(`This dispute no longer keeps you from starting new bookings and payments on ${APP_NAME}`);
       expect(told).not.toMatch(/You can start new bookings/);
     }
   });
@@ -153,7 +154,7 @@ describe("the other messages", () => {
   it("says what the bank decided when a dispute is lost, never that the customer already has the money", () => {
     const told = endedWords("host", facts, "lost").text;
     expect(told).toContain("the bank decided for the customer, and the $13.33 does not come back");
-    expect(told).toContain("Connect asks Stripe to take it back from your Stripe balance");
+    expect(told).toContain(`${APP_NAME} asks Stripe to take it back from your Stripe balance`);
     expect(told).toContain("nothing is taken for 14 days after that");
     for (const role of ["host", "customer", "founder"] as const) expect(all(endedWords(role, facts, "lost"))).not.toMatch(/returned/);
   });

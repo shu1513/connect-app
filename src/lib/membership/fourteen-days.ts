@@ -39,6 +39,7 @@ import { lockCalendar, lockMembership, lockMonth } from "./locks";
 import { MembershipError } from "./rules";
 import { endMembership } from "./state";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** How many days after the day of joining a membership can be cancelled this way. */
 export const RIGHT_DAYS = 14;
@@ -61,10 +62,10 @@ export function requestDayRefusal(input: { requestDay: string; joinedAt: Date; n
   const { requestDay, joinedAt, now } = input;
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(requestDay) ? Date.parse(`${requestDay}T00:00:00Z`) : Number.NaN;
   // "2026-02-31" parses to a day in March: only a day that reads back the same is one.
-  if (Number.isNaN(parsed) || dayOf(new Date(parsed)) !== requestDay) return "Enter the day the member's request reached Connect.";
-  if (requestDay < dayOf(joinedAt)) return `The request cannot have reached Connect before the day of joining (${dayOf(joinedAt)}).`;
-  if (requestDay > dayOf(now)) return "The day the request reached Connect cannot be later than today.";
-  if (requestDay > lastDayFor(joinedAt)) return `The request reached Connect more than 14 days after joining: the last day was ${lastDayFor(joinedAt)}. If you still want to give money back, settle it by hand.`;
+  if (Number.isNaN(parsed) || dayOf(new Date(parsed)) !== requestDay) return `Enter the day the member's request reached ${APP_NAME}.`;
+  if (requestDay < dayOf(joinedAt)) return `The request cannot have reached ${APP_NAME} before the day of joining (${dayOf(joinedAt)}).`;
+  if (requestDay > dayOf(now)) return `The day the request reached ${APP_NAME} cannot be later than today.`;
+  if (requestDay > lastDayFor(joinedAt)) return `The request reached ${APP_NAME} more than 14 days after joining: the last day was ${lastDayFor(joinedAt)}. If you still want to give money back, settle it by hand.`;
   return null;
 }
 
@@ -232,7 +233,7 @@ export class NotFinishedYet extends MembershipError {}
 class FinishedMeanwhile extends MembershipError {}
 
 /** What whoever pressed is told when it could not be finished: it is on record, and what happens next. */
-export const ON_RECORD = "The request is on record with the moment it was first made, so the 14 days cannot run out on it. Connect keeps trying to finish it by itself; you can also press again in a minute.";
+export const ON_RECORD = `The request is on record with the moment it was first made, so the 14 days cannot run out on it. ${APP_NAME} keeps trying to finish it by itself; you can also press again in a minute.`;
 /** A call still to come could not be cancelled just now (the database, say): the membership is not ended yet. */
 export const CALLS_NOT_CANCELLED = `One of the calls booked from this membership could not be cancelled just now, so the membership was not cancelled yet. ${ON_RECORD}`;
 /** The month's money is being taken at this very moment: its outcome is not known yet, so nothing is ended yet. */
@@ -392,7 +393,7 @@ export async function cancelWithin14Days(input: { membershipId: string; by: Canc
       const action = { action: "membership cancelled within 14 days", targetUserId: membership.customerId, targetId: membership.id };
       if (who.as === "founder") {
         const finishedBy = by.as === "helper" ? " Finished by the helper: it could not be finished when the form was pressed." : by.as === "member" ? " Finished by the member's own press: it could not be finished when the form was pressed." : by.adminId !== who.adminId ? ` Entered by another admin (${who.adminId}), who could not finish it; finished with the form.` : "";
-        await recordAdminAction({ ...action, adminId: by.as === "founder" ? by.adminId : who.adminId, detail: `The request reached Connect on ${who.requestDay}; joined ${dayOf(joinedAt)}.${finishedBy}` }, tx);
+        await recordAdminAction({ ...action, adminId: by.as === "founder" ? by.adminId : who.adminId, detail: `The request reached ${APP_NAME} on ${who.requestDay}; joined ${dayOf(joinedAt)}.${finishedBy}` }, tx);
       } else if (by.as === "founder") {
         await recordAdminAction({ ...action, adminId: by.adminId, detail: `The member pressed their own button on ${dayOf(membership.fourteenAskedAt ?? at)}, and it could not be finished then; finished with the founder's form. Joined ${dayOf(joinedAt)}.` }, tx);
       }
@@ -547,7 +548,7 @@ export async function settleFourteenDayRequestByHand(input: { membershipId: stri
     const request = await openRequestOf(membership, input.now ?? new Date());
     if (!request) throw new MembershipError("There is no request to cancel this membership within 14 days that is waiting to be settled.");
     if (!request.byHand) throw new MembershipError("This request can still be finished with the form on the membership, so there is nothing to settle by hand yet.");
-    await recordAdminAction({ adminId: input.adminId, action: SETTLED_BY_HAND, targetUserId: membership.customerId, targetId: membership.id, detail: `Asked on ${request.askedDay}${request.by.as === "founder" ? ` (in writing, reached Connect on ${request.by.requestDay})` : " (the member's own button)"}; the first month ended before it could be finished.` }, tx);
+    await recordAdminAction({ adminId: input.adminId, action: SETTLED_BY_HAND, targetUserId: membership.customerId, targetId: membership.id, detail: `Asked on ${request.askedDay}${request.by.as === "founder" ? ` (in writing, reached ${APP_NAME} on ${request.by.requestDay})` : " (the member's own button)"}; the first month ended before it could be finished.` }, tx);
   });
 }
 

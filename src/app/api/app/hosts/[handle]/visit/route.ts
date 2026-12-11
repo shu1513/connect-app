@@ -28,6 +28,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       viewerId: asked.person?.id ?? null,
       from: "app",
       address: visitorAddress(request.headers, (auth.options as BetterAuthOptions).advanced?.ipAddress),
+      // Nobody reads this: it is part of the mark that counts a phone once a day (visits/count.ts). It keeps the
+      // old name on purpose, so a new name for the app never counts the same phone a second time that day.
       browser: `Connect app ${asked.client.platform} ${asked.client.version}`,
     });
   } catch (error) {

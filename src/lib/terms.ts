@@ -1,4 +1,5 @@
 import { generalStamp } from "@/legal/versions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * The stamp of the general documents (the Terms of Service, the Payment Terms and the Community
@@ -19,7 +20,7 @@ export const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "support@connect.examp
  * text people accept is the Community Rules document; the report form has its own list (REPORT_REASONS).
  */
 export const RULES = [
-  { key: "sexual", title: "No nudity, sexual acts or sexual services", text: "Connect is not for that, and our payment company does not allow it." },
+  { key: "sexual", title: "No nudity, sexual acts or sexual services", text: `${APP_NAME} is not for that, and our payment company does not allow it.` },
   { key: "under18", title: "Nobody under 18", text: "Everyone on a call must be an adult." },
   { key: "impersonation", title: "No pretending to be someone else", text: "Your name, your face, your accounts." },
   { key: "harassment", title: "No threats, harassment or hate", text: "Treat the other person with respect." },
@@ -27,7 +28,7 @@ export const RULES = [
   { key: "privacy", title: "No sharing someone's private details", text: "What is said on a call stays between you." },
   { key: "recording", title: "No recording", text: "Do not record a call. We do not record them either." },
   { key: "illegal", title: "Nothing illegal", text: "" },
-  { key: "offsite", title: "No paying for a Connect call outside Connect", text: "That is what keeps both people protected." },
+  { key: "offsite", title: `No paying for a ${APP_NAME} call outside ${APP_NAME}`, text: "That is what keeps both people protected." },
   // Added with the Community Rules document (src/legal/documents/community-rules). The nine keys above are looked
   // up by name (a pause for an age under 18, the founder's warning and pause forms) and never change.
   { key: "advice", title: "No professional advice without the right to give it", text: "Sharing your own experience is fine. Presenting it as medical, legal or financial advice is not." },

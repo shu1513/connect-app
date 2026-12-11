@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { APP_ORIGIN } from "@/lib/auth-rules";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { warm } from "@/components/warm-ui";
+import { APP_NAME } from "@/lib/home/app-name";
 
-export const metadata: Metadata = { title: "Back to Connect", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: `Back to ${APP_NAME}`, robots: { index: false, follow: false } };
 
 /**
  * Where Stripe sends a host who set up their payout account from the phone app

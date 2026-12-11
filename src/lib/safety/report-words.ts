@@ -3,6 +3,8 @@
  * (src/app/report) and for the phone app's screen (plans/45-phone-apps/09-the-call.md).
  */
 
+import { APP_NAME } from "@/lib/home/app-name";
+
 export const REPORT_TEXT_MAX = 2000;
 
 /**
@@ -56,7 +58,7 @@ export const REPORT_WORDS = {
    */
   stopping: "The call is being ended for both of you.",
   aboutPost: "Tell us what is wrong with this post. Only our team reads this.",
-  aboutPerson: "Tell us what happened. Only our team reads this. Reporting someone also blocks them: they cannot contact you through Connect again.",
+  aboutPerson: `Tell us what happened. Only our team reads this. Reporting someone also blocks them: they cannot contact you through ${APP_NAME} again.`,
   readThe: "Read the",
   rules: "rules",
   what: "What happened?",
@@ -66,7 +68,7 @@ export const REPORT_WORDS = {
   danger: "If someone is in danger right now, contact your local emergency services first.",
   /** Reporting a post does not block its host, so that is not promised for one. */
   thanksPost: (reference: number) => `Thank you. Your report is R-${reference}. We will look at it.`,
-  thanksPerson: (reference: number) => `Thank you. Your report is R-${reference}. We will look at it, and you will not hear from this person through Connect again.`,
+  thanksPerson: (reference: number) => `Thank you. Your report is R-${reference}. We will look at it, and you will not hear from this person through ${APP_NAME} again.`,
   /** The block went through, but a call still to come between the two could not be cancelled yet. */
   thanksNotCancelled: (reference: number, calls: number) =>
     `Thank you. Your report is R-${reference}. This person is blocked, but ${calls} future ${calls === 1 ? "call" : "calls"} between you could not be cancelled just now. Please cancel ${calls === 1 ? "it" : "them"} from your calls page, or block this person again in a minute.`,
@@ -101,11 +103,11 @@ export const REPORT_PICTURE_MONTHS = 6;
 
 export const REPORT_PICTURE_WORDS = {
   title: "Add a picture (optional)",
-  words: `You can add one picture to this report, for example a screenshot. Only Connect's team sees it. It is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
+  words: `You can add one picture to this report, for example a screenshot. Only ${APP_NAME}'s team sees it. It is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
   choose: "The picture (JPEG, PNG or WebP, up to 10 MB)",
   button: "Add the picture",
-  added: "Your picture was added to this report. Only Connect's team sees it.",
-  has: `This report has a picture. Only Connect's team sees it, and it is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
+  added: `Your picture was added to this report. Only ${APP_NAME}'s team sees it.`,
+  has: `This report has a picture. Only ${APP_NAME}'s team sees it, and it is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
   already: "This report already has a picture. A report can have one.",
   closed: "This report is closed, so no picture can be added to it.",
   notForThis: "A picture cannot be added to a report for this reason.",

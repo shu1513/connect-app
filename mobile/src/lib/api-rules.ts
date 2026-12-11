@@ -4,6 +4,7 @@
  * door's refusals leads. Plain logic with no phone in it, so it can be tested on its own.
  */
 import type { Refusal, RefusalCode } from "../../../src/lib/app-door/types";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** The header every request carries: the kind of phone and the app's version ("android 1.0.0"). */
 export const APP_HEADER = "x-connect-app";
@@ -97,7 +98,7 @@ export type Answer<T> =
   /** The server could not be reached, or answered something that is not the door's. */
   | { ok: false; code: "unreachable"; message: string };
 
-export const UNREACHABLE = "Cannot reach Connect. Check your connection and try again.";
+export const UNREACHABLE = `Cannot reach ${APP_NAME}. Check your connection and try again.`;
 
 const CODES: readonly RefusalCode[] = ["not_the_app", "update_needed", "not_signed_in", "confirm_email", "welcome_needed", "paused", "switched_off", "not_found", "not_valid"];
 

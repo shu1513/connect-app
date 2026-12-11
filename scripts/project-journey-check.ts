@@ -46,6 +46,7 @@ import type { Checker } from "../src/lib/projects/checks/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -675,7 +676,7 @@ async function main() {
       check("and every payment of it: both months, the one she cancelled, and the one the project's end let go", itsPayments.words.includes(`from ${cara.name} to ${host.name}`) && itsPayments.words.includes("month 2 of a monthly contribution") && itsPayments.words.includes(`from ${eve.name} to ${host.name}`) && itsPayments.words.includes("$3.00 was paid back") && (itsPayments.text.match(/data-payment="cancelled"/g) ?? []).length === 2, itsPayments.words.slice(0, 300));
       const hidden = await press(admin, `/admin/projects?post=${post1.id}`, "Hide this post", { note: "A check by the journey script." });
       const diaryAfterHiding = await page(`/h/${host.handle}/project`);
-      check("the founder hides a post: it leaves the diary, where the other post stays, and its host is told why", hidden.found && noticeOf(hidden).startsWith("The post is hidden") && diaryAfterHiding.status === 200 && diaryAfterHiding.words.includes("Day two.") && !diaryAfterHiding.words.includes("Day one.") && (await page(`/host/project?project=${project.id}`, host)).words.includes('Hidden by Connect: nobody else can see this post. "A check by the journey script."'), noticeOf(hidden));
+      check("the founder hides a post: it leaves the diary, where the other post stays, and its host is told why", hidden.found && noticeOf(hidden).startsWith("The post is hidden") && diaryAfterHiding.status === 200 && diaryAfterHiding.words.includes("Day two.") && !diaryAfterHiding.words.includes("Day one.") && (await page(`/host/project?project=${project.id}`, host)).words.includes(`Hidden by ${APP_NAME}: nobody else can see this post. "A check by the journey script."`), noticeOf(hidden));
       const heldBack = await press(admin, `/admin/projects?payments=${project.id}`, "Hold back", { note: "A check by the journey script." }, { where: (form) => form.fields.some(([name, value]) => name === "payment" && value === month2.id) });
       check("the founder holds a share back, with a reason: the host's earnings say so", heldBack.found && noticeOf(heldBack).startsWith("The share is held back") && (await PM(month2.id)).founderHold === "held" && (await unsentEarnings(new Date(), host.id)).find((earning) => earning.payment.contributionPaymentId === month2.id)?.heldBack === "founder", noticeOf(heldBack));
     }

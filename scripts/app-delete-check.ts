@@ -90,6 +90,7 @@ import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { SUPPORT_EMAIL, TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { secretOf, totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -489,8 +490,8 @@ async function main() {
       const named = { userId: maya.id, id: maya.id, user: maya.id, account: maya.id, email: maya.email };
       const pressed = await right(ben, named);
       check("Ben presses with Maya's account number added: Ben's account is deleted, Maya's is untouched", pressed.status === 200 && isDeleteDone(pressed.json) && (pressed.json as AppDeleteDone).said === W.done && (await isDeleted(ben)) && (await isOpen(maya)) && (await startOf(maya)).me?.id === maya.id, pressed.text.slice(0, 200));
-      const [mail] = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, ben.email), eq(schema.emailOutbox.subject, "You deleted your Connect account")));
-      check("one email says so, with the account's own number as the reference and where to write", (await emails(ben.email, "You deleted your Connect account")) === 1 && Boolean(mail?.body.includes(`name this reference: ${ben.id}`)) && Boolean(mail?.body.includes(SUPPORT_EMAIL)) && !/photo/i.test(mail?.body ?? "photo") && (await emails(ben.email, "%has been closed%")) === 0);
+      const [mail] = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, ben.email), eq(schema.emailOutbox.subject, `You deleted your ${APP_NAME} account`)));
+      check("one email says so, with the account's own number as the reference and where to write", (await emails(ben.email, `You deleted your ${APP_NAME} account`)) === 1 && Boolean(mail?.body.includes(`name this reference: ${ben.id}`)) && Boolean(mail?.body.includes(SUPPORT_EMAIL)) && !/photo/i.test(mail?.body ?? "photo") && (await emails(ben.email, "%has been closed%")) === 0);
 
       // Afterwards.
       await freshLimits();
@@ -565,7 +566,7 @@ async function main() {
       // Pretended: a photo of one's own, and a photo Connect removed and kept for a report (a locked one).
       const photoRow = (who: Person, locked: boolean) => db.insert(schema.hostPhotos).values({ userId: who.id, network: "upload", sha256: `appdel-${locked ? "locked" : "own"}-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, ...(locked ? { lockedAt: new Date() } : {}) });
       const photosOf = (who: Person) => db.select({ id: schema.hostPhotos.id }).from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, who.id));
-      const mailOf = async (who: Person) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, who.email), eq(schema.emailOutbox.subject, "You deleted your Connect account"))))[0]?.body ?? "";
+      const mailOf = async (who: Person) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, who.email), eq(schema.emailOutbox.subject, `You deleted your ${APP_NAME} account`))))[0]?.body ?? "";
       const pia = await newPerson("pia");
       const lars = await newPerson("lars");
       await photoRow(pia, false);
@@ -581,7 +582,7 @@ async function main() {
     console.log("\n5. A second sign-in step");
     {
       const sam = await newPerson("sam");
-      const enabled = await asBrowser("/api/auth/two-factor/enable", { body: { password: sam.password, issuer: "Connect" }, jar: sam.web });
+      const enabled = await asBrowser("/api/auth/two-factor/enable", { body: { password: sam.password, issuer: APP_NAME }, jar: sam.web });
       const secret = secretOf(String((enabled.json as { totpURI?: string } | null)?.totpURI ?? "otpauth://none"));
       const verified = await asBrowser("/api/auth/two-factor/verify-totp", { body: { code: totpCode(secret), trustDevice: false }, jar: sam.web });
       if (enabled.status !== 200 || verified.status !== 200 || !(await userOf(sam)).twoFactorEnabled) throw new Error(`The second step could not be set up for an ordinary account: ${enabled.status} / ${verified.status}`);
@@ -957,7 +958,7 @@ async function main() {
 
       // She deletes (the real press), with no payout account: nothing can be sent, the try says why, and it is tried again a day later.
       const pressed = await right(lena);
-      const [goodbye] = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, lena.email), eq(schema.emailOutbox.subject, "You deleted your Connect account")));
+      const [goodbye] = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, lena.email), eq(schema.emailOutbox.subject, `You deleted your ${APP_NAME} account`)));
       check("the email at the lock tells a host that what she left is sent by itself, how to object later, and that the payout account stays open", isDeleteDone(pressed.json) && (await isDeleted(lena)) && Boolean(goodbye?.body.includes("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.")) && goodbye.body.includes(W.objectLater(SUPPORT_EMAIL).replace("After deleting you", "You")) && goodbye.body.includes("A payout account at Stripe stays open, so that money can still reach you."), goodbye?.body.slice(0, 900));
       const t0 = new Date();
       await round(lena, t0);
@@ -1037,7 +1038,7 @@ async function main() {
       const toldNow = await U.tellOfTry(tryId, new Date());
       const told = await toldOfTry(tova, tryId);
       check("she is told by email only, straight to her address: no entry under \"Messages\"", toldNow === true && told.email?.to === tova.email && told.message === false);
-      check("a transfer still being checked is not called \"sent\"", told.email?.subject === "We are sending you your earnings" && Boolean(told.email?.body.startsWith("You deleted your Connect account. This is about earnings you had not collected.")) && told.email!.body.includes("Nothing is confirmed as sent yet.") && told.email!.body.includes("Still being checked: $29.36.") && !told.email!.body.includes("Sent to your Stripe payout account"), told.email?.body);
+      check("a transfer still being checked is not called \"sent\"", told.email?.subject === "We are sending you your earnings" && Boolean(told.email?.body.startsWith(`You deleted your ${APP_NAME} account. This is about earnings you had not collected.`)) && told.email!.body.includes("Nothing is confirmed as sent yet.") && told.email!.body.includes("Still being checked: $29.36.") && !told.email!.body.includes("Sent to your Stripe payout account"), told.email?.body);
       check("the email asks her to sign in nowhere, names no charge, and has none of the words project, contribution, diary or tip", !/Hosting page|Collect earnings|collection charge|12 months|Read it in the app|\/messages/.test(told.email?.body ?? "x Hosting page") && !NOT_FOR_THE_APPS.test(`${told.email?.subject} ${told.email?.body}`), told.email?.body);
       check("told once: a second look writes nothing", (await U.tellOfTry(tryId, new Date())) === false);
 
@@ -1237,7 +1238,7 @@ async function main() {
       check("at Stripe: a transfer of $12.13 to her own payout account", atStripe.amount === 1238 - 25 && atStripe.destination === testAccount, `${atStripe.amount} ${atStripe.destination}`);
       await U.followUpUncollected(t0, { hostIds: [sol.id] });
       const solTold = await toldOfTry(sol, firstTry.id);
-      check("she is emailed what was sent, as one total, with the deletion's opening, and nothing is written under \"Messages\"", solTold.email?.subject === `We sent you your earnings: ${formatMoney(readyCents - 25)}` && Boolean(solTold.email?.body.startsWith("You deleted your Connect account. This is about earnings you had not collected.")) && solTold.email!.body.includes(`Sent to your Stripe payout account: ${formatMoney(readyCents - 25)}, in US dollars.\nThe collection charge that was taken: $0.25. The amount above is what was sent after it.`) && solTold.message === false, solTold.email?.body);
+      check("she is emailed what was sent, as one total, with the deletion's opening, and nothing is written under \"Messages\"", solTold.email?.subject === `We sent you your earnings: ${formatMoney(readyCents - 25)}` && Boolean(solTold.email?.body.startsWith(`You deleted your ${APP_NAME} account. This is about earnings you had not collected.`)) && solTold.email!.body.includes(`Sent to your Stripe payout account: ${formatMoney(readyCents - 25)}, in US dollars.\nThe collection charge that was taken: $0.25. The amount above is what was sent after it.`) && solTold.message === false, solTold.email?.body);
       check("the email has none of the words project, contribution, diary or tip, and sends her to no page", !NOT_FOR_THE_APPS.test(`${solTold.email?.subject} ${solTold.email?.body}`) && !/Hosting page/.test(solTold.email?.body ?? "x Hosting page"), solTold.email?.body);
       await round(sol, new Date(t0.getTime() + 2 * HOUR));
       check("a second round within 24 hours does nothing", (await triesOf(sol)).length === 1 && (await collectionsOf(sol)).length === 1);
@@ -1559,7 +1560,7 @@ async function main() {
         ["request keys", await rowsOf(schema.spentRequestKeys, eq(schema.spentRequestKeys.customerId, rex.id))],
         ["kept times", await rowsOf(schema.keptTimes, eq(schema.keptTimes.customerId, rex.id))],
         ["the messages he wrote", await rowsOf(schema.conversationMessages, eq(schema.conversationMessages.senderId, rex.id))],
-        ["messages \"From Connect\" to him", await rowsOf(schema.messages, eq(schema.messages.userId, rex.id))],
+        [`messages "From ${APP_NAME}" to him`, await rowsOf(schema.messages, eq(schema.messages.userId, rex.id))],
         ["the request that never became a call", await rowsOf(schema.bookings, eq(schema.bookings.id, declined.id))],
         ["the project nobody paid into", await rowsOf(schema.projects, eq(schema.projects.id, unpaid.id))],
         ["a diary post and its picture, with the stored file", (await rowsOf(schema.projectPosts, eq(schema.projectPosts.id, plainPost.id))) + (await rowsOf(schema.projectPictures, eq(schema.projectPictures.id, shown.id))) + (await rowsOf(schema.projectPictureFiles, eq(schema.projectPictureFiles.pictureId, shown.id)))],
@@ -1621,7 +1622,7 @@ async function main() {
       const lateAsCustomer = await gatherFacts(db, { stage: "chargeback", reason: "fraudulent", amountCents: 1333, hostId: zoe.id, customerId: rex.id }, { kind: "payment", id: asCustomer.payment.id });
       const proofA = lateAsCustomer ? proofFrom(lateAsCustomer) : null;
       const sentA = JSON.stringify(proofA);
-      check("the proof for a dispute that arrives after his details are removed: no name, no address, neither of the two named fields, and the sentence about the deleted account", proofA !== null && !("customer_name" in proofA) && !("customer_email_address" in proofA) && proofA.uncategorized_text.includes("The customer deleted their Connect account on") && proofA.uncategorized_text.includes("Connect no longer holds their name or email address.") && !sentA.includes(DELETED_NAME) && !sentA.includes("deleted.invalid") && sentA.includes(zoePage.displayName), sentA.slice(0, 400));
+      check("the proof for a dispute that arrives after his details are removed: no name, no address, neither of the two named fields, and the sentence about the deleted account", proofA !== null && !("customer_name" in proofA) && !("customer_email_address" in proofA) && proofA.uncategorized_text.includes(`The customer deleted their ${APP_NAME} account on`) && proofA.uncategorized_text.includes(`${APP_NAME} no longer holds their name or email address.`) && !sentA.includes(DELETED_NAME) && !sentA.includes("deleted.invalid") && sentA.includes(zoePage.displayName), sentA.slice(0, 400));
       const lateAsHost = await gatherFacts(db, { stage: "chargeback", reason: "fraudulent", amountCents: 1333, hostId: rex.id, customerId: payer.id }, { kind: "payment", id: asHostOf.payment.id });
       const proofB = lateAsHost ? proofFrom(lateAsHost) : null;
       const sentB = JSON.stringify(proofB);
@@ -1798,7 +1799,7 @@ async function main() {
       const patsTips = db.select({ id: schema.contributions.id }).from(schema.contributions).where(eq(schema.contributions.contributorId, pat.id));
       await db.update(pays).set({ problem: "pretended: Stripe took another amount than agreed. Please settle it by hand." }).where(inArray(pays.contributionId, patsTips));
       await deleteAsOwner(pat);
-      await holds("a payment taken with a wrong amount, for a person to settle", pat, /has a problem that Connect has to settle by hand/, () => db.update(pays).set({ problem: null }).where(inArray(pays.contributionId, patsTips)));
+      await holds("a payment taken with a wrong amount, for a person to settle", pat, new RegExp(`has a problem that ${APP_NAME} has to settle by hand`), () => db.update(pays).set({ problem: null }).where(inArray(pays.contributionId, patsTips)));
 
       // Earnings the helper sent a host and has not told her about yet: the email it promises goes to her address.
       const ria = await newPerson("ria");

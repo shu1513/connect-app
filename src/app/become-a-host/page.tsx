@@ -14,6 +14,7 @@ import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
 import { sixCountriesOpen } from "@/lib/safety/switches";
 import { getSignedIn } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** The card a chat app makes from this page's address (plans/108, "When the link is pasted into a message"). */
 export function generateMetadata(): Metadata {
@@ -23,7 +24,7 @@ export function generateMetadata(): Metadata {
   return {
     title: BECOME.title,
     description: BECOME.cardLine,
-    openGraph: { title: BECOME.cardTitle, description: BECOME.cardLine, url: address, siteName: "Connect", type: "website", images: [{ url: picture, ...PREVIEW_SIZE, alt: `${BECOME.cardPicture}. Connect.` }] },
+    openGraph: { title: BECOME.cardTitle, description: BECOME.cardLine, url: address, siteName: APP_NAME, type: "website", images: [{ url: picture, ...PREVIEW_SIZE, alt: `${BECOME.cardPicture}. ${APP_NAME}.` }] },
     twitter: { card: "summary_large_image", title: BECOME.cardTitle, description: BECOME.cardLine, images: [picture] },
   };
 }
@@ -108,10 +109,10 @@ export default async function BecomeAHostPage() {
       <style>{"html { scroll-padding-top: 76px; }"}</style>
       {/* The bar stays in view while the page scrolls, so a button is always within reach (plans/108, "The button that stays in view"). No script. */}
       <header data-site-header="become" className="sticky top-0 z-10 border-b border-[#e7e5e4] bg-[#fffbf7]/95 backdrop-blur">
-        {/* The narrowest phones (320 wide) get smaller letters and less air, so that the three things fit on one line. */}
+        {/* The narrowest phones (320 wide) get smaller letters and less air, so that the three things fit on one line. The name gets smaller with the screen (plans/109). */}
         <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-2 px-3 py-2 min-[360px]:gap-3 min-[360px]:px-4 sm:px-6 sm:py-3">
-          <Link href="/" className={`inline-flex min-h-11 items-center text-[19px] font-extrabold min-[360px]:text-[22px] ${focus}`}>
-            Connect
+          <Link href="/" className={`inline-flex min-h-11 items-center text-[length:clamp(15px,4.8vw,22px)] font-extrabold whitespace-nowrap ${focus}`}>
+            {APP_NAME}
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1.5 text-[13px] min-[360px]:gap-3 min-[360px]:text-[15px] sm:gap-5">
             {viewer === "visitor" && (

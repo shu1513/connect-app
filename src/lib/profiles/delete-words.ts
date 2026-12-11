@@ -8,6 +8,7 @@
  * names. What the website alone says about those is written in the website's page.
  */
 import type { Part } from "@/lib/booking/book-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const time = (at: Date): Part => ({ time: at.toISOString() });
 
@@ -35,7 +36,7 @@ export const DELETE_WORDS = {
   title: "Delete your account",
   /** The way to the page: the last line of the account page, and of the "18 and terms" step. */
   link: "Delete my account",
-  lead: "This deletes your Connect account for good. It cannot be undone.",
+  lead: `This deletes your ${APP_NAME} account for good. It cannot be undone.`,
 
   // ---- What happens now: one sentence each, only where it applies.
   call: (otherName: string, startsAt: Date): Part[] => [`Your call with ${otherName} on `, time(startsAt), " is cancelled. Nobody is charged for it."],
@@ -67,7 +68,7 @@ export const DELETE_WORDS = {
   // ---- For everyone alike, whatever they have.
   general: [
     "Deleting your account cancels no money you owe and stops no bank dispute. A payment made in the past can still be disputed by a customer's bank.",
-    "If Connect has asked you to choose or answer something by a deadline, do it on the website first. A choice you already made stands. Where you do not choose in time, Connect answers for you.",
+    `If ${APP_NAME} has asked you to choose or answer something by a deadline, do it on the website first. A choice you already made stands. Where you do not choose in time, ${APP_NAME} answers for you.`,
   ],
 
   // ---- For every host alike, after the sentences for everyone: she can still object once she can no longer sign in (part 19b).
@@ -133,10 +134,10 @@ export function deletedEmail(input: {
   host?: boolean;
 }): { subject: string; text: string } {
   return {
-    subject: "You deleted your Connect account",
+    subject: `You deleted your ${APP_NAME} account`,
     text:
       `Hi ${input.name},\n\n` +
-      "You deleted your Connect account. It is closed, and nobody can sign in to it.\n\n" +
+      `You deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.\n\n` +
       `Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.${input.photoDeleted ? " Your photo is deleted." : ""}\n\n` +
       "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.\n\n" +
       (input.host
@@ -146,7 +147,7 @@ export function deletedEmail(input: {
       `Your details are removed within ${WIPE_WITHIN_DAYS} days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.\n\n` +
       "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n" +
       `If you write to us about this account, name this reference: ${input.reference}\n\n` +
-      `—\nConnect · questions: ${input.supportEmail}`,
+      `—\n${APP_NAME} · questions: ${input.supportEmail}`,
   };
 }
 
@@ -157,15 +158,15 @@ export function deletedEmail(input: {
  */
 export function removedEmail(input: { reference: string; supportEmail: string }): { subject: string; text: string } {
   return {
-    subject: "Your details have been removed from Connect",
+    subject: `Your details have been removed from ${APP_NAME}`,
     text:
       "Hello,\n\n" +
-      "You deleted your Connect account. We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote. Your saved cards are removed at Stripe. If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.\n\n" +
+      `You deleted your ${APP_NAME} account. We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote. Your saved cards are removed at Stripe. If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.\n\n` +
       "What is kept: records of calls and payments, without your name, for as long as the law asks for them. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept with what was written in it, and with its emails, until that is over. A payout account at Stripe stays open; Stripe keeps what it must under its own duties.\n\n" +
       // (An email kept for such a case is kept whole, so it still shows the address it was sent to, and a report keeps
       // what it captured: wiping.ts.)
-      "This is the last email from Connect to this address. We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.\n\n" +
+      `This is the last email from ${APP_NAME} to this address. We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.\n\n` +
       `If you write to us about this, name this reference: ${input.reference}\n\n` +
-      `—\nConnect · questions: ${input.supportEmail}`,
+      `—\n${APP_NAME} · questions: ${input.supportEmail}`,
   };
 }

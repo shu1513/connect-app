@@ -42,6 +42,7 @@ import type { FaceServices } from "../src/lib/safety/face-services";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -318,7 +319,7 @@ async function main() {
     const report = await reportAbout(mia, "1");
     {
       const told = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, mia.email), eq(schema.emailOutbox.subject, FACE_WORDS.hostSubject)));
-      check("when the report opens she gets one email: a face check before each call, come two minutes early; not who reported", told.length === 1 && told[0].body.includes("A customer told Connect that someone else took one of your calls") && told[0].body.includes("two minutes early") && !told[0].body.includes("fan1"), String(told.length));
+      check("when the report opens she gets one email: a face check before each call, come two minutes early; not who reported", told.length === 1 && told[0].body.includes(`A customer told ${APP_NAME} that someone else took one of your calls`) && told[0].body.includes("two minutes early") && !told[0].body.includes("fan1"), String(told.length));
       const state = await F.faceCheckState(mia.id, free.id);
       check(`a face check is needed for her call, with ${FACE_TRIES} tries`, state.kind === "needed" && state.triesLeft === FACE_TRIES, JSON.stringify(state));
       const web = await enterWeb(free.id, mia);

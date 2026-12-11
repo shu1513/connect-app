@@ -35,6 +35,7 @@ import { queueTimeBackEmail } from "@/lib/refunds/emails";
 import { lockMonthsOfCall } from "./locks";
 import { finishIfSettled, giveUsedBack, ownPaymentOf } from "./months";
 import { afterTheWait, isFrozen } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -87,7 +88,7 @@ export async function giveTimeBack(input: {
     if (input.shownCollected !== undefined && input.shownCollected !== collected) throw new MoneyError(collected ? "The host has collected her share of this call since this page was drawn. Nothing was given back. Look at the form again: giving time back now makes her owe her share of it back." : "This page is out of date. Nothing was given back. Look at the form again.");
     if (collected) {
       if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.member);
-      if (!input.reason?.trim()) throw new MoneyError("Say why Connect gives this time back in the host's place: the host is told the reason.");
+      if (!input.reason?.trim()) throw new MoneyError(`Say why ${APP_NAME} gives this time back in the host's place: the host is told the reason.`);
     }
     const [row] = await tx
       .select({ membership: schema.memberships, month: schema.membershipMonths })

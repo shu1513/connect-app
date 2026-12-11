@@ -23,6 +23,7 @@
  */
 
 import { OWN_ACCOUNT_SEND_AFTER_DAYS } from "./pay-way";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type UncollectedFacts = {
   /** Confirmed as sent to her Stripe payout account, written out: "$79.75". Null when nothing was. */
@@ -51,14 +52,14 @@ const WAITED_OPENING = `Some of your earnings had waited in your Stripe account 
 
 /** Why Connect sent the earnings of an open account: its owner has given no sign of life for 90 days. */
 const SILENT_OPENING =
-  "You have not used your Connect account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual collection charge of 25 cents (the Host Agreement, section 7.7).";
+  `You have not used your ${APP_NAME} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual collection charge of 25 cents (the Host Agreement, section 7.7).`;
 
 export function uncollectedWords(facts: UncollectedFacts): { subject: string; text: string } {
   const open = Boolean(facts.checking || facts.checkingCharge);
   const lines: string[] = [];
   lines.push(
     facts.deleted
-      ? "You deleted your Connect account. This is about earnings you had not collected."
+      ? `You deleted your ${APP_NAME} account. This is about earnings you had not collected.`
       : facts.ownAccount
         ? WAITED_OPENING
         : SILENT_OPENING,
@@ -99,9 +100,9 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
 }
 
 /** On her Hosting page, beside a collection the helper started for her open account. */
-export const STARTED_BY_CONNECT = "Connect started this one by itself, because you had not used your account for 90 days.";
+export const STARTED_BY_CONNECT = `${APP_NAME} started this one by itself, because you had not used your account for 90 days.`;
 /** The same, for a host who is paid in her own name (plans/78, piece 2e). */
-export const STARTED_BY_CONNECT_OWN_ACCOUNT = `Connect started this one by itself, because earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days.`;
+export const STARTED_BY_CONNECT_OWN_ACCOUNT = `${APP_NAME} started this one by itself, because earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days.`;
 
 /**
  * What a host is told, once, when her earnings could not be sent after 90 days without a sign of life, because
@@ -112,7 +113,7 @@ export function couldNotSendWords(facts: { amount: string; reason: "no_account" 
   return {
     subject: "We could not send you your earnings",
     text: [
-      `You have ${facts.amount} waiting at Connect. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.`,
+      `You have ${facts.amount} waiting at ${APP_NAME}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.`,
       "",
       facts.reason === "no_account" ? "You have not set up a payout account yet." : "Your payout account at Stripe, the company that pays your bank, is not ready.",
       "",
@@ -128,7 +129,7 @@ export function couldNotSendWords(facts: { amount: string; reason: "no_account" 
  */
 export function earningsReminderWords(facts: { name: string; amount: string; link: string }): { subject: string; text: string } {
   return {
-    subject: `You have ${facts.amount} waiting at Connect`,
-    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at Connect. Sign in to collect it:`, facts.link, "", "If you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual collection charge of 25 cents."].join("\n"),
+    subject: `You have ${facts.amount} waiting at ${APP_NAME}`,
+    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at ${APP_NAME}. Sign in to collect it:`, facts.link, "", "If you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual collection charge of 25 cents."].join("\n"),
   };
 }

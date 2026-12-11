@@ -15,6 +15,7 @@
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hostCountryName, inSentence } from "@/lib/profiles/countries";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type Source = "call" | "membership" | "contribution" | "tip";
 export const SOURCES: readonly Source[] = ["call", "membership", "contribution", "tip"];
@@ -120,8 +121,8 @@ export const MONTH_NAMES = ["January", "February", "March", "April", "May", "Jun
 export const COLUMNS: readonly { key: keyof Sums; title: string }[] = [
   { key: "paidCents", title: "Paid by customers" },
   { key: "givenBackCents", title: "Given back (refunds)" },
-  { key: "paidByConnectCents", title: "Carried by Connect" },
-  { key: "feesCents", title: "Connect's fees" },
+  { key: "paidByConnectCents", title: `Carried by ${APP_NAME}` },
+  { key: "feesCents", title: `${APP_NAME}'s fees` },
   { key: "tipFeesCents", title: "Payment fees on tips" },
   { key: "shareCents", title: "Your share" },
   { key: "sentCents", title: "Sent to you" },
@@ -150,7 +151,7 @@ export const sourcesShown = (statement: Statement): Source[] => SOURCES.filter((
 export function statementCsv(statement: Statement): string {
   const row = (label: string, sums: Sums) => [label, ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
   return [
-    `"Connect: summary of ${statement.year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into Connect's books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to you' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month Connect recorded it."`,
+    `"${APP_NAME}: summary of ${statement.year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into ${APP_NAME}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to you' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month ${APP_NAME} recorded it."`,
     ["Month", ...COLUMNS.map((column) => `"${column.title}"`)].join(","),
     ...statement.months.map((sums, index) => row(MONTH_NAMES[index], sums)),
     row(`Year ${statement.year}`, statement.total),

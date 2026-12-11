@@ -14,6 +14,7 @@
  * one zone (plans/58-one-time-zone-on-a-screen.md); on the Hosting page, in the browser's own time.
  */
 import type { HostDebt } from "@/db/schema";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** A piece of a sentence: plain words, words to stress (an amount), or an exact moment. */
 export type OwedPart = string | { bold: string } | { day: Date };
@@ -31,17 +32,17 @@ export const OWED_WORDS = {
   // The page of one take-back after a refund.
   fellAwayHead: "This refund did not go through after all.",
   /** Followed by the reason, as a person at Connect typed it. */
-  whyRefunded: "Why Connect decided this refund: ",
+  whyRefunded: `Why ${APP_NAME} decided this refund: `,
   /** Followed by the answer, as a person at Connect typed it. */
   ourAnswer: "Our answer: ",
   refused: "Stripe could not take it back yet. It is tried again once a day.",
-  handHold: "A person at Connect is checking something about this one. Nothing is taken until they have.",
-  objectLabel: "If you think this is wrong, tell us why. Nothing is taken until a person at Connect has answered you.",
+  handHold: `A person at ${APP_NAME} is checking something about this one. Nothing is taken until they have.`,
+  objectLabel: `If you think this is wrong, tell us why. Nothing is taken until a person at ${APP_NAME} has answered you.`,
   objectButton: "I think this is wrong",
   /** Followed by Connect's support address and a full stop. */
   writeTo: "If you think this is wrong, write to",
   /** What the press of "I think this is wrong" answers. */
-  objectionTaken: "We have your objection. Nothing is taken until a person at Connect has answered you.",
+  objectionTaken: `We have your objection. Nothing is taken until a person at ${APP_NAME} has answered you.`,
 
   // The take-back paragraphs of a bank dispute's page.
   notDelivered: "We could not reach you by email about this, so nothing is taken for now. Please check the email address of your account, or write to us.",
@@ -70,18 +71,18 @@ export function listEntryWords(
         `${amount} was taken back from your Stripe balance`,
         // A day only for what the app itself took: a part a person at Connect took by hand has its own day at Stripe.
         ...(debt.amountCents > 0 && debt.takenAt ? [`${debt.byHandCents > 0 ? `, the last ${money(debt.amountCents)}` : ""} on `, { day: debt.takenAt }] : []),
-        `.${debt.leftoverToldAt ? " It has since turned out not to be owed: a person at Connect gives it back to you." : ""}${debt.overpaidCents > 0 ? ` Another ${money(debt.overpaidCents)} was taken on top of it: a person at Connect gives that back to you.` : ""}`,
+        `.${debt.leftoverToldAt ? ` It has since turned out not to be owed: a person at ${APP_NAME} gives it back to you.` : ""}${debt.overpaidCents > 0 ? ` Another ${money(debt.overpaidCents)} was taken on top of it: a person at ${APP_NAME} gives that back to you.` : ""}`,
       ];
     case "taking":
       return [`${amount} is being taken back now.`];
     case "settled":
-      return [`${amount} was settled with Connect outside the app. Nothing more is owed for it.`];
+      return [`${amount} was settled with ${APP_NAME} outside the app. Nothing more is owed for it.`];
     case "waiting":
-      return [`${amount} is owed back: Connect refunded a payment you had already collected. Connect does not take it by itself; a person at Connect will write to you about it.`];
+      return [`${amount} is owed back: ${APP_NAME} refunded a payment you had already collected. ${APP_NAME} does not take it by itself; a person at ${APP_NAME} will write to you about it.`];
     case "objected":
       return [`${amount} is owed back, and you told us this is wrong. Nothing is taken until we have answered you.`];
     default: {
-      const lead = `${amount} is owed back: you had collected your share of a payment ${debt.refundId ? "that Connect then refunded" : "the customer's bank then took back"}. Connect asks Stripe to take it from your Stripe balance `;
+      const lead = `${amount} is owed back: you had collected your share of a payment ${debt.refundId ? `that ${APP_NAME} then refunded` : "the customer's bank then took back"}. ${APP_NAME} asks Stripe to take it from your Stripe balance `;
       const after =
         (!debt.dueAt && debt.noticeProblemToldAt ? " We could not reach you by email about this, so nothing is taken for now; please check the email address of your account." : "") +
         (debt.status === "told" ? " If you think this is wrong, you can say so on its page; nothing is taken then until we have answered you." : "");
@@ -100,11 +101,11 @@ export const titleWords = (afterRefund: boolean): string => `Money owed back aft
 
 /** After "This refund did not go through after all.": what happened, and what becomes of money she had already paid back for it (written out, or null). */
 export const fellAwayWords = (paidBack: string | null): string =>
-  `Stripe first confirmed it and then reported that it failed: the customer's bank sent the money back. So nothing is owed for it.${paidBack ? ` You had already paid ${paidBack} back for it. That money is yours: a person at Connect gives it back to you.` : ""}`;
+  `Stripe first confirmed it and then reported that it failed: the customer's bank sent the money back. So nothing is owed for it.${paidBack ? ` You had already paid ${paidBack} back for it. That money is yours: a person at ${APP_NAME} gives it back to you.` : ""}`;
 
 /** What was refunded, to whom and for which payment. `fellAway`: the refund failed at Stripe after all. */
 export function refundedWords(facts: { fellAway: boolean; customerName: string; refunded: string; what: string }): OwedPart[] {
-  return [`${facts.fellAway ? "Connect had wanted to give" : "Connect has given"} ${facts.customerName} `, { bold: facts.refunded }, ` back for ${facts.what}. You had already collected your share of that payment, so the money came from Connect.`];
+  return [`${facts.fellAway ? `${APP_NAME} had wanted to give` : `${APP_NAME} has given`} ${facts.customerName} `, { bold: facts.refunded }, ` back for ${facts.what}. You had already collected your share of that payment, so the money came from ${APP_NAME}.`];
 }
 
 /** Her share before and after the refund, and what she owes, with one label for each state: what is owed now, what was paid, what was written before it fell away. */
@@ -134,23 +135,23 @@ export function refundSumWords(
 /** A part of it that a person at Connect took by hand at Stripe. The same sentence for the host and for the founder. */
 export const byHandWords = (debt: Pick<HostDebt, "status" | "byHandCents">, fellAway: boolean, money: Money): string =>
   fellAway || debt.status === "taken"
-    ? `Of that, ${money(debt.byHandCents)} was taken by a reversal a person at Connect made at Stripe.`
-    : `${money(debt.byHandCents)} more was owed and has been taken already, by a reversal a person at Connect made at Stripe.`;
+    ? `Of that, ${money(debt.byHandCents)} was taken by a reversal a person at ${APP_NAME} made at Stripe.`
+    : `${money(debt.byHandCents)} more was owed and has been taken already, by a reversal a person at ${APP_NAME} made at Stripe.`;
 
 /** Money that was taken on top of what she owed: it is hers. */
-export const overpaidWords = (amount: string): string => `${amount} was taken from your Stripe balance on top of what you owed. That money is yours: a person at Connect gives it back to you.`;
+export const overpaidWords = (amount: string): string => `${amount} was taken from your Stripe balance on top of what you owed. That money is yours: a person at ${APP_NAME} gives it back to you.`;
 
 /** Where it stands. Nothing for one that is over and whose refund fell away: the box above it says all there is. */
 export function standingWords(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents" | "dueAt" | "takenAt" | "noticeProblemToldAt" | "repaidCents" | "costBookedCents">, fellAway: boolean, money: Money): OwedPart[] {
   switch (debt.status) {
     case "waiting":
-      return ["Connect does not take this amount by itself. A person at Connect will write to you about how it is settled. Until then nothing is taken."];
+      return [`${APP_NAME} does not take this amount by itself. A person at ${APP_NAME} will write to you about how it is settled. Until then nothing is taken.`];
     case "told":
     case "answered":
-      if (debt.dueAt) return ["From ", { day: debt.dueAt }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."];
+      if (debt.dueAt) return ["From ", { day: debt.dueAt }, `, ${APP_NAME} asks Stripe to take it back from your Stripe balance. Until then nothing is taken.`];
       if (debt.noticeProblemToldAt) return ["We could not confirm that our email about this reached you, so nothing is taken for now. Please check the email address of your account, or write to us."];
-      if (debt.status === "answered") return ["We have answered your objection. Connect asks Stripe to take it back, not before 3 days after our answer reached you by email."];
-      return ["Connect asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken."];
+      if (debt.status === "answered") return [`We have answered your objection. ${APP_NAME} asks Stripe to take it back, not before 3 days after our answer reached you by email.`];
+      return [`${APP_NAME} asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken.`];
     case "objected":
       return ["You told us this is wrong. Nothing is taken until we have answered you."];
     case "taking":
@@ -166,7 +167,7 @@ export function standingWords(debt: Pick<HostDebt, "status" | "amountCents" | "b
       // What Connect carries is what the books hold for it now: nothing, once the cause has fallen away.
       return fellAway
         ? [`It had been settled outside the app: ${money(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`]
-        : [`Settled outside the app: ${money(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${money(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`];
+        : [`Settled outside the app: ${money(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${money(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`];
     default:
       return [];
   }
@@ -186,16 +187,16 @@ export function disputeEntryWords(debt: Pick<HostDebt, "status" | "amountCents" 
   if (debt.byHandCents > 0) {
     first.push(
       ["told", "objected", "answered"].includes(debt.status)
-        ? ` (of which ${money(debt.byHandCents)} was already taken by a person at Connect, and ${money(debt.amountCents)} is still owed)`
-        : ` (of which ${money(debt.byHandCents)} was taken by a reversal a person at Connect made at Stripe)`,
+        ? ` (of which ${money(debt.byHandCents)} was already taken by a person at ${APP_NAME}, and ${money(debt.amountCents)} is still owed)`
+        : ` (of which ${money(debt.byHandCents)} was taken by a reversal a person at ${APP_NAME} made at Stripe)`,
     );
   }
   switch (debt.status) {
     case "told":
     case "answered":
-      if (debt.dueAt) return [...first, ": from ", { day: debt.dueAt }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."];
-      if (debt.status === "answered") return [...first, ": we have answered your objection. Connect asks Stripe to take it back, not before 3 days after our answer reached you by email."];
-      return [...first, ": Connect asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken."];
+      if (debt.dueAt) return [...first, ": from ", { day: debt.dueAt }, `, ${APP_NAME} asks Stripe to take it back from your Stripe balance. Until then nothing is taken.`];
+      if (debt.status === "answered") return [...first, `: we have answered your objection. ${APP_NAME} asks Stripe to take it back, not before 3 days after our answer reached you by email.`];
+      return [...first, `: ${APP_NAME} asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken.`];
     case "objected":
       return [...first, ": you told us this is wrong. Nothing is taken until we have answered you."];
     case "taking":
@@ -212,7 +213,7 @@ export function disputeEntryWords(debt: Pick<HostDebt, "status" | "amountCents" 
         ...first,
         debt.leftoverToldAt
           ? `: it had been settled outside the app. ${money(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`
-          : `: settled outside the app. ${money(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${money(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`,
+          : `: settled outside the app. ${money(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${money(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`,
       ];
     default:
       return first;
@@ -220,10 +221,10 @@ export function disputeEntryWords(debt: Pick<HostDebt, "status" | "amountCents" 
 }
 
 /** Money that was taken on top of a dispute's take-back: it is hers. */
-export const disputeOverpaidWords = (amount: string): string => `${amount} was taken from your Stripe balance on top of this. That money is yours: a person at Connect gives it back to you.`;
+export const disputeOverpaidWords = (amount: string): string => `${amount} was taken from your Stripe balance on top of this. That money is yours: a person at ${APP_NAME} gives it back to you.`;
 
 /** The bank decided the other way after she had paid: what she really paid back, whichever way, comes back to her. */
-export const leftoverWords = (paidBack: string): string => `The bank has since let the payment stand. A person at Connect gives the ${paidBack} you paid back to you again.`;
+export const leftoverWords = (paidBack: string): string => `The bank has since let the payment stand. A person at ${APP_NAME} gives the ${paidBack} you paid back to you again.`;
 
 // ---------------------------------------------------------------------------
 // Said by the phone app only
@@ -235,4 +236,4 @@ export const leftoverWords = (paidBack: string): string => `The bank has since l
  * `lostWords` in takeback-words.ts.)
  */
 export const lostAtFirstWords = (customerName: string, what: string): string =>
-  `The dispute ${customerName}'s bank had opened over ${what} was lost at first: the bank had decided for the customer and taken the money back from Connect. You had already collected your share of that payment.`;
+  `The dispute ${customerName}'s bank had opened over ${what} was lost at first: the bank had decided for the customer and taken the money back from ${APP_NAME}. You had already collected your share of that payment.`;

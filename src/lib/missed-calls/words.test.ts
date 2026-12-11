@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { founderEmail, MISSED_CALLS_WORDS, pauseBox, pauseEmail } from "./words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const dan = { name: "Dan", startsAt: new Date("2027-03-05T15:00:00Z") };
 const cory = { name: "Cory", startsAt: new Date("2027-03-08T10:00:00Z") };
@@ -20,14 +21,14 @@ describe("the box of a host who is not taking calls (plans/99)", () => {
       ". ",
       "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.",
     ]);
-    expect(box.paragraphs[1]).toEqual(["You can start again now. If you are then not there for your next booked call, your hosting is paused again, and only Connect can start it again."]);
+    expect(box.paragraphs[1]).toEqual([`You can start again now. If you are then not there for your next booked call, your hosting is paused again, and only ${APP_NAME} can start it again.`]);
   });
 
   it("the second pause: the one call, no button, and where to write", () => {
     const box = pauseBox({ lift: "admin", missed: [cory], supportEmail: SUPPORT });
     expect(box.button).toBeNull();
     expect(box.paragraphs[0].slice(0, 3)).toEqual(["After you started taking calls again, you were not there for your next booked call: ", "with Cory on ", { time: "2027-03-08T10:00:00.000Z" }]);
-    expect(box.paragraphs[1]).toEqual(["Only Connect can start your hosting again. Write to help@connect.example."]);
+    expect(box.paragraphs[1]).toEqual([`Only ${APP_NAME} can start your hosting again. Write to help@connect.example.`]);
   });
 
   it("with no call to name, the sentence stands without a list", () => {
@@ -51,18 +52,18 @@ describe("the emails (plans/99)", () => {
 
   it("the host is told why, what it means, how she starts again, and what a next miss does", () => {
     const email = pauseEmail({ name: "Hana", lift: "host", missed, supportEmail: SUPPORT, homeUrl: "https://c.example" });
-    expect(email.subject).toBe("You are not taking calls on Connect at the moment");
+    expect(email.subject).toBe(`You are not taking calls on ${APP_NAME} at the moment`);
     expect(email.text).toContain("You were not there for two booked calls in a row: with Dan on Friday, March 5 at 10:00 AM, and with Cory on Monday, March 8 at 5:00 AM.");
     expect(email.text).toContain("Membership time a member has not used by the end of their month goes back to them.");
     expect(email.text).toContain('sign in and press "Take calls again" on your home page');
-    expect(email.text).toContain("If you are then not there for your next booked call, your hosting is paused again, and only Connect can start it again.");
+    expect(email.text).toContain(`If you are then not there for your next booked call, your hosting is paused again, and only ${APP_NAME} can start it again.`);
   });
 
   it("the second pause says that only Connect can start it again, and offers no button", () => {
     const email = pauseEmail({ name: "Hana", lift: "admin", missed: [missed[1]], supportEmail: SUPPORT, homeUrl: "https://c.example" });
-    expect(email.subject).toBe("Your hosting on Connect is paused again");
+    expect(email.subject).toBe(`Your hosting on ${APP_NAME} is paused again`);
     expect(email.text).toContain("you were not there for your next booked call: with Cory on Monday, March 8 at 5:00 AM.");
-    expect(email.text).toContain("Only Connect can start your hosting again. Write to help@connect.example.");
+    expect(email.text).toContain(`Only ${APP_NAME} can start your hosting again. Write to help@connect.example.`);
     expect(email.text).not.toContain("Take calls again");
   });
 

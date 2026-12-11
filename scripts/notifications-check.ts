@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = "http://localhost:3000";
 // The links in this run's emails point at the app on this computer, whatever .env.local says (it may name a tunnel).
@@ -173,7 +174,7 @@ async function main() {
       };
       const addr = (name: string) => `notifycheck-${RUN}-${name}@example.test`;
 
-      await sendEmail({ to: addr("link"), kind: "confirm", subject: "Confirm your email address for Connect", text: "http://localhost:3000/api/auth/verify-email?token=secret" });
+      await sendEmail({ to: addr("link"), kind: "confirm", subject: `Confirm your email address for ${APP_NAME}`, text: "http://localhost:3000/api/auth/verify-email?token=secret" });
       const [link] = await rows(addr("link"), "Confirm");
       await deliverEmails(new Date(), fake("ok"), ONLY);
       const linkAfter = await row(link.id);
@@ -206,7 +207,7 @@ async function main() {
       // Someone who marked our email as spam gets no more reminders or event emails, but still the login link they ask for.
       await suppressAddress(addr("spam"), "complained");
       await db.transaction((tx) => queueEmail(tx, { to: addr("spam"), subject: "Spam event", text: "x", key: `spam:${RUN}` }));
-      await sendEmail({ to: addr("spam"), kind: "reset", subject: "Reset your Connect password", text: "http://localhost:3000/reset-password?token=secret" });
+      await sendEmail({ to: addr("spam"), kind: "reset", subject: `Reset your ${APP_NAME} password`, text: "http://localhost:3000/reset-password?token=secret" });
       const [spamEvent] = await rows(addr("spam"), "Spam event");
       const [spamReset] = await rows(addr("spam"), "Reset");
       await deliverEmails(new Date(), fake("ok"), ONLY);

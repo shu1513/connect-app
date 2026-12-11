@@ -31,6 +31,7 @@ import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -287,7 +288,7 @@ async function main() {
       const waiting = await pay(call.id);
       check("after the report the hold waits for staff, with a sentence that names the report", waiting.status === "held" && waiting.needsReview && waiting.reviewReason === standInReviewReason(made2.reference) && waiting.reviewReason === `A customer reported that someone else took this call (R-${made2.reference}).`, `${waiting.status} ${waiting.reviewReason}`);
       const thanks = reportNotice(made2, STAND_IN_WORDS.thanks(made2.standIn!)).notice;
-      check("the thank-you says he is not charged while Connect looks into it", made2.standIn?.waits === true && !made2.standIn.taken && thanks === `Thank you. Your report is R-${made2.reference}. We will look at it, and you will not hear from this person through Connect again. You are not charged for this call while we look into it. We will email you what we found.`, thanks);
+      check("the thank-you says he is not charged while Connect looks into it", made2.standIn?.waits === true && !made2.standIn.taken && thanks === `Thank you. Your report is R-${made2.reference}. We will look at it, and you will not hear from this person through ${APP_NAME} again. You are not charged for this call while we look into it. We will email you what we found.`, thanks);
       const old = await dayOld(call);
       await helper();
       check("the helper does not take it at the usual moment: still on hold, at Stripe too", (await pay(call.id)).status === "held" && (await intentOf(call.id)).status === "requires_capture");
@@ -418,7 +419,7 @@ async function main() {
       const now6 = await userOf(host.id);
       check("a second customer with such a report: the host is paused at once", (await S.standInReporters(host.id)) === 2 && now6.pausedAt !== null && now6.pausedReason === AUTO_PAUSE_WORDS.standIn.reason, `${now6.pausedReason}`);
       check("the report that paused her is saved like the others, with its money waiting", second.standIn?.waits === true);
-      const told = (await emailsTo(host.email, "Your Connect account is paused")).join("\n");
+      const told = (await emailsTo(host.email, `Your ${APP_NAME} account is paused`)).join("\n");
       check("she is told in general words, never who or how many", told.includes("customers told us that someone other than you took their calls") && !/Check a6|Check b6|\b(2|two|second)\b/i.test(told), told.slice(0, 200));
       check("staff get the email about the pause", (await emailsTo(admin.email, AUTO_PAUSE_WORDS.standIn.founderSubject)).some((body) => body.includes(host.email)));
 
@@ -663,9 +664,9 @@ async function main() {
         reportsHere.push(filed.id);
         const his = words((await send(`/calls/${row.id}/results`, { jar: coryJar })).text);
         const hers = words((await send(`/calls/${row.id}/results`, { jar: hanaJar })).text);
-        check("the call's page, for the customer: he told us, and nothing is charged while Connect looks into it", his.includes("You told us that someone else took this call. Nothing is charged while Connect looks into it."), his.slice(0, 200));
+        check("the call's page, for the customer: he told us, and nothing is charged while Connect looks into it", his.includes(`You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`), his.slice(0, 200));
         // (Her page has "as reported by the video service" in it: only a report by a person is looked for.)
-        check("for the host: Connect is looking into this call, and never who reported or why", hers.includes("Connect is looking into this call. Nothing is charged or paid until that is decided.") && !/someone else took|told us|customer reported|your report|R-\d/i.test(hers), /someone else took|told us|customer reported|your report|R-\d/i.exec(hers)?.[0] ?? "");
+        check("for the host: Connect is looking into this call, and never who reported or why", hers.includes(`${APP_NAME} is looking into this call. Nothing is charged or paid until that is decided.`) && !/someone else took|told us|customer reported|your report|R-\d/i.test(hers), /someone else took|told us|customer reported|your report|R-\d/i.exec(hers)?.[0] ?? "");
         const formAfter = await send(`/report?call=${row.id}`, { jar: coryJar });
         check("once reported, the form is still there with its other reasons, and no longer offers this one for that call", formAfter.status === 200 && formAfter.text.includes('value="impersonation"') && !formAfter.text.includes(`value="${STAND_IN}"`));
 
@@ -732,19 +733,19 @@ async function main() {
       check("without the tick nothing is taken off", noticeOf(unsure.to) === "Tick the box to take an account off a profile. Nothing was changed." && (await accountsOf(host.id)).length === 2);
       // A page left open: the host has connected another account on the same line since (the line keeps its number).
       const stale = await press("/admin/people", [`value="${insta.id}"`], { sure: "on", nameKey: `si${RUN}before` }, staffJar);
-      check("a page that shows another name than the line has now takes nothing off", /it has changed\. Nothing was changed/.test(noticeOf(stale.to)) && (await accountsOf(host.id)).length === 2 && (await emailsTo(host.email, "An account was taken off your Connect profile")).length === 0, noticeOf(stale.to));
+      check("a page that shows another name than the line has now takes nothing off", /it has changed\. Nothing was changed/.test(noticeOf(stale.to)) && (await accountsOf(host.id)).length === 2 && (await emailsTo(host.email, `An account was taken off your ${APP_NAME} profile`)).length === 0, noticeOf(stale.to));
       const first = await press("/admin/people", [`value="${insta.id}"`], { sure: "on" }, staffJar);
       const afterFirst = await accountsOf(host.id);
       check("with it, the account's line is deleted, and the page stays up: one confirmed account is left", noticeOf(first.to) === `Instagram @${insta.nameKey} was taken off the profile, and the host was emailed.` && afterFirst.length === 1 && afterFirst[0].network === "youtube" && (await profileOf(host.id)).status === "approved" && (await P.publicProfile(handle)) !== null, noticeOf(first.to));
       check("the photo that was taken from that account went with it", (await db.select().from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, host.id))).length === 0);
-      const mail = await emailsTo(host.email, "An account was taken off your Connect profile");
+      const mail = await emailsTo(host.email, `An account was taken off your ${APP_NAME} profile`);
       check("the host is emailed which account, and that she can confirm it again", mail.length === 1 && mail[0].includes(`Instagram @${insta.nameKey}`) && mail[0].includes("you can confirm it again on your Hosting page") && !mail[0].includes("your page is not shown"));
       check("it is written in the admins' record", (await actionsOn(host.id, "social account taken off")) === 1);
       check("the same press again changes nothing", /no longer confirmed/.test((await refused(P.takeAccountOff({ id: insta.id, nameKey: insta.nameKey, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
 
       const last = await P.takeAccountOff({ id: tubeAgain.id, nameKey: tubeAgain.nameKey, by: admin.id });
       check('the last confirmed account: the page goes back to "pending", which hides it', last.hidden && (await accountsOf(host.id)).length === 0 && (await profileOf(host.id)).status === "pending" && (await P.publicProfile(handle)) === null);
-      const lastMail = await emailsTo(host.email, "An account was taken off your Connect profile");
+      const lastMail = await emailsTo(host.email, `An account was taken off your ${APP_NAME} profile`);
       check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until such an account is confirmed again")));
       check("her line for that network is gone: the account can be connected again by whoever controls it", (await accountsOf(host.id)).length === 0);
       // Nothing moves by itself: the account that was taken off belongs to nobody until someone proves it.
@@ -819,7 +820,7 @@ async function main() {
       const state = await I.identityState(tom.id);
       check("with it, the check is set aside and the page is suspended in the same press", noticeOf(pressed.to).startsWith("The identity check is set aside and the profile is suspended.") && (await checksOf(tom.id))[0].status === I.SET_ASIDE && (await profileOf(tom.id)).status === "suspended" && (await P.publicProfile(handle)) === null, noticeOf(pressed.to));
       check("it no longer counts as passed, nor as a used try", !state.passed && state.checkId === null && state.triesLeft === I.IDENTITY_TRIES && !(await I.verifiedAmong([tom.id])).has(tom.id));
-      const told = await emailsTo(tom.email, "Your Connect host page has been suspended");
+      const told = await emailsTo(tom.email, `Your ${APP_NAME} host page has been suspended`);
       check("the host is emailed why: the check was done by someone other than the person customers see", told.length === 1 && told[0].includes("The identity check for this page was done by someone other than the person customers see on its calls."));
       check("both steps are in the admins' record", (await actionsOn(tom.id, "identity check set aside")) === 1 && (await actionsOn(tom.id, "profile suspended")) === 1);
       // Stripe is asked how her checks stand: the check that was set aside is not read again.
@@ -845,7 +846,7 @@ async function main() {
       check("once she has passed herself, staff approve the page by hand, and it is up again", (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await P.publicProfile(handle)) !== null);
       // A page left open from before: it still names the check that was set aside. It must not touch her own check or her page.
       const old = await press("/admin/people", [`name="userId" value="${tom.id}"`, "The ID check was done by someone else"], { sure: "on", seenIdentity: started.id }, staffJar);
-      check("a page left open from before her own check changes nothing: her check stays passed and her page stays up", /changed while you were looking at it\. Nothing was changed/.test(noticeOf(old.to)) && (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await emailsTo(tom.email, "Your Connect host page has been suspended")).length === 1, noticeOf(old.to));
+      check("a page left open from before her own check changes nothing: her check stays passed and her page stays up", /changed while you were looking at it\. Nothing was changed/.test(noticeOf(old.to)) && (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await emailsTo(tom.email, `Your ${APP_NAME} host page has been suspended`)).length === 1, noticeOf(old.to));
       // Someone who started a second check while the first was still being looked at can have passed twice.
       const twice = await hostPerson("t11");
       await db.insert(schema.identityChecks).values([
@@ -857,7 +858,7 @@ async function main() {
       const left = await I.identityState(twice.id);
       check("with two passed checks, staff are told that another one remains, and not that the check can be taken again", noticeOf(one.to).includes("The host was emailed the reason.") && noticeOf(one.to).includes("This person has another passed check") && !noticeOf(one.to).includes("The check can be taken again") && left.passed && left.verifiedName === "Tom First" && (await profileOf(twice.id)).status === "suspended", noticeOf(one.to).slice(0, 200));
       const two = await press("/admin/people", asideForm, { sure: "on" }, staffJar);
-      check("the second press finds the page suspended already: staff are told that no second email went out", noticeOf(two.to).includes("The page was suspended already, so the host was not emailed again") && !noticeOf(two.to).includes("The host was emailed the reason.") && (await emailsTo(twice.email, "Your Connect host page has been suspended")).length === 1, noticeOf(two.to).slice(0, 200));
+      check("the second press finds the page suspended already: staff are told that no second email went out", noticeOf(two.to).includes("The page was suspended already, so the host was not emailed again") && !noticeOf(two.to).includes("The host was emailed the reason.") && (await emailsTo(twice.email, `Your ${APP_NAME} host page has been suspended`)).length === 1, noticeOf(two.to).slice(0, 200));
       check("the same button, pressed again from the page as it is now, sets that one aside too", noticeOf(two.to).includes("The check can be taken again") && !(await I.identityState(twice.id)).passed && (await actionsOn(twice.id, "identity check set aside")) === 2, noticeOf(two.to).slice(0, 120));
       const none = await hostPerson("n11");
       check("for a host with no passed check, nothing is set aside", (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: randomUUID() })) === 0 && (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: checks[1].id })) === 0 && (await actionsOn(none.id, "identity check set aside")) === 0);

@@ -17,6 +17,7 @@ import { queueEmail } from "@/lib/email";
 import { REFUND_SEND_TIMEOUT_MS } from "./actions";
 import { SEARCH_WITHIN_MS } from "./operations";
 import { lookUp, stripe } from "./stripe";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** One try of one line, and the payment at Stripe it is sent to. */
 export type RefundTry = { intentId: string; refundId: string; attempt: number };
@@ -180,7 +181,7 @@ export async function sayIfRefundNotInBooks(found: { operationId: string; refund
       if (over(now.status)) return;
       shows = now.status === "succeeded" ? "paid" : `not finished yet ("${now.status}")`;
     } catch {
-      shows = `could not be checked just now. The last answer Connect received said "${found.refund.status}"`;
+      shows = `could not be checked just now. The last answer ${APP_NAME} received said "${found.refund.status}"`;
     }
     const have = booked ? `another refund for this money, ${booked}` : "no refund for this money";
     console.error(`[payments] ${found.about}: Stripe has refund ${found.refund.id} (${shows}), made for the request "${action.label}", and the books have ${have}. Nothing was changed. Compare this payment's refunds at Stripe with the app's.`);
@@ -191,18 +192,18 @@ export async function sayIfRefundNotInBooks(found: { operationId: string; refund
           to: admin.email,
           subject: "A refund may have been paid twice: please look",
           text: [
-            "Stripe has made a refund that Connect's books do not have.",
+            `Stripe has made a refund that ${APP_NAME}'s books do not have.`,
             "",
             `Which money: ${found.about}.`,
             `Stripe's number for the refund: ${found.refund.id}`,
             `What Stripe shows for it: ${shows}.`,
-            `What Connect's books have: ${have}.`,
+            `What ${APP_NAME}'s books have: ${have}.`,
             "",
-            "How this can happen: one of Connect's helpers stood still for a long time (a frozen or sleeping machine) and its old request reached Stripe after Connect had already moved on.",
+            `How this can happen: one of ${APP_NAME}'s helpers stood still for a long time (a frozen or sleeping machine) and its old request reached Stripe after ${APP_NAME} had already moved on.`,
             "",
-            `What Connect does by itself: ${found.next}`,
+            `What ${APP_NAME} does by itself: ${found.next}`,
             "",
-            "What to do: open this payment in Stripe and compare the refunds listed there with what Connect shows for it. If two refunds for the same money both stay paid, the customer got it twice: the second amount came out of Connect's balance and Connect's books do not show it.",
+            `What to do: open this payment in Stripe and compare the refunds listed there with what ${APP_NAME} shows for it. If two refunds for the same money both stay paid, the customer got it twice: the second amount came out of ${APP_NAME}'s balance and ${APP_NAME}'s books do not show it.`,
           ].join("\n"),
           key: `refund-not-in-books:${found.refund.id}:${admin.id}`,
         });

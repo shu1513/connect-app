@@ -1,5 +1,6 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
 import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   paused: null,
@@ -169,7 +170,7 @@ describe("a host's photo", () => {
   };
   it("is taken as part of the answer, also a locked one with no buttons", () => {
     expect(isHosting(hosting({ profile, photo }))).toBe(true);
-    expect(isHosting(hosting({ profile, photo: { ...photo, locked: "Removed by Connect.", upload: null, from: ["Uploaded ", { time: "2026-11-29T10:00:00.000Z" }, "."] } }))).toBe(true);
+    expect(isHosting(hosting({ profile, photo: { ...photo, locked: `Removed by ${APP_NAME}.`, upload: null, from: ["Uploaded ", { time: "2026-11-29T10:00:00.000Z" }, "."] } }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), photo: { ...photo, consent: { title: "x" } } })).toBe(false);
     expect(isHosting({ ...hosting({ profile }), photo: { ...photo, upload: { label: "x" } } })).toBe(false);
   });

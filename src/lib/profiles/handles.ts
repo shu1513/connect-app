@@ -2,13 +2,19 @@
  * Rules for a host's handle: the short address of their page, /h/<handle>.
  * Plain logic only, so it can be tested on its own.
  */
+import { APP_NAME_IN_ADDRESSES } from "@/lib/home/app-name";
 
 export const HANDLE_MIN = 3;
 export const HANDLE_MAX = 30;
 
-/** Handles nobody can take: they could be mistaken for the site itself. Compared without underscores. */
+/**
+ * Handles nobody can take: they could be mistaken for the site itself. Compared without underscores.
+ * The app's own name is on the list as it is today ("creatorblvd"), beside the name it had before.
+ */
+const OWN_NAME = APP_NAME_IN_ADDRESSES.replaceAll("-", "");
 const BLOCKED = new Set(
   [
+    OWN_NAME, `${OWN_NAME}app`,
     "about", "abuse", "account", "accounts", "admin", "administrator", "api", "app", "billing", "booking", "bookings",
     "call", "calls", "careers", "connect", "connectapp", "contact", "customer", "customers", "founder", "google",
     "help", "helpdesk", "home", "host", "hosts", "info", "instagram", "jobs", "legal", "livekit", "login", "logout",

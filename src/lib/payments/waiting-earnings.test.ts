@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { APP_NAME } from "@/lib/home/app-name";
 import { waitingEarningsCsv, whyStillHere, type WaitingLine } from "./waiting-earnings-rules";
 
 describe("why a host's money is still at Connect", () => {
@@ -9,7 +10,7 @@ describe("why a host's money is still at Connect", () => {
   });
 
   it("says that the send waits while a silent host owes Connect money, whatever the last try said", () => {
-    expect(whyStillHere({ ...silent, owes: true, lastTry: { outcome: "nothing", reason: "x" } })).toMatch(/^The host owes Connect money/);
+    expect(whyStillHere({ ...silent, owes: true, lastTry: { outcome: "nothing", reason: "x" } })).toMatch(new RegExp(`^The host owes ${APP_NAME} money`));
   });
 
   it("repeats the reason the last try wrote down", () => {

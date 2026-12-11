@@ -1,11 +1,12 @@
 import { isIdentityNotice, isLegalText, legalLink } from "./legal-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const text = [
   { t: "heading", level: 1, c: [{ t: "text", v: "Identity Check Notice" }], plain: "Identity Check Notice" },
   { t: "paragraph", c: [{ t: "text", v: "Stripe compares " }, { t: "bold", c: [{ t: "text", v: "a picture of your face" }] }, { t: "text", v: " with your ID. See the " }, { t: "link", href: "/privacy", outside: false, c: [{ t: "text", v: "Privacy Policy" }] }, { t: "text", v: "." }] },
   { t: "list", ordered: true, start: 2, items: [[{ t: "text", v: "one" }], [{ t: "blank", v: "[COMPANY NAME]" }]] },
   { t: "table", head: [[{ t: "text", v: "What" }], [{ t: "text", v: "How long" }]], rows: [[[{ t: "text", v: "The result" }], [{ t: "text", v: "While the account is open" }]]] },
-  { t: "quote", lines: [[{ t: "text", v: "Connect" }], [{ t: "text", v: "1 Example Street" }]] },
+  { t: "quote", lines: [[{ t: "text", v: APP_NAME }], [{ t: "text", v: "1 Example Street" }]] },
   { t: "line" },
 ];
 const notice = { name: "identity-check-notice", version: "2026-11-20", title: "Identity Check Notice", href: "/identity-notice?version=2026-11-20", open: "open it on its own page", blocks: text, agree: "By pressing the button you agree." };

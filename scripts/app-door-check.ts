@@ -22,6 +22,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppStart, AppWelcome, AppWelcomeDone, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length) ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -581,15 +582,15 @@ async function main() {
       // (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 3. Until that part this check expected the app to
       // be sent the stored reason of a pause; that is turned round.) The reason is typed by a person at Connect, here
       // about a diary post: none of its words may be anywhere in the opening answer.
-      const typed = "No scams. The diary post of 3 March asked contributors of the project for a tip outside Connect.";
+      const typed = `No scams. The diary post of 3 March asked contributors of the project for a tip outside ${APP_NAME}.`;
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: typed }).where(eq(schema.user.id, four.id));
       const pausedStart = await start(four.jar);
       const told = pausedStart.body?.me;
       check("a paused account is told that it is paused", pausedStart.reply.status === 200 && told?.paused === true);
-      check("and is not sent the reason: no field for it, and none of the typed words anywhere in the answer", told !== null && told !== undefined && !("pausedReason" in told) && Object.keys(told).sort().join(",") === "email,host,id,name,next,paused,timeZone" && !/scam|diary|contributor|project|\btip\b|outside Connect|3 March/i.test(pausedStart.reply.text), pausedStart.reply.text.slice(0, 200));
+      check("and is not sent the reason: no field for it, and none of the typed words anywhere in the answer", told !== null && told !== undefined && !("pausedReason" in told) && Object.keys(told).sort().join(",") === "email,host,id,name,next,paused,timeZone" && !new RegExp(`scam|diary|contributor|project|\\btip\\b|outside ${APP_NAME}|3 March`, "i").test(pausedStart.reply.text), pausedStart.reply.text.slice(0, 200));
       check("the answer says where to write, which the app shows a paused person", typeof pausedStart.body?.supportEmail === "string" && pausedStart.body.supportEmail.includes("@"));
       const webPaused = await asBrowser("/paused", { jar: four.jar });
-      check("the website's own page still shows the reason as it was typed", webPaused.status === 200 && webPaused.text.includes("The diary post of 3 March asked contributors of the project for a tip outside Connect."), `${webPaused.status}`);
+      check("the website's own page still shows the reason as it was typed", webPaused.status === 200 && webPaused.text.includes(`The diary post of 3 March asked contributors of the project for a tip outside ${APP_NAME}.`), `${webPaused.status}`);
       await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, four.id));
 
       // What a wrong password looks like on the wire: the measure for everything a closed account gets.

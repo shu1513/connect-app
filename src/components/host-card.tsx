@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import type { SearchResult } from "@/lib/profiles/search";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * A host as a card in a list: the search's results, and "Hosts to explore" on the visitor's front page
@@ -41,7 +42,7 @@ export function HostCard({ host, short = false, available = false }: { host: Sea
         </p>
       )}
       <p className="mt-1">
-        <Rating shown={host.rating} newText="New on Connect" /> · {host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`}
+        <Rating shown={host.rating} newText={`New on ${APP_NAME}`} /> · {host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`}
       </p>
       {languages.length > 0 && <p className="mt-1">{`Languages: ${languages.join(", ")}`}</p>}
       {!short && host.socials.length > 0 && (

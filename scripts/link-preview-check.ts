@@ -35,6 +35,7 @@ import { and, desc, eq, inArray, like, or } from "drizzle-orm";
 import sharp from "sharp";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -204,8 +205,8 @@ async function main() {
       const tags = tagsOf(head);
       const picture = tags.get("og:image") ?? "";
       pictureAddress ||= picture;
-      check(`${reader}: the page opens, and its tab title is as before`, reply.status === 200 && titleOf(head) === `${title} — Connect`, `${reply.status} ${titleOf(reply.text)}`);
-      check(`${reader}: the card's title (without " — Connect"), description, kind and site name are in the head`, tags.get("og:title") === title && tags.get("og:description") === description && tags.get("description") === description && tags.get("og:type") === "website" && tags.get("og:site_name") === "Connect" && tags.get("og:url") === publicAddress, Object.fromEntries(tags));
+      check(`${reader}: the page opens, and its tab title is as before`, reply.status === 200 && titleOf(head) === `${title} — ${APP_NAME}`, `${reply.status} ${titleOf(reply.text)}`);
+      check(`${reader}: the card's title (without " — Connect"), description, kind and site name are in the head`, tags.get("og:title") === title && tags.get("og:description") === description && tags.get("description") === description && tags.get("og:type") === "website" && tags.get("og:site_name") === APP_NAME && tags.get("og:url") === publicAddress, Object.fromEntries(tags));
       check(`${reader}: the picture's address is a full one on the public address, with its size and a describing line`, /^https?:\/\//.test(picture) && picture.startsWith(`${publicAddress}/preview?v=`) && /^[0-9a-f]{12}$/.test(picture.slice(`${publicAddress}/preview?v=`.length)) && tags.get("og:image:width") === "1200" && tags.get("og:image:height") === "630" && tags.get("og:image:alt") === `${title}. ${description}`, { picture, width: tags.get("og:image:width"), height: tags.get("og:image:height"), alt: tags.get("og:image:alt") });
       check(`${reader}: the large card for X, with the same title, description and picture`, tags.get("twitter:card") === "summary_large_image" && tags.get("twitter:title") === title && tags.get("twitter:description") === description && tags.get("twitter:image") === picture, Object.fromEntries([...tags].filter(([name]) => name.startsWith("twitter:"))));
       if (reader === "WhatsApp") {
@@ -263,7 +264,7 @@ async function main() {
     const member = await signUp("member");
     await db.insert(schema.memberships).values({ hostId: maya.id, customerId: member.id, status: "active", since: now });
     const asMember = await page(maya.handle, { jar: member.jar });
-    check("the page opens for her, under the host's typed name", asMember.status === 200 && titleOf(asMember.text) === `${maya.displayName} — Connect`, `${asMember.status} ${titleOf(asMember.text)}`);
+    check("the page opens for her, under the host's typed name", asMember.status === 200 && titleOf(asMember.text) === `${maya.displayName} — ${APP_NAME}`, `${asMember.status} ${titleOf(asMember.text)}`);
     check("nothing of a card anywhere in the page", !hasCard(asMember.text), asMember.text.match(/.{0,40}(?<![a-z])(?:og|twitter):[a-z].{0,40}/i)?.[0] ?? "");
     check("its description is the site's general one, as before: not her name and price", tagsOf(asMember.text).get("description") === GENERAL_DESCRIPTION, tagsOf(asMember.text).get("description"));
     check("the picture's address says \"Not found.\" to her too", isNotFound(await pictureAt(pictureAddress, { jar: member.jar })));

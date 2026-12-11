@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AUTO_PAUSE, AUTO_PAUSE_WORDS, ratingsPause, ratingsWarn, reportsPause, warnedLongEnough } from "./auto-pause-rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 describe("when reports pause an account by themselves", () => {
   it("not under 5 different people, whatever share of the customers they are", () => {
@@ -55,13 +56,13 @@ describe("what a person paused by the app is told", () => {
       expect(text).toContain("several different people who had paid calls with");
       expect(text).not.toMatch(/\d/);
     }
-    expect(AUTO_PAUSE_WORDS.reports.because).toContain("The app made this pause by itself, without a person at Connect deciding it");
+    expect(AUTO_PAUSE_WORDS.reports.because).toContain(`The app made this pause by itself, without a person at ${APP_NAME} deciding it`);
     expect(AUTO_PAUSE_WORDS.ratings.reason("host")).toBe("Paused automatically: an average rating as a host of 2.0 or lower from 11 or more people, counting paid calls only.");
     expect(AUTO_PAUSE_WORDS.ratings.because("customer")).toContain("as a customer, counting paid calls only, is 2.0 or lower from 11 or more people");
   });
   it("the warning names the two lines and the days, and neither their average nor any rating", () => {
     const text = AUTO_PAUSE_WORDS.ratings.warnText("Hana", "host", "help@example.com");
-    expect(text).toContain("Your average rating as a host on Connect, counting paid calls only, is 2.5 or lower.");
+    expect(text).toContain(`Your average rating as a host on ${APP_NAME}, counting paid calls only, is 2.5 or lower.`);
     expect(text).toContain("2.0 or lower from 11 or more people is paused automatically, no sooner than 14 days from now");
     expect(text).toContain("help@example.com");
   });
@@ -82,7 +83,7 @@ describe("the pause at the second report that someone else took a call (plan 62)
       expect(text).toMatch(/customers told us that someone other than (you|this host) took their calls/);
       expect(text).not.toMatch(/\d|two|second/i);
     }
-    expect(AUTO_PAUSE_WORDS.standIn.because).toContain("The app made this pause by itself, without a person at Connect deciding it");
+    expect(AUTO_PAUSE_WORDS.standIn.because).toContain(`The app made this pause by itself, without a person at ${APP_NAME} deciding it`);
   });
   it("staff are told what happened, where the reports are, and that the calls are being ended", () => {
     const text = AUTO_PAUSE_WORDS.standIn.founderText({ name: "Mia", email: "mia@example.com" }, "https://x/admin/reports");

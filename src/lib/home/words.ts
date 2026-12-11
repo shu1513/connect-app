@@ -3,6 +3,7 @@
  * plans/45-phone-apps/04-the-home-page.md), kept in one place so the two say the same.
  */
 import { PASSED_OVER } from "@/lib/booking/rules";
+import { APP_NAME } from "./app-name";
 
 const REQUEST_LABEL: Record<string, string> = {
   card: "card details needed to send it",
@@ -29,5 +30,5 @@ export function requestWords(booking: { source: string; stage: string; endedReas
  */
 export function noCallWords(nothingYet: boolean, paused = false): string {
   if (paused) return "You have no call coming up.";
-  return nothingYet ? "Welcome to Connect. Find someone you follow, and ask them for a call." : "You have no call coming up. Find a host to ask for one.";
+  return nothingYet ? `Welcome to ${APP_NAME}. Find someone you follow, and ask them for a call.` : "You have no call coming up. Find a host to ask for one.";
 }

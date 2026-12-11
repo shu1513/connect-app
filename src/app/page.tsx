@@ -36,6 +36,7 @@ import { CallsPauseBox } from "@/components/calls-pause-box";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 import { moreFeedAction } from "./posts/actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * What a visitor sees at the front address: what Connect is, and the ways in. Under the search box stand up to six
@@ -50,15 +51,16 @@ async function FrontPage() {
   return (
     <div className={warm.root}>
       {/* One line on a phone too, with the longer "Create an account" (plans/75-easier-to-use.md, choice K): closer together under 640 pixels. */}
-      <header data-site-header="visitor" className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-x-3 gap-y-0 px-4 py-3 sm:gap-4 sm:p-6">
-        <Link href="/" className={`inline-flex min-h-11 items-center text-[22px] font-extrabold ${focus}`}>
-          Connect
+      <header data-site-header="visitor" className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-x-2.5 gap-y-0 px-4 py-3 sm:gap-4 sm:p-6">
+        {/* The name gets smaller with the screen, so that the bar stays one line on a phone 360 pixels wide or wider (plans/109). */}
+        <Link href="/" className={`inline-flex min-h-11 items-center text-[length:clamp(15px,4.8vw,22px)] font-extrabold whitespace-nowrap ${focus}`}>
+          {APP_NAME}
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-3 text-[15px] sm:gap-5">
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-2.5 text-[15px] sm:gap-5">
           <Link href="/login" className={`inline-flex min-h-11 min-w-11 items-center text-[#44403c] hover:underline ${focus}`}>
             Sign in
           </Link>
-          <Link href="/signup" className={`inline-flex min-h-11 items-center rounded-full bg-[#1c1917] px-3.5 py-2.5 font-semibold whitespace-nowrap text-white hover:bg-[#44403c] sm:px-[18px] ${focus}`}>
+          <Link href="/signup" className={`inline-flex min-h-11 items-center rounded-full bg-[#1c1917] px-3 py-2.5 font-semibold whitespace-nowrap text-white hover:bg-[#44403c] sm:px-[18px] ${focus}`}>
             Create an account
           </Link>
         </nav>

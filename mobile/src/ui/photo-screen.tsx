@@ -13,6 +13,7 @@ import { forgetPhotos } from "@/lib/photos";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
@@ -20,7 +21,7 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
 const NO_PICTURE = "The phone did not hand over a picture. Nothing was sent. Please try again.";
 /** Said when the person left this screen (or signed out) while the phone was still getting the picture ready. */
 const LEFT = "You left this screen before the picture was ready. Nothing was sent.";
-const NO_CAMERA = "Connect may not use the camera on this phone. You can allow it in the phone's settings, or choose a picture you already have.";
+const NO_CAMERA = `${APP_NAME} may not use the camera on this phone. You can allow it in the phone's settings, or choose a picture you already have.`;
 
 /**
  * What a photo screen shows, found in the answer it reads: the photo part (null when this person

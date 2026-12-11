@@ -19,6 +19,7 @@ import { RULES } from "@/lib/terms";
 import { HIGHEST_TOP_PRICE_PER_15_CENTS, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { SitePage } from "@/components/site-page";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Hosts and accounts" };
 
@@ -348,7 +349,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                   ? "Nobody holds this ID any more. The check passes by itself the next time this person opens the ID page."
                   : one.holder.deleted
                     ? `The ID is linked to a deleted account (${one.holder.id}): ${one.holder.kept && one.holder.kept in KEPT_WORDS ? KEPT_WORDS[one.holder.kept as keyof typeof KEPT_WORDS] : "kept"}.`
-                    : `The ID is linked to the account of ${one.holder.name}, ${one.holder.email}${one.holder.closed ? " (closed by Connect)" : one.holder.paused ? " (paused)" : ""}.`}
+                    : `The ID is linked to the account of ${one.holder.name}, ${one.holder.email}${one.holder.closed ? ` (closed by ${APP_NAME})` : one.holder.paused ? " (paused)" : ""}.`}
               </p>
               <form action={idMoveAction} className="mt-2 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="checkId" value={one.checkId} />
@@ -368,8 +369,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       <h2 id="top-price" className="mt-10 text-lg font-semibold">A higher top price for one host ({raised.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         Every host can charge up to {formatMoney(MAX_PRICE_PER_15_CENTS)} per 15 minutes. Here you can let one host charge more, up to{" "}
-        {formatMoney(HIGHEST_TOP_PRICE_PER_15_CENTS)}. Give this only to a host you have checked yourself: the whole price of a call is held on the customer&apos;s card, and Connect
-        carries the loss when a customer&apos;s bank takes a payment back. To take it away again, choose the host and press &quot;Put back to{" "}
+        {formatMoney(HIGHEST_TOP_PRICE_PER_15_CENTS)}{`. Give this only to a host you have checked yourself: the whole price of a call is held on the customer's card, and ${APP_NAME} carries the loss when a customer's bank takes a payment back. To take it away again, choose the host and press "Put back to`}{" "}
         {formatMoney(MAX_PRICE_PER_15_CENTS)}&quot;. If a host&apos;s price is above the new top price, it comes down to it at once and the host is told by email; requests and calls already made keep their price.
       </p>
       {profiles.length === 0 ? (

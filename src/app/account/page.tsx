@@ -33,6 +33,7 @@ import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 import { switches } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: ACCOUNT_WORDS.title };
 
@@ -345,7 +346,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                     ) : state === "cancelling" ? (
                       "Being cancelled."
                     ) : state === "problem" ? (
-                      "Being looked at by Connect."
+                      `Being looked at by ${APP_NAME}.`
                     ) : (
                       "Waiting for your card."
                     )}

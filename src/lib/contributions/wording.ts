@@ -5,7 +5,8 @@
  * differ. Change a sentence, change the version.
  */
 import { moneyText } from "@/lib/format";
-export const CONTRIBUTION_WORDING_VERSION = "2026-11-20";
+import { APP_NAME } from "@/lib/home/app-name";
+export const CONTRIBUTION_WORDING_VERSION = "2026-12-10";
 
 const money = moneyText;
 
@@ -32,10 +33,14 @@ export function summarySentences(input: { kind: "once" | "monthly"; amountCents:
  * (someone who sent the form before a change and finished the card step after it).
  * Since 2026-11-20 it says "or sooner", because a bank can shorten a hold: the box is what the person
  * agrees to, so it must not promise more than the sentences beside it (the legal review of that day).
+ * Since 2026-12-10 it names the app as it is called now (plans/109-the-apps-name-in-one-place.md). The two
+ * before it say "Connect", typed out, because that is what those people read. When the app's name changes
+ * again: type today's name into the newest box here, and add a new one below it that reads `APP_NAME`.
  */
 const BOXES: Record<string, (amount: string) => string> = {
   "2026-11-19": (amount) => `I agree that Connect holds ${amount} on my card today and every month, and takes it three days later each time, until I cancel.`,
   "2026-11-20": (amount) => `I agree that Connect holds ${amount} on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`,
+  "2026-12-10": (amount) => `I agree that ${APP_NAME} holds ${amount} on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`,
 };
 
 /**

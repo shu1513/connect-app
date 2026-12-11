@@ -30,6 +30,7 @@ import { cameBackWords } from "./earnings-words";
 import { goneOfReturned, HELD, withTurn } from "./own-account-collect";
 import { ownMoneyText } from "./own-money";
 import { stripe } from "./stripe";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const collections = schema.collections;
 
@@ -111,7 +112,7 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
       const told = cameBackWords({ amount: ownMoneyText({ amount: collection.ownAmount!, currency: collection.ownCurrency! }), deleted: host.deletedAt !== null, supportEmail: SUPPORT_EMAIL });
       if (host.deletedAt) {
         // A host who deleted the account has no messages any more: an email, while the address is still kept.
-        if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
+        if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}` });
       } else {
         await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
       }

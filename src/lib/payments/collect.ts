@@ -49,6 +49,7 @@ import {
 import { inOwnMoney, ownMoneySum, ownMoneyText, type OwnMoney } from "./own-money";
 import { collectionAmounts } from "./pricing";
 import { canCollectAgainAt, heldBack, type HeldBack } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Said for a collection's number that is not one, or that is another host's. */
@@ -56,7 +57,7 @@ export const NOT_VALID = "This request is not valid. Reload the page and try aga
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
 export const NO_WAITED_SHARE = "None of the earnings that are ready has waited 75 days.";
 export const HOST_COLLECTS = "This host's account is open, so they collect their earnings themselves.";
-export const DELETED_ACCOUNT = "This account was deleted by its owner. What is left is sent by Connect by itself.";
+export const DELETED_ACCOUNT = `This account was deleted by its owner. What is left is sent by ${APP_NAME} by itself.`;
 export const DISPUTE_MESSAGE_WAITING =
   "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.";
 

@@ -50,6 +50,7 @@ import { decisionDeadline } from "./rules";
 import { settleOrdinaryCharges } from "./take";
 import { isDefiniteRefusal, lookUp, stripe, stripeErrorMessage } from "./stripe";
 import { handleStripeEvent } from "./stripe-events";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * Stripe remembers an action's label for at least 24 hours. Inside this
@@ -245,7 +246,7 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
             refund: alive,
             booked: async () => (await db.select({ stripeRefundId: schema.refunds.stripeRefundId }).from(schema.refunds).where(eq(schema.refunds.id, params.refundId)))[0]?.stripeRefundId ?? null,
             about: `a call's refund of ${formatMoney(params.amountCents)} to the customer's card (refund ${params.refundId}, payment ${payment.id})`,
-            next: "nothing. Connect shows this refund as failed, and the host's share was not lowered for it. Do not refund the same amount again before you have looked.",
+            next: `nothing. ${APP_NAME} shows this refund as failed, and the host's share was not lowered for it. Do not refund the same amount again before you have looked.`,
           });
         if (canRepeat()) {
           try {

@@ -12,6 +12,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { eq, inArray, like } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RUN = randomUUID().slice(0, 8);
 const MIN = 60_000;
@@ -70,7 +71,7 @@ async function main() {
       const written = await round(after(30));
       const [mail] = await mailsTo("tom");
       check("on day 30 one reminder is written", written === 1 && (await mailsTo("tom")).length === 1, written);
-      check("it names what is ready and where to sign in", mail?.subject === "You have $40.00 waiting at Connect" && mail.body.includes("You have $40.00 waiting at Connect. Sign in to collect it:") && /\/host\n/.test(mail.body), mail?.subject);
+      check("it names what is ready and where to sign in", mail?.subject === `You have $40.00 waiting at ${APP_NAME}` && mail.body.includes(`You have $40.00 waiting at ${APP_NAME}. Sign in to collect it:`) && /\/host\n/.test(mail.body), mail?.subject);
       check("it asks for no address", !/address/i.test(mail?.body.split("—")[0] ?? "address"));
       check("it is a reminder like the others: the link that stops reminders, and the one-click header", mail?.body.includes("To stop reminder emails: ") === true && (mail.headers ?? "").includes("List-Unsubscribe"));
       check("it is dropped if it cannot be sent before day 60", mail?.expiresAt?.getTime() === after(60).getTime());
@@ -141,7 +142,7 @@ async function main() {
       await db.update(schema.user).set({ reminderEmails: true }).where(eq(schema.user.id, olga));
       check("once reminder emails are on again, she gets the one that is due", (await round(after(45, MIN))) === 1 && (await mailsTo("olga")).length === 1);
       await earned(nora, maria, 500);
-      check("once more than 25 cents is ready, the host with 20 cents gets one, for the whole sum", (await round(after(45, 2 * MIN))) === 1 && (await mailsTo("nora"))[0]?.subject === "You have $5.20 waiting at Connect", (await mailsTo("nora"))[0]?.subject);
+      check("once more than 25 cents is ready, the host with 20 cents gets one, for the whole sum", (await round(after(45, 2 * MIN))) === 1 && (await mailsTo("nora"))[0]?.subject === `You have $5.20 waiting at ${APP_NAME}`, (await mailsTo("nora"))[0]?.subject);
     }
 
     console.log("\n5. At the moment of sending");

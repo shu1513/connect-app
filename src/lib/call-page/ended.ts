@@ -17,6 +17,7 @@ import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { mayReportStandIn } from "@/lib/safety/stand-in";
 import { answeredByItself, AUTO_WORDS } from "@/lib/quality-member/words";
 import { END_WORDS, endMoneyFor, reportIsNotMoneyFor } from "./end-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type EndedScreen = {
   callId: string;
@@ -77,7 +78,7 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
     lines.push(call.safetyEndedBy === userId ? END_WORDS.byYou(call.closedAt !== null) : END_WORDS.byOther(otherName, call.closedAt !== null));
     if (call.endedNowBy === null) {
       // Ended with the earlier button: its money waits for the founder, as it always did.
-      if (call.pricePer15Cents > 0) lines.push("The charge for this call is decided by a person at Connect.");
+      if (call.pricePer15Cents > 0) lines.push(`The charge for this call is decided by a person at ${APP_NAME}.`);
     } else {
       // (A refund request the app answered by itself, plans/77: the call is not charged, whoever ended it.)
       const [request] = await db.select({ status: schema.refundRequests.status, decidedAs: schema.refundRequests.decidedAs, decidedBy: schema.refundRequests.decidedBy }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id));

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { profileDecisionEmail } from "./decision-email";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const host = { name: "Hana", handle: "hana_host" };
 
 describe("the email a host gets about their profile", () => {
   it("approved: gives the address of their page and where to finish setting up", () => {
     const { subject, text } = profileDecisionEmail("approved", host, "https://connect.example");
-    expect(subject).toBe("Your Connect page is approved");
+    expect(subject).toBe(`Your ${APP_NAME} page is approved`);
     expect(text).toContain("Hi Hana,");
     expect(text).toContain("https://connect.example/h/hana_host");
     expect(text).toContain("https://connect.example/host");

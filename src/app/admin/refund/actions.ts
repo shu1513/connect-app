@@ -9,6 +9,7 @@ import { isRefundGround, refundAnswer, refundOutcome, refundReason, refundSearch
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,7 +38,7 @@ export async function refundAsFounderAction(formData: FormData) {
   const sentence = String(formData.get("sentence") ?? "").trim();
   const typed = String(formData.get("amount") ?? "").trim();
   if (!UUID.test(paymentId) || !UUID.test(requestId)) back("That form is no longer valid. Reload the page and try again.");
-  if (!isRefundGround(ground)) back("Choose why Connect decides this refund.");
+  if (!isRefundGround(ground)) back(`Choose why ${APP_NAME} decides this refund.`);
   if (sentence.length < 10) back("Add a sentence of your own about what happened: the customer and the host read it.");
   if (sentence.length > 1000) back("Please keep your sentence under 1,000 characters.");
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(typed)) back("Type the amount in dollars, like 12.50.");

@@ -9,6 +9,7 @@ import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import type { SuggestedHost } from "@/lib/suggestions/suggestions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** One suggested host: what a search result shows, the next open time, and the X. */
 function Card({ day, host }: { day: string; host: SuggestedHost }) {
@@ -30,7 +31,7 @@ function Card({ day, host }: { day: string; host: SuggestedHost }) {
           )}
         </p>
         <p>
-          <Rating shown={host.rating} newText="New on Connect" /> · {host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`}
+          <Rating shown={host.rating} newText={`New on ${APP_NAME}`} /> · {host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`}
         </p>
         {languageNames(host.languages).length > 0 && <p className="text-[#57534e]">{`Languages: ${languageNames(host.languages).join(", ")}`}</p>}
         <p className="mt-1" data-suggested-open={host.open.availableNow ? "now" : "later"}>

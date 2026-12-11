@@ -5,6 +5,7 @@
  */
 import type { PhotoOutcome, PhotoResult } from "./photo";
 import { PHOTO, type PhotoSource } from "./photo-rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** An upload has no network to name: the sentences that name one are never said after an upload. */
 const LABEL: Record<PhotoSource, string> = { instagram: "Instagram", tiktok: "TikTok", upload: "social media" };
@@ -34,7 +35,7 @@ export function photoNotice(result: PhotoResult, network: PhotoSource, asCustome
     not_checked: `Your photo could not be checked right now, so nothing was changed. ${later}`,
     stopped: `Something changed while we were ${upload ? "checking your picture" : "fetching your photo"}, so nothing was taken. Look below to see where things stand.`,
     cannot: "Your account cannot do this at the moment. Nothing was changed.",
-    locked: "Your photo was removed by Connect, and you cannot choose another one.",
+    locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one.`,
     no_account: `Confirm your ${label} account first.`,
     // (A try under way can be of either network, whichever button was pressed now.)
     running: "Your last try for a photo is still under way. If you were sent to TikTok, finish there. Otherwise wait two minutes and try again.",
@@ -58,7 +59,7 @@ export function photoNotice(result: PhotoResult, network: PhotoSource, asCustome
  */
 export const PHOTO_WORDS = {
   title: "Your photo",
-  locked: "Your photo was removed by Connect, and you cannot choose another one. If you have questions, write to us.",
+  locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`,
   none: "You have no photo yet. Your page shows the first letter of your name.",
   uploaded: "Uploaded",
   taken: "taken",
@@ -82,7 +83,7 @@ export const PHOTO_WORDS = {
   chooseAccount: "Choose one of your confirmed accounts.",
   needsProfile: "You do not have a host profile yet.",
   // Said by the phone app only.
-  tiktokOnWebsite: "Using your TikTok profile picture is done on Connect's website for now, under \"Hosting\".",
+  tiktokOnWebsite: `Using your TikTok profile picture is done on ${APP_NAME}'s website for now, under "Hosting".`,
   /** Before the first photo is sent or taken from an account: who looks at it, and why. The companies as the privacy page names them. */
   consentTitle: "Before your photo is checked",
   consent:
@@ -105,7 +106,7 @@ export const PHOTO_WORDS = {
  */
 export function ownPhotoIntro(): string {
   return (
-    "You can add a photo. Hosts you ask for a call see it beside your name, and so do hosts you follow. Connect's own staff can see it too, to keep the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. " +
+    `You can add a photo. Hosts you ask for a call see it beside your name, and so do hosts you follow. ${APP_NAME}'s own staff can see it too, to keep the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. ` +
     "We make our own copy and have it checked automatically before anyone sees it; for the check, our copy is sent to a checking service, without your name. " +
     `We keep our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and ${PHOTO.triesPerDay} tries in 24 hours.`
   );

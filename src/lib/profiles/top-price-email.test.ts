@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { topPriceEmail } from "./top-price-email";
+import { APP_NAME } from "@/lib/home/app-name";
 
 describe("the email a host gets when her price came down with her top price (plans/48)", () => {
   const { subject, text } = topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example");
   it("says the new price in its subject", () => {
-    expect(subject).toBe("Your price on Connect is now $1,500.00 per 15 minutes");
+    expect(subject).toBe(`Your price on ${APP_NAME} is now $1,500.00 per 15 minutes`);
   });
   it("says what the price was, what it is now, and that nothing already made changes", () => {
     expect(text).toContain("Hi Hana,");

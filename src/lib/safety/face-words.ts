@@ -6,6 +6,8 @@
  */
 
 /** How many times a host may fail for one call before she cannot enter it (decision 31: "a few"; 3 is the builder's). */
+import { APP_NAME } from "@/lib/home/app-name";
+
 export const FACE_TRIES = 3;
 
 /**
@@ -35,12 +37,12 @@ export const FACE_WORDS = {
   notNeeded: "No face check is needed for this call.",
   notOpenYet: "The face check opens when the call's room opens, 5 minutes before the call starts. Please come back then.",
   done: "Done. You can enter your call now.",
-  doneFromApp: "If you came here from the Connect app, close this page and go back to the app.",
+  doneFromApp: `If you came here from the ${APP_NAME} app, close this page and go back to the app.`,
   backToCall: "Back to your call",
   noticeTitle: (draft: boolean) => `Face Check Notice${draft ? " (draft, not in force yet)" : ""}`,
   noticeOpen: "open it on its own page",
   /** The unticked box (decision 34). Without the tick no check is made. */
-  agree: "I have read this notice, and I agree that Amazon Web Services, for Connect, checks that I am a live person and compares my face with the picture from my identity check, as the notice describes.",
+  agree: `I have read this notice, and I agree that Amazon Web Services, for ${APP_NAME}, checks that I am a live person and compares my face with the picture from my identity check, as the notice describes.`,
   agreeNeeded: "Please tick the box first. Without it no face check is made.",
   start: "Start the face check",
   tries: (left: number) => `${left} of ${FACE_TRIES} tries left for this call`,
@@ -54,13 +56,13 @@ export const FACE_WORDS = {
   couldNot: "The face check could not be made just now. Nothing was counted. Please try again.",
   /** The check is switched on and not set up: trying again does not help, so that is not what she is told. */
   notSetUp: (supportEmail: string) => `The face check is not available right now, so you cannot enter this call yet. Our team has been told. You can also write to ${supportEmail}.`,
-  notReached: "Cannot reach Connect. Check your connection and try again.",
+  notReached: `Cannot reach ${APP_NAME}. Check your connection and try again.`,
   cameraProblem: "The camera could not be used, or the check was stopped. Nothing was counted. Please try again.",
 
   /** The one email to a host when such a report opens (decision 33). She is not told who reported, or about which call. */
   hostSubject: "A face check before your calls",
   hostText: (name: string, appUrl: string, supportEmail: string) =>
-    `Hi ${name},\n\nA customer told Connect that someone else took one of your calls. We are looking into it.\n\nUntil we have looked, you are asked for a quick face check before you enter each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early.\n\nBefore the first check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: ${appUrl}/face-check-notice\n\nIf you think this is a mistake, write to ${supportEmail}.`,
+    `Hi ${name},\n\nA customer told ${APP_NAME} that someone else took one of your calls. We are looking into it.\n\nUntil we have looked, you are asked for a quick face check before you enter each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early.\n\nBefore the first check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: ${appUrl}/face-check-notice\n\nIf you think this is a mistake, write to ${supportEmail}.`,
 
   /** Stripe has no picture of her face to compare with (or none Amazon can read): no check can be made, and she stays out until staff have looked. */
   noIdPicture: (supportEmail: string) => `The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to ${supportEmail}.`,

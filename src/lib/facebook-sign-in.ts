@@ -15,6 +15,8 @@
  */
 
 /** The login tool's name for Facebook. */
+import { APP_NAME } from "@/lib/home/app-name";
+
 export const FACEBOOK = "facebook";
 
 /**
@@ -96,7 +98,7 @@ export const FACEBOOK_WORDS = {
   title: "Signing in with Facebook",
   on: "You can sign in with Facebook.",
   /** Facebook is on for the account, but Connect itself has no Facebook sign-in at the moment (its keys are out). */
-  onButClosed: "Your Facebook account is joined to this account, but signing in with Facebook is switched off on Connect at the moment.",
+  onButClosed: `Your Facebook account is joined to this account, but signing in with Facebook is switched off on ${APP_NAME} at the moment.`,
   // Beside the sentence about an account with no password, when Facebook signs in to it.
   passwordNote: "Setting a password switches Facebook off for this account; you can switch it on again below.",
   off: "Also sign in with Facebook",

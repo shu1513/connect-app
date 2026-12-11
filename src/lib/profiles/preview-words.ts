@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { headingInOneLine, hostHeading } from "./heading";
 import { priceWords } from "./host-page-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** The picture's size: the one every app accepts as a large card (choice E). */
 export const PREVIEW_SIZE = { width: 1200, height: 630 } as const;
@@ -89,13 +90,13 @@ export function previewLines(profile: Shown): PreviewLines {
 
 /**
  * The short code in the picture's address (choice J), made from everything the picture shows: the photo, the
- * price and the names. When one of them changes the address changes, so an app that reads her page again
+ * price and the names, the app's own among them. When one of them changes the address changes, so an app that reads her page again
  * fetches the new picture instead of reusing its old copy. It keeps nothing secret and is never checked.
  */
 export function previewCode(profile: Shown & { photoId: string | null }): string {
   const first = profile.socials[0];
   return createHash("sha256")
-    .update(JSON.stringify([profile.photoId, profile.pricePer15Cents, profile.displayName, first?.label ?? null, first?.name ?? null]))
+    .update(JSON.stringify([profile.photoId, profile.pricePer15Cents, profile.displayName, first?.label ?? null, first?.name ?? null, APP_NAME]))
     .digest("hex")
     .slice(0, 12);
 }

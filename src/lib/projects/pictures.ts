@@ -18,6 +18,7 @@ import { adminUrl, hasOpenUnder18Report, lockInStep, removeInStep, tellFounders 
 import { ownPost } from "./posts";
 import { isId, PROJECTS_OFF } from "./projects";
 import { PICTURE, ProjectError } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const NOT_FOUND = "Picture not found.";
 const pictures = schema.projectPictures;
@@ -75,7 +76,7 @@ export async function acceptUpload(input: { hostId: string; postId: string; orig
     if (!(await projectsOnFor(input.hostId, tx))) throw new ProjectError(PROJECTS_OFF);
     const { post, project } = await ownPost(tx, input.hostId, input.postId);
     if (project.status !== "running") throw new ProjectError("This project has ended, so no pictures can be added to its posts.");
-    if (post.hiddenAt) throw new ProjectError("This post was hidden by Connect, so no pictures can be added to it.");
+    if (post.hiddenAt) throw new ProjectError(`This post was hidden by ${APP_NAME}, so no pictures can be added to it.`);
 
     const [{ today }] = await tx
       .select({ today: sql<number>`count(*)::int` })

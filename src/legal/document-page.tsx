@@ -5,6 +5,7 @@ import { warm } from "@/components/warm-ui";
 import { LegalText } from "./legal-text";
 import { parse, type LinkFor } from "./parse";
 import { comingVersion, currentVersion, dayOf, DOCUMENTS, findVersion, isDocumentName, linkFor, textOf, versionHref, versionsOf, type DocumentName } from "./registry";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** A day as people read it: "20 November 2026". The same for everyone, so a version's day is one day. */
 export function dayWords(day: string): string {
@@ -52,8 +53,7 @@ export async function LegalDocumentPage({ name, searchParams }: { name: Document
       </p>
       {shown.draft && (
         <p role="note" className={note} data-legal-draft>
-          <strong>Draft. Not in force yet.</strong> This text is being prepared, and the marked places are still to be filled in. Until it is published, Connect is for
-          testing only.
+          <strong>Draft. Not in force yet.</strong>{` This text is being prepared, and the marked places are still to be filled in. Until it is published, ${APP_NAME} is for testing only.`}
         </p>
       )}
       {!isCurrent && !isComing && (

@@ -34,6 +34,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray, like, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { phoneProbe } from "./phone-probe";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RUN = randomUUID().slice(0, 8);
 
@@ -174,12 +175,12 @@ async function main() {
 
       const toMaria = await mail(`refund-request:${request.id}:answer`);
       const toTom = await mail(`refund-request:${request.id}:host`);
-      check("Maria is told at once: not charged, decided by the app itself, the reason, the record, where it comes from, how to have a person look", Boolean(toMaria) && toMaria.to === customer.email && ["You will not be charged for this call.", "Connect's app decided this by itself", "Reason: Tom Check's connection was bad", "together for 30 minutes", "For 8 minutes of that, from minute 10 to minute 18, Tom Check's connection was poor while yours was excellent", "given by the video service itself", "A person at Connect will look at it."].every((words) => toMaria.body.includes(words)), toMaria?.body.slice(0, 200));
-      check("Tom is told at once, in his own words, with 14 days to write to Connect and the way to the connection test", Boolean(toTom) && toTom.to === host.email && ["Connect's app has decided by itself", "Reason: your connection was bad", "your connection was poor while Maria Check's was excellent", "within 14 days", "A person at Connect will look at the record and answer you.", "/connection-test"].every((words) => toTom.body.includes(words)), toTom?.body.slice(0, 200));
+      check("Maria is told at once: not charged, decided by the app itself, the reason, the record, where it comes from, how to have a person look", Boolean(toMaria) && toMaria.to === customer.email && ["You will not be charged for this call.", `${APP_NAME}'s app decided this by itself`, "Reason: Tom Check's connection was bad", "together for 30 minutes", "For 8 minutes of that, from minute 10 to minute 18, Tom Check's connection was poor while yours was excellent", "given by the video service itself", `A person at ${APP_NAME} will look at it.`].every((words) => toMaria.body.includes(words)), toMaria?.body.slice(0, 200));
+      check("Tom is told at once, in his own words, with 14 days to write to Connect and the way to the connection test", Boolean(toTom) && toTom.to === host.email && [`${APP_NAME}'s app has decided by itself`, "Reason: your connection was bad", "your connection was poor while Maria Check's was excellent", "within 14 days", `A person at ${APP_NAME} will look at the record and answer you.`, "/connection-test"].every((words) => toTom.body.includes(words)), toTom?.body.slice(0, 200));
       check("Tom is not asked to answer: no invitation and no reminder was written", !toTom.body.includes("until you have answered") && !toTom.body.includes("Answer here"));
       check("on their phones: Maria's \"your request has an answer\", and for Tom the notice that the app decided, not \"a refund was asked for\"", (await mariasPhone.rows("refund_answered")).length === 1 && (await tomsPhone.rows("refund_decided")).length === 1 && (await tomsPhone.rows("refund_asked")).length === 0);
       const sent = await tomsPhone.sent();
-      check("Tom's phone is handed that notice", sent.includes("A refund request on one of your calls was decided by Connect's app."), sent.join(" | "));
+      check("Tom's phone is handed that notice", sent.includes(`A refund request on one of your calls was decided by ${APP_NAME}'s app.`), sent.join(" | "));
 
       const words = (role: "host" | "customer" | "admin") =>
         requestWords({ role, names: { host: "Tom Check", customer: "Maria Check" }, request, answers, answered: true, nothingAtStake: false, beingDecided: false, answerBy: null, charges: [], fromMembership: false, monthFrozen: false, deciding: role !== "customer", writeTo: "help@example.test" });
@@ -193,7 +194,7 @@ async function main() {
       await settleOrdinaryCharges(c.call.id, afterEnd(c, 10));
       const paid = await reload(c.payment.id);
       check("once the record is final the hold is let go, and nothing is charged", paid.status !== "held" && paid.status !== "charged" && (await atStripe(c.payment.id)) === "canceled", `${paid.status}, at Stripe: ${await atStripe(c.payment.id)}`);
-      check("what is written on the payment says that Connect answered, not the host", JSON.stringify(paid).includes("Connect answered the refund request") && !JSON.stringify(paid).includes("the host answered"));
+      check("what is written on the payment says that Connect answered, not the host", JSON.stringify(paid).includes(`${APP_NAME} answered the refund request`) && !JSON.stringify(paid).includes("the host answered"));
       await settleOrdinaryCharges(c.call.id, afterEnd(c, 60));
       check("asking the money step again changes nothing", (await reload(c.payment.id)).status === paid.status);
     }

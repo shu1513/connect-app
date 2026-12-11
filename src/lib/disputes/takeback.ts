@@ -91,6 +91,7 @@ import {
   takenWords,
   type DebtFacts,
 } from "./takeback-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const debts = schema.hostDebts;
 const counts = schema.handReversalCounts;
@@ -235,7 +236,7 @@ async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" |
             refunded: formatMoney(cause.amountCents),
             shareBefore: formatMoney(cause.shareBeforeCents ?? 0),
             shareAfter: formatMoney(cause.shareAfterCents ?? 0),
-            reason: cause.reason?.trim() || "Connect decided it in the host's place.",
+            reason: cause.reason?.trim() || `${APP_NAME} decided it in the host's place.`,
             cutShort: assessed < cause.hostOwesCents,
           },
         }
@@ -914,7 +915,7 @@ async function settleChanged(now: Date, only?: Only): Promise<void> {
  * marked as put right.
  */
 async function fellAway(tx: Tx, debt: HostDebt, now: Date, why: string): Promise<void> {
-  if (debt.costBookedCents > 0) await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: -debt.costBookedCents, stripeRef: null, note: `Not a cost of Connect's after all: ${why}.` });
+  if (debt.costBookedCents > 0) await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: -debt.costBookedCents, stripeRef: null, note: `Not a cost of ${APP_NAME}'s after all: ${why}.` });
   await tx.update(debts).set({ costBookedCents: 0, leftoverToldAt: now, updatedAt: now }).where(eq(debts.id, debt.id));
 }
 
@@ -1520,8 +1521,8 @@ export async function refuseTakeback(operation: { id: string; paymentId: string 
 
 /** Whether a take-back is about the share of a tip or a contribution. Connect never carries those (the founder's rule; plans/50-giving-back-after-collecting.md). */
 export const isGiftDebt = async (debt: Pick<HostDebt, "paymentId">): Promise<boolean> => (await ownerOfShare(db, debt.paymentId)).kind === "contribution";
-export const GIFT_NOT_SETTLED_SHORT = "A take-back for a tip or a contribution cannot be settled for less than is owed: Connect does not carry those. Nothing was changed.";
-export const GIFT_NOT_CARRIED = "A take-back for a tip or a contribution cannot be called off: Connect does not carry those. Nothing was changed.";
+export const GIFT_NOT_SETTLED_SHORT = `A take-back for a tip or a contribution cannot be settled for less than is owed: ${APP_NAME} does not carry those. Nothing was changed.`;
+export const GIFT_NOT_CARRIED = `A take-back for a tip or a contribution cannot be called off: ${APP_NAME} does not carry those. Nothing was changed.`;
 
 /**
  * The founder calls a take-back off, which is how a host's objection is honoured. Possible until the app starts
@@ -1546,7 +1547,7 @@ export async function cancelDebt(input: { debtId: string; adminId: string; dispu
     // kept on the row, so that it can be taken off again if the cause falls away (the bank decides the other way).
     await tx.update(debts).set({ status: "cancelled", cancelledAt: now, cancelledBy: input.adminId, dueAt: null, costBookedCents: debt.costBookedCents + debt.amountCents, updatedAt: now }).where(eq(debts.id, debt.id));
     await freeSetAside(tx, debt.paymentId, debt.disputeId);
-    await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: debt.amountCents, stripeRef: null, note: debt.refundId ? `Connect carries the host's part of a refund given after collection (${debt.refundId}): the take-back was called off.` : `Connect carries the host's share after a lost bank dispute (${debt.disputeId}): the take-back was called off.` });
+    await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: debt.amountCents, stripeRef: null, note: debt.refundId ? `${APP_NAME} carries the host's part of a refund given after collection (${debt.refundId}): the take-back was called off.` : `${APP_NAME} carries the host's share after a lost bank dispute (${debt.disputeId}): the take-back was called off.` });
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: debt.refundId ? "take-back after a refund called off" : "take-back after a lost dispute cancelled", targetUserId: debt.hostId, targetId: debt.id });
     if (cause) await tellHost(tx, debt, cause, "cancelled", isRefund(cause) ? refundCancelledWords : (facts) => cancelledWords(facts, "founder"));
     return true;
@@ -1578,7 +1579,7 @@ export async function settleOutside(input: { debtId: string; adminId: string; re
     const why = debt.refundId ? `a refund given after collection (${debt.refundId})` : `a lost bank dispute (${debt.disputeId})`;
     const [settled] = await tx.update(debts).set({ status: "settled", repaidCents: input.repaidCents, settledNote: note, settledAt: now, dueAt: null, costBookedCents: debt.costBookedCents + letGo, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
     if (input.repaidCents > 0) await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_repaid", amountCents: input.repaidCents, stripeRef: null, note: `Paid back by the host outside the app, for ${why}.` });
-    if (letGo > 0) await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: letGo, stripeRef: null, note: `Connect carries the rest of the host's part of ${why}.` });
+    if (letGo > 0) await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: letGo, stripeRef: null, note: `${APP_NAME} carries the rest of the host's part of ${why}.` });
     // What was let go is room again for another take-back on this share that had got nothing.
     await freeSetAside(tx, debt.paymentId, debt.disputeId);
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: debt.refundId ? "take-back after a refund settled outside the app" : "take-back after a lost dispute settled outside the app", targetUserId: debt.hostId, targetId: debt.id });

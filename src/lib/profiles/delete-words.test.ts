@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DELETE_WORDS, deletedEmail, nextWipeRoundAfter, removedEmail, WIPE_FROM_DAYS, WIPE_ROUND_HOUR_UTC, WIPE_WITHIN_DAYS } from "./delete-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 describe("the sentences about deleting an account, as the website and the app both say them", () => {
   it("the file names nothing the apps do not have: no project, contribution, diary or tip, anywhere in it", () => {
@@ -9,7 +10,7 @@ describe("the sentences about deleting an account, as the website and the app bo
   });
 
   it("says once, clearly, that it cannot be undone, and each refusal says that nothing was deleted", () => {
-    expect(DELETE_WORDS.lead).toBe("This deletes your Connect account for good. It cannot be undone.");
+    expect(DELETE_WORDS.lead).toBe(`This deletes your ${APP_NAME} account for good. It cannot be undone.`);
     expect(DELETE_WORDS.tick).toBe("I understand that this cannot be undone.");
     expect(DELETE_WORDS.button).toBe("Delete my account for good");
     for (const refusal of [DELETE_WORDS.wrongPassword, DELETE_WORDS.wrongCode, DELETE_WORDS.tooManyTries, DELETE_WORDS.off, DELETE_WORDS.failed]) expect(refusal).toMatch(/Nothing was deleted\./);
@@ -68,7 +69,7 @@ describe("the sentences about deleting an account, as the website and the app bo
 
   it("the last email: the details are removed, what is kept, and the same reference; it names nobody", () => {
     const email = removedEmail({ reference: "account-123", supportEmail: "support@connect.example" });
-    expect(email.subject).toBe("Your details have been removed from Connect");
+    expect(email.subject).toBe(`Your details have been removed from ${APP_NAME}`);
     expect(email.text.startsWith("Hello,\n\n")).toBe(true);
     expect(email.text).toContain("We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote.");
     // Stripe can take days to finish removing ID pictures: the email says what is true on the day it is written.
@@ -92,8 +93,8 @@ describe("the sentences about deleting an account, as the website and the app bo
     // The photo is only said to be deleted when one was: not for someone with none, nor for one Connect kept for a report.
     expect(email.text).not.toMatch(/photo/i);
     expect(deletedEmail({ name: "Ben", reference: "account-123", supportEmail: "support@connect.example", photoDeleted: true }).text).toContain("Memberships you were part of have ended. Your photo is deleted.\n\n");
-    expect(email.subject).toBe("You deleted your Connect account");
-    expect(email.text).toContain("You deleted your Connect account. It is closed, and nobody can sign in to it.");
+    expect(email.subject).toBe(`You deleted your ${APP_NAME} account`);
+    expect(email.text).toContain(`You deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.`);
     expect(email.text).toContain(
       "Your details are removed within 30 days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.",
     );

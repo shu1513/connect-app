@@ -33,6 +33,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppNoticeOpened, AppPhoneRegistered, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -366,7 +367,7 @@ async function main() {
       const first = await deliver();
       const message = first.handed[0];
       const sent = JSON.stringify(first.handed);
-      check("the first alert is handed over, to her phone's address, with the fixed words", first.taken === 1 && first.handed.length === 1 && message.to === address("hana") && message.title === "Connect" && message.body === "Someone is asking for a call now.", `${first.taken} taken`);
+      check("the first alert is handed over, to her phone's address, with the fixed words", first.taken === 1 && first.handed.length === 1 && message.to === address("hana") && message.title === APP_NAME && message.body === "Someone is asking for a call now.", `${first.taken} taken`);
       check("what is handed over gives nothing away: only the notice's own id travels, no name, no amount, no request", keys(message.data) === "notice" && message.data.notice === firstNotice && !sent.includes(cust.name) && !sent.includes(cust.id) && !sent.includes(request.id) && !sent.includes(hana.name) && !/[$@]|\d+ ?minutes/.test(sent));
       check("it is the urgent kind: its own sound and channel, and a lifetime no longer than the time to answer", message.urgent === true && message.sound === "call_now.wav" && message.channelId === "calls-now" && message.expiresAt?.getTime() === request.respondBy?.getTime());
       const taken = await noticeOf(firstNotice);
@@ -762,7 +763,7 @@ async function main() {
         const out = toHana(burst.handed);
         check("of three quick messages only the newest is handed over to that phone", out.length === 1 && (await statesOn(withLee, hanasOwn)) === "1:not_wanted 2:not_wanted 3:taken");
         const third = await lastOn(withLee, hanasOwn);
-        check("it says only \"You have a new message.\", on the channel \"Messages\", as an ordinary alert", out[0]?.body === "You have a new message." && out[0].title === "Connect" && out[0].urgent === false && out[0].channelId === "messages" && out[0].sound === "default");
+        check("it says only \"You have a new message.\", on the channel \"Messages\", as an ordinary alert", out[0]?.body === "You have a new message." && out[0].title === APP_NAME && out[0].urgent === false && out[0].channelId === "messages" && out[0].sound === "default");
         check("it carries the notice's own id and nothing else: no name, no word of the message, no id of the conversation", JSON.stringify(out[0]?.data) === JSON.stringify({ notice: third.id }) && !JSON.stringify(out).includes(SECRET) && !JSON.stringify(out).includes(lee.name) && !JSON.stringify(out).includes(withLee));
 
         // Touched.

@@ -25,6 +25,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -280,8 +281,8 @@ async function main() {
     const pause = await callsPauseOf(hana.id);
     check("her box names the two calls, the earlier first", pause?.lift === "host" && pause.missed.length === 2 && pause.missed[0].startsAt.getTime() === a.startsAt.getTime() && pause.missed[1].startsAt.getTime() === b.startsAt.getTime() && pause.missed[0].name === dan.name && pause.missed[1].name === cory.name, pause);
     const box = pause ? pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: "help@example.test" }) : null;
-    check("the box has the button and says what a next miss does", box?.button === MISSED_CALLS_WORDS.button && JSON.stringify(box.paragraphs).includes("only Connect can start it again"));
-    const toHana = await emails(hana.email, "You are not taking calls on Connect at the moment");
+    check("the box has the button and says what a next miss does", box?.button === MISSED_CALLS_WORDS.button && JSON.stringify(box.paragraphs).includes(`only ${APP_NAME} can start it again`));
+    const toHana = await emails(hana.email, `You are not taking calls on ${APP_NAME} at the moment`);
     check("she is emailed once, with both calls and the way back", toHana.length === 1 && toHana[0].includes(`with ${dan.name} on `) && toHana[0].includes(`with ${cory.name} on `) && toHana[0].includes('press "Take calls again"'), toHana);
     check("the founder is not written to for the first pause", (await founderEmails(hana)) === 0);
 
@@ -296,7 +297,7 @@ async function main() {
     await round(hana);
     await round(hana);
     check("a call judged while she is paused changes nothing", (await count(hana)) === "paused:host count:0 trial:false" && (await callNow(open)).missCheckedAt !== null, await count(hana));
-    check("a second and third round send no second email", (await emails(hana.email, "You are not taking calls on Connect at the moment")).length === 1);
+    check("a second and third round send no second email", (await emails(hana.email, `You are not taking calls on ${APP_NAME} at the moment`)).length === 1);
   });
 
   // ========================================================================
@@ -355,7 +356,7 @@ async function main() {
     check("she lifted the pause herself: her next booked call decides", (await count(hana)) === "taking count:0 trial:true" && lift.membersTold === 2, `${await count(hana)} told:${lift.membersTold}`);
     check("she can be booked again", (await offerOf(hana.id)) !== null);
     const again = [await emails(cory.member.email, "You can resume your membership with"), await emails(eve.member.email, "You can resume your membership with")];
-    check("Cory and Eve, both paused members by now, are each told once that she takes calls again and that they can resume", again[0].length === 1 && again[1].length === 1 && again[0][0].includes("is taking calls on Connect again"), again.map((list) => list.length));
+    check("Cory and Eve, both paused members by now, are each told once that she takes calls again and that they can resume", again[0].length === 1 && again[1].length === 1 && again[0][0].includes(`is taking calls on ${APP_NAME} again`), again.map((list) => list.length));
     const terms = resumeTerms(await MS(eve.membershipId), offer);
     check("Eve keeps her price and her time when she resumes", terms.kept && terms.pricePer15Cents === 750 && terms.includedMinutes === 120, terms);
     const resumed = await resume();
@@ -430,12 +431,12 @@ async function main() {
     check("she missed her next booked call: paused again, and only an admin can lift it", (await count(ines)) === "paused:admin count:0 trial:false", await count(ines));
     const pause = await callsPauseOf(ines.id);
     check("her box names that one call and has no button", pause?.lift === "admin" && pause.missed.length === 1 && pause.missed[0].startsAt.getTime() === trial.startsAt.getTime() && pauseBox({ lift: "admin", missed: pause.missed, supportEmail: "help@example.test" }).button === null, pause);
-    check("she is emailed that her hosting is paused again", (await emails(ines.email, "Your hosting on Connect is paused again")).length === 1);
+    check("she is emailed that her hosting is paused again", (await emails(ines.email, `Your hosting on ${APP_NAME} is paused again`)).length === 1);
     const admins = await db.select({ id: schema.admins.userId }).from(schema.admins);
     check("the founder is written to, once for each admin", (await founderEmails(ines)) === admins.length && admins.length > 0, `${await founderEmails(ines)} of ${admins.length}`);
     check("the member's running month is marked once, at the first pause", markedFirst !== null && (await M(cory.monthId)).hostCallsPausedAt?.getTime() === markedFirst.getTime());
     check("the member is told at each of the two pauses", (await emails(cory.member.email, "is not taking calls at the moment")).length === 2, (await emails(cory.member.email, "is not taking calls at the moment")).length);
-    check("she cannot lift this pause herself, and is told where to write", ((await refused(takeCallsAgain({ hostId: ines.id, by: "host", now: new Date() }))) ?? "").startsWith("Only Connect can start your hosting again.") && (await count(ines)) === "paused:admin count:0 trial:false");
+    check("she cannot lift this pause herself, and is told where to write", ((await refused(takeCallsAgain({ hostId: ines.id, by: "host", now: new Date() }))) ?? "").startsWith(`Only ${APP_NAME} can start your hosting again.`) && (await count(ines)) === "paused:admin count:0 trial:false");
 
     await takeCallsAgain({ hostId: ines.id, by: "admin", now: new Date(Date.now() - 3 * HOUR) });
     check("an admin lifts it: a fresh start, with no call on trial", (await count(ines)) === "taking count:0 trial:false" && (await offerOf(ines.id)) !== null, await count(ines));
@@ -477,7 +478,7 @@ async function main() {
     await round(hana);
     const pause = await callsPauseOf(hana.id);
     check("three misses in one round: she is paused, and her box names the first two, as her email does", pause?.missed.length === 2 && pause.missed[0].startsAt.getTime() === one.startsAt.getTime() && pause.missed[1].startsAt.getTime() === two.startsAt.getTime() && (await callNow(three)).hostMissed === true, pause);
-    const text = (await emails(hana.email, "You are not taking calls on Connect at the moment"))[0] ?? "";
+    const text = (await emails(hana.email, `You are not taking calls on ${APP_NAME} at the moment`))[0] ?? "";
     check("her email names the same two calls", text.includes(`with ${dan.name} on `) && text.includes(`with ${cory.name} on `) && !text.includes(eve.name), text.slice(0, 200));
 
     // A call she was there for, whose room is not written down as closed yet, stands between two misses.

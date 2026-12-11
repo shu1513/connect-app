@@ -9,6 +9,7 @@ import { MenuFold } from "./menu-fold";
 import { NowNobody, NowSlide } from "./now-slide";
 import { SignOutButton } from "./sign-out-button";
 import { warm } from "./warm-ui";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** The legal documents, as both footers of the site link them (this one and the front page's own). The texts are in src/legal. */
 export const LEGAL_LINKS = [
@@ -74,7 +75,7 @@ async function SiteHeader({ bare }: { bare: boolean }) {
     <header data-site-header={bare ? "bare" : user ? "member" : "visitor"} className={warm.header}>
       <div className={warm.headerInner}>
         <Link href="/" className={warm.brand}>
-          Connect
+          {APP_NAME}
         </Link>
         {user && <MenuFold label={unread > 0 ? `Menu (${unread})` : "Menu"} className={warm.menu} />}
         {!bare && (

@@ -22,6 +22,7 @@ import { readFileSync } from "node:fs";
 import { eq, like, or } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { phoneProbe } from "./phone-probe";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -136,12 +137,12 @@ async function main() {
       check("the stage began when the dispute was first seen waiting", row.stageBeganAt !== null && row.stage === "chargeback" && row.answer === "none" && row.choice === null);
       check("the host has 24 hours to choose (the bank's deadline is far off)", row.askUntil !== null && Math.abs(row.askUntil.getTime() - (row.stageBeganAt!.getTime() + ASK_MS)) < 1000 && row.askUntil < due, `${row.askUntil?.toISOString()} of ${due.toISOString()}`);
       const toHost = (await messagesAbout(d.id)).find((m) => m.userId === host.id)!;
-      check("the host's message says they choose, by when, and that no choice means Connect fights", toHost.body.includes("You choose what Connect does") && toHost.body.includes("Choose by") && toHost.body.includes("If you do not choose by then, Connect fights it") && toHost.path === `/disputes/${d.id}`, toHost.body.slice(0, 200));
+      check("the host's message says they choose, by when, and that no choice means Connect fights", toHost.body.includes(`You choose what ${APP_NAME} does`) && toHost.body.includes("Choose by") && toHost.body.includes(`If you do not choose by then, ${APP_NAME} fights it`) && toHost.path === `/disputes/${d.id}`, toHost.body.slice(0, 200));
       const hostMail = (await emailsAbout(d.id)).find((mail) => mail.dedupeKey === toHost.key)!;
       check("the email that asks them is not sent any more once their time is up", hostMail.expiresAt !== null && hostMail.expiresAt.getTime() === row.askUntil!.getTime());
       const wrote = await hostsPhone.wrote();
       check("the host's phone gets one notification for the message that asks them, and it is not worth sending once their time is up", wrote.length === 1 && wrote[0].variant === "dispute_choice" && wrote[0].aboutId === d.id && wrote[0].eventKey === toHost.key && wrote[0].expiresAt?.getTime() === row.askUntil!.getTime(), JSON.stringify(wrote).slice(0, 200));
-      check("it says only \"Connect has written to you.\", and touched it opens the app's screen of this dispute", JSON.stringify(await hostsPhone.sent()) === JSON.stringify(["Connect has written to you."]) && JSON.stringify(await hostsPhone.opened(wrote[0]?.id ?? "")) === JSON.stringify({ screen: "dispute", id: d.id }));
+      check("it says only \"Connect has written to you.\", and touched it opens the app's screen of this dispute", JSON.stringify(await hostsPhone.sent()) === JSON.stringify([`${APP_NAME} has written to you.`]) && JSON.stringify(await hostsPhone.opened(wrote[0]?.id ?? "")) === JSON.stringify({ screen: "dispute", id: d.id }));
       check("the customer's phone gets none for their own message about the dispute", (await customersPhone.wrote()).length === 0);
       const toCustomer = (await messagesAbout(d.id)).find((m) => m.userId === customer.id)!;
       check("the customer's message says what they cannot do while it is open, and what stays", toCustomer.body.includes("you cannot start anything new that costs money") && toCustomer.body.includes("changes nothing about calls you have already booked"));
@@ -267,7 +268,7 @@ async function main() {
       check("recorded as a question that waits; the host is not asked", row.stage === "question" && row.askUntil === null && row.stageBeganAt !== null && !canChoose(row, new Date()));
       check("the host cannot choose about a question", (await refused(chooseAnswer({ disputeId: d.id, by: host.id, choice: "give_back" }))) !== null);
       check("a question stops nothing for the customer", (await whyNoNewPayment(db, customer.id)) === null);
-      check("the host is told Connect answers it", (await messagesAbout(d.id)).some((m) => m.userId === host.id && m.body.includes("Connect is answering it now")));
+      check("the host is told Connect answers it", (await messagesAbout(d.id)).some((m) => m.userId === host.id && m.body.includes(`${APP_NAME} is answering it now`)));
       await answerDisputes(new Date(), { disputeIds: [d.id] });
       row = await rowOf(d.id);
       const stripeSide = await atStripe(d.id);
@@ -290,7 +291,7 @@ async function main() {
       const history = JSON.parse(row.stageHistory) as Array<{ stage: string; answer: string }>;
       check("what became of the question is kept", history.length === 1 && history[0].stage === "question" && history[0].answer === "proof");
       const told = await messagesAbout(d.id);
-      check("the host is told of the chargeback and asked to choose", told.some((m) => m.userId === host.id && m.key.includes(":chargeback:began:") && m.body.includes("You choose what Connect does")));
+      check("the host is told of the chargeback and asked to choose", told.some((m) => m.userId === host.id && m.key.includes(":chargeback:began:") && m.body.includes(`You choose what ${APP_NAME} does`)));
       check("the customer is told, and is stopped from now on", told.some((m) => m.userId === customer.id && m.key.includes(":chargeback:began:")) && (await whyNoNewPayment(db, customer.id)) === STOPPED_WHILE_OPEN);
       await chooseAnswer({ disputeId: d.id, by: host.id, choice: "fight" });
       await answerOne(d.id, new Date(), { proof: WIN });

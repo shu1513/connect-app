@@ -8,6 +8,7 @@
 import { moneyText } from "@/lib/format";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const BECOME_PATH = "/become-a-host";
 
@@ -52,12 +53,12 @@ const rate = `${percentOf(DEFAULT_FEE_TERMS.percentBps)}% plus ${DEFAULT_FEE_TER
 export const BECOME = {
   title: "Become a host",
   // The card a chat app makes from the page's address.
-  cardTitle: "Become a host on Connect",
+  cardTitle: `Become a host on ${APP_NAME}`,
   cardLine: "Offer private video calls to your followers. Set your price and choose your hours.",
   cardPicture: "Get paid to talk with your followers",
 
   heading: "Become a host. Get paid to talk with your followers.",
-  intro: "Your followers want to talk to you. On Connect they book a private video call with you. You set the price and choose when you are free.",
+  intro: `Your followers want to talk to you. On ${APP_NAME} they book a private video call with you. You set the price and choose when you are free.`,
   signIn: "Sign in",
 
   how: "How it works",
@@ -78,7 +79,7 @@ export const BECOME = {
   answers: [
     {
       q: "What does it cost?",
-      a: `Joining is free and there is no monthly fee. Of each payment a follower makes, Connect's fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and Stripe, the card payment company, has its own payment processing fee. For a host in the United States, with a card from the United States, that is ${rate} in all. Collecting your money costs ${PAYOUT_FEE_CENTS} cents each time. You see the exact rates for your country on the sign-up form, before you apply.`,
+      a: `Joining is free and there is no monthly fee. Of each payment a follower makes, ${APP_NAME}'s fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and Stripe, the card payment company, has its own payment processing fee. For a host in the United States, with a card from the United States, that is ${rate} in all. Collecting your money costs ${PAYOUT_FEE_CENTS} cents each time. You see the exact rates for your country on the sign-up form, before you apply.`,
     },
     {
       q: "When do I get the money?",
@@ -86,9 +87,9 @@ export const BECOME = {
     },
     {
       q: "Who can book me?",
-      a: "Anyone who is 18 or older and has a Connect account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. You can also choose to take requests only from people who have confirmed their ID.",
+      a: `Anyone who is 18 or older and has a ${APP_NAME} account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. You can also choose to take requests only from people who have confirmed their ID.`,
     },
-    { q: "Do followers get my phone number?", a: "No. Calls happen inside Connect, and Connect never asks you for a phone number." },
+    { q: "Do followers get my phone number?", a: `No. Calls happen inside ${APP_NAME}, and ${APP_NAME} never asks you for a phone number.` },
     { q: "What if a call goes badly?", a: "Press \"End call now\" and confirm. The call ends for both of you. Then you can block the person or report them." },
     { q: "Can I choose my own price?", a: `Yes, from ${moneyText(MIN_PRICE_PER_15_CENTS)} for 15 minutes, in US dollars.` },
   ],
@@ -97,19 +98,19 @@ export const BECOME = {
   /** "an Instagram account", but "a TikTok account" and "a YouTube account": the list may begin with any of the three. */
   whoCreator: (names: string) => `You are a creator with ${names.startsWith("Instagram") ? "an" : "a"} ${names} account, and you want to talk with your followers.`,
   whoAdult: "You are 18 or older.",
-  whoCountry: "You live in a country where Connect can pay hosts.",
+  whoCountry: `You live in a country where ${APP_NAME} can pay hosts.`,
   seeCountries: "See the countries",
   whoId: "You can confirm who you are with a photo of your ID and a selfie. You do this before you accept your first call.",
   whoBank: "You have a bank account, to be paid.",
   instagramKind: "Instagram needs a Creator or Business account. Switching is free.",
 
   ready: "Ready?",
-  after: (names: string) => `You create a Connect account and fill in your host profile. Then you connect your ${names} account, so followers know the page is really yours.`,
+  after: (names: string) => `You create a ${APP_NAME} account and fill in your host profile. Then you connect your ${names} account, so followers know the page is really yours.`,
   /** The same for someone who is signed in already and has no host profile yet. */
   afterMember: (names: string) => `You fill in your host profile. Then you connect your ${names} account, so followers know the page is really yours.`,
 
   // On "Create your account", for a person on her way to the Hosting page.
-  signUpLine: "First create your Connect account. Then you set up your host page.",
+  signUpLine: `First create your ${APP_NAME} account. Then you set up your host page.`,
 } as const;
 
 /** Whether a page a person is carried to after signing up is the Hosting page: then "Create your account" says what comes next. */

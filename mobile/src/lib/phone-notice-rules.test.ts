@@ -1,4 +1,5 @@
 import { afterFreshSignIn, CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "0b6f7a52-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 const kept = (over: Partial<KeptPhone> = {}): KeptPhone => ({ phone: ID, address: "made-up-address", userId: "hana", confirmed: true, ending: false, ...over });
@@ -90,7 +91,7 @@ describe("a touched notification", () => {
     expect(leadsTo({ screen: "call", id: ID })).toEqual({ to: "/calls/[id]", id: ID });
     expect(leadsTo({ screen: "results", id: ID })).toEqual({ to: "/results", call: ID });
     expect(leadsTo({ screen: "membership", id: ID })).toEqual({ to: "/memberships/[id]", id: ID });
-    expect(leadsTo({ screen: "wrote", words: "Connect has written to you." })).toEqual({ words: "Connect has written to you." });
+    expect(leadsTo({ screen: "wrote", words: `${APP_NAME} has written to you.` })).toEqual({ words: `${APP_NAME} has written to you.` });
     // A message about money she owes back leads to the screen of that one take-back.
     expect(leadsTo({ screen: "owed", id: ID })).toEqual({ to: "/hosting/owed/[id]", id: ID });
     // A new message leads to its conversation's screen.

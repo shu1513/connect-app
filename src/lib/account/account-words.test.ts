@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords, tidiedName } from "./account-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const source = (path: string) => readFileSync(path, "utf8");
 
@@ -29,7 +30,7 @@ describe("the account page, as the website and the app both say it", () => {
 
   it("a name is tidied the same way at sign-up and at a later change, and must then be 2 to 50 characters long", () => {
     expect(tidiedName("  Hana   Sato \n")).toBe("Hana Sato");
-    expect(tidiedName("Connect Security:\nyour payouts are on hold")).toBe("Connect Security: your payouts are on hold");
+    expect(tidiedName(`${APP_NAME} Security:\nyour payouts are on hold`)).toBe(`${APP_NAME} Security: your payouts are on hold`);
     expect(tidiedName("Al")).toBe("Al");
     expect(tidiedName("a".repeat(50))).toBe("a".repeat(50));
     for (const refused of ["", "A", " A  ", "a".repeat(51), " \n ", "Hana\0Sato"]) expect(tidiedName(refused), JSON.stringify(refused)).toBeNull();

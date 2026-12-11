@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { slideWords } from "@/lib/posts/words";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_WORDS, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords, type StartFacts } from "./hosting-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const nobody: StartFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false };
 const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...facts }).find((step) => step.key === "approval")?.note;
@@ -19,7 +20,7 @@ describe("the words of the Hosting page, as the website and the app both say the
     // plans/62-stand-in-hosts.md, decisions 24, 26 and 27: no person approves a page, and an edit sends nothing for another look.
     // plans/82-id-check-before-the-first-call.md: the page waits for the proven account only; the identity check comes before the first call.
     expect(HOSTING_WORDS.pending).toBe("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
-    expect(HOSTING_WORDS.applyIntro).toBe("Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.");
+    expect(HOSTING_WORDS.applyIntro).toBe(`Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at ${APP_NAME} has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.`);
     expect(HOSTING_WORDS.declined).toBe("Your profile was not approved and is not public. Contact support if you think this is a mistake.");
     expect(HOSTING_WORDS.applied).toBe("Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
     // The founder, 9 December 2026 (plans/106-sign-in-only.md): an account is connected by signing in only, and X is not offered.
@@ -119,7 +120,7 @@ describe("a host's social media accounts, as the website and the app both say th
   it("the phone apps are not sent to a button they do not have, and an account a person confirmed says that it does not count", () => {
     expect(ACCOUNT_WORDS.intro).toContain("with a button below");
     expect(ACCOUNT_WORDS.introApp).not.toContain("below");
-    expect(ACCOUNT_WORDS.introApp).toContain("on Connect's website");
+    expect(ACCOUNT_WORDS.introApp).toContain(`on ${APP_NAME}'s website`);
     expect(ACCOUNT_WORDS.confirmedByHand).toContain("does not count toward your page going live");
     expect(ACCOUNT_WORDS.confirmedByHand).not.toContain("code");
     expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("ACCOUNT_WORDS.introApp");
@@ -163,7 +164,7 @@ describe("the words of a move to another country (plans/83, parts 2 and 3)", () 
   });
   it("out of one of the six: Connect holds her earnings from now on, and what she earned before is still in the account she left", () => {
     expect(moveSwitched("United Kingdom", { from: "Australia", fromWay: "host", toWay: "connect" })).toBe(
-      'Your country is now the United Kingdom. From now on Connect holds your earnings and sends them to your new payout account when you collect them. Your earlier Stripe account (Australia) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.',
+      `Your country is now the United Kingdom. From now on ${APP_NAME} holds your earnings and sends them to your new payout account when you collect them. Your earlier Stripe account (Australia) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.`,
     );
     expect(moveSwitched("New Zealand", { from: "Australia", fromWay: "host", toWay: "host" })).toContain("Your earlier Stripe account (Australia) stays open: what you earned before the move is still in it");
   });
@@ -173,7 +174,7 @@ describe("the words of a move to another country (plans/83, parts 2 and 3)", () 
     );
   });
   it("a host with no payout account for whom Connect holds money reads which countries have to wait", () => {
-    expect(MOVE_WORDS.payoutsFirstHint).toBe("Connect holds earnings for you, or a payment to you is on its way. Before you can change to Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore, set up payouts for the country you are in now.");
+    expect(MOVE_WORDS.payoutsFirstHint).toBe(`${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore, set up payouts for the country you are in now.`);
     expect(MOVE_WORDS.payoutsFirst).toBe(`${MOVE_WORDS.payoutsFirstHint} Nothing was changed.`);
   });
   it("says nothing about a project, a contribution, a diary or a tip (the phone apps show these words)", () => {

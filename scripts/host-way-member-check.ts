@@ -57,6 +57,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -608,7 +609,7 @@ async function main() {
       };
 
       // --- 13. Time of a month the host has collected: only Connect gives it back, and pays the member alone.
-      const admin = await person("admin", "Connect Check");
+      const admin = await person("admin", `${APP_NAME} Check`);
       let byHost: string | null = null;
       try {
         await giveTimeBack({ paymentId: call12, amountCents: 100, decidedBy: host.id, decidedAs: "host", reason: null, requestId: randomUUID(), now: clock12 });
@@ -634,7 +635,7 @@ async function main() {
       const stripeBefore13 = await atStripeFor(taken12.stripeChargeId!);
       const accountBefore13 = await inAccount();
       const giveId = randomUUID();
-      const back13 = await giveTimeBack({ paymentId: call12, amountCents: 300, decidedBy: admin.id, decidedAs: "admin", reason: "A check: given back by Connect after the host had collected.", requestId: giveId, afterCollection: true, shownCollected: true, now: clock12 });
+      const back13 = await giveTimeBack({ paymentId: call12, amountCents: 300, decidedBy: admin.id, decidedAs: "admin", reason: `A check: given back by ${APP_NAME} after the host had collected.`, requestId: giveId, afterCollection: true, shownCollected: true, now: clock12 });
       const [line13] = await db.select().from(schema.refunds).where(eq(schema.refunds.id, giveId));
       await sendOwed(fifth.monthId, clock12);
       const payBack13 = (await linesOf(fifth.monthId)).find((line) => line.sourceKey === `giveback:${giveId}`);
@@ -735,7 +736,7 @@ async function main() {
       // give-back paid her nothing, so it must not make the dispute's take-back smaller.)
       const lateCall = await memberCall(host, late.member, late.monthId, 1500);
       const lateGive = randomUUID();
-      const lateBack = await giveTimeBack({ paymentId: lateCall, amountCents: 1500, decidedBy: admin.id, decidedAs: "admin", reason: "A check: given back by Connect, and never paid because of the dispute.", requestId: lateGive, afterCollection: true, shownCollected: true });
+      const lateBack = await giveTimeBack({ paymentId: lateCall, amountCents: 1500, decidedBy: admin.id, decidedAs: "admin", reason: `A check: given back by ${APP_NAME}, and never paid because of the dispute.`, requestId: lateGive, afterCollection: true, shownCollected: true });
       const lateLost = await lose(late.disputeId);
       const lateOnly = { disputeIds: [late.disputeId], refundIds: [lateGive] };
       await takeBackPass(new Date(), lateOnly);

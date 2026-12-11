@@ -10,6 +10,7 @@ import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, s
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { APP_NAME } from "../../../../src/lib/home/app-name";
 
 /**
  * The host profile's form (plans/45-phone-apps/14-becoming-a-host.md): applying to host, and
@@ -211,7 +212,7 @@ export default function HostProfileScreen() {
         </>
       ) : (
         <>
-          <Words soft>Your Connect address: /h/{page.profile?.handle}. It cannot be changed.</Words>
+          <Words soft>{`Your ${APP_NAME} address: /h/`}{page.profile?.handle}. It cannot be changed.</Words>
           <Card>
             <Heading>Based in: {page.profile?.country}</Heading>
             {countryChange ? (
@@ -265,7 +266,7 @@ export default function HostProfileScreen() {
               </>
             ) : (
               // (A server older than this change says nothing here: the website was the place then, and still is one.)
-              <Words soft>{page.profile?.countryFixed ?? "A wrong country can be changed on the Connect website, until your first request or booking."}</Words>
+              <Words soft>{page.profile?.countryFixed ?? `A wrong country can be changed on the ${APP_NAME} website, until your first request or booking.`}</Words>
             )}
           </Card>
         </>

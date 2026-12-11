@@ -13,13 +13,14 @@
 import { and, eq, isNotNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Reader = Pick<typeof db, "select">;
 
 /** Said to a customer who owes, wherever he tries to ask for or book a call. */
 export const OWES = "You still owe for a call you had. Until it is paid, you cannot ask for or book a new call. You can pay on that call's page, under Calls.";
 /** How a request for a call now ends whose card still owes on some account. Read after "Your request ended:". */
-export const CARD_OWES = "this card still owes for an earlier call now on Connect, so it cannot be used for another one until that is paid";
+export const CARD_OWES = `this card still owes for an earlier call now on ${APP_NAME}, so it cannot be used for another one until that is paid`;
 
 /**
  * What stops him: a part that is owed (the bank said no, the call's record is final, and what he owes is written

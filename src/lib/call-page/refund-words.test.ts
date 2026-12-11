@@ -8,6 +8,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { COLLECTED_WORDS } from "@/lib/payments/rules";
 import type { QualitySummary } from "@/lib/quality/summary";
 import { askWords, giveBackWords, recordWords, REFUND_WORDS, refundLineWords, requestWords, type RequestInput } from "./refund-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const names = { host: "Maya", customer: "Dana" };
 const said = (parts: Part[] | undefined | null) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `<${part.time}>`)).join("");
@@ -36,7 +37,7 @@ describe("asking for a refund", () => {
     expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. One request per call.`);
     // While the app may answer a clear case by itself (plans/77), "Maya decides" alone would not be true.
     expect(said(askWords(names, BY, true).intro)).toBe(
-      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. If you say the connection was bad and the video service's record clearly shows that it was Maya's connection, Connect's app answers by itself. One request per call.`,
+      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. If you say the connection was bad and the video service's record clearly shows that it was Maya's connection, ${APP_NAME}'s app answers by itself. One request per call.`,
     );
     expect(words.reasons.map((one) => `${one.reason}: ${one.label} / ${one.noteLabel}`)).toEqual(["connection: The connection was bad / What went wrong? (optional, one or two sentences)", "other: Something else / What went wrong? (one or two sentences)"]);
   });
@@ -100,16 +101,16 @@ describe("a refund request", () => {
     expect(words.message).toBe('Your message: "Sorry."');
     expect(words.standing).toBeNull();
     expect(said(requestWords(input({ answered: true }, { status: "declined", decidedAt: answeredAt, decidedAs: "host" })).decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>: no refund.`);
-    expect(said(requestWords(input({ answered: true }, { status: "closed", decidedAt: answeredAt, decidedAs: "admin" })).decided?.head)).toBe(`Connect closed this request on <${answeredAt.toISOString()}>.`);
+    expect(said(requestWords(input({ answered: true }, { status: "closed", decidedAt: answeredAt, decidedAs: "admin" })).decided?.head)).toBe(`${APP_NAME} closed this request on <${answeredAt.toISOString()}>.`);
   });
 
   it("what a person at Connect typed is on the website, and never sent to the phone app; the host's own message is", () => {
     const byConnect = { status: "declined", decidedAt: ASKED, decidedAs: "admin", message: "We looked at the record." };
-    expect(requestWords(input({ answered: true }, byConnect)).message).toBe('Message from Connect: "We looked at the record."');
+    expect(requestWords(input({ answered: true }, byConnect)).message).toBe(`Message from ${APP_NAME}: "We looked at the record."`);
     expect(requestWords(input({ answered: true, app: true }, byConnect)).message).toBe(REFUND_WORDS.reasonElsewhere);
     expect(requestWords(input({ answered: true, app: true }, { ...byConnect, decidedAs: "host" })).message).toBe('Your message: "We looked at the record."');
-    expect(refundLineWords("Refund of $5.00 by Connect: sent", { reason: "A typed reason.", decidedAs: "admin" })).toBe('Refund of $5.00 by Connect: sent. Message: "A typed reason."');
-    expect(refundLineWords("Refund of $5.00 by Connect: sent", { reason: "A typed reason.", decidedAs: "admin" }, true)).toBe(`Refund of $5.00 by Connect: sent. ${REFUND_WORDS.reasonElsewhere}`);
+    expect(refundLineWords(`Refund of $5.00 by ${APP_NAME}: sent`, { reason: "A typed reason.", decidedAs: "admin" })).toBe(`Refund of $5.00 by ${APP_NAME}: sent. Message: "A typed reason."`);
+    expect(refundLineWords(`Refund of $5.00 by ${APP_NAME}: sent`, { reason: "A typed reason.", decidedAs: "admin" }, true)).toBe(`Refund of $5.00 by ${APP_NAME}: sent. ${REFUND_WORDS.reasonElsewhere}`);
     expect(refundLineWords("Refund of $5.00 by the host: sent", { reason: "Sorry about the noise.", decidedAs: "host" }, true)).toBe('Refund of $5.00 by the host: sent. Message: "Sorry about the noise."');
     expect(refundLineWords("Refund of $5.00 by the host: sent", { reason: null, decidedAs: "host" })).toBe("Refund of $5.00 by the host: sent");
   });

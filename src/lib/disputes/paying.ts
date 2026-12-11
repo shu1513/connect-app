@@ -17,19 +17,20 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { stopsPaying } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Reader = Pick<typeof db, "select">;
 
 export const STOPPED_WHILE_OPEN =
-  "Your bank has an open dispute about a payment on Connect. Until it has ended, you cannot start anything new that costs money here. Your messages say more.";
-export const STOPPED_AFTER_LOSS = `Starting new bookings and payments is switched off for your account, after a bank dispute over a payment that Connect's record shows was right. If you think that is wrong, write to ${SUPPORT_EMAIL}.`;
+  `Your bank has an open dispute about a payment on ${APP_NAME}. Until it has ended, you cannot start anything new that costs money here. Your messages say more.`;
+export const STOPPED_AFTER_LOSS = `Starting new bookings and payments is switched off for your account, after a bank dispute over a payment that ${APP_NAME}'s record shows was right. If you think that is wrong, write to ${SUPPORT_EMAIL}.`;
 /**
  * The same refusal as the phone app says it (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 5): it
  * names no bank and no dispute, whichever of the two sentences above the website would say. The stop looks at every
  * dispute of the customer's, also one about a contribution or a tip, which the apps do not have; and "your
  * messages" in an app are the conversations between two people. So the app says only where Connect's own message is.
  */
-export const STOPPED_IN_APP = "You cannot start anything new that costs money on Connect right now. Connect has written to you about it: the message is in your email, and on your Messages page on the website.";
+export const STOPPED_IN_APP = `You cannot start anything new that costs money on ${APP_NAME} right now. ${APP_NAME} has written to you about it: the message is in your email, and on your Messages page on the website.`;
 
 /**
  * Why this person cannot make a new agreement to pay right now, in words for them, or null if they can.

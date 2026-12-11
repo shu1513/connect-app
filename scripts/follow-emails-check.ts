@@ -14,12 +14,13 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RUN = randomUUID().slice(0, 8);
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const ADDRESS = "Connect Check, 1 Test Street, Springfield";
+const ADDRESS = `${APP_NAME} Check, 1 Test Street, Springfield`;
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -185,7 +186,7 @@ async function main() {
       check("and none to the follower who did not tick this kind", (await mail("no")).length === 0);
       check(`it is stored as an email to a follower, with its key, and is dropped if it cannot be sent within ${EMAILS.onlineUseMinutes} minutes (there is no end time to go by: plan 84)`, email.kind === "follow" && email.dedupeKey === `follow-online:${anna.id}:${yes.id}:${waits!.getTime()}` && email.expiresAt?.getTime() === later.getTime() + EMAILS.onlineUseMinutes * 60_000);
       check("it says she can take a call right away, and names no end time", email.body.includes("can take a call right away.") && !email.body.includes("until about"));
-      check("it names the host, links to their page, and carries the postal address", email.subject === "Anna Online is available now on Connect" && email.body.includes(`/h/${anna.handle}`) && email.body.includes(ADDRESS));
+      check("it names the host, links to their page, and carries the postal address", email.subject === `Anna Online is available now on ${APP_NAME}` && email.body.includes(`/h/${anna.handle}`) && email.body.includes(ADDRESS));
       const token = await unsubscribeTokenFor(yes.id);
       check("it ends with the link that stops all of them, also for a mail program's own button", email.body.includes(`/unsubscribe?token=${token}&what=follows`) && String(email.headers).includes(`/api/unsubscribe?token=${token}&what=follows`) && String(email.headers).includes("One-Click"));
       check("and with where to choose per host", email.body.includes("/following"));
@@ -539,7 +540,7 @@ async function main() {
       const older = await post(hosts[1].projectId, 60, "An older post.");
       const gone = await post(hosts[0].projectId, 6, "Removed.");
       await db.update(schema.projectPosts).set({ removedAt: T0 }).where(eq(schema.projectPosts.id, gone.id));
-      const hid = await post(hosts[1].projectId, 7, "Hidden by Connect.");
+      const hid = await post(hosts[1].projectId, 7, `Hidden by ${APP_NAME}.`);
       await db.update(schema.projectPosts).set({ hiddenAt: T0 }).where(eq(schema.projectPosts.id, hid.id));
       await post(hosts[2].projectId, 31 * 24 * 60, "Thirty-one days old.");
       // Older than the old limit of a week, and inside the 30 days.

@@ -18,6 +18,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RUN = randomUUID().slice(0, 8);
 const DAY = 24 * 3_600_000;
@@ -98,9 +99,9 @@ async function main() {
       const paused = await userRow(hana.id);
       check("the 5th person's report pauses the account (5 of her 12 customers)", second.paused.length === 1 && second.paused[0] === hana.id && paused.pausedAt !== null);
       check("the reason on her paused page names the rule and nobody", paused.pausedReason === AUTO_PAUSE_WORDS.reports.reason);
-      check("she is told by email, and the founder is told that it happened", (await emailsOf(hana.email, "Your Connect account is paused")) === 1 && (await emailsOf(anAdmin.email, AUTO_PAUSE_WORDS.reports.founderSubject, hana.email)) === 1);
+      check("she is told by email, and the founder is told that it happened", (await emailsOf(hana.email, `Your ${APP_NAME} account is paused`)) === 1 && (await emailsOf(anAdmin.email, AUTO_PAUSE_WORDS.reports.founderSubject, hana.email)) === 1);
       const again = await runAutoPauses(now, hana.id);
-      check("the next round does nothing more", again.paused.length === 0 && (await emailsOf(hana.email, "Your Connect account is paused")) === 1);
+      check("the next round does nothing more", again.paused.length === 0 && (await emailsOf(hana.email, `Your ${APP_NAME} account is paused`)) === 1);
 
       const pausedSince = (await userRow(hana.id)).pausedAt!;
       const wrongOne = await liftPause({ adminId: anAdmin.id, userId: hana.id, since: new Date(pausedSince.getTime() - 60_000) });
@@ -114,7 +115,7 @@ async function main() {
       // (Their moment is set here, a second after her fresh start, so that nothing depends on two clocks agreeing.)
       for (const p of customers.slice(5, 10)) await db.insert(schema.reports).values({ reporterId: p.id, reportedId: hana.id, context: "profile", contextId: hana.id, reason: "other", text: "check", createdAt: new Date(lifted.autoPauseFrom!.getTime() + 1000) });
       const fresh = await runAutoPauses(new Date(Math.max(Date.now(), lifted.autoPauseFrom!.getTime()) + 2000), hana.id);
-      check("five other people report her after that: paused again, and told again", fresh.paused.length === 1 && (await userRow(hana.id)).pausedAt !== null && (await emailsOf(hana.email, "Your Connect account is paused")) === 2);
+      check("five other people report her after that: paused again, and told again", fresh.paused.length === 1 && (await userRow(hana.id)).pausedAt !== null && (await emailsOf(hana.email, `Your ${APP_NAME} account is paused`)) === 2);
     }
 
     // ----------------------------------------------------------------------

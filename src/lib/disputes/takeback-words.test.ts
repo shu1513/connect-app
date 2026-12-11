@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const facts: DebtFacts = {
   what: "the payment for your call with Ben on Monday",
@@ -20,16 +21,16 @@ describe("what a host is told when a share is owed back", () => {
     expect(told).toContain("Ben's bank had opened over the payment for your call with Ben on Monday is lost");
     expect(told).toContain("You had already collected your share");
     expect(told).toContain("the bank took the whole payment back, so $12.38 is owed");
-    expect(told).toContain("From Saturday, December 5, Connect will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken.");
+    expect(told).toContain(`From Saturday, December 5, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken.`);
     expect(told).toContain('press "I think this is wrong" on this dispute\'s page in the app');
-    expect(told).toContain("From the moment you press it, nothing is taken until a person at Connect has looked at it and answered you.");
+    expect(told).toContain(`From the moment you press it, nothing is taken until a person at ${APP_NAME} has looked at it and answered you.`);
     // Writing to support is not promised to stop it by itself: only once a person has read it.
-    expect(told).toContain("You can also write to us at support@connect.example. An email does not stop the taking by itself: it stops only when a person at Connect has put a hold on it, which can take a working day or longer. If the day is near, use the button.");
+    expect(told).toContain(`You can also write to us at support@connect.example. An email does not stop the taking by itself: it stops only when a person at ${APP_NAME} has put a hold on it, which can take a working day or longer. If the day is near, use the button.`);
   });
 
   it("names no day while the day is not known: it counts from the email really going out", () => {
     const told = owedWords({ ...facts, dueOn: null }).text;
-    expect(told).toContain("From 14 days after this message reached you by email, Connect will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken.");
+    expect(told).toContain(`From 14 days after this message reached you by email, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken.`);
     expect(told).toContain('"Your earnings" on your Hosting page shows the day.');
     expect(owedWordsForFounder({ ...facts, dueOn: null }).text).toContain("from 14 days after that notice arrived by email it asks Stripe");
   });
@@ -62,7 +63,7 @@ describe("what is never promised", () => {
 
   it("is that the app gives back by itself what it took and the bank later reversed", () => {
     expect(leftoverWords("founder", facts).text).toContain("The app does not give the amount back by itself");
-    expect(leftoverWords("host", facts).text).toContain("A person at Connect will look at this");
+    expect(leftoverWords("host", facts).text).toContain(`A person at ${APP_NAME} will look at this`);
   });
 });
 
@@ -78,7 +79,7 @@ describe("the other messages", () => {
 
   it("a host paid in the host's own name, whose dispute was lost before collecting: taken at once, and said so", () => {
     const told = takenAtOnceWords(facts);
-    expect(told.subject).toBe("Connect has taken back $12.38");
+    expect(told.subject).toBe(`${APP_NAME} has taken back $12.38`);
     expect(told.text).toContain("Stripe has taken $12.38 back out of your Stripe account");
     expect(told.text).toContain("You had not collected your share of this payment yet, so it was still in your Stripe account.");
     expect(told.text).toContain("nothing is taken from your bank");
@@ -160,11 +161,11 @@ describe("a take-back that comes from a refund given after the host had collecte
 
   it("tells the host what was refunded and why, how the amount is worked out, the 14 days, and both ways to object", () => {
     const told = all(refundOwedWords(owed));
-    expect(told).toContain("Connect will ask Stripe to take back $40.00: a payment you had collected was refunded");
-    expect(told).toContain("Connect has given Ben $50.00 back for the payment for your call with Ben on Monday. You had already collected your share of that payment, so the money came from Connect.");
-    expect(told).toContain("Why Connect decided this refund: The host did not join the call. Ben waited ten minutes.");
+    expect(told).toContain(`${APP_NAME} will ask Stripe to take back $40.00: a payment you had collected was refunded`);
+    expect(told).toContain(`${APP_NAME} has given Ben $50.00 back for the payment for your call with Ben on Monday. You had already collected your share of that payment, so the money came from ${APP_NAME}.`);
+    expect(told).toContain(`Why ${APP_NAME} decided this refund: The host did not join the call. Ben waited ten minutes.`);
     expect(told).toContain("Your share of that payment was $80.00 before this refund and is $40.00 after it. The difference is what you owe back: $40.00.");
-    expect(told).toContain("From 14 days after this message reached you by email, Connect will ask Stripe to take $40.00 back from your Stripe balance. Until then nothing is taken.");
+    expect(told).toContain(`From 14 days after this message reached you by email, ${APP_NAME} will ask Stripe to take $40.00 back from your Stripe balance. Until then nothing is taken.`);
     expect(told).toContain('press "I think this is wrong" on this take-back\'s page in the app');
     expect(told).toContain("An email does not stop the taking by itself");
     expect(told).not.toContain("bank");
@@ -179,8 +180,8 @@ describe("a take-back that comes from a refund given after the host had collecte
 
   it("tells a host whose debt the app will not take by itself that she owes it, and promises no date and no taking", () => {
     const told = all(refundWaitingWords(owed));
-    expect(told).toContain("You owe Connect $40.00: a payment you had collected was refunded");
-    expect(told).toContain("Connect does not take this amount by itself. A person at Connect will write to you about how it is settled. Until then nothing is taken.");
+    expect(told).toContain(`You owe ${APP_NAME} $40.00: a payment you had collected was refunded`);
+    expect(told).toContain(`${APP_NAME} does not take this amount by itself. A person at ${APP_NAME} will write to you about how it is settled. Until then nothing is taken.`);
     expect(told).not.toContain("Stripe");
     expect(told).not.toContain("14 days");
     expect(told).not.toContain("I think this is wrong");
@@ -195,9 +196,9 @@ describe("a take-back that comes from a refund given after the host had collecte
   });
 
   it("tells the host when it is taken, called off, or settled outside the app", () => {
-    expect(all(refundTakenWords(owed))).toContain("Stripe has taken $40.00 back from your Stripe balance, for the payment for your call with Ben on Monday: Connect had refunded Ben after you had collected your share.");
-    expect(all(refundCancelledWords(owed))).toContain("That is called off: Connect looked at it and decided to carry it. Nothing is taken, and nothing is owed for it.");
-    expect(all(refundSettledWords(owed, "$25.00", "$15.00"))).toContain("you paid back $25.00, and Connect carries the remaining $15.00");
+    expect(all(refundTakenWords(owed))).toContain(`Stripe has taken $40.00 back from your Stripe balance, for the payment for your call with Ben on Monday: ${APP_NAME} had refunded Ben after you had collected your share.`);
+    expect(all(refundCancelledWords(owed))).toContain(`That is called off: ${APP_NAME} looked at it and decided to carry it. Nothing is taken, and nothing is owed for it.`);
+    expect(all(refundSettledWords(owed, "$25.00", "$15.00"))).toContain(`you paid back $25.00, and ${APP_NAME} carries the remaining $15.00`);
     expect(all(refundSettledWords(owed, "$40.00", null))).toContain("you paid back $40.00.");
     expect(all(refundRefusedWords(owed, "balance_insufficient"))).toContain("after your refund). What Stripe last said: balance_insufficient");
   });
@@ -205,7 +206,7 @@ describe("a take-back that comes from a refund given after the host had collecte
   it("sent again, it is the refund's own notice; for an answered objection it repeats the answer and points to no button", () => {
     const again = noticeAgainWords(owed, null);
     expect(again.subject).toBe(refundOwedWords(owed).subject);
-    expect(again.text).toContain("Connect has given Ben $50.00 back");
+    expect(again.text).toContain(`${APP_NAME} has given Ben $50.00 back`);
     const answered = all(noticeAgainWords(owed, "The refund stands."));
     expect(answered).toContain("You told us this is wrong, and we answered:\n\nThe refund stands.");
     expect(answered).toContain("Your share of that payment was $80.00 before this refund and is $40.00 after it.");
@@ -259,8 +260,8 @@ describe("a refund that failed after Stripe had confirmed it", () => {
 
   it("tells a host who had already paid that the money is hers and that a person gives it back", () => {
     const told = all(refundFellAwayWords(facts, "$12.38"));
-    expect(told).toContain("Connect owes you $12.38 back");
-    expect(told).toContain("A person at Connect will look at this and give the $12.38 back to you.");
+    expect(told).toContain(`${APP_NAME} owes you $12.38 back`);
+    expect(told).toContain(`A person at ${APP_NAME} will look at this and give the $12.38 back to you.`);
   });
 
   it("always tells the founder that the customer got nothing, and what became of the take-back", () => {
@@ -277,28 +278,28 @@ describe("a refund that failed after Stripe had confirmed it", () => {
 
 describe("settled outside the app, and a dispute won afterwards", () => {
   it("uses one sentence for a refund's and a dispute's take-back", () => {
-    expect(settledWords(facts, "$10.00", "$2.38").text).toContain("you paid back $10.00, and Connect carries the remaining $2.38");
+    expect(settledWords(facts, "$10.00", "$2.38").text).toContain(`you paid back $10.00, and ${APP_NAME} carries the remaining $2.38`);
   });
 
   it("says that she paid it back herself when that is how it was", () => {
-    expect(leftoverWords("host", facts, "paid").text).toContain("You had paid $12.38 back to Connect");
+    expect(leftoverWords("host", facts, "paid").text).toContain(`You had paid $12.38 back to ${APP_NAME}`);
     expect(leftoverWords("founder", facts, "paid").subject).toContain("was paid back by Ana");
-    expect(leftoverWords("host", facts).text).toContain("Connect had taken $12.38 back from you");
+    expect(leftoverWords("host", facts).text).toContain(`${APP_NAME} had taken $12.38 back from you`);
   });
 });
 
 describe("what was first owed, and what a reversal made by hand has already paid of it", () => {
   it("gives the sum for what was first owed, then the part already taken and what is still owed", () => {
     const told = owedWords({ ...facts, amount: "$10.38", byHand: { assessed: "$12.38", taken: "$2.00" } }).text;
-    expect(told).toContain("the bank took the whole payment back, so $12.38 is owed. Of that, $2.00 has already been taken from your Stripe balance by a person at Connect, so $10.38 is still owed.");
+    expect(told).toContain(`the bank took the whole payment back, so $12.38 is owed. Of that, $2.00 has already been taken from your Stripe balance by a person at ${APP_NAME}, so $10.38 is still owed.`);
     // What is taken from now on is what is still owed.
-    expect(told).toContain("Connect will ask Stripe to take $10.38 back");
+    expect(told).toContain(`${APP_NAME} will ask Stripe to take $10.38 back`);
   });
 
   it("does the same for a refund's take-back", () => {
     const owed: DebtFacts = { ...facts, amount: "$40.00", sent: "$80.00", dueOn: null, refund: { refunded: "$50.00", shareBefore: "$80.00", shareAfter: "$40.00", reason: "The host did not join the call.", cutShort: false } };
     const told = refundOwedWords({ ...owed, amount: "$38.00", byHand: { assessed: "$40.00", taken: "$2.00" } }).text;
-    expect(told).toContain("The difference is what you owe back: $40.00. Of that, $2.00 has already been taken from your Stripe balance by a person at Connect, so $38.00 is still owed.");
+    expect(told).toContain(`The difference is what you owe back: $40.00. Of that, $2.00 has already been taken from your Stripe balance by a person at ${APP_NAME}, so $38.00 is still owed.`);
   });
 });
 
@@ -327,13 +328,13 @@ describe("a reversal by hand on a take-back that had ended, and a share that was
   });
 
   it("tells the host that the money is hers, and the founder to send it", () => {
-    expect(all(handTwiceWords("host", facts, "$1.00"))).toContain("Connect owes you $1.00 back");
+    expect(all(handTwiceWords("host", facts, "$1.00"))).toContain(`${APP_NAME} owes you $1.00 back`);
     expect(all(handTwiceWords("founder", facts, "$1.00"))).toContain("send $1.00 to the host in Stripe");
   });
 
   it("tells a host whose share was sent smaller because of a refund that then failed", () => {
     const told = all(shareRestoredWords({ what: "the payment for your call with Ben on Monday", customerName: "Ben", underpaid: "$20.00", supportEmail: "support@connect.example" }));
-    expect(told).toContain("Connect owes you $20.00");
+    expect(told).toContain(`${APP_NAME} owes you $20.00`);
     expect(told).toContain("So $20.00 of your share was never sent to you.");
   });
 
@@ -384,7 +385,7 @@ describe("more is owed than can still be taken, a take-back that comes out lower
 
   it("says that money was taken after the take-back was called off, not that it was paid twice", () => {
     const host = all(handTwiceWords("host", facts, "$1.00", "called_off"));
-    expect(host).toContain("although Connect had called that take-back off");
+    expect(host).toContain(`although ${APP_NAME} had called that take-back off`);
     expect(host).not.toContain("already been settled");
     const founder = all(handTwiceWords("founder", facts, "$1.00", "called_off"));
     expect(founder).toContain("after the take-back was called off");

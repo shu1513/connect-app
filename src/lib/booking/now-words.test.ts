@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { clockOf, NOW_WORDS, nowPoints, payAfterCardTermsWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** A sentence in parts, written out as plain words. */
 const plain = (parts: ReturnType<typeof nowPoints>[number]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join("");
@@ -9,7 +10,7 @@ describe("the website's own sentences about \"available now\"", () => {
   it("are the ones its pages had before they were moved here", () => {
     expect(NOW_WORDS.intro).toBe('For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts a minute after you accept. You have 2 minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.');
     expect(NOW_WORDS.noPayout("website")).toBe("Finish your payout setup on the Hosting page first.");
-    expect(NOW_WORDS.keepOpen("website")).toBe("You stay available as you move around Connect in this tab. Closing the tab switches it off, and so does leaving it hidden behind other tabs for a few minutes.");
+    expect(NOW_WORDS.keepOpen("website")).toBe(`You stay available as you move around ${APP_NAME} in this tab. Closing the tab switches it off, and so does leaving it hidden behind other tabs for a few minutes.`);
     // One slide, with no time to choose (plans/84-available-now-slide.md).
     expect(NOW_WORDS.offWords).toBe('Slide this on when you can take a call right away. Your page then shows "Available now".');
     expect(NOW_WORDS.slide).toBe("Available now");

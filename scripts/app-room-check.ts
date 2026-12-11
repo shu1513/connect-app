@@ -28,6 +28,7 @@ import { BLOCK_WORDS } from "../src/lib/safety/block-words";
 import { REPORT_WORDS } from "../src/lib/safety/report-words";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -280,7 +281,7 @@ async function main() {
       } finally {
         await setSwitches({ joiningOff: before.joiningOff });
       }
-      check("while calls are paused across Connect: said so, as a switch and not as this call's fault", refusal(paused) === "switched_off" && sentence(paused) === "Calls are paused across Connect right now. Please try again shortly.");
+      check("while calls are paused across Connect: said so, as a switch and not as this call's fault", refusal(paused) === "switched_off" && sentence(paused) === `Calls are paused across ${APP_NAME} right now. Please try again shortly.`);
 
       const entered = await step(id, "enter", cust.jar);
       const pass = entered.json as AppPass;

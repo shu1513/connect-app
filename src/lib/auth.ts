@@ -13,8 +13,8 @@ import { FACEBOOK, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, only
 import { signInStands, signInWaysOf, signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
+import { APP_NAME } from "./home/app-name";
 
-const APP_NAME = "Connect";
 const ONE_HOUR = 3600;
 /**
  * An email address that no account has: a new one made up each time, which nobody can guess and
@@ -331,7 +331,7 @@ export const auth = betterAuth({
     }),
     // The second login step: a 6-digit code from an authenticator app. "Trust this device" is off,
     // so the code is asked for at every login.
-    twoFactor({ issuer: "Connect", trustDeviceMaxAge: 0 }),
+    twoFactor({ issuer: APP_NAME, trustDeviceMaxAge: 0 }),
     phoneApp,
   ],
 

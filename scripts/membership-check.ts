@@ -21,6 +21,7 @@ import Stripe from "stripe";
 import { requireLocalDatabase } from "./local-only";
 import { staleMembershipsSwitch } from "./stale-switch";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -2617,7 +2618,7 @@ async function main() {
     l = await lineOf(lineU.id);
     const paidU = await ofLine(h.monthId, lineU.id);
     let mailsU = await mailsFor(paidU[0]?.id ?? "none");
-    check("a refund that Stripe pays although its try was written down as \"not made\" changes nothing in the books, and each admin gets one email: the pay-back, Stripe's number for the refund, that Stripe shows it as paid, and that the books have no refund for it", paidU.length === 1 && paidU[0].status === "succeeded" && (await tryOf(tryU.started.operationId)).status === "failed" && l.status === "owed" && l.attempt === 2 && (await paid(h.monthId)) === "800/200" && eachAdminOnce(mailsU) && mailsU.every((mail) => mail.body.includes(paidU[0].id) && mail.body.includes(lineU.id) && mail.body.includes("What Stripe shows for it: paid.") && mail.body.includes("What Connect's books have: no refund for this money.")), { atStripe: paidU.length, status: l.status, attempt: l.attempt, admins: admins.length, mails: mailsU.length });
+    check("a refund that Stripe pays although its try was written down as \"not made\" changes nothing in the books, and each admin gets one email: the pay-back, Stripe's number for the refund, that Stripe shows it as paid, and that the books have no refund for it", paidU.length === 1 && paidU[0].status === "succeeded" && (await tryOf(tryU.started.operationId)).status === "failed" && l.status === "owed" && l.attempt === 2 && (await paid(h.monthId)) === "800/200" && eachAdminOnce(mailsU) && mailsU.every((mail) => mail.body.includes(paidU[0].id) && mail.body.includes(lineU.id) && mail.body.includes("What Stripe shows for it: paid.") && mail.body.includes(`What ${APP_NAME}'s books have: no refund for this money.`)), { atStripe: paidU.length, status: l.status, attempt: l.attempt, admins: admins.length, mails: mailsU.length });
     const bookedFor = (lineId: string) => async () => (await lineOf(lineId)).stripeRefundId;
     await sayIfRefundNotInBooks({ operationId: tryU.started.operationId, refund: paidU[0], booked: bookedFor(lineU.id), about: "the check script's own second sighting", next: "nothing." });
     mailsU = await mailsFor(paidU[0].id);
@@ -2692,7 +2693,7 @@ async function main() {
     const ownX = atStripeX.find((r) => r.metadata?.attempt === "2");
     const mailsX = await mailsFor(ownX?.id ?? "none");
     l = await lineOf(x.line.id);
-    check("two refunds for one pay-back, the earlier try's in the books: the helper that holds the other one says it, naming the one in the books", atStripeX.length === 2 && atStripeX.every((r) => r.status === "succeeded") && l.status === "done" && l.stripeRefundId === x.earlier.id && eachAdminOnce(mailsX) && mailsX.every((mail) => mail.body.includes(ownX!.id) && mail.body.includes(`What Connect's books have: another refund for this money, ${x.earlier.id}.`)) && (await mailsFor(x.earlier.id)).length === 0, { atStripe: atStripeX.length, status: l.status, mails: mailsX.length });
+    check("two refunds for one pay-back, the earlier try's in the books: the helper that holds the other one says it, naming the one in the books", atStripeX.length === 2 && atStripeX.every((r) => r.status === "succeeded") && l.status === "done" && l.stripeRefundId === x.earlier.id && eachAdminOnce(mailsX) && mailsX.every((mail) => mail.body.includes(ownX!.id) && mail.body.includes(`What ${APP_NAME}'s books have: another refund for this money, ${x.earlier.id}.`)) && (await mailsFor(x.earlier.id)).length === 0, { atStripe: atStripeX.length, status: l.status, mails: mailsX.length });
     // The other way round: the helper finds the earlier try's refund; meanwhile another helper books this try's own.
     const y = await secondTry(130, true);
     const bookOwnAfterSearch: Fake = (real, args) => ({
@@ -2707,7 +2708,7 @@ async function main() {
     const sentY = await requestsDuring(() => instead("list", bookOwnAfterSearch, () => look(y.two.started.operationId)));
     const mailsY = await mailsFor(y.earlier.id);
     l = await lineOf(y.line.id);
-    check("and with this try's own refund in the books, the helper that holds the earlier try's says it: either way round, two refunds for one pay-back do not pass in silence", sentY.length === 0 && (await ofLine(k.monthId, y.line.id)).length === 2 && l.status === "done" && l.stripeRefundId === y.two.first!.id && eachAdminOnce(mailsY) && mailsY.every((mail) => mail.body.includes(y.earlier.id) && mail.body.includes(`What Connect's books have: another refund for this money, ${y.two.first!.id}.`)) && (await mailsFor(y.two.first!.id)).length === 0, { sentY, status: l.status, mails: mailsY.length });
+    check("and with this try's own refund in the books, the helper that holds the earlier try's says it: either way round, two refunds for one pay-back do not pass in silence", sentY.length === 0 && (await ofLine(k.monthId, y.line.id)).length === 2 && l.status === "done" && l.stripeRefundId === y.two.first!.id && eachAdminOnce(mailsY) && mailsY.every((mail) => mail.body.includes(y.earlier.id) && mail.body.includes(`What ${APP_NAME}'s books have: another refund for this money, ${y.two.first!.id}.`)) && (await mailsFor(y.two.first!.id)).length === 0, { sentY, status: l.status, mails: mailsY.length });
     await db.delete(schema.emailOutbox).where(or(...[paidU[0], paidV[0], paidW[0], ownX, x.earlier, y.earlier, y.two.first].filter((refund) => refund !== undefined && refund !== null).map((refund) => like(schema.emailOutbox.dedupeKey, `refund-not-in-books:${refund!.id}:%`))));
     await audit("after a helper that stood still", h);
   });

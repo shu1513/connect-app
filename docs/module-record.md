@@ -17352,3 +17352,43 @@ longer says so.
 
 **Lawyer.** Section 61 has a note on what left the page and one new question.
 
+## The app's name in one place, and "Creator Blvd" for the demo (10 December 2026)
+
+The founder: "I am thinking to do creatorblvd just so we can have an app ready for demo,
+later we can change the names", then "should we do something where we can do 1 rename in the
+future that woudl change all names?", then "do it carefully". plans/109-the-apps-name-in-one-place.md.
+
+**Built.** The name is one line, `src/lib/home/app-name.ts`, and says "Creator Blvd". Every
+sentence, email, tab title, link card, notification and phone screen that named the app reads
+it from there: 975 pieces in 262 files, rewritten by a small tool that proved for each piece
+that the text stayed the same, in a first step where the line still said "Connect". The phone
+apps' settings file (`mobile/app.json`) carries the name itself, in five places, and a new
+test keeps it equal to the line.
+
+**Left as "Connect", on purpose.** The legal documents and the summaries of their versions;
+"Connect your YouTube" and its like (the verb); builders' notes, plans, records and the titles
+of checks; the apps' hidden identity, link scheme and header; everything at outside services.
+The plan has the list for a later rename and which points are the builder's.
+
+**Lawyer.** Section 63.
+
+
+**Found by looking and by Astra, and fixed in the same pull request.** The longer name broke a
+visitor's top bar onto two lines on a phone: the name now gets smaller with the screen in the
+three top bars. Astra (gpt-6.2-astra, effort high) found that "Connect another one first" had
+lost its verb, that fourteen email footers still said "Connect" (the name stood after a `\n`),
+that the words a person agrees to had changed without a new version (each has one now, and
+the older contribution boxes say "Connect" again), that "creatorblvd" could be taken as a
+handle, that two downloads were named "connect-…", and that the mark counting a phone's visit
+had changed with the name. Not taken, with reasons in the plan: the name on a card statement
+for the six countries ("CONNECT"), the one-day copy of the /become-a-host link picture, a
+Stripe retry at the very moment of a rename.
+
+A real check script (`scripts/app-booking-check.ts`) then showed that a sentence written as
+"What {APP_NAME} has written to you" puts an invisible marker around the name into the page's
+code, so a check looking for the whole sentence fails. 45 sentences in 20 files are one piece
+again. Proof for the whole change: each changed file compiled before and after is the same
+program in 249 of 276 files; the other 27 are the changes meant.
+
+CodeRabbit did not review pull request #353: 281 files are more than its limit of 100. In its
+place stand the proof above for every changed file and a reading of the hand-made changes.

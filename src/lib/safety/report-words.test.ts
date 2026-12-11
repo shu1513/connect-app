@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
 import { isLiveKey, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 // plans/62-stand-in-hosts.md, part 2.
 describe("the one picture a reporter may add", () => {
@@ -18,8 +19,8 @@ describe("the one picture a reporter may add", () => {
   it("is kept 6 months after the report is closed, and the page says so, and that only Connect's team sees it", () => {
     expect(REPORT_PICTURE_MONTHS).toBe(6);
     // plans/81-do-not-delete-yet.md: the timer waits while a case is open, and both sentences say so.
-    expect(REPORT_PICTURE_WORDS.words).toContain("Only Connect's team sees it. It is deleted 6 months after we close the report, unless it is still needed for an open case.");
-    expect(REPORT_PICTURE_WORDS.has).toBe("This report has a picture. Only Connect's team sees it, and it is deleted 6 months after we close the report, unless it is still needed for an open case.");
+    expect(REPORT_PICTURE_WORDS.words).toContain(`Only ${APP_NAME}'s team sees it. It is deleted 6 months after we close the report, unless it is still needed for an open case.`);
+    expect(REPORT_PICTURE_WORDS.has).toBe(`This report has a picture. Only ${APP_NAME}'s team sees it, and it is deleted 6 months after we close the report, unless it is still needed for an open case.`);
     expect(REPORT_PICTURE_WORDS.onWebsite).toBe("Add a picture on the website");
   });
 
@@ -102,8 +103,8 @@ describe("the report that someone else took the call (plan 62)", () => {
     for (const other of [null, undefined, "", "check", "The call's record changed after it was charged.", "A customer reported that someone else took this call (R-x)."]) expect(standInReferenceOf(other)).toBeNull();
   });
   it("the call's page: the customer reads what he told us, the host only that Connect is looking, never who or why", () => {
-    expect(STAND_IN_WORDS.waiting("customer", 5)).toBe("You told us that someone else took this call. Nothing is charged while Connect looks into it.");
-    expect(STAND_IN_WORDS.waiting("host", 5)).toBe("Connect is looking into this call. Nothing is charged or paid until that is decided.");
+    expect(STAND_IN_WORDS.waiting("customer", 5)).toBe(`You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`);
+    expect(STAND_IN_WORDS.waiting("host", 5)).toBe(`${APP_NAME} is looking into this call. Nothing is charged or paid until that is decided.`);
     expect(STAND_IN_WORDS.waiting("host", 5)).not.toMatch(/report|customer|someone else|R-5/i);
     expect(STAND_IN_WORDS.waiting("admin", 5)).toContain("R-5");
   });

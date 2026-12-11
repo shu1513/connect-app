@@ -53,6 +53,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -249,7 +250,7 @@ async function main() {
         const mine = async (at: Date) => (await unsentEarnings(at, host.id)).find((share) => share.payment.id === first.id);
         const before = await mine(new Date(later.getTime() - MIN));
         const wanted = available.getTime() > due.getTime() ? "at_stripe" : "not_yet";
-        check(`${country}: a minute before the later of the two waits is over, the share waits for ${wanted === "at_stripe" ? "Stripe" : "Connect's own rule"}`, before?.heldBack === wanted, before?.heldBack);
+        check(`${country}: a minute before the later of the two waits is over, the share waits for ${wanted === "at_stripe" ? "Stripe" : `${APP_NAME}'s own rule`}`, before?.heldBack === wanted, before?.heldBack);
         const after = await mine(new Date(later.getTime() + MIN));
         check(`${country}: a minute after it, nothing holds the share back`, after !== undefined && after.heldBack === null, after?.heldBack);
         check(`${country}: the share is also shown in the host's own money, as the app wrote it down`, after?.own?.amount === first.hostNetAmount && after?.own?.currency === test.currency, after?.own);
@@ -462,7 +463,7 @@ async function main() {
     await db.insert(schema.agreementAcceptances).values({ userId: host.id, document: "host-agreement", version: published.version, occasion: "host_application", acceptedAt: new Date(wholeShare.chargedAt!.getTime() - 60 * MIN) });
     const beforeRefund = await inAccount();
     const refundId = randomUUID();
-    await refundPayment({ paymentId: wholeShare.id, amountCents: wholeShare.chargedCents!, decidedBy: admin.id, decidedAs: "admin", reason: "A check: refunded by Connect after the host had collected.", afterCollection: true, requestId: refundId });
+    await refundPayment({ paymentId: wholeShare.id, amountCents: wholeShare.chargedCents!, decidedBy: admin.id, decidedAs: "admin", reason: `A check: refunded by ${APP_NAME} after the host had collected.`, afterCollection: true, requestId: refundId });
     await settleHostSideAfterRefund(wholeShare.id);
     const [refunded] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, wholeShare.id));
     const afterRefund = await inAccount();
@@ -824,7 +825,7 @@ async function main() {
     // host's own Stripe account, in the host's own money. The same steps as for a call (part 3a).
     const lateTipBefore = await inAccount();
     const lateTipShare = await reload(tipShare.id);
-    const lateTipLine = await tipRefunds.refundContribution({ paymentId: tip.paymentId, amountCents: 220, by: "founder", deciderId: admin.id, reason: "check: Connect gives it back after the host collected", requestKey: randomUUID() });
+    const lateTipLine = await tipRefunds.refundContribution({ paymentId: tip.paymentId, amountCents: 220, by: "founder", deciderId: admin.id, reason: `check: ${APP_NAME} gives it back after the host collected`, requestKey: randomUUID() });
     await tipRefunds.sendRefund(lateTipLine.id);
     await settleHostSideAfterRefund(tipShare.id);
     const [lateTipDone] = await db.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.id, lateTipLine.id));

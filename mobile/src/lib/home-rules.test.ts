@@ -1,5 +1,6 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { byTimeAsked, calendarView, clockAlone, clockWords, datesOf, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -320,7 +321,7 @@ describe("small words", () => {
   });
 
   it("writes an average as the website does", () => {
-    expect(ratingWords({ average: 4.8, count: 21 }, "New on Connect")).toBe("★ 4.8 from 21 ratings");
-    expect(ratingWords(null, "New on Connect")).toBe("New on Connect");
+    expect(ratingWords({ average: 4.8, count: 21 }, `New on ${APP_NAME}`)).toBe("★ 4.8 from 21 ratings");
+    expect(ratingWords(null, `New on ${APP_NAME}`)).toBe(`New on ${APP_NAME}`);
   });
 });

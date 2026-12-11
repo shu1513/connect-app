@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { phoneProbe } from "./phone-probe";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -946,7 +947,7 @@ async function main() {
           check("on day 90 what is ready is sent to his payout account, less the usual 25 cents", pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers.length === 1 && pk.transfers[0]?.destination === account && pk.transfers[0]?.amount === 1238 - 25, `${pk.status} ${pk.cents} ${pk.fee}`);
           check("it is one collection, started by nobody, under the try's own id", made1.length === 1 && made1[0]?.startedAs === "helper" && made1[0].id === try1?.id && try1.outcome === "collected");
           const [told1] = await toldOf(tom);
-          check("he is told why, what was sent and what was kept", (await toldOf(tom)).length === 1 && told1?.subject === "We sent you your earnings: $12.13" && Boolean(told1.body.includes("You have not used your Connect account for 90 days.")) && Boolean(told1.body.includes("less the usual collection charge of 25 cents")) && Boolean(told1.body.includes("Sent to your Stripe payout account: $12.13, in US dollars.")) && Boolean(told1.body.includes("The collection charge that was taken: $0.25.")) && !/without the collection charge|address/i.test(told1.body), told1?.body);
+          check("he is told why, what was sent and what was kept", (await toldOf(tom)).length === 1 && told1?.subject === "We sent you your earnings: $12.13" && Boolean(told1.body.includes(`You have not used your ${APP_NAME} account for 90 days.`)) && Boolean(told1.body.includes("less the usual collection charge of 25 cents")) && Boolean(told1.body.includes("Sent to your Stripe payout account: $12.13, in US dollars.")) && Boolean(told1.body.includes("The collection charge that was taken: $0.25.")) && !/without the collection charge|address/i.test(told1.body), told1?.body);
           const wrote = await phone.wrote();
           check("by a message, an email with the same words, and one notification on his phone", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, told1?.key ?? ""))).length === 1 && wrote.length === 1 && wrote[0].variant === "collection");
           check("the send is not a sign of life: his date did not move", (await lastActiveOf(tom))?.getTime() === before?.getTime());
@@ -1007,7 +1008,7 @@ async function main() {
           const sp2 = await sent(p2);
           check("once the dispute is over, the next monthly try sends it", sp2.status === "sent" && sp2.cents === 1238 - 25 && sp2.fee === 25, `${sp2.status} ${sp2.cents}`);
 
-          console.log("   …a host who owes Connect money");
+          console.log(`   …a host who owes ${APP_NAME} money`);
           const dan = await hostWithPage();
           const d1 = await chargedCall(dan);
           const ND = new Date((await readyAt(d1)).getTime() + DAY);
@@ -1041,7 +1042,7 @@ async function main() {
           const [tryN] = await triesOf(nia);
           const [toldN] = await toldOf(nia, "could-not-send");
           check("the try ends before anything moves, with the reason", tryN?.outcome === "nothing" && /payout account/.test(tryN.reason ?? "") && (await collectionsOf(nia)).length === 0 && (await sent(n1)).transfers.length === 0, `${tryN?.outcome} ${tryN?.reason}`);
-          check("she gets one message and email: the amount, the reason, that the money stays hers, and no word about an address", (await toldOf(nia, "could-not-send")).length === 1 && toldN?.subject === "We could not send you your earnings" && Boolean(toldN.body.includes("You have $12.38 waiting at Connect.")) && Boolean(toldN.body.includes("You have not set up a payout account yet.")) && Boolean(toldN.body.includes("The money stays yours.")) && !/address/i.test(toldN.body) && (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, toldN.key))).length === 1, toldN?.body);
+          check("she gets one message and email: the amount, the reason, that the money stays hers, and no word about an address", (await toldOf(nia, "could-not-send")).length === 1 && toldN?.subject === "We could not send you your earnings" && Boolean(toldN.body.includes(`You have $12.38 waiting at ${APP_NAME}.`)) && Boolean(toldN.body.includes("You have not set up a payout account yet.")) && Boolean(toldN.body.includes("The money stays yours.")) && !/address/i.test(toldN.body) && (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, toldN.key))).length === 1, toldN?.body);
           await round(new Date(NN.getTime() + 2 * DAY), nia);
           check("the next day there is no new try", (await triesOf(nia)).length === 1);
           await round(new Date(NN.getTime() + 30 * DAY + MIN), nia);

@@ -9,6 +9,7 @@ import { waitingEarningsList } from "@/lib/payments/waiting-earnings";
 import { ACCOUNT_WORDS } from "@/lib/payments/waiting-earnings-rules";
 import { hostCountryName } from "@/lib/profiles/countries";
 import { requireAdmin } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Earnings that still wait" };
 export const dynamic = "force-dynamic";
@@ -101,8 +102,7 @@ export default async function WaitingEarningsPage() {
       {/* plans/79, part 4: money that left Connect, and that a host's bank sent back to her Stripe account. */}
       <h2 className="mt-10 text-lg font-semibold">Payments a bank sent back</h2>
       <p className="mt-1 text-sm opacity-80">
-        Stripe told us about these payments in the last 12 months. None of this money is at Connect: it was sent to the host&apos;s Stripe payout account, Stripe paid her bank, and the bank sent it back to her Stripe
-        account. Stripe pays her bank again once the bank details there are right. Each host was told once, if she could still be reached. The newest first.
+        {`Stripe told us about these payments in the last 12 months. None of this money is at ${APP_NAME}: it was sent to the host's Stripe payout account, Stripe paid her bank, and the bank sent it back to her Stripe account. Stripe pays her bank again once the bank details there are right. Each host was told once, if she could still be reached. The newest first.`}
       </p>
       {cameBack.length === 0 ? (
         <p className="mt-3 text-sm opacity-70" data-came-back-none>

@@ -34,6 +34,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppCalls, AppContacts, AppHome, AppResults, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -270,7 +271,7 @@ async function main() {
       const { reply, body } = await home(cust.jar);
       check("a new person gets a home page with their first name", reply.status === 200 && body?.firstName === "Home", `${reply.status}`);
       check("it may not be kept by anything on the way", String(reply.headers["cache-control"]).includes("no-store"));
-      check("nothing yet: the welcome line, and no call", body?.next === null && body.noCall === "Welcome to Connect. Find someone you follow, and ask them for a call.");
+      check("nothing yet: the welcome line, and no call", body?.next === null && body.noCall === `Welcome to ${APP_NAME}. Find someone you follow, and ask them for a call.`);
       check("nothing of what they do not have", body?.calls.length === 0 && body.calendar.shown === false && body.calendar.own.length === 0 && body.hosting === null && body.toAnswer.count === 0 && body.memberTime.length === 0 && body.followed.total === 0);
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
@@ -351,7 +352,7 @@ async function main() {
       try {
         await db.update(schema.hostProfiles).set({ callsPausedAt: new Date(), callsPauseLift: "host" }).where(eq(schema.hostProfiles.userId, hostC.id));
         const first = await pauseOf();
-        check("paused for two missed calls: the box with its title, its sentences and the button", first?.title === "You are not taking calls at the moment." && first.button === "Take calls again" && first.paragraphs.length === 2 && JSON.stringify(first.paragraphs).includes("only Connect can start it again"), JSON.stringify(first));
+        check("paused for two missed calls: the box with its title, its sentences and the button", first?.title === "You are not taking calls at the moment." && first.button === "Take calls again" && first.paragraphs.length === 2 && JSON.stringify(first.paragraphs).includes(`only ${APP_NAME} can start it again`), JSON.stringify(first));
         // While memberships are switched off for the apps, the box says nothing about members, as every screen of the apps.
         const memberWords = JSON.stringify(first?.paragraphs ?? "").includes("your members cannot use their time");
         await setSwitches({ appMemberships: "off" });
@@ -365,9 +366,9 @@ async function main() {
         check("her own press lifts it: the website's sentence, the box gone, and her next booked call decides", lifted.status === 200 && (lifted.json as { said?: string }).said === "You are taking calls again." && after.callsPausedAt === null && after.callsOnTrial && (await pauseOf()) === null, `${lifted.status} ${lifted.text.slice(0, 120)}`);
         await db.update(schema.hostProfiles).set({ callsPausedAt: new Date(), callsPauseLift: "admin", callsOnTrial: false }).where(eq(schema.hostProfiles.userId, hostC.id));
         const second = await pauseOf();
-        check("paused again after starting again: the box has no button and says where to write", second?.button === null && JSON.stringify(second?.paragraphs).includes("Only Connect can start your hosting again."), JSON.stringify(second));
+        check("paused again after starting again: the box has no button and says where to write", second?.button === null && JSON.stringify(second?.paragraphs).includes(`Only ${APP_NAME} can start your hosting again.`), JSON.stringify(second));
         const refusedLift = await liftStep(hostC.jar);
-        check("her press is refused in the website's words, and she stays paused", refusedLift.status !== 200 && refusedLift.text.includes("Only Connect can start your hosting again.") && (await profileNow()).callsPausedAt !== null, `${refusedLift.status} ${refusedLift.text.slice(0, 120)}`);
+        check("her press is refused in the website's words, and she stays paused", refusedLift.status !== 200 && refusedLift.text.includes(`Only ${APP_NAME} can start your hosting again.`) && (await profileNow()).callsPausedAt !== null, `${refusedLift.status} ${refusedLift.text.slice(0, 120)}`);
       } finally {
         await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null, missedInARow: 0, callsOnTrial: false, callsCountFrom: null }).where(eq(schema.hostProfiles.userId, hostC.id));
         await setSwitches({ appMemberships: switchBefore.appMemberships });

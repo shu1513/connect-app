@@ -17,6 +17,7 @@ import { hasLockedPicture, removeInStep } from "./picture-steps";
 import { isId, NOT_RUNNING, PROJECTS_OFF } from "./projects";
 import { linksToText, PROJECT, ProjectError, readPost } from "./rules";
 import { followEmailsOn } from "@/lib/follows/rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -72,7 +73,7 @@ export async function changePost(input: { hostId: string; postId: string; text: 
     if (!(await projectsOnFor(input.hostId, tx))) throw new ProjectError(PROJECTS_OFF);
     const { post, project } = await ownPost(tx, input.hostId, input.postId);
     if (project.status !== "running") throw new ProjectError("This project has ended, so its posts can no longer be changed.");
-    if (post.hiddenAt) throw new ProjectError("This post was hidden by Connect and cannot be changed. You can remove it.");
+    if (post.hiddenAt) throw new ProjectError(`This post was hidden by ${APP_NAME} and cannot be changed. You can remove it.`);
     await tx.update(schema.projectPosts).set({ text, links: linksToText(links), updatedAt: input.now }).where(eq(schema.projectPosts.id, post.id));
   });
 }
@@ -85,7 +86,7 @@ export async function changePost(input: { hostId: string; postId: string; text: 
 export async function removePost(input: { hostId: string; postId: string; now: Date }): Promise<void> {
   await db.transaction(async (tx) => {
     const { post } = await ownPost(tx, input.hostId, input.postId);
-    if (await hasLockedPicture(tx, post.id)) throw new ProjectError("This post is kept by Connect and cannot be removed.");
+    if (await hasLockedPicture(tx, post.id)) throw new ProjectError(`This post is kept by ${APP_NAME} and cannot be removed.`);
     await tx.update(schema.projectPosts).set({ removedAt: input.now, updatedAt: input.now }).where(eq(schema.projectPosts.id, post.id));
     const mine = await tx.select({ id: schema.projectPictures.id }).from(schema.projectPictures).where(and(eq(schema.projectPictures.postId, post.id), inArray(schema.projectPictures.state, ["waiting", "shown", "refused"])));
     await removeInStep(tx, mine.map((picture) => picture.id), "host", input.now);

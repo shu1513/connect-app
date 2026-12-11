@@ -83,6 +83,7 @@ import { OWN_ACCOUNT_SEND_AFTER_DAYS, payWayOf, waitedLongEnough } from "./pay-w
 import { connectWayAccountOf, countryOfAccount } from "./place";
 import { canCollectAgainAt } from "./rules";
 import { couldNotSendWords, uncollectedWords } from "./uncollected-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const DAY_MS = 24 * 3_600_000;
 /** After a try, the next try of the same host is no sooner than this. */
@@ -103,7 +104,7 @@ export const TELL_ANYWAY_AFTER_MS = 26 * 3_600_000;
 
 const TRY_OVER = "This try has already ended.";
 const NOT_ANSWERED = "A collection of hers has no answer from Stripe yet. Nothing new is sent until it has.";
-const NOT_SILENT = "She is not one of the hosts Connect sends earnings to by itself (any more): her earnings wait until she collects them.";
+const NOT_SILENT = `She is not one of the hosts ${APP_NAME} sends earnings to by itself (any more): her earnings wait until she collects them.`;
 
 type Reader = Pick<Tx, "select">;
 /** Only the check scripts pass this: only these hosts are looked at. */
@@ -420,7 +421,7 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     if (host.deletedAt) {
       // Once her details are removed (part 19c, src/lib/profiles/wiping.ts) the address on her row is a made-up one
       // that no email can reach: from then on nothing is written here, and the try is still marked as told.
-      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
+      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}` });
     } else {
       const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
       // Her phones too, unless the collection held nothing the apps may point to (plan 45, part 12, decision 2a).

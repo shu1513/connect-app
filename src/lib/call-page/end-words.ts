@@ -14,6 +14,7 @@
  * (`lowered`, `not_lowered`) stay: such a call keeps its amount, and its page still says why.
  */
 import { cancellationOutcome } from "@/lib/payments/rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Role = "host" | "customer";
 
@@ -79,7 +80,7 @@ const SEVERAL = "reports made after ending a call have already changed your char
 /** A report is about safety, not about money (plans/57-a-report-is-not-about-money.md). */
 const NO_MONEY = "A report does not change what this call is charged.";
 /** The one exception, made on purpose (plans/62-stand-in-hosts.md, part 1, decision 10). */
-const NO_MONEY_BUT = "A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while Connect looks into it.";
+const NO_MONEY_BUT = `A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while ${APP_NAME} looks into it.`;
 
 export const END_WORDS = {
   button: "End call now",

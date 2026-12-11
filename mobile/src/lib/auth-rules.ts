@@ -8,11 +8,13 @@
  * address has an account.
  */
 
+import { APP_NAME } from "../../../src/lib/home/app-name";
+
 export const TOO_MANY = "Too many attempts. Please wait a while and try again.";
 export const GENERIC = "Something went wrong. Please try again.";
 export const NO_MATCH = "That email and password did not match.";
 export const CODE_WRONG = "That code did not work. Check the app and try again.";
-export const NOT_REACHED = "Cannot reach Connect. Check your connection and try again.";
+export const NOT_REACHED = `Cannot reach ${APP_NAME}. Check your connection and try again.`;
 
 /** What the login tool hands back when something is wrong. `status` is missing when it could not be reached at all. */
 export type AuthError = { code?: string; message?: string; status?: number } | null | undefined;

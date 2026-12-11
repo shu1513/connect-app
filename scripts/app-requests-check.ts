@@ -24,6 +24,7 @@ import type { AppBooking, AppNoteSaved, AppRequests, Refusal } from "../src/lib/
 import { NOTE_MAX } from "../src/lib/people/note-rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -209,7 +210,7 @@ async function main() {
       // (plans/100-regulars-first-on-requests.md): whoever has had the most calls with her, and here, where neither has had one, whoever asked first: Ann.
       for (const [id, minutesAgo] of [[annAsk.id, 4], [cyAsk.id, 3], [custAsk.id, 2], [benAsk.id, 1]] as const) await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() - minutesAgo * 60_000) }).where(eq(schema.bookings.id, id));
       const { reply, body } = await list(hana.jar);
-      check("the host's list: its title, its lines, and how often to ask again", reply.status === 200 && body?.title === "Requests for calls (4)" && body.empty === null && body.intro.length === 2 && body.intro[0].startsWith("Several people may ask for the same time.") && body.intro[1].includes('While "Available now" is on, it pops up wherever you are in Connect.') && body.refreshSeconds > 0, JSON.stringify(body).slice(0, 160));
+      check("the host's list: its title, its lines, and how often to ask again", reply.status === 200 && body?.title === "Requests for calls (4)" && body.empty === null && body.intro.length === 2 && body.intro[0].startsWith("Several people may ask for the same time.") && body.intro[1].includes(`While "Available now" is on, it pops up wherever you are in ${APP_NAME}.`) && body.refreshSeconds > 0, JSON.stringify(body).slice(0, 160));
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "empty,groups,intro,refreshSeconds,title" && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
       check("grouped by the time asked for, the time with the newest request first; a time two people asked for is one group and says so, and of two new people the one who asked first is first", body?.groups.length === 3 && body.groups[0].startsAt === sameTime.toISOString() && body.groups[0].requests.map((request) => request.id).join() === [annAsk.id, benAsk.id].join() && body.groups[0].many === "2 people asked for this time. Choose one." && body.groups[1].many === null && body.groups[1].requests[0].id === custAsk.id && body.groups[2].requests[0].id === cyAsk.id, body?.groups.map((group) => group.requests.map((request) => request.name.split(" ")[0]).join("+")).join(" | "));
       const one = everyRequest(body).find((request) => request.id === annAsk.id);

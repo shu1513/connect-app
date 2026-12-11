@@ -25,6 +25,7 @@ import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceOfSigned
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** A problem the person can fix. Its message is safe to show them. */
 export class ProfileError extends Error {}
@@ -36,7 +37,7 @@ export const NAME_MAX = 50;
 export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
 export const NO_CONFIRMED_ACCOUNT = "This host has no Instagram, YouTube or TikTok account that was confirmed automatically, so the profile cannot be approved.";
-export const LAST_CONFIRMED_ACCOUNT = "Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us.";
+export const LAST_CONFIRMED_ACCOUNT = `Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us.`;
 const TAKEN_BY_ANOTHER_HOST = "That account is already confirmed for another host. If it is yours, write to us.";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -147,7 +148,7 @@ export async function sellerLine(hostId: string, displayName: string): Promise<s
   if (!kind) return null;
   return kind === "business"
     ? `${displayName} offers calls as a business.`
-    : `${displayName} offers calls as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${displayName}; Connect's own terms do.`;
+    : `${displayName} offers calls as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${displayName}; ${APP_NAME}'s own terms do.`;
 }
 
 /**

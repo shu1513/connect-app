@@ -29,6 +29,7 @@ import type { Checker } from "../src/lib/projects/checks/types";
 import type { ChildAnswer } from "../src/lib/projects/child-safety";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -315,7 +316,7 @@ async function main() {
     check("a hidden post carries who hid it, when, and the note on one line", hidden.hiddenAt !== null && hidden.hiddenBy === admin.id && hidden.hiddenNote === "Please read the rules.");
     check("visitors do not see it; she does, marked", (await Posts.postsOf(project.id)).posts.map((p) => p.id).join() === kept.id && (await Posts.postsOf(project.id, { forHost: true })).posts.some((p) => p.id === bad.id && p.hiddenAt !== null) && (await Posts.publicPostCount(project.id)) === 1);
     check("it cannot be reported any more", (await Posts.publicPost(bad.id)) === null && (await Posts.publicPost(kept.id)) !== null);
-    check("she cannot change a hidden post", /hidden by Connect/.test((await refusal(Posts.changePost({ hostId: host.id, postId: bad.id, text: "Fixed", links: [], now: tick() }))) ?? ""));
+    check("she cannot change a hidden post", new RegExp(`hidden by ${APP_NAME}`).test((await refusal(Posts.changePost({ hostId: host.id, postId: bad.id, text: "Fixed", links: [], now: tick() }))) ?? ""));
     check("hiding it twice is refused", /already hidden/.test((await refusal(Posts.hidePost({ adminId: admin.id, postId: bad.id, note: "", now: tick() }))) ?? ""));
     const lists = await Posts.postsForAdmin();
     check("the founder's lists have it under hidden, and not among the newest", lists.hidden.some((e) => e.post.id === bad.id && e.handle === host.handle) && lists.latest.every((e) => e.post.id !== bad.id));
@@ -509,7 +510,7 @@ async function main() {
     check("nobody adds a picture to someone else's post", /Post not found/.test((await refusal(upload(other, post.id))) ?? ""));
     check("or to a post that does not exist", /Post not found/.test((await refusal(upload(host, NOTHING))) ?? "") && /Post not found/.test((await refusal(upload(host, "nonsense"))) ?? ""));
     await Posts.hidePost({ adminId: admin.id, postId: post.id, note: "", now: tick() });
-    check("not to a post Connect has hidden", /hidden by Connect/.test((await refusal(upload(host, post.id))) ?? ""));
+    check("not to a post Connect has hidden", new RegExp(`hidden by ${APP_NAME}`).test((await refusal(upload(host, post.id))) ?? ""));
     await Posts.showPost({ adminId: admin.id, postId: post.id, now: tick() });
     await setSwitches({ projects: "off" });
     check("not while the founder's switch is off for her", (await refusal(upload(host, post.id))) === P.PROJECTS_OFF);
@@ -1002,7 +1003,7 @@ async function main() {
 
     check("the host cannot remove a locked picture", /Picture not found/.test((await refusal(Pics.removePicture({ hostId: host.id, pictureId: b.id, now: qnow() }))) ?? ""));
     check("neither can the founder's ordinary Remove, and it cannot be held or locked a second time", /no longer there/.test((await refusal(Mod.removePictureAsFounder({ adminId: admin.id, pictureId: b.id, now: qnow() }))) ?? "") && /no longer there/.test((await refusal(Mod.setSuspected({ adminId: admin.id, pictureId: b.id, on: true, now: qnow() }))) ?? "") && /already/.test((await refusal(Mod.lockAndReport({ adminId: admin.id, pictureId: b.id, now: qnow() }))) ?? ""));
-    check("its post cannot be removed, changed or shown again", /kept by Connect/.test((await refusal(Posts.removePost({ hostId: host.id, postId: post.id, now: tick() }))) ?? "") && /hidden by Connect/.test((await refusal(Posts.changePost({ hostId: host.id, postId: post.id, text: "Changed", links: [], now: tick() }))) ?? "") && /stays hidden/.test((await refusal(Posts.showPost({ adminId: admin.id, postId: post.id, now: tick() }))) ?? ""));
+    check("its post cannot be removed, changed or shown again", new RegExp(`kept by ${APP_NAME}`).test((await refusal(Posts.removePost({ hostId: host.id, postId: post.id, now: tick() }))) ?? "") && new RegExp(`hidden by ${APP_NAME}`).test((await refusal(Posts.changePost({ hostId: host.id, postId: post.id, text: "Changed", links: [], now: tick() }))) ?? "") && /stays hidden/.test((await refusal(Posts.showPost({ adminId: admin.id, postId: post.id, now: tick() }))) ?? ""));
     check("and no round of the queue touches it", (await round(), (await pic(b.id)).state === "locked" && (await hasBytes(b.id))));
 
     check("the time of the report cannot lie in the future, and is needed", /not come yet/.test((await refusal(Mod.recordReportMade({ adminId: admin.id, pictureId: b.id, madeAt: new Date(qclock + 60 * MIN), now: qnow() }))) ?? "") && /day and time/.test((await refusal(Mod.recordReportMade({ adminId: admin.id, pictureId: b.id, madeAt: new Date(Number.NaN), now: qnow() }))) ?? ""));
@@ -1246,7 +1247,7 @@ async function main() {
   });
 
   // ========================================================================
-  journey("Connect's own checker for real, in its thread", async () => {
+  journey(`${APP_NAME}'s own checker for real, in its thread`, async () => {
     const real = ownChecker();
     const one = await sharp(await file()).jpeg().toBuffer();
     const dots = Buffer.alloc(640 * 480 * 3);

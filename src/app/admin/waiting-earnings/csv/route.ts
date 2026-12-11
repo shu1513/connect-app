@@ -1,6 +1,7 @@
 import { waitingEarningsList } from "@/lib/payments/waiting-earnings";
 import { waitingEarningsCsv } from "@/lib/payments/waiting-earnings-rules";
 import { requireAdmin } from "@/lib/session";
+import { APP_NAME_IN_ADDRESSES } from "@/lib/home/app-name";
 
 /**
  * The founder's list of earnings that still wait for their host, as a file for a spreadsheet
@@ -11,6 +12,6 @@ export async function GET() {
   await requireAdmin();
   const now = new Date();
   return new Response(waitingEarningsCsv(await waitingEarningsList(now), now), {
-    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="connect-waiting-earnings-${now.toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store" },
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${APP_NAME_IN_ADDRESSES}-waiting-earnings-${now.toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store" },
   });
 }

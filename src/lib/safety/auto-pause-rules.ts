@@ -7,6 +7,7 @@
  * complain about, and not by one angry person or by two who work together.
  */
 import type { ShownAverage } from "@/lib/ratings/rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const AUTO_PAUSE = {
   /** Reports: this many different people, whose reports count, within `withinDays`. */
@@ -74,7 +75,7 @@ const BEING_ENDED = "Their waiting requests are being ended and their calls that
 export const AUTO_PAUSE_WORDS = {
   reports: {
     reason: "Paused automatically: several different people who had paid calls with this account reported it within a short time.",
-    because: "automatically, because several different people who had paid calls with you reported you to us within a short time. The app made this pause by itself, without a person at Connect deciding it; a person will look at it if you write to us.",
+    because: `automatically, because several different people who had paid calls with you reported you to us within a short time. The app made this pause by itself, without a person at ${APP_NAME} deciding it; a person will look at it if you write to us.`,
     founderSubject: "An account was paused automatically: reports",
     founderText: (person: { name: string; email: string }, facts: { reporters: number; people: number }, listUrl: string) =>
       `The app has paused the account of ${person.name} (${person.email}) by itself: ${facts.reporters} different people who had paid calls with them reported them in the last ${AUTO_PAUSE.withinDays} days, out of ${facts.people} people they had paid calls with in that time. ${BEING_ENDED}\n\nThere is nothing to decide unless they write in. If the pause is wrong, lift it here, and the reports made so far will not pause the account again:\n\n${listUrl}`,
@@ -85,20 +86,20 @@ export const AUTO_PAUSE_WORDS = {
     reason: (as: "host" | "customer") =>
       `Paused automatically: an average rating ${roleWords(as)} of ${AUTO_PAUSE.lowAverage.toFixed(1)} or lower from ${AUTO_PAUSE.minRaters} or more people, counting paid calls only.`,
     because: (as: "host" | "customer") =>
-      `automatically, because your average rating ${roleWords(as)}, counting paid calls only, is ${AUTO_PAUSE.lowAverage.toFixed(1)} or lower from ${AUTO_PAUSE.minRaters} or more people. We wrote to you about your ratings before. The app made this pause by itself, without a person at Connect deciding it; a person will look at it if you write to us.`,
+      `automatically, because your average rating ${roleWords(as)}, counting paid calls only, is ${AUTO_PAUSE.lowAverage.toFixed(1)} or lower from ${AUTO_PAUSE.minRaters} or more people. We wrote to you about your ratings before. The app made this pause by itself, without a person at ${APP_NAME} deciding it; a person will look at it if you write to us.`,
     founderSubject: "An account was paused automatically: ratings",
     founderText: (person: { name: string; email: string }, as: "host" | "customer", shown: ShownAverage, listUrl: string) =>
       `The app has paused the account of ${person.name} (${person.email}) by itself: their average rating ${roleWords(as)}, counting paid calls only, is ${shown.average.toFixed(1)} from ${shown.count} people. They were warned by email at least ${AUTO_PAUSE.warnDays} days ago. ${BEING_ENDED}\n\nThere is nothing to decide unless they write in. If the pause is wrong, lift it here, and the ratings counted so far will not pause the account again:\n\n${listUrl}`,
     founderAlready: (person: { name: string; email: string }, listUrl: string) =>
       `The ratings of ${person.name} (${person.email}) reached the line for an automatic pause, but the account was paused already, for another reason. Nothing was changed. Please keep it in mind before lifting that pause:\n\n${listUrl}`,
-    warnSubject: "Your ratings on Connect are low",
+    warnSubject: `Your ratings on ${APP_NAME} are low`,
     warnText: (name: string, as: "host" | "customer", support: string) =>
-      `Hi ${name},\n\nYour average rating ${roleWords(as)} on Connect, counting paid calls only, is ${AUTO_PAUSE.warnAverage.toFixed(1)} or lower.\n\nWe are telling you because an account whose average is ${AUTO_PAUSE.lowAverage.toFixed(1)} or lower from ${AUTO_PAUSE.minRaters} or more people is paused automatically, no sooner than ${AUTO_PAUSE.warnDays} days from now. A paused account cannot book, host or join calls, and its memberships and running monthly contributions are paused.\n\nA rating starts to count a week after the call, and each person counts once. Your account page shows your average from the most recent people who rated you, after paid and free calls alike, so it can be a different number. If you have a question, write to ${support}.`,
+      `Hi ${name},\n\nYour average rating ${roleWords(as)} on ${APP_NAME}, counting paid calls only, is ${AUTO_PAUSE.warnAverage.toFixed(1)} or lower.\n\nWe are telling you because an account whose average is ${AUTO_PAUSE.lowAverage.toFixed(1)} or lower from ${AUTO_PAUSE.minRaters} or more people is paused automatically, no sooner than ${AUTO_PAUSE.warnDays} days from now. A paused account cannot book, host or join calls, and its memberships and running monthly contributions are paused.\n\nA rating starts to count a week after the call, and each person counts once. Your account page shows your average from the most recent people who rated you, after paid and free calls alike, so it can be a different number. If you have a question, write to ${support}.`,
   },
   /** The pause at the second report "Someone else took my call". The host is told in general words: never who, never how many. */
   standIn: {
     reason: "Paused automatically: customers told us that someone other than this host took their calls.",
-    because: "automatically, because customers told us that someone other than you took their calls. The app made this pause by itself, without a person at Connect deciding it; a person will look at it if you write to us.",
+    because: `automatically, because customers told us that someone other than you took their calls. The app made this pause by itself, without a person at ${APP_NAME} deciding it; a person will look at it if you write to us.`,
     founderSubject: "An account was paused automatically: someone else took the calls",
     founderText: (person: { name: string; email: string }, listUrl: string) =>
       `The app has paused the account of ${person.name} (${person.email}) by itself: ${AUTO_PAUSE.standInReporters} or more different customers reported that someone else took their paid call with this host. ${BEING_ENDED}\n\nThe reports are on the same page, each with its own decision about the call's money. If the pause is wrong, lift it there, and the reports made so far will not pause the account again:\n\n${listUrl}`,

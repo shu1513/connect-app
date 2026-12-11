@@ -21,6 +21,7 @@ import { requireUser } from "@/lib/session";
 import { changeProjectAction, endProjectAction, removePostAction, startProjectAction, writePostAction } from "./actions";
 import { letGoAsHostAction, refundAsHostAction, saveSuggestedAction } from "./contribution-actions";
 import { PostForm } from "./post-form";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Your project" };
 
@@ -315,7 +316,7 @@ async function ContributionsPart({ hostId, project, earlierId, canChange }: { ho
                       {(state === "to_pay" || state === "failed" || state === "confirm") && "Not paid yet."}
                       {state === "cancelling" && "Being let go."}
                       {state === "cancelled" && "Let go. Nothing was charged."}
-                      {state === "problem" && "Connect is looking at this payment."}
+                      {state === "problem" && `${APP_NAME} is looking at this payment.`}
                       {state === "taken" && payment.takenAt && (
                         <>
                           {formatMoney(payment.takenCents ?? payment.amountCents)} was taken on <LocalTime iso={payment.takenAt.toISOString()} />.
@@ -332,7 +333,7 @@ async function ContributionsPart({ hostId, project, earlierId, canChange }: { ho
                           {payment.dispute === "open" || payment.dispute === "lost" ? (
                             <> The contributor&apos;s bank has disputed this charge, so nothing can be collected or refunded from it now.</>
                           ) : sent ? (
-                            <> Your share has been sent to you, so only Connect can refund this now. If Connect does, you owe your share of it back: you are told, and it is listed under your earnings.</>
+                            <>{` Your share has been sent to you, so only ${APP_NAME} can refund this now. If ${APP_NAME} does, you owe your share of it back: you are told, and it is listed under your earnings.`}</>
                           ) : (
                             row.refundableCents > 0 && (
                               <form action={refundAsHostAction} className="mt-1 flex flex-wrap items-end gap-2">
@@ -377,7 +378,7 @@ function PostList({ posts, page, earlierId, canChange }: { posts: ProjectPost[];
           <p className="mt-1">{firstLines(post.text, 200)}</p>
           {post.hiddenAt && (
             <p className="mt-1 text-amber-700">
-              Hidden by Connect: nobody else can see this post.{post.hiddenNote ? ` "${post.hiddenNote}"` : ""} You can remove it.
+              {`Hidden by ${APP_NAME}: nobody else can see this post.`}{post.hiddenNote ? ` "${post.hiddenNote}"` : ""} You can remove it.
             </p>
           )}
           <div className="mt-2 flex items-center gap-4">

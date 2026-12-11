@@ -1,9 +1,10 @@
 import type { AppDeleteAccount, AppStart } from "../../../src/lib/app-door/types";
 import { deleteLink, deletionOn, forFront, isDeleteAccount, isDeleteDone, keepForFront } from "./delete-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const whole: AppDeleteAccount = {
   title: "Delete your account",
-  lead: "This deletes your Connect account for good. It cannot be undone.",
+  lead: `This deletes your ${APP_NAME} account for good. It cannot be undone.`,
   now: [["Your call with Maya on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."], ["You are signed out everywhere and cannot sign in again."]],
   fourteen: [{ words: ['"Cancel within 14 days" is for a new membership, until the end of 2026-12-09 (UTC). ', "It ", { bold: "ends your membership at once, for good" }, "."], then: "If you want that, do it first, on the membership's page.", membershipId: "membership-1", open: "Open the membership's page" }],
   earnings: 'Earnings you have not collected: $17.38 ready and $0.00 not ready yet. Collect what is ready first, under "Your earnings".',

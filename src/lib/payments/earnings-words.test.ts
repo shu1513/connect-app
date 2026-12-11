@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { feeWordsViewFor } from "./pay-way";
 import { callsPiece, cameBackWords, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, onePlaceWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** A collection in which nothing happened, to be changed case by case. */
@@ -11,7 +12,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
     expect(EARNINGS_WORDS.title).toBe("Your earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and Connect's part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.",
+      `Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and ${APP_NAME}'s part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(EARNINGS_WORDS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
@@ -80,7 +81,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
   });
 
   it("the website's own files read these sentences from here", () => {
-    const box = readFileSync("src/app/host/earnings.tsx", "utf8");
+    // (The page writes the app's name as ${APP_NAME}; its pieces are compared with the name written out.)
+    const box = readFileSync("src/app/host/earnings.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME);
     for (const key of ["title", "expiredPiece", "tooLittle", "payoutNotReady", "collectAgain", "collectButton", "callOn", "addedTime", "expiredTime", "monthTo", "readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "lastHead", "afterHome", "afterAbroad"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
     for (const made of ["readyWords(", "fromWords(", "callsPiece(", "collectWords(", "waitingWords(", "lastCollectionWords("]) expect(box, made).toContain(made);
     const page = readFileSync("src/app/host/page.tsx", "utf8");
@@ -132,7 +134,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
       "Nothing went to your bank this time: A$84.55 of these earnings covered money that had been taken back from your Stripe account, after the $0.25 collection charge. That is $55.91.",
     );
     expect(COLLECT_REFUSALS.notAvailable).toBe("Stripe has not made all of this money available yet. Please try again in a few hours.");
-    expect(earningsRules(feeWordsViewFor("AU"))).toContain("on the month's payment. The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and Connect's part is 2%.");
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain(`on the month's payment. The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and ${APP_NAME}'s part is 2%.`);
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
     for (const key of ["accepted", "nothingSent", "notConfirmed"]) expect(actions, key).toContain(`EARNINGS_WORDS.${key}`);
     const collect = readFileSync("src/lib/payments/collect.ts", "utf8");
@@ -157,7 +159,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("the one sentence for a host who changed her country and has earnings ready in two places (plan 83, part 3, piece 3b)", () => {
     // Tom moved from London to Sydney: his London earnings are with Connect, and this collection sends those.
-    expect(onePlaceWords(null)).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that Connect holds for you. You can collect the rest 24 hours later.");
+    expect(onePlaceWords(null)).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest 24 hours later.`);
     // Mia moved from Sydney to London: her Sydney earnings are in her Australian Stripe account, and this collection pays those out.
     expect(onePlaceWords("Australia")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest 24 hours later.");
   });
@@ -167,7 +169,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
     for (const word of ["project", "contribut", "diary"]) expect(file).not.toContain(word);
     expect(file).not.toMatch(/\btip(s|ped|ping)?\b/);
     // Those pieces stay written in the website's own page.
-    const box = readFileSync("src/app/host/earnings.tsx", "utf8");
-    for (const piece of ['"tip" : "tips"', '"contribution" : "contributions"', "Tip for the call", "Contribution{project", "held back by Connect for now"]) expect(box).toContain(piece);
+    // (The page writes the app's name as ${APP_NAME}; its pieces are compared with the name written out.)
+    const box = readFileSync("src/app/host/earnings.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME);
+    for (const piece of ['"tip" : "tips"', '"contribution" : "contributions"', "Tip for the call", "Contribution{project", `held back by ${APP_NAME} for now`]) expect(box).toContain(piece);
   });
 });

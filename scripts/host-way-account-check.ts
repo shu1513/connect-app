@@ -40,6 +40,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -148,7 +149,7 @@ async function main() {
     atStripe.add(opened);
     const first = await seen(opened);
     check(`${country}: payout setup opens an account in ${country}, with Stripe's own dashboard for the host`, first.country === country && first.dashboard === "express", first);
-    check(`${country}: ${hostWay ? `its name for card statements is Connect's ("${wantedName!.prefix}", "${wantedName!.descriptor}")` : "it was not given Connect's name for card statements"}`, sameName(first.name), first.name);
+    check(`${country}: ${hostWay ? `its name for card statements is ${APP_NAME}'s ("${wantedName!.prefix}", "${wantedName!.descriptor}")` : `it was not given ${APP_NAME}'s name for card statements`}`, sameName(first.name), first.name);
     check(`${country}: a second press opens no second account`, (await ensurePayoutAccount(setupHost)) === opened);
     check(`${country}: not filled in, the host is not ready`, (await refreshPayoutsReady(setupHost.id)) === false && (await getHostSettings(setupHost.id)).payoutsReady === false, first);
 
@@ -156,7 +157,7 @@ async function main() {
     const host = await hostIn(country, "active");
     const accountId = await activatedAccount(host, country);
     const active = await seen(accountId);
-    check(`${country}: the activated test account ${hostWay ? "kept Connect's name for card statements" : "has no name of Connect's for card statements"}`, sameName(active.name), active.name);
+    check(`${country}: the activated test account ${hostWay ? `kept ${APP_NAME}'s name for card statements` : `has no name of ${APP_NAME}'s for card statements`}`, sameName(active.name), active.name);
     const before = await schedule(accountId);
     if (TEST_HOSTS[country].bankOnlyByForm) {
       check(`${country}: an account that can take cards but cannot pay a bank yet is not ready`, (await refreshPayoutsReady(host.id)) === false && (await payoutsReadyNow(host.id, accountId)) === false, active);

@@ -31,6 +31,7 @@ import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { staleMembershipsSwitch } from "./stale-switch";
 import { totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -715,7 +716,7 @@ async function main() {
       // The one thing the page changes: a new membership cancelled within 14 days, for a member who wrote to us (plans/46, part 3c).
       const founderForms = formsOf(founder.text);
       const fourteen = founderForms.filter((f) => f.buttons.includes("Cancel this membership within the 14 days"));
-      check("the page has nothing to press but the 14-day form of a new membership (and \"Settled by hand\" for a request that ran out of its month), and each such form asks for the day", founderForms.every((f) => fourteen.includes(f) || f.buttons.every((b) => /log out/i.test(b) || b === "Settled by hand")) && fourteen.every((f) => f.fields.some(([name]) => name === "membership")) && (fourteen.length === 0 || founder.words.includes("request reached Connect")), JSON.stringify(founderForms.map((f) => f.buttons)));
+      check("the page has nothing to press but the 14-day form of a new membership (and \"Settled by hand\" for a request that ran out of its month), and each such form asks for the day", founderForms.every((f) => fourteen.includes(f) || f.buttons.every((b) => /log out/i.test(b) || b === "Settled by hand")) && fourteen.every((f) => f.fields.some(([name]) => name === "membership")) && (fourteen.length === 0 || founder.words.includes(`request reached ${APP_NAME}`)), JSON.stringify(founderForms.map((f) => f.buttons)));
       // Dave joined in this journey and is in his first month: his membership must have the form, with its three fields.
       const daveForm = fourteen.find((f) => f.fields.some(([name, value]) => name === "membership" && value === dave.membershipId));
       check("a new membership in its first month (Dave's) has the founder's 14-day form, with the membership, its month and the day", daveForm !== undefined && daveForm.fields.some(([name, value]) => name === "month" && value === dave.monthId) && /name="day"/.test(founder.text), JSON.stringify(fourteen.map((f) => f.fields)));

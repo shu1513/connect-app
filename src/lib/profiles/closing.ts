@@ -17,6 +17,7 @@ import { ProfileError } from "./profiles";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { deletedEmail } from "./delete-words";
 import { settleClaimsAtDeletion } from "@/lib/safety/id-claims";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** The reason stored on an account its owner deleted. A fixed sentence: nothing a person typed. */
 export const DELETED_BY_OWNER = "Deleted by its owner.";
@@ -72,8 +73,8 @@ export async function closeAccount(input: {
     if (!input.byOwner && input.reason) {
       await queueEmail(tx, {
         to: closed[0].email,
-        subject: "Your Connect account has been closed",
-        text: `Hi ${closed[0].name},\n\nYour Connect account has been closed. You can no longer sign in. Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships and monthly contributions you were part of have ended.\n\nThe reason:\n\n${input.reason}\n\nIf you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.\n\n—\nConnect · questions: ${SUPPORT_EMAIL}`,
+        subject: `Your ${APP_NAME} account has been closed`,
+        text: `Hi ${closed[0].name},\n\nYour ${APP_NAME} account has been closed. You can no longer sign in. Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships and monthly contributions you were part of have ended.\n\nThe reason:\n\n${input.reason}\n\nIf you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
         key: `account-closed:${input.userId}:${now.getTime()}`,
       });
     }

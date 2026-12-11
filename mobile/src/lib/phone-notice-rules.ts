@@ -8,6 +8,7 @@
  * answer becomes a screen.
  */
 import type { AppNoticeOpened } from "../../../src/lib/app-door/types";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** Android's channels. The names are the server's (src/lib/notifications/phone-words.ts): a notification that names a channel the phone does not have is not shown. "messages" is for a new message alone, so a person can quieten it by itself. */
 export const CHANNELS = { urgent: "calls-now", ordinary: "your-calls", messages: "messages" } as const;
@@ -17,10 +18,10 @@ export const NOW_SOUND = "call_now.wav";
 
 /** The one sentence before the phone itself asks (decision 6). */
 export const WHY = {
-  host: "Your phone will now ask whether Connect may send you notifications. They tell you when someone asks you for a call, and when a call is about to start.",
-  customer: "Your phone will now ask whether Connect may send you notifications. They tell you when your request is answered, and when your call is about to start.",
+  host: `Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when someone asks you for a call, and when a call is about to start.`,
+  customer: `Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when your request is answered, and when your call is about to start.`,
   /** After a person's first message sent from the app, if they were never asked (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19). */
-  writer: "Your phone will now ask whether Connect may send you notifications. They tell you when you have a new message, and when a call is about to start.",
+  writer: `Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when you have a new message, and when a call is about to start.`,
 } as const;
 
 /** Said when a touched notification leads nowhere any more. Nothing of what it was. */

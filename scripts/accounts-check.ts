@@ -14,6 +14,7 @@ import type { InstagramAccounts, InstagramLookup, InstagramSettings } from "../s
 import type { TikTokAccount, TikTokLookup, TikTokSettings } from "../src/lib/profiles/tiktok";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = "http://localhost:3000";
 // TikTok's sign-in is switched off for this script, whatever the settings file holds: the checks of the
@@ -950,7 +951,7 @@ async function main() {
       const accountsOf = (userId: string) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId));
       const confirmedOf = async (userId: string) => (await accountsOf(userId)).filter((a) => a.confirmedAt !== null);
       /** The emails "your page is approved" this person was sent. */
-      const liveMails = async (to: string) => (await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, "%Your Connect page is approved%")))).length;
+      const liveMails = async (to: string) => (await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%Your ${APP_NAME} page is approved%`)))).length;
       const newHost = async (label: string) => {
         const person = await newPerson(label);
         await profiles.createHostProfile(person.id, { handle: `${label}_${RUN}`, displayName: `Check ${label}`, about: "", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });

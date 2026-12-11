@@ -25,6 +25,7 @@ import { summarise, type QualitySummary } from "@/lib/quality/summary";
 import type { StillNeeded } from "@/lib/still-needed";
 import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
 import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const REMOVED = "(Removed: the texts of a refund request are kept for one year, or longer while a case about it is open.)";
 
@@ -312,7 +313,7 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
     if (open.length === 0) {
       throw new RequestError(
         (await anyOnHold(tx, call.id))
-          ? "The charge for this call is being decided right now (its record is under review at Connect, or the money is just being taken), so it cannot be answered here at the moment."
+          ? `The charge for this call is being decided right now (its record is under review at ${APP_NAME}, or the money is just being taken), so it cannot be answered here at the moment.`
           : "The money for this call has already been taken, so it can no longer be lowered. You can still give a refund, or say no.",
       );
     }

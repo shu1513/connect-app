@@ -21,6 +21,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -270,7 +271,7 @@ async function main() {
       await pass(new Date(debt.dueAt!.getTime() + 4 * RETRY_MS), c.disputeId);
       await pass(new Date(debt.dueAt!.getTime() + 5 * RETRY_MS), c.disputeId);
       const leftover = await messagesOf(debt.id);
-      check("taken, and then the dispute is won: the app gives nothing back by itself, and the host is told once that a person will", (await debtOf(c.disputeId)).status === "taken" && (await debtOf(c.disputeId)).leftoverToldAt !== null && leftover.filter((one) => one.key.includes(":leftover:")).length === 1 && leftover.some((one) => one.key.includes(":leftover:") && one.body.includes("A person at Connect will look at this")) && (await transferAt(c.transferId)).amount_reversed === 1238);
+      check("taken, and then the dispute is won: the app gives nothing back by itself, and the host is told once that a person will", (await debtOf(c.disputeId)).status === "taken" && (await debtOf(c.disputeId)).leftoverToldAt !== null && leftover.filter((one) => one.key.includes(":leftover:")).length === 1 && leftover.some((one) => one.key.includes(":leftover:") && one.body.includes(`A person at ${APP_NAME} will look at this`)) && (await transferAt(c.transferId)).amount_reversed === 1238);
       check("and each admin is told once that this one needs them", (await emailsOf(debt.id)).filter((mail) => mail.dedupeKey?.includes(":leftover:founder:") && mail.body.includes("This one needs you")).length === admins.length);
     }
 
@@ -519,7 +520,7 @@ async function main() {
       const noticeId = debt.noticeEmailId!;
       const notice = await mailRow(noticeId);
       check("a take-back whose notice has not gone out has no due day, and its notice names none", debt.status === "told" && debt.dueAt === null && notice?.status === "queued" && notice.to === host.email && notice.body.includes("From 14 days after this message reached you by email"), `${debt.dueAt} ${notice?.status}`);
-      check("the notice says what each way of objecting does: the button at once, an email only once a person at Connect has put a hold on it", notice.body.includes("From the moment you press it, nothing is taken") && notice.body.includes("An email does not stop the taking by itself: it stops only when a person at Connect has put a hold on it"));
+      check("the notice says what each way of objecting does: the button at once, an email only once a person at Connect has put a hold on it", notice.body.includes("From the moment you press it, nothing is taken") && notice.body.includes(`An email does not stop the taking by itself: it stops only when a person at ${APP_NAME} has put a hold on it`));
       await passOnly(new Date(NOW.getTime() + 10 * NOTICE_MS), c.disputeId);
       check("it is never taken while that is so, however much time passes", (await debtOf(c.disputeId)).status === "told" && (await transferAt(c.transferId)).amount_reversed === 0 && (await operationsOf(c.payment.id)).length === 0);
 

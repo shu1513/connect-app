@@ -22,6 +22,7 @@ import { refundAction } from "../calls/[id]/actions";
 import { chargeReviewed, finalCollection, releaseReviewed } from "./actions";
 import { OldZoneDataBox } from "@/components/old-zone-data-box";
 import { SitePage } from "@/components/site-page";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -440,7 +441,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                     {/* A lowered charge shows what the record gave and who lowered it. */}
                     {payment.loweredBy && payment.recordCents !== null && (
                       <span className="block text-xs opacity-70">
-                        record gave {formatMoney(payment.recordCents)}; lowered by {payment.loweredBy === "admin" ? "Connect" : "the host"}
+                        record gave {formatMoney(payment.recordCents)}; lowered by {payment.loweredBy === "admin" ? APP_NAME : "the host"}
                       </span>
                     )}
                   </td>

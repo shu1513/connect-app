@@ -18,6 +18,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RUN = randomUUID().slice(0, 8);
 
@@ -248,7 +249,7 @@ async function main() {
       check("while Stripe is still checking, the page goes live all the same: a proven account is enough", (await askAgain(mia.id)) && (await statusOf(mia.id)) === "approved" && !(await identityState(mia.id)).passed);
       await saveAdultResult(mia.id, (await checkOf(mia.id)).id, { status: "verified", adult: true, verifiedName: "Legal mia", checkedAt: new Date() });
       check("the result \"a real adult\" changes nothing about the page: it stays live, and now she has passed", (await statusOf(mia.id)) === "approved" && (await identityState(mia.id)).passed);
-      const mail = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, mia.email), like(schema.emailOutbox.subject, "%Your Connect page is approved%")));
+      const mail = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, mia.email), like(schema.emailOutbox.subject, `%Your ${APP_NAME} page is approved%`)));
       check("and she gets the email that exists, once", mail.length === 1);
 
       const young = await waitingHost("young", "still checking");

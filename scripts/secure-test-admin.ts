@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { secretOf, totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = "http://localhost:3000";
 const FILE = "test-accounts.local.md";
@@ -47,7 +48,7 @@ async function main() {
 
   const signIn = await call("/sign-in/email", { email: "admin@test.local", password });
   if (signIn.status !== 200) throw new Error(`Could not log in as the test admin (${signIn.status}).`);
-  const enabled = await call("/two-factor/enable", { password, issuer: "Connect" });
+  const enabled = await call("/two-factor/enable", { password, issuer: APP_NAME });
   if (enabled.status !== 200 || !enabled.json?.totpURI) throw new Error(`Could not start the second step (${enabled.status}): ${JSON.stringify(enabled.json)}`);
   const secret = secretOf(String(enabled.json.totpURI));
   const verified = await call("/two-factor/verify-totp", { code: totpCode(secret), trustDevice: false });

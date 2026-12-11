@@ -28,6 +28,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, like } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const LISTEN = process.argv.includes("--listen");
 const RUN = randomUUID().slice(0, 8);
@@ -76,7 +77,7 @@ async function main() {
     accountId = account.id;
     await stripe().accounts.update(account.id, {
       business_type: "individual",
-      business_profile: { mcc: "8999", url: "https://accessible.stripe.com", product_description: "Private one-to-one video calls with fans, booked and paid for on Connect." },
+      business_profile: { mcc: "8999", url: "https://accessible.stripe.com", product_description: `Private one-to-one video calls with fans, booked and paid for on ${APP_NAME}.` },
       individual: { first_name: "Jenny", last_name: "Rosen", dob: { day: 1, month: 1, year: 1901 }, email, phone: "+14155550123", address: { line1: "address_full_match", city: "San Francisco", postal_code: "94103", country: "US", state: "CA" }, ssn_last_4: "0000", id_number: "000000000" },
       tos_acceptance: { date: Math.floor(Date.now() / 1000), ip: "8.8.8.8" },
       // Stripe's test bank number for "no bank account could be located" (docs.stripe.com/connect/testing).

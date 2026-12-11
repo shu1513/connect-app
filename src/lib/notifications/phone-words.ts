@@ -7,6 +7,8 @@
  */
 
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
+import { APP_NAME } from "@/lib/home/app-name";
+
 export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "refund_decided", "membership_needs_you", "connect_wrote", "kept_booked", "new_message"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -34,25 +36,25 @@ type Words = {
 };
 
 const WORDS: Record<NoticeKind, Words> = {
-  now_request: { title: "Connect", body: "Someone is asking for a call now.", urgent: true },
-  requests_waiting: { title: "Connect", body: "You have a new request for a call.", urgent: false },
-  request_expiring: { title: "Connect", body: "A request for a call runs out soon.", urgent: false },
+  now_request: { title: APP_NAME, body: "Someone is asking for a call now.", urgent: true },
+  requests_waiting: { title: APP_NAME, body: "You have a new request for a call.", urgent: false },
+  request_expiring: { title: APP_NAME, body: "A request for a call runs out soon.", urgent: false },
   // Whether the answer is a yes is said in the app, not on a locked screen.
-  request_answered: { title: "Connect", body: "Your request for a call has an answer.", urgent: false },
-  reminder: { title: "Connect", body: "You have a call coming up.", urgent: false },
-  card_failed: { title: "Connect", body: "Your card needs your attention for one of your calls.", urgent: false },
-  refund_asked: { title: "Connect", body: "A refund was asked for after one of your calls.", urgent: false },
-  refund_answered: { title: "Connect", body: "Your refund request has an answer.", urgent: false },
+  request_answered: { title: APP_NAME, body: "Your request for a call has an answer.", urgent: false },
+  reminder: { title: APP_NAME, body: "You have a call coming up.", urgent: false },
+  card_failed: { title: APP_NAME, body: "Your card needs your attention for one of your calls.", urgent: false },
+  refund_asked: { title: APP_NAME, body: "A refund was asked for after one of your calls.", urgent: false },
+  refund_answered: { title: APP_NAME, body: "Your refund request has an answer.", urgent: false },
   // The app answered a request by itself (plans/77-bad-connection-refund.md): the host is told, though nothing waits for her.
-  refund_decided: { title: "Connect", body: "A refund request on one of your calls was decided by Connect's app.", urgent: false },
+  refund_decided: { title: APP_NAME, body: `A refund request on one of your calls was decided by ${APP_NAME}'s app.`, urgent: false },
   // Which of the three it is (a payment, resuming, an offer to answer) is said in the app.
-  membership_needs_you: { title: "Connect", body: "A membership of yours needs your attention.", urgent: false },
+  membership_needs_you: { title: APP_NAME, body: "A membership of yours needs your attention.", urgent: false },
   // What the message is about is never said here: it is read in the email, or on the website.
-  connect_wrote: { title: "Connect", body: "Connect has written to you.", urgent: false },
+  connect_wrote: { title: APP_NAME, body: `${APP_NAME} has written to you.`, urgent: false },
   // To a host: the person she kept a time for has booked it (plans/45-phone-apps/15b, decision 7). Who, and when, is said in the app.
-  kept_booked: { title: "Connect", body: "A time you kept was booked.", urgent: false },
+  kept_booked: { title: APP_NAME, body: "A time you kept was booked.", urgent: false },
   // A host or a customer wrote (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19). Who wrote, and what, is never said here.
-  new_message: { title: "Connect", body: "You have a new message.", urgent: false, channel: NOTICE_CHANNELS.messages },
+  new_message: { title: APP_NAME, body: "You have a new message.", urgent: false, channel: NOTICE_CHANNELS.messages },
 };
 
 /**
@@ -74,7 +76,7 @@ export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "ke
 export type WroteCause = (typeof WROTE_CAUSES)[number];
 
 /** What the app says once such a notification was touched: the apps have no screen for these messages. */
-export const WROTE_OPENED = "Connect has written to you. The message is in your email, and on your Messages page on the website.";
+export const WROTE_OPENED = `${APP_NAME} has written to you. The message is in your email, and on your Messages page on the website.`;
 
 /** A reminder says which of the three it is: a day before, an hour before, and "the room is open". */
 export const REMINDER_VARIANTS = ["day", "hour", "open"] as const;

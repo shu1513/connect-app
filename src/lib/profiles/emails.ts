@@ -8,6 +8,7 @@ import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
 import { profileDecisionEmail } from "./decision-email";
 import { topPriceEmail } from "./top-price-email";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 
@@ -25,11 +26,11 @@ export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: str
   if (!host || host.closedAt) return;
   await queueEmail(tx, {
     to: host.email,
-    subject: "An account was taken off your Connect profile",
+    subject: `An account was taken off your ${APP_NAME} profile`,
     text: [
       `Hi ${host.name},`,
       "",
-      `We took the account ${input.account} off your Connect profile, because we could not be sure that it is yours to show there.`,
+      `We took the account ${input.account} off your ${APP_NAME} profile, because we could not be sure that it is yours to show there.`,
       ...(input.hidden ? ["", "Your page needs one Instagram, TikTok or YouTube account that is confirmed automatically, and it has none now, so your page is not shown until such an account is confirmed again."] : []),
       "",
       "If the account is yours, you can confirm it again on your Hosting page:",

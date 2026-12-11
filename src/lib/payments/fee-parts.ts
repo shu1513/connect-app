@@ -10,6 +10,7 @@
  */
 import { moneyText } from "@/lib/format";
 import { DEFAULT_FEE_TERMS, PAYOUT_FEE_CENTS, splitCharge, type FeeTerms } from "./pricing";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** Connect's own part of the fee, in hundredths of a percent: 2%. The rest of the fee is Stripe's part. */
 export const CONNECT_PART_BPS = 200;
@@ -76,7 +77,7 @@ export function feeRuleWords(view: FeeWordsView = CONNECT_WAY_VIEW): string {
   // Kept short on purpose (the founder, 6 December 2026): the whole fee first, then its two parts in one sentence.
   return (
     `The fee is ${rateWords(terms.percentBps, terms.fixedCents)} per paid call${dearer.length === 0 ? ", whatever card the customer pays with" : ""}: ` +
-    `Stripe's part is ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)} and Connect's part is ${percentOf(CONNECT_PART_BPS)}%.` +
+    `Stripe's part is ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)} and ${APP_NAME}'s part is ${percentOf(CONNECT_PART_BPS)}%.` +
     `${view.exchangeIncluded ? " Stripe's part includes its 2% for turning dollars into your own money." : ""}` +
     cards +
     // The founder, 7 December 2026: say whose charge the 25 cents is (Stripe takes it from Connect for each payout).
@@ -102,7 +103,7 @@ export function feeExampleWords(pricePer15Cents: number, options: { example?: bo
   });
   return (
     `${options.example ? "For example, of" : "Of"} a 15-minute call at ${moneyText(pricePer15Cents)}${view.exchangeIncluded ? `, paid with a card from ${view.home},` : ""} you get ${moneyText(home.hostShareCents)} (${percentText(home.hostShareCents, pricePer15Cents)}). ` +
-    `Stripe's part is ${moneyText(parts.stripeCents)} (${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}) and Connect's part is ${moneyText(parts.connectCents)} (${percentOf(CONNECT_PART_BPS)}%): ` +
+    `Stripe's part is ${moneyText(parts.stripeCents)} (${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}) and ${APP_NAME}'s part is ${moneyText(parts.connectCents)} (${percentOf(CONNECT_PART_BPS)}%): ` +
     `${percentText(home.feeCents, pricePer15Cents)} in total.` +
     others.join("")
   );

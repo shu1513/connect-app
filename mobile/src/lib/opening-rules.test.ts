@@ -1,6 +1,7 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE } from "./api-rules";
 import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, nobodySignedIn, signedOut, someoneSignedIn, notInStoreYet, storeName, withDetails, type Opening } from "./opening-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 
@@ -16,7 +17,7 @@ describe("what the app shows when it opens", () => {
 
   it("says Connect cannot be reached for anything else, and never guesses", () => {
     expect(openingFrom({ ok: false, code: "unreachable", message: UNREACHABLE })).toEqual({ kind: "unreachable", message: UNREACHABLE });
-    expect(openingFrom({ ok: false, code: "not_the_app", message: "This address is for the Connect app." }).kind).toBe("unreachable");
+    expect(openingFrom({ ok: false, code: "not_the_app", message: `This address is for the ${APP_NAME} app.` }).kind).toBe("unreachable");
   });
 
   it("does not open on an answer that lacks what the screens read", () => {
@@ -62,7 +63,7 @@ describe("what the app shows when it opens", () => {
     const words = pausedWords("support@connect.example");
     expect(words[0]).toContain("Your account is paused.");
     expect(words[0]).toContain("take a request back, cancel a call, and report or block someone");
-    expect(words.join(" ")).toContain("in the email we sent you when your account was paused, and on the Connect website");
+    expect(words.join(" ")).toContain(`in the email we sent you when your account was paused, and on the ${APP_NAME} website`);
     expect(words.join(" ")).toContain("write to support@connect.example");
     expect(words.join(" ")).not.toMatch(/Reason:/);
   });

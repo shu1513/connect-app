@@ -3,6 +3,7 @@
  * from the sending (see emails.ts) so they can be read and tested on their own.
  */
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export function profileDecisionEmail(
   decision: "approved" | "declined" | "suspended",
@@ -15,7 +16,7 @@ export function profileDecisionEmail(
   const why = reason ? ["", "The reason:", "", reason] : [];
   const said = {
     approved: {
-      subject: "Your Connect page is approved",
+      subject: `Your ${APP_NAME} page is approved`,
       lines: [
         host.hidden
           ? "Your host profile is approved. Your page is hidden by you at the moment; you can show it again on your Hosting page."
@@ -26,7 +27,7 @@ export function profileDecisionEmail(
       ],
     },
     declined: {
-      subject: "Your Connect host profile was not approved",
+      subject: `Your ${APP_NAME} host profile was not approved`,
       lines: [
         "Your host profile was not approved. Your page is not public.",
         ...why,
@@ -36,7 +37,7 @@ export function profileDecisionEmail(
       ],
     },
     suspended: {
-      subject: "Your Connect host page has been suspended",
+      subject: `Your ${APP_NAME} host page has been suspended`,
       lines: [
         "Your host page has been suspended and is no longer public. Requests that are waiting for your answer are being ended, and your upcoming calls are being cancelled at no charge to your customers.",
         ...why,
@@ -45,5 +46,5 @@ export function profileDecisionEmail(
       ],
     },
   }[decision];
-  return { subject: said.subject, text: [`Hi ${host.name},`, "", ...said.lines, "", `—\nConnect · questions: ${SUPPORT_EMAIL}`].join("\n") };
+  return { subject: said.subject, text: [`Hi ${host.name},`, "", ...said.lines, "", `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`].join("\n") };
 }

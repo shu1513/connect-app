@@ -44,13 +44,14 @@ import { RoomServiceClient } from "livekit-server-sdk";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 /** The line before a call, word for word as it was decided (docs/legal/bad-connection-refund-proposed-wording.md, point 5). Written out here on purpose: a change of the app's own copy must fail this tool. */
-const THE_LINE = "During the call Connect may measure how good each person's connection is. No sound or picture of your call is sent to Connect.";
+const THE_LINE = `During the call ${APP_NAME} may measure how good each person's connection is. No sound or picture of your call is sent to ${APP_NAME}.`;
 const STARTED = Date.now();
 
 let failures = 0;

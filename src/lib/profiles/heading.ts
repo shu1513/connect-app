@@ -8,6 +8,8 @@
  * public, opened by a member or an invited person, shows none of her accounts (host-page.ts). The typed name
  * then stands alone.
  */
+import { APP_NAME } from "@/lib/home/app-name";
+
 export type HostHeading = { main: string; below: string | null };
 export function hostHeading(displayName: string, first: { label: string; name: string } | null | undefined): HostHeading {
   return first ? { main: `${first.label} @${first.name}`, below: displayName } : { main: displayName, below: null };
@@ -34,4 +36,4 @@ export function headingInOneLine(heading: HostHeading): string {
 }
 
 /** Where a host is told her own Connect handle: as an address, never as "@handle", which would read like a social media account. */
-export const connectAddress = (handle: string) => `Your Connect address: /h/${handle}`;
+export const connectAddress = (handle: string) => `Your ${APP_NAME} address: /h/${handle}`;

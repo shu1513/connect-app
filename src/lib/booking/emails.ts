@@ -11,6 +11,7 @@ import { SUPPORT_EMAIL } from "@/lib/terms";
 import { HOLD_NOT_CHARGE } from "./request-words";
 import { PASSED_OVER } from "./rules";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null };
@@ -90,7 +91,7 @@ export async function queueOwedEmails(tx: Writer, booking: Booking, owedCents: n
   if (!host || !customer) return;
   const hostShown = await hostName(tx, host.id, host.name);
   const page = `${appUrl()}/calls/${booking.callId}`;
-  const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
+  const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
   const amount = moneyText(owedCents);
   const told = await queueEmail(tx, {
     to: customer.email,
@@ -99,7 +100,7 @@ export async function queueOwedEmails(tx: Writer, booking: Booking, owedCents: n
       `Hi ${customer.name},`,
       "",
       `Your card could not be charged for your call with ${hostShown} on ${whenFor(customer, booking.startsAt)}. You owe ${amount} for it.`,
-      "Until it is paid, you cannot ask for or book a new call on Connect. Please open the call's page and pay there, with the same card or another one. As soon as it is paid, you can ask for calls again.",
+      `Until it is paid, you cannot ask for or book a new call on ${APP_NAME}. Please open the call's page and pay there, with the same card or another one. As soon as it is paid, you can ask for calls again.`,
       "",
       page,
       "",
@@ -116,7 +117,7 @@ export async function queueOwedEmails(tx: Writer, booking: Booking, owedCents: n
       `Hi ${host.name},`,
       "",
       `The customer's card could not be charged for your call on ${whenFor(host, booking.startsAt)} (${amount}).`,
-      "They cannot ask for or book a new call on Connect until they have paid. If they pay, you are paid for this call as for any other. If they do not, you are not paid for it: a call now is paid for after the call, and Connect does not pay in the customer's place.",
+      `They cannot ask for or book a new call on ${APP_NAME} until they have paid. If they pay, you are paid for this call as for any other. If they do not, you are not paid for it: a call now is paid for after the call, and ${APP_NAME} does not pay in the customer's place.`,
       "",
       page,
       "",
@@ -135,7 +136,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const hostShown = await hostName(tx, host.id, host.name);
   const length = `${booking.lengthMinutes}-minute`;
   const page = `${appUrl()}/bookings/${booking.id}`;
-  const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
+  const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
   // Whether the customer's email about this event was written in this very step (not on a repeat of it): a
   // notification for their phones is written only then, so an event is never told again to a phone registered later.
   let customerTold = false;
@@ -205,8 +206,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         await toHost(`${customer.name} cancelled their call`, [`The call on ${whenH} was cancelled by ${customer.name}. That time is open again.`]);
         break;
       case "cancelled_by_connect":
-        await toCustomer("Your call was cancelled", [`Your call with ${hostShown} on ${whenC} was cancelled by Connect.`, ...(back ? [back] : [])]);
-        await toHost("Your call was cancelled", [`Your call with ${customer.name} on ${whenH} was cancelled by Connect.`]);
+        await toCustomer("Your call was cancelled", [`Your call with ${hostShown} on ${whenC} was cancelled by ${APP_NAME}.`, ...(back ? [back] : [])]);
+        await toHost("Your call was cancelled", [`Your call with ${customer.name} on ${whenH} was cancelled by ${APP_NAME}.`]);
         break;
       default:
         break;
@@ -223,7 +224,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
           `${customer.name} wants a call with you now`,
           // (A call that is paid for afterwards has no length and no total: plans/85. The request pops up wherever she is in Connect: plans/89.)
           [
-            `${customer.name} is asking for ${booking.payAfter ? `a call right now, with no fixed length, at ${moneyText(booking.pricePer15Cents)} per 15 minutes` : `a ${length} call right now`}. You have until ${whenFor(host, booking.respondBy ?? booking.startsAt)} to answer in Connect, where the request pops up.`,
+            `${customer.name} is asking for ${booking.payAfter ? `a call right now, with no fixed length, at ${moneyText(booking.pricePer15Cents)} per 15 minutes` : `a ${length} call right now`}. You have until ${whenFor(host, booking.respondBy ?? booking.startsAt)} to answer in ${APP_NAME}, where the request pops up.`,
           ],
           `${appUrl()}/`,
           booking.respondBy ?? undefined,
@@ -259,8 +260,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         await toHost(`${customer.name} cancelled their call`, [`The call now with ${customer.name} was cancelled by ${customer.name}.`]);
         break;
       case "cancelled_by_connect":
-        await toCustomer("Your call was cancelled", [`Your call now with ${hostShown} was cancelled by Connect. You pay nothing.`]);
-        await toHost("Your call was cancelled", [`Your call now with ${customer.name} was cancelled by Connect.`]);
+        await toCustomer("Your call was cancelled", [`Your call now with ${hostShown} was cancelled by ${APP_NAME}. You pay nothing.`]);
+        await toHost("Your call was cancelled", [`Your call now with ${customer.name} was cancelled by ${APP_NAME}.`]);
         break;
       default:
         break;
@@ -359,8 +360,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await toHost(`${customer.name} cancelled their call`, [`The call on ${whenH} was cancelled by ${customer.name}. That time is open again.`]);
       break;
     case "cancelled_by_connect":
-      await toCustomer("Your call was cancelled", [`Your call with ${hostShown} on ${whenC} was cancelled by Connect. You pay nothing.`]);
-      await toHost("Your call was cancelled", [`Your call with ${customer.name} on ${whenH} was cancelled by Connect.`]);
+      await toCustomer("Your call was cancelled", [`Your call with ${hostShown} on ${whenC} was cancelled by ${APP_NAME}. You pay nothing.`]);
+      await toHost("Your call was cancelled", [`Your call with ${customer.name} on ${whenH} was cancelled by ${APP_NAME}.`]);
       break;
   }
   await noticeForCustomer();

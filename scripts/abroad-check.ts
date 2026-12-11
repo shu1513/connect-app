@@ -56,6 +56,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { eq, inArray, like, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -175,7 +176,7 @@ async function main() {
     atStripe.add(account.id);
     await stripe().accounts.update(account.id, {
       business_type: "individual",
-      ...(country === "US" ? { business_profile: { mcc: "8999", url: "https://accessible.stripe.com", product_description: "Private one-to-one video calls with fans, booked and paid for on Connect." } } : {}),
+      ...(country === "US" ? { business_profile: { mcc: "8999", url: "https://accessible.stripe.com", product_description: `Private one-to-one video calls with fans, booked and paid for on ${APP_NAME}.` } } : {}),
       individual: {
         first_name: "Jenny",
         last_name: "Rosen",

@@ -2,6 +2,8 @@
  * The words of posts (plans/103-new-videos-as-posts.md), in one place, for the website and later
  * the phone apps. Plain text only: nothing here imports anything.
  */
+import { APP_NAME } from "@/lib/home/app-name";
+
 export const POST_WORDS = {
   /** The section on a host's page. */
   title: (name: string) => `New from ${name}`,
@@ -14,20 +16,20 @@ export const POST_WORDS = {
   showAgain: "Show again",
   hiddenNote: "Hidden. Only you see this.",
   ownNote: "Only you see the buttons under each video.",
-  hiddenDone: "Done. That video is hidden on Connect.",
+  hiddenDone: `Done. That video is hidden on ${APP_NAME}.`,
   shownDone: "Done. That video is shown again.",
   /** "Show again" on a video whose title holds a refused word by now. */
-  heldDone: "That video is not shown on Connect, because of a word in its title. Change the title on the network and it shows again by itself.",
+  heldDone: `That video is not shown on ${APP_NAME}, because of a word in its title. Change the title on the network and it shows again by itself.`,
 
   /** The host's slide, under a confirmed account on her Hosting page. */
-  slide: (networkName: string) => `Show my new ${networkName} videos on Connect`,
+  slide: (networkName: string) => `Show my new ${networkName} videos on ${APP_NAME}`,
   slideOn: (networkName: string) =>
-    `On. Your new ${networkName} videos appear on your Connect page by themselves, and play in ${networkName}'s own player. Switch this off and they are removed from Connect at once.`,
-  slideOff: (networkName: string) => `Off. None of your ${networkName} videos are shown on Connect.`,
+    `On. Your new ${networkName} videos appear on your ${APP_NAME} page by themselves, and play in ${networkName}'s own player. Switch this off and they are removed from ${APP_NAME} at once.`,
+  slideOff: (networkName: string) => `Off. None of your ${networkName} videos are shown on ${APP_NAME}.`,
   /** Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her). */
-  onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your Connect page by themselves. You can switch that off below, under the account.`,
+  onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off below, under the account.`,
   /** The same in the phone app, where the slide stands under the account as well (part 3). */
-  onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your Connect page by themselves. You can switch that off under the account, here or on the website.`,
+  onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off under the account, here or on the website.`,
   failing: (networkName: string) =>
     `We have not been able to read your ${networkName} channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.`,
 
@@ -50,11 +52,11 @@ export const POST_WORDS = {
 /** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */
 export function slideWords(outcome: string, networkName: string, nameKey: string, canSignIn = true): string {
   const words: Record<string, string> = {
-    on: `Done. Your new ${networkName} videos will appear on your Connect page.`,
-    off: `Done. Your ${networkName} videos are no longer shown on Connect.`,
+    on: `Done. Your new ${networkName} videos will appear on your ${APP_NAME} page.`,
+    off: `Done. Your ${networkName} videos are no longer shown on ${APP_NAME}.`,
     // (While the sign-in is not set up there is no such button to send her to.)
     sign_in: canSignIn
-      ? `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect your ${networkName}" on Connect's website, under "Hosting", and sign in once. Your videos are shown from then on.`
+      ? `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect your ${networkName}" on ${APP_NAME}'s website, under "Hosting", and sign in once. Your videos are shown from then on.`
       : `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours, by a sign-in at ${networkName}. That is not possible at the moment. Please try again later, or write to us.`,
     gone: "This made no change. Look at the account below to see where it stands.",
     taken: "The videos of that channel are shown for another host already. If the channel is yours, write to us.",

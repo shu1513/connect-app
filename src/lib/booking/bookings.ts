@@ -29,6 +29,7 @@ import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, in
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches } from "./rules";
 import { ownDaysOf } from "./own-days";
 import { hasBlockFrom, ownDaysFor, stretchesFor, isOpenStart, openStarts, todayIn, withOwnBreak, type Interval, type OwnDay } from "./slots";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -509,7 +510,7 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   const instant = booking.source === "now";
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
   if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make requests at the moment.");
-  if ((await switches(tx)).requestsOff) throw new BookingError("Connect is not taking new requests right now. Please try again later.");
+  if ((await switches(tx)).requestsOff) throw new BookingError(`${APP_NAME} is not taking new requests right now. Please try again later.`);
   // A customer who owes for a call that was paid for afterwards asks for no new call, paid or free (plans/85,
   // decision 8). Asked here, in the check every request passes when it is made and again when its card step is
   // finished: what he owes may have been written down while a card form was open.

@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { answerDebtAction, cancelDebtAction, countReversalAction, holdDebtAction, objectDebtAction, sendAgainDebtAction, settleDebtAction } from "./actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 // The same title whoever asks: nothing is given away before it is known who may see the page.
 export const metadata: Metadata = { title: "Money owed back" };
@@ -125,7 +126,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               ) : (
                 <>
                   {fellAway ? `You had wanted to give ${found.customerName} ` : `You gave ${found.customerName} `}
-                  <span className="font-medium">{formatMoney(refund.amountCents)}</span> back for {what}. {`${found.hostName} had already collected their share, so the money came from Connect.`}
+                  <span className="font-medium">{formatMoney(refund.amountCents)}</span> back for {what}. {`${found.hostName} had already collected their share, so the money came from ${APP_NAME}.`}
                 </>
               )}
             </p>
@@ -212,7 +213,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               {/* What Connect carries is what the books hold for it now: nothing, once the cause has fallen away. */}
               {debt.status === "settled" &&
                 !fellAway &&
-                `Settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`}
+                `Settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`}
               {debt.status === "settled" && fellAway && `It had been settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`}
               {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && !fellAway && "Paid in full. Nothing more is owed for it."}
             </>
@@ -369,7 +370,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             {view}
               <p className="font-medium">Settled outside the app</p>
               <label className="block">
-                What the host paid back to Connect outside Stripe, in dollars (0 if nothing). The rest is carried by Connect. Do not enter a reversal you made by hand in Stripe here: it is listed above on this page, to be counted on its own.
+                {`What the host paid back to ${APP_NAME} outside Stripe, in dollars (0 if nothing). The rest is carried by ${APP_NAME}. Do not enter a reversal you made by hand in Stripe here: it is listed above on this page, to be counted on its own.`}
                 <input type="text" name="repaid" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" className={box} />
               </label>
               <label className="block">
@@ -382,14 +383,14 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </form>
             {gift ? (
               <p className="mt-4 opacity-80" data-not-called-off>
-                This one is for a tip or a contribution, so it cannot be called off, and it can only be recorded as settled once the host has paid all of it back: Connect does not carry those.
+                {`This one is for a tip or a contribution, so it cannot be called off, and it can only be recorded as settled once the host has paid all of it back: ${APP_NAME} does not carry those.`}
               </p>
             ) : (
               <form action={cancelDebtAction} className="mt-4" data-cancel-take-back>
                 <input type="hidden" name="debt" value={debt.id} />
                 {view}
                 <button type="submit" className={button}>
-                  Call it off (Connect carries {formatMoney(debt.amountCents)})
+                  {`Call it off (${APP_NAME} carries `}{formatMoney(debt.amountCents)})
                 </button>
               </form>
             )}

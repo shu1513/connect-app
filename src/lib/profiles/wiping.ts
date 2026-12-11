@@ -52,6 +52,7 @@ import { ofAMarkedRecord, ofANeededRecord, openAbout, stillNeeded, type StillNee
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { removedEmail, WIPE_FROM_DAYS } from "./delete-words";
 import { DELETED_NAME, DELETED_PROJECT } from "./wiped-names";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const DAY_MS = 24 * 3_600_000;
 /** What stands in place of a message "From Connect" to somebody else that was about the person. */
@@ -299,7 +300,7 @@ async function casesOf(file: PersonFile, now: Date): Promise<OpenCase[]> {
     if (["to_pay", "held"].includes(payment.status)) add("a contribution's or a tip's payment is not settled at Stripe yet", about, asCustomer(about));
     // Taken, and marked for a person to settle (Stripe took another amount than agreed, say): the money is not sorted
     // out, whatever the state says. It holds until the mark is taken off.
-    else if (payment.status === "taken" && payment.problem !== null) add("a contribution's or a tip's payment has a problem that Connect has to settle by hand (the projects page)", about, asCustomer(about));
+    else if (payment.status === "taken" && payment.problem !== null) add(`a contribution's or a tip's payment has a problem that ${APP_NAME} has to settle by hand (the projects page)`, about, asCustomer(about));
   }
   for (const refund of await db.select({ contributionPaymentId: s.contributionRefunds.contributionPaymentId, status: s.contributionRefunds.status }).from(s.contributionRefunds).where(and(inArray(s.contributionRefunds.contributionPaymentId, contributionPaymentIds), inArray(s.contributionRefunds.status, ["owed", "at_stripe"])))) {
     if (refund.status === "owed" && lostAtBank.has(refund.contributionPaymentId)) continue;

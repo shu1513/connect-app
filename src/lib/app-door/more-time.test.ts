@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { MORE_TIME_WORDS } from "@/lib/extend/words";
 import { moreTimeFor, NOT_ASKED_IN_APP, refusalForApp } from "./more-time";
+import { APP_NAME } from "../home/app-name";
 
 /** Stands for the sentence the address hands in for a customer who cannot start a new card payment (src/lib/disputes/paying.ts, which needs a database to be read). */
-const STOPPED_IN_APP = "You cannot start anything new that costs money on Connect right now.";
+const STOPPED_IN_APP = `You cannot start anything new that costs money on ${APP_NAME} right now.`;
 
 const endsAt = "2026-01-01T10:00:00.000Z";
 /** Where a call stands with `left` seconds to go and nothing about more time, unless a test says otherwise. */

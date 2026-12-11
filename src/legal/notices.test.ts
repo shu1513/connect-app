@@ -5,6 +5,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import { AUDIENCE, comingVersions, dayInWords, failureIsOurs, noticeDeadline, noticeEmail, noticeKeyStart, readNoticeKey, wasRefused } from "./notices";
 import { DOCUMENT_NAMES, DOCUMENTS, type DocumentName, type DocumentVersion } from "./versions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const now = new Date("2027-03-01T12:00:00.000Z");
 const added: [DocumentName, DocumentVersion][] = [];
@@ -96,7 +97,7 @@ describe("the email", () => {
     expect(email.text).toContain("The version in effect today:");
     // The version held today is linked by its own name, so the link still shows that text after the change.
     expect(email.text).toContain("https://connect.example/payment-terms?version=2026-11-20\n");
-    expect(email.text).toContain("From 15 April 2027 we ask you to accept the new version the next time you use Connect.");
+    expect(email.text).toContain(`From 15 April 2027 we ask you to accept the new version the next time you use ${APP_NAME}.`);
     expect(email.text).toContain("ask us to close your account before 15 April 2027");
     expect(email.text).toContain("stay under the version that applied when they were agreed");
     expect(email.text).not.toContain("section 20.10");
@@ -110,7 +111,7 @@ describe("the email", () => {
   it("tells a host where she will be asked and how to end hosting, and asks nothing for a document that is told and not accepted", () => {
     const host = add("host-agreement", { version: "2027-03-01", effectiveFrom: "2027-04-15" });
     const hosting = noticeEmail({ name: "host-agreement", version: host }, { name: "Bo" }, "https://c.example", held).text;
-    expect(hosting).toContain("From 15 April 2027 we ask you to accept the new version the next time you use Connect.");
+    expect(hosting).toContain(`From 15 April 2027 we ask you to accept the new version the next time you use ${APP_NAME}.`);
     expect(hosting).toContain("by closing your host page before 15 April 2027");
     expect(hosting).toContain("does not apply to calls already booked or to membership months already begun");
     expect(hosting).not.toContain("close your account");

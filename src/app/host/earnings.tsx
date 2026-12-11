@@ -12,6 +12,7 @@ import { callsPiece, collectWords, collectWordsOwnAccount, EARNINGS_WORDS, fromW
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
 import { STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT } from "@/lib/payments/uncollected-words";
 import { collectEarningsAction } from "./actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const sum = (earnings: Earning[]) => earnings.reduce((total, e) => total + e.shareCents, 0);
 
@@ -129,7 +130,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
                 ) : heldBack === "refund" ? (
                   EARNINGS_WORDS.refundOnItsWay
                 ) : heldBack === "founder" ? (
-                  "held back by Connect for now"
+                  `held back by ${APP_NAME} for now`
                 ) : heldBack === "request" ? (
                   EARNINGS_WORDS.request
                 ) : heldBack === "answer_applying" ? (

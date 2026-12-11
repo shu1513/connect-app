@@ -22,6 +22,7 @@ import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { currentVersion, dayOf, DOCUMENT_NAMES, DOCUMENTS, GENERAL_DOCUMENTS, NOTICE_DAYS, versionHref, versionsOf, type DocumentName, type DocumentVersion } from "./versions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -109,15 +110,15 @@ export function noticeEmail(coming: Pick<Coming, "name" | "version">, person: { 
   const whatToDo =
     name === "host-agreement"
       ? [
-          `You do not need to do anything now. From ${day} we ask you to accept the new version the next time you use Connect.`,
+          `You do not need to do anything now. From ${day} we ask you to accept the new version the next time you use ${APP_NAME}.`,
           "",
           `If you do not agree with the change, you can end the Host Agreement by closing your host page before ${day}: write to ${SUPPORT_EMAIL}. The change does not apply to calls already booked or to membership months already begun.`,
         ]
       : accepted
         ? [
-            `You do not need to do anything now. From ${day} we ask you to accept the new version the next time you use Connect.`,
+            `You do not need to do anything now. From ${day} we ask you to accept the new version the next time you use ${APP_NAME}.`,
             "",
-            `If you do not agree with the change, stop using Connect and ask us to close your account before ${day}: write to ${SUPPORT_EMAIL}. Calls, memberships and payments agreed before the change stay under the version that applied when they were agreed.`,
+            `If you do not agree with the change, stop using ${APP_NAME} and ask us to close your account before ${day}: write to ${SUPPORT_EMAIL}. Calls, memberships and payments agreed before the change stay under the version that applied when they were agreed.`,
             ...(name === "terms-of-service" ? ["", "If the change is to section 20 of the Terms (how disputes are settled), section 20.10 says how you can reject that change and keep the version you accepted."] : []),
           ]
         : [`You do not need to do anything. If you have a question about the change, write to ${SUPPORT_EMAIL}.`];
@@ -137,7 +138,7 @@ export function noticeEmail(coming: Pick<Coming, "name" | "version">, person: { 
     "",
     ...whatToDo,
     "",
-    `—\nConnect · questions: ${SUPPORT_EMAIL}`,
+    `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
   ];
   return { subject: `Our ${title} will change on ${day}`, text: lines.join("\n") };
 }
@@ -315,7 +316,7 @@ export async function tellFounderAboutNotices(now: Date, people?: OnlyPeople, /*
     for (const admin of admins) {
       const text = [problem.line, "", "Where the day is set: src/legal/versions.ts. Where the emails are listed, with how many went out in time:", `${siteAddress()}/admin/outbox`, "", "This email is sent once for each problem of each version."].join("\n");
       const key = `agreement-notice-problem:${problem.kind}:${noticeKeyStart(problem.coming.name, problem.coming.version)}${admin.id}`;
-      if (await queueEmail(db, { to: admin.email, subject: "Connect: the notice of new terms needs you", text, key })) written++;
+      if (await queueEmail(db, { to: admin.email, subject: `${APP_NAME}: the notice of new terms needs you`, text, key })) written++;
     }
   }
   return written;

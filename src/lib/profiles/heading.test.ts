@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { connectAddress, headingChoice, headingInOneLine, hostHeading } from "./heading";
+import { APP_NAME } from "@/lib/home/app-name";
 
 describe("a host's heading (plans/62-stand-in-hosts.md, decision 28)", () => {
   it("the confirmed account is the big line, and the typed name sits below it", () => {
@@ -20,7 +21,7 @@ describe("a host's heading (plans/62-stand-in-hosts.md, decision 28)", () => {
     expect(headingInOneLine({ main: "Mia", below: null })).toBe("Mia");
   });
   it("a host is told her Connect handle as an address, never as \"@handle\"", () => {
-    expect(connectAddress("mia_cooks")).toBe("Your Connect address: /h/mia_cooks");
+    expect(connectAddress("mia_cooks")).toBe(`Your ${APP_NAME} address: /h/mia_cooks`);
     expect(connectAddress("mia_cooks")).not.toContain("@");
   });
 });

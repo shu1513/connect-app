@@ -16,6 +16,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type QualityMemberSwitch = "off" | "record" | "on";
 
@@ -35,7 +36,7 @@ export async function qualityMemberSwitch(reader: Pick<typeof db, "select"> = db
  * And it says "may measure", not "measures": the line is shown whenever the switch is not "off", also
  * for a call in which the hidden member's program happens not to run, and it has to be true then too.
  */
-export const CONNECTION_LINE = "During the call Connect may measure how good each person's connection is. No sound or picture of your call is sent to Connect.";
+export const CONNECTION_LINE = `During the call ${APP_NAME} may measure how good each person's connection is. No sound or picture of your call is sent to ${APP_NAME}.`;
 
 /** The line, while the hidden member may join calls; null while the switch is "off", when nothing is measured and nothing is said. */
 export async function connectionLine(reader: Pick<typeof db, "select"> = db): Promise<string | null> {

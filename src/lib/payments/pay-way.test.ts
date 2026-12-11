@@ -3,6 +3,7 @@ import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
 import { accountOf, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
+import { APP_NAME } from "@/lib/home/app-name";
 
 describe("which way a host is paid", () => {
   it("the six new countries are paid the host's way, and every country of today Connect's way", () => {
@@ -110,28 +111,28 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("Tom in Australia reads his own rates, and the plan's figures for a $20 call", () => {
     expect(feeRuleWords(feeWordsViewFor("AU"))).toBe(
-      "The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and Connect's part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from outside Australia costs another 1.85%. Each collection costs 25 cents, which is Stripe's charge.",
+      `The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and ${APP_NAME}'s part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from outside Australia costs another 1.85%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("AU") })).toBe(
-      "Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). Stripe's part is $0.93 (3.65% plus 20 cents) and Connect's part is $0.40 (2%): 6.7% in total. With a card from outside Australia, Stripe's part is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.",
+      `Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). Stripe's part is $0.93 (3.65% plus 20 cents) and ${APP_NAME}'s part is $0.40 (2%): 6.7% in total. With a card from outside Australia, Stripe's part is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.`,
     );
   });
 
   it("a host in Japan reads one rate, with no fixed amount and no dearer card", () => {
     expect(feeRuleWords(feeWordsViewFor("JP"))).toBe(
-      "The fee is 7.6% per paid call, whatever card the customer pays with: Stripe's part is 5.6% and Connect's part is 2%. Stripe's part includes its 2% for turning dollars into your own money. Each collection costs 25 cents, which is Stripe's charge.",
+      `The fee is 7.6% per paid call, whatever card the customer pays with: Stripe's part is 5.6% and ${APP_NAME}'s part is 2%. Stripe's part includes its 2% for turning dollars into your own money. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("JP") })).toBe(
-      "Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). Stripe's part is $1.12 (5.6%) and Connect's part is $0.40 (2%): 7.6% in total.",
+      `Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). Stripe's part is $1.12 (5.6%) and ${APP_NAME}'s part is $0.40 (2%): 7.6% in total.`,
     );
   });
 
   it("a host in Gibraltar reads all three rates", () => {
     expect(feeRuleWords(feeWordsViewFor("GI"))).toContain(
-      "Stripe's part is 3.5% plus 26 cents and Connect's part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from the European Economic Area costs another 1%, and a card from anywhere else outside Gibraltar another 1.75%.",
+      `Stripe's part is 3.5% plus 26 cents and ${APP_NAME}'s part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from the European Economic Area costs another 1%, and a card from anywhere else outside Gibraltar another 1.75%.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("GI") })).toBe(
-      "Of a 15-minute call at $20.00, paid with a card from Gibraltar, you get $18.64 (93.2%). Stripe's part is $0.96 (3.5% plus 26 cents) and Connect's part is $0.40 (2%): 6.8% in total. With a card from the European Economic Area, Stripe's part is $1.16 (another 1% of the payment), so 7.8% in total, and you get $18.44. With a card from anywhere else, Stripe's part is $1.31 (another 1.75% of the payment), so 8.6% in total, and you get $18.29.",
+      `Of a 15-minute call at $20.00, paid with a card from Gibraltar, you get $18.64 (93.2%). Stripe's part is $0.96 (3.5% plus 26 cents) and ${APP_NAME}'s part is $0.40 (2%): 6.8% in total. With a card from the European Economic Area, Stripe's part is $1.16 (another 1% of the payment), so 7.8% in total, and you get $18.44. With a card from anywhere else, Stripe's part is $1.31 (another 1.75% of the payment), so 8.6% in total, and you get $18.29.`,
     );
   });
 });

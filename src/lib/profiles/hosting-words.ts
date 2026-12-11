@@ -9,6 +9,7 @@
  */
 
 import { inSentence, SIX_NAMES_OR } from "./countries";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
@@ -21,7 +22,7 @@ export const HOSTING_WORDS = {
   sellerHint: "Your page shows this. In some countries a customer has more rights when buying from a business.",
 
   // The forms.
-  applyIntro: "Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.",
+  applyIntro: `Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at ${APP_NAME} has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.`,
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   countryHint:
     "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
@@ -68,8 +69,8 @@ export const HOSTING_WORDS = {
   /** In place of what a person at Connect typed when a profile was declined or suspended (decision 6a). */
   reasonElsewhere: "The reason is in the email we sent you, and on the website.",
   /** For a step whose screen the app does not have yet. */
-  onWebsite: "This is done on Connect's website for now, under \"Hosting\".",
-  payoutsLastKnown: "This shows what Connect last knew about your payout account.",
+  onWebsite: `This is done on ${APP_NAME}'s website for now, under "Hosting".`,
+  payoutsLastKnown: `This shows what ${APP_NAME} last knew about your payout account.`,
   agreementTick: "I have read and accept the",
   /**
    * Under the list of countries of someone who was given a guess (country-guess.ts). True whatever she chooses
@@ -89,7 +90,7 @@ export const HOSTING_WORDS = {
 export const COUNTRY_WORDS = {
   basedIn: "Based in:",
   open: "Change my country",
-  hint: "You can change this at once because you have not been paid through Connect yet. If you have started payout setup, it starts again from the beginning for the new country.",
+  hint: `You can change this at once because you have not been paid through ${APP_NAME} yet. If you have started payout setup, it starts again from the beginning for the new country.`,
   label: "The country you are based in",
   choose: "Choose your country",
   button: "Change my country",
@@ -127,12 +128,12 @@ export const MOVE_WORDS = {
    * A host with no payout account for whom Connect holds earnings, or to whom a payment is on its way (part 3 of
    * the plan, piece 3c): into one of the six countries only once she has a payout account where she is.
    */
-  payoutsFirstHint: `Connect holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now.`,
-  payoutsFirst: `Connect holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now. Nothing was changed.`,
+  payoutsFirstHint: `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now.`,
+  payoutsFirst: `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now. Nothing was changed.`,
   waiting: "Stripe has not finished checking your new payout account. Nothing has changed yet. Look at this page again later, or continue at Stripe if it still needs something from you.",
   notChecked: "We could not ask Stripe about your new payout account just now. Nothing has changed. Please try again in a minute.",
   notStarted: "Stripe's form could not be opened just now. Please try again.",
-  switchedSubject: "Your country on Connect has changed",
+  switchedSubject: `Your country on ${APP_NAME} has changed`,
   earlierButton: "Update its bank details at Stripe",
   /** After a press that started a move, when Stripe's form could not be opened in the same step. */
   started: "Your move has started. Press \"Continue at Stripe\" to fill in Stripe's form.",
@@ -156,7 +157,7 @@ export const moveSwitched = (to: string, across?: { from: string; fromWay: "conn
   const fromNowOn =
     across.toWay === "host"
       ? "From now on your customers' cards are charged in your name, and your earnings land in your new Stripe account."
-      : "From now on Connect holds your earnings and sends them to your new payout account when you collect them.";
+      : `From now on ${APP_NAME} holds your earnings and sends them to your new payout account when you collect them.`;
   const before =
     across.fromWay === "host"
       ? `Your earlier Stripe account (${across.from}) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.`
@@ -195,10 +196,10 @@ export function hostBoxWords(owed: { agreementOnly: boolean; acceptedBefore: boo
 /** What is new in the notice, for a host who passed the check before it. */
 export const HOST_BOX_NOTICE = "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls.";
 function hostBoxWordsWithoutNotice(owed: { agreementOnly: boolean; acceptedBefore: boolean }): { title: string; text: string } {
-  if (!owed.agreementOnly) return { title: "Two things we need from you", text: "Hosts on Connect accept the Host Agreement and say how they offer their calls. Please answer both below." };
+  if (!owed.agreementOnly) return { title: "Two things we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. Please answer both below.` };
   return owed.acceptedBefore
     ? { title: "The Host Agreement has a new version", text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here." }
-    : { title: "One thing we need from you", text: "Hosts on Connect accept the Host Agreement. Please read it and accept it below. Your answer about how you offer calls is kept; you can change it here." };
+    : { title: "One thing we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement. Please read it and accept it below. Your answer about how you offer calls is kept; you can change it here.` };
 }
 
 /** What "Getting started" is worked out from. All of it is already stored. */
@@ -270,10 +271,10 @@ export const ACCOUNT_WORDS = {
   none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
   /** The same sentences for the phone apps, where there is no button: connecting is done on the website. */
   introApp:
-    "People find you by these names, and each one shows that you run that account. You connect an account on Connect's website, under \"Hosting\", by signing in at Instagram, TikTok or YouTube: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.",
+    `People find you by these names, and each one shows that you run that account. You connect an account on ${APP_NAME}'s website, under "Hosting", by signing in at Instagram, TikTok or YouTube: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.`,
   confirmed: "Confirmed. It is shown on your page.",
   /** What an older phone app shows on its card for adding an account, which no longer adds one. */
-  onWebsiteOnly: "An account is connected on Connect's website, under \"Hosting\", by signing in at the network. Nothing is typed here any more.",
+  onWebsiteOnly: `An account is connected on ${APP_NAME}'s website, under "Hosting", by signing in at the network. Nothing is typed here any more.`,
   /** An account from the days of the code that a person at Connect confirmed by reading it: shown, and it does not count (plans/62, decision 25). */
   confirmedByHand: "Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.",
   remove: "Remove",
@@ -286,7 +287,7 @@ export const ACCOUNT_WORDS = {
   /** The website's three buttons, and the lines under each. */
   connectYouTube: "Connect your YouTube",
   connectYouTubeWords:
-    "You sign in at Google and allow Connect to see your YouTube account, and your channel is confirmed at once. Google's screen says we can \"view your YouTube account\"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.",
+    `You sign in at Google and allow ${APP_NAME} to see your YouTube account, and your channel is confirmed at once. Google's screen says we can "view your YouTube account"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.`,
   connectTikTok: "Connect your TikTok",
   connectTikTokWords: "You sign in at TikTok, and your account is confirmed at once. We never see your TikTok password.",
   connectInstagram: "Connect your Instagram",
@@ -296,8 +297,8 @@ export const ACCOUNT_WORDS = {
   instagramKind:
     "Instagram lets only Creator and Business accounts sign in to other services. If yours is a personal account, you can switch it for free in about a minute: in the Instagram app, open your settings, then \"Account type and tools\", then \"Switch to professional account\", and choose \"Creator\". You keep your followers, your posts and your name.",
   // Said by the phone app, where the website has a button that leads to the network (part 14b brings those).
-  tiktokOnWebsite: "A TikTok account is confirmed by signing in at TikTok. That is done on Connect's website for now, under \"Hosting\".",
-  youtubeOnWebsite: "A YouTube channel is confirmed by signing in at Google. That is done on Connect's website for now, under \"Hosting\".",
-  instagramOnWebsite: "An Instagram account is confirmed by signing in at Meta. That is done on Connect's website for now, under \"Hosting\".",
+  tiktokOnWebsite: `A TikTok account is confirmed by signing in at TikTok. That is done on ${APP_NAME}'s website for now, under "Hosting".`,
+  youtubeOnWebsite: `A YouTube channel is confirmed by signing in at Google. That is done on ${APP_NAME}'s website for now, under "Hosting".`,
+  instagramOnWebsite: `An Instagram account is confirmed by signing in at Meta. That is done on ${APP_NAME}'s website for now, under "Hosting".`,
   needsProfile: "You do not have a host profile yet.",
 } as const;

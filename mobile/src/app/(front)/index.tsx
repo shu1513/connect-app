@@ -5,6 +5,7 @@ import { forFront, keepForFront } from "@/lib/delete-rules";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { frontStart } from "@/lib/where-rules";
 import { Button, Loading, Notice, Page, TextLink, Words } from "@/ui/pieces";
+import { APP_NAME } from "../../../../src/lib/home/app-name";
 
 /**
  * The first opening (plans/45-phone-apps/03-signing-in.md): Connect's name, one line of what it
@@ -23,7 +24,7 @@ export default function FirstOpening() {
   if (step === "looking") return <Loading />;
   if (step === "check-email") return <Redirect href="/check-email" />;
   return (
-    <Page title="Connect">
+    <Page title={APP_NAME}>
       {said ? <Notice>{said}</Notice> : null}
       <Words>Go from following to talking.</Words>
       <Words soft>Private one-to-one video calls with the people you follow.</Words>

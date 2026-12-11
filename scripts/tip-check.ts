@@ -41,6 +41,7 @@ import { requireLocalDatabase } from "./local-only";
 import { phoneProbe } from "./phone-probe";
 import { refusalWhileDisputed } from "./stopped-customer";
 import { totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -421,7 +422,7 @@ async function main() {
       boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && asked.words.includes("$2.00 (you pay $2.37)") && asked.words.includes("$5.00 (you pay $5.46)") && asked.words.includes("$10.00 (you pay $10.61)") && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
       asked.words.slice(0, 300),
     );
-    check("the box says that the host receives the whole tip and Connect keeps nothing", asked.words.includes(`${host.displayName} receives the whole tip; Connect keeps nothing of it.`));
+    check("the box says that the host receives the whole tip and Connect keeps nothing", asked.words.includes(`${host.displayName} receives the whole tip; ${APP_NAME} keeps nothing of it.`));
     check("the host, looking at the same call, sees no box and no tip", noBox(await results(goodCall, host)) && tipLine(await results(goodCall, host)) === null);
     const cancelledCall = await hadCall(host, cara, "cancelled");
     const reportedCall = await hadCall(host, cara, "ended_with_report");
@@ -577,8 +578,8 @@ async function main() {
           const transfer = after.stripeTransferId ? await stripe().transfers.retrieve(after.stripeTransferId) : null;
           check("at Stripe the transfer comes from the tip's own charge", transfer?.destination === payoutAccount && transfer.source_transaction === taken.stripeChargeId);
           const hostSent = await results(goodCall, host);
-          check("once collected, the host is offered no refund: only Connect can refund it now", hostSent.words.includes("sent to you") && hostSent.words.includes("only Connect can refund it now") && !formsOf(hostSent.text).some((f) => f.buttons.some((b) => b.words === "Refund")) && /already been collected/.test(await refused(R.refundContribution({ paymentId, amountCents: 100, by: "host", deciderId: host.id, reason: "a check", requestKey: randomUUID() }))));
-          check("and her page says what a refund by Connect would mean for her", hostSent.words.includes("If Connect does, you owe your share of it back"));
+          check("once collected, the host is offered no refund: only Connect can refund it now", hostSent.words.includes("sent to you") && hostSent.words.includes(`only ${APP_NAME} can refund it now`) && !formsOf(hostSent.text).some((f) => f.buttons.some((b) => b.words === "Refund")) && /already been collected/.test(await refused(R.refundContribution({ paymentId, amountCents: 100, by: "host", deciderId: host.id, reason: "a check", requestKey: randomUUID() }))));
+          check("and her page says what a refund by Connect would mean for her", hostSent.words.includes(`If ${APP_NAME} does, you owe your share of it back`));
           // Plan 50, part 1: the founder refunds the collected tip in full. She owes what she got of it, never the payment fee.
           const [boss] = await db.select({ id: schema.admins.userId }).from(schema.admins).limit(1);
           if (!boss) console.log("   (No admin in this database: the founder's refund of a collected tip was not tried.)");

@@ -74,6 +74,7 @@ import { Earnings } from "./earnings";
 import { CountryField } from "./country-field";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Hosting" };
 
@@ -630,7 +631,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         <section id="photo" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">Your photo</h2>
           {photoState.locked ? (
-            <p className="mt-2 text-sm">Your photo was removed by Connect, and you cannot choose another one. If you have questions, write to us.</p>
+            <p className="mt-2 text-sm">{`Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`}</p>
           ) : (
             <>
               <p className="mt-2 text-sm opacity-70">

@@ -8,6 +8,7 @@
  */
 import type { Part } from "@/lib/booking/book-words";
 import type { PauseLift } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** A call she was not there for: who waited, and when it was to start. */
 export type MissedCall = { name: string; startsAt: Date };
@@ -35,7 +36,7 @@ export const MISSED_CALLS_WORDS = {
   /** An admin's press on a host who is taking calls already (she lifted it herself a moment ago, say). */
   adminNothing: "She is already taking calls. Nothing was changed.",
   /** A press that is refused: only Connect can lift this pause. */
-  onlyConnect: (supportEmail: string) => `Only Connect can start your hosting again. Write to ${supportEmail}.`,
+  onlyConnect: (supportEmail: string) => `Only ${APP_NAME} can start your hosting again. Write to ${supportEmail}.`,
   accountPaused: "Your account is paused, so you cannot start taking calls again at the moment.",
 
   /** On the Admin page's list of people. */
@@ -51,7 +52,7 @@ export function pauseBox(input: { lift: PauseLift; missed: MissedCall[]; support
     const why: Part[] = missed.length > 0 ? ["You were not there for two booked calls in a row: ", ...listed(missed), ". ", WHAT] : ["You were not there for two booked calls in a row. ", WHAT];
     return {
       title: MISSED_CALLS_WORDS.title,
-      paragraphs: [why, ["You can start again now. If you are then not there for your next booked call, your hosting is paused again, and only Connect can start it again."]],
+      paragraphs: [why, [`You can start again now. If you are then not there for your next booked call, your hosting is paused again, and only ${APP_NAME} can start it again.`]],
       button: MISSED_CALLS_WORDS.button,
     };
   }
@@ -70,15 +71,15 @@ export function pauseEmail(input: { name: string; lift: PauseLift; missed: { nam
   const { name, lift, missed, supportEmail, homeUrl } = input;
   const calls = missed.length > 0 ? `: ${listedPlain(missed)}` : "";
   const follows =
-    "So your hosting on Connect is paused: nobody can book you or ask you for a call, the calls you had coming were cancelled at no charge, and your members cannot use their time. Membership time a member has not used by the end of their month goes back to them. Everything else about your account is as before.";
+    `So your hosting on ${APP_NAME} is paused: nobody can book you or ask you for a call, the calls you had coming were cancelled at no charge, and your members cannot use their time. Membership time a member has not used by the end of their month goes back to them. Everything else about your account is as before.`;
   if (lift === "host") {
     return {
-      subject: "You are not taking calls on Connect at the moment",
-      text: `Hi ${name},\n\nYou were not there for two booked calls in a row${calls}.\n\n${follows}\n\nYou can start again yourself: sign in and press "${MISSED_CALLS_WORDS.button}" on your home page.\n\nIf you are then not there for your next booked call, your hosting is paused again, and only Connect can start it again.\n\n${homeUrl}\n`,
+      subject: `You are not taking calls on ${APP_NAME} at the moment`,
+      text: `Hi ${name},\n\nYou were not there for two booked calls in a row${calls}.\n\n${follows}\n\nYou can start again yourself: sign in and press "${MISSED_CALLS_WORDS.button}" on your home page.\n\nIf you are then not there for your next booked call, your hosting is paused again, and only ${APP_NAME} can start it again.\n\n${homeUrl}\n`,
     };
   }
   return {
-    subject: "Your hosting on Connect is paused again",
+    subject: `Your hosting on ${APP_NAME} is paused again`,
     text: `Hi ${name},\n\nAfter you started taking calls again, you were not there for your next booked call${calls}.\n\n${follows}\n\n${MISSED_CALLS_WORDS.onlyConnect(supportEmail)}\n`,
   };
 }

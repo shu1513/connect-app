@@ -1,10 +1,11 @@
 import type { AppConversation, AppConversations, AppMessageSent, AppStart } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
 import { afterReport, afterSend, badgeWords, beginSend, boxLook, isConversation, isConversationCount, isConversationOpened, isConversations, isMessageSent, isPlace, messagePlace, messagePlaceText, messagesOn, NO_DRAFT, shownToReport, Turns, typed, type Draft } from "./conversation-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11";
 const NOT_CONFIRMED = "We could not confirm that this was sent. Press Send again: it will not be sent twice.";
-const UNREACHABLE: Answer<unknown> = { ok: false, code: "unreachable", message: "Cannot reach Connect. Check your connection and try again." };
+const UNREACHABLE: Answer<unknown> = { ok: false, code: "unreachable", message: `Cannot reach ${APP_NAME}. Check your connection and try again.` };
 
 const conversation = (over: Partial<AppConversation> = {}): AppConversation => ({
   id: ID,
@@ -17,14 +18,14 @@ const conversation = (over: Partial<AppConversation> = {}): AppConversation => (
   earlier: null,
   latest: null,
   none: null,
-  box: { label: "Write to Hana Host", max: 2000, send: "Send", sending: "Sending…", line: "Calls and payments for them stay on Connect." },
+  box: { label: "Write to Hana Host", max: 2000, send: "Send", sending: "Sending…", line: `Calls and payments for them stay on ${APP_NAME}.` },
   closed: null,
   book: { label: "Book a time with Hana Host", handle: "hana-host" },
   mute: { button: "Stop messages from Hana Host between calls", explanation: "With this on, Hana Host can write to you only around a call you booked with them.", set: true },
   block: { label: "Block Hana Host", sure: "Hana Host can no longer ask you for calls or write to you.", yes: "Block", no: "Not now" },
   report: "Report",
   shown: { from: 1, to: 2 },
-  offline: { old: "This may be out of date. Connect cannot be reached right now.", notConfirmed: NOT_CONFIRMED, kept: "What you wrote was not sent. You can still copy it." },
+  offline: { old: `This may be out of date. ${APP_NAME} cannot be reached right now.`, notConfirmed: NOT_CONFIRMED, kept: "What you wrote was not sent. You can still copy it." },
   refreshSeconds: 5,
   notice: null,
   ...over,
@@ -34,7 +35,7 @@ const list = (over: Partial<AppConversations> = {}): AppConversations => ({
   list: [{ id: ID, name: "Hana Host", at: "2026-11-29T18:01:00.000Z", new: "New" }],
   none: null,
   alerts: { label: "Tell me about new messages on my phone", on: true },
-  reach: "To reach Connect, write to support@connect.example.",
+  reach: `To reach ${APP_NAME}, write to support@connect.example.`,
   ...over,
 });
 
