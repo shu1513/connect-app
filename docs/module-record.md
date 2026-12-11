@@ -17443,9 +17443,18 @@ one is gone (404). A call to the real Amazon service with Amazon's published exa
 refused ("403 UnrecognizedClientException") and read as "try again later", as meant. Both check
 scripts were run again after the review edits.
 
-**Not done, and it is the founder's.** No real email went out and no real report came in.
-Nothing was made in the founder's Amazon account. The six steps are in the plan: prove
-creatorblvd.com at Amazon, make the configuration set, the topic and its subscription, and
-make a key that may only send.
+**Not done at the merge.** No real email went out and no real report came in, and nothing was
+made in the founder's Amazon account.
+
+**Set up at Amazon and Cloudflare, the same evening.** Asked whether Fable should prove the
+domain and make the set and the topic, the founder said: "Yes, do steps 1 and 2". Done in the
+founder's Chrome: creatorblvd.com is proven at Amazon ("Verified"; six records added at
+Cloudflare and read back from Cloudflare's name server); the configuration set `connect` exists
+(Amazon's shared list for bounces only); the topic `connect-email-reports` exists and the set
+publishes its reports to it; the topic lets Amazon's email service publish, for this account
+and this set only. Nothing of the founder's other site was changed. Still open: the founder
+makes the key that may only send (it is secret), and the app's web address is subscribed to the
+topic once the app is online. No real email went out yet. The names and the two settings are in
+the plan, under "What the founder has to do, in order".
 
 **Lawyer.** Section 64.

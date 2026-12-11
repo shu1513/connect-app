@@ -35,7 +35,8 @@ Sam signs up for Connect with his email address and a password.
   is another one.
 - **Resend is gone from the code.** There is one way to send, not two.
 
-What the founder's Amazon account has today (looked at on 10 December 2026, nothing changed):
+What the founder's Amazon account had when the plan was written (looked at on 10 December 2026;
+what was made there later the same day is under "What the founder has to do, in order"):
 
 - In the region "Ohio" it is approved for real sending: 50,000 emails a day, 14 a second.
 - Proven web domains: electionssimplified.com and impactperdollar.com. None for Connect yet. The
@@ -211,27 +212,35 @@ email.
 
 1. **A web domain for the app.** Done on 10 December 2026: creatorblvd.com, registered at
    Cloudflare. Amazon only sends from a domain that is proven to be yours.
-2. **Prove the domain at Amazon** (Amazon SES, region Ohio, "Identities", "Create identity",
-   "Domain"). Amazon shows three records; they are added at Cloudflare, under "DNS", each with
-   the cloud switched to grey ("DNS only"). Also switch on "custom MAIL FROM domain" with a
-   sub-domain such as `mail.` and add its two records. That is the record Amazon's warning on the
-   two other sites is about; it helps emails land in the inbox.
-3. **Make Connect's configuration set** ("Configuration sets", "Create set"), with the
-   suppression list set to "override account level settings" and only "Bounces" ticked.
-4. **Make Connect's topic** in the notification service (Amazon SNS, region Ohio, type
-   "Standard"), and add it to the configuration set as an "event destination" for Sends,
-   Deliveries, Bounces and Complaints. The topic's access policy must let Amazon's email service
-   publish to it (`ses.amazonaws.com`, for this account and Connect's configuration set). The
-   topic's full name goes into `EMAIL_AWS_REPORTS_TOPIC`.
+2. **Prove the domain at Amazon.** Done on 10 December 2026, by Fable in the founder's Amazon
+   account and at Cloudflare, after the founder's "Yes, do steps 1 and 2". Amazon shows
+   creatorblvd.com as "Verified", with its signing check (DKIM) and its `mail.` sub-domain
+   ("custom MAIL FROM domain", `mail.creatorblvd.com`) both "Successful". Six records were added
+   at Cloudflare, under "DNS", all with the cloud grey ("DNS only"): Amazon's three signing
+   records, the two records of `mail.creatorblvd.com`, and one record `_dmarc` with the mildest
+   setting Amazon suggests (`v=DMARC1; p=none;`: receivers are told nothing is to be refused).
+3. **Make Connect's configuration set.** Done the same day. Its name is `connect`, so
+   `EMAIL_AWS_CONFIGURATION_SET=connect`. Its suppression list is set to "override account level
+   settings", switched on, "Bounces only".
+4. **Make Connect's topic.** Done the same day. A "Standard" topic in Ohio, `connect-email-reports`,
+   so `EMAIL_AWS_REPORTS_TOPIC=arn:aws:sns:us-east-2:010526261460:connect-email-reports`. The set
+   `connect` publishes to it through an event destination named `connect-reports`, for Sends,
+   Rejects, Deliveries, Hard bounces and Complaints. The topic's access policy got one added
+   statement: Amazon's email service (`ses.amazonaws.com`) may publish, only for this account and
+   only for the set `connect`. The topic has no subscription yet (step 5).
 5. **Subscribe Connect's web address to the topic** (`https://<the app's domain>/api/ses/webhook`,
    protocol HTTPS, "raw message delivery" left off), after the app runs there with the setting of
-   step 4. Connect confirms by itself.
+   step 4. Connect confirms by itself. Open: it needs the app online at its real address.
 6. **Make an Amazon user for Connect's email** with one permission, `ses:SendEmail`, on Connect's
-   domain and Connect's configuration set, and make a key for it. The key goes into the settings
-   above. The secret half is shown once.
+   domain (`arn:aws:ses:us-east-2:010526261460:identity/creatorblvd.com`) and Connect's
+   configuration set (`arn:aws:ses:us-east-2:010526261460:configuration-set/connect`), and make a
+   key for it. The key goes into the settings above. The secret half is shown once. Open, and the
+   founder's: it makes a secret key.
 
-Fable can click steps 2 to 5 in the founder's Amazon account if the founder says so. Step 6 makes
-a secret key, so the founder does that one.
+The sender's address is not chosen yet: `EMAIL_FROM` can be any address at creatorblvd.com, for
+example `Creator Blvd <hello@creatorblvd.com>`. Nothing of the founder's other site was changed
+(its topic `voteapp-ses-notifications` and its set `my-first-configuration-set` were left alone).
+No real email went out yet: that needs the key of step 6.
 
 ## How it is checked
 
@@ -245,13 +254,14 @@ a secret key, so the founder does that one.
 
 ## What is not built, and why (kept up to date)
 
-- **No real email has been sent through Amazon.** It needs a key for Connect (step 6) and a proven
-  sender (step 2). Nothing in the founder's Amazon account was touched for a try: making a key or
-  proving a domain there is the founder's to say.
+- **No real email has been sent through Amazon.** The sender is proven since 10 December 2026
+  (step 2); what is missing is the key for Connect (step 6). Making a secret key in the founder's
+  Amazon account is the founder's to do.
 - **No real report has been received.** Amazon's reports need a web address that Amazon can reach
   from outside, which this computer does not have. The signature check is tried with a made-up
   key; the first real report will be the first real proof.
-- **Nothing was made in the founder's Amazon account.** Steps 2 to 6 above.
+- **The key and the subscription are not made.** Steps 5 and 6 above: the key is secret, so it is
+  the founder's, and the subscription needs the app online at its real address.
 - **Emails to followers** (plan 31, switched off) would better go out from a sub-domain of their
   own, so that complaints about them cannot hurt sign-in links. To decide when they are switched
   on.
