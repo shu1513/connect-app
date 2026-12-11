@@ -1,13 +1,14 @@
 /**
- * Sending what is in the outbox, through Resend when a key and a sending
- * address are set.
+ * Sending what is in the outbox, through Amazon's email service when its
+ * settings are there (amazon-send.ts; plans/110-email-through-amazon.md).
  *
  * The rules: a row is claimed before the network is touched, so two helpers
- * never send the same email; the row's own ID is the idempotency key, so a
- * retry after a lost answer cannot send twice; a try older than Resend's
- * 24-hour memory whose answer was lost is never repeated blindly; a helper that
- * died mid-send leaves a lease that runs out, after which the row is picked up
- * again; bounced addresses are not written to again, and complaining ones get
+ * never send the same email; the row's own ID goes along as a label, and
+ * Amazon's report about the email marks the row as sent (provider-events.ts),
+ * so a try whose answer was lost is not repeated once that report is in; a
+ * try whose outcome is still unknown after a day is never repeated blindly; a
+ * helper that died mid-send leaves a lease that runs out, after which the row
+ * is picked up again; bounced addresses are not written to again, and complaining ones get
  * nothing but the login links they ask for themselves; requests are paced, and
  * "slow down" from the service is waited out rather than counted as a try; and
  * nothing is sent after it has expired, or once the person or the call it is
@@ -17,13 +18,12 @@ import { and, eq, isNull, like, lte, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db";
 import { errorSummary } from "@/lib/email";
-import { SUPPORT_EMAIL } from "@/lib/terms";
+import { amazonConfigured, amazonTransport } from "./amazon-send";
 import { membershipReminderProblem } from "./membership-reminders";
 import { followEmailProblem } from "@/lib/follows/emails";
 import { noticeEmailProblem } from "@/legal/notices";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { readEarningsReminderKey } from "@/lib/payments/earnings-reminder-rules";
-import { APP_NAME } from "@/lib/home/app-name";
 
 /** How many emails one call of deliverEmails sends at most. */
 const BATCH = 20;
@@ -31,20 +31,23 @@ const LEASE_MS = 2 * 60_000;
 const MAX_ATTEMPTS = 6;
 /** Waits before the next try: a minute, five, thirty, two hours, eight hours. */
 const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000, 8 * 3_600_000];
-const IDEMPOTENCY_MEMORY_MS = 24 * 3_600_000;
 /**
- * How long after its first try an email may still be tried again: an hour less than the sending service remembers
- * the key, so that a try which starts inside the time cannot arrive after the service has forgotten it.
+ * How long after its first try an email may still be tried again: 23 hours. Amazon's report about an email that went
+ * out comes within seconds and marks it as sent; a try whose outcome is still unknown a day later is for a person to
+ * look at, not for another blind try.
  */
-const REPEAT_SAFELY_MS = IDEMPOTENCY_MEMORY_MS - 3_600_000;
+const REPEAT_SAFELY_MS = 23 * 3_600_000;
 /** Whether an email that was tried before is too old to be tried again without risking a second copy. */
 const pastRepeating = (email: { attempts: number; firstTriedAt: Date | null }, when: Date): boolean =>
   email.attempts > 0 && email.firstTriedAt !== null && when.getTime() - email.firstTriedAt.getTime() > REPEAT_SAFELY_MS;
 const NOT_REPEATED = "an earlier try is more than a day old and its outcome is unknown; not repeated. Check at the sending service";
 /** A reasonable day's worth of event and reminder emails to one address. Login emails have their own limits. */
 const DAILY_CAP_PER_ADDRESS = 50;
-/** Resend allows two requests a second; a short pause between sends keeps under that. */
-const PACE_MS = 600;
+/**
+ * Amazon allows the account 14 emails a second, shared with the founder's other site. A short pause between sends
+ * keeps well under that; when Amazon still says "too many", the email waits (amazon-send.ts).
+ */
+const PACE_MS = 100;
 
 /** For test scripts only: touch nothing but emails to matching addresses, so a check never changes other rows. */
 export type Only = { toLike: string };
@@ -53,50 +56,20 @@ export type Only = { toLike: string };
 export type Outcome = { ok: true; providerId: string } | { ok: false; permanent: boolean; error: string; slowDown?: number };
 export type Transport = (email: { id: string; to: string; subject: string; text: string; headers: Record<string, string> }) => Promise<Outcome>;
 
-/** Both the key and the sending address are needed: with the key alone, every send would be refused for an unknown sender. */
+/** Whether real sending is set up. While it is not, nothing leaves and the admin's "Emails" page shows the texts. */
 export function deliveryConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  return amazonConfigured();
 }
 
-export function fromAddress(): string {
-  return process.env.EMAIL_FROM || `${APP_NAME} <notifications@connect.example>`;
-}
-
-/** Resend's HTTP API, called directly. The row ID is the idempotency key. */
-export const resendTransport: Transport = async (email) => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": email.id },
-      body: JSON.stringify({ from: fromAddress(), to: [email.to], reply_to: SUPPORT_EMAIL, subject: email.subject, text: email.text, headers: email.headers }),
-      signal: controller.signal,
-    });
-    const body = (await response.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
-    if (response.ok && body.id) return { ok: true, providerId: body.id };
-    const error = `${response.status} ${body.name ?? ""} ${body.message ?? ""}`.trim();
-    // Too many requests: the service says how long to wait (a second if it does not).
-    if (response.status === 429) {
-      const seconds = Number(response.headers.get("retry-after"));
-      return { ok: false, permanent: false, error, slowDown: (Number.isFinite(seconds) && seconds > 0 ? seconds : 1) * 1000 };
-    }
-    // Permanent: the request itself is bad (a bad address, a bad payload). Temporary: an earlier try
-    // with this key still in progress (409), a key or domain that is not set up yet (401/403: fixed
-    // by configuration, so the retries give it time), or 5xx.
-    const stillRunning = response.status === 409 && body.name === "concurrent_idempotent_requests";
-    const permanent = response.status >= 400 && response.status < 500 && ![401, 403].includes(response.status) && !stillRunning;
-    return { ok: false, permanent, error };
-  } catch (error) {
-    return { ok: false, permanent: false, error: error instanceof Error ? error.message : String(error) };
-  } finally {
-    clearTimeout(timer);
-  }
-};
-
-/** Marks an address as one we must not write to again (the sending service says it bounces or complained). */
+/**
+ * Marks an address as one we must not write to again (the sending service says it bounces or complained). The first
+ * reason stays, with one exception: an address kept as "complained", which still gets the sign-in links its owner
+ * asks for, and which then bounces for good, is kept as bounced from then on. Nothing reaches it any more.
+ */
 export async function suppressAddress(address: string, reason: string): Promise<void> {
-  await db.insert(schema.emailSuppressions).values({ address: address.trim().toLowerCase(), reason }).onConflictDoNothing();
+  const written = db.insert(schema.emailSuppressions).values({ address: address.trim().toLowerCase(), reason });
+  if (reason.startsWith("bounced")) await written.onConflictDoUpdate({ target: schema.emailSuppressions.address, set: { reason }, setWhere: eq(schema.emailSuppressions.reason, "complained") });
+  else await written.onConflictDoNothing();
 }
 
 const isLoginEmail = (kind: string) => kind === "confirm" || kind === "reset";
@@ -124,7 +97,8 @@ export async function expireStaleEmails(now: Date, only?: Only): Promise<number>
  * Claims one due email for this helper, so no other helper touches it for a
  * while. A row left in "sending" by a helper that died is claimed again once
  * its lease has run out; whether that earlier try reached the service is then
- * unknown, which the idempotency key makes safe for a day.
+ * unknown. If it did, the service's report marks the row as sent within
+ * seconds (provider-events.ts), long before the lease of two minutes is over.
  */
 async function claimOne(now: Date, only?: Only): Promise<typeof schema.emailOutbox.$inferSelect | undefined> {
   return db.transaction(async (tx) => {
@@ -237,12 +211,12 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
 
 /**
  * Sends up to a batch of due emails, one claim at a time so a claim never
- * outlives its lease. `transport` is Resend unless a test passes something else.
+ * outlives its lease. `transport` is Amazon unless a test passes something else.
  * Returns how many were sent.
  */
-export async function deliverEmails(now: Date, transport: Transport = resendTransport, only?: Only): Promise<number> {
+export async function deliverEmails(now: Date, transport: Transport = amazonTransport, only?: Only): Promise<number> {
   await expireStaleEmails(now, only);
-  if (transport === resendTransport && !deliveryConfigured()) return 0;
+  if (transport === amazonTransport && !deliveryConfigured()) return 0;
   let sent = 0;
   for (let i = 0; i < BATCH; i++) {
     const email = await claimOne(now, only);
@@ -278,7 +252,7 @@ export async function deliverEmails(now: Date, transport: Transport = resendTran
           continue;
         }
       }
-      // A try whose answer was lost more than a day ago cannot be repeated safely: Resend has forgotten the key.
+      // A try whose answer was lost more than a day ago is not repeated: no report about it came in all that time.
       if (pastRepeating(email, at)) {
         await fail(email, NOT_REPEATED);
         continue;
@@ -310,7 +284,7 @@ export async function deliverEmails(now: Date, transport: Transport = resendTran
         continue;
       }
       // And the same for an email that was tried before: judged again by the clock of this moment, not by the one
-      // read when it was picked up, so a slow step in between cannot carry a second try past the service's memory.
+      // read when it was picked up, so a slow step in between cannot carry a second try past the day.
       if (pastRepeating(email, new Date())) {
         await fail(email, NOT_REPEATED);
         continue;
@@ -339,7 +313,7 @@ export async function deliverEmails(now: Date, transport: Transport = resendTran
         await finish(email, { status: "queued", nextAttemptAt: new Date(at.getTime() + wait), lastError: `unknown or temporary: ${outcome.error}` });
       }
       // The service's own pace, kept between real sends only.
-      if (transport === resendTransport) await new Promise((resolve) => setTimeout(resolve, PACE_MS));
+      if (transport === amazonTransport) await new Promise((resolve) => setTimeout(resolve, PACE_MS));
     } catch (error) {
       // Something went wrong on our side. The lease runs out and the email is claimed again. The error
       // itself is not written out: a database error can quote the query, address and link included.

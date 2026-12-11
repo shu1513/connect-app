@@ -20,6 +20,7 @@
   "dependencies": {
     "@aws-amplify/ui-react-liveness": "^3.7.0",
     "@aws-sdk/client-rekognition": "^3.1181.0",
+    "@aws-sdk/client-sesv2": "^3.1189.0",
     "@js-temporal/polyfill": "^0.5.1",
     "@livekit/components-react": "^2.9.25",
     "@livekit/components-styles": "^1.2.0",

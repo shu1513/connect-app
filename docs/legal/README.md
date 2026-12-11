@@ -137,7 +137,7 @@ Sentences marked "today" are already in the app.
 | [SUPPORT EMAIL], [LEGAL EMAIL], [PRIVACY EMAIL], [HOST COMPLAINTS EMAIL], [COPYRIGHT EMAIL], [EU CONTACT EMAIL] | Addresses that someone really reads | They can all lead to one inbox at first. Today the app's support address is a placeholder. |
 | [COPYRIGHT AGENT NAME] | The person registered with the US Copyright Office | The founder; registration costs a few dollars and is needed for the protection to apply. |
 | [EU REPRESENTATIVE], [UK REPRESENTATIVE], [EU LEGAL REPRESENTATIVE], [MEDIATOR 1], [MEDIATOR 2] | Named people or firms in Europe and the United Kingdom | Paid services offer this. Needed only if hosts or customers there are let in. |
-| [VIDEO PROVIDER], [EMAIL PROVIDER], [HOSTING PROVIDER], [DATABASE PROVIDER] | The companies that run parts of the site | LiveKit and Resend today; the others when the site is put online. |
+| [VIDEO PROVIDER], [EMAIL PROVIDER], [HOSTING PROVIDER], [DATABASE PROVIDER] | The companies that run parts of the site | LiveKit today (the email service is named since the privacy draft of 12 December: Amazon Web Services); the others when the site is put online. |
 | The [PERIOD]s in the Privacy Policy, section 7 | How long each kind of record is kept | The proposals in the table there; a lawyer and an accountant should confirm them. |
 | [EFFECTIVE DATE], [DISTRICT] | | |
 

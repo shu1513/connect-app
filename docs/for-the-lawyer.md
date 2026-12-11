@@ -423,7 +423,7 @@ sections above leave out. The places in the code are named so each point can be 
   United States; the EU and the UK). Is Stripe's own consent screen enough, or must Connect ask
   and publish a policy of its own?
 - **The outside companies.** Personal details go to Stripe, the video service (LiveKit), the email
-  service (Resend), the picture checkers (OpenAI, Microsoft, Sightengine), Google, Meta, TikTok,
+  service (Amazon Web Services since plan 110, see section 64), the picture checkers (OpenAI, Microsoft, Sightengine), Google, Meta, TikTok,
   YouTube, and the companies that will run the site and its database. Is a written data agreement
   needed with each, and what covers details leaving the EU and the UK?
 - **A representative in the EU and in the UK.** A company outside them that offers its service to
@@ -3879,3 +3879,41 @@ creatorblvd.com the same day; nothing runs there yet.
 5. **Names that must match.** Which name must stand on a card statement, on a receipt, in an
    email's sender line and in the app stores, and must any of them match the company's legal
    name or a registered trade name ("doing business as")?
+
+## 64. The emails go out through Amazon, on an account shared with the founder's other site (new, plan 110, 10 December 2026; decided by the founder; built, no email sent yet)
+
+**What was decided and built.** The app's emails (the link that confirms an email address, the
+password link, everything about a call, reminders, the notices of new legal terms) are handed to
+Amazon Web Services (its "Simple Email Service", in the United States, region Ohio) to be
+delivered. The founder chose Amazon, and chose the Amazon account that the founder's other
+website, electionssimplified.com, already sends from. Amazon receives the address and the text
+of each email, and tells the app whether the email was delivered, bounced, or was marked as spam
+by the person. Opening and clicking are not tracked. The draft of the Privacy Policy of 12
+December 2026 names Amazon in the list of companies (section 4.3); the drafts before named
+another service, which never sent an email for the app.
+
+**Points to check.**
+
+1. **A data agreement with Amazon.** Amazon's standard terms for its web services include a data
+   processing addendum. Is that enough for the email addresses and email texts of people in the
+   EU and the UK, or must something be signed or switched on?
+
+2. **One Amazon account for two websites.** Is the elections site run by the same legal person
+   as this app? If not, may the two share one Amazon account, and who is then responsible to
+   Amazon and to the people written to?
+
+3. **A shared list of addresses.** Amazon keeps one list, for the whole account, of addresses
+   that bounced or complained. The app is set to use it for bounces only. So an address that
+   bounced for the elections site gets no email from this app either, and an address that
+   bounced for this app is kept on a list the other site also uses. Does the Privacy Policy have
+   to say so, and is it a passing on of personal information between two businesses?
+
+4. **A notice that bounced.** The notice of new legal terms is counted as given when the email
+   service took it, also when the service says afterwards that it bounced (the same was true
+   before this plan). The take-back of plan 46 is stricter: its days count only from a reported
+   delivery (section 20). Should a notice of new terms that bounced count as not given, and what
+   then: no change for that person, or another way to tell them (the screen "We have updated
+   our terms" at the next use of the app exists already, plan 91)?
+
+5. **The sender's name and address.** The emails will come from an address at creatorblvd.com
+   and are signed "Creator Blvd", while the legal documents say "Connect" (section 63, point 5).

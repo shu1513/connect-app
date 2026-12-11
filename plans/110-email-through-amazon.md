@@ -1,4 +1,9 @@
-# Plan 109: Connect's emails go out through Amazon
+# Plan 110: Connect's emails go out through Amazon
+
+**Status:** Built on 10 December 2026 (see "As built" at the end). No real email has gone out yet:
+that waits for the founder's steps at Amazon.
+
+(First written as plan 109. Another session's plan took that number the same day, so this one is 110.)
 
 On 10 December 2026 the founder asked whether signing up with an email address has email
 confirmation. It has, since plan 3: a person who signs up with a password cannot sign in before
@@ -22,7 +27,7 @@ The founder's other site, electionssimplified.com, already sends through Amazon'
 Sam signs up for Connect with his email address and a password.
 
 - **Today.** The confirmation email is written to the outbox and stays there. Sam never gets it.
-- **After this plan, once Connect has a web domain of its own.** The always-on helper hands the
+- **After this plan, once the web domain is proven at Amazon.** The always-on helper hands the
   email to Amazon, Amazon delivers it, and Amazon tells Connect "delivered", "bounced" or "marked
   as spam". Everything else stays as it was: the one-hour link, the limits per address, the order
   (a sign-in link never waits behind bulk mail), the unsubscribe link in reminders.
@@ -33,8 +38,9 @@ Sam signs up for Connect with his email address and a password.
 What the founder's Amazon account has today (looked at on 10 December 2026, nothing changed):
 
 - In the region "Ohio" it is approved for real sending: 50,000 emails a day, 14 a second.
-- Proven web domains: electionssimplified.com and impactperdollar.com. None for Connect, because
-  Connect has no web domain yet.
+- Proven web domains: electionssimplified.com and impactperdollar.com. None for Connect yet. The
+  founder registered creatorblvd.com the same day (plan 109, at Cloudflare, no records yet); that
+  is the domain to prove.
 - The "do not write again" list is switched on for the whole account, for bounces and for
   complaints. It holds 7 addresses from the elections site.
 - The region "Virginia" is still in test mode. Connect sends from Ohio.
@@ -54,6 +60,9 @@ What the founder's Amazon account has today (looked at on 10 December 2026, noth
 | Connect gets its own "configuration set" at Amazon, which uses Amazon's shared "do not write again" list for bounces only (rule 5 below) | Fable. Otherwise a person who once marked an elections email as spam could never get a Connect sign-in link. |
 | An address that Amazon refuses because it is on the shared list as bounced counts as bounced for Connect too | Fable. A mailbox that does not exist does not exist for both sites. |
 | Connect gets its own Amazon key, which may only send as Connect | Fable. The face check has its own key already; a stolen email key must not be able to do anything else. |
+| A report changes something only when it names an email of Connect's outbox; the address that is then stopped is the one that email was written to | Fable, after Astra's check. The old code stopped an address before it looked for the email. With an Amazon account shared by two sites that would be wrong. |
+| An address kept as "complained" that later bounces for good is kept as "bounced" | Fable, after Astra's check. "Complained" still lets sign-in links through; to a mailbox that is gone, nothing should go. |
+| The time an email counts as sent, when a report had to say so, is the time Amazon took it | Fable, after Astra's check. The report can arrive later, and the notices of new legal terms are judged by that time. |
 | The newest Privacy Policy draft names Amazon as the company that sends the emails | Fable. The draft named Resend, in brackets, as not yet settled. |
 
 ## How it works
@@ -72,9 +81,9 @@ the package the face check uses already). Each call carries:
 - the subject and the plain text, both marked as UTF-8, so that a name like "José" arrives whole;
 - the extra headers of the email (the one-click unsubscribe headers of reminders);
 - the name of Connect's configuration set;
-- one label, `connect-email`, whose value is the outbox number of the email.
+- one label, `outbox-email`, whose value is the outbox number of the email.
 
-Amazon's package would by itself try a failed call again, up to three times. That is switched off:
+Amazon's package would by itself try a failed call again (three tries in all). That is switched off:
 every further try goes through the outbox, so that it is counted and written down.
 
 What Amazon's answer means:
@@ -102,8 +111,10 @@ email was accepted, and a second call sends a second email.
    so the report is still matched.
 2. **A report proves that the email went out.** When any report arrives for an email that the
    outbox does not hold as "sent", it is marked "sent" at that moment, with Amazon's number from
-   the report. It is then never tried again. Amazon's first report ("Send") comes within seconds;
-   the first wait before a second try is one minute.
+   the report, and with the time Amazon took it as the time it was sent. It is then never tried
+   again. Amazon's first report ("Send") comes within seconds; the first wait before a second try
+   is one minute. The helper writes only while it holds the email as "being sent", so its own
+   late answer cannot write over the report.
 3. **What is left.** If the answer is lost, Amazon did accept the email, and no report arrives
    before the next try, the person gets the same email twice. For a sign-in link, a reminder or a
    notice that is harmless: both copies say the same. A report of delivery for either copy counts
@@ -154,7 +165,8 @@ What each report does:
 | "Bounce", permanent | Rule 2, the email is marked bounced, and the address is not written to again. |
 | "Bounce", temporary or of unknown kind | Rule 2, and the email is marked bounced. The address stays usable. (Amazon reports such a bounce only once it has given up on that email.) |
 | "Complaint" | Rule 2, the address is marked as complained, and that person's reminders are switched off. For a complaint "on the account's list" see rule 7. |
-| Anything else, or a report without Connect's label | Accepted and let go. |
+| Anything else | Rule 2 only. |
+| A report without Connect's label, or with the number of an email the outbox does not hold | Accepted and let go. Nothing is stopped and nobody's reminders are touched: the other site's emails are none of Connect's business. |
 
 Delivered and bounced are still only ever set, never emptied, and the take-back lock of plan 46
 is taken as before (`src/lib/notifications/provider-events.ts`). The waiting loop for "the report
@@ -187,18 +199,23 @@ Sending is "set up" when the first five are there. Without them nothing leaves, 
 None of this is needed to build and test the code. All of it is needed before the first real
 email.
 
-1. **Get a web domain for Connect.** Amazon only sends from a domain that is proven to be yours.
+1. **A web domain for the app.** Done on 10 December 2026: creatorblvd.com, registered at
+   Cloudflare. Amazon only sends from a domain that is proven to be yours.
 2. **Prove the domain at Amazon** (Amazon SES, region Ohio, "Identities", "Create identity",
-   "Domain"). Amazon shows three records; they are added at the company where the domain was
-   bought. Also switch on "custom MAIL FROM domain" with a sub-domain such as `mail.` and add its
-   two records. That is the record Amazon's warning on the two other sites is about; it helps
-   emails land in the inbox.
+   "Domain"). Amazon shows three records; they are added at Cloudflare, under "DNS", each with
+   the cloud switched to grey ("DNS only"). Also switch on "custom MAIL FROM domain" with a
+   sub-domain such as `mail.` and add its two records. That is the record Amazon's warning on the
+   two other sites is about; it helps emails land in the inbox.
 3. **Make Connect's configuration set** ("Configuration sets", "Create set"), with the
    suppression list set to "override account level settings" and only "Bounces" ticked.
-4. **Make Connect's topic** in the notification service (Amazon SNS, region Ohio), and add it to
-   the configuration set as an "event destination" for Sends, Deliveries, Bounces and Complaints.
-5. **Subscribe Connect's web address to the topic** (`https://<Connect's domain>/api/ses/webhook`).
-   Connect confirms by itself.
+4. **Make Connect's topic** in the notification service (Amazon SNS, region Ohio, type
+   "Standard"), and add it to the configuration set as an "event destination" for Sends,
+   Deliveries, Bounces and Complaints. The topic's access policy must let Amazon's email service
+   publish to it (`ses.amazonaws.com`, for this account and Connect's configuration set). The
+   topic's full name goes into `EMAIL_AWS_REPORTS_TOPIC`.
+5. **Subscribe Connect's web address to the topic** (`https://<the app's domain>/api/ses/webhook`,
+   protocol HTTPS, "raw message delivery" left off), after the app runs there with the setting of
+   step 4. Connect confirms by itself.
 6. **Make an Amazon user for Connect's email** with one permission, `ses:SendEmail`, on Connect's
    domain and Connect's configuration set, and make a key for it. The key goes into the settings
    above. The secret half is shown once.
@@ -218,9 +235,9 @@ a secret key, so the founder does that one.
 
 ## What is not built, and why (kept up to date)
 
-- **No real email has been sent through Amazon.** It needs a key for Connect (step 6), and a
-  sender. Until Connect has a domain, a real try is possible only from a sub-domain of one of the
-  founder's two proven domains, to Amazon's own test addresses, and only if the founder says so.
+- **No real email has been sent through Amazon.** It needs a key for Connect (step 6) and a proven
+  sender (step 2). Nothing in the founder's Amazon account was touched for a try: making a key or
+  proving a domain there is the founder's to say.
 - **No real report has been received.** Amazon's reports need a web address that Amazon can reach
   from outside, which this computer does not have. The signature check is tried with a made-up
   key; the first real report will be the first real proof.
@@ -228,3 +245,50 @@ a secret key, so the founder does that one.
 - **Emails to followers** (plan 31, switched off) would better go out from a sub-domain of their
   own, so that complaints about them cannot hurt sign-in links. To decide when they are switched
   on.
+- **A notice of new legal terms that bounced still counts as sent.** Astra pointed at it
+  (`src/legal/notices.ts`: the count of notices that went out in time reads "sent" only). It was
+  so with the old service too, and this plan does not make it more or less so. Whether a notice
+  that bounced was "given" is a legal question: it is in `docs/for-the-lawyer.md`, section 64.
+  Looked at once more: it can be built in an hour once the lawyer has answered, by leaving out of
+  the count every email with a bounce mark.
+- **The website needs the sending key only to say "sending is on".** Astra suggested a setting
+  without a secret for that, so that only the helper holds the key. Not built: it is one more
+  setting to keep right, the old service's key was on both as well, and the key can do one thing
+  only (step 6). It can be built when the app is put on its server, if the two are given separate
+  settings there.
+
+## Astra's check of the plan (10 December 2026)
+
+Astra read the plan against the code and Amazon's own pages and found the design sound. Taken:
+
+- a report may arrive before the helper's own answer; the report's step does everything the
+  helper's would (sent, Amazon's number, the lease released, a sign-in link's text emptied), and
+  the helper's late answer then writes nothing;
+- the sent time of an email that a report had to mark is Amazon's time, not the report's arrival;
+- only "Delivery" marks an email as delivered, and a bounce still wins over a later "Delivery";
+- a report is matched to an email of the outbox before any address is stopped or any reminders
+  are switched off;
+- a complaint "on the account's list" is told apart from a bounce "on the account's list";
+- an address kept as "complained" that then bounces for good becomes "bounced";
+- the topic must let Amazon's email service publish to it (step 4);
+- two facts set right: Amazon's package makes three tries in all, and production access lets an
+  account write to any address.
+
+Not taken, with the reasons above under "What is not built": leaving bounced notices out of the
+count of notices sent in time, and a setting without a secret for the website.
+
+## As built (10 December 2026)
+
+- `src/lib/notifications/amazon-send.ts` (new): the call to Amazon, what is handed over, and what
+  each failed call means.
+- `src/lib/notifications/amazon-reports.ts` (new): whether a posted message is Amazon's and from
+  Connect's topic, and what the report in it says. No database in it.
+- `src/lib/notifications/provider-events.ts`: a report is written down by the email's own number;
+  a report marks an unsent email as sent; `applyReport` stops an address or switches reminders
+  off only for an email the outbox holds.
+- `src/app/api/ses/webhook/route.ts` (new) in place of `src/app/api/resend/webhook/route.ts`.
+- `src/lib/notifications/delivery.ts`: the old service's call is gone; the pause between sends is
+  a tenth of a second (Amazon allows the account 14 a second, shared with the other site).
+- `package.json`: `@aws-sdk/client-sesv2`.
+- Privacy Policy draft 2026-12-12, `docs/for-the-lawyer.md` section 64, the README, the admin's
+  "Emails" page.
