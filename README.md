@@ -36,6 +36,15 @@ accounts (a payment a host's bank sent back), and saves a signing secret for eac
 without a public address: `stripe listen --forward-connect-to localhost:3000/api/stripe/webhook`, with the
 secret it prints in `STRIPE_CONNECT_WEBHOOK_SECRET` (see `scripts/payout-came-back-check.ts`).
 
+## Running it online
+
+The founder chose Render (10 December 2026): the website, the helper, the call-quality part and
+the database, each on the smallest paid size, about $27 a month together. The file `render.yaml`
+describes the four parts; Render reads it and creates them. No secret is in that file: keys of
+outside companies are typed into a settings group in Render's dashboard.
+`plans/111-going-online-on-render.md` has the steps in order, what was measured, and what is
+not built yet. A new version goes online when a person starts it in Render, not at every change.
+
 ## Test accounts
 
 Anyone can sign up at `/signup`. Four ready-made test accounts also exist: a host, a customer, a

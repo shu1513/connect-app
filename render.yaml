@@ -1,0 +1,122 @@
+# The app on Render: four parts, each on the smallest paid size (plans/111-going-online-on-render.md).
+#
+#   the website            $7 a month   0.5 CPU, 512 MB
+#   the helper             $7 a month   0.5 CPU, 512 MB
+#   the call-quality part  $7 a month   0.5 CPU, 512 MB
+#   the database           $6 a month   plus 30 cents a month for 1 GB of storage
+#
+# Render reads this file when a "Blueprint" is made from the repository, and again on every sync.
+# Field names and allowed values: https://render.com/docs/blueprint-spec (read on 10 December 2026).
+#
+# NO SECRET IS WRITTEN HERE. Keys of outside companies (Stripe, LiveKit, Google and so on) are
+# typed into the settings group "creatorblvd-settings" in Render's dashboard, by a person. Render
+# keeps what is typed there when it reads this file again.
+
+databases:
+  - name: creatorblvd-db
+    region: ohio
+    plan: 0.1c-256mb
+    # Written out on purpose: left out, Render would take 15 GB. It can grow, never shrink.
+    diskSizeGB: 1
+    # At 90% full Render adds storage by itself (to 5 GB first).
+    storageAutoscalingEnabled: true
+    # The version every check of this app has run on (this computer's Postgres is 16).
+    postgresMajorVersion: "16"
+    databaseName: connect
+    user: connect
+    # Nobody reaches the database from the internet; only the parts below, inside Render.
+    ipAllowList: []
+
+envVarGroups:
+  # Shared by the website and the helper. The keys of outside companies are added to this group
+  # in the dashboard and are not listed here.
+  - name: creatorblvd-settings
+    envVars:
+      # The address people open. Both must be the same address, without a slash at the end.
+      # Change both when the app moves to a domain of its own.
+      - key: BETTER_AUTH_URL
+        value: https://creatorblvd.onrender.com
+      - key: PUBLIC_APP_URL
+        value: https://creatorblvd.onrender.com
+      # Made by Render once, and kept: a value that exists is never made again.
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      # Never change this one after the first real ID check: it is what makes "one ID, one account" work.
+      - key: ID_MARK_KEY
+        generateValue: true
+      - key: NODE_VERSION
+        value: 24.24.0
+
+  # Shared by the website and the call-quality part, which gets nothing else from a group.
+  - name: creatorblvd-call-quality
+    envVars:
+      - key: QUALITY_MEMBER_SECRET
+        generateValue: true
+
+services:
+  # The website, which is also the server the phone apps talk to.
+  - type: web
+    name: creatorblvd
+    runtime: node
+    region: ohio
+    plan: 0.5c-512mb
+    branch: main
+    # A new version goes online when a person says so, not at every change
+    # (plans/111-going-online-on-render.md says why).
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build
+    # Brings the database up to date before the new version starts.
+    preDeployCommand: npx drizzle-kit migrate
+    # The memory limit is in the start command, not in a setting, so that it does not hold back the build.
+    startCommand: NODE_OPTIONS=--max-old-space-size=256 npm start
+    # Only says "the website answers". /api/health is for the outside watcher: it also turns
+    # "not healthy" when the helper stands still, and Render must not restart the website for that.
+    healthCheckPath: /login
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: creatorblvd-db
+          property: connectionString
+      - fromGroup: creatorblvd-settings
+      - fromGroup: creatorblvd-call-quality
+
+  # The helper: closes rooms, does the payment and booking work, sends emails and notices.
+  - type: worker
+    name: creatorblvd-helper
+    runtime: node
+    region: ohio
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev
+    startCommand: NODE_OPTIONS=--max-old-space-size=160 npx tsx worker/closer.ts
+    # Time to finish the round it is in before Render stops it (Render's own default is 30).
+    maxShutdownDelaySeconds: 120
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: creatorblvd-db
+          property: connectionString
+      - fromGroup: creatorblvd-settings
+
+  # The call-quality part (the "hidden member" of plan 77), a small Go program.
+  - type: worker
+    name: creatorblvd-call-quality
+    runtime: go
+    region: ohio
+    plan: 0.5c-512mb
+    branch: main
+    rootDir: quality-member
+    autoDeployTrigger: "off"
+    buildCommand: go build -o app .
+    # It asks the website every five seconds and shows it the secret. That goes over Render's
+    # inside network, to the address Render itself gives for the website (name and port), and
+    # never over the internet. Render cannot put two settings together, so the start command does.
+    startCommand: CONNECT_APP_URL=http://$WEBSITE_HOSTPORT ./app
+    envVars:
+      - key: WEBSITE_HOSTPORT
+        fromService:
+          name: creatorblvd
+          type: web
+          property: hostport
+      - fromGroup: creatorblvd-call-quality
