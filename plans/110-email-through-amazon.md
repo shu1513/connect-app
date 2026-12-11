@@ -237,10 +237,13 @@ email.
    sign-in to Amazon's website. Its one permission, `connect-ses-send-only`, allows
    `ses:SendEmail` on Connect's domain
    (`arn:aws:ses:us-east-2:010526261460:identity/creatorblvd.com`) and Connect's configuration set
-   (`arn:aws:ses:us-east-2:010526261460:configuration-set/connect`), nothing else. Open, and the
-   founder's: the key. On the user's page at Amazon ("IAM", "Users", `connect-ses-sender`), press
-   "Create access key". Amazon shows two halves; the secret half is shown once. They go into
-   `EMAIL_AWS_ACCESS_KEY_ID` and `EMAIL_AWS_SECRET_ACCESS_KEY`.
+   (`arn:aws:ses:us-east-2:010526261460:configuration-set/connect`), nothing else. The founder
+   made its key the same day ("Create access key" on the user's page). Its two halves go into
+   `EMAIL_AWS_ACCESS_KEY_ID` and `EMAIL_AWS_SECRET_ACCESS_KEY`. The key is kept in a private file
+   on the founder's computer, outside this project, and is not in the local test settings: with
+   it there, the local app would really write to the test accounts' made-up addresses, and those
+   bounces would count against the Amazon account both sites share. Open: the six settings go
+   into the hosting settings when the app goes online.
 
 The sender's address is `contact@creatorblvd.com` | **The founder**, 10 December 2026 ("how about contact@creatorblvd.com"). The name shown before it, "Creator Blvd", is Fable's: it is the app's name. |
 | The region is Ohio (`us-east-2`) | Fable. It is the only region of the account that is approved for real sending. |
@@ -458,14 +461,13 @@ No real email went out yet: that needs the key of step 6.
 
 ## What is not built, and why (kept up to date)
 
-- **No real email has been sent through Amazon.** The sender is proven since 10 December 2026
-  (step 2); what is missing is the key for Connect (step 6). Making a secret key in the founder's
-  Amazon account is the founder's to do.
+- **No real email has been sent through Amazon.** The sender is proven and the key exists since
+  10 December 2026 (steps 2 and 6). A first real email, to an address the founder names, is the
+  proof that is still missing.
 - **No real report has been received.** Amazon's reports need a web address that Amazon can reach
   from outside, which this computer does not have. The signature check is tried with a made-up
   key; the first real report will be the first real proof.
-- **The key and the subscription are not made.** Steps 5 and 6 above: the key is secret, so it is
-  the founder's, and the subscription needs the app online at its real address.
+- **The subscription is not made.** Step 5 above: it needs the app online at its real address.
 - **Emails to followers** (plan 31, switched off) would better go out from a sub-domain of their
   own, so that complaints about them cannot hurt sign-in links. To decide when they are switched
   on.
