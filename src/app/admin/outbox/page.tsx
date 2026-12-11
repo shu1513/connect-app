@@ -46,7 +46,7 @@ export default async function OutboxPage(props: PageProps<"/admin/outbox">) {
       <p className="mt-2 text-sm opacity-70">
         {deliveryConfigured()
           ? `Sending is on. Waiting to be sent: ${counts.queued}. Failed in the last 7 days: ${counts.failed}.`
-          : "No sending service is set up (both RESEND_API_KEY and EMAIL_FROM are needed), so nothing is really sent. The latest 50 messages are shown here instead."}
+          : "No sending service is set up (EMAIL_FROM and the four EMAIL_AWS settings for sending are needed, see the README), so nothing is really sent. The latest 50 messages are shown here instead."}
       </p>
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">

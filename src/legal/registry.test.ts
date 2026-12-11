@@ -98,6 +98,15 @@ describe("the list of legal documents", () => {
     expect(members).toContain("No new month begins while your hosting is stopped");
   });
 
+  // plans/110-email-through-amazon.md (the founder's decision of 10 December 2026).
+  it("the newest Privacy Policy names Amazon as the company that sends the emails, and no other email service", () => {
+    const privacy = textOf("privacy-policy", DOCUMENTS["privacy-policy"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    expect(privacy).toContain("| Amazon Web Services (Amazon Simple Email Service) | Sends our emails, and tells us whether an email was delivered, bounced or was marked as spam | Your email address and the email's text |");
+    expect(privacy).not.toContain("EMAIL PROVIDER");
+    // The draft before it named the service the app was first written for.
+    expect(textOf("privacy-policy", "2026-12-11")).toContain("[EMAIL PROVIDER: Resend]");
+  });
+
   // plans/107-continue-with-facebook.md (the founder's decision of 9 December 2026).
   it("the newest Privacy Policy says what signing in with Facebook gives Connect, and what Connect does not keep", () => {
     const privacy = textOf("privacy-policy", DOCUMENTS["privacy-policy"].versions.at(-1)!.version)!.replace(/\s+/g, " ");

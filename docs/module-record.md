@@ -17392,3 +17392,60 @@ program in 249 of 276 files; the other 27 are the changes meant.
 
 CodeRabbit did not review pull request #353: 281 files are more than its limit of 100. In its
 place stand the proof above for every changed file and a reading of the hand-made changes.
+
+## The emails go out through Amazon (10 December 2026)
+
+The founder asked whether signing up with an email address has email confirmation (it has,
+since plan 3, but no email leaves the app: no sending service is connected), then which
+service is best. Fable and Astra each read the services' own pages and both recommended the
+service the code was written for. The founder: "I want to rewrite for Amazon." and, asked
+whether to use the Amazon account of the founder's other site: "Yes, same account".
+plans/110-email-through-amazon.md.
+
+**Built.** The always-on helper hands each email to Amazon's email service (region Ohio)
+instead of the old service, whose code is gone. Amazon has no memory of what it was handed, so
+every email carries its own outbox number as a label, Amazon's reports are matched by that
+label, and any report about an email not yet marked as sent marks it as sent. Amazon's reports
+(sent, delivered, bounced, marked as spam) arrive at a new web address, `/api/ses/webhook`,
+through a topic of Amazon's notification service; a message is believed only when it is
+signed by Amazon and comes from the app's own topic. The account is shared with the founder's
+other site: a report does something only when it names an email of this app's outbox. A new
+draft of the Privacy Policy (12 December) names Amazon.
+
+**Astra's check of the plan** (gpt-6.2-astra, effort high) found the design sound. Taken: the
+report's step does everything the helper's own would, the sent time is Amazon's, an address is
+stopped only after the email was found, a complaint kept on Amazon's list is told apart from a
+bounce kept there, an address kept as "complained" that then bounces for good becomes
+"bounced". Not taken, with reasons in the plan: leaving bounced notices of new legal terms out
+of the count of notices sent in time (a legal question, section 64), and a setting without a
+secret for the website.
+
+**Astra's check of the code** found the request to Amazon and the signature check sound, and
+five points, all taken: a certificate that cannot be fetched now answers "try again" instead of
+a final "no" (a real bounce could have been lost); the helper's two-minute hold on an email
+starts afresh when the try is counted, so a second helper cannot send the same email while the
+first is still calling Amazon; the wait after "the day's allowance is used up" is ten minutes,
+not the hour a sign-in link lives; two of Amazon's answers that are no refusals are no longer
+read as one; a report "not spam" is no complaint. An automatic security review of the commit
+added one: a report is believed only when its own signed time is at most two hours old.
+
+**CodeRabbit** (pull request 355) had one point, taken: a complaint that the topic posts a
+second time no longer switches a person's reminders off again.
+
+**Checked.** 24 new tests (`src/lib/notifications/amazon.test.ts`); all tests, the type
+check and the style check pass. `scripts/notifications-check.ts` with its new cases and
+`scripts/dispute-takeback-check.ts` (against Stripe's test area) pass, each on a private copy
+of the test database: the shared one is five migrations behind and was not touched. The
+signature check was tried by hand with a certificate in Amazon's format, for both of Amazon's
+signature versions. The new web address refuses a message that is not signed, from another
+topic or too old, and answers "try again" when Amazon's certificate is not to be had; the old
+one is gone (404). A call to the real Amazon service with Amazon's published example key was
+refused ("403 UnrecognizedClientException") and read as "try again later", as meant. Both check
+scripts were run again after the review edits.
+
+**Not done, and it is the founder's.** No real email went out and no real report came in.
+Nothing was made in the founder's Amazon account. The six steps are in the plan: prove
+creatorblvd.com at Amazon, make the configuration set, the topic and its subscription, and
+make a key that may only send.
+
+**Lawyer.** Section 64.
