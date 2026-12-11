@@ -109,9 +109,9 @@ export default async function BecomeAHostPage() {
       <style>{"html { scroll-padding-top: 76px; }"}</style>
       {/* The bar stays in view while the page scrolls, so a button is always within reach (plans/108, "The button that stays in view"). No script. */}
       <header data-site-header="become" className="sticky top-0 z-10 border-b border-[#e7e5e4] bg-[#fffbf7]/95 backdrop-blur">
-        {/* The narrowest phones (320 wide) get smaller letters and less air, so that the three things fit on one line. */}
+        {/* The narrowest phones (320 wide) get smaller letters and less air, so that the three things fit on one line. The name gets smaller with the screen (plans/109). */}
         <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-2 px-3 py-2 min-[360px]:gap-3 min-[360px]:px-4 sm:px-6 sm:py-3">
-          <Link href="/" className={`inline-flex min-h-11 items-center text-[19px] font-extrabold min-[360px]:text-[22px] ${focus}`}>
+          <Link href="/" className={`inline-flex min-h-11 items-center text-[length:clamp(15px,4.8vw,22px)] font-extrabold whitespace-nowrap ${focus}`}>
             {APP_NAME}
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1.5 text-[13px] min-[360px]:gap-3 min-[360px]:text-[15px] sm:gap-5">
