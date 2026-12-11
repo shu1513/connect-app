@@ -271,7 +271,7 @@ async function main() {
       const { reply, body } = await home(cust.jar);
       check("a new person gets a home page with their first name", reply.status === 200 && body?.firstName === "Home", `${reply.status}`);
       check("it may not be kept by anything on the way", String(reply.headers["cache-control"]).includes("no-store"));
-      check("nothing yet: the welcome line, and no call", body?.next === null && body.noCall === `Welcome to ${APP_NAME}. Find someone you follow, and ask them for a call.`);
+      check("nothing yet: no call, and no line for someone new", body?.next === null && body.noCall === null);
       check("nothing of what they do not have", body?.calls.length === 0 && body.calendar.shown === false && body.calendar.own.length === 0 && body.hosting === null && body.toAnswer.count === 0 && body.memberTime.length === 0 && body.followed.total === 0);
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
@@ -687,8 +687,9 @@ async function main() {
       check("during the call it stays urgent, and the website's card stays", seen.app?.next?.id === hosted.id && seen.app.next.urgent === true && cardOn(seen.site.html) === hosted.id && seen.site.words.includes("It is time for your call"));
       await moveTo(hosted.id, -40);
       seen = await look();
-      const welcome = words(seen.site.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "");
-      check("after its booked end no call is next in the app and the website has no card; both say the same line", seen.app?.next === null && cardOn(seen.site.html) === null && typeof seen.app.noCall === "string" && welcome.includes(seen.app.noCall), `${seen.app?.noCall} / ${welcome.slice(0, 80)}`);
+      // She has never asked anyone for a call herself, so no line is said: the website shows the search box alone.
+      const welcome = seen.site.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
+      check("after its booked end no call is next in the app and the website has no card; neither says a line, and the website has the search box", seen.app?.next === null && cardOn(seen.site.html) === null && seen.app.noCall === null && welcome.includes('action="/search"') && !welcome.includes("<p"), `${seen.app?.noCall} / ${words(welcome).slice(0, 80)}`);
 
       // The requests to her: the times newest first, in the same order on both. The two who share a time have never had a
       // call with her, so they stand in the order they asked (plans/100-regulars-first-on-requests.md): r1, then r2.

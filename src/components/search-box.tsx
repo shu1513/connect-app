@@ -19,7 +19,7 @@ export function SearchBox({
   min,
   max,
   label = "Name, handle, or social media name",
-  placeholder = "Name or @handle",
+  placeholder = "Search by name or @handle",
   className = "mt-6",
   inputClassName = "",
   describedBy,

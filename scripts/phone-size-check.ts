@@ -435,7 +435,7 @@ async function main() {
     check('the price and "See open times" are inside the first 667 pixels', (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
     await open("/search", 'input[name="q"]');
     const searchHint = await hint();
-    check('the search page\'s hint is "Name or @handle", and it is not cut', searchHint?.words === "Name or @handle" && fits(searchHint), JSON.stringify(searchHint));
+    check('the search page\'s hint is "Search by name or @handle", and it is not cut', searchHint?.words === "Search by name or @handle" && fits(searchHint), JSON.stringify(searchHint));
 
     // ----------------------------------------------------------------------
     console.log('\n10. Signed in on a phone: one line, with the links behind "Menu"');
@@ -477,7 +477,7 @@ async function main() {
     await press('[data-site-header] nav a[href="/"]');
     check('"Home" pressed on the home page closes the menu too', (await until(async () => !(await menuOpen()))) && (await pathNow()) === "/");
     const homeHint = await hint("[data-welcome]");
-    check('the home page\'s search box has the hint "Name or @handle", and it is not cut', homeHint?.words === "Name or @handle" && fits(homeHint), JSON.stringify(homeHint));
+    check('the home page\'s search box has the hint "Search by name or @handle", and it is not cut', homeHint?.words === "Search by name or @handle" && fits(homeHint), JSON.stringify(homeHint));
     // With scripts switched off the fold is the browser's own, and the links are plain links.
     await chromeDo("Emulation.setScriptExecutionDisabled", { value: true });
     await open("/calls", "[data-site-menu]");

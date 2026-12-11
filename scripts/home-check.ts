@@ -208,7 +208,7 @@ async function main() {
       const home = await page("/", cust.jar);
       check("a new person gets the home page, with their first name", home.status === 200 && home.words.includes("Hello, Home"), String(home.status));
       const welcome = home.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
-      check("nothing yet: the welcome line and the search box, and no card of a call", words(welcome).includes(`Welcome to ${APP_NAME}`) && welcome.includes('action="/search"') && !home.html.includes("data-next-call"));
+      check('nothing yet: the search box alone, with the hint "Search by name or @handle" and no line over it, and no card of a call', welcome.includes('action="/search"') && welcome.includes('placeholder="Search by name or @handle"') && !welcome.includes("<p") && !home.words.includes("Welcome to") && !home.html.includes("data-next-call"));
       check("nothing of what they do not have is shown, and no calendar for someone who never had a call", !home.html.includes("data-calendar") && !home.html.includes("data-followed-hosts") && !home.html.includes("data-diary-news") && !home.html.includes("data-requests-to-answer") && !home.html.includes("data-member-time"));
       check("the top bar says Home", /<nav[\s\S]*?>\s*Home\s*<[\s\S]*?<\/nav>/.test(home.html) && !home.words.includes("Your calls"));
       check("their past calls page is empty", (await page("/calls", cust.jar)).words.includes("No past calls yet."));

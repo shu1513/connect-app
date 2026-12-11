@@ -3,7 +3,6 @@
  * plans/45-phone-apps/04-the-home-page.md), kept in one place so the two say the same.
  */
 import { PASSED_OVER } from "@/lib/booking/rules";
-import { APP_NAME } from "./app-name";
 
 const REQUEST_LABEL: Record<string, string> = {
   card: "card details needed to send it",
@@ -25,10 +24,11 @@ export function requestWords(booking: { source: string; stage: string; endedReas
 }
 
 /**
- * What the "Your next call" card says when no call is coming. `nothingYet`: the person follows nobody and has asked nobody.
- * `paused`: a paused person may not ask anyone, so the card does not invite them to (plans/61-walk-findings.md).
+ * What the home page says when no call is coming. `nothingYet`: the person follows nobody and has asked nobody; they get
+ * no line at all, only the search box, whose own hint says what to do (the founder, 2026-12-11).
+ * `paused`: a paused person may not ask anyone, so the line does not invite them to (plans/61-walk-findings.md).
  */
-export function noCallWords(nothingYet: boolean, paused = false): string {
+export function noCallWords(nothingYet: boolean, paused = false): string | null {
   if (paused) return "You have no call coming up.";
-  return nothingYet ? `Welcome to ${APP_NAME}. Find someone you follow, and ask them for a call.` : "You have no call coming up. Find a host to ask for one.";
+  return nothingYet ? null : "You have no call coming up. Find a host to ask for one.";
 }

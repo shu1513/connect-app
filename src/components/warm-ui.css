@@ -670,6 +670,13 @@
   }
 }
 
+/* The home page's search box stands alone in its card. On a phone the card keeps less room around it, so the hint "Search by name or @handle" is not cut on a screen 360 pixels wide. */
+@media (max-width: 639px) {
+  .warm-card[data-welcome] {
+    padding: 12px;
+  }
+}
+
 @media (min-width: 640px) {
   .warm-searchPill {
     flex-direction: row;
