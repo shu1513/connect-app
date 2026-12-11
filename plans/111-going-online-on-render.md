@@ -31,8 +31,9 @@ free workspace plan.
 The file `render.yaml` in the main folder describes those four parts. Render reads it and
 creates them in one go, so nothing is set up by hand and nothing is forgotten.
 
-At first the address is **https://creatorblvd.onrender.com** (the name was free on 10 December
-2026). creatorblvd.com can be pointed at it later.
+The address is **https://creatorblvd.com**. Render also gave the website its own name,
+https://creatorblvd.onrender.com (the name was free on 10 December 2026); that one is only what
+the records at Cloudflare point at, and nobody is given it.
 
 ## Why four small parts and not one machine
 
@@ -123,7 +124,7 @@ Deploy", "Deploy latest commit"), as in step 4. Only then do they use the new se
 6. **LiveKit's messages to the new address.** LiveKit tells the website each time somebody
    enters or leaves a room; the attendance record and the call-quality part depend on it. In
    the LiveKit project, the website's address from step 2 followed by `/api/livekit/webhook` is
-   added (`https://creatorblvd.onrender.com/api/livekit/webhook` if Render gave that name),
+   added (`https://creatorblvd.com/api/livekit/webhook`),
    signed with the same key the website uses. Then one test call must show a "joined" and a
    "left".
 7. **Stripe's messages to the new address** (test mode). `scripts/stripe-webhook-setup.ts`
@@ -152,11 +153,21 @@ Deploy", "Deploy latest commit"), as in step 4. Only then do they use the new se
     `/admin/secure`. Until then nobody can handle a report or use the admin pages.
 11. **An outside watcher** that asks `/api/health` every few minutes and tells the founder when
     it says "not healthy" or nothing at all.
-12. **Later:** add creatorblvd.com to the website in Render, set the records Render asks for at
-    Cloudflare, and change the two address lines in `render.yaml`. Because "Auto Sync" is off,
-    the change is then brought in by hand (the Blueprint's "Manual Sync") and the website and
-    the helper are started again. Only after that are LiveKit, Stripe, Amazon, Google and Meta
-    given the new address.
+12. **The own address. Done on 10 December 2026, before steps 3 to 11, because the founder asked
+    for it at once** ("Yes, connect it"). That is the better order too: no outside company was
+    ever given the onrender.com address, so none has to be told a second one. What was done:
+    creatorblvd.com was added to the website in Render (Settings, "Custom Domains"; Render
+    added www.creatorblvd.com by itself and sends it on to creatorblvd.com); two records were
+    entered at Cloudflare, `creatorblvd.com` and `www`, both pointing at
+    `creatorblvd.onrender.com` and both set to "DNS only" (the grey cloud), which is what Render
+    needs to make the security certificates; Render accepted both names; the two address lines
+    in `render.yaml` were changed. Because "Auto Sync" is off, the change was then brought in by
+    hand (the Blueprint's "Manual Sync") and the website and the helper were started again.
+    The two own addresses cost nothing: Render's free workspace plan includes two, and VoteApp
+    uses none of them (its address is handled at Cloudflare).
+    Left as it is: the onrender.com name still opens the website (Render's switch "Render
+    Subdomain" is on). Signing in works only at creatorblvd.com. The switch can be turned off
+    once everything else runs; the records at Cloudflare keep working without it.
 
 ## What is not built, and why
 
