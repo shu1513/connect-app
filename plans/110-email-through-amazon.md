@@ -52,6 +52,7 @@ what was made there later the same day is under "What the founder has to do, in 
 |---|---|
 | Connect sends through Amazon, not Resend | **The founder**, 10 December 2026 |
 | The same Amazon account as the elections site | **The founder**, 10 December 2026 |
+| The sender's address is `contact@creatorblvd.com` | **The founder**, 10 December 2026 ("how about contact@creatorblvd.com"). The name shown before it, "Creator Blvd", is Fable's: it is the app's name. |
 | The region is Ohio (`us-east-2`) | Fable. It is the only region of the account that is approved for real sending. |
 | Resend's code is removed, not kept as a second way | Fable. No Resend account was ever opened, and two ways to send would both have to be kept working. |
 | Every email carries its own outbox number as a label, and Amazon's reports are matched by that label | Fable. Amazon's own page on sending errors says to do this, because Amazon's number for an email can be lost with a lost answer. |
@@ -187,7 +188,7 @@ came before the app saved the service's number" is gone: the email is found by i
 
 | Setting | What it is | Who needs it |
 |---|---|---|
-| `EMAIL_FROM` | The sender, for example `Connect <hello@…>`, on Connect's own proven domain | helper, website |
+| `EMAIL_FROM` | The sender, on Connect's own proven domain: `Creator Blvd <contact@creatorblvd.com>` (the founder chose the address) | helper, website |
 | `EMAIL_AWS_REGION` | `us-east-2` | helper, website |
 | `EMAIL_AWS_ACCESS_KEY_ID`, `EMAIL_AWS_SECRET_ACCESS_KEY` | The key of an Amazon user that may only send as Connect | helper, website |
 | `EMAIL_AWS_CONFIGURATION_SET` | The name of Connect's configuration set | helper, website |
@@ -237,8 +238,21 @@ email.
    key for it. The key goes into the settings above. The secret half is shown once. Open, and the
    founder's: it makes a secret key.
 
-The sender's address is not chosen yet: `EMAIL_FROM` can be any address at creatorblvd.com, for
-example `Creator Blvd <hello@creatorblvd.com>`. Nothing of the founder's other site was changed
+The sender's address is `contact@creatorblvd.com` (the founder, 10 December 2026), so
+`EMAIL_FROM=Creator Blvd <contact@creatorblvd.com>`. Amazon needs nothing more for it: every
+address at a proven domain may send. Open: nobody can write TO that address yet, because
+creatorblvd.com has no mailbox (no record at Cloudflare says where its mail goes). A reply to one
+of Connect's emails goes to the support address (`SUPPORT_EMAIL`), which is still the placeholder
+`support@connect.example`. Before real people get emails, the founder needs a mailbox, or
+Cloudflare's free forwarding to an inbox the founder already reads, and `SUPPORT_EMAIL` set to an
+address that arrives there.
+
+The elections site has the same kind of key already: an Amazon user `voteapp-ses-sender` whose one
+permission is `ses:SendEmail` (looked at on 10 December 2026, not changed). Its permission names
+no domain, so that key could send as creatorblvd.com too; Connect still gets its own (step 6), so
+that changing or losing one site's key never stops the other site's emails.
+
+Nothing of the founder's other site was changed
 (its topic `voteapp-ses-notifications` and its set `my-first-configuration-set` were left alone).
 No real email went out yet: that needs the key of step 6.
 
