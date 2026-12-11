@@ -127,6 +127,17 @@ Deploy", "Deploy latest commit"), as in step 4. Only then do they use the new se
    added (`https://creatorblvd.com/api/livekit/webhook`),
    signed with the same key the website uses. Then one test call must show a "joined" and a
    "left".
+   **Done on 10 December 2026** (the founder: "Yes, do LiveKit"), after the keys of step 3 were
+   in and the site said "healthy". In LiveKit's project "influencer-app", under Settings,
+   "Webhooks", there is a second entry now, "creatorblvd.com (online website)", signed with the
+   same key as the first. The first entry, for trying things on the builder's Mac, was left as
+   it is: both use one LiveKit project, and the website keeps a message only when the room
+   belongs to one of its own calls, so neither disturbs the other. Checked: LiveKit's own
+   "Send a test event" reported the event as sent; a message signed the way LiveKit signs was
+   accepted by the website (and not kept, because its room is no call), and the same message
+   with a wrong signature was refused. Render's free plan does not show the single requests, so
+   LiveKit's own test event could not be seen arriving. **Still open:** the test call with a
+   "joined" and a "left"; it needs a host and a customer on the online site first.
 7. **Stripe's messages to the new address** (test mode). `scripts/stripe-webhook-setup.ts`
    cannot be used as it is: it removes the address it set up before and writes into
    `.env.local`, so this computer would stop receiving Stripe's messages. It needs a way to add
