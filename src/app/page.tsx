@@ -143,7 +143,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -408,11 +408,7 @@ export default async function HomePage(props: PageProps<"/">) {
         <Link href="/contacts" className={plainLink}>
           People you have talked to
         </Link>
-        {soonest.length === 0 && (
-          <Link href={ownProfile ? "/host" : BECOME_PATH} className={plainLink}>
-            Take calls yourself
-          </Link>
-        )}
+        {/* No "Take calls yourself" here: "Hosting" in the top bar leads there (the founder, 2026-12-11). */}
       </p>
       </aside>
 

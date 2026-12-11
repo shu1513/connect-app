@@ -17540,14 +17540,23 @@ search box. The founder asked for the line to go and for the box to say "Search 
 - **On a phone** the card around the home page's box keeps 12 pixels of room instead of 24, so
   the longer hint is not cut on a screen 360 pixels wide.
 
-**What was decided.** The founder's: the line goes, and the new hint. The builder's: the same
+- **"Take calls yourself" is gone** from the links at the bottom of the home page ("Past
+  calls" and "People you have talked to" stay). "Hosting" in the top bar leads to the same
+  place. The apps never showed that link; the server still sends them its yes or no, because
+  the apps installed today refuse an answer without it.
+
+**What was decided.** The founder's: the line goes, the new hint, and "Take calls yourself"
+goes. The founder also asked whether "Find a host" in the top bar is needed; it was kept,
+because the home page has a search box only for someone with nothing on it yet, and on every
+other page the bar's link is the only way to the search. The builder's: the same
 hint on the search page; the phone apps lose the line too; the line "You have no call coming
 up. Find a host to ask for one." stays for someone who has asked before and has nothing coming
 (and "You have no call coming up." for a paused person); the smaller room around the box on a
 phone. A host who never asked anyone herself, and whose page is otherwise empty, used to get
 the "Welcome" line too; she now gets the box alone as well.
 
-**Not built.** The search screen of the phone apps keeps its own label over the field ("Name,
+**Not built.** A signed-in person who is not a host no longer has a link to the page "Become
+a host" (the one with the pictures): "Hosting" opens the hosting page itself. The search screen of the phone apps keeps its own label over the field ("Name,
 @handle, or Instagram, TikTok or YouTube name"): it is a label, not a hint inside the box, and
 the founder did not ask about it.
 
