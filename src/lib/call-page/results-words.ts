@@ -22,6 +22,7 @@ import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
 import { RATING } from "@/lib/ratings/rules";
 import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { END_WORDS } from "./end-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
 
@@ -76,7 +77,7 @@ export const RESULTS_WORDS = {
   endedOld: (at: Date): Part[] => ['This call was ended with "End call and report" on ', { time: at.toISOString() }, ". Time after that is not counted, and the charge is decided by a person."],
   bookAgain: (hostName: string) => `Book another call with ${hostName}`,
   cancelled: (call: { cancelledAt: Date; cancelledBy: string | null; cancelledLate: boolean }): Part[] => [
-    `This call was cancelled by ${call.cancelledBy === "admin" ? "Connect" : `the ${call.cancelledBy}`} on `,
+    `This call was cancelled by ${call.cancelledBy === "admin" ? APP_NAME : `the ${call.cancelledBy}`} on `,
     { time: call.cancelledAt.toISOString() },
     call.cancelledLate ? ", after the free cancelling period." : ".",
   ],
@@ -94,7 +95,7 @@ export const RESULTS_WORDS = {
               : `The call is still running or has only just ended. ${inApp ? "Pull this page down to update." : "Refresh this page to update."}`,
           }
         : { label: "Needs review", note: "The record is incomplete or contradicts itself, so no totals are shown." },
-  byHand: "A person at Connect looks at records like this one by hand.",
+  byHand: `A person at ${APP_NAME} looks at records like this one by hand.`,
   hostTime: "Host time",
   customerTime: "Customer time",
   timeTogether: "Time together",
@@ -193,7 +194,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
       : payment.status === "closed_uncharged"
         ? `Nothing was used from the membership for ${what}. The ${formatMoney(payment.bookedCents)} set aside ${whereBack}.`
         : payment.loweredBy && payment.recordCents !== null
-          ? `Used ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)} from the membership, lowered by ${payment.loweredBy === "admin" ? "Connect" : "the host"}.`
+          ? `Used ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)} from the membership, lowered by ${payment.loweredBy === "admin" ? APP_NAME : "the host"}.`
           : `Used ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} set aside from the membership.`
     : payment.status === "awaiting_payment"
       ? part
@@ -219,7 +220,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
           ? `Nothing was charged for ${what}.`
           : payment.loweredBy && payment.recordCents !== null
             ? // Never mistaken for what the call's record gave: it says who lowered it.
-              `Charged ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)}, lowered by ${payment.loweredBy === "admin" ? "Connect" : "the host"}.`
+              `Charged ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)}, lowered by ${payment.loweredBy === "admin" ? APP_NAME : "the host"}.`
             : `Charged ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} ${extra || part ? "held" : "booked"}.`;
   const waiting = payment.status === "held" && !payment.needsReview && !input.monthFrozen ? input.waiting : null;
 
@@ -264,7 +265,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
         `Stripe's part${dearer ? ` (includes ${onCard.terms.foreignCardBps / 100}% for a card from ${onCard.nearCard ? "the European Economic Area" : `outside ${payment.sellerCountry === null ? "the US" : homeCardCountryName(payment)}`})` : ""}`,
         withPercent(parts.stripeCents, " of the payment"),
       );
-      row("Connect's part", withPercent(parts.connectCents));
+      row(`${APP_NAME}'s part`, withPercent(parts.connectCents));
       row("The fee in total", withPercent(split.feeCents));
       row(role === "host" ? "Your share" : "Host's share", withPercent(split.hostShareCents));
       row(
@@ -321,8 +322,8 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
     refunds: input.refunds.map((refund) => ({
       id: refund.id,
       words: fromMembership
-        ? `${formatMoney(refund.amountCents)} given back by ${refund.decidedAs === "admin" ? "Connect" : "the host"}: ${givenBackWhere(input.toCard, refund.id, whose)}`
-        : `Refund of ${formatMoney(refund.amountCents)} by ${refund.decidedAs === "admin" ? "Connect" : "the host"}: ${refund.status === "done" ? "sent" : refund.status === "failed" ? "did not go through" : "in progress"}`,
+        ? `${formatMoney(refund.amountCents)} given back by ${refund.decidedAs === "admin" ? APP_NAME : "the host"}: ${givenBackWhere(input.toCard, refund.id, whose)}`
+        : `Refund of ${formatMoney(refund.amountCents)} by ${refund.decidedAs === "admin" ? APP_NAME : "the host"}: ${refund.status === "done" ? "sent" : refund.status === "failed" ? "did not go through" : "in progress"}`,
     })),
   };
 }

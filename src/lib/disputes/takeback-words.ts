@@ -7,6 +7,7 @@
  * host's Stripe balance, later earnings, in some countries their bank account), is Stripe's.
  */
 import type { Told } from "./words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type DebtFacts = {
   /** What the disputed payment was, worded for this reader. */
@@ -45,7 +46,7 @@ export type DebtFacts = {
   refund?: { refunded: string; shareBefore: string; shareAfter: string; reason: string; cutShort: boolean };
 };
 
-const alreadyByHand = (facts: DebtFacts): string => (facts.byHand ? ` Of that, ${facts.byHand.taken} has already been taken from your Stripe balance by a person at Connect, so ${facts.amount} is still owed.` : "");
+const alreadyByHand = (facts: DebtFacts): string => (facts.byHand ? ` Of that, ${facts.byHand.taken} has already been taken from your Stripe balance by a person at ${APP_NAME}, so ${facts.amount} is still owed.` : "");
 
 const how = (facts: DebtFacts): string => {
   // What was really sent is always named as that. Where refunds had already taken part of it, that is said, and the
@@ -68,18 +69,18 @@ const how = (facts: DebtFacts): string => {
  * notice, and of the phone app's screen for such a take-back (plans/45-phone-apps/16b-money-owed-back.md).
  */
 export const lostWords = (customerName: string, what: string): string =>
-  `The dispute ${customerName}'s bank had opened over ${what} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.`;
+  `The dispute ${customerName}'s bank had opened over ${what} is lost: the bank decided for the customer and took the money back from ${APP_NAME}. You had already collected your share of that payment.`;
 
 /** To the host, when the take-back is written down: which payment, why, how much and how it is worked out, and their 14 days. */
 export function owedWords(facts: DebtFacts): Told {
   return {
-    subject: `Connect will ask Stripe to take back ${facts.amount}: a bank dispute was lost`,
+    subject: `${APP_NAME} will ask Stripe to take back ${facts.amount}: a bank dispute was lost`,
     text:
       `${lostWords(facts.customerName, facts.what)}\n\n` +
       `${how(facts)} The bank's own fees are not charged to you.\n\n` +
-      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, Connect will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "Your earnings" on your Hosting page shows the day.\n\n` +
-      `If you think this is wrong, say so before that day: press "I think this is wrong" on this dispute's page in the app (it is linked from this message and from "Your earnings"). From the moment you press it, nothing is taken until a person at Connect has looked at it and answered you.\n\n` +
-      `You can also write to us at ${facts.supportEmail}. An email does not stop the taking by itself: it stops only when a person at Connect has put a hold on it, which can take a working day or longer. If the day is near, use the button.`,
+      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "Your earnings" on your Hosting page shows the day.\n\n` +
+      `If you think this is wrong, say so before that day: press "I think this is wrong" on this dispute's page in the app (it is linked from this message and from "Your earnings"). From the moment you press it, nothing is taken until a person at ${APP_NAME} has looked at it and answered you.\n\n` +
+      `You can also write to us at ${facts.supportEmail}. An email does not stop the taking by itself: it stops only when a person at ${APP_NAME} has put a hold on it, which can take a working day or longer. If the day is near, use the button.`,
   };
 }
 
@@ -101,7 +102,7 @@ export function owedWordsForFounder(facts: DebtFacts): Told {
  */
 export function takenAtOnceWords(facts: DebtFacts): Told {
   return {
-    subject: `Connect has taken back ${facts.amount}`,
+    subject: `${APP_NAME} has taken back ${facts.amount}`,
     text:
       `Stripe has taken ${facts.amount} back out of your Stripe account, for ${facts.what}: the dispute ${facts.customerName}'s bank had opened over it was lost, and the bank gave the money back to ${facts.customerName}.\n\n` +
       `You had not collected your share of this payment yet, so it was still in your Stripe account. It had not gone to your bank, and nothing is taken from your bank.\n\n` +
@@ -121,7 +122,7 @@ export function takenAtOnceWordsForFounder(facts: DebtFacts): Told {
 
 export function takenWords(facts: DebtFacts): Told {
   return {
-    subject: `Connect has taken back ${facts.amount}`,
+    subject: `${APP_NAME} has taken back ${facts.amount}`,
     text:
       `Stripe has taken ${facts.amount} back from your Stripe balance, for ${facts.what}: the dispute ${facts.customerName}'s bank had opened over it was lost, and you had already collected your share.\n\n` +
       `Nothing more is owed for this take-back. If you think this is wrong, write to us at ${facts.supportEmail}.`,
@@ -133,8 +134,8 @@ export function cancelledWords(facts: DebtFacts, why: "founder" | "won"): Told {
   return {
     subject: `Nothing is taken back after all: ${facts.amount}`,
     text:
-      `We had written that Connect would take ${facts.amount} back for ${facts.what}. That is called off: ` +
-      (why === "won" ? "the bank looked at the dispute again and let the payment stand." : "Connect looked at it and decided not to take it.") +
+      `We had written that ${APP_NAME} would take ${facts.amount} back for ${facts.what}. That is called off: ` +
+      (why === "won" ? "the bank looked at the dispute again and let the payment stand." : `${APP_NAME} looked at it and decided not to take it.`) +
       ` Nothing is taken for this take-back.`,
   };
 }
@@ -159,8 +160,8 @@ export function leftoverWords(role: "host" | "founder", facts: DebtFacts, how: "
     ? {
         subject: `A bank dispute was decided for you after all: ${facts.amount}`,
         text:
-          `${how === "taken" ? `Connect had taken ${facts.amount} back from you` : `You had paid ${facts.amount} back to Connect`} for ${facts.what}, after the bank decided for the customer. The bank has now looked at it again and let the payment stand.\n\n` +
-          `A person at Connect will look at this and give the ${facts.amount} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${facts.supportEmail}.`,
+          `${how === "taken" ? `${APP_NAME} had taken ${facts.amount} back from you` : `You had paid ${facts.amount} back to ${APP_NAME}`} for ${facts.what}, after the bank decided for the customer. The bank has now looked at it again and let the payment stand.\n\n` +
+          `A person at ${APP_NAME} will look at this and give the ${facts.amount} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${facts.supportEmail}.`,
       }
     : {
         subject: `To settle by hand: ${facts.amount} ${how === "taken" ? "was taken back from" : "was paid back by"} ${facts.hostName}, and the dispute is now won`,
@@ -175,7 +176,7 @@ export function objectedWords(facts: DebtFacts): Told {
   return {
     subject: `We have your objection: ${facts.amount} is not taken for now`,
     text:
-      `You told us that taking ${facts.amount} back for ${facts.what} is wrong. A person at Connect will read what you wrote and answer you.\n\n` +
+      `You told us that taking ${facts.amount} back for ${facts.what} is wrong. A person at ${APP_NAME} will read what you wrote and answer you.\n\n` +
       `Until you have that answer, nothing is taken for this take-back.`,
   };
 }
@@ -197,7 +198,7 @@ export function answeredWords(facts: DebtFacts, answer: string): Told {
     subject: `Our answer to your objection: ${facts.amount} is taken back after all`,
     text:
       `We have looked at what you wrote about the ${facts.amount} for ${facts.what}. Our answer:\n\n${answer}\n\n` +
-      `So Connect will ask Stripe to take ${facts.amount} back from your Stripe balance after all: not before 3 days after this message reached you by email, and not before the day the first notice named. "Your earnings" shows the day.\n\n` +
+      `So ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance after all: not before 3 days after this message reached you by email, and not before the day the first notice named. "Your earnings" shows the day.\n\n` +
       `If you still think this is wrong, write to us at ${facts.supportEmail}.`,
   };
 }
@@ -234,7 +235,7 @@ export function noticeAgainWords(facts: DebtFacts, answer: string | null): Told 
         ? `${refundStory(facts)}\n\n${refundHow(facts)}\n\n`
         : `${lostWords(facts.customerName, facts.what)}\n\n` + `${how(facts)} The bank's own fees are not charged to you.\n\n`) +
       `You told us this is wrong, and we answered:\n\n${answer}\n\n` +
-      `So Connect will ask Stripe to take ${facts.amount} back from your Stripe balance: not before 14 days after this message reached you by email. "Your earnings" on your Hosting page shows the day.\n\n` +
+      `So ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance: not before 14 days after this message reached you by email. "Your earnings" on your Hosting page shows the day.\n\n` +
       `If you still think this is wrong, write to us at ${facts.supportEmail}.`,
   };
 }
@@ -246,8 +247,8 @@ export function noticeAgainWords(facts: DebtFacts, answer: string | null): Told 
 
 /** What happened, for the host: Connect gave the customer money back for a payment she had already collected, and why. */
 const refundStory = (facts: DebtFacts): string =>
-  `Connect has given ${facts.customerName} ${facts.refund!.refunded} back for ${facts.what}. You had already collected your share of that payment, so the money came from Connect.\n\n` +
-  `Why Connect decided this refund: ${facts.refund!.reason}`;
+  `${APP_NAME} has given ${facts.customerName} ${facts.refund!.refunded} back for ${facts.what}. You had already collected your share of that payment, so the money came from ${APP_NAME}.\n\n` +
+  `Why ${APP_NAME} decided this refund: ${facts.refund!.reason}`;
 
 /** How the amount is worked out, with the numbers that were used. */
 const refundHow = (facts: DebtFacts): string =>
@@ -260,12 +261,12 @@ const refundHow = (facts: DebtFacts): string =>
 /** To the host, when the take-back is written down and the app will take it: what, why, how much, the 14 days, and how to object. */
 export function refundOwedWords(facts: DebtFacts): Told {
   return {
-    subject: `Connect will ask Stripe to take back ${facts.amount}: a payment you had collected was refunded`,
+    subject: `${APP_NAME} will ask Stripe to take back ${facts.amount}: a payment you had collected was refunded`,
     text:
       `${refundStory(facts)}\n\n${refundHow(facts)}\n\n` +
-      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, Connect will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "Your earnings" on your Hosting page shows the day.\n\n` +
-      `If you think this is wrong, say so before that day: press "I think this is wrong" on this take-back's page in the app (it is linked from this message and from "Your earnings"). From the moment you press it, nothing is taken until a person at Connect has looked at it and answered you.\n\n` +
-      `You can also write to us at ${facts.supportEmail}. An email does not stop the taking by itself: it stops only when a person at Connect has put a hold on it, which can take a working day or longer. If the day is near, use the button.`,
+      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "Your earnings" on your Hosting page shows the day.\n\n` +
+      `If you think this is wrong, say so before that day: press "I think this is wrong" on this take-back's page in the app (it is linked from this message and from "Your earnings"). From the moment you press it, nothing is taken until a person at ${APP_NAME} has looked at it and answered you.\n\n` +
+      `You can also write to us at ${facts.supportEmail}. An email does not stop the taking by itself: it stops only when a person at ${APP_NAME} has put a hold on it, which can take a working day or longer. If the day is near, use the button.`,
   };
 }
 
@@ -274,7 +275,7 @@ export function refundOwedWordsForFounder(facts: DebtFacts): Told {
   return {
     subject: `A host owes ${facts.amount} back after your refund: ${facts.hostName}`,
     text:
-      `You refunded ${facts.refund!.refunded} for ${facts.what} after ${facts.hostName} had collected their share. The customer was paid from Connect's money.\n\n` +
+      `You refunded ${facts.refund!.refunded} for ${facts.what} after ${facts.hostName} had collected their share. The customer was paid from ${APP_NAME}'s money.\n\n` +
       `The app has told the host that ${facts.amount} is owed (their share was ${facts.refund!.shareBefore} and is ${facts.refund!.shareAfter}), and ${facts.dueOn ? `from ${facts.dueOn}` : "from 14 days after that notice arrived by email"} it asks Stripe to take that amount back out of the transfer.\n\n` +
       `Nothing is needed from you. The host can object with a button; you are then told, and nothing is taken until you have decided. If the host objects by email instead, press "Hold it: the host objected" on the take-back's page at once: an email alone stops nothing. You can also call the take-back off there, or record that it was settled outside the app.`,
   };
@@ -286,10 +287,10 @@ export function refundOwedWordsForFounder(facts: DebtFacts): Told {
  */
 export function refundWaitingWords(facts: DebtFacts): Told {
   return {
-    subject: `You owe Connect ${facts.amount}: a payment you had collected was refunded`,
+    subject: `You owe ${APP_NAME} ${facts.amount}: a payment you had collected was refunded`,
     text:
       `${refundStory(facts)}\n\n${refundHow(facts)}\n\n` +
-      `Connect does not take this amount by itself. A person at Connect will write to you about how it is settled. Until then nothing is taken.\n\n` +
+      `${APP_NAME} does not take this amount by itself. A person at ${APP_NAME} will write to you about how it is settled. Until then nothing is taken.\n\n` +
       `If you think this is wrong, write to us at ${facts.supportEmail}.`,
   };
 }
@@ -299,8 +300,8 @@ export function refundWaitingWordsForFounder(facts: DebtFacts): Told {
   return {
     subject: `To settle with a host: ${facts.hostName} owes ${facts.amount} after your refund`,
     text:
-      `You refunded ${facts.refund!.refunded} for ${facts.what} after ${facts.hostName} had collected their share. The customer was paid from Connect's money, and the host owes ${facts.amount} (their share was ${facts.refund!.shareBefore} and is ${facts.refund!.shareAfter}).\n\n` +
-      `The app does not take this one by itself: it takes money back only where the host had accepted a published Host Agreement before the customer's payment was held, and that cannot be shown for this payment. The host has been told that they owe it and that a person at Connect will write to them.\n\n` +
+      `You refunded ${facts.refund!.refunded} for ${facts.what} after ${facts.hostName} had collected their share. The customer was paid from ${APP_NAME}'s money, and the host owes ${facts.amount} (their share was ${facts.refund!.shareBefore} and is ${facts.refund!.shareAfter}).\n\n` +
+      `The app does not take this one by itself: it takes money back only where the host had accepted a published Host Agreement before the customer's payment was held, and that cannot be shown for this payment. The host has been told that they owe it and that a person at ${APP_NAME} will write to them.\n\n` +
       `Settle it with the host, and then, on the take-back's page, record what they paid back ("Settled outside the app") or call it off.`,
   };
 }
@@ -308,9 +309,9 @@ export function refundWaitingWordsForFounder(facts: DebtFacts): Told {
 /** To the host, when Stripe has done it. */
 export function refundTakenWords(facts: DebtFacts): Told {
   return {
-    subject: `Connect has taken back ${facts.amount}`,
+    subject: `${APP_NAME} has taken back ${facts.amount}`,
     text:
-      `Stripe has taken ${facts.amount} back from your Stripe balance, for ${facts.what}: Connect had refunded ${facts.customerName} after you had collected your share.\n\n` +
+      `Stripe has taken ${facts.amount} back from your Stripe balance, for ${facts.what}: ${APP_NAME} had refunded ${facts.customerName} after you had collected your share.\n\n` +
       `Nothing more is owed for this take-back. If you think this is wrong, write to us at ${facts.supportEmail}.`,
   };
 }
@@ -319,16 +320,16 @@ export function refundTakenWords(facts: DebtFacts): Told {
 export function refundCancelledWords(facts: DebtFacts): Told {
   return {
     subject: `Nothing is owed after all: ${facts.amount}`,
-    text: `We had written that you owe Connect ${facts.amount} for ${facts.what}, after a refund. That is called off: Connect looked at it and decided to carry it. Nothing is taken, and nothing is owed for it.`,
+    text: `We had written that you owe ${APP_NAME} ${facts.amount} for ${facts.what}, after a refund. That is called off: ${APP_NAME} looked at it and decided to carry it. Nothing is taken, and nothing is owed for it.`,
   };
 }
 
 /** To the host, when the founder records that it was settled outside the app: what was paid, and that it is over. */
 export function refundSettledWords(facts: DebtFacts, repaid: string, letGo: string | null): Told {
   return {
-    subject: `Settled: the ${facts.amount} you owed Connect`,
+    subject: `Settled: the ${facts.amount} you owed ${APP_NAME}`,
     text:
-      `Connect has recorded that the ${facts.amount} you owed for ${facts.what} is settled: you paid back ${repaid}${letGo ? `, and Connect carries the remaining ${letGo}` : ""}.\n\n` +
+      `${APP_NAME} has recorded that the ${facts.amount} you owed for ${facts.what} is settled: you paid back ${repaid}${letGo ? `, and ${APP_NAME} carries the remaining ${letGo}` : ""}.\n\n` +
       `Nothing is taken from your Stripe balance for it, and nothing more is owed. If this is not right, write to us at ${facts.supportEmail}.`,
   };
 }
@@ -377,7 +378,7 @@ export function handCountedWords(facts: DebtFacts, counted: string, left: string
   return {
     subject: `${counted} was taken back from your Stripe balance`,
     text:
-      `${counted} was taken back from your Stripe balance for ${facts.what}, by a person at Connect. It is counted for the money you owed back for that payment.\n\n` +
+      `${counted} was taken back from your Stripe balance for ${facts.what}, by a person at ${APP_NAME}. It is counted for the money you owed back for that payment.\n\n` +
       (left ? `${left} of it is still owed.` : "Nothing more is owed for it.") +
       ` If this is not right, write to us at ${facts.supportEmail}.`,
   };
@@ -392,17 +393,17 @@ export function handCountedWords(facts: DebtFacts, counted: string, left: string
  * already paid for it (taken by the app, by hand, or paid outside), or null when nothing was.
  */
 export function refundFellAwayWords(facts: DebtFacts, paidBack: string | null): Told {
-  const story = `Connect had refunded ${facts.customerName} for ${facts.what} after you had collected your share. That refund did not go through after all: the customer's bank sent the money back.`;
+  const story = `${APP_NAME} had refunded ${facts.customerName} for ${facts.what} after you had collected your share. That refund did not go through after all: the customer's bank sent the money back.`;
   return paidBack === null
     ? {
         subject: `Nothing is owed after all: ${facts.amount}`,
         text: `${story}\n\nSo your share of that payment is whole again, and the ${facts.amount} we had written that you owe is not owed. Nothing is taken for it.`,
       }
     : {
-        subject: `Connect owes you ${paidBack} back`,
+        subject: `${APP_NAME} owes you ${paidBack} back`,
         text:
           `${story}\n\nYou had already paid ${paidBack} back for it (taken from your Stripe balance, or paid by you). That money is yours.\n\n` +
-          `A person at Connect will look at this and give the ${paidBack} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${facts.supportEmail}.`,
+          `A person at ${APP_NAME} will look at this and give the ${paidBack} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${facts.supportEmail}.`,
       };
 }
 
@@ -426,7 +427,7 @@ export function refundFellAwayWordsForFounder(input: {
     subject: `A refund failed after Stripe had confirmed it: ${input.customerName}, ${input.refunded}`,
     text:
       `The refund of ${input.refunded} to ${input.customerName} for ${input.what} first went through at Stripe and then failed. What Stripe says: ${input.reason}\n\n` +
-      `The customer did not get the money; it is back in Connect's Stripe balance. The app has undone its record of the refund: that payment counts as refunded by ${input.refunded} less, and the host's share and Connect's fee are as they were before it. The customer had been told by email that the refund was on its way. If they should still get the money, refund them again; if their card no longer takes refunds, ask them how they want it.` +
+      `The customer did not get the money; it is back in ${APP_NAME}'s Stripe balance. The app has undone its record of the refund: that payment counts as refunded by ${input.refunded} less, and the host's share and ${APP_NAME}'s fee are as they were before it. The customer had been told by email that the refund was on its way. If they should still get the money, refund them again; if their card no longer takes refunds, ask them how they want it.` +
       (input.debt === null
         ? ""
         : input.debt.paidBack === null
@@ -470,10 +471,10 @@ export function objectionInTimeWordsForFounder(facts: DebtFacts): Told {
 export function handTwiceWords(role: "host" | "founder", facts: DebtFacts, over: string, ended: "paid" | "called_off" = "paid"): Told {
   return role === "host"
     ? {
-        subject: `Connect owes you ${over} back`,
+        subject: `${APP_NAME} owes you ${over} back`,
         text:
-          `${over} was taken from your Stripe balance for ${facts.what}, by a person at Connect, ${ended === "paid" ? "although what you owed back for that payment had already been settled" : "although Connect had called that take-back off"}. That money is yours.\n\n` +
-          `A person at Connect will give the ${over} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${facts.supportEmail}.`,
+          `${over} was taken from your Stripe balance for ${facts.what}, by a person at ${APP_NAME}, ${ended === "paid" ? "although what you owed back for that payment had already been settled" : `although ${APP_NAME} had called that take-back off`}. That money is yours.\n\n` +
+          `A person at ${APP_NAME} will give the ${over} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${facts.supportEmail}.`,
       }
     : {
         subject: ended === "paid" ? `To settle by hand: ${facts.hostName} has paid ${over} twice` : `To settle by hand: ${over} was taken from ${facts.hostName} after the take-back was called off`,
@@ -489,10 +490,10 @@ export function handTwiceWords(role: "host" | "founder", facts: DebtFacts, over:
  */
 export function shareRestoredWords(input: { what: string; customerName: string; underpaid: string; supportEmail: string }): Told {
   return {
-    subject: `Connect owes you ${input.underpaid}`,
+    subject: `${APP_NAME} owes you ${input.underpaid}`,
     text:
-      `Connect had refunded ${input.customerName} part of ${input.what} before you collected, so your share was smaller when it was sent to you. That refund did not go through after all: the customer's bank sent the money back.\n\n` +
-      `So ${input.underpaid} of your share was never sent to you. A person at Connect will look at this and send it to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${input.supportEmail}.`,
+      `${APP_NAME} had refunded ${input.customerName} part of ${input.what} before you collected, so your share was smaller when it was sent to you. That refund did not go through after all: the customer's bank sent the money back.\n\n` +
+      `So ${input.underpaid} of your share was never sent to you. A person at ${APP_NAME} will look at this and send it to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${input.supportEmail}.`,
   };
 }
 
@@ -516,12 +517,12 @@ export function noRoomWordsForFounder(facts: DebtFacts, room: string): Told {
  */
 export function loweredWords(facts: DebtFacts, was: string, now: "lower" | "nothing" | "covered"): Told {
   const why = `An earlier refund of the same payment (${facts.what}) did not go through after all: the customer's bank sent it back. With that one gone, this refund takes less off your share than we had worked out.`;
-  if (now === "nothing") return { subject: `Nothing is owed after all: ${was}`, text: `We had written that you owe Connect ${was} back. ${why}\n\nNothing is owed for it any more, and nothing is taken.` };
+  if (now === "nothing") return { subject: `Nothing is owed after all: ${was}`, text: `We had written that you owe ${APP_NAME} ${was} back. ${why}\n\nNothing is owed for it any more, and nothing is taken.` };
   // What a person at Connect already took at Stripe covers all that is owed now: nothing more is taken.
-  if (now === "covered") return { subject: `Nothing more is owed: ${was}`, text: `We had written that you owe Connect ${was} back. ${why}\n\nWhat has already been taken from your Stripe balance for it covers all that is owed now. Nothing more is taken.` };
+  if (now === "covered") return { subject: `Nothing more is owed: ${was}`, text: `We had written that you owe ${APP_NAME} ${was} back. ${why}\n\nWhat has already been taken from your Stripe balance for it covers all that is owed now. Nothing more is taken.` };
   return {
     subject: `Less is owed than we wrote: ${facts.byHand?.assessed ?? facts.amount} instead of ${was}`,
-    text: `We had written that you owe Connect ${was} back. ${why}\n\nWhat you owe for it is now ${facts.byHand?.assessed ?? facts.amount}${facts.byHand ? `, of which ${facts.byHand.taken} has already been taken` : ""}. Everything else stays as it was: the day, and how to tell us that you think it is wrong.`,
+    text: `We had written that you owe ${APP_NAME} ${was} back. ${why}\n\nWhat you owe for it is now ${facts.byHand?.assessed ?? facts.amount}${facts.byHand ? `, of which ${facts.byHand.taken} has already been taken` : ""}. Everything else stays as it was: the day, and how to tell us that you think it is wrong.`,
   };
 }
 
@@ -548,7 +549,7 @@ export function contributionRefundFailedWordsForFounder(input: { what: string; c
     subject: "A refund failed at Stripe after it was confirmed",
     text:
       `The refund of ${input.refunded} for ${input.what} did not go through after all. Stripe first confirmed it and then reported that it failed (${input.reason}): the customer's bank sent the money back. ${input.customerName} did not get the money.\n\n` +
-      `The app has undone its record of it: the payment counts as refunded by that much less, and ${input.connectsOwn ? "Connect's cost for it is off the books" : `${input.hostName}'s share of the payment is whole again`}. It is not sent again by itself. If the customer should still have the money, refund it again: that is a new refund.` +
+      `The app has undone its record of it: the payment counts as refunded by that much less, and ${input.connectsOwn ? `${APP_NAME}'s cost for it is off the books` : `${input.hostName}'s share of the payment is whole again`}. It is not sent again by itself. If the customer should still have the money, refund it again: that is a new refund.` +
       (input.underpaid ? `\n\n${input.hostName} collected their share while it was smaller: ${input.underpaid} more is theirs now. The app does not send it by itself. Send it to them in Stripe.` : ""),
   };
 }

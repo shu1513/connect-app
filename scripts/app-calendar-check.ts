@@ -34,6 +34,7 @@ import type { AppCalendar, AppCalendarCut, AppKeepCard, AppStart, Refusal } from
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -445,14 +446,14 @@ async function main() {
         const [keptNotice] = await bensPhone.wrote();
         const handed = await bensPhone.sent();
         const leads = keptNotice ? await bensPhone.opened(keptNotice.id) : null;
-        check("Ben's phone is told \"Connect has written to you.\" and nothing more; touched, it leads to that very kept time on her page", (await bensPhone.wrote()).length === 1 && keptNotice?.variant === "kept" && handed.join("|") === "Connect has written to you." && JSON.stringify(leads) === JSON.stringify({ screen: "kept", handle: `ac${RUN}maya`, id: kept.id }), `${handed.join("|")} ${JSON.stringify(leads)}`);
+        check("Ben's phone is told \"Connect has written to you.\" and nothing more; touched, it leads to that very kept time on her page", (await bensPhone.wrote()).length === 1 && keptNotice?.variant === "kept" && handed.join("|") === `${APP_NAME} has written to you.` && JSON.stringify(leads) === JSON.stringify({ screen: "kept", handle: `ac${RUN}maya`, id: kept.id }), `${handed.join("|")} ${JSON.stringify(leads)}`);
         check("she is taken at that time now: a second time kept then, for Jay, is refused", said(await keep({ person: jaysKey, start, length: 30 })) === `refused: ${KEPT_WORDS.taken}` && (await keptOf()).length === 1);
         check("another host cannot remove it", said(await post(olga, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && (await keptOf())[0]?.endedAt === null);
         check("removed: the website's sentence; it is off her list, and Ben was told once", said(await post(maya, "kept-remove", { id: kept.id })) === KEPT_WORDS.removed && (await keptOf())[0]?.endedHow === "removed" && (await read(maya)).kept.list.length === 0 && (await told("removed")) === 1);
         const wrote = await bensPhone.wrote();
         const handedRemoved = await bensPhone.sent();
         const removedLeads = wrote[1] ? await bensPhone.opened(wrote[1].id) : null;
-        check("Ben's phone is told once more, again \"Connect has written to you.\" and nothing more; the first notification now leads nowhere, the second to her page", wrote.length === 2 && wrote[1].variant === "kept_removed" && handedRemoved.join("|") === "Connect has written to you." && (await bensPhone.opened(keptNotice.id)) === null && JSON.stringify(removedLeads) === JSON.stringify({ screen: "host", handle: `ac${RUN}maya` }), `${handedRemoved.join("|")} ${JSON.stringify(removedLeads)}`);
+        check("Ben's phone is told once more, again \"Connect has written to you.\" and nothing more; the first notification now leads nowhere, the second to her page", wrote.length === 2 && wrote[1].variant === "kept_removed" && handedRemoved.join("|") === `${APP_NAME} has written to you.` && (await bensPhone.opened(keptNotice.id)) === null && JSON.stringify(removedLeads) === JSON.stringify({ screen: "host", handle: `ac${RUN}maya` }), `${handedRemoved.join("|")} ${JSON.stringify(removedLeads)}`);
         // Maya keeps another time for Ben and removes it. Before his phone is told, Ben blocks her. (The block is
         // written straight into the database and taken away again: only what his phone is told is looked at here.)
         const keptAgain = said(await keep({ person: bensKey, start: `${dayIn(6)}T10:00`, length: 30 }));

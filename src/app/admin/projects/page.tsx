@@ -21,6 +21,7 @@ import { firstLines, linksOf } from "@/lib/projects/rules";
 import { projectsCover, switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { hidePostAction, holdPictureAction, liftPictureAction, lockPictureAction, projectsSwitchAction, removePictureAction, reportMadeAction, showPostAction, tipsSwitchAction } from "./actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Admin: projects" };
 
@@ -254,7 +255,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
           </li>
         ))}
         <li>
-          <strong>Connect&apos;s own checker:</strong> the last in the queue. It only looks for nudity, and is only asked when every service above is out.
+          <strong>{APP_NAME}&apos;s own checker:</strong> the last in the queue. It only looks for nudity, and is only asked when every service above is out.
         </li>
         <li>
           <strong>The check against known pictures of child abuse:</strong>{" "}
@@ -269,7 +270,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
       <PictureList
         title="Shown after a check for nudity only"
         empty="None. Every picture that is shown has had its full check."
-        note="Every outside service was out when these were uploaded, so only Connect's own checker has looked at them. Each gets its full check as soon as a service answers again."
+        note={`Every outside service was out when these were uploaded, so only ${APP_NAME}'s own checker has looked at them. Each gets its full check as soon as a service answers again.`}
         entries={pictures.nudityOnly}
       />
       <PictureList title="Waiting for a check" empty="No picture is waiting." note="Only their hosts can see these. Each is tried again by itself." entries={pictures.waiting} />
@@ -289,7 +290,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
               <p>
                 A picture in &ldquo;{projectName}&rdquo;, by {hostName}
                 {handle ? ` (@${handle})` : ""}. Removed and kept <LocalTime iso={picture.lockedAt!.toISOString()} />
-                {picture.lockedBy ? "" : ", by Connect itself"}.
+                {picture.lockedBy ? "" : `, by ${APP_NAME} itself`}.
               </p>
               {picture.reportMadeAt ? (
                 <p className="mt-1">
@@ -679,7 +680,7 @@ function ContributionRow({ row }: { row: FounderRow }) {
           </button>
           <span className="basis-full opacity-70">
             {sent
-              ? `Her share of this payment has already been sent to her. The contributor is paid back from Connect's money now, and the host then owes her share of it back: at most ${owesAtMost} if all of it is refunded (a part refund may come to less), and never more than is left of the ${formatMoney(wasSent)} that was sent to her. She is told. The app takes it by itself only if she had accepted a published Host Agreement before this payment, 14 days after her notice arrived, and she can object; otherwise it waits for you.`
+              ? `Her share of this payment has already been sent to her. The contributor is paid back from ${APP_NAME}'s money now, and the host then owes her share of it back: at most ${owesAtMost} if all of it is refunded (a part refund may come to less), and never more than is left of the ${formatMoney(wasSent)} that was sent to her. She is told. The app takes it by itself only if she had accepted a published Host Agreement before this payment, 14 days after her notice arrived, and she can object; otherwise it waits for you.`
               : "Her share has not been sent yet: it gets smaller by the same proportion, and so does our fee."}
           </span>
         </form>

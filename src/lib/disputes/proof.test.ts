@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { proofFrom, type CallFacts, type GiftFacts, type MonthFacts, type ProofFacts } from "./proof";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const at = (iso: string) => new Date(iso);
 
@@ -63,7 +64,7 @@ describe("the proof for a call", () => {
 
   it("puts first what answers the bank's reason", () => {
     expect(proofFrom(facts).uncategorized_text).toMatch(/^The cardholder says they did not make, or do not recognise, this payment/);
-    expect(proofFrom(facts).uncategorized_text).toContain("The same account made 3 earlier payments on Connect for which Connect has no dispute on record");
+    expect(proofFrom(facts).uncategorized_text).toContain(`The same account made 3 earlier payments on ${APP_NAME} for which ${APP_NAME} has no dispute on record`);
     expect(proofFrom({ ...facts, bankReason: "product_not_received" }).uncategorized_text).toMatch(/^The cardholder says they did not get what they paid for/);
     expect(proofFrom({ ...facts, bankReason: "duplicate" }).uncategorized_text).toMatch(/^The cardholder says they were charged twice\. What this payment was for is described below\./);
     expect(proofFrom({ ...facts, bankReason: "duplicate" }).uncategorized_text).not.toMatch(/of its own/);
@@ -113,7 +114,7 @@ describe("the proof for a call", () => {
     expect(other.refund_refusal_explanation).toContain("a refund was given for another payment of the same call, not for this one");
     expect(other.uncategorized_text).toContain("Nothing of it has been refunded.");
     const byConnect = proofFrom({ ...facts, about: { ...call, refundRequest: { askedAt: at("2027-01-10T21:00:00Z"), reason: "other", status: "declined", decidedAt: at("2027-01-10T22:00:00Z"), decidedAs: "admin", answeredByRefund: false } } });
-    expect(byConnect.refund_refusal_explanation).toContain("Connect answered on 2027-01-10 22:00 UTC: no refund.");
+    expect(byConnect.refund_refusal_explanation).toContain(`${APP_NAME} answered on 2027-01-10 22:00 UTC: no refund.`);
     expect(text(proofFrom(facts))).not.toMatch(/24 hours/);
   });
 
@@ -145,7 +146,7 @@ describe("the proof for a late cancellation", () => {
     expect(proof.refund_policy_disclosure).toBeUndefined();
     expect(proof.refund_refusal_explanation).toBeUndefined();
     expect(text(proof)).not.toMatch(/refund request/);
-    expect(text(proof)).not.toMatch(/Connect charges only for time that took place|was charged for it\. The video service/);
+    expect(text(proof)).not.toMatch(new RegExp(`${APP_NAME} charges only for time that took place|was charged for it\\. The video service`));
   });
 
   it("does not say nobody joined when the record shows somebody did", () => {
@@ -159,7 +160,7 @@ describe("the proof for a charge the app has no totals for", () => {
   it("gives the amount and the room's record, and no rule as the explanation", () => {
     const proof = proofFrom({ ...facts, about: { ...call, charged: null } });
     expect(proof.uncategorized_text).toContain("$13.33 was charged for this call. The video service's record of the call:");
-    expect(proof.uncategorized_text).not.toMatch(/Connect charges only for time that took place|is paid for/);
+    expect(proof.uncategorized_text).not.toMatch(new RegExp(`${APP_NAME} charges only for time that took place|is paid for`));
   });
 
   it("names no day of the service when the record shows nobody in the room", () => {
@@ -178,7 +179,7 @@ describe("the proof for a call the customer ended with \"End call now\"", () => 
     expect(proof.uncategorized_text).not.toMatch(/the customer confirmed/);
     expect(proof.uncategorized_text).toContain("before that moment (4 min of the time this payment is for)");
     expect(proof.uncategorized_text).toContain("$13.33 was charged under that rule");
-    expect(proof.uncategorized_text).not.toContain("Connect charges only for time that took place");
+    expect(proof.uncategorized_text).not.toContain(`${APP_NAME} charges only for time that took place`);
     // It was held, so the day of the service and the room's record go with it.
     expect(proof.service_date).toBe("2027-01-10");
     expect(proof.access_activity_log).toBeDefined();
@@ -188,7 +189,7 @@ describe("the proof for a call the customer ended with \"End call now\"", () => 
 describe("the proof for a charge Connect set after a review", () => {
   it("says that, and gives the record it was set on", () => {
     const proof = proofFrom({ ...facts, about: { ...call, chargeReason: "admin", charged: null } });
-    expect(proof.uncategorized_text).toContain("Connect looked at the record and set the charge at $13.33");
+    expect(proof.uncategorized_text).toContain(`${APP_NAME} looked at the record and set the charge at $13.33`);
     expect(proof.uncategorized_text).not.toContain("For this call that was");
     // Why it was held for a review is not claimed: it can be an incomplete record, or a report.
     expect(proof.uncategorized_text).not.toMatch(/incomplete/);
@@ -217,7 +218,7 @@ describe("the proof for a membership month, a contribution and a tip", () => {
     expect(contribution.product_description).toContain('a contribution the customer chose to make to "A record"');
     expect(contribution.uncategorized_text).toContain("does not buy a call or any promised reward");
     const tip = proofFrom({ ...facts, about: { ...gift, tip: true, projectName: null, callStartsAt: at("2027-01-10T20:00:00Z") } });
-    expect(tip.product_description).toContain("a tip the customer chose to give Ana Host on Connect after their video call of 2027-01-10 20:00 UTC");
+    expect(tip.product_description).toContain(`a tip the customer chose to give Ana Host on ${APP_NAME} after their video call of 2027-01-10 20:00 UTC`);
     expect(tip.uncategorized_text).toContain("It is a gift from the customer, not a payment for goods or a service");
     expect(tip.uncategorized_text).toContain("The amount taken includes the card payment fee");
     expect(tip.uncategorized_text).toContain("The customer chose the amount");
@@ -236,7 +237,7 @@ describe("what the proof never says", () => {
     expect(linked.product_description).toContain("video call with a host,");
     expect(linked.customer_name).toBe("the customer");
     const project = proofFrom({ ...facts, hostName: "mail me: ana@example.test", about: { ...gift, projectName: "See anasite.com" } });
-    expect(project.product_description).toContain("a contribution the customer chose to make to a project, a project of a host on Connect");
+    expect(project.product_description).toContain(`a contribution the customer chose to make to a project, a project of a host on ${APP_NAME}`);
     expect(text(project).replace(/ben@example\.test/g, "")).not.toMatch(/https?:|www\.|@|anasite/);
     expect(proofFrom({ ...facts, about: gift }).product_description).toContain('"A record"');
     // Any web address and any internet address, not only the common endings.
@@ -263,7 +264,7 @@ describe("what the proof never says", () => {
 
 describe("the proof after a person's details were removed (plans/45, part 19c)", () => {
   const gone = { deletedOn: at("2027-03-02T15:00:00Z") };
-  const sentence = "The customer deleted their Connect account on 2027-03-02; Connect no longer holds their name or email address.";
+  const sentence = `The customer deleted their ${APP_NAME} account on 2027-03-02; ${APP_NAME} no longer holds their name or email address.`;
   const kinds: ProofFacts[] = [facts, { ...facts, about: month }, { ...facts, about: gift }, { ...facts, stage: "question" }, { ...facts, bankReason: "product_not_received" }];
 
   it("only the customer removed: no name, no address, neither of the two named fields, and the sentence in their place; the host is still named", () => {
@@ -276,7 +277,7 @@ describe("the proof after a person's details were removed (plans/45, part 19c)",
       expect(text(proof)).toContain("Ana Host");
     }
     // What the account did before is still said: it names nobody.
-    expect(proofFrom({ ...facts, customer: gone }).uncategorized_text).toContain("The same account made 3 earlier payments on Connect");
+    expect(proofFrom({ ...facts, customer: gone }).uncategorized_text).toContain(`The same account made 3 earlier payments on ${APP_NAME}`);
   });
 
   it("only the host removed: she is \"the host\", and the customer's real name and address are in it", () => {
@@ -286,10 +287,10 @@ describe("the proof after a person's details were removed (plans/45, part 19c)",
       expect(proof.customer_email_address).toBe("ben@example.test");
       expect(text(proof)).not.toMatch(/Ana Host|A deleted account|(with|of|give) a host\b/);
     }
-    expect(proofFrom({ ...facts, hostName: null }).product_description).toContain("a private one-to-one video call with the host, booked on Connect");
-    expect(proofFrom({ ...facts, hostName: null, about: month }).product_description).toContain("month 2 of a membership with the host on Connect");
-    expect(proofFrom({ ...facts, hostName: null, about: { ...gift, projectName: null } }).product_description).toContain("a contribution the customer chose to make to a project, a project of the host on Connect");
-    expect(proofFrom({ ...facts, hostName: null, about: { ...gift, tip: true, projectName: null } }).product_description).toContain("a tip the customer chose to give the host on Connect");
+    expect(proofFrom({ ...facts, hostName: null }).product_description).toContain(`a private one-to-one video call with the host, booked on ${APP_NAME}`);
+    expect(proofFrom({ ...facts, hostName: null, about: month }).product_description).toContain(`month 2 of a membership with the host on ${APP_NAME}`);
+    expect(proofFrom({ ...facts, hostName: null, about: { ...gift, projectName: null } }).product_description).toContain(`a contribution the customer chose to make to a project, a project of the host on ${APP_NAME}`);
+    expect(proofFrom({ ...facts, hostName: null, about: { ...gift, tip: true, projectName: null } }).product_description).toContain(`a tip the customer chose to give the host on ${APP_NAME}`);
   });
 
   it("both removed: nothing that names either, and never what stands in a removed name's place", () => {

@@ -18,6 +18,7 @@ import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block, BlockError } from "@/lib/safety/blocks";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
@@ -124,7 +125,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
         // Past its time the request is over, also before the helper has written that down. (Saying "the card is
         // saved" then ends it, and the request's page says why.)
         if (!card) return refuse("not_valid", booking.stage === "card" && !cardStepOpen(booking.createdAt, now) ? REQUEST_WORDS.cardTooLate : REQUEST_WORDS.cardNotNeeded);
-        const body: AppCardStep = { clientSecret: card.clientSecret, publishableKey: stripePublishableKey(), merchant: "Connect" };
+        const body: AppCardStep = { clientSecret: card.clientSecret, publishableKey: stripePublishableKey(), merchant: APP_NAME };
         return answer(body);
       } catch (error) {
         if (!(error instanceof BookingError)) console.error("[bookings] could not make the card step for the app", error);

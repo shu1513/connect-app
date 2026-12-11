@@ -1,6 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppConnectionPass } from "@/lib/app-door/types";
 import { startTest } from "@/lib/connection/tests";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * POST /api/app/connection-test: starts a connection check for the phone app
@@ -16,7 +17,7 @@ import { startTest } from "@/lib/connection/tests";
 export async function POST(request: Request) {
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
-  if (asked.switches.joiningOff) return refuse("switched_off", "Calls are paused across Connect right now, so the connection cannot be checked.");
+  if (asked.switches.joiningOff) return refuse("switched_off", `Calls are paused across ${APP_NAME} right now, so the connection cannot be checked.`);
   try {
     const started = await startTest(asked.person!.id);
     // The limit, too soon after the last one, or the video service was too slow to make the room.

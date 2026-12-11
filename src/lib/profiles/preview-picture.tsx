@@ -9,6 +9,7 @@
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { PREVIEW_SIZE, type PreviewLines } from "./preview-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const CREAM = "#fffbf7";
 const ORANGE = "#c2410c";
@@ -35,7 +36,7 @@ export async function drawPreview(lines: PreviewLines, photo: Buffer | null): Pr
         {lines.below && <div style={{ ...oneLine, fontSize: 38, color: SOFT }}>{lines.below}</div>}
         <div style={{ ...oneLine, marginTop: 26, fontSize: 46, color: ORANGE }}>{lines.price}</div>
         <div style={{ ...oneLine, marginTop: 8, fontSize: 36 }}>{lines.call}</div>
-        <div style={{ position: "absolute", right: 44, bottom: 30, fontSize: 30, color: ORANGE }}>Connect</div>
+        <div style={{ position: "absolute", right: 44, bottom: 30, fontSize: 30, color: ORANGE }}>{APP_NAME}</div>
       </div>
     ),
     PREVIEW_SIZE,

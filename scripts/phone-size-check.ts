@@ -62,6 +62,7 @@ import { join } from "node:path";
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -424,13 +425,13 @@ async function main() {
     await chromeDo("Network.clearBrowserCookies");
     await open("/", '[data-site-header="visitor"]');
     const frontBar = await bar();
-    check('the front page\'s own bar is one line: "Connect", "Sign in", "Create an account" (no "Sign up")', named(frontBar) === "Connect | Sign in | Create an account" && oneLine(frontBar) && !(await said("Sign up")) && (await notWider()), `${named(frontBar)}; ${Math.round(await barHeight())} pixels tall`);
+    check('the front page\'s own bar is one line: "Connect", "Sign in", "Create an account" (no "Sign up")', named(frontBar) === `${APP_NAME} | Sign in | Create an account` && oneLine(frontBar) && !(await said("Sign up")) && (await notWider()), `${named(frontBar)}; ${Math.round(await barHeight())} pixels tall`);
     check('"Create an account" leads to the sign-up page, and every piece of the bar is at least 44 pixels tall', (await inPage<string>(`[...document.querySelectorAll("[data-site-header] a")].at(-1).getAttribute("href")`)) === "/signup" && frontBar.every((piece) => piece.bottom - piece.top >= 44));
     const frontHint = await hint();
     check('the front page keeps its hint, "Who would you like to talk to?", and it is not cut', frontHint?.words === "Who would you like to talk to?" && fits(frontHint), JSON.stringify(frontHint));
     await open(page(mia.handle), times("ask"));
     const visitorBar = await bar();
-    check('the shared bar on a host\'s page is one line with the same three; "Find a host" is left out', named(visitorBar) === "Connect | Sign in | Create an account" && oneLine(visitorBar) && (await notWider()), `${named(visitorBar)}; ${Math.round(await barHeight())} pixels tall`);
+    check('the shared bar on a host\'s page is one line with the same three; "Find a host" is left out', named(visitorBar) === `${APP_NAME} | Sign in | Create an account` && oneLine(visitorBar) && (await notWider()), `${named(visitorBar)}; ${Math.round(await barHeight())} pixels tall`);
     check('the price and "See open times" are inside the first 667 pixels', (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
     await open("/search", 'input[name="q"]');
     const searchHint = await hint();
@@ -449,7 +450,7 @@ async function main() {
     ];
     await open("/calls", "[data-site-menu]");
     const closedBar = await bar();
-    check('the bar is one line: "Connect" and "Menu (1)", which counts her unread notice', named(closedBar) === "Connect | Menu (1)" && oneLine(closedBar) && closedBar.every((piece) => piece.bottom - piece.top >= 44) && (await notWider()), `${named(closedBar)}; ${Math.round(await barHeight())} pixels tall`);
+    check('the bar is one line: "Connect" and "Menu (1)", which counts her unread notice', named(closedBar) === `${APP_NAME} | Menu (1)` && oneLine(closedBar) && closedBar.every((piece) => piece.bottom - piece.top >= 44) && (await notWider()), `${named(closedBar)}; ${Math.round(await barHeight())} pixels tall`);
     // She is greeted in a second line under the bar, on every page, with "Menu" closed (plans/89-available-now-everywhere.md).
     const hello = await drawnIn("[data-site-header] .warm-hello");
     check('her greeting is drawn in a line of its own under "Connect" and "Menu", with "Menu" closed', hello.length === 1 && hello[0].words === `Hello, ${anna.name.split(" ")[0]}` && hello[0].top >= Math.max(...closedBar.map((piece) => piece.bottom)) - 1, JSON.stringify(hello));
@@ -460,7 +461,7 @@ async function main() {
     check("and her greeting is there with the menu open too, outside it", (await textOf("[data-site-header] .warm-hello")) === `Hello, ${anna.name.split(" ")[0]}`, await textOf("[data-site-header] .warm-hello"));
     check("they stand one under the other, each at least 44 pixels tall and as wide as the bar, and nothing is wider than the screen", inMenu.every((piece, at) => piece.bottom - piece.top >= 44 && (at === 0 || piece.top >= inMenu[at - 1].bottom - 1)) && inMenu.slice(0, LINKS.length).every((piece) => piece.right - piece.left >= PHONE.width - 40) && (await notWider()));
     await press("[data-site-menu] summary");
-    check('a second press on "Menu" folds them away again', !(await menuOpen()) && named(await bar()) === "Connect | Menu (1)");
+    check('a second press on "Menu" folds them away again', !(await menuOpen()) && named(await bar()) === `${APP_NAME} | Menu (1)`);
     // Every link is pressed from "Past calls". ("Messages" comes last but one: its page shows the notice, and the count is gone.)
     const led: string[] = [];
     for (const link of LINKS) {
@@ -576,7 +577,7 @@ async function main() {
     await open("/calls", "[data-call]");
     const wideBar = await bar();
     // (The notice was shown on her Messages page above, so nothing is counted now.)
-    check('the bar is one row of every link, then "Sign out"; there is no "Menu"', named(wideBar) === ["Connect", ...LINKS.map((link) => link.words.replace(" (1)", "")), "Sign out"].join(" | ") && oneLine(wideBar) && wideBar.every((piece, at) => at === 0 || piece.left >= wideBar[at - 1].right), named(wideBar));
+    check('the bar is one row of every link, then "Sign out"; there is no "Menu"', named(wideBar) === [APP_NAME, ...LINKS.map((link) => link.words.replace(" (1)", "")), "Sign out"].join(" | ") && oneLine(wideBar) && wideBar.every((piece, at) => at === 0 || piece.left >= wideBar[at - 1].right), named(wideBar));
     const wide = await cardOf(toRate.id);
     const cells = Object.values(wide);
     check("\"Past calls\" is a table: its heading row is drawn, and a call's cells stand side by side in one row", named(await drawnIn("[data-calls] th")).startsWith("Started | With | You were | Status | Payment | Your rating") && cells.every((one) => one?.shown === "table-cell") && cells.every((one, at) => at === 0 || one!.left >= cells[at - 1]!.right - 1) && (await inPage<string>(`getComputedStyle(document.querySelector("[data-call]")).display`)) === "table-row");
@@ -584,9 +585,9 @@ async function main() {
     await chromeDo("Network.clearBrowserCookies");
     await open(page(mia.handle), times("ask"));
     const wideVisitor = await bar();
-    check('a visitor\'s bar has "Find a host" there, as before', named(wideVisitor) === "Connect | Find a host | Sign in | Create an account" && oneLine(wideVisitor), named(wideVisitor));
+    check('a visitor\'s bar has "Find a host" there, as before', named(wideVisitor) === `${APP_NAME} | Find a host | Sign in | Create an account` && oneLine(wideVisitor), named(wideVisitor));
     await open("/", '[data-site-header="visitor"]');
-    check("and the front page's own bar is one line there too", named(await bar()) === "Connect | Sign in | Create an account" && oneLine(await bar()));
+    check("and the front page's own bar is one line there too", named(await bar()) === `${APP_NAME} | Sign in | Create an account` && oneLine(await bar()));
     // ----------------------------------------------------------------------
     console.log('\n15. "Hosts to explore" on the visitor\'s front page: on a computer, then on a phone');
     // The database may hold other hosts too, so the cards are taken as the page draws them.
@@ -616,7 +617,7 @@ async function main() {
     check('"Hosts to explore" stands under the search box and its hint, with one to six cards under it', Boolean(searchPlace && hintPlace && titlePlace) && (await textOf("[data-hosts-to-explore] h2")) === "Hosts to explore" && searchPlace!.bottom <= hintPlace!.top && hintPlace!.bottom <= titlePlace!.top && phoneCards.length >= 1 && phoneCards.length <= 6 && titlePlace!.bottom <= phoneCards[0].top, `${phoneCards.length} cards; ${JSON.stringify({ searchPlace, hintPlace, titlePlace })}`);
     check("on a phone the cards stand one under the other, none wider than the screen", phoneCards.every((card, at) => (at === 0 || card.top >= phoneCards[at - 1].bottom) && card.left >= 0 && card.right <= PHONE.width) && (await notWider()));
     check("the 30-letter account name stays inside its card on a phone too, on more than one line if need be", wandaFits(phoneCards), phoneCards.map((card) => `${card.handle} ${card.inside ? "inside" : "RUNS OUT"}`).join(", "));
-    check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her rating and her price", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && /(New on Connect|★)/.test(card.words) && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
+    check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her rating and her price", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && new RegExp(`(New on ${APP_NAME}|★)`).test(card.words) && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
     check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:") && !card.words.includes("(confirmed)")));
     if (phoneCards.length > 0) {
       await press(`[data-explore-host="${phoneCards[0].handle}"] a[data-host-heading]`);

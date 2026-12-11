@@ -7,6 +7,7 @@ import { readOnePicture, REQUEST_MAX } from "@/lib/projects/upload-body";
 import { fromThisSite } from "@/lib/same-site";
 import { projectsOnFor } from "@/lib/safety/switches";
 import { getUser } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const TOO_LARGE = "A picture can be up to 10 MB.";
 
@@ -36,7 +37,7 @@ export async function POST(request: Request, ctx: RouteContext<"/host/project/po
   if (!found) return new Response("Not found.", { status: 404, headers: { "cache-control": "no-store" } });
   if (!(await projectsOnFor(user.id))) return goTo(page, PROJECTS_OFF);
   if (found.project.status !== "running") return goTo(page, "This project has ended, so no pictures can be added to its posts.");
-  if (found.post.hiddenAt) return goTo(page, "This post was hidden by Connect, so no pictures can be added to it.");
+  if (found.post.hiddenAt) return goTo(page, `This post was hidden by ${APP_NAME}, so no pictures can be added to it.`);
   if ((await pictureCount(found.post.id)) >= PICTURE.perPost) return goTo(page, `A post can have up to ${PICTURE.perPost} pictures. Remove one first.`);
 
   // 5. A file form, and not one that says it is too large.
@@ -55,7 +56,7 @@ export async function POST(request: Request, ctx: RouteContext<"/host/project/po
 
     const picture = await acceptUpload({ hostId: user.id, postId: found.post.id, original: file, now: new Date() });
     if (picture.state === "refused") return goTo(page, "This picture was not accepted before, so it was not added again.");
-    if (picture.state === "locked") return goTo(page, "That picture cannot be used on Connect.");
+    if (picture.state === "locked") return goTo(page, `That picture cannot be used on ${APP_NAME}.`);
     return goTo(page, "Your picture was added. It is being checked, which usually takes a few seconds.");
   } catch (error) {
     if (error instanceof ProjectError) return goTo(page, error.message);

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { NowRequestsBox } from "./now-requests-box";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** One person asking for a call right now, as the server hands her to the host's browser. */
 export type NowRequest = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
@@ -308,7 +309,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         }
       } catch {
         if (forWhom !== person.current) return;
-        setProblem("Could not reach Connect. Please try again.");
+        setProblem(`Could not reach ${APP_NAME}. Please try again.`);
         setAbout(true);
       } finally {
         if (slidOff.current === "sending") slidOff.current = "sent";
@@ -380,7 +381,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         }
       } catch {
         if (forWhom !== person.current) return;
-        setProblem("Could not reach Connect. Please try again.");
+        setProblem(`Could not reach ${APP_NAME}. Please try again.`);
         setAbout(true);
       } finally {
         if (forWhom === person.current) setBusy(null);

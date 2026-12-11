@@ -21,6 +21,7 @@ import type { Tx } from "@/lib/payments/operations";
 import { tellFounders } from "@/lib/projects/picture-steps";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Person = { id: string; name: string; email: string; timeZone: string | null };
 
@@ -91,7 +92,7 @@ export async function queueHoldEmail(tx: Tx, contribution: Contribution, payment
       key: `contribution-hold:${payment.id}`,
       subject: `Your tip for ${hostName}: ${money(tipCents)}`,
       text:
-        `Hi ${giver.name},\n\n${money(payment.amountCents)} is held on your card, through Connect: a tip of ${money(tipCents)} for ${hostName}, and a payment fee of ${money(payment.amountCents - tipCents)}.\n\n` +
+        `Hi ${giver.name},\n\n${money(payment.amountCents)} is held on your card, through ${APP_NAME}: a tip of ${money(tipCents)} for ${hostName}, and a payment fee of ${money(payment.amountCents - tipCents)}.\n\n` +
         `The money is taken on ${whenFor(giver, payment.takeAt)}. Until then you can cancel it, and nothing is charged: ${contributionPage(contribution)}\n\n` +
         `${hostName} receives the whole tip. After the money has been taken, giving it back is ${hostName}'s decision. A tip is a thank-you for a call that has taken place; it does not buy a call or any promised reward, and it is not a donation to a charity.\n\n` +
         `This email is your receipt. No other email is sent when the money is taken.\n\n${footer}\n`,
@@ -103,7 +104,7 @@ export async function queueHoldEmail(tx: Tx, contribution: Contribution, payment
     key: `contribution-hold:${payment.id}`,
     subject: `Your contribution to ${hostName}'s project: ${money(payment.amountCents)}`,
     text:
-      `Hi ${giver.name},\n\n${money(payment.amountCents)} is held on your card for your ${contribution.kind === "monthly" ? "monthly contribution" : "contribution"} to ${hostName}'s project "${projectName}", through Connect.\n\n` +
+      `Hi ${giver.name},\n\n${money(payment.amountCents)} is held on your card for your ${contribution.kind === "monthly" ? "monthly contribution" : "contribution"} to ${hostName}'s project "${projectName}", through ${APP_NAME}.\n\n` +
       `The money is taken on ${whenFor(giver, payment.takeAt)}. Until then you can cancel this payment, and nothing is charged: ${contributionPage(contribution)}\n\n` +
       `After the money has been taken, giving it back is ${hostName}'s decision. A contribution supports the project; it does not buy a call or any promised reward, and it is not a donation to a charity.\n\n` +
       `This email is your receipt. No other email is sent when the money is taken.\n\n${footer}\n`,
@@ -144,7 +145,7 @@ function whyLetGo(how: string | null, hostName: string, tip = false): string {
     case "no_hold_end":
       return "It could not be taken in time, so it was let go.";
     case "saved_card":
-      return "The card is one that is saved for something else on Connect, so it was not used.";
+      return `The card is one that is saved for something else on ${APP_NAME}, so it was not used.`;
     case "switch":
       return tip ? "Tips are paused at the moment." : "Contributions to this project are paused at the moment.";
     case "account_paused":
@@ -335,7 +336,7 @@ export async function queueNewContributorEmail(tx: Tx, contribution: Contributio
       key: `tip-new:${contribution.callId ?? contribution.id}`,
       subject: `${giver.name} sent you a tip of ${money(tipCents)}`,
       text:
-        `Hi ${host.name},\n\n${giver.name} sent you a tip of ${money(tipCents)}${call ? ` for your call on ${whenFor(host, call.startsAt)}` : ""}. All of it is yours: Connect keeps nothing of a tip.\n\n` +
+        `Hi ${host.name},\n\n${giver.name} sent you a tip of ${money(tipCents)}${call ? ` for your call on ${whenFor(host, call.startsAt)}` : ""}. All of it is yours: ${APP_NAME} keeps nothing of a tip.\n\n` +
         `The amount is first only held on their card and normally taken three days later. Until then they, or you, can let it go. It appears with your earnings once the money has been taken.\n\n` +
         `${contribution.callId ? `The call: ${appUrl()}/calls/${contribution.callId}/results\n\n` : ""}${footer}\n`,
     });

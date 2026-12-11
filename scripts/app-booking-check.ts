@@ -30,6 +30,7 @@ import type { AppBooking, AppBookSent, AppBookSummary, AppCardStep, AppHome, App
 import { answerDeadline, CARD_CONSENT_VERSION, LIMITS, newRequestKey, payByAtAsking, REQUEST_KEY_LIFE_MS, requestKeyMadeAt } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -206,7 +207,7 @@ async function main() {
   const busyOf = async (userId: string) => db.select().from(schema.busyEntries).where(eq(schema.busyEntries.userId, userId));
   const emailsTo = async (to: string, subjectPart: string) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%${subjectPart}%`)))).length;
   const CARD_TERMS = (total: string) =>
-    `I allow Connect to save my card for this booking only and, if my request is accepted, to hold up to ${total} on it without my being present, and to charge it after the call as described above. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+    `I allow ${APP_NAME} to save my card for this booking only and, if my request is accepted, to hold up to ${total} on it without my being present, and to charge it after the call as described above. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
 
   try {
     const cust = await newPerson("cust");
@@ -260,7 +261,7 @@ async function main() {
       await db.update(schema.hostProfiles).set({ sellerKind: null }).where(eq(schema.hostProfiles.userId, maya.id));
       check(
         "business or private person: nothing until the host has said, then the website's own line, before asking and on her page",
-        notSaid === null && asPrivate[0] === `${maya.displayName} offers calls as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${maya.displayName}; Connect's own terms do.` && asPrivate[1] === asPrivate[0] && asBusiness[0] === `${maya.displayName} offers calls as a business.` && asBusiness[1] === asBusiness[0],
+        notSaid === null && asPrivate[0] === `${maya.displayName} offers calls as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${maya.displayName}; ${APP_NAME}'s own terms do.` && asPrivate[1] === asPrivate[0] && asBusiness[0] === `${maya.displayName} offers calls as a business.` && asBusiness[1] === asBusiness[0],
         JSON.stringify([notSaid, asPrivate, asBusiness]).slice(0, 300),
       );
       check("a free call has no box about a card, and its button sends the request", f?.cardTerms === null && f.cardTermsVersion === null && f.button === "Send request" && f.seen.price === 0 && f.seen.freeCancel === 1440);
@@ -272,7 +273,7 @@ async function main() {
       // Which points are in view from the start (plans/75-easier-to-use.md, part 6): every point still travels, and three of them are named.
       check("three of the five are in view from the start: that it is a request, by when the answer comes, and the cancelling rule", JSON.stringify(f?.inView) === "[0,1,4]" && f?.points[4][0] === "You can cancel for free any time before the call starts.", JSON.stringify(f?.inView));
       check("it says that her ID is seen as confirmed, and nothing more", f?.idLine === `${maya.displayName} can see that your ID is confirmed, never your ID or the name on it.`);
-      check("the note can hold what the website allows", f?.note.max === LIMITS.noteMax && f.note.label.includes(`${maya.displayName} sees it, and Connect only if one of you reports the other`));
+      check("the note can hold what the website allows", f?.note.max === LIMITS.noteMax && f.note.label.includes(`${maya.displayName} sees it, and ${APP_NAME} only if one of you reports the other`));
       const again = await summary(maya.handle, slot, cust.jar);
       check("each summary brings a key of its own, the kind the server takes", /^[0-9a-f-]{36}$/.test(f?.requestKey ?? "") && again.body?.kind === "ok" && again.body.requestKey !== f?.requestKey);
       check("it may not be kept by anything on the way", String(free.reply.headers["cache-control"]).includes("no-store"));
@@ -532,7 +533,7 @@ async function main() {
       check("a paid form that does not say which wording was ticked sends nothing, on the website either", noVersion === "The words about your card have changed since you opened this page. Please read them again.", noVersion);
       check("a tick given for an earlier wording sends nothing", sentence(await send(noor.handle, paidS, cust.jar, { ...fresh(), cardTermsVersion: "2020-01-a" })) === "The words about your card have changed since you opened this page. Please read them again.");
       await setSwitches({ requestsOff: true });
-      check("requests switched off by the founder", sentence(await send(maya.handle, s, cust.jar, fresh())) === "Connect is not taking new requests right now. Please try again later.");
+      check("requests switched off by the founder", sentence(await send(maya.handle, s, cust.jar, fresh())) === `${APP_NAME} is not taking new requests right now. Please try again later.`);
       await restoreSwitches();
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, cust.id));
       check("a paused person", refusal(await send(maya.handle, s, cust.jar, fresh())) === "paused");
@@ -615,7 +616,7 @@ async function main() {
       // The app this tool talks to must be on Stripe's test key too. Anything else: stop here, before more is made.
       // And on this tool's own test account: what this tool confirms and removes at Stripe must be what the app made there.
       if (card.status === 200 && (!String(c.publishableKey).startsWith("pk_test_") || c.publishableKey !== process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)) throw new Error("The app at " + BASE + " is not using this tool's Stripe test key (.env.local). Stopping.");
-      check("the card sheet gets what it needs, and nothing else", card.status === 200 && keys(c) === "clientSecret,merchant,publishableKey" && /^seti_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(c.clientSecret) && c.publishableKey.startsWith("pk_test_") && c.merchant === "Connect", `${card.status} ${keys(c)}`);
+      check("the card sheet gets what it needs, and nothing else", card.status === 200 && keys(c) === "clientSecret,merchant,publishableKey" && /^seti_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(c.clientSecret) && c.publishableKey.startsWith("pk_test_") && c.merchant === APP_NAME, `${card.status} ${keys(c)}`);
       check("and the secret is never kept on the way", String(card.headers["cache-control"]).includes("no-store"));
       check("nobody else gets it: somebody else, nobody, a browser", refusal(await step(id, "card", cust.jar)) === "not_found" && refusal(await step(id, "card")) === "not_signed_in" && refusal(await asBrowser(`/api/app/bookings/${id}/card`, { jar: second.jar, body: {} })) === "not_the_app");
       check("a step that does not exist is not found", refusal(await step(id, "charge", second.jar)) === "not_found");
@@ -769,7 +770,7 @@ async function main() {
       const done = await asBrowser("/identity/done");
       const doneAs = await asBrowser("/identity/done?next=https://example.com/&user=" + fresh.id, { jar: cust.jar });
       const visible = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
-      check("the page Stripe sends people to opens for a browser that never signed in", done.status === 200 && done.text.includes("Return to the Connect app") && done.text.includes('href="connect://identity"'));
+      check("the page Stripe sends people to opens for a browser that never signed in", done.status === 200 && done.text.includes(`Return to the ${APP_NAME} app`) && done.text.includes('href="connect://identity"'));
       // (What is looked at is what the page shows. The address asked for is also in the page's own bookkeeping, as on every page of the site.)
       const shown = visible(doneAs.text);
       check("it shows nobody, whoever is signed in to that browser and whatever its address carries", doneAs.status === 200 && !shown.includes(cust.name) && !shown.includes("example.com") && !shown.includes(fresh.id) && !/href="[^"]*example\.com/.test(doneAs.text) && shown.trim() === visible(done.text).trim(), shown.replace(/\s+/g, " ").slice(0, 200));
@@ -802,10 +803,10 @@ async function main() {
         await db.insert(schema.idClaims).values({ mark, userId: holder.id });
         await db.insert(schema.identityChecks).values({ userId: twin.id, stripeSessionId: `vs_check_${RUN}_twin`, status: "same_id", adult: true, idMark: mark, checkedAt: now });
         const refused = await read(twin.jar);
-        check("a check refused because its ID is linked to another account: the sentence in a field of its own, naming nobody, and the try is used", refused.body?.passed === false && refused.body.refused === "This ID is already linked to another Connect account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us." && !JSON.stringify(refused.body).includes(holder.email) && !JSON.stringify(refused.body).includes(holder.name) && refused.body.tries === "2 of 3 tries left" && refused.body.button === "I agree, continue to Stripe" && !refused.body.words.includes(refused.body.refused), JSON.stringify(refused.body).slice(0, 200));
+        check("a check refused because its ID is linked to another account: the sentence in a field of its own, naming nobody, and the try is used", refused.body?.passed === false && refused.body.refused === `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.` && !JSON.stringify(refused.body).includes(holder.email) && !JSON.stringify(refused.body).includes(holder.name) && refused.body.tries === "2 of 3 tries left" && refused.body.button === "I agree, continue to Stripe" && !refused.body.words.includes(refused.body.refused), JSON.stringify(refused.body).slice(0, 200));
         await db.update(schema.user).set({ closedAt: now }).where(eq(schema.user.id, holder.id));
         const gone = await read(twin.jar);
-        check("when the other account is closed, it says only that the ID cannot be used", gone.body?.refused === "This ID cannot be used for a new Connect account. If you think this is a mistake, write to us.");
+        check("when the other account is closed, it says only that the ID cannot be used", gone.body?.refused === `This ID cannot be used for a new ${APP_NAME} account. If you think this is a mistake, write to us.`);
         // The other account lets the ID go (as its deletion does): the refused check passes on the next look, with nothing asked of Stripe.
         await db.delete(schema.idClaims).where(eq(schema.idClaims.mark, mark));
         const later = await read(twin.jar);
@@ -1316,7 +1317,7 @@ async function main() {
           told.length === 1 && told[0].key === `kept-time:${kept?.id}:kept` && told[0].subject === KEPT_WORDS.proposedSubject(pia.displayName) && told[0].body.includes("It is kept for you until ") && mailAfter.length === mailBefore + 1 && !mailAfter.some((mail) => /accepted another request|was declined/i.test(`${mail.subject} ${mail.body}`)),
           `${told.length} messages, ${mailAfter.length - mailBefore} new emails`,
         );
-        check("his phone is told only \"Connect has written to you.\", with no name and no time; touched, it leads to the kept time", wrote.length === 1 && handed.join("|") === "Connect has written to you." && JSON.stringify(leads).includes(kept?.id ?? "none") && JSON.stringify(leads).includes('"kept"'), `${handed.join("|")} ${JSON.stringify(leads)}`);
+        check("his phone is told only \"Connect has written to you.\", with no name and no time; touched, it leads to the kept time", wrote.length === 1 && handed.join("|") === `${APP_NAME} has written to you.` && JSON.stringify(leads).includes(kept?.id ?? "none") && JSON.stringify(leads).includes('"kept"'), `${handed.join("|")} ${JSON.stringify(leads)}`);
         const ravisPage = (await requestPage(ravis, ravi.jar)).body;
         check(
           "his old request says \"The host proposed another time.\"; it is off his calendar, and his time at the old slot is free again",

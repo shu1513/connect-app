@@ -7,6 +7,7 @@
  * of this file. Nothing here is about anything but messages between two people and calls.
  */
 import { CONVERSATION, type LimitProblem, type Refusal, shownRefusalFor } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * Why this person cannot write, in words for them. `name` is the other person as this person
@@ -51,11 +52,11 @@ export const CONVERSATION_WORDS = {
   tooLong: `Please keep a message under ${CONVERSATION.maxChars} characters.`,
   empty: "Write something first.",
   /** The word filter found a word in the message (plans/60-message-word-filter.md). What was typed stays in the box. */
-  notAllowed: "Your message was not sent. It has words that Connect does not allow. Please take them out and send it again.",
+  notAllowed: `Your message was not sent. It has words that ${APP_NAME} does not allow. Please take them out and send it again.`,
   notFound: "This conversation is not there.",
   wrong: "Something went wrong. Your message was not sent. Please try again.",
   /** The line beside the box (decision 25). */
-  staysOnConnect: "Calls and payments for them stay on Connect.",
+  staysOnConnect: `Calls and payments for them stay on ${APP_NAME}.`,
   write: (name: string) => `Write to ${name}`,
   mute: (name: string) => `Stop messages from ${name} between calls`,
   unmute: (name: string) => `Allow messages from ${name} again`,
@@ -100,10 +101,10 @@ export const APP_CONVERSATION_WORDS = {
    */
   writeAgain: (name: string) => `You can write to ${name} again around your next call.`,
   /** Beside what is on the screen when the server could not be asked again. */
-  mayBeOld: "This may be out of date. Connect cannot be reached right now.",
+  mayBeOld: `This may be out of date. ${APP_NAME} cannot be reached right now.`,
   /** A person's own switch for alerts about new messages. */
   alerts: "Tell me about new messages on my phone",
-  reach: (address: string) => `To reach Connect, write to ${address}.`,
+  reach: (address: string) => `To reach ${APP_NAME}, write to ${address}.`,
 } as const;
 
 /**

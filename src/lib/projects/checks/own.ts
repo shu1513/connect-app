@@ -11,6 +11,7 @@ import path from "node:path";
 import { Worker } from "node:worker_threads";
 import type { OwnReply } from "./own-thread";
 import { isShare, type Answer, type Checker } from "./types";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const START_WITHIN_MS = 30_000;
 const ANSWER_WITHIN_MS = 10_000;
@@ -36,9 +37,9 @@ export function readOwn(classes: unknown): Answer {
   const explicit = (share.get("Porn") ?? 0) + (share.get("Hentai") ?? 0);
   const sexy = share.get("Sexy") ?? 0;
   // A finding counts even when another part of the answer is missing.
-  if (explicit >= 0.5 || sexy >= 0.8) return { kind: "flagged", detail: `Connect's own checker found nudity (explicit ${explicit.toFixed(2)}, suggestive ${sexy.toFixed(2)})`, partial: unclear };
-  if (unclear) return { kind: "fault", detail: "Connect's own checker did not give its five numbers, each once and each between 0 and 1" };
-  return { kind: "clean", detail: "Connect's own checker looked for nudity only" };
+  if (explicit >= 0.5 || sexy >= 0.8) return { kind: "flagged", detail: `${APP_NAME}'s own checker found nudity (explicit ${explicit.toFixed(2)}, suggestive ${sexy.toFixed(2)})`, partial: unclear };
+  if (unclear) return { kind: "fault", detail: `${APP_NAME}'s own checker did not give its five numbers, each once and each between 0 and 1` };
+  return { kind: "clean", detail: `${APP_NAME}'s own checker looked for nudity only` };
 }
 
 const START_FILE = path.resolve(process.cwd(), "src/lib/projects/checks/own-thread-start.mjs");
@@ -102,10 +103,10 @@ async function ask(jpeg: Buffer): Promise<Answer> {
   try {
     await start();
   } catch (error) {
-    return { kind: "fault", detail: `Connect's own checker could not start: ${error instanceof Error ? error.message : "error"}` };
+    return { kind: "fault", detail: `${APP_NAME}'s own checker could not start: ${error instanceof Error ? error.message : "error"}` };
   }
   const worker = thread;
-  if (!worker) return { kind: "fault", detail: "Connect's own checker is not running" };
+  if (!worker) return { kind: "fault", detail: `${APP_NAME}'s own checker is not running` };
   const id = ++nextId;
   const reply = await new Promise<OwnReply>((resolve) => {
     const tooSlow = setTimeout(() => {
@@ -126,7 +127,7 @@ async function ask(jpeg: Buffer): Promise<Answer> {
     idle.unref();
   }
   if ("classes" in reply) return readOwn(reply.classes);
-  return { kind: "fault", detail: `Connect's own checker failed: ${"error" in reply ? reply.error : "no answer"}` };
+  return { kind: "fault", detail: `${APP_NAME}'s own checker failed: ${"error" in reply ? reply.error : "no answer"}` };
 }
 
 export function ownChecker(startFrom: string = START_FILE): Checker {

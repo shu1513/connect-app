@@ -9,6 +9,7 @@ import { isSearch } from "@/lib/host-rules";
 import { BackLink, Button, Field, Heading, Notice, Page, Title, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** How long typing must pause before the search runs by itself. */
 const PAUSE_MS = 300;
@@ -193,7 +194,7 @@ function Card({ host }: { host: AppFoundHost }) {
         </View>
       </View>
       <Text style={[styles.small, { color: colors.text }]}>
-        {ratingWords(host.rating, "New on Connect")} · {host.price}
+        {ratingWords(host.rating, `New on ${APP_NAME}`)} · {host.price}
       </Text>
       {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {host.languages.join(", ")}</Text> : null}
       {host.socials.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>{host.socials.map((social) => `${social.label}: @${social.name}`).join(" · ")} (confirmed)</Text> : null}
@@ -213,7 +214,7 @@ function ShortCard({ host, available }: { host: AppExploreHost; available: strin
     <Pressable
       accessibilityRole="link"
       // Read out whole, as it is seen: who she is, whether she is available now, her rating and her price.
-      accessibilityLabel={[labelOf(host), host.availableNow ? available : null, ratingWords(host.rating, "New on Connect"), host.price].filter(Boolean).join(", ")}
+      accessibilityLabel={[labelOf(host), host.availableNow ? available : null, ratingWords(host.rating, `New on ${APP_NAME}`), host.price].filter(Boolean).join(", ")}
       onPress={() => open(host)}
       style={({ pressed }) => [styles.card, { backgroundColor: pressed ? colors.notice : colors.surface, borderColor: colors.line }]}
     >
@@ -231,7 +232,7 @@ function ShortCard({ host, available }: { host: AppExploreHost; available: strin
         </Text>
       ) : null}
       <Text style={[styles.small, { color: colors.text }]}>
-        {ratingWords(host.rating, "New on Connect")} · {host.price}
+        {ratingWords(host.rating, `New on ${APP_NAME}`)} · {host.price}
       </Text>
     </Pressable>
   );

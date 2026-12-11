@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expoTransport, type Outgoing } from "./expo";
+import { APP_NAME } from "@/lib/home/app-name";
 
-const message: Outgoing = { to: "ExponentPushToken[made-up]", title: "Connect", body: "Someone is asking for a call now.", data: { notice: "n-1" }, urgent: true, expiresAt: null, sound: null, channelId: "calls-now" };
+const message: Outgoing = { to: "ExponentPushToken[made-up]", title: APP_NAME, body: "Someone is asking for a call now.", data: { notice: "n-1" }, urgent: true, expiresAt: null, sound: null, channelId: "calls-now" };
 
 /** The outside service answers with this, once. */
 function answers(body: unknown) {

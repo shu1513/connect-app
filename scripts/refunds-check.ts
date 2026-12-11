@@ -17,6 +17,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, like, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { phoneProbe } from "./phone-probe";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -414,11 +415,11 @@ async function main() {
     const a = await paid();
     await settle(a, 5);
     await ask(a, 60);
-    await answer(a, 120, [{ paymentId: a.payment.id, choice: "less", maxCents: 500 }], "admin", "Connect looked at this call.");
+    await answer(a, 120, [{ paymentId: a.payment.id, choice: "less", maxCents: 500 }], "admin", `${APP_NAME} looked at this call.`);
     const p = await reload(a.payment.id);
     const req = await requestOf(a);
     check("answers in the host's place before the money is taken: lowered \"by Connect\"", p.status === "charged" && p.chargedCents === 500 && p.loweredBy === "admin" && req.decidedAs === "admin" && req.decidedBy === founder.id, `${p.chargedCents} ${p.loweredBy}`);
-    check("the customer's email says it was Connect", (await mail(`refund-request:${req.id}:answer`))?.subject === "Connect answered your refund request");
+    check("the customer's email says it was Connect", (await mail(`refund-request:${req.id}:answer`))?.subject === `${APP_NAME} answered your refund request`);
 
     const b = await paid();
     await settle(b, 5);

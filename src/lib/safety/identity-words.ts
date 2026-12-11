@@ -3,6 +3,7 @@
  * phone app say the same (plans/45-phone-apps/06-asking-for-a-call.md).
  */
 import { IDENTITY_TRIES, type HostIdStand } from "./identity-rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const IDENTITY_WORDS = {
   title: "Confirm who you are",
@@ -11,7 +12,7 @@ export const IDENTITY_WORDS = {
   pending: "Your last check is still being looked at. This usually takes a minute or two.",
   noTries: `You have used all ${IDENTITY_TRIES} tries. Please write to us.`,
   /** Above the button, under the Identity Check Notice (plans/46-agreements-live.md, decision 9): pressing the button is the agreement. */
-  agree: "By pressing the button you confirm that you have read this notice, and you agree that Stripe, for Connect, compares a picture of your face with your identity document as it describes.",
+  agree: `By pressing the button you confirm that you have read this notice, and you agree that Stripe, for ${APP_NAME}, compares a picture of your face with your identity document as it describes.`,
   /**
    * The unticked box above the button (plans/62-stand-in-hosts.md, part 2, decision 23). The page is the same for
    * everyone, so the sentence fits a customer too. It stands word for word in the Identity Check Notice in effect
@@ -28,15 +29,15 @@ export const IDENTITY_WORDS = {
   notStarted: "The check could not be started. Please try again.",
   // One ID, one account (plans/86-one-id-one-account.md).
   /** The ID is linked to another account that can still be used (decision 6). No account and no address is shown. */
-  sameId: "This ID is already linked to another Connect account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.",
+  sameId: `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.`,
   /** The same, when the other account is closed or deleted: there is nobody to email and nothing to sign in to. */
-  sameIdGone: "This ID cannot be used for a new Connect account. If you think this is a mistake, write to us.",
+  sameIdGone: `This ID cannot be used for a new ${APP_NAME} account. If you think this is a mistake, write to us.`,
   /** The ID's number could not be read (decision 17). */
   unreadable: "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries.",
   /** The email to the account that already has the ID (decision 7). It names nobody. */
-  holderSubject: "Someone tried to use your ID for another Connect account",
+  holderSubject: `Someone tried to use your ID for another ${APP_NAME} account`,
   holderEmail:
-    "Someone tried to use the ID on your Connect account to confirm a new account. That check was refused: one ID can be linked to one account only.\n\nIf it was you: one person can have one account, and this is yours. Sign in with this email address.\n\nIf it was not you, write to us.",
+    `Someone tried to use the ID on your ${APP_NAME} account to confirm a new account. That check was refused: one ID can be linked to one account only.\n\nIf it was you: one person can have one account, and this is yours. Sign in with this email address.\n\nIf it was not you, write to us.`,
 } as const;
 
 /** What the ID page says about a check that was refused under plans/86, or nothing. */

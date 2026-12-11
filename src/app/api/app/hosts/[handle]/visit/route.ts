@@ -3,6 +3,7 @@ import { answer, appRequest } from "@/lib/app-door/gate";
 import { auth } from "@/lib/auth";
 import { countVisit } from "@/lib/visits/count";
 import { visitorAddress } from "@/lib/visits/rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * The phone app's small signal that a host's page was opened (plans/72-page-visits.md, part 2): sent once for each
@@ -28,7 +29,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       viewerId: asked.person?.id ?? null,
       from: "app",
       address: visitorAddress(request.headers, (auth.options as BetterAuthOptions).advanced?.ipAddress),
-      browser: `Connect app ${asked.client.platform} ${asked.client.version}`,
+      browser: `${APP_NAME} app ${asked.client.platform} ${asked.client.version}`,
     });
   } catch (error) {
     // Never the error itself: a database error can carry the statement's values.

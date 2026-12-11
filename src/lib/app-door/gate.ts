@@ -14,11 +14,12 @@ import { switches, type Switches } from "@/lib/safety/switches";
 import { signedInFrom, type SignedIn } from "@/lib/session";
 import { comesTheAppsWay, isTooOld, signInFrom, whyNot, type AppClient, type Who } from "./rules";
 import type { Refusal, RefusalCode } from "./types";
+import { APP_NAME } from "../home/app-name";
 
 /** The sentence that goes with each refusal of the gate, in the website's words. */
 const SENTENCES: Record<RefusalCode, string> = {
-  not_the_app: "This address is for the Connect app.",
-  update_needed: "This version of the Connect app is too old. Please update the app to carry on.",
+  not_the_app: `This address is for the ${APP_NAME} app.`,
+  update_needed: `This version of the ${APP_NAME} app is too old. Please update the app to carry on.`,
   not_signed_in: "Please sign in.",
   confirm_email: "Please confirm your email address first. Open the link in the email we sent you.",
   welcome_needed: "Please accept the current terms to carry on.",

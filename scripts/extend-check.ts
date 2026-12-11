@@ -19,6 +19,7 @@ import { and, eq, gt, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
@@ -353,7 +354,7 @@ async function main() {
       const cust = await person("c10");
       const callId = await freeCall(fred, cust, slot(7));
       await setSwitches({ ...switchesBefore, joiningOff: true });
-      check("while the founder has switched joining off, nobody can ask", await refusedWith(ask(callId, cust, 5, 80), "paused across Connect"));
+      check("while the founder has switched joining off, nobody can ask", await refusedWith(ask(callId, cust, 5, 80), `paused across ${APP_NAME}`));
       await setSwitches(switchesBefore);
       await db.insert(schema.blocks).values({ blockerId: cust.id, blockedId: fred.id });
       check("after either person blocks the other, nobody can ask", await refusedWith(ask(callId, cust, 5, 80), "can no longer be added"));

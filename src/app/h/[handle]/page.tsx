@@ -31,6 +31,7 @@ import { POST_WORDS } from "@/lib/posts/words";
 import { setVideoHidden } from "./video-actions";
 import { switches } from "@/lib/safety/switches";
 import { warm } from "@/components/warm-ui";
+import { APP_NAME } from "@/lib/home/app-name";
 
 // Always built fresh, so hiding or suspending a profile takes effect at once.
 export const dynamic = "force-dynamic";
@@ -94,7 +95,7 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
   return {
     title,
     description,
-    openGraph: { title, description, url: address, siteName: "Connect", type: "website", images: [{ url: picture, ...PREVIEW_SIZE, alt: `${title}. ${description}` }] },
+    openGraph: { title, description, url: address, siteName: APP_NAME, type: "website", images: [{ url: picture, ...PREVIEW_SIZE, alt: `${title}. ${description}` }] },
     twitter: { card: "summary_large_image", title, description, images: [picture] },
   };
 }
@@ -158,7 +159,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             </p>
           )}
           <p className="text-sm">
-            <Rating shown={rating} newText="New on Connect" />
+            <Rating shown={rating} newText={`New on ${APP_NAME}`} />
           </p>
           {/* Only for a host who has chosen: nothing is guessed for the others (plans/34-host-languages.md). */}
           {languages.length > 0 && (

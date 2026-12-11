@@ -8,6 +8,7 @@ import { KeptForCase } from "@/components/kept-for-case";
 import type { Kept } from "@/lib/kept-for-case";
 import { MESSAGE_MAX, NOTE_MAX, type RequestView } from "@/lib/refunds/requests";
 import { answerRequestAction, askRefundAction, closeRequestAction, declineRequestAction } from "../actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const field = "mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-1.5";
 const button = "rounded bg-blue-600 px-4 py-2 font-medium text-white";
@@ -187,7 +188,7 @@ export function RefundRequest(props: {
 
       {(answer || decline) && (
         <div className="mt-4 border-t border-neutral-400/40 pt-4">
-          {role !== "host" && <p className="mb-2 font-medium">You are answering as Connect, in the host&apos;s place.</p>}
+          {role !== "host" && <p className="mb-2 font-medium">You are answering as {APP_NAME}, in the host&apos;s place.</p>}
           {answer ? (
             <form action={answerRequestAction} className="max-w-xl">
               <input type="hidden" name="callId" value={call.id} />

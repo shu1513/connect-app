@@ -5,17 +5,18 @@
  */
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const dollars = moneyText;
 
 export function topPriceEmail(host: { name: string }, change: { topPricePer15Cents: number; priceWas: number }, url: string): { subject: string; text: string } {
   const top = dollars(change.topPricePer15Cents);
   return {
-    subject: `Your price on Connect is now ${top} per 15 minutes`,
+    subject: `Your price on ${APP_NAME} is now ${top} per 15 minutes`,
     text: [
       `Hi ${host.name},`,
       "",
-      `The highest price your Connect page can charge has changed: it is now ${top} per 15 minutes.`,
+      `The highest price your ${APP_NAME} page can charge has changed: it is now ${top} per 15 minutes.`,
       "",
       `Your price was ${dollars(change.priceWas)} per 15 minutes, which is more than that, so we have set it to ${top}. New requests are at the new price. Requests and calls already made keep the price they were made at.`,
       "",

@@ -3,6 +3,7 @@ import { splitCharge } from "@/lib/payments/pricing";
 import { CONTRIBUTION, ContributionError } from "./rules";
 import { HOST_WAY_COUNTRIES, hostWayTipTerms } from "@/lib/payments/pay-way";
 import { chargeFor, feeFor, MAX_TIP_CENTS, maxTipFor, mayTip, readTip, TIP, TIP_FEE_TERMS, tipSentences, whyNoTip, type TipFacts } from "./tip-rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const share = (chargeCents: number) => splitCharge(chargeCents, TIP_FEE_TERMS, false).hostShareCents;
 
@@ -89,7 +90,7 @@ describe("the sentences before paying", () => {
   it("say the total, the tip, the fee, and that the host gets the whole tip", () => {
     const [first, second] = tipSentences({ tipCents: 500, hostName: "Hana", callOn: "3 November" });
     expect(first).toBe("You pay $5.46, once: a tip of $5.00 for your call with Hana on 3 November, and a payment fee of 46 cents.");
-    expect(second).toContain("Hana receives the whole $5.00. Connect keeps nothing of it");
+    expect(second).toContain(`Hana receives the whole $5.00. ${APP_NAME} keeps nothing of it`);
   });
   it("write a fee of a dollar or more as dollars", () => {
     expect(tipSentences({ tipCents: 5000, hostName: "Hana", callOn: "3 November" })[0]).toContain("a payment fee of $1.80.");

@@ -23,6 +23,7 @@ import { followEmailProblem } from "@/lib/follows/emails";
 import { noticeEmailProblem } from "@/legal/notices";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { readEarningsReminderKey } from "@/lib/payments/earnings-reminder-rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** How many emails one call of deliverEmails sends at most. */
 const BATCH = 20;
@@ -58,7 +59,7 @@ export function deliveryConfigured(): boolean {
 }
 
 export function fromAddress(): string {
-  return process.env.EMAIL_FROM || "Connect <notifications@connect.example>";
+  return process.env.EMAIL_FROM || `${APP_NAME} <notifications@connect.example>`;
 }
 
 /** Resend's HTTP API, called directly. The row ID is the idempotency key. */

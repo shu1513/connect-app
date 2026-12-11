@@ -17,6 +17,7 @@ import { setPageVisits, setSwitches } from "@/lib/safety/switches";
 import { POST_NETWORKS } from "@/lib/posts/rules";
 import { refusePost } from "@/lib/posts/sources";
 import { requireAdmin } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 function back(text: string): never {
   redirect(withNotice("/admin/reports", text));
@@ -192,7 +193,7 @@ export async function hideVideoPostAction(formData: FormData) {
   const gone = await refusePost(String(formData.get("postId") ?? ""), admin.id);
   if (!gone) back("That post is no longer there. Nothing was changed.");
   await recordAdminAction({ adminId: admin.id, action: "video post hidden", targetUserId: gone.userId, detail: `${gone.network} ${gone.itemKey}` });
-  back("That video is no longer shown on Connect, and it will not be taken again.");
+  back(`That video is no longer shown on ${APP_NAME}, and it will not be taken again.`);
 }
 
 /**

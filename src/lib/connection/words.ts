@@ -11,6 +11,8 @@
  * Plain words and nothing else: the phone app reads this file as it is (it imports nothing).
  */
 
+import { APP_NAME } from "../home/app-name";
+
 const TESTING = "Testing your connection… This takes about 12 seconds. You do not have to wait for it.";
 
 export function checkWords(where: "website" | "app"): { start: string; startSmall: string; testing: string; again: string } {
@@ -18,9 +20,9 @@ export function checkWords(where: "website" | "app"): { start: string; startSmal
   return {
     start: "Test your connection",
     startSmall: app
-      ? "About 12 seconds. The check sends your camera's picture to the video service. Nobody sees it, and Connect does not keep it. Your microphone is not used."
+      ? `About 12 seconds. The check sends your camera's picture to the video service. Nobody sees it, and ${APP_NAME} does not keep it. Your microphone is not used.`
       : "(about 12 seconds; it does not use your camera or microphone)",
-    testing: app ? `${TESTING} Your camera's picture is being sent to the video service for this check. Nobody sees it, and Connect does not keep it.` : TESTING,
+    testing: app ? `${TESTING} Your camera's picture is being sent to the video service for this check. Nobody sees it, and ${APP_NAME} does not keep it.` : TESTING,
     again: "Test again",
   };
 }
@@ -30,5 +32,5 @@ export const APP_CHECK_WORDS = {
   /** Before the check starts on a connection that is not Wi-Fi, or when the phone cannot tell (decision 5). */
   mobileData: "This phone does not seem to be on Wi-Fi. On mobile data the check uses up to a few megabytes.",
   /** The check has no picture to send: the camera is switched off, or the phone does not let the app use it. */
-  noCamera: "The check needs your camera's picture. Switch the camera on, or allow Connect to use it in the phone's settings, and try again.",
+  noCamera: `The check needs your camera's picture. Switch the camera on, or allow ${APP_NAME} to use it in the phone's settings, and try again.`,
 } as const;

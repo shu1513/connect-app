@@ -21,6 +21,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { allowPayingAction, answerObjectionAction, cancelDebtAction, chooseAction, holdDebtAction, objectAction, sendAgainAction } from "./actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 // The same title whoever asks: nothing is given away before it is known who may see the page.
 export const metadata: Metadata = { title: "A bank dispute" };
@@ -311,8 +312,8 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                       <span className="font-medium">{formatMoney(debt.amountCents + debt.byHandCents)}</span>
                       {debt.byHandCents > 0 &&
                         (["told", "objected", "answered"].includes(debt.status)
-                          ? ` (of which ${formatMoney(debt.byHandCents)} was already taken by a person at Connect, and ${formatMoney(debt.amountCents)} is still owed)`
-                          : ` (of which ${formatMoney(debt.byHandCents)} was taken by a reversal a person at Connect made at Stripe)`)}
+                          ? ` (of which ${formatMoney(debt.byHandCents)} was already taken by a person at ${APP_NAME}, and ${formatMoney(debt.amountCents)} is still owed)`
+                          : ` (of which ${formatMoney(debt.byHandCents)} was taken by a reversal a person at ${APP_NAME} made at Stripe)`)}
                       {(debt.status === "told" || debt.status === "answered") &&
                         (debt.dueAt ? (
                           <>
@@ -339,7 +340,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                       {debt.status === "settled" &&
                         (debt.leftoverToldAt
                           ? `: it had been settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`
-                          : `: settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`)}
+                          : `: settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`)}
                     </>
                   )}
                 </p>
@@ -448,7 +449,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <button type="submit" className={button}>
-                      Cancel this take-back (Connect carries {formatMoney(debt.amountCents)})
+                      Cancel this take-back ({APP_NAME} carries {formatMoney(debt.amountCents)})
                     </button>
                   </form>
                 )}

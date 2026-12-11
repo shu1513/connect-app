@@ -11,6 +11,7 @@
  */
 import type { Part } from "./book-words";
 import { NOW, PAY_AFTER } from "./now-rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Where = "website" | "app";
 
@@ -33,8 +34,8 @@ export const NOW_WORDS = {
   /** The line under the switch while this place's own period runs: what keeps it on. */
   keepOpen: (where: Where) =>
     where === "app"
-      ? "Keep the Connect app open and in front: you are available only while it is. Leaving the app or locking the phone switches this off at once."
-      : "You stay available as you move around Connect in this tab. Closing the tab switches it off, and so does leaving it hidden behind other tabs for a few minutes.",
+      ? `Keep the ${APP_NAME} app open and in front: you are available only while it is. Leaving the app or locking the phone switches this off at once.`
+      : `You stay available as you move around ${APP_NAME} in this tab. Closing the tab switches it off, and so does leaving it hidden behind other tabs for a few minutes.`,
   /** The same line while the period that runs was started somewhere else (decision 2): this place only shows it. */
   elsewhere: (where: Where) =>
     where === "app"
@@ -47,7 +48,7 @@ export const NOW_WORDS = {
   /** Folds the explanation away again. */
   close: "Close",
   /** In the explanation, while this tab keeps her on and the server has not answered for a while. */
-  stale: "Connect has not heard from this tab for a while. Check your internet connection: you may no longer be shown as available.",
+  stale: `${APP_NAME} has not heard from this tab for a while. Check your internet connection: you may no longer be shown as available.`,
   offHeading: "You are not available right now",
   offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now".',
   /**
@@ -177,7 +178,7 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
  * `PAY_AFTER_CARD_VERSION` (rules.ts): change it when these words change.
  */
 export function payAfterCardTermsWords(per15: string, perMinute: string): string {
-  return `I agree that Connect keeps my card for this call. Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow Connect to ask my bank during the call to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. The card is removed once the call is over and my bank has been asked for all of it. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+  return `I agree that ${APP_NAME} keeps my card for this call. Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow ${APP_NAME} to ask my bank during the call to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. The card is removed once the call is over and my bank has been asked for all of it. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
 }
 
 /** A countdown as the pages write it: "1:05". */

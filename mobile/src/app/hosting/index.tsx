@@ -10,6 +10,7 @@ import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { APP_NAME } from "../../../../src/lib/home/app-name";
 
 /** Said when a step's answer cannot be read: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was saved. Look at what the screen shows now.";
@@ -166,7 +167,7 @@ export default function HostingScreen() {
             {profile.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>
-              {profile.displayName} · Your Connect address: /h/{profile.handle} · {profile.country}
+              {profile.displayName} · Your {APP_NAME} address: /h/{profile.handle} · {profile.country}
             </Words>
             <Button label="Change your profile" kind="plain" onPress={() => router.push("/hosting/profile")} />
             <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />

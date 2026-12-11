@@ -15,6 +15,7 @@ import { faceCheckAtEntry } from "@/lib/safety/face-check";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { createEntryPass, removeFromRoom, videoServerUrl } from "./livekit";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * With short breaks between calls, the room of the next call opens while the
@@ -100,7 +101,7 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
   if (call.cancelledAt) return no(409, "not_now", "This call was cancelled.");
   if (call.safetyEndedAt) return no(409, "not_now", MESSAGES.closed);
   if (user.paused) return no(403, "paused", PAUSED);
-  if ((await switches()).joiningOff) return no(503, "switched_off", "Calls are paused across Connect right now. Please try again shortly.");
+  if ((await switches()).joiningOff) return no(503, "switched_off", `Calls are paused across ${APP_NAME} right now. Please try again shortly.`);
   // A block between the two, and also the other person's account paused or closed a moment ago, before their calls
   // were ended (plans/45-phone-apps/09a, decision 6): nobody goes into such a room.
   // A block reads as "ended", as it always has. A pause or a closure does not mean that this call has ended (one that

@@ -1,5 +1,6 @@
 import appJson from "../../app.json";
 import { APP_ID, cardsNow, isFeed, isFeedCard, isFeedMore, isVideo, isVideos, isVideosSlide, nextIds, PLAYER_BASE, playerMove, playerPage, withMore } from "./post-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const video = (n: number, more: Record<string, unknown> = {}) => ({
@@ -98,7 +99,7 @@ describe("the home feed as the server sends it", () => {
 
 describe("the slide under an account", () => {
   it("is taken whole or not at all", () => {
-    expect(isVideosSlide({ label: "Show my new YouTube videos on Connect", on: true, words: "On.", failing: null })).toBe(true);
+    expect(isVideosSlide({ label: `Show my new YouTube videos on ${APP_NAME}`, on: true, words: "On.", failing: null })).toBe(true);
     expect(isVideosSlide({ label: "l", on: "yes", words: "w", failing: null })).toBe(false);
   });
 });

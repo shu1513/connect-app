@@ -1,4 +1,5 @@
 import { approveOf, callScreen, isBankReturn, isCallPage, isCalls, isPayStep } from "./call-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const page = {
@@ -32,7 +33,7 @@ describe("a call's page", () => {
     expect(isCallPage({ ...page, state: "cancelled", room: null, cancel: null, refreshSeconds: null, words: ["This call was cancelled."], notice: "The call was cancelled. Nothing is charged." })).toBe(true);
     expect(isCallPage({ ...page, role: "host", about: { title: "About Cory", text: "Likes mornings." } })).toBe(true);
     // The quiet line about the connection being measured: there, or left out; never empty or something else.
-    expect(isCallPage({ ...page, room: { ...page.room, note: "During the call Connect may measure how good each person's connection is." } })).toBe(true);
+    expect(isCallPage({ ...page, room: { ...page.room, note: `During the call ${APP_NAME} may measure how good each person's connection is.` } })).toBe(true);
     expect(isCallPage({ ...page, room: { ...page.room, note: "" } })).toBe(false);
     expect(isCallPage({ ...page, room: { ...page.room, note: 7 } })).toBe(false);
     expect(isCallPage({ ...page, room: { ...page.room, note: null } })).toBe(false);
@@ -85,7 +86,7 @@ describe("a page of calls", () => {
 });
 
 describe("what the card sheet is given to place a hold", () => {
-  const step = { clientSecret: "pi_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: "Connect" };
+  const step = { clientSecret: "pi_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: APP_NAME };
   it("takes a payment's secret and a key that may be shown", () => {
     expect(isPayStep(step)).toBe(true);
   });
@@ -98,7 +99,7 @@ describe("what the card sheet is given to place a hold", () => {
 });
 
 describe("the offer to approve with the saved card, in place of the card sheet (plans/65-approve-with-the-saved-card.md)", () => {
-  const step = { clientSecret: "pi_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: "Connect" };
+  const step = { clientSecret: "pi_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: APP_NAME };
   const approve = { paymentMethodId: "pm_1MadeUp", words: "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.", button: "Approve with your bank", otherCard: "Use a different card", notApproved: "Your bank did not approve the hold.", givenUp: "You closed your bank's approval." };
   it("a step that comes with one is still a step for the sheet, and the offer is read from it", () => {
     expect(isPayStep({ ...step, approve })).toBe(true);

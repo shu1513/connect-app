@@ -44,6 +44,7 @@ import type { AppDispute, AppEarnings, AppHome, AppOwed, AppPart, AppStart, Refu
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { phoneProbe } from "./phone-probe";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -356,10 +357,10 @@ async function main() {
   const OPEN = "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it.";
   const FREE = "This dispute no longer holds the money for this payment back. Your [earnings] show when it can be collected.";
   const NOTHING = "There is nothing to choose here any more: the time to choose is over, or the bank is no longer waiting for an answer.";
-  const SAVED_FIGHT = "Saved. Connect sends the bank its record of this payment.";
-  const SAVED_GIVE = "Saved. Connect tells the bank that it does not contest this dispute.";
+  const SAVED_FIGHT = `Saved. ${APP_NAME} sends the bank its record of this payment.`;
+  const SAVED_GIVE = `Saved. ${APP_NAME} tells the bank that it does not contest this dispute.`;
   const READ = "Read about this dispute";
-  const ONE = JSON.stringify(["Connect has written to you."]);
+  const ONE = JSON.stringify([`${APP_NAME} has written to you.`]);
 
   try {
     const hana = await newPerson("hana"); // the host whose dispute over a call goes through every state
@@ -420,11 +421,11 @@ async function main() {
       "the choice: its heading, \"Choose by\" with the moment written out for her account's time zone, the two buttons each with its paragraph, and \"Not now\"",
       JSON.stringify(waiting.choose) ===
         JSON.stringify({
-          title: "What should Connect do?",
-          words: ["Choose by ", whenFor(NY, askUntil), ". If you do not choose by then, Connect fights it. Your first choice stands: it cannot be changed afterwards."],
+          title: `What should ${APP_NAME} do?`,
+          words: ["Choose by ", whenFor(NY, askUntil), `. If you do not choose by then, ${APP_NAME} fights it. Your first choice stands: it cannot be changed afterwards.`],
           options: [
-            { choice: "fight", label: "Fight it", words: "Connect sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours." },
-            { choice: "give_back", label: "Give the money back", words: "Connect tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the $40.00, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, Connect asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days." },
+            { choice: "fight", label: "Fight it", words: `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.` },
+            { choice: "give_back", label: "Give the money back", words: `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the $40.00, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.` },
           ],
           no: "Not now",
         }),
@@ -461,26 +462,26 @@ async function main() {
     const question = await at({ stage: "question", status: "warning_needs_response", askUntil: null });
     check("a bank's question: its own title and opening, where it stands, and no buttons", question.title === "A bank's question about a payment" && question.about === `${tom.name}'s bank has asked about ${WHAT}.` && where(question) === "The bank is waiting for an answer to its question." && question.choose === null && question.answered.length === 0 && means(question) === OPEN, question);
     const questionAnswered = await at({ stage: "question", status: "warning_under_review", askUntil: null, answer: "proof", answeredAt: FOUGHT.answeredAt });
-    check("a question Connect has answered: what was sent and when, written out for her account's time zone; nothing about a choice", JSON.stringify(questionAnswered.answered) === JSON.stringify([["Connect sent the bank its record of this payment", " on ", sentAt, "."]]) && where(questionAnswered) === "The bank is deciding. That can take up to three months.", questionAnswered.answered);
+    check("a question Connect has answered: what was sent and when, written out for her account's time zone; nothing about a choice", JSON.stringify(questionAnswered.answered) === JSON.stringify([[`${APP_NAME} sent the bank its record of this payment`, " on ", sentAt, "."]]) && where(questionAnswered) === "The bank is deciding. That can take up to three months.", questionAnswered.answered);
     const leftAlone = await at({ compliance: true });
-    check("waiting but left alone: the sentence about the card network's own rules first, and no buttons", leftAlone.choose === null && means(leftAlone) === `This is a dispute about the card network's own rules. Fighting one costs Connect 500 dollars each time, so Connect does not fight one of this size by itself.|${OPEN}` && where(leftAlone) === "The bank is waiting for an answer.", leftAlone.means);
+    check("waiting but left alone: the sentence about the card network's own rules first, and no buttons", leftAlone.choose === null && means(leftAlone) === `This is a dispute about the card network's own rules. Fighting one costs ${APP_NAME} 500 dollars each time, so ${APP_NAME} does not fight one of this size by itself.|${OPEN}` && where(leftAlone) === "The bank is waiting for an answer.", leftAlone.means);
     const noAnswer = await at({ noAnswer: true });
     check("one the bank takes no answer to: said so, and no buttons", where(noAnswer) === "The bank is deciding by itself. It takes no answer to this one." && noAnswer.choose === null && means(noAnswer) === OPEN, noAnswer);
     const withBank = await at({ ...FOUGHT, status: "under_review" });
-    check("with the bank: what she chose and what Connect sent", where(withBank) === "The bank is deciding. That can take up to three months." && answers(withBank) === `You chose: fight it.|Connect sent the bank its record of this payment on ${sentAt}.` && withBank.choose === null && means(withBank) === OPEN, withBank.answered);
+    check("with the bank: what she chose and what Connect sent", where(withBank) === "The bank is deciding. That can take up to three months." && answers(withBank) === `You chose: fight it.|${APP_NAME} sent the bank its record of this payment on ${sentAt}.` && withBank.choose === null && means(withBank) === OPEN, withBank.answered);
     const gaveIn = await at({ status: "under_review", choice: "give_back", chosenAs: "host", chosenAt: FOUGHT.chosenAt, answer: "given_in", answeredAt: FOUGHT.answeredAt });
-    check("she chose to give the money back, and Connect told the bank so", answers(gaveIn) === `You chose: give the money back.|Connect told the bank that it does not contest this dispute on ${sentAt}.`, gaveIn.answered);
+    check("she chose to give the money back, and Connect told the bank so", answers(gaveIn) === `You chose: give the money back.|${APP_NAME} told the bank that it does not contest this dispute on ${sentAt}.`, gaveIn.answered);
     const silent = await at({ choice: "fight", chosenAs: "silence", chosenAt: FOUGHT.chosenAt, answer: "sending" });
-    check("after the helper's \"time is up\": no choice was made in time, Connect fights, and the answer is being sent; no buttons", answers(silent) === "No choice was made in time (or there was no time to ask), so Connect fights it.|Connect is sending its answer to the bank now." && silent.choose === null, silent.answered);
+    check("after the helper's \"time is up\": no choice was made in time, Connect fights, and the answer is being sent; no buttons", answers(silent) === `No choice was made in time (or there was no time to ask), so ${APP_NAME} fights it.|${APP_NAME} is sending its answer to the bank now.` && silent.choose === null, silent.answered);
     const notOurs = await at({ status: "under_review", answer: "not_ours" });
     const notKnown = await at({ status: "under_review", answer: "unknown" });
-    check("an answer that was not Connect's own, and one that could not be confirmed", answers(notOurs) === "Connect's own answer was not sent: the bank stopped waiting before it was due." && answers(notKnown) === "The bank has an answer or stopped waiting; whether it was Connect's own could not be confirmed.", `${answers(notOurs)} / ${answers(notKnown)}`);
+    check("an answer that was not Connect's own, and one that could not be confirmed", answers(notOurs) === `${APP_NAME}'s own answer was not sent: the bank stopped waiting before it was due.` && answers(notKnown) === `The bank has an answer or stopped waiting; whether it was ${APP_NAME}'s own could not be confirmed.`, `${answers(notOurs)} / ${answers(notKnown)}`);
     const appeal = await at({ ...FOUGHT, status: "appeal_under_review" });
     check("an appeal", where(appeal) === "The bank is looking at it once more (an appeal)." && means(appeal) === OPEN && appeal.choose === null, where(appeal));
     const won = await at(over("won", 30 * MINUTE));
     check("won: the payment stands, and the word \"earnings\" leads to her earnings", where(won) === "It has ended: the payment stands." && means(won) === FREE && JSON.stringify(won.means) === JSON.stringify([{ words: "This dispute no longer holds the money for this payment back. Your ", earnings: { link: "earnings", after: " show when it can be collected." } }]), won.means);
     const lost = await at(over("lost", 30 * MINUTE));
-    check("lost: the bank decided for the customer, and what that means for her share", where(lost) === "It has ended: the bank decided for the customer." && means(lost) === "Your share of the $40.00 the bank took back is no longer yours, and the money for this payment stays held back. If you had already collected it, Connect asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that." && lost.takeBacks === null, lost.means);
+    check("lost: the bank decided for the customer, and what that means for her share", where(lost) === "It has ended: the bank decided for the customer." && means(lost) === `Your share of the $40.00 the bank took back is no longer yours, and the money for this payment stays held back. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.` && lost.takeBacks === null, lost.means);
     const closed = await at({ status: "prevented", outcome: "closed", endedAt: moment(30 * MINUTE), askUntil: null });
     const closedQuestion = await at({ stage: "question", status: "warning_closed", outcome: "closed", endedAt: moment(30 * MINUTE), askUntil: null });
     check("closed without a decision, as a dispute and as a bank's question", where(closed) === "It was closed without a decision by the bank." && where(closedQuestion) === "The bank closed its question. It did not become a dispute." && means(closed) === FREE && means(closedQuestion) === FREE, `${where(closed)} / ${where(closedQuestion)}`);
@@ -645,7 +646,7 @@ async function main() {
     const lostPage = await one(hana, lostId);
     check(
       "the box \"Money Connect takes back\": the website's heading and sentence, and one entry with what was first owed, its number and \"Read about this\"",
-      JSON.stringify(lostPage.takeBacks) === JSON.stringify({ title: "Money Connect takes back", words: "You had collected your share of this payment before the bank decided for the customer.", entries: [{ id: debt.id, amount: "$12.38", read: "Read about this" }] }),
+      JSON.stringify(lostPage.takeBacks) === JSON.stringify({ title: `Money ${APP_NAME} takes back`, words: "You had collected your share of this payment before the bank decided for the customer.", entries: [{ id: debt.id, amount: "$12.38", read: "Read about this" }] }),
       lostPage.takeBacks,
     );
     const owedReply = await asApp(`/api/app/hosting/owed/${debt.id}`, { jar: hana.jar });

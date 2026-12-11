@@ -43,6 +43,7 @@ import { and, desc, eq, inArray, like, lt, notInArray, or, sql } from "drizzle-o
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppHome, AppHostPage } from "../src/lib/app-door/types";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -643,7 +644,7 @@ async function main() {
       // (Hana has a number for today already, so her row is changed, not added: the number itself is looked at.)
       check("one visit from the app by a signed-in person raises the host's number by one, and changes the two new tables and no other", (await visitsOf(hana.id)) === hanaBefore + 1 && (changed(before, after) === "page_visit_marks +1" || changed(before, after) === "page_visit_days +1, page_visit_marks +1"), `${hanaBefore} to ${await visitsOf(hana.id)}; ${changed(before, after)}`);
       const kept = JSON.stringify([await db.select().from(marks), await db.select().from(days)]);
-      check("and neither holds her account, her address or the app's name for itself", ![anna.id, "203.0.113.130", "Connect app", "android"].some((part) => kept.includes(part)));
+      check("and neither holds her account, her address or the app's name for itself", ![anna.id, "203.0.113.130", `${APP_NAME} app`, "android"].some((part) => kept.includes(part)));
     }
   } finally {
     chrome.kill();

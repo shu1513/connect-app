@@ -8,6 +8,8 @@
  */
 
 /** The reason's key, as it is written on a report. */
+import { APP_NAME } from "@/lib/home/app-name";
+
 export const STAND_IN = "stand_in";
 
 /**
@@ -54,15 +56,15 @@ export const STAND_IN_WORDS = {
   /** On the call's page, in the receipt of a payment that waits. The host is not told who reported, or why. */
   waiting: (viewer: "host" | "customer" | "admin", reference: number) =>
     viewer === "customer"
-      ? "You told us that someone else took this call. Nothing is charged while Connect looks into it."
+      ? `You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`
       : viewer === "host"
-        ? "Connect is looking into this call. Nothing is charged or paid until that is decided."
+        ? `${APP_NAME} is looking into this call. Nothing is charged or paid until that is decided.`
         : `A customer reported that someone else took this call (R-${reference}). Nothing is charged until that report is decided.`,
 
   /** Written on a hold that staff let go; both people read it on the call's page. */
-  letGo: "Connect looked into this call and found that someone other than the host took it. Nothing is charged.",
+  letGo: `${APP_NAME} looked into this call and found that someone other than the host took it. Nothing is charged.`,
   /** The founder's own sentence of the refund, after the ground the Host Agreement names; the customer and the host read it. */
-  refundSentence: "Connect found that someone other than the host took this call.",
+  refundSentence: `${APP_NAME} found that someone other than the host took this call.`,
 
   /** What the reporter is emailed when staff have decided. */
   emailConfirmed: "We looked into it. You are not charged for this call. If it was already charged, the money is on its way back to you.",

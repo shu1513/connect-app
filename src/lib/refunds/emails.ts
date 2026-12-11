@@ -12,6 +12,7 @@ import { isAnswered } from "./requests";
 import { moneyText } from "@/lib/format";
 import { autoNotice, type AutoAnswer } from "@/lib/quality-member/words";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null };
@@ -82,17 +83,17 @@ export async function queueRequestEmail(tx: Writer, call: CallRef, request: { id
   const how = await paidHow(tx, call.id);
   const deadline =
     how === "frozen"
-      ? "This call was paid from the customer's membership, and that month's payment is frozen because of a dispute at their bank. While it is frozen, nothing of that month moves. You can answer on the call's page; your answer is carried out only if the dispute is decided in Connect's favour."
+      ? `This call was paid from the customer's membership, and that month's payment is frozen because of a dispute at their bank. While it is frozen, nothing of that month moves. You can answer on the call's page; your answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`
       : how === "membership"
         ? money === "taken"
           ? "This call was paid from the customer's membership, and its time has already been used. You can give time back, or say no."
           : money === "being_decided"
-            ? "This call was paid from the customer's membership. What it uses is still being decided (its record is under review at Connect), so there is nothing for you to answer yet. The call's page shows when there is."
+            ? `This call was paid from the customer's membership. What it uses is still being decided (its record is under review at ${APP_NAME}), so there is nothing for you to answer yet. The call's page shows when there is.`
             : `This call was paid from the customer's membership, and nothing has been used for it yet. If you answer by ${whenFor(host, money.answerBy)}, you can charge in full, charge less, or charge nothing; what you do not charge goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.`
         : money === "taken"
           ? "The money for this call has already been taken. You can give a refund, or say no."
           : money === "being_decided"
-            ? "The charge for this call is still being decided (its record is under review at Connect, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is."
+            ? `The charge for this call is still being decided (its record is under review at ${APP_NAME}, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is.`
             : `The money for this call has not been taken yet. If you answer by ${whenFor(host, money.answerBy)}, you can charge in full, charge less, or charge nothing, and no card fee is lost. After that the full amount is taken, and you can still give a refund.`;
   const told = await queueEmail(tx, {
     to: host.email,
@@ -130,7 +131,7 @@ export type AnswerLine = { label: string; choice: "full" | "less" | "nothing"; m
 export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id: string }, input: { by: "host" | "admin"; lines: AnswerLine[]; message: string | null }): Promise<void> {
   const found = await peopleOf(tx, call);
   if (!found) return;
-  const who = input.by === "admin" ? "Connect" : found.hostName;
+  const who = input.by === "admin" ? APP_NAME : found.hostName;
   const said = (line: AnswerLine) =>
     line.choice === "nothing" ? "nothing is charged" : line.choice === "less" ? `at most ${money(line.maxCents ?? 0)} is charged` : "the charge stays as the call's record gives it";
   const lines = input.lines.length === 1 ? `Answer: ${said(input.lines[0])}.` : input.lines.map((line) => `- ${line.label}: ${said(line)}.`).join("\n");
@@ -138,7 +139,7 @@ export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id:
   const how = await paidHow(tx, call.id);
   const membership =
     how === "frozen"
-      ? "\nThis call was paid from your membership, and that month's payment is frozen because of a dispute at your bank. While it is frozen, nothing of that month moves. The answer is carried out only if the dispute is decided in Connect's favour.\n"
+      ? `\nThis call was paid from your membership, and that month's payment is frozen because of a dispute at your bank. While it is frozen, nothing of that month moves. The answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.\n`
       : how === "membership"
         ? "\nThis call was paid from your membership. What is not charged goes back to your membership as time, or to your card once that month can no longer be booked from.\n"
         : "";
@@ -174,7 +175,7 @@ export async function queueAutoAnswer(tx: Writer, call: CallRef, request: { id: 
   const toldHost = await queueEmail(tx, {
     to: host.email,
     key: `refund-request:${request.id}:host`,
-    subject: `Connect's app decided a refund request: your call with ${customer.name} is not charged`,
+    subject: `${APP_NAME}'s app decided a refund request: your call with ${customer.name} is not charged`,
     text: `About your call with ${customer.name} on ${whenFor(host, call.startsAt)}.\n\n${lines("host")}\n\nThe call's page:\n${results(call)}\n\nTest your connection:\n${appUrl()}/connection-test\n`,
   });
   if (toldHost) await queueNotice(tx, { to: host.id, kind: "refund_decided", key: `refund-decided:${request.id}:host`, aboutId: request.id });
@@ -184,12 +185,12 @@ export async function queueAutoAnswer(tx: Writer, call: CallRef, request: { id: 
 export async function queueClosedEmail(tx: Writer, call: CallRef, request: { id: string }, input: { how: "declined" | "closed"; by: "host" | "admin"; message: string | null }): Promise<void> {
   const found = await peopleOf(tx, call);
   if (!found) return;
-  const who = input.by === "admin" ? "Connect" : found.hostName;
+  const who = input.by === "admin" ? APP_NAME : found.hostName;
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund-request:${request.id}:${input.how}`,
     subject: input.how === "declined" ? `${who} answered your refund request` : "Your refund request was closed",
-    text: `${input.how === "declined" ? `${who} answered your refund request for the call on ${whenFor(found.customer, call.startsAt)}: no refund is given.` : `Connect closed your refund request for the call on ${whenFor(found.customer, call.startsAt)}. No refund is given through this request.`}\n${quoted(`Message from ${who}:`, input.message)}\nThe call's page:\n${results(call)}\n`,
+    text: `${input.how === "declined" ? `${who} answered your refund request for the call on ${whenFor(found.customer, call.startsAt)}: no refund is given.` : `${APP_NAME} closed your refund request for the call on ${whenFor(found.customer, call.startsAt)}. No refund is given through this request.`}\n${quoted(`Message from ${who}:`, input.message)}\nThe call's page:\n${results(call)}\n`,
   });
   if (told) await answeredNotice(tx, found.customer.id, request.id);
 }
@@ -203,7 +204,7 @@ export async function queueRefundEmail(tx: Writer, refund: { id: string; payment
     .where(eq(schema.payments.id, refund.paymentId));
   const found = row ? await peopleOf(tx, row) : null;
   if (!row || !found) return;
-  const who = refund.decidedAs === "admin" ? "Connect" : found.hostName;
+  const who = refund.decidedAs === "admin" ? APP_NAME : found.hostName;
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund:${refund.id}`,
@@ -227,7 +228,7 @@ export async function queueTimeBackEmail(tx: Writer, refund: { id: string; payme
     .where(eq(schema.payments.id, refund.paymentId));
   const found = row ? await peopleOf(tx, row) : null;
   if (!row || !found) return;
-  const who = refund.decidedAs === "admin" ? "Connect" : found.hostName;
+  const who = refund.decidedAs === "admin" ? APP_NAME : found.hostName;
   const amount = money(refund.amountCents);
   const when = whenFor(found.customer, row.startsAt);
   const told = await queueEmail(tx, {

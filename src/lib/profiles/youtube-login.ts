@@ -15,13 +15,14 @@ import { toldAtConfirm } from "@/lib/posts/views";
 import { switches } from "@/lib/safety/switches";
 import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profiles";
 import { hasScope, readLoginNote, sameValue, YOUTUBE_LOGIN_MINUTES, youtubeChannelFor, youtubeLoginUrl, writeLoginNote, type YouTubeLookup, type YouTubeSettings } from "./youtube";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const YOUTUBE_OFF = "Connecting with YouTube is not switched on yet.";
 const NOT_FINISHED = "YouTube was not connected. Nothing was changed. Please try again.";
 const TRY_LATER = "We could not connect YouTube right now. Please try again later.";
 export const YOUTUBE_NOT_ALLOWED = "Google did not share your YouTube channel with us. Nothing was changed. Please try again and leave the YouTube box ticked on Google's screen.";
 export const YOUTUBE_NO_CHANNEL = "That Google account has no YouTube channel. Nothing was changed. Please try again and choose the account your channel belongs to.";
-export const YOUTUBE_NO_NAME = "We could not use your channel's @name: Connect can keep a name of 3 to 30 English letters, digits, dots, dashes and underscores. Nothing was changed. Please write to us.";
+export const YOUTUBE_NO_NAME = `We could not use your channel's @name: ${APP_NAME} can keep a name of 3 to 30 English letters, digits, dots, dashes and underscores. Nothing was changed. Please write to us.`;
 
 /** Where to send the host, and the note to keep in their browser until they come back. */
 export function startYouTubeLogin(input: { userId: string; now: Date; settings: YouTubeSettings }): { url: string; note: string; maxAgeSeconds: number } {

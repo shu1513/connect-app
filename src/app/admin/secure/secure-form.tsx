@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { finishSecuring } from "./actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const input = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 const primary = "w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50";
@@ -27,7 +28,7 @@ export function SecureForm() {
     setBusy(true);
     setError(null);
     const form = new FormData(event.currentTarget);
-    const result = await authClient.twoFactor.enable({ password: String(form.get("password") ?? ""), issuer: "Connect" });
+    const result = await authClient.twoFactor.enable({ password: String(form.get("password") ?? ""), issuer: APP_NAME });
     setBusy(false);
     if (result.error || !result.data || result.data.method !== "totp") {
       setError(result.error?.code === "INVALID_PASSWORD" ? "That password is not right." : "Could not start. Please try again.");

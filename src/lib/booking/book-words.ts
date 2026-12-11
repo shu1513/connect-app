@@ -8,6 +8,7 @@
  */
 import { formatMoney } from "@/lib/payments/access";
 import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, noticeWords } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
 export type Part = string | { bold: string } | { time: string };
@@ -55,7 +56,7 @@ export const BOOK_WORDS = {
   hostTime: (hostName: string, when: string) => `For ${hostName}: ${when}`,
   price: (totalCents: number, pricePer15Cents: number) => (totalCents > 0 ? `${formatMoney(totalCents)} at most (${formatMoney(pricePer15Cents)} per 15 minutes)` : "Free"),
   pointsTitle: (hostName: string) => `Request this time, subject to ${hostName}'s approval`,
-  note: (hostName: string) => `What would you like to talk about? (optional, up to ${LIMITS.noteMax} characters; ${hostName} sees it, and Connect only if one of you reports the other)`,
+  note: (hostName: string) => `What would you like to talk about? (optional, up to ${LIMITS.noteMax} characters; ${hostName} sees it, and ${APP_NAME} only if one of you reports the other)`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
   button: (paid: boolean) => (paid ? "Continue to card details" : "Send request"),
   /** The line that opens the points that are not in view at first (`pointsInView`). */
@@ -105,7 +106,7 @@ export function bookPoints(input: {
     : [
         [{ bold: "This is a request, not a reservation." }, ` Other people may ask for the same time, and ${hostName} chooses.`],
         ["You will have an answer by ", { time: input.answerBy.toISOString() }, ". If there is none by then, the request ends by itself."],
-        [`While you wait, this time is kept for this request in your own Connect calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
+        [`While you wait, this time is kept for this request in your own ${APP_NAME} calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
       ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and requests to you for that time end." : " while this request waits, and during the call, nobody can book you at this time."]);
   if (!input.kept) points.push(["You can take the request back for free at any time before it is accepted."]);
@@ -156,7 +157,7 @@ export function pointsInView(input: { totalCents: number; hostToo: boolean; kept
  * wording CARD_CONSENT_VERSION (rules.ts) names:** change the version whenever this changes.
  */
 export function cardTermsWords(totalCents: number): string {
-  return `I allow Connect to save my card for this booking only and, if my request is accepted, to hold up to ${formatMoney(totalCents)} on it without my being present, and to charge it after the call as described above. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+  return `I allow ${APP_NAME} to save my card for this booking only and, if my request is accepted, to hold up to ${formatMoney(totalCents)} on it without my being present, and to charge it after the call as described above. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
 }
 
 /** Shown in place of the summary when the customer must pass the identity check first. */

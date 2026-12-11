@@ -11,6 +11,7 @@ vi.mock("./state", () => ({}));
 
 import { BEING_TAKEN, BLOCKED_FOR_MEMBER, callsForNote, CALLS_NOT_CANCELLED, MONTH_ENDED_UNFINISHED, STOPPED_MEANWHILE, dayOf, DAYS_OVER_FOR_MEMBER, fourteenDayNote, lastDayFor, memberInTime, NOTHING_ON_RECORD, NotFinishedYet, requestDayRefusal, requestOnRecord, WHY_FOR_FOUNDER, WHY_FOR_MEMBER, withinTheDays, type CallPayment } from "./fourteen-days";
 import { MembershipError } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const at = (iso: string) => new Date(iso);
 const joinedAt = at("2026-11-04T22:30:00Z");
@@ -50,7 +51,7 @@ describe("the day a written request reached Connect, as the founder enters it", 
   });
 
   it("refuses what is not a day", () => {
-    for (const typed of ["", "18/11/2026", "2026-11-18T00:00", "2026-02-31", "2026-13-01", "yesterday"]) expect(refusal(typed)).toBe("Enter the day the member's request reached Connect.");
+    for (const typed of ["", "18/11/2026", "2026-11-18T00:00", "2026-02-31", "2026-13-01", "yesterday"]) expect(refusal(typed)).toBe(`Enter the day the member's request reached ${APP_NAME}.`);
   });
 });
 
@@ -93,7 +94,7 @@ describe("a request that is on record", () => {
     for (const sentence of [CALLS_NOT_CANCELLED, BEING_TAKEN]) {
       expect(sentence).toContain("was not cancelled yet");
       expect(sentence).toContain("on record with the moment it was first made, so the 14 days cannot run out on it");
-      expect(sentence).toContain("Connect keeps trying to finish it by itself");
+      expect(sentence).toContain(`${APP_NAME} keeps trying to finish it by itself`);
       expect(sentence).not.toContain("Nothing was changed");
     }
     // Not a refusal like the others (calls may have been cancelled), but still a sentence for a person.

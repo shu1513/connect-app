@@ -23,6 +23,7 @@ import type { AppNoticeOpened, AppPhoneRegistered } from "../../../src/lib/app-d
 import { ask } from "./api";
 import { PLATFORM, TEST_SCREENS } from "./config";
 import { afterFreshSignIn, CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeId, mayAsk, nextStep, noticeIdOf, NOW_SOUND, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** This phone's registration, as the phone keeps it. */
 const KEPT_KEY = "connect.phone";
@@ -252,11 +253,11 @@ async function follow(notice: string | null, who: string, still: () => boolean):
   const answer = notice && mine ? await ask<AppNoticeOpened>("/api/app/phones/notice", { body: { phone: mine.phone, notice } }) : null;
   if (!still()) return;
   if (!answer || !answer.ok || !isNoticeOpened(answer.data)) {
-    Alert.alert("Connect", answer && !answer.ok && answer.code === "unreachable" ? answer.message : OVER);
+    Alert.alert(APP_NAME, answer && !answer.ok && answer.code === "unreachable" ? answer.message : OVER);
     return;
   }
   const leads = leadsTo(answer.data);
-  if ("words" in leads) Alert.alert("Connect", leads.words);
+  if ("words" in leads) Alert.alert(APP_NAME, leads.words);
   else if ("call" in leads) router.push({ pathname: "/results", params: { call: leads.call } });
   else if ("kept" in leads) router.push({ pathname: "/book/[handle]", params: { handle: leads.handle, kept: leads.kept } });
   else if ("handle" in leads) router.push({ pathname: "/h/[handle]", params: { handle: leads.handle } });
@@ -316,7 +317,7 @@ export async function soundOnce(): Promise<void> {
   try {
     if (!(await allowed())) return;
     await Notifications.scheduleNotificationAsync({
-      content: { title: "Connect", body: "Someone is asking for a call now.", sound: true, data: { own: OWN_SOUND } },
+      content: { title: APP_NAME, body: "Someone is asking for a call now.", sound: true, data: { own: OWN_SOUND } },
       trigger: Platform.OS === "android" ? { channelId: CHANNELS.ordinary } : null,
     });
   } catch {
@@ -337,7 +338,7 @@ export async function showSample(kind: "urgent" | "ordinary" | "message", notice
   const urgent = kind === "urgent";
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "Connect",
+      title: APP_NAME,
       body: urgent ? "Someone is asking for a call now." : kind === "message" ? "You have a new message." : "You have a call in an hour.",
       sound: urgent ? NOW_SOUND : true,
       ...(urgent ? { interruptionLevel: "timeSensitive" as const } : {}),

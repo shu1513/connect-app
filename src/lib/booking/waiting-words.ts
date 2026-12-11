@@ -3,12 +3,13 @@
  * pages and the phone app say the same (plans/45-phone-apps/07-a-hosts-requests.md).
  */
 import { NOW } from "./now-rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const WAITING_WORDS = {
   title: (count: number) => `Requests for calls (${count})`,
   intro: "Several people may ask for the same time. Accepting one books the call and tells everyone else whose request it gets in the way of. A request you do not answer in time ends by itself.",
   /** About requests for a call right now (plans/89-available-now-everywhere.md): they pop out in a box, on the website and in the app. */
-  nowLine: `A request for a call right now is listed here too, but it needs your answer within ${NOW.answerMinutes} minutes. While "Available now" is on, it pops up wherever you are in Connect.`,
+  nowLine: `A request for a call right now is listed here too, but it needs your answer within ${NOW.answerMinutes} minutes. While "Available now" is on, it pops up wherever you are in ${APP_NAME}.`,
   empty: "Nothing is waiting for your answer.",
   many: (people: number) => `${people} people asked for this time. Choose one.`,
   newCustomer: "Rating: New",
@@ -23,7 +24,7 @@ export const WAITING_WORDS = {
   /** The form showed another time zone than her calendar has now (she changed it meanwhile): the typed time would be read as another hour. */
   proposeZoneChanged: "Your calendar's time zone has changed since this page was opened. Nothing was proposed. Check the time and propose it again.",
   /** The press never reached the server, or its answer never came: the time may have been proposed all the same. */
-  proposeNotSent: "Connect could not tell whether that was sent. Check your connection and load this page again: if the request is still here, nothing was proposed, and you can propose the time again.",
+  proposeNotSent: `${APP_NAME} could not tell whether that was sent. Check your connection and load this page again: if the request is still here, nothing was proposed, and you can propose the time again.`,
   proposed: "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them.",
   /** The phone app asks once more before it accepts: a touch by mistake would make a commitment. The moment stands between the two. */
   acceptSureBefore: (minutes: number) => `Accept a ${minutes}-minute call on `,

@@ -15,6 +15,7 @@ import { and, eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -171,7 +172,7 @@ async function main() {
       const same = randomUUID();
       await R.warn({ adminId: adminUser.id, userId: host.id, ruleKey: "scam", note: "Once.", requestId: same });
       await R.warn({ adminId: adminUser.id, userId: host.id, ruleKey: "scam", note: "Once.", requestId: same });
-      check("sending the same warning form twice warns once", (await emails(host.email, "reminder of the Connect rules")) === 1);
+      check("sending the same warning form twice warns once", (await emails(host.email, `reminder of the ${APP_NAME} rules`)) === 1);
       const actions = await db.select().from(schema.adminActions).where(eq(schema.adminActions.targetUserId, cust.id));
       check("each action is written down", actions.map((a) => a.action).sort().join() === "account paused,pause lifted", actions.map((a) => a.action).join());
     }
@@ -308,7 +309,7 @@ async function main() {
       check("closing tells the reporter, with the reference and no more", (await emails(cust.email, `R-${reference} has been looked at`)) === 1);
       check("closing twice is refused", await refused(R.closeReport({ reportId: report.id, adminId: adminUser.id, note: "Again." })));
       await R.warn({ adminId: adminUser.id, userId: hana.id, ruleKey: "harassment", note: "Please be kind.", requestId: randomUUID() });
-      check("a warning email names the rule", (await emails("host@test.local", "reminder of the Connect rules")) >= 1);
+      check("a warning email names the rule", (await emails("host@test.local", `reminder of the ${APP_NAME} rules`)) >= 1);
       const open = await R.openReports();
       check("the founder's list no longer shows it", !open.some((o) => o.report.id === report.id));
       check("a report that is closed still counts as a report the other way", JSON.stringify(open.find((o) => o.report.reference === hers.reference)?.reportedBack) === JSON.stringify({ count: 1, same: "call" }));

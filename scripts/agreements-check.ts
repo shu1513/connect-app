@@ -15,6 +15,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const APP = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? null;
 const RUN = randomUUID().slice(0, 8);
@@ -231,9 +232,9 @@ async function main() {
       // plans/62-stand-in-hosts.md, decision 26: an edit never changes where a page stands, or it would make a declined page live again by itself.
       check("a declined page that its host edits stays declined, and keeps the reason it was given", (await profileOf(cara.id))?.status === "declined" && (await profileOf(cara.id))?.decidedReason === reason && (await profileOf(cara.id))?.about === "Changed, and sent in again.");
       check("the email she got no longer promises another look after an edit: it says where to write", !told[0].body.includes("look at it again") && told[0].body.includes("If you think this is a mistake, write to"));
-      await P.decideProfile({ userId: old.id, decision: "suspended", by: decider.id, reason: { ruleKey: "scam", note: "Asked customers for money outside Connect." } });
+      await P.decideProfile({ userId: old.id, decision: "suspended", by: decider.id, reason: { ruleKey: "scam", note: `Asked customers for money outside ${APP_NAME}.` } });
       const suspendedMail = await mailTo("old", "has been suspended");
-      check("a suspension carries its reason too, on the page and in the email", (await profileOf(old.id))?.decidedReason === "No scams. Asked customers for money outside Connect." && suspendedMail.length === 1 && suspendedMail[0].body.includes("The reason:\n\nNo scams. Asked customers for money outside Connect."));
+      check("a suspension carries its reason too, on the page and in the email", (await profileOf(old.id))?.decidedReason === `No scams. Asked customers for money outside ${APP_NAME}.` && suspendedMail.length === 1 && suspendedMail[0].body.includes(`The reason:\n\nNo scams. Asked customers for money outside ${APP_NAME}.`));
     }
 
     console.log("\n5. The identity check's notice");
@@ -254,9 +255,9 @@ async function main() {
     {
       const eve = await person("eve");
       const fay = await person("fay");
-      await closing.closeAccount({ userId: eve.id, by: decider.id, reason: "No scams. Took payment outside Connect, three reports." });
+      await closing.closeAccount({ userId: eve.id, by: decider.id, reason: `No scams. Took payment outside ${APP_NAME}, three reports.` });
       const mail = await mailTo("eve", "has been closed");
-      check("the reason is saved, and the person is told it by email in the same step", (await userNow(eve.id)).closedReason === "No scams. Took payment outside Connect, three reports." && mail.length === 1 && mail[0].body.includes("The reason:\n\nNo scams. Took payment outside Connect, three reports."));
+      check("the reason is saved, and the person is told it by email in the same step", (await userNow(eve.id)).closedReason === `No scams. Took payment outside ${APP_NAME}, three reports.` && mail.length === 1 && mail[0].body.includes(`The reason:\n\nNo scams. Took payment outside ${APP_NAME}, three reports.`));
       // A host's page that a closing suspends carries the closing's reason, not an older one.
       await db.insert(schema.hostProfiles).values({ userId: fay.id, handle: `ag${RUN}fay`, handleKey: `ag${RUN}fay`, displayName: "Fay Host", pricePer15Cents: 2000, status: "declined", decidedReason: "An older reason.", usConfirmedAt: new Date() });
       await closing.closeAccount({ userId: fay.id, by: decider.id, reason: "You asked us to close your account." });

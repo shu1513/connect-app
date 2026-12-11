@@ -28,6 +28,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { phoneProbe } from "./phone-probe";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -384,7 +385,7 @@ async function main() {
       realRefund = first.stripeRefundId ?? "";
       const outcome = await refundOutcome(first.id);
       const answer = refundAnswer(outcome, "founder");
-      check("the founder's page reads back what really happened, from what was written down", outcome?.status === "done" && outcome.paymentId === paid.payment.id && outcome.amountCents === 500 && outcome.hostOwesCents === first.hostOwesCents && outcome.afterCollection && outcome.takeBack === "not_yet" && answer.includes("$5.00 was given back to the customer from Connect's money") && answer.includes(`never more than is left of the ${formatMoney(sent.sentCents)} that was sent to them`) && (await refundOutcome(randomUUID())) === null, answer);
+      check("the founder's page reads back what really happened, from what was written down", outcome?.status === "done" && outcome.paymentId === paid.payment.id && outcome.amountCents === 500 && outcome.hostOwesCents === first.hostOwesCents && outcome.afterCollection && outcome.takeBack === "not_yet" && answer.includes(`$5.00 was given back to the customer from ${APP_NAME}'s money`) && answer.includes(`never more than is left of the ${formatMoney(sent.sentCents)} that was sent to them`) && (await refundOutcome(randomUUID())) === null, answer);
       // The same form sent again with another amount typed in: nothing more is refunded, and the answer is the amount that was written down.
       const again = await said(refundPayment({ paymentId: paid.payment.id, amountCents: 900, decidedBy: admin, decidedAs: "admin", reason: refundReason("mistake", WHY), afterCollection: true, requestId: first.id }));
       const answerAgain = refundAnswer(await refundOutcome(first.id), "founder", again);
@@ -448,7 +449,7 @@ async function main() {
       await pass(whole.id);
       const debt = await debtOf(whole.id);
       const owedWrote = await phone.wrote();
-      check("the notice also reaches her phone, once, and says only \"Connect has written to you.\"; touched, it opens the app's screen of this take-back", owedWrote.length === 1 && owedWrote[0].variant === "debt" && owedWrote[0].aboutId === debt.id && owedWrote[0].eventKey.includes(":owed:host:") && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you."]) && JSON.stringify(await phone.opened(owedWrote[0].id)) === JSON.stringify({ screen: "owed", id: debt.id }), JSON.stringify(owedWrote).slice(0, 200));
+      check("the notice also reaches her phone, once, and says only \"Connect has written to you.\"; touched, it opens the app's screen of this take-back", owedWrote.length === 1 && owedWrote[0].variant === "debt" && owedWrote[0].aboutId === debt.id && owedWrote[0].eventKey.includes(":owed:host:") && JSON.stringify(await phone.sent()) === JSON.stringify([`${APP_NAME} has written to you.`]) && JSON.stringify(await phone.opened(owedWrote[0].id)) === JSON.stringify({ screen: "owed", id: debt.id }), JSON.stringify(owedWrote).slice(0, 200));
       check("her share lost all of it, and she owes only what was really sent to her (the charge for collecting is not asked back)", whole.hostOwesCents === sent.sentCents + 100 && debt?.status === "told" && debt.amountCents === sent.sentCents, `${whole.hostOwesCents} lost, ${debt?.amountCents} owed, ${sent.sentCents} sent`);
       const other = await person("another host");
       const notHers = await said(objectToDebt({ debtId: debt.id, hostId: other.id, objection: "This is not right at all, I think." }));
@@ -539,7 +540,7 @@ async function main() {
       const next = await debtOf(two.id);
       check("an agreement accepted after the charge does not reach back: a later refund of that charge waits too", next?.status === "waiting" && next.agreementVersion === null && next.amountCents === two.hostOwesCents, `${next?.status}`);
       check("the founder's list shows both as open", (await debtsForFounder()).open.filter((row) => row.id === debt.id || row.id === next.id).length === 2);
-      check("the founder lets the first go, with nothing paid back: Connect carries all of it", (await settleOutside({ debtId: debt.id, adminId: admin, repaidCents: 0, note: "Agreed by email with the host that Connect carries it." })) === true && (await debtOf(one.id)).status === "settled" && (await ledgerOf(paid.payment.id, "connect_cost")) === debt.amountCents && (await linesOf(paid.payment.id, "host_repaid")) === 0);
+      check("the founder lets the first go, with nothing paid back: Connect carries all of it", (await settleOutside({ debtId: debt.id, adminId: admin, repaidCents: 0, note: `Agreed by email with the host that ${APP_NAME} carries it.` })) === true && (await debtOf(one.id)).status === "settled" && (await ledgerOf(paid.payment.id, "connect_cost")) === debt.amountCents && (await linesOf(paid.payment.id, "host_repaid")) === 0);
       const mine = and(eq(schema.agreementAcceptances.userId, later.id), eq(schema.agreementAcceptances.version, published.version));
       await db.update(schema.agreementAcceptances).set({ acceptedAt: debt.chargeAt! }).where(mine);
       const three = await refund(paid.payment.id, 100);
@@ -628,7 +629,7 @@ async function main() {
       check("the founder records that the host has paid twice; a second press finds nothing left", (await countHandReversal({ debtId: debt.id, adminId: admin, reversalId: second.id, as: "twice" })) === true && /^debt: That reversal is not one that is waiting/.test(await said(countHandReversal({ debtId: debt.id, adminId: admin, reversalId: second.id, as: "twice" }))));
       const twice = await debtOf(one.id);
       const owedBack = await hostTold(debt.id, `twice:${second.id}:0`);
-      check("it is owed back to her: on the row, in the books as taken, and she and each admin are told once", twice.status === "taken" && twice.overpaidCents === 100 && (await ledgerOf(paid.payment.id, "host_takeback")) === debt.amountCents + 100 && owedBack.length === 1 && owedBack[0].subject === "Connect owes you $1.00 back" && toldEachAdmin(await founderMail(debt.id, `twice:${second.id}:0`)), `${twice.overpaidCents} ${owedBack.length}`);
+      check("it is owed back to her: on the row, in the books as taken, and she and each admin are told once", twice.status === "taken" && twice.overpaidCents === 100 && (await ledgerOf(paid.payment.id, "host_takeback")) === debt.amountCents + 100 && owedBack.length === 1 && owedBack[0].subject === `${APP_NAME} owes you $1.00 back` && toldEachAdmin(await founderMail(debt.id, `twice:${second.id}:0`)), `${twice.overpaidCents} ${owedBack.length}`);
 
       // A reversal made by hand BEFORE the take-back is written does not make the take-back smaller: it is counted
       // once, when the founder says what it was for.
@@ -908,7 +909,7 @@ async function main() {
       const owedToHer = await hostTold(kept.id, "fell-away");
       const toSend = await failedLateMail(failsTaken.refundId);
       check("already taken when the refund failed: Stripe's message undoes the refund, and the app gives nothing back by itself", (await refundRow(failsTaken.refundId)).status === "failed" && kept.status === "taken" && kept.leftoverToldAt !== null && (await transferAt(failsTaken.transferId)).amount_reversed === kept.amountCents && (await reload(failsTaken.payment.id)).refundedCents === failsTaken.before.payment.refundedCents, `${kept.status}`);
-      check("she is told once that Connect owes it back to her, and each admin once to send it", owedToHer.length === 1 && owedToHer[0].subject.includes(`Connect owes you ${formatMoney(kept.amountCents)} back`) && toSend.length === admins.length && toSend.every((mail) => mail.body.includes(`send ${formatMoney(kept.amountCents)} to the host in Stripe`)), `${owedToHer.length} ${toSend.length}`);
+      check("she is told once that Connect owes it back to her, and each admin once to send it", owedToHer.length === 1 && owedToHer[0].subject.includes(`${APP_NAME} owes you ${formatMoney(kept.amountCents)} back`) && toSend.length === admins.length && toSend.every((mail) => mail.body.includes(`send ${formatMoney(kept.amountCents)} to the host in Stripe`)), `${owedToHer.length} ${toSend.length}`);
 
       // The third: Stripe's message arrives while its take-back is being taken (the reversal was made at Stripe, its answer is not recorded yet).
       check("(Stripe failed the third refund too)", await stripeShows(failsTaking.first.stripeRefundId!, "failed"));
@@ -951,7 +952,7 @@ async function main() {
       await failed(centSettled.b.stripeRefundId!);
       const rest = await failedLateMail(centSettled.b.id);
       const restToHer = await hostTold(centSettled.debtB.id, "fell-away");
-      check("then the second refund fails too: 46 cents more go back to her, so 47 in all and not 48", rest.length === admins.length && rest.every((mail) => mail.body.includes("send $0.46 to the host in Stripe")) && restToHer.length === 1 && restToHer[0].subject === "Connect owes you $0.46 back", `${rest.length} ${restToHer[0]?.subject}`);
+      check("then the second refund fails too: 46 cents more go back to her, so 47 in all and not 48", rest.length === admins.length && rest.every((mail) => mail.body.includes("send $0.46 to the host in Stripe")) && restToHer.length === 1 && restToHer[0].subject === `${APP_NAME} owes you $0.46 back`, `${rest.length} ${restToHer[0]?.subject}`);
       // The founder had called the second off: Connect's cost for it was 47 cents, and is 46 with the first gone.
       await failed(centWaived.a.stripeRefundId!);
       check("the founder had waived the second for 47 cents: with the first gone the books carry 46", (await ledgerOf(centWaived.payment.id, "connect_cost")) === 46 && (await debtOf(centWaived.b.id)).costBookedCents === 46 && (await failedLateMail(centWaived.a.id)).every((mail) => !mail.body.includes("more to the host")), `${await ledgerOf(centWaived.payment.id, "connect_cost")}`);
@@ -963,7 +964,7 @@ async function main() {
       check("(the take-back for all that was sent was settled in full outside the app, and Stripe failed the refund)", repaidDebt.amountCents === repaidSent.sentCents && (await debtOf(repaidRefund.id)).status === "settled" && (await stripeShows(repaidRefund.stripeRefundId!, "failed")));
       await failed(repaidRefund.stripeRefundId!);
       const backToHer = await hostTold(repaidDebt.id, "fell-away");
-      check("she is told that all she paid is owed back to her", backToHer.length === 1 && backToHer[0].subject === `Connect owes you ${formatMoney(repaidDebt.amountCents)} back` && (await reload(repaidPaid.payment.id)).refundedCents === 0);
+      check("she is told that all she paid is owed back to her", backToHer.length === 1 && backToHer[0].subject === `${APP_NAME} owes you ${formatMoney(repaidDebt.amountCents)} back` && (await reload(repaidPaid.payment.id)).refundedCents === 0);
       // (Stripe's test card refuses a second refund of a charge whose refund failed. So the second refund's line is
       // the script's, as in part 6: it points at a real, confirmed refund of another test charge.)
       const secondTime = await refundLine(repaidPaid.payment.id, repaidSent.sentCents, repaidSent.sentCents);
@@ -985,7 +986,7 @@ async function main() {
       const toHer = await db.select().from(schema.messages).where(like(schema.messages.key, `refund-failed-late:${earlyRefund.id}:host:%`));
       const toThem = await failedLateMail(earlyRefund.id);
       check("a refund given before she collected fails after all: the books are as before it, and her share is whole again there", (await refundRow(earlyRefund.id)).status === "failed" && (await reload(earlyPaid.payment.id)).refundedCents === 300 && earlyBooks.refund === earlyBefore.books.refund - 300 && (await refundRow(earlyRefund.id)).underpaidCents === underpaid);
-      check("what was never sent to her is told, once, with the amount: to her, and to each admin to send it", toHer.length === 1 && toHer[0].subject === `Connect owes you ${formatMoney(underpaid)}` && toThem.length === admins.length && toThem.every((mail) => mail.body.includes(`so ${formatMoney(underpaid)} of their share was never sent to them`)) && (await debtsFor(earlyRefund.id)).length === 0, `${formatMoney(underpaid)} ${toHer.length} ${toThem.length}`);
+      check("what was never sent to her is told, once, with the amount: to her, and to each admin to send it", toHer.length === 1 && toHer[0].subject === `${APP_NAME} owes you ${formatMoney(underpaid)}` && toThem.length === admins.length && toThem.every((mail) => mail.body.includes(`so ${formatMoney(underpaid)} of their share was never sent to them`)) && (await debtsFor(earlyRefund.id)).length === 0, `${formatMoney(underpaid)} ${toHer.length} ${toThem.length}`);
 
       // The refund whose line said "on its way" with Stripe's number: Stripe's failure is written under the payment's
       // lock, and a "paid" that somebody read a moment earlier cannot be written over it afterwards.
@@ -1162,7 +1163,7 @@ async function main() {
       const sentU = await sentDuring(() => look(u.started.operationId), () => db.transaction(async (tx) => (await lockPayment(tx, paidR.payment.id), notMade(tx, u.started.operationId, u.id))));
       const paidU = await atStripe(u.id);
       let mailsU = await mailsFor(paidU[0]?.id ?? "none");
-      check("a refund that Stripe pays although it was written down as \"not made\" changes nothing in the books, and each admin gets one email: the refund, Stripe's number for it, that Stripe shows it as paid, that the books have no refund for it, and not to refund it again before looking", sentU.length === 1 && paidU.length === 1 && paidU[0].status === "succeeded" && (await opOf(u.started.operationId)).status === "failed" && (await refundRow(u.id)).status === "failed" && (await reload(paidR.payment.id)).refundedCents === 100 && eachAdminOnce(mailsU) && mailsU.every((mail) => mail.body.includes(paidU[0].id) && mail.body.includes(u.id) && mail.body.includes("What Stripe shows for it: paid.") && mail.body.includes("What Connect's books have: no refund for this money.") && mail.body.includes("Do not refund the same amount again")), `${paidU.length} at Stripe, ${mailsU.length} emails for ${admins.length} admins`);
+      check("a refund that Stripe pays although it was written down as \"not made\" changes nothing in the books, and each admin gets one email: the refund, Stripe's number for it, that Stripe shows it as paid, that the books have no refund for it, and not to refund it again before looking", sentU.length === 1 && paidU.length === 1 && paidU[0].status === "succeeded" && (await opOf(u.started.operationId)).status === "failed" && (await refundRow(u.id)).status === "failed" && (await reload(paidR.payment.id)).refundedCents === 100 && eachAdminOnce(mailsU) && mailsU.every((mail) => mail.body.includes(paidU[0].id) && mail.body.includes(u.id) && mail.body.includes("What Stripe shows for it: paid.") && mail.body.includes(`What ${APP_NAME}'s books have: no refund for this money.`) && mail.body.includes("Do not refund the same amount again")), `${paidU.length} at Stripe, ${mailsU.length} emails for ${admins.length} admins`);
       await sayIfRefundNotInBooks({ operationId: u.started.operationId, refund: paidU[0], booked: async () => (await refundRow(u.id)).stripeRefundId, about: "the check script's own second sighting", next: "nothing." });
       mailsU = await mailsFor(paidU[0].id);
       check("seen a second time, it is not said a second time", eachAdminOnce(mailsU) && mailsU.every((mail) => !mail.body.includes("second sighting")));

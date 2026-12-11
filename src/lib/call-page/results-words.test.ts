@@ -5,6 +5,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import type { Payment } from "@/db/schema";
 import { paidCents, receiptWords, RESULTS_WORDS, type ReceiptInput } from "./results-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const charged = {
   id: "p1",
@@ -55,10 +56,10 @@ describe("a receipt, by who reads it", () => {
     const words = receiptWords(input());
     expect(words.title).toBe("Payment");
     expect(words.headline).toBe("Charged $40.00 of the $40.00 booked.");
-    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer", "Stripe's part", "Connect's part", "The fee in total", "Your share", "Payout"]);
+    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer", "Stripe's part", `${APP_NAME}'s part`, "The fee in total", "Your share", "Payout"]);
     // The fee of $1.96 in its two parts (plans/78, part 1): Connect's 2% of the $40.00, and the rest is Stripe's.
     expect(words.rows.find((row) => row.label === "Stripe's part")?.value).toEqual(["$1.16 (2.9% of the payment)"]);
-    expect(words.rows.find((row) => row.label === "Connect's part")?.value).toEqual(["$0.80 (2%)"]);
+    expect(words.rows.find((row) => row.label === `${APP_NAME}'s part`)?.value).toEqual(["$0.80 (2%)"]);
     expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.96 (4.9%)"]);
     expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual(["$38.04 (95.1%)"]);
     expect(words.rows.find((row) => row.label === "Payout")?.value).toEqual(["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]);
@@ -71,7 +72,7 @@ describe("a receipt, by who reads it", () => {
     expect(all).not.toContain("1.96");
     expect(all).not.toContain("1.16");
     expect(all).not.toContain("38.04");
-    expect(all).not.toMatch(/fee|share|payout|collect|Stripe|Connect's part/i);
+    expect(all).not.toMatch(new RegExp(`fee|share|payout|collect|Stripe|${APP_NAME}'s part`, "i"));
   });
 
   it("a card from outside the US is said in the fee's label, to the host", () => {
@@ -111,12 +112,12 @@ describe("a charge that is still to be taken", () => {
   it("money that waits because the customer reported that someone else took the call: each reads it in their own words (plan 62)", () => {
     const reviewReason = "A customer reported that someone else took this call (R-123).";
     const waits = (role: ReceiptInput["role"], payment: Partial<Payment> = {}) => receiptWords(input({ role, waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, { ...held, needsReview: true, reviewReason, ...payment }));
-    expect(waits("customer").headline).toBe("$40.00 is held. You told us that someone else took this call. Nothing is charged while Connect looks into it.");
-    expect(waits("host").headline).toBe("$40.00 is held. Connect is looking into this call. Nothing is charged or paid until that is decided.");
+    expect(waits("customer").headline).toBe(`$40.00 is held. You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`);
+    expect(waits("host").headline).toBe(`$40.00 is held. ${APP_NAME} is looking into this call. Nothing is charged or paid until that is decided.`);
     // The host is never told who reported, or why.
     expect(waits("host").headline).not.toMatch(/report|someone else|R-123/i);
     expect(waits("admin").headline).toContain("(R-123)");
-    expect(waits("customer", { kind: "member_call" }).headline).toBe("$40.00 of membership time is set aside. You told us that someone else took this call. Nothing is charged while Connect looks into it.");
+    expect(waits("customer", { kind: "member_call" }).headline).toBe(`$40.00 of membership time is set aside. You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`);
     // Nothing is promised about when it is taken, as for every charge under review.
     expect(waits("customer").toBe).toBeNull();
     // A review for another reason reads as it always did.
@@ -184,7 +185,7 @@ describe("the other sentences of the page after a call", () => {
     const at = new Date("2026-11-20T17:10:00.000Z");
     expect(RESULTS_WORDS.endedNow("You", at, "Only your time in the call up to that moment is charged.")).toEqual(["You ended this call on ", { time: at.toISOString() }, ', with "End call now". Only your time in the call up to that moment is charged.']);
     expect(RESULTS_WORDS.endedNow("Maya", at, null).at(-1)).toBe(', with "End call now".');
-    expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "admin", cancelledLate: false })).toEqual(["This call was cancelled by Connect on ", { time: at.toISOString() }, "."]);
+    expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "admin", cancelledLate: false })).toEqual([`This call was cancelled by ${APP_NAME} on `, { time: at.toISOString() }, "."]);
     expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "customer", cancelledLate: true })).toEqual(["This call was cancelled by the customer on ", { time: at.toISOString() }, ", after the free cancelling period."]);
   });
 

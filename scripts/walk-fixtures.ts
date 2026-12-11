@@ -36,6 +36,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, inArray, like, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RECORD = join(tmpdir(), "connect-walk-fixtures.json");
 const HOST = "host@test.local";
@@ -199,7 +200,7 @@ async function main() {
 
   console.log(`Made in "${database}", for ${HOST} (host "${page.displayName}", @${page.handle}) with ${CUSTOMER}:`);
   console.log(`\nStep 18, money owed back (on her earnings screen, under her last collection; each opens with "Read about this"):`);
-  console.log(`  1. a take-back that WAITS for a person at Connect, $12.38: no "I think this is wrong" box.`);
+  console.log(`  1. a take-back that WAITS for a person at ${APP_NAME}, $12.38: no "I think this is wrong" box.`);
   console.log(`       in the app: connect://hosting/owed/${waiting.id}`);
   console.log(`  2. a take-back she was TOLD of, $12.38, after a lost bank dispute: here she presses "I think this is wrong".`);
   console.log(`       in the app: connect://hosting/owed/${told.id}`);

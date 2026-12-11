@@ -13,6 +13,7 @@ import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
 import { answerRequest, askForRefund, closeRequest, declineRequest, RequestError, typedCents } from "@/lib/refunds/requests";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 function message(error: unknown): string {
   if (error instanceof MoneyError) return error.message;
@@ -189,7 +190,7 @@ export async function closeRequestAction(formData: FormData) {
   const who = await decider(callId);
   let notice: string;
   try {
-    if (who?.as !== "admin") throw new RequestError("Only Connect can close a request.");
+    if (who?.as !== "admin") throw new RequestError(`Only ${APP_NAME} can close a request.`);
     await recordAdminAction({ adminId: who.userId, action: "refund request closed", targetId: callId });
     await closeRequest({ callId, adminId: who.userId });
     notice = "The request was closed and the customer has been told.";

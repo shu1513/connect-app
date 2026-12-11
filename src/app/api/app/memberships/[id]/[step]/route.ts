@@ -13,6 +13,7 @@ import { acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown,
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { stripePublishableKey } from "@/lib/payments/stripe";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * Each step of the app, with the one rule's name for it (src/lib/app-door/rules.ts, mayInApp) and
@@ -149,7 +150,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
       const ready = await payCurrentMonth({ membership: { id: membershipId, currentMonthId: monthId }, memberId: me.id, shownMonthId: monthId });
       // Nothing to pay: the payment is not waiting for a card (held already, or given up meanwhile). The screen says how it stands.
       if (!ready) return step === "pay" ? refuse("not_valid", MEMBER_WORDS.nothingToPayNow) : notKnown();
-      const body: AppMembershipPay = { membershipId, month: ready.monthId, clientSecret: ready.clientSecret, publishableKey: stripePublishableKey(), merchant: "Connect", ...(ready.approve ? { approve: ready.approve } : {}) };
+      const body: AppMembershipPay = { membershipId, month: ready.monthId, clientSecret: ready.clientSecret, publishableKey: stripePublishableKey(), merchant: APP_NAME, ...(ready.approve ? { approve: ready.approve } : {}) };
       return answer(body);
     } catch (error) {
       // After "Join" or "Resume" the joining stands also when Stripe could not be reached: the screen offers the

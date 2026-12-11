@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, owedPoints, paidHowWords, payPoints } from "./words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 describe("the confirm-and-pay step, where a card is typed in by hand", () => {
   const step = { pricePer15: "$20.00", bookedPrice: "$40.00", cancelRule: "You can cancel for free until the call starts." };
@@ -104,6 +105,6 @@ describe("a call now that is paid for afterwards (plans/85-call-now-pay-after.md
     expect(points).toContain("As soon as the payment has gone through, you can ask for and book calls again.");
     expect(CALL_WORDS.owedTitle("$16.00")).toBe("You owe $16.00 for this call");
     expect(CALL_WORDS.owedButton("$16.00")).toBe("Pay $16.00");
-    expect(CALL_WORDS.owedForHost("$16.00", "Ben")).toBe("Ben's payment of $16.00 for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. Connect does not pay it in their place.");
+    expect(CALL_WORDS.owedForHost("$16.00", "Ben")).toBe(`Ben's payment of $16.00 for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. ${APP_NAME} does not pay it in their place.`);
   });
 });

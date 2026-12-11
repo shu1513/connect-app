@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Refusal } from "./rules";
 import { APP_CONVERSATION_WORDS, appRefusalWords, CONVERSATION_WORDS, refusalWords } from "./words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -19,7 +20,7 @@ describe("the sentences of a conversation, as the website and the app both say t
     expect(CONVERSATION_WORDS.notConfirmed).toBe("We could not confirm that this was sent. Press Send again: it will not be sent twice.");
     expect(CONVERSATION_WORDS.notSentCopy).toBe("What you wrote was not sent. You can still copy it.");
     // A word the filter refuses (plan 60).
-    expect(CONVERSATION_WORDS.notAllowed).toBe("Your message was not sent. It has words that Connect does not allow. Please take them out and send it again.");
+    expect(CONVERSATION_WORDS.notAllowed).toBe(`Your message was not sent. It has words that ${APP_NAME} does not allow. Please take them out and send it again.`);
     expect(CONVERSATION_WORDS.write("Hana")).toBe("Write to Hana");
     // The actions.
     expect(CONVERSATION_WORDS.muted).toBe("Done. They can write to you only around a call you booked with them.");
@@ -30,7 +31,7 @@ describe("the sentences of a conversation, as the website and the app both say t
   });
 
   it("the sentences that were here before are as they were", () => {
-    expect(CONVERSATION_WORDS.staysOnConnect).toBe("Calls and payments for them stay on Connect.");
+    expect(CONVERSATION_WORDS.staysOnConnect).toBe(`Calls and payments for them stay on ${APP_NAME}.`);
     expect(CONVERSATION_WORDS.bookATime("Hana")).toBe("Book a time with Hana");
     expect(CONVERSATION_WORDS.bookToWrite("Hana")).toBe("Book a call to write to Hana again");
     expect(CONVERSATION_WORDS.mute("Hana")).toBe("Stop messages from Hana between calls");
@@ -57,9 +58,9 @@ describe("the sentences of a conversation, as the website and the app both say t
   it("what the app alone says", () => {
     expect(APP_CONVERSATION_WORDS.noConversations).toBe("You have no conversations yet. You can write to someone from a call you have with them.");
     expect(APP_CONVERSATION_WORDS.writeAgain("Hana")).toBe("You can write to Hana again around your next call.");
-    expect(APP_CONVERSATION_WORDS.mayBeOld).toBe("This may be out of date. Connect cannot be reached right now.");
+    expect(APP_CONVERSATION_WORDS.mayBeOld).toBe(`This may be out of date. ${APP_NAME} cannot be reached right now.`);
     expect(APP_CONVERSATION_WORDS.alerts).toBe("Tell me about new messages on my phone");
-    expect(APP_CONVERSATION_WORDS.reach("help@connect.example")).toBe("To reach Connect, write to help@connect.example.");
+    expect(APP_CONVERSATION_WORDS.reach("help@connect.example")).toBe(`To reach ${APP_NAME}, write to help@connect.example.`);
   });
 
   it("holds nothing about what the apps do not have: the whole file is looked through", () => {

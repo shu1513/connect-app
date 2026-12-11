@@ -33,6 +33,7 @@ import { isDefiniteRefusal, lookUp, stripe, stripeErrorMessage } from "@/lib/pay
 import { applyLetGo, applyTaken, cancelAtStripe, confirmSavedCard, LABEL_SAFE_MS, syncMonth } from "./charge";
 import { monthOwner } from "./locks";
 import { applyPayBackOutcome, earlierTakingAtStripe, outcomeStatus, refundAtStripe, tookFromHost, type PayBackOutcome, type PayBackParams } from "./payback";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export async function recoverMonthOperation(operation: typeof schema.moneyOperations.$inferSelect, now: Date): Promise<void> {
   if (!operation.monthId) return;
@@ -113,7 +114,7 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
           refund: alive,
           booked: async () => (await db.select({ stripeRefundId: schema.membershipRefunds.stripeRefundId }).from(schema.membershipRefunds).where(eq(schema.membershipRefunds.id, params.refundId)))[0]?.stripeRefundId ?? null,
           about: `a membership's pay-back of ${formatMoney(params.amountCents)} to the member's card (pay-back ${params.refundId}, try ${params.attempt}, month ${monthId})`,
-          next: "if this pay-back is still waiting to be sent again, its next try (an hour after the last one failed at the earliest, and not while the charge is disputed) finds this refund at Stripe and counts it instead of sending. If a later try has already been sent, the member may have been paid twice, and Connect does nothing more about it.",
+          next: `if this pay-back is still waiting to be sent again, its next try (an hour after the last one failed at the earliest, and not while the charge is disputed) finds this refund at Stripe and counts it instead of sending. If a later try has already been sent, the member may have been paid twice, and ${APP_NAME} does nothing more about it.`,
         });
       if (!refund && canRepeat()) {
         try {

@@ -30,6 +30,7 @@ import { openPost } from "@/lib/posts/views";
 import { reallyPaidCall } from "./paid-call";
 import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export class ReportError extends Error {}
 
@@ -38,7 +39,7 @@ export const REPORT_REASONS = [
   { key: "sexual", label: "Nudity or sexual content", urgent: false },
   { key: "under18", label: "Someone under 18", urgent: true },
   { key: "threats", label: "Harassment or threats", urgent: true },
-  { key: "offsite", label: "Asked to pay outside Connect", urgent: false },
+  { key: "offsite", label: `Asked to pay outside ${APP_NAME}`, urgent: false },
   // Only for the customer of a call he was in together with the host (plans/62-stand-in-hosts.md, part 1): everyone
   // else is not shown it (`reportReasonsFor`, report-form.ts), and the server refuses it. The one reason that holds money.
   { key: STAND_IN, label: "Someone else took my call", urgent: true },
@@ -385,8 +386,8 @@ export async function warn(input: { adminId: string; userId: string; ruleKey: st
   await db.transaction(async (tx) => {
     await queueEmail(tx, {
       to: person.email,
-      subject: "A reminder of the Connect rules",
-      text: `Hi ${person.name},\n\nThis is a reminder of one of the rules of Connect:\n\n${rule.title}. ${rule.text}\n\n${input.note ? `${input.note}\n\n` : ""}Please keep to the rules. Breaking them again can mean a paused or closed account. The full rules are at ${appUrl()}/rules. If you think this is a mistake, write to ${SUPPORT_EMAIL}.`,
+      subject: `A reminder of the ${APP_NAME} rules`,
+      text: `Hi ${person.name},\n\nThis is a reminder of one of the rules of ${APP_NAME}:\n\n${rule.title}. ${rule.text}\n\n${input.note ? `${input.note}\n\n` : ""}Please keep to the rules. Breaking them again can mean a paused or closed account. The full rules are at ${appUrl()}/rules. If you think this is a mistake, write to ${SUPPORT_EMAIL}.`,
       key: `warning:${input.userId}:${input.requestId}`,
     });
     await recordAdminAction({ adminId: input.adminId, action: "warning sent", targetUserId: input.userId, targetId: input.requestId, detail: `${rule.title}. ${input.note}` }, tx);
@@ -465,7 +466,7 @@ async function pause(input: {
     givenUpPayments = await pauseContributionsOf(tx, person.id, pausedAt, new Date());
     if (input.tellPerson !== false) await queueEmail(tx, {
       to: person.email,
-      subject: "Your Connect account is paused",
+      subject: `Your ${APP_NAME} account is paused`,
       text: `Hi ${person.name},\n\nYour account has been paused ${input.because}\n\nYou can still sign in and see your past calls and receipts, but you cannot book, host or join calls until the pause is lifted. We are ending your requests that were waiting and cancelling your calls that have not started, at no charge to anyone. If you think this is a mistake, write to ${SUPPORT_EMAIL}.`,
       key: input.emailKey,
     });
@@ -548,7 +549,7 @@ export async function pauseUnderage(input: {
     },
     person,
     reason: `${rule.title}. An identity check gave an age under 18.`,
-    because: "because the identity check you took gave an age under 18, and Connect is for adults only.",
+    because: `because the identity check you took gave an age under 18, and ${APP_NAME} is for adults only.`,
     emailKey: key,
     tellPerson: !person.closedAt,
     adminId: null,

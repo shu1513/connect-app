@@ -26,9 +26,10 @@ import { queueRefundEmail } from "./emails";
 import { lockForPayment, lockShare, paymentOwner, type LockedPayment } from "./locks";
 import { ContributionError } from "./rules";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** What a host is told about a tip or a contribution she has collected. */
-export const COLLECTED_FOR_HOST = "This contribution has already been collected, so only Connect can refund it now. If Connect does, you owe your share of it back.";
+export const COLLECTED_FOR_HOST = `This contribution has already been collected, so only ${APP_NAME} can refund it now. If ${APP_NAME} does, you owe your share of it back.`;
 
 const lines = schema.contributionRefunds;
 const pays = schema.contributionPayments;

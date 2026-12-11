@@ -8,6 +8,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueBookingEmails, type BookingEvent, type MemberMoney } from "./emails";
 import { takenUntil } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -15,7 +16,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export async function releaseBookingOfCall(tx: Tx, callId: string, by: "host" | "customer" | "admin", reason?: string, memberMoney?: MemberMoney | null): Promise<void> {
   const [booking] = await tx
     .update(schema.bookings)
-    .set({ stage: "cancelled", endedReason: reason ?? `cancelled by ${by === "admin" ? "Connect" : `the ${by}`}`, endedAt: new Date() })
+    .set({ stage: "cancelled", endedReason: reason ?? `cancelled by ${by === "admin" ? APP_NAME : `the ${by}`}`, endedAt: new Date() })
     .where(and(eq(schema.bookings.callId, callId), eq(schema.bookings.stage, "accepted")))
     .returning();
   if (!booking) return; // a call made before bookings existed, or by a test tool

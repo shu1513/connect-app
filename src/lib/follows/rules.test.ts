@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterEach, beforeEach } from "vitest";
 import { FOLLOW, followEmailsAddress, followEmailsOn, followsAfterCall, inListOrder, insideHours, minuteOfDay, readHours, type AfterCallFacts } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const good: AfterCallFacts = {
   source: "customer",
@@ -144,8 +145,8 @@ describe("the switch for emails to followers", () => {
   });
 
   it("is on with one, which is tidied to a single line", () => {
-    process.env.FOLLOW_EMAILS_ADDRESS = " Connect Inc.\n1 Main Street,  Springfield ";
+    process.env.FOLLOW_EMAILS_ADDRESS = ` ${APP_NAME} Inc.\n1 Main Street,  Springfield `;
     expect(followEmailsOn()).toBe(true);
-    expect(followEmailsAddress()).toBe("Connect Inc. 1 Main Street, Springfield");
+    expect(followEmailsAddress()).toBe(`${APP_NAME} Inc. 1 Main Street, Springfield`);
   });
 });

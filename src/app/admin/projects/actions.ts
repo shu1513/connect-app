@@ -10,6 +10,7 @@ import { hidePost, showPost } from "@/lib/projects/posts";
 import { ProjectError } from "@/lib/projects/rules";
 import { saveProjectsSwitch, saveTipsSwitch } from "@/lib/contributions/switch";
 import { requireAdmin } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 function back(text: string, postId?: string): never {
   // Back to the same post when one was being looked at. The id is only used in an address of our own.
@@ -26,7 +27,7 @@ function problem(error: unknown): string {
 export async function hidePostAction(formData: FormData) {
   const admin = await requireAdmin();
   const postId = String(formData.get("postId") ?? "");
-  let notice = "The post is hidden. Its host sees \"Hidden by Connect\".";
+  let notice = `The post is hidden. Its host sees "Hidden by ${APP_NAME}".`;
   try {
     await hidePost({ adminId: admin.id, postId, note: String(formData.get("note") ?? ""), now: new Date() });
   } catch (error) {

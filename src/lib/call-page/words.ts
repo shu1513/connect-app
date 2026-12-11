@@ -8,6 +8,7 @@
  */
 import type { Part } from "@/lib/booking/book-words";
 import { END_NOW_RULE } from "@/lib/booking/rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** The host's cancelling rule for this call, as the customer reads it before paying. */
 export function cancelRuleSentence(freeCancelMinutes: number, bookedPrice: string): string {
@@ -162,7 +163,7 @@ export const CALL_WORDS = {
   owedPaid: (amount: string) => `You have paid the ${amount} you owed for this call. Thank you.`,
   /** For the customer in the minutes after the call, while what he owes is still being worked out from the call's record. */
   owedSoon: "Your card payment for this call did not go through. What you owe is worked out within a few minutes of the call's end; you can then pay it on this page. Until it is paid you cannot ask for or book a new call.",
-  owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. Connect does not pay it in their place.`,
+  owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. ${APP_NAME} does not pay it in their place.`,
   payTitle: "Confirm your card",
   /**
    * For the customer, once the time to confirm the card is over and before the helper has cancelled the call. It

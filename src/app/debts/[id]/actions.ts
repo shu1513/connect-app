@@ -8,6 +8,7 @@ import { answerObjection, cancelDebt, countHandReversal, DebtError, holdDebt, ob
 import { heldNotice } from "@/lib/disputes/takeback-words";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin, requireUser } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const DEBT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -77,7 +78,7 @@ export async function cancelDebtAction(formData: FormData) {
   let notice: string;
   try {
     const cancelled = await cancelDebt({ debtId: id, adminId: admin.id });
-    notice = cancelled ? "Called off. Nothing is taken, Connect carries the amount, and the host has been told." : "This take-back can no longer be called off: the app has started it, or it has ended.";
+    notice = cancelled ? `Called off. Nothing is taken, ${APP_NAME} carries the amount, and the host has been told.` : "This take-back can no longer be called off: the app has started it, or it has ended.";
   } catch (error) {
     // (A take-back for a tip or a contribution is never called off: Connect does not carry those.)
     notice = said(error, "calling a take-back off");

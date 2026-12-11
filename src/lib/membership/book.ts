@@ -32,6 +32,7 @@ import { takeNow } from "./charge";
 import { lockMembership, lockMonth } from "./locks";
 import { setAside } from "./months";
 import { afterTheWait, isFrozen, memberCallCents, minutesCovered, UNDONE_BOOKINGS_PER_DAY } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export { memberCallCents };
 
@@ -130,7 +131,7 @@ async function mustBeBookable(
   const { customer, hostId, membership, month, startsAt, lengthMinutes, now } = input;
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, customer.id));
   if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make bookings at the moment.");
-  if ((await switches(tx)).requestsOff) throw new BookingError("Connect is not taking new requests right now. Please try again later.");
+  if ((await switches(tx)).requestsOff) throw new BookingError(`${APP_NAME} is not taking new requests right now. Please try again later.`);
   // A customer who owes for a call that was paid for afterwards books no new call, also not from a membership
   // (plans/85-call-now-pay-after.md, decision 8).
   const owes = await whyOwes(tx, customer.id);

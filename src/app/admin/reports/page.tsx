@@ -32,6 +32,7 @@ import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/ru
 import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Reports and safety" };
 
@@ -330,12 +331,12 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                   </p>
                 )}
                 {/* The button is here, on the report: the list further down holds only the newest videos. */}
-                {snapshot.video && !videosKept.has(snapshot.video.id) && <p className="mt-1 opacity-70">This video is not on Connect any more.</p>}
+                {snapshot.video && !videosKept.has(snapshot.video.id) && <p className="mt-1 opacity-70">This video is not on {APP_NAME} any more.</p>}
                 {snapshot.video && videosKept.has(snapshot.video.id) && (
                   <form action={hideVideoPostAction} className="mt-1" data-report-video-hide>
                     <input type="hidden" name="postId" value={snapshot.video.id} />
                     <button type="submit" className={button}>
-                      Hide this video on Connect
+                      Hide this video on {APP_NAME}
                     </button>{" "}
                     <span className="opacity-70">It is taken down for everyone and never taken again. The host is not told. The report stays open.</span>
                   </form>
@@ -778,11 +779,11 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
 
       <h2 id="video-posts" className="mt-10 scroll-mt-4 text-lg font-semibold">Hosts&apos; videos as posts</h2>
       <p className="mt-1 text-sm opacity-70">
-        Ticked: a host&apos;s new public videos on that network appear on her Connect page by themselves, played in the network&apos;s own player. Not ticked: that
+        Ticked: a host&apos;s new public videos on that network appear on her {APP_NAME} page by themselves, played in the network&apos;s own player. Not ticked: that
         network is not read, and none of its videos is shown anywhere. A host can switch it off for herself on her Hosting page.
-        {" "}Connect reads only the channel&apos;s public list of newest videos (no key is needed): whatever she publishes for everyone is shown, with no check of the
-        video itself, except that a title with a word the message filter refuses is held back. A video she deletes or makes private leaves Connect a few
-        hours later, once Connect has read her list twice without it.
+        {" "}{APP_NAME} reads only the channel&apos;s public list of newest videos (no key is needed): whatever she publishes for everyone is shown, with no check of the
+        video itself, except that a title with a word the message filter refuses is held back. A video she deletes or makes private leaves {APP_NAME} a few
+        hours later, once {APP_NAME} has read her list twice without it.
       </p>
       <form action={postsSwitchAction} className="mt-2 space-y-2 text-sm">
         {POST_NETWORKS.map((network) => (

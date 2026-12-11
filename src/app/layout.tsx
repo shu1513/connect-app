@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { NowKeeper } from "@/components/now-keeper";
 import "./globals.css";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = {
   // Each page gives its own name; the site name is added after it.
-  title: { default: "Connect", template: "%s — Connect" },
+  title: { default: APP_NAME, template: `%s — ${APP_NAME}` },
   description: "Private one-to-one video calls.",
 };
 

@@ -7,6 +7,7 @@
  * them) and for the email copy. Plain words and plain logic: nothing here reads anything.
  */
 import type { ConnectionRecord } from "./decide";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** What is saved with a request the app answered by itself: the record it decided by, and how the call ended. */
 export type AutoAnswer = {
@@ -70,12 +71,12 @@ export function whenWords(periods: ConnectionRecord["periods"]): string {
 
 export const AUTO_WORDS = {
   /** Over the notice, before the moment it was decided. */
-  head: "Connect's app answered this by itself on ",
+  head: `${APP_NAME}'s app answered this by itself on `,
   source: "These grades were given by the video service itself during the call. They did not come from either person's phone or browser.",
   /** On the screen after "End call now", in place of the rule for a call somebody ended. */
-  afterEnd: "Connect's app answered the refund request about this call by itself: this call is not charged. The reason is on the call's page.",
+  afterEnd: `${APP_NAME}'s app answered the refund request about this call by itself: this call is not charged. The reason is on the call's page.`,
   /** For the host's phones: a short line that names nobody and no amount. */
-  hostNotice: "A refund request on one of your calls was decided by Connect's app.",
+  hostNotice: `A refund request on one of your calls was decided by ${APP_NAME}'s app.`,
 };
 
 export type AutoNoticeInput = {
@@ -106,22 +107,22 @@ export function autoNotice(input: AutoNoticeInput): string[] {
         ? []
         : [`You ended the call before the booked ${booked} minutes were over. ${input.membership ? "No membership time is used for the rest either." : `Because of ${names.host}'s connection you are not charged for the rest either.`}`];
     return [
-      `${input.membership ? "No membership time is used for this call." : "You will not be charged for this call."} Connect's app decided this by itself, from the video service's record.`,
+      `${input.membership ? "No membership time is used for this call." : "You will not be charged for this call."} ${APP_NAME}'s app decided this by itself, from the video service's record.`,
       `Reason: ${names.host}'s connection was bad for a large part of the call.`,
       evidence(`${names.host}'s`, "yours"),
       ...early,
       AUTO_WORDS.source,
-      `If you think something about this is wrong, write to ${input.writeTo}. A person at Connect will look at it.`,
+      `If you think something about this is wrong, write to ${input.writeTo}. A person at ${APP_NAME} will look at it.`,
     ];
   }
   const early = !saved.endedNow ? [] : [`${saved.endedNow.by === "customer" ? names.customer : "You"} ended the call after ${spanWords(saved.endedNow.afterSeconds)}. It was booked for ${booked} minutes.`];
   return [
-    `${names.customer} asked for a refund because of the connection, and Connect's app has decided by itself, from the video service's record, that this call is not charged.`,
+    `${names.customer} asked for a refund because of the connection, and ${APP_NAME}'s app has decided by itself, from the video service's record, that this call is not charged.`,
     "Reason: your connection was bad for a large part of the call.",
     evidence("your", `${names.customer}'s`),
     ...early,
     AUTO_WORDS.source,
-    `If you think this is wrong, write to ${input.writeTo} within 14 days and tell us why. A person at Connect will look at the record and answer you.`,
+    `If you think this is wrong, write to ${input.writeTo} within 14 days and tell us why. A person at ${APP_NAME} will look at the record and answer you.`,
     'You can test your connection before your next call on the page "Test your connection".',
   ];
 }

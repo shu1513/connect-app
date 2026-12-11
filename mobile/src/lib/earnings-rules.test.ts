@@ -1,5 +1,6 @@
 import type { AppEarnings } from "../../../src/lib/app-door/types";
 import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "./earnings-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "Your last collection" below.';
 type Box = NonNullable<AppEarnings["box"]>;
@@ -87,7 +88,7 @@ describe("a host's earnings in the app", () => {
     expect(saidAfterPress({ ok: true, data: { said: "Your collection was accepted. What was sent is shown below." } }, NOT_KNOWN)).toBe("Your collection was accepted. What was sent is shown below.");
     expect(saidAfterPress({ ok: false, code: "not_valid", message: "Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken." }, NOT_KNOWN)).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken.");
     // No answer, or one that says nothing: the press may have been taken. Never "collected", never "try again".
-    expect(saidAfterPress({ ok: false, code: "unreachable", message: "We could not reach Connect. Please try again." }, NOT_KNOWN)).toBe(NOT_KNOWN);
+    expect(saidAfterPress({ ok: false, code: "unreachable", message: `We could not reach ${APP_NAME}. Please try again.` }, NOT_KNOWN)).toBe(NOT_KNOWN);
     expect(saidAfterPress({ ok: true, data: {} }, NOT_KNOWN)).toBe(NOT_KNOWN);
     expect(saidAfterPress({ ok: true, data: { said: "" } }, NOT_KNOWN)).toBe(NOT_KNOWN);
     expect(saidAfterPress({ ok: true, data: { said: 7 } }, NOT_KNOWN)).toBe(NOT_KNOWN);

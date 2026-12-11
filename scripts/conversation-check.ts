@@ -31,6 +31,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 // People are signed up through the app, so the app must be a local one, like the database.
@@ -320,7 +321,7 @@ async function main() {
       check("the customer's page shows it under her host name, never her account name", customerPage.status === 200 && customerPage.words.includes(hana.displayName) && !customerPage.words.includes(hana.name));
       check("the customer has the Book a time button, to her page", customerPage.html.includes("data-book-a-time") && customerPage.html.includes(`href="/h/${hana.handle}"`));
       check("the host has no such button, and no switch", !hostPage.html.includes("data-book-a-time") && !hostPage.html.includes("data-mute"));
-      check("the line about staying on Connect is beside the box", customerPage.words.includes("Calls and payments for them stay on Connect."));
+      check("the line about staying on Connect is beside the box", customerPage.words.includes(`Calls and payments for them stay on ${APP_NAME}.`));
       check("a web address in a message is plain text, not a link", (await say(talk, hana.id, "see https://example.test/x")).ok && !(await page(`/conversations/${talk}`, cory.jar)).html.includes('href="https://example.test/x"'));
       const strangers = await page(`/conversations/${talk}`, olga.jar);
       const missing = await page(`/conversations/${randomUUID()}`, olga.jar);
@@ -411,12 +412,12 @@ async function main() {
       const before = await newConversationCount(cory.id);
       // What Connect itself wrote to him and he has not read is counted in the same number: two such messages are
       // written here, and the number expected is worked out without the function the top bar uses.
-      await db.insert(schema.messages).values([1, 2].map((n) => ({ userId: cory.id, subject: `From Connect ${n}`, body: "A message from Connect.", key: `talkcheck-${RUN}-notice-${n}` })));
+      await db.insert(schema.messages).values([1, 2].map((n) => ({ userId: cory.id, subject: `From ${APP_NAME} ${n}`, body: `A message from ${APP_NAME}.`, key: `talkcheck-${RUN}-notice-${n}` })));
       const total = await topBarCount(cory.id);
       const list = await page("/messages", cory.jar);
       const read = await page(`/conversations/${talk}`, cory.jar);
       check("the top bar's Messages counts the conversation", before === 1 && total === 3 && /data-messages-link[^>]*data-unread="3"/.test(list.html) && list.words.includes("Messages (3)"), `${before} of ${total}`);
-      check("the Messages page lists it under Conversations, marked New, before what Connect wrote", list.html.includes("data-conversations") && list.html.includes('data-conversation="new"') && list.html.indexOf("Conversations") < list.html.indexOf("From Connect") && list.words.includes(hana.displayName));
+      check("the Messages page lists it under Conversations, marked New, before what Connect wrote", list.html.includes("data-conversations") && list.html.includes('data-conversation="new"') && list.html.indexOf("Conversations") < list.html.indexOf(`From ${APP_NAME}`) && list.words.includes(hana.displayName));
       check("drawing the conversation's page marks nothing as shown", read.status === 200 && (await newConversationCount(cory.id)) === 1);
       check("someone with no conversation sees the Messages page as before", !(await page("/messages", olga.jar)).html.includes("data-conversations"));
     }

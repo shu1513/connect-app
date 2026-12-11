@@ -6,6 +6,8 @@
  * Only the payout account itself is here. What the website says about earnings, collecting them
  * and the fee is not, and is never sent to the app from here: that is another part.
  */
+import { APP_NAME } from "@/lib/home/app-name";
+
 export const PAYOUT_WORDS = {
   title: "Getting paid",
   off: "Paid calls are switched off because Stripe is not set up.",
@@ -24,6 +26,6 @@ export const PAYOUT_WORDS = {
   needsProfile: "To host paid calls you set up a payout account at Stripe. First send your host profile: the account is opened for the country you are based in.",
   paused: "Your account is paused, so the payout setup cannot be opened at the moment.",
   backTitle: "Thank you",
-  back: "Return to the Connect app to see where your payout account stands. You can close this page.",
-  backButton: "Return to the Connect app",
+  back: `Return to the ${APP_NAME} app to see where your payout account stands. You can close this page.`,
+  backButton: `Return to the ${APP_NAME} app`,
 } as const;

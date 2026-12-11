@@ -62,6 +62,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppEarnings, AppHostPage, AppPart, AppPhoneRegistered, AppStart } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -81,7 +82,7 @@ const READERS = "../mobile/src/lib";
 const PROVEN_ELSEWHERE: Array<[string, string[]]> = [
   ["a take-back or a bank dispute about a tip or a contribution: no list, \"not found\", no notification", ["npx tsx scripts/app-owed-check.ts", "npx tsx scripts/app-disputes-check.ts", "npx tsx scripts/tip-check.ts --payouts"]],
   ["a host who earned only tips reads \"Other earnings\"; the line about the yearly statement is the same for every host", ["npx tsx scripts/app-earnings-check.ts"]],
-  ["a collection Connect starts itself, of nothing but a tip, writes no notification (played through the helper's own rounds); one with a call in it writes one", ["npx tsx scripts/tip-check.ts --payouts", "npx tsx scripts/payments-check.ts --payouts"]],
+  [`a collection ${APP_NAME} starts itself, of nothing but a tip, writes no notification (played through the helper's own rounds); one with a call in it writes one`, ["npx tsx scripts/tip-check.ts --payouts", "npx tsx scripts/payments-check.ts --payouts"]],
   ["the sentence under \"Block\" names no contribution", ["npx tsx scripts/app-room-check.ts"]],
   ["a pause whose typed reason is about a diary: the words are in no answer", ["npx tsx scripts/app-account-check.ts"]],
   ["a customer whose only bank dispute is about a contribution is refused a booking as for one about a call", ["npx tsx scripts/app-booking-check.ts"]],
@@ -239,7 +240,7 @@ async function main() {
     if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
   }
   // For this process only: the round that announces a diary post runs inside this script.
-  process.env.FOLLOW_EMAILS_ADDRESS = "Connect Check, 1 Test Street, Springfield";
+  process.env.FOLLOW_EMAILS_ADDRESS = `${APP_NAME} Check, 1 Test Street, Springfield`;
   const { db, schema } = await import("../src/db");
   const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
   if (!database.endsWith("_check")) throw new Error(`This script changes the founder's switches and empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);

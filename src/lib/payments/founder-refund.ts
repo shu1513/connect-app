@@ -10,6 +10,7 @@ import { formatMoney } from "./access";
 import { currentSplit } from "./actions";
 import { refundOwes } from "@/lib/disputes/takeback-rules";
 import { splitAfterRefunds } from "./pricing";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * The grounds on which Connect decides a refund in the host's place (Host Agreement, sections 8.3 and 8.4). The
@@ -252,8 +253,8 @@ export function refundAnswer(outcome: RefundOutcome | null, as: "founder" | "hos
     return as === "founder" ? `${amount} was given back to the customer. The host had not collected this share, so nobody owes anything.` : `The refund of ${amount} was sent to the customer.`;
   }
   const shrank = outcome.memberTime
-    ? `${amount} of the member's time was given back: ${timeWent}, from Connect's money. The host's share shrank by ${formatMoney(outcome.hostOwesCents)}.`
-    : `${amount} was given back to the customer from Connect's money. The host's share shrank by ${formatMoney(outcome.hostOwesCents)}.`;
+    ? `${amount} of the member's time was given back: ${timeWent}, from ${APP_NAME}'s money. The host's share shrank by ${formatMoney(outcome.hostOwesCents)}.`
+    : `${amount} was given back to the customer from ${APP_NAME}'s money. The host's share shrank by ${formatMoney(outcome.hostOwesCents)}.`;
   if (outcome.takeBack === "nothing" || outcome.sentCents <= 0 || outcome.hostOwesCents <= 0) return `${shrank} Nothing can be taken back for it: nothing was sent to the host for this share, or nothing is left of what was sent.`;
   // Nothing is promised that is not known yet: earlier refunds may have used up everything that was sent.
   // A member's time: nothing is asked of the host before the member's money has really gone back.

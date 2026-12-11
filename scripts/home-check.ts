@@ -30,6 +30,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, like, ne, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -207,7 +208,7 @@ async function main() {
       const home = await page("/", cust.jar);
       check("a new person gets the home page, with their first name", home.status === 200 && home.words.includes("Hello, Home"), String(home.status));
       const welcome = home.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
-      check("nothing yet: the welcome line and the search box, and no card of a call", words(welcome).includes("Welcome to Connect") && welcome.includes('action="/search"') && !home.html.includes("data-next-call"));
+      check("nothing yet: the welcome line and the search box, and no card of a call", words(welcome).includes(`Welcome to ${APP_NAME}`) && welcome.includes('action="/search"') && !home.html.includes("data-next-call"));
       check("nothing of what they do not have is shown, and no calendar for someone who never had a call", !home.html.includes("data-calendar") && !home.html.includes("data-followed-hosts") && !home.html.includes("data-diary-news") && !home.html.includes("data-requests-to-answer") && !home.html.includes("data-member-time"));
       check("the top bar says Home", /<nav[\s\S]*?>\s*Home\s*<[\s\S]*?<\/nav>/.test(home.html) && !home.words.includes("Your calls"));
       check("their past calls page is empty", (await page("/calls", cust.jar)).words.includes("No past calls yet."));
@@ -980,7 +981,7 @@ async function main() {
         await db.insert(schema.bookings).values({ hostId: asked.id, customerId: turnedDown.id, startsAt: new Date(Date.now() + 2 * DAY), endsAt: new Date(Date.now() + 2 * DAY + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "declined", requestKey: randomUUID(), requestedAt: now, endedAt: new Date(), endedReason: "declined by host" });
         const afterNo = await page("/", turnedDown.jar);
         const searchBox = afterNo.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
-        check("someone whose only request was declined has no calendar, and still gets the search box, without \"Welcome\"", !afterNo.html.includes("data-calendar") && searchBox.includes('action="/search"') && words(searchBox).includes("You have no call coming up. Find a host to ask for one.") && !words(searchBox).includes("Welcome to Connect"), words(searchBox).slice(0, 80));
+        check("someone whose only request was declined has no calendar, and still gets the search box, without \"Welcome\"", !afterNo.html.includes("data-calendar") && searchBox.includes('action="/search"') && words(searchBox).includes("You have no call coming up. Find a host to ask for one.") && !words(searchBox).includes(`Welcome to ${APP_NAME}`), words(searchBox).slice(0, 80));
         // Nobody's calendar holds anything of another person.
         const others = [await page("/", cal.jar), await page("/", guest.jar), await page("/", outsider.jar)];
         check("nobody else's home page holds any of her requests", others.every((other) => ![waits, atCard, paying, farOff, ended, forKept].some((b) => other.text.includes(b.id))) && ![paid, coming].some((c) => home.text.includes(c.id)));

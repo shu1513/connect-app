@@ -11,6 +11,7 @@ import type { Project, ProjectPost } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
 import { childCheckOn } from "./child-safety";
 import { linksOf, PICTURE } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -42,7 +43,7 @@ export async function lockInStep(tx: Tx, input: { pictureId: string; postId: str
   // The post is hidden, if it is not already. (Its "hidden by" stays empty when nobody pressed anything: this was the app's own step.)
   await tx
     .update(schema.projectPosts)
-    .set({ hiddenAt: input.now, hiddenBy: input.by, hiddenNote: "A picture of this post was removed by Connect.", updatedAt: input.now })
+    .set({ hiddenAt: input.now, hiddenBy: input.by, hiddenNote: `A picture of this post was removed by ${APP_NAME}.`, updatedAt: input.now })
     .where(and(eq(schema.projectPosts.id, input.postId), sql`${schema.projectPosts.hiddenAt} is null`));
 }
 

@@ -42,6 +42,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppEarnings, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -431,14 +432,14 @@ async function main() {
     check("for a call, and called off before anything was taken: no list, as the website's list has no entry", (await read(dana)).box?.owed === null);
     await owedBack(dana, danaCall.paymentId, "settled");
     const owes = (await read(dana)).box?.owed;
-    check("for a call: the website's heading and one entry, in the website's sentence, with the words of the way to its screen", owes?.title === "Money you owe back, or that was taken back" && owes.entries.length === 1 && flat(owes.entries[0].words) === "$1.00 was settled with Connect outside the app. Nothing more is owed for it." && owes.entries[0].read === "Read about this", owes);
+    check("for a call: the website's heading and one entry, in the website's sentence, with the words of the way to its screen", owes?.title === "Money you owe back, or that was taken back" && owes.entries.length === 1 && flat(owes.entries[0].words) === `$1.00 was settled with ${APP_NAME} outside the app. Nothing more is owed for it.` && owes.entries[0].read === "Read about this", owes);
     check("the list has these parts and no other: no count and no sum", Object.keys(owes ?? {}).sort().join(",") === "entries,title" && Object.keys(owes?.entries[0] ?? {}).sort().join(",") === "id,read,words");
     for (let i = 0; i < 10; i++) await owedBack(dana, danaTip.paymentId, "settled");
     const still = (await read(dana)).box?.owed;
     check("ten newer entries about tips are settled after it: the call's entry is still there, alone", still?.entries.length === 1 && still.entries[0].id === owes?.entries[0].id, still);
 
     // ----------------------------------------------------------------------
-    console.log("\n5. A collection Connect started, with a share still being checked (written into the database)");
+    console.log(`\n5. A collection ${APP_NAME} started, with a share still being checked (written into the database)`);
     {
       const checking = await callShare(tia, sam);
       hidden.push(checking.paymentId);

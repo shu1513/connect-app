@@ -9,6 +9,7 @@ import { seeAllWords } from "@/lib/people-rules";
 import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** How long is left, in words, until a moment: "2 hours 5 minutes", "12 minutes", "under a minute". */
 function leftWords(untilMs: number): string {
@@ -163,7 +164,7 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
           </Text>
         </Pressable>
         <Text style={[styles.small, { color: colors.text }]}>
-          {ratingWords(host.rating, "New on Connect")} · {host.price}
+          {ratingWords(host.rating, `New on ${APP_NAME}`)} · {host.price}
         </Text>
         {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>Languages: {host.languages.join(", ")}</Text> : null}
         {host.availableNow ? (

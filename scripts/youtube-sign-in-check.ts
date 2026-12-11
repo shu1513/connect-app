@@ -31,6 +31,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, like } from "drizzle-orm";
 import type { YouTubeChannel, YouTubeLookup, YouTubeSettings } from "../src/lib/profiles/youtube";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 // The sign-in is switched off for this script, whatever the settings file holds: each part switches it on for itself.
 const AS_SET = { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET, site: process.env.PUBLIC_APP_URL };
@@ -122,7 +123,7 @@ async function main() {
 
   try {
     // ----------------------------------------------------------------------
-    console.log("\n1. Switched off, and Connect's own checks at the return");
+    console.log(`\n1. Switched off, and ${APP_NAME}'s own checks at the return`);
     await setSwitches({ postsNetworks: [] });
     const anna = await host("anna");
     const stranger = await host("ole");

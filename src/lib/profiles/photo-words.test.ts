@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ownPhotoIntro, PHOTO_WORDS, photoIntro } from "./photo-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
-const page = readFileSync("src/app/host/page.tsx", "utf8");
+// The page writes the app's name as {APP_NAME}; its sentences are compared with the name written out.
+const page = readFileSync("src/app/host/page.tsx", "utf8").replaceAll("{APP_NAME}", APP_NAME);
 
 describe("a host's photo, as the website and the app both say it", () => {
   it("the sentences are the ones the website's page, its upload address and its buttons use", () => {
@@ -33,7 +35,7 @@ describe("a host's photo, as the website and the app both say it", () => {
 
   it("the photo of someone with no host profile: the Account page's sentences, to the letter, and read from here by that page", () => {
     expect(ownPhotoIntro()).toBe(
-      "You can add a photo. Hosts you ask for a call see it beside your name, and so do hosts you follow. Connect's own staff can see it too, to keep the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. We make our own copy and have it checked automatically before anyone sees it; for the check, our copy is sent to a checking service, without your name. We keep our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and 5 tries in 24 hours.",
+      `You can add a photo. Hosts you ask for a call see it beside your name, and so do hosts you follow. ${APP_NAME}'s own staff can see it too, to keep the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. We make our own copy and have it checked automatically before anyone sees it; for the check, our copy is sent to a checking service, without your name. We keep our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and 5 tries in 24 hours.`,
     );
     expect(PHOTO_WORDS.staysUntilCheck).toBe("Your photo stays as it is until a new one has passed the check.");
     expect(PHOTO_WORDS.onHosting).toBe("Your photo is on your Hosting page.");

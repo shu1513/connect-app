@@ -20,6 +20,7 @@ import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { requireLocalDatabase } from "./local-only";
 import { staleMembershipsSwitch } from "./stale-switch";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -1282,7 +1283,7 @@ async function main() {
     check("a written request of day 14 that the founder handles on day 20: done, and the month goes back", onTime === null && (await MS(d.membershipId)).status === "ended" && (await MS(d.membershipId)).endedBy === "admin" && (await places(d.monthId)) === "0/0/0/0/0/6000", `${onTime} ${await places(d.monthId)}`);
     check("the member is told the day their request arrived", new RegExp(`your request reached us on ${lastDay}`).test(await emailText(d.member.email, "has ended")));
     const [record] = await db.select().from(schema.adminActions).where(and(eq(schema.adminActions.targetId, d.membershipId), eq(schema.adminActions.action, "membership cancelled within 14 days")));
-    check("the founder's action is on record, with the day", Boolean(record) && record.adminId === founder.id && record.detail.includes(`The request reached Connect on ${lastDay}`), record?.detail);
+    check("the founder's action is on record, with the day", Boolean(record) && record.adminId === founder.id && record.detail.includes(`The request reached ${APP_NAME} on ${lastDay}`), record?.detail);
 
     console.log("   …pressed on the last day, and it could not be finished then: a call the database would not cancel");
     const g = await member(host);
@@ -1393,7 +1394,7 @@ async function main() {
     const wDone = await MS(w.membershipId);
     const wRecords = await founderRecords(w.membershipId);
     check("the member's press on day 20 finishes it as the request in writing: ended by \"admin\", the member told the day it arrived, once", wByMember === null && wDone.status === "ended" && wDone.endedBy === "admin" && new RegExp(`your request reached us on ${wDay}`).test(await emailText(w.member.email, "has ended")) && (await endedEmails(w.member.email)) === 1 && (await places(w.monthId)) === "0/0/0/0/0/6000" && (await refundsOf(w.monthId)).length === 1, `${wByMember} ${wDone.status} ${wDone.endedBy}`);
-    check("the founder's action is on record exactly once, under who entered it, with the day and how it was finished", wRecords.length === 1 && wRecords[0].adminId === founder.id && wRecords[0].detail.includes(`The request reached Connect on ${wDay}`) && wRecords[0].detail.includes("Finished by the member's own press"), JSON.stringify(wRecords.map((row) => row.detail)));
+    check("the founder's action is on record exactly once, under who entered it, with the day and how it was finished", wRecords.length === 1 && wRecords[0].adminId === founder.id && wRecords[0].detail.includes(`The request reached ${APP_NAME} on ${wDay}`) && wRecords[0].detail.includes("Finished by the member's own press"), JSON.stringify(wRecords.map((row) => row.detail)));
     await audit("after a founder's 14-day cancellation that the member's press finished", w);
 
     console.log("   …two presses of one request at the same moment: the founder's form and the helper");
@@ -1415,7 +1416,7 @@ async function main() {
     const xDone = await MS(x.membershipId);
     const xRecords = await founderRecords(x.membershipId);
     check("both come back without a refusal, and the membership is ended once, as the request in writing", both[0] === null && both[1] === null && xDone.status === "ended" && xDone.endedBy === "admin" && xDone.fourteenAdminId === founder.id && Boolean((await callOf(xBooked.booking)).cancelledAt), JSON.stringify(both));
-    check("one email that it ended, one line on the founder's record, one pay-back of the whole month", (await endedEmails(x.member.email)) === 1 && xRecords.length === 1 && xRecords[0].detail.includes(`The request reached Connect on ${xDay}`) && (await refundsOf(x.monthId)).length === 1 && (await places(x.monthId)) === "0/0/0/0/0/6000", `${await endedEmails(x.member.email)} emails, ${xRecords.length} records, ${await places(x.monthId)}`);
+    check("one email that it ended, one line on the founder's record, one pay-back of the whole month", (await endedEmails(x.member.email)) === 1 && xRecords.length === 1 && xRecords[0].detail.includes(`The request reached ${APP_NAME} on ${xDay}`) && (await refundsOf(x.monthId)).length === 1 && (await places(x.monthId)) === "0/0/0/0/0/6000", `${await endedEmails(x.member.email)} emails, ${xRecords.length} records, ${await places(x.monthId)}`);
     await audit("after two presses of one 14-day request at the same moment", x);
 
     console.log("   …a request on record, and the first month ends before it is finished: the founder's list keeps it");

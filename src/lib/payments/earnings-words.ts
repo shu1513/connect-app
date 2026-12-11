@@ -9,6 +9,7 @@
  * for those names and must find none, so nothing of that kind is written here, in a note either.
  */
 import { feeRuleWords, type FeeWordsView } from "./fee-parts";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** The paragraph of rules up to the fee: when a share is ready, and how often a host can collect. */
 const RULES_HEAD =
@@ -142,7 +143,7 @@ export function collectWordsOwnAccount(facts: { ready: string; charge: string; c
  * account this collection pays from ("Australia"), or null when it sends what Connect holds for her.
  */
 export function onePlaceWords(ownAccountIn: string | null): string {
-  return `Since you changed your country, your earnings are in more than one place. This collection takes only the earnings ${ownAccountIn ? `in your own Stripe account in ${ownAccountIn}` : "that Connect holds for you"}. You can collect the rest 24 hours later.`;
+  return `Since you changed your country, your earnings are in more than one place. This collection takes only the earnings ${ownAccountIn ? `in your own Stripe account in ${ownAccountIn}` : `that ${APP_NAME} holds for you`}. You can collect the rest 24 hours later.`;
 }
 
 /** "Not ready yet: $31.16". */

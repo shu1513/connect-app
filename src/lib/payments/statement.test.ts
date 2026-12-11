@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import { basedInLine, buildStatement, COLUMNS, plainDollars, readYear, sourcesShown, statementCsv, type Source, type StatementLine } from "./statement";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const line = (kind: string, amountCents: number, at: string, source: Source = "call"): StatementLine => ({ kind, amountCents, at: new Date(at), source });
 
@@ -118,7 +119,7 @@ describe("the file and the year", () => {
   it("is a file a spreadsheet reads: a line of titles, twelve months and the year", () => {
     const csv = statementCsv(buildStatement([line("customer_charge", 5000, "2026-03-10T12:00:00Z"), line("customer_refund", -500, "2026-04-01T12:00:00Z")], 2026)).split("\r\n");
     expect(csv[0]).toContain("Not a tax form");
-    expect(csv[1]).toBe('Month,"Paid by customers","Given back (refunds)","Carried by Connect","Connect\'s fees","Payment fees on tips","Your share","Sent to you","Taken back or paid back","Collection charges"');
+    expect(csv[1]).toBe(`Month,"Paid by customers","Given back (refunds)","Carried by ${APP_NAME}","${APP_NAME}'s fees","Payment fees on tips","Your share","Sent to you","Taken back or paid back","Collection charges"`);
     expect(csv[4]).toBe("March,50.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(csv[5]).toBe("April,0.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(csv[14]).toBe("Year 2026,50.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");

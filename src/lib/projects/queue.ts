@@ -25,6 +25,7 @@ import type { Checker } from "./checks/types";
 import { childCheckOn, childTool, holdSwitch, mayGoOn, mayGoOnSql, switchChildCheckOn, type ChildAnswer, type ChildTool } from "./child-safety";
 import { adminUrl, deleteBytesIfFree, lockInStep, lockPost, refuseInStep, goneWithBytes, tellFounders } from "./picture-steps";
 import { PICTURE } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const pictures = schema.projectPictures;
 const files = schema.projectPictureFiles;
@@ -202,7 +203,7 @@ async function tellAboutNudityOnly(at: Date, whose: SQL | undefined): Promise<vo
   await db.transaction((tx) =>
     tellFounders(tx, {
       subject: "Pictures are being shown after a check for nudity only",
-      text: `${n === 1 ? "One picture is" : `${n} pictures are`} being shown although only Connect's own checker has looked at ${n === 1 ? "it" : "them"}, and that one only looks for nudity.${longest} This happens when every outside checking service is used up or cannot be reached. Each such picture gets its full check as soon as a service answers again.\n\n${adminUrl()}`,
+      text: `${n === 1 ? "One picture is" : `${n} pictures are`} being shown although only ${APP_NAME}'s own checker has looked at ${n === 1 ? "it" : "them"}, and that one only looks for nudity.${longest} This happens when every outside checking service is used up or cannot be reached. Each such picture gets its full check as soon as a service answers again.\n\n${adminUrl()}`,
       key: `pictures-nudity-only:${at.toISOString().slice(0, 10)}`,
     }),
   );

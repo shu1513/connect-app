@@ -9,6 +9,7 @@ import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Message } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Writer = Pick<typeof db, "insert">;
 
@@ -46,7 +47,7 @@ export async function tell(tx: Writer, telling: Telling): Promise<boolean> {
     to: telling.to.email,
     key: telling.key,
     subject: telling.subject,
-    text: `${telling.text}\n${path ? `\nRead it in the app:\n${appUrl()}${path}\n` : ""}\nYou can read every message from Connect under "Messages" in the app:\n${appUrl()}/messages\n`,
+    text: `${telling.text}\n${path ? `\nRead it in the app:\n${appUrl()}${path}\n` : ""}\nYou can read every message from ${APP_NAME} under "Messages" in the app:\n${appUrl()}/messages\n`,
     expiresAt: telling.emailExpiresAt,
   });
   // The two are a pair. One without the other means this key was used somewhere else for something else:

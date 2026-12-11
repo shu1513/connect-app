@@ -12,6 +12,7 @@
  */
 import type { Plan } from "./rules";
 import type { Outcome, Stage, Standing } from "./status";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type Role = "host" | "customer" | "founder";
 
@@ -56,14 +57,14 @@ const WAIT = "The bank decides how it ends, which can take up to three months. W
 function hostNext(facts: Facts): string {
   if (facts.standing !== "waiting") return "The bank is already deciding, so there is nothing to choose.";
   if (facts.noAnswer) return "The bank takes no answer to this dispute, so there is nothing to send. It decides by itself.";
-  if (facts.plan === "leave") return "This is a dispute about the card network's own rules. Fighting one costs Connect 500 dollars each time, so Connect does not fight one of this size by itself.";
+  if (facts.plan === "leave") return `This is a dispute about the card network's own rules. Fighting one costs ${APP_NAME} 500 dollars each time, so ${APP_NAME} does not fight one of this size by itself.`;
   if (facts.askUntil) {
     return (
-      `You choose what Connect does: fight the dispute, or give the money back. Choose by ${facts.askUntil} on the dispute's page. ` +
-      `If you do not choose by then, Connect fights it: it sends the bank its record of this payment.`
+      `You choose what ${APP_NAME} does: fight the dispute, or give the money back. Choose by ${facts.askUntil} on the dispute's page. ` +
+      `If you do not choose by then, ${APP_NAME} fights it: it sends the bank its record of this payment.`
     );
   }
-  return "There is no time left to ask you before the bank's deadline, so Connect is fighting it now: it sends the bank its record of this payment.";
+  return `There is no time left to ask you before the bank's deadline, so ${APP_NAME} is fighting it now: it sends the bank its record of this payment.`;
 }
 
 /** For the founder: what the app does about it, and whether anything is needed from them. */
@@ -96,7 +97,7 @@ export function beganWords(role: Role, facts: Facts): Told {
           text:
             `${facts.customerName}'s bank has asked about ${facts.what} (${facts.amount}).\n\n` +
             `This is a question from the bank, not yet a dispute. It often means the customer did not recognise the payment on their statement. ` +
-            (facts.standing === "waiting" && facts.plan === "answer" ? `Connect is answering it now, with its record of this payment. ` : "") +
+            (facts.standing === "waiting" && facts.plan === "answer" ? `${APP_NAME} is answering it now, with its record of this payment. ` : "") +
             `While the bank's question is open, the money for this payment cannot be collected. We will tell you how it ends.\n\n` +
             `Please do not contact the customer about it.`,
         }
@@ -113,19 +114,19 @@ export function beganWords(role: Role, facts: Facts): Told {
   if (role === "customer") {
     return question
       ? {
-          subject: "Your bank asked us about a payment on Connect",
+          subject: `Your bank asked us about a payment on ${APP_NAME}`,
           text:
             `Your bank has asked us about ${facts.what} (${facts.amount}).\n\n` +
             `If you did not recognise the payment on your statement: this is what it was for. You do not need to do anything.\n\n` +
             `If something went wrong, write to us at ${facts.supportEmail} and a person will look at it.`,
         }
       : {
-          subject: "Your bank opened a dispute about a payment on Connect",
+          subject: `Your bank opened a dispute about a payment on ${APP_NAME}`,
           text:
             `Your bank told us that you disputed ${facts.what} (${facts.amount}).\n\n` +
             `If that was a mistake, or you did not recognise the payment on your statement, you can ask your bank to withdraw the dispute.\n\n` +
             `If something went wrong, write to us at ${facts.supportEmail} and a person will look at it.\n\n` +
-            `While the dispute is open, you cannot start anything new that costs money on Connect: no new request for a call, no added time, no tip, no contribution and no new membership. ` +
+            `While the dispute is open, you cannot start anything new that costs money on ${APP_NAME}: no new request for a call, no added time, no tip, no contribution and no new membership. ` +
             (facts.membership
               ? `This dispute also ends your membership with ${facts.hostName}, and calls booked from that membership are cancelled. Anything else you have already booked or agreed to stays as it is.\n\n`
               : `That changes nothing about calls you have already booked, or anything else you have already agreed to.\n\n`) +
@@ -148,7 +149,7 @@ export function beganWords(role: Role, facts: Facts): Told {
  */
 export function choiceWords(facts: Facts): Told {
   return {
-    subject: `You can now choose what Connect does about ${facts.customerName}'s dispute`,
+    subject: `You can now choose what ${APP_NAME} does about ${facts.customerName}'s dispute`,
     text: `${facts.customerName}'s bank has an open dispute over ${facts.what} (${facts.amount}).\n\n${hostNext(facts)}`,
   };
 }
@@ -158,7 +159,7 @@ export function endedWords(role: Role, facts: Facts, outcome: Outcome): Told {
   const earnings = "Your earnings on the Hosting page show when the money for this payment can be collected.";
   // Only a chargeback ever kept the customer from new payments, so only its ending says anything about them. It
   // speaks of this dispute alone: another one of theirs may still be open.
-  const again = facts.stage === "chargeback" ? " This dispute no longer keeps you from starting new bookings and payments on Connect." : "";
+  const again = facts.stage === "chargeback" ? ` This dispute no longer keeps you from starting new bookings and payments on ${APP_NAME}.` : "";
   if (outcome === "closed") {
     // A question that stayed quiet, or a dispute that was stopped before the bank decided anything.
     const thing = facts.stage === "question" ? "question" : "dispute";
@@ -177,7 +178,7 @@ export function endedWords(role: Role, facts: Facts, outcome: Outcome): Told {
         ? `The dispute ${facts.customerName}'s bank had opened over ${facts.what} (${facts.amount}) has ended: the bank let the payment stand. This dispute no longer holds the money back. ${earnings}`
         : role === "customer"
           ? `The dispute your bank had opened over ${facts.what} (${facts.amount}) has ended: your bank let the payment stand.${again}\n\nIf you think that is wrong, write to us at ${facts.supportEmail}.`
-          : `The dispute over ${facts.what} (${facts.amount}) has ended in Connect's favour: the bank let the payment stand. This dispute no longer holds the money for it back.`;
+          : `The dispute over ${facts.what} (${facts.amount}) has ended in ${APP_NAME}'s favour: the bank let the payment stand. This dispute no longer holds the money for it back.`;
     return { subject: role === "founder" ? `A bank dispute was won: ${facts.customerName} and ${facts.hostName}` : "A bank dispute has ended: the payment stands", text };
   }
   const forCustomer = facts.stopStays
@@ -186,13 +187,13 @@ export function endedWords(role: Role, facts: Facts, outcome: Outcome): Told {
     : again;
   const text =
     role === "host"
-      ? `The dispute ${facts.customerName}'s bank had opened over ${facts.what} has ended: the bank decided for the customer, and the ${facts.amount} does not come back to Connect.\n\n` +
-        `Your share of that money is no longer yours, and the money for this payment stays held back. If you had already collected it, Connect asks Stripe to take it back from your Stripe balance: ` +
+      ? `The dispute ${facts.customerName}'s bank had opened over ${facts.what} has ended: the bank decided for the customer, and the ${facts.amount} does not come back to ${APP_NAME}.\n\n` +
+        `Your share of that money is no longer yours, and the money for this payment stays held back. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance: ` +
         `you get a message with the amount first, and nothing is taken for 14 days after that.\n\n` +
         `If you think this is wrong, write to us at ${facts.supportEmail}.`
       : role === "customer"
         ? `The dispute your bank had opened over ${facts.what} has ended: your bank decided in your favour. The ${facts.amount} is yours again; your bank can tell you when it shows on your account.${forCustomer}`
-        : `The dispute over ${facts.what} is lost: the bank decided for the customer, and the ${facts.amount} it had taken from Connect does not come back.\n\n` +
+        : `The dispute over ${facts.what} is lost: the bank decided for the customer, and the ${facts.amount} it had taken from ${APP_NAME} does not come back.\n\n` +
           `The host's share of this payment stays held back. If the host had already collected it, the app tells them the amount and, 14 days later, asks Stripe to take it back out of the transfer. ` +
           `You get an email when that is so, and can cancel it on the dispute's page until the app starts it.` +
           (facts.stopStays ? `\n\nThe customer cannot start new payments until you allow it again, on the dispute's page.` : "");

@@ -22,6 +22,7 @@ import { projectsOnFor } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { dropWaiting, FollowError, lockFollowers } from "./follows";
 import { EMAILS, followEmailsAddress, followEmailsOn, insideHours } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Reader = Pick<typeof db, "select">;
 type Kind = "online" | "post";
@@ -95,7 +96,7 @@ async function standingOf(reader: Reader, followerId: string, hostId: string, ki
 function footer(person: { id: string; unsubscribeToken: string | null }, hostName: string): string {
   return [
     "—",
-    `Connect · ${followEmailsAddress()} · questions: ${SUPPORT_EMAIL}`,
+    `${APP_NAME} · ${followEmailsAddress()} · questions: ${SUPPORT_EMAIL}`,
     `You get this email because you follow ${hostName} and asked for it. To choose your emails for each host: ${appUrl()}/following`,
     `To stop all emails about hosts you follow: ${unsubscribeUrl(person, "follows")}`,
   ].join("\n");
@@ -202,7 +203,7 @@ export async function announceAvailable(now: Date, onlyHosts?: string[]): Promis
           now,
           announceAt,
           words: (to, host) => ({
-            subject: `${host.displayName} is available now on Connect`,
+            subject: `${host.displayName} is available now on ${APP_NAME}`,
             lines: [
               `${host.displayName} has switched "Available now" on and can take a call right away.`,
               "",

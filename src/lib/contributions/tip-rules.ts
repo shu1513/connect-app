@@ -10,6 +10,7 @@ import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
 import { CONTRIBUTION, ContributionError, readSum } from "./rules";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const TIP = {
   /** The smallest tip: $2.00. */
@@ -154,7 +155,7 @@ export function tipSentences(input: { tipCents: number; hostName: string; callOn
   const { tipCents, hostName, callOn, terms } = input;
   return [
     `You pay ${money(chargeFor(tipCents, terms))}, once: a tip of ${money(tipCents)} for your call with ${hostName} on ${callOn}, and a payment fee of ${cents(feeFor(tipCents, terms))}.`,
-    `${hostName} receives the whole ${money(tipCents)}. Connect keeps nothing of it; the payment fee covers what the payment itself costs.`,
+    `${hostName} receives the whole ${money(tipCents)}. ${APP_NAME} keeps nothing of it; the payment fee covers what the payment itself costs.`,
     `The amount is first only held on your card, normally for three days, and taken after that. Until it is taken you can cancel and pay nothing.`,
     `A bank can make that time shorter for a card. You are always shown, and sent by email, the real moment your money is taken.`,
     `A tip is a thank-you for a call that has taken place. It does not buy another call or any promised reward, and it is not a donation to a charity.`,

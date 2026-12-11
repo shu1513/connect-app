@@ -46,6 +46,7 @@ import { and, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -220,7 +221,7 @@ async function main() {
       check("the list still asks her to confirm who she is, and says that she needs it to accept a call", beforeId.words.includes("Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call. Start the check") && beforeId.words.includes("You can do it now, so you can accept your first request right away."));
       await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
-      const mail = await emailTo(host.email, "Your Connect page is approved");
+      const mail = await emailTo(host.email, `Your ${APP_NAME} page is approved`);
       check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/h/${handle}`), String(mail?.count));
 
       const approved = await page("/host", host.jar);
@@ -416,7 +417,7 @@ async function main() {
         const wantBar = /^\/calls\/[^/]+$/.test(path) ? "none" : bare ? "bare" : jar ? "member" : "visitor";
         if (barOf(reply.text) !== wantBar) wrong.push(`${path}: top bar "${barOf(reply.text)}", expected "${wantBar}"`);
         const title = titleOf(reply.text);
-        if (path === "/" ? title !== "Connect" : !/^.+ — Connect$/.test(title)) wrong.push(`${path}: tab title "${title}"`);
+        if (path === "/" ? title !== APP_NAME : !new RegExp(`^.+ — ${APP_NAME}$`).test(title)) wrong.push(`${path}: tab title "${title}"`);
         for (const href of linksOf(reply.text)) {
           if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) continue;
           const key = href.split(/[?#]/)[0];

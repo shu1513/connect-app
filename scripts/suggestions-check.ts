@@ -23,6 +23,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const APP = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? null;
 const RUN = randomUUID().slice(0, 8);
@@ -628,7 +629,7 @@ async function main() {
       // By now four people are behind David (part 2 added one): 12 points, which puts him ahead of the host who is free now, as the plan's example says.
       check("the row shows the day's hosts in their order: with a fourth person behind him, David comes before the host who is free now", order.join() === [david, frank, emma].map((h) => h.handle).join(), order.join());
       const text = words(section);
-      check("each with name, 'New on Connect', the price and the open time", [frank, david, emma].every((h) => text.includes(h.displayName)) && text.includes("New on Connect") && text.includes("Free calls") && text.includes("Available now") && text.includes("Next open time:"));
+      check("each with name, 'New on Connect', the price and the open time", [frank, david, emma].every((h) => text.includes(h.displayName)) && text.includes(`New on ${APP_NAME}`) && text.includes("Free calls") && text.includes("Available now") && text.includes("Next open time:"));
       check("an X for each, and the same explanation for everyone", (section.match(/aria-label="Hide /g) ?? []).length === 3 && text.includes("Why these hosts?") && text.includes("Two places are kept for hosts who have been shown less often."));
       const whole = words(home.text);
       check("the page never names the people behind a suggestion", ![ben, carla, dan].some((p) => home.text.includes(p.name) || home.text.includes(p.id)));

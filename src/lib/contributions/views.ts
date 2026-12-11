@@ -7,6 +7,7 @@ import { db, schema } from "@/db";
 import type { Contribution, ContributionPayment, ContributionRefund, Payment } from "@/db/schema";
 import { currentSplit } from "@/lib/payments/actions";
 import { unsentEarnings } from "@/lib/payments/collect";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const pays = schema.contributionPayments;
 
@@ -48,7 +49,7 @@ export function endedWords(how: string | null): string {
     case "account_paused":
       return "It could not be taken while one of the two accounts was paused.";
     case "saved_card":
-      return "The card is one that is saved for something else on Connect, so it was not used. Please type a card for it.";
+      return `The card is one that is saved for something else on ${APP_NAME}, so it was not used. Please type a card for it.`;
     case "given_up":
       return "No payment could be put in place for 7 days.";
     case "never_again":

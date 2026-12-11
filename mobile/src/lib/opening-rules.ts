@@ -4,6 +4,7 @@
  */
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE, type Answer } from "./api-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 export type Opening =
   /** Still asking. */
@@ -18,7 +19,7 @@ export type Opening =
 /** Said on the first screen when this phone was signed out without the person pressing "Sign out" here (a new password set elsewhere, say). */
 export const SIGNED_OUT_HERE = "You were signed out on this phone. Please sign in again.";
 
-export const PLEASE_UPDATE = "This version of the Connect app is too old. Please update the app to carry on.";
+export const PLEASE_UPDATE = `This version of the ${APP_NAME} app is too old. Please update the app to carry on.`;
 
 /** The store of this kind of phone, by its name. */
 export function storeName(platform: "android" | "ios"): string {
@@ -59,7 +60,7 @@ export function isStart(data: unknown): data is AppStart {
 export function pausedWords(supportEmail: string): string[] {
   return [
     "Your account is paused. You can still look at your calls, take a request back, cancel a call, and report or block someone. You cannot book, host or join calls.",
-    "The reason is in the email we sent you when your account was paused, and on the Connect website.",
+    `The reason is in the email we sent you when your account was paused, and on the ${APP_NAME} website.`,
     `If you think this is a mistake, write to ${supportEmail}.`,
   ];
 }

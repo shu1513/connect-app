@@ -1,4 +1,5 @@
 import { chosenTime, foldedPoints, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const summary = {
@@ -16,7 +17,7 @@ const summary = {
   points: [[{ bold: "This is a request, not a reservation." }, " Others may ask too."], ["You will have an answer by ", { time: "2026-11-21T14:18:00.913Z" }, "."]],
   inView: [0],
   note: { label: "What would you like to talk about?", max: 300 },
-  cardTerms: "I allow Connect to save my card…",
+  cardTerms: `I allow ${APP_NAME} to save my card…`,
   cardTermsVersion: "2026-11-b",
   idLine: null,
   button: "Continue to card details",
@@ -59,7 +60,7 @@ const nowSummary = {
   pointsTitle: "How a call now works",
   seller: null,
   points: [["Maya has ", { bold: "2 minutes" }, " to accept."]],
-  cardTerms: "I agree that Connect keeps my card for this call…",
+  cardTerms: `I agree that ${APP_NAME} keeps my card for this call…`,
   cardTermsVersion: "2026-11-b",
   idLine: null,
   button: "Save my card and ask now",
@@ -167,7 +168,7 @@ describe("what a tick of the card box was given for", () => {
     const was = tickedFor(summary as never);
     expect(tickedFor({ ...summary, seen: { price: 3000, freeCancel: 60 } } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, seen: { price: 2000, freeCancel: 1440 } } as never)).not.toBe(was);
-    expect(tickedFor({ ...summary, cardTerms: "I allow Connect to hold up to $60.00…" } as never)).not.toBe(was);
+    expect(tickedFor({ ...summary, cardTerms: `I allow ${APP_NAME} to hold up to $60.00…` } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, cardTermsVersion: "2027-01-a" } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, price: "$60.00 at most ($30.00 per 15 minutes)" } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, startsAt: "2026-11-22T17:00:00.000Z" } as never)).not.toBe(was);
@@ -288,7 +289,7 @@ describe("a request's page for its host, and her list", () => {
 });
 
 describe("what the card sheet is given", () => {
-  const step = { clientSecret: "seti_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: "Connect" };
+  const step = { clientSecret: "seti_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: APP_NAME };
   it("takes a secret for saving a card and a key that may be shown", () => {
     expect(isCardStep(step)).toBe(true);
     expect(isCardStep({ ...step, publishableKey: "pk_live_51Abc" })).toBe(true);
@@ -318,7 +319,7 @@ describe("where an identity check stands", () => {
     expect(isIdentity({ ...identity, button: null, tries: null, notice: null, own: null })).toBe(true);
     expect(isIdentity({ ...identity, button: null, tries: null })).toBe(true);
     // The sentence of a check refused for its ID (plans/86): a text or nothing; a server from before it sends none.
-    expect(isIdentity({ ...identity, refused: "This ID is already linked to another Connect account." })).toBe(true);
+    expect(isIdentity({ ...identity, refused: `This ID is already linked to another ${APP_NAME} account.` })).toBe(true);
     expect(isIdentity({ ...identity, refused: null })).toBe(true);
     expect(isIdentity({ ...identity, refused: 1 })).toBe(false);
     expect(isIdentity({ ...identity, refused: ["…"] })).toBe(false);

@@ -5,6 +5,7 @@ import { SitePage } from "@/components/site-page";
 import { formatMoney } from "@/lib/payments/access";
 import { basedInLine, COLUMNS, MONTH_NAMES, movesInYear, PAID_FOR, readYear, sourcesShown, statementFor, statementYears } from "@/lib/payments/statement";
 import { requireUser } from "@/lib/session";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Yearly statement" };
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
       ) : null}
       <p className="mt-3 rounded border border-neutral-400 p-3 text-sm">
         <strong>This is a summary for your own records. It is not a tax form.</strong> You are responsible for reporting your own earnings. All amounts are in US dollars. Each amount is counted in the month it
-        was written into Connect&apos;s books, by the clock in UTC; that can be a little after your customer&apos;s bank moved the money, and it is not the day your own bank paid you.
+        was written into {APP_NAME}&apos;s books, by the clock in UTC; that can be a little after your customer&apos;s bank moved the money, and it is not the day your own bank paid you.
       </p>
       <p className="mt-3 text-sm print:hidden">
         Year:{" "}
@@ -121,29 +122,29 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
           <strong>Given back:</strong> refunds, in the month the refund was written into our books. A payment of December given back in January is in two different years.
         </li>
         <li>
-          <strong>Carried by Connect:</strong> what Connect paid itself after you had collected your share. Two things are in it: a refund of a contribution or a tip that Connect once gave from its own money without
-          touching your share (such a refund now lowers your share, and you owe that part back), and what Connect decided not to take back from you of a share you owed back (after a refund, or after a bank dispute that was lost), in the month it decided so. If Connect later takes such a
+          <strong>Carried by {APP_NAME}:</strong> what {APP_NAME} paid itself after you had collected your share. Two things are in it: a refund of a contribution or a tip that {APP_NAME} once gave from its own money without
+          touching your share (such a refund now lowers your share, and you owe that part back), and what {APP_NAME} decided not to take back from you of a share you owed back (after a refund, or after a bank dispute that was lost), in the month it decided so. If {APP_NAME} later takes such a
           decision off its books again (the bank decided for you after all, say), that shows as a minus.
         </li>
         <li>
-          <strong>Connect&apos;s fees:</strong> the fee on calls, memberships and contributions: Stripe&apos;s part and Connect&apos;s part together. A fee we returned with a refund is taken off again, so a month can show a minus.
+          <strong>{APP_NAME}&apos;s fees:</strong> the fee on calls, memberships and contributions: Stripe&apos;s part and {APP_NAME}&apos;s part together. A fee we returned with a refund is taken off again, so a month can show a minus.
         </li>
         <li>
           <strong>Payment fees on tips:</strong> the card fee your customer paid on top of a tip. You got the tip whole.
         </li>
         <li>
           <strong>Your share:</strong> what you earned, after refunds. For a member&apos;s month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member&apos;s month is counted whole in the month the member paid it.) A refund of a call
-          lowers it, also when Connect then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that Connect once paid from its own money did not; that is in &quot;Carried by Connect&quot;). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under &quot;Your earnings&quot;.
+          lowers it, also when {APP_NAME} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that {APP_NAME} once paid from its own money did not; that is in &quot;Carried by {APP_NAME}&quot;). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under &quot;Your earnings&quot;.
         </li>
         <li>
-          <strong>Sent to you:</strong> what Connect sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.
+          <strong>Sent to you:</strong> what {APP_NAME} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.
         </li>
         <li>
-          <strong>Taken back or paid back:</strong> what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund Connect gave once you had collected), or what you
-          paid back to Connect yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month Connect wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).
+          <strong>Taken back or paid back:</strong> what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund {APP_NAME} gave once you had collected), or what you
+          paid back to {APP_NAME} yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month {APP_NAME} wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).
         </li>
         <li>
-          <strong>Collection charges:</strong> the charge taken for each collection, yours or one Connect started for you. It is already off &quot;Sent to you&quot;.
+          <strong>Collection charges:</strong> the charge taken for each collection, yours or one {APP_NAME} started for you. It is already off &quot;Sent to you&quot;.
         </li>
         <li>
           <strong>Not included:</strong> the payment itself that a customer&apos;s bank took back in a dispute (it is not in &quot;Given back&quot;). If you had one, ask us for the

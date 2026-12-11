@@ -1,23 +1,24 @@
 import type { AppOwed, AppOwedList } from "../../../src/lib/app-door/types";
 import { afterObjecting, isOwed, isOwedList } from "./owed-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11";
-const UNREACHABLE = "Cannot reach Connect. Check your connection and try again.";
+const UNREACHABLE = `Cannot reach ${APP_NAME}. Check your connection and try again.`;
 const list = (over: Partial<AppOwedList> = {}): AppOwedList => ({
   title: "Money you owe back, or that was taken back",
-  entries: [{ id: ID, words: ["$12.38 is owed back: you had collected your share of a payment that Connect then refunded. Connect asks Stripe to take it from your Stripe balance from ", { time: "2026-12-14T18:00:00.000Z" }, "."], read: "Read about this" }],
+  entries: [{ id: ID, words: [`$12.38 is owed back: you had collected your share of a payment that ${APP_NAME} then refunded. ${APP_NAME} asks Stripe to take it from your Stripe balance from `, { time: "2026-12-14T18:00:00.000Z" }, "."], read: "Read about this" }],
   ...over,
 });
 const owed = (over: Partial<AppOwed> = {}): AppOwed => ({
   id: ID,
   title: "Money owed back after a refund",
   lines: [
-    ["Connect has given Ben ", { bold: "$20.00" }, " back for the payment for your call with Ben on ", { time: "2026-11-23T20:00:00.000Z" }, ". You had already collected your share of that payment, so the money came from Connect."],
-    ["From ", { time: "2026-12-14T18:00:00.000Z" }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."],
+    [`${APP_NAME} has given Ben `, { bold: "$20.00" }, " back for the payment for your call with Ben on ", { time: "2026-11-23T20:00:00.000Z" }, `. You had already collected your share of that payment, so the money came from ${APP_NAME}.`],
+    ["From ", { time: "2026-12-14T18:00:00.000Z" }, `, ${APP_NAME} asks Stripe to take it back from your Stripe balance. Until then nothing is taken.`],
   ],
   write: null,
   dispute: null,
-  object: { label: "If you think this is wrong, tell us why. Nothing is taken until a person at Connect has answered you.", button: "I think this is wrong", min: 10, max: 2000 },
+  object: { label: `If you think this is wrong, tell us why. Nothing is taken until a person at ${APP_NAME} has answered you.`, button: "I think this is wrong", min: 10, max: 2000 },
   ...over,
 });
 
@@ -52,12 +53,12 @@ describe("money a host owes back, in the app", () => {
   });
 
   it("after a press: the server's sentence when it took the objection, and what she typed is no longer kept", () => {
-    const taken = "We have your objection. Nothing is taken until a person at Connect has answered you.";
+    const taken = `We have your objection. Nothing is taken until a person at ${APP_NAME} has answered you.`;
     expect(afterObjecting({ ok: true, data: { said: taken } }, "no box", UNREACHABLE)).toEqual({ said: taken, keepText: false, keepScreen: false });
   });
 
   it("the press was taken, and then the reading did not reach Connect: the old screen with its box does not stay, and the confirmation is said", () => {
-    const taken = "We have your objection. Nothing is taken until a person at Connect has answered you.";
+    const taken = `We have your objection. Nothing is taken until a person at ${APP_NAME} has answered you.`;
     expect(afterObjecting({ ok: true, data: { said: taken } }, "not reached", UNREACHABLE)).toEqual({ said: taken, keepText: false, keepScreen: false });
   });
 

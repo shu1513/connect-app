@@ -33,6 +33,7 @@ import { owedFor } from "./owed";
 import { ownPaymentOf } from "./own";
 import { MIN_CHARGE_CENTS } from "./pricing";
 import { moneyTiming, takeDecision } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Reader = Pick<Tx, "select">;
 
@@ -199,7 +200,7 @@ export async function settleOrdinaryCharges(callId: string, now: Date): Promise<
       const amountCents = !answer || answer.choice === "full" ? recordCents : answer.choice === "less" ? Math.min(answer.maxCents ?? 0, recordCents) : 0;
       const lowered: Lowered | undefined = answer && amountCents < recordCents ? { recordCents, by: request?.decidedAs === "admin" ? "admin" : "host" } : undefined;
 
-      const nothingNote = lowered ? `Nothing is charged: ${lowered.by === "admin" ? "Connect" : "the host"} answered the refund request.` : "Nothing was owed for this call.";
+      const nothingNote = lowered ? `Nothing is charged: ${lowered.by === "admin" ? APP_NAME : "the host"} answered the refund request.` : "Nothing was owed for this call.";
       if (fromMonth) {
         // Used, or come back, in this same step: nothing is asked of Stripe. (A frozen month is passed over there.)
         await closeMemberPayment(

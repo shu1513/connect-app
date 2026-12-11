@@ -40,6 +40,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { repeatFromFreshLook, sayIfRefundNotInBooks, WHY_NOT_REPEATED } from "@/lib/payments/refund-tries";
 import { applyRefundOutcome, earlierTryAtStripe, isTry, outcomeStatus, refundAtStripe, refundOnStripesList, type RefundOutcome, type RefundParams } from "./refund";
 import { mayTake } from "./rules";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export async function recoverContributionOperation(operation: typeof schema.moneyOperations.$inferSelect, now: Date): Promise<void> {
   if (!operation.contributionPaymentId) return;
@@ -132,7 +133,7 @@ export async function recoverContributionOperation(operation: typeof schema.mone
           refund: alive,
           booked: async () => (await db.select({ stripeRefundId: tables.contributionRefunds.stripeRefundId }).from(tables.contributionRefunds).where(eq(tables.contributionRefunds.id, params.refundId)))[0]?.stripeRefundId ?? null,
           about: `a tip's or a contribution's refund of ${formatMoney(params.amountCents)} to the contributor's card (refund ${params.refundId}, try ${params.attempt}, contribution payment ${paymentId})`,
-          next: "if this refund is still waiting to be sent again, its next try (an hour after the last one failed at the earliest, and not while the charge is disputed) finds this refund at Stripe and counts it instead of sending. If a later try has already been sent, the contributor may have been paid twice, and Connect does nothing more about it.",
+          next: `if this refund is still waiting to be sent again, its next try (an hour after the last one failed at the earliest, and not while the charge is disputed) finds this refund at Stripe and counts it instead of sending. If a later try has already been sent, the contributor may have been paid twice, and ${APP_NAME} does nothing more about it.`,
         });
       if (!refund && canRepeat()) {
         try {

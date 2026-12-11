@@ -13,6 +13,7 @@ import {
   resetEmailText,
   withoutFacebookKeys,
 } from "./facebook-sign-in";
+import { APP_NAME } from "@/lib/home/app-name";
 
 describe("facebookAddressTrusted", () => {
   it("takes an address Facebook gives as the person's own, since Facebook does not say more", () => {
@@ -146,13 +147,13 @@ describe("the sentences", () => {
 
 describe("resetEmailText", () => {
   it("is the email it always was for an account without Facebook", () => {
-    expect(resetEmailText("Connect", "https://connect.example/r/1", false)).toBe(
-      "Someone asked to reset the password for this Connect account.\n\nTo choose a new password, open this link within one hour:\nhttps://connect.example/r/1\n\nIf this was not you, ignore this email. Your password stays the same.",
+    expect(resetEmailText(APP_NAME, "https://connect.example/r/1", false)).toBe(
+      `Someone asked to reset the password for this ${APP_NAME} account.\n\nTo choose a new password, open this link within one hour:\nhttps://connect.example/r/1\n\nIf this was not you, ignore this email. Your password stays the same.`,
     );
   });
 
   it("tells an account that signs in with Facebook that it needs no password, and what setting one does", () => {
-    const text = resetEmailText("Connect", "https://connect.example/r/1", true);
+    const text = resetEmailText(APP_NAME, "https://connect.example/r/1", true);
     expect(text).toContain('This account signs in with Facebook, so you need no password: on the sign-in page, press "Continue with Facebook".');
     expect(text).toContain("If you want a password anyway, open this link within one hour:\nhttps://connect.example/r/1");
     expect(text).toContain("Setting a password switches signing in with Facebook off for this account.");

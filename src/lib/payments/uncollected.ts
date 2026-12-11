@@ -83,6 +83,7 @@ import { OWN_ACCOUNT_SEND_AFTER_DAYS, payWayOf, waitedLongEnough } from "./pay-w
 import { connectWayAccountOf, countryOfAccount } from "./place";
 import { canCollectAgainAt } from "./rules";
 import { couldNotSendWords, uncollectedWords } from "./uncollected-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const DAY_MS = 24 * 3_600_000;
 /** After a try, the next try of the same host is no sooner than this. */
@@ -103,7 +104,7 @@ export const TELL_ANYWAY_AFTER_MS = 26 * 3_600_000;
 
 const TRY_OVER = "This try has already ended.";
 const NOT_ANSWERED = "A collection of hers has no answer from Stripe yet. Nothing new is sent until it has.";
-const NOT_SILENT = "She is not one of the hosts Connect sends earnings to by itself (any more): her earnings wait until she collects them.";
+const NOT_SILENT = `She is not one of the hosts ${APP_NAME} sends earnings to by itself (any more): her earnings wait until she collects them.`;
 
 type Reader = Pick<Tx, "select">;
 /** Only the check scripts pass this: only these hosts are looked at. */

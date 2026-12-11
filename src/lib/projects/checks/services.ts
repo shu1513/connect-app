@@ -13,6 +13,7 @@ import { openAiChecker } from "./openai";
 import type { Asked, ServiceTurn } from "./order";
 import { sightengineChecker } from "./sightengine";
 import type { Answer, Checker } from "./types";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const checkers = schema.pictureCheckers;
 
@@ -74,7 +75,7 @@ export async function recordAnswers(asked: Checker[], answers: Asked[], at: Date
         if (tell) {
           await tellFounders(tx, {
             subject: `A picture checking service has a fault: ${name}`,
-            text: `The picture checking service "${name}" gave an answer Connect could not use:\n\n${answer.detail}\n\nThis is not the same as the service being used up. While it lasts, new pictures wait and are shown to nobody. The usual cause is a wrong or expired key. Put the right key into the settings, or take that service's key out, which takes the service out of the queue.\n\n${adminUrl()}`,
+            text: `The picture checking service "${name}" gave an answer ${APP_NAME} could not use:\n\n${answer.detail}\n\nThis is not the same as the service being used up. While it lasts, new pictures wait and are shown to nobody. The usual cause is a wrong or expired key. Put the right key into the settings, or take that service's key out, which takes the service out of the queue.\n\n${adminUrl()}`,
             key: `picture-checker-fault:${name}:${at.toISOString()}`,
           });
         }

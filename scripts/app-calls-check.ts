@@ -26,6 +26,7 @@ import type { AppCallPage, AppCalls, AppEndedScreen, AppHome, AppPayStep, Refusa
 import { payOpensAt } from "../src/lib/payments/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -351,7 +352,7 @@ async function main() {
       // The app this tool talks to must be on this tool's own Stripe test key: what is confirmed and removed at Stripe must be what the app made there.
       if (!String(card.publishableKey).startsWith("pk_test_") || card.publishableKey !== process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) throw new Error("The app at " + BASE + " is not using this tool's Stripe test key (.env.local). Stopping.");
       const intentId = (await paymentOf(id)).stripePaymentIntentId;
-      check("the customer starts it: the card sheet gets what it needs to place a hold, and nothing else", keys(card) === "clientSecret,merchant,publishableKey" && /^pi_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(card.clientSecret) && card.merchant === "Connect" && Boolean(intentId) && String(started.headers["cache-control"]).includes("no-store"), `${started.status} ${keys(card)}`);
+      check("the customer starts it: the card sheet gets what it needs to place a hold, and nothing else", keys(card) === "clientSecret,merchant,publishableKey" && /^pi_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(card.clientSecret) && card.merchant === APP_NAME && Boolean(intentId) && String(started.headers["cache-control"]).includes("no-store"), `${started.status} ${keys(card)}`);
       const again = await step(id, "pay", cust.jar);
       const viaWeb = await asBrowser(`/api/calls/${id}/payment/start`, { jar: cust.jar, body: {} });
       check("started again, and started from the website, it is the same one hold", (again.json as AppPayStep).clientSecret === card.clientSecret && viaWeb.status === 200 && (viaWeb.json as { clientSecret?: string }).clientSecret === card.clientSecret && (await paymentOf(id)).stripePaymentIntentId === intentId && (await db.select().from(schema.payments).where(eq(schema.payments.callId, id))).length === 1);

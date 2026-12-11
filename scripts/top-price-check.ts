@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const RUN = randomUUID().slice(0, 8);
 
@@ -117,7 +118,7 @@ async function main() {
     check("lowered to $1,500: her price of $2,000 came down", typeof lowered !== "string" && lowered.topPricePer15Cents === 150_000 && lowered.priceLoweredFrom === 200_000 && lowered.told, lowered);
     check("her price is $1,500 now", (await profileOf(ids.hana)).pricePer15Cents === 150_000 && (await profileOf(ids.hana)).topPricePer15Cents === 150_000);
     const mail = await emailsTo("hana");
-    check("she is told by one email", mail.length === 1 && mail[0].subject === "Your price on Connect is now $1,500.00 per 15 minutes" && mail[0].body.includes("Your price was $2,000.00 per 15 minutes"), mail);
+    check("she is told by one email", mail.length === 1 && mail[0].subject === `Your price on ${APP_NAME} is now $1,500.00 per 15 minutes` && mail[0].body.includes("Your price was $2,000.00 per 15 minutes"), mail);
     const notes = await recordOf(ids.hana);
     check("the founder's record says both", notes.length === 2 && notes[1].detail === "Top price per 15 minutes: from $2,000.00 to $1,500.00. The host's price came down from $2,000.00 to $1,500.00.", notes);
     const raised = await setTop(ids.hana, 250_000);

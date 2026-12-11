@@ -36,6 +36,7 @@ import { CallsPauseBox } from "@/components/calls-pause-box";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 import { moreFeedAction } from "./posts/actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * What a visitor sees at the front address: what Connect is, and the ways in. Under the search box stand up to six
@@ -52,7 +53,7 @@ async function FrontPage() {
       {/* One line on a phone too, with the longer "Create an account" (plans/75-easier-to-use.md, choice K): closer together under 640 pixels. */}
       <header data-site-header="visitor" className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-x-3 gap-y-0 px-4 py-3 sm:gap-4 sm:p-6">
         <Link href="/" className={`inline-flex min-h-11 items-center text-[22px] font-extrabold ${focus}`}>
-          Connect
+          {APP_NAME}
         </Link>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-3 text-[15px] sm:gap-5">
           <Link href="/login" className={`inline-flex min-h-11 min-w-11 items-center text-[#44403c] hover:underline ${focus}`}>

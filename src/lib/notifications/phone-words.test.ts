@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isNoticeKind, NOTICE_CHANNELS, NOTICE_KINDS, NOTICE_OVER, noticeWords, REMINDER_VARIANTS, WROTE_OPENED } from "./phone-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** Every sentence there is: each kind's, and each of a reminder's three. */
 const everySentence = () => [...NOTICE_KINDS.map((kind) => noticeWords(kind)), ...REMINDER_VARIANTS.map((variant) => noticeWords("reminder", variant))].map((words) => `${words.title} ${words.body}`);
@@ -8,7 +9,7 @@ describe("what a notification on a phone says", () => {
   it("has a title and one sentence for every kind", () => {
     for (const kind of NOTICE_KINDS) {
       const words = noticeWords(kind);
-      expect(words.title).toBe("Connect");
+      expect(words.title).toBe(APP_NAME);
       expect(words.body.trim().length).toBeGreaterThan(10);
       expect(words.body.endsWith(".")).toBe(true);
     }

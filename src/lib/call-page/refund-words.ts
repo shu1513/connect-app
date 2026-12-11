@@ -22,6 +22,7 @@ import { COLLECTED_WORDS } from "@/lib/payments/rules";
 import { AUTO_WORDS, autoFacts, autoNotice, readAutoAnswer } from "@/lib/quality-member/words";
 import { ENDED_WORDS, type GradeTimes, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
 import { paidCents } from "./results-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type Names = { host: string; customer: string };
 type Role = "host" | "customer" | "admin";
@@ -58,7 +59,7 @@ export const REFUND_WORDS = {
    * In the place of words a person at Connect typed (the reason of a refund, a message with a decision): those are
    * not sent to the apps. (No email is named: only the customer is sent one, and a host reads this sentence too.)
    */
-  reasonElsewhere: "The reason is on the Connect website, on this call's results page.",
+  reasonElsewhere: `The reason is on the ${APP_NAME} website, on this call's results page.`,
   lookAgain: "Look again",
   /** The screen is no longer what the server would show: nothing was done. */
   noLongerSo: "This is no longer as the screen showed it. Nothing was changed. Look again.",
@@ -158,7 +159,7 @@ export type AskWords = {
  * `appMayAnswer`: the hidden member's switch is "on" (plans/77), so "the host decides" alone would not be true.
  */
 export function askWords(names: Names, until: Date, appMayAnswer = false): AskWords {
-  const byItself = appMayAnswer ? ` If you say the connection was bad and the video service's record clearly shows that it was ${names.host}'s connection, Connect's app answers by itself.` : "";
+  const byItself = appMayAnswer ? ` If you say the connection was bad and the video service's record clearly shows that it was ${names.host}'s connection, ${APP_NAME}'s app answers by itself.` : "";
   return {
     title: "Ask for a refund",
     intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself} One request per call.`],
@@ -233,7 +234,7 @@ export type RequestWords = {
 export function requestWords(input: RequestInput): RequestWords {
   const { role, names, request } = input;
   const host = names.host;
-  const decidedBy = request.decidedAs === "admin" ? "Connect" : host;
+  const decidedBy = request.decidedAs === "admin" ? APP_NAME : host;
   // To the host who answered herself: "You answered", not her own name (plans/61-walk-findings.md).
   const answeredBy = role === "host" && request.decidedAs !== "admin" ? "You" : decidedBy;
   const when: Part = { time: (request.decidedAt ?? request.askedAt).toISOString() };
@@ -254,14 +255,14 @@ export function requestWords(input: RequestInput): RequestWords {
         strong: false,
         words: [
           input.fromMembership
-            ? "What this call uses from the membership is still being decided (its record is being looked at by Connect). Nothing has been used yet, and there is nothing to answer here until that is done."
-            : "The charge for this call is still being decided (its record is being looked at by Connect, or the money is just being taken). Nothing has been taken from the card yet, and there is nothing to answer here until that is done.",
+            ? `What this call uses from the membership is still being decided (its record is being looked at by ${APP_NAME}). Nothing has been used yet, and there is nothing to answer here until that is done.`
+            : `The charge for this call is still being decided (its record is being looked at by ${APP_NAME}, or the money is just being taken). Nothing has been taken from the card yet, and there is nothing to answer here until that is done.`,
         ],
       };
     }
     if (role !== "customer") return null;
     const then: Part[] = input.monthFrozen
-      ? [" This month's membership payment is frozen because of a dispute at your bank. While it is frozen, nothing of that month moves, whatever the answer. An answer is carried out only if the dispute is decided in Connect's favour."]
+      ? [` This month's membership payment is frozen because of a dispute at your bank. While it is frozen, nothing of that month moves, whatever the answer. An answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`]
       : input.answerBy
         ? input.fromMembership
           ? [" Nothing of your membership time is used for this call before ", { time: input.answerBy.toISOString() }, ` unless ${host} answers sooner. If there is no answer by then, the time is used in full; ${host} can still give time back afterwards.`]
@@ -272,7 +273,7 @@ export function requestWords(input: RequestInput): RequestWords {
 
   const answerIntro = (): Part[] => [
     ...(input.monthFrozen
-      ? ["This month's membership payment is frozen because of a dispute at the member's bank. While it is frozen, nothing of that month moves. You can answer now; your answer is carried out only if the dispute is decided in Connect's favour."]
+      ? [`This month's membership payment is frozen because of a dispute at the member's bank. While it is frozen, nothing of that month moves. You can answer now; your answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`]
       : input.fromMembership
         ? [
             "Nothing has been used from the member's membership for this call yet.",
@@ -293,7 +294,7 @@ export function requestWords(input: RequestInput): RequestWords {
       byItself
         ? {
             head: [AUTO_WORDS.head, when, ":"],
-            lines: role === "admin" ? [autoFacts(byItself)] : autoNotice({ role, names, saved: byItself, membership: input.fromMembership, writeTo: input.writeTo ?? "Connect" }),
+            lines: role === "admin" ? [autoFacts(byItself)] : autoNotice({ role, names, saved: byItself, membership: input.fromMembership, writeTo: input.writeTo ?? APP_NAME }),
             small: 'The payment below shows it. While it still says "held", the answer is being applied.',
           }
         : request.status === "answered"
@@ -305,7 +306,7 @@ export function requestWords(input: RequestInput): RequestWords {
         : request.status === "declined"
           ? { head: [`${answeredBy} answered on `, when, ": no refund."], lines: [], small: null }
           : request.status === "closed"
-            ? { head: ["Connect closed this request on ", when, "."], lines: [], small: null }
+            ? { head: [`${APP_NAME} closed this request on `, when, "."], lines: [], small: null }
             : null,
     message: !request.message ? null : input.app && request.decidedAs === "admin" ? REFUND_WORDS.reasonElsewhere : `${answeredBy === "You" ? "Your message" : `Message from ${decidedBy}`}: "${request.message}"`,
     standing: standing(),

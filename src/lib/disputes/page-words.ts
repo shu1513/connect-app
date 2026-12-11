@@ -18,6 +18,7 @@
 import type { OwedPart } from "./owed-words";
 import type { Plan } from "./rules";
 import { isAppeal, standingOf } from "./status";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const DISPUTE_WORDS = {
   // The four facts in the box at the top.
@@ -27,24 +28,24 @@ export const DISPUTE_WORDS = {
   where: "Where it stands",
 
   // The choice.
-  chooseHead: "What should Connect do?",
+  chooseHead: `What should ${APP_NAME} do?`,
   fight: "Fight it",
   fightWords:
-    "Connect sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.",
+    `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.`,
   giveBack: "Give the money back",
 
   /** Followed by Connect's support address and a full stop. */
   writeTo: "If you think something here is wrong, write to",
 
   // The box of take-backs, above its entries.
-  takeBacksHead: "Money Connect takes back",
+  takeBacksHead: `Money ${APP_NAME} takes back`,
   takeBacksWords: "You had collected your share of this payment before the bank decided for the customer.",
   /** For a host paid in the host's own name, when the dispute was lost before collecting (plans/78, part 3b). */
   takeBacksWordsAtOnce: "You had not collected your share of this payment yet when the bank decided for the customer. It was still in your Stripe account, and was taken back out of it.",
 
   // What a press of one of the two buttons answers.
-  savedFight: "Saved. Connect sends the bank its record of this payment.",
-  savedGiveBack: "Saved. Connect tells the bank that it does not contest this dispute.",
+  savedFight: `Saved. ${APP_NAME} sends the bank its record of this payment.`,
+  savedGiveBack: `Saved. ${APP_NAME} tells the bank that it does not contest this dispute.`,
   wrong: "Something went wrong. Nothing was changed. Please try again.",
 
   // Said by the phone app only.
@@ -79,16 +80,16 @@ export function whereWords(dispute: { stage: string; status: string; noAnswer: b
 }
 
 /** Under "What should Connect do?": until when she may choose, and what happens if she does not. */
-export const chooseByWords = (askUntil: Date): OwedPart[] => ["Choose by ", { day: askUntil }, ". If you do not choose by then, Connect fights it. Your first choice stands: it cannot be changed afterwards."];
+export const chooseByWords = (askUntil: Date): OwedPart[] => ["Choose by ", { day: askUntil }, `. If you do not choose by then, ${APP_NAME} fights it. Your first choice stands: it cannot be changed afterwards.`];
 
 /** What "Give the money back" does. `amount`: the disputed amount, written out. */
 export const giveBackWords = (amount: string): string =>
-  `Connect tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the ${amount}, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, Connect asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.`;
+  `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the ${amount}, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.`;
 
 /** What was chosen, for a dispute with a choice: her own, or the one that stands when she made none in time. Null where the page says nothing about a choice. */
 export function chosenWords(dispute: { stage: string; choice: string | null; chosenAs: string | null }): string | null {
   if (dispute.stage !== "chargeback" || !dispute.choice) return null;
-  if (dispute.chosenAs !== "host") return "No choice was made in time (or there was no time to ask), so Connect fights it.";
+  if (dispute.chosenAs !== "host") return `No choice was made in time (or there was no time to ask), so ${APP_NAME} fights it.`;
   return dispute.choice === "fight" ? "You chose: fight it." : "You chose: give the money back.";
 }
 
@@ -97,15 +98,15 @@ export function answerWords(dispute: { answer: string; answeredAt: Date | null }
   const when: OwedPart[] = dispute.answeredAt ? [" on ", { day: dispute.answeredAt }, "."] : ["."];
   switch (dispute.answer) {
     case "proof":
-      return ["Connect sent the bank its record of this payment", ...when];
+      return [`${APP_NAME} sent the bank its record of this payment`, ...when];
     case "given_in":
-      return ["Connect told the bank that it does not contest this dispute", ...when];
+      return [`${APP_NAME} told the bank that it does not contest this dispute`, ...when];
     case "sending":
-      return ["Connect is sending its answer to the bank now."];
+      return [`${APP_NAME} is sending its answer to the bank now.`];
     case "not_ours":
-      return ["Connect's own answer was not sent: the bank stopped waiting before it was due."];
+      return [`${APP_NAME}'s own answer was not sent: the bank stopped waiting before it was due.`];
     case "unknown":
-      return ["The bank has an answer or stopped waiting; whether it was Connect's own could not be confirmed."];
+      return [`The bank has an answer or stopped waiting; whether it was ${APP_NAME}'s own could not be confirmed.`];
     default:
       return null;
   }
@@ -127,7 +128,7 @@ export function meansWords(dispute: { status: string; noAnswer: boolean }, plan:
   const standing = standingOf(dispute.status);
   const lines: MeansLine[] = [];
   if (standing === "waiting" && plan === "leave" && !dispute.noAnswer) {
-    lines.push({ kind: "network", words: "This is a dispute about the card network's own rules. Fighting one costs Connect 500 dollars each time, so Connect does not fight one of this size by itself." });
+    lines.push({ kind: "network", words: `This is a dispute about the card network's own rules. Fighting one costs ${APP_NAME} 500 dollars each time, so ${APP_NAME} does not fight one of this size by itself.` });
   }
   if (standing === "waiting" || standing === "with_bank") {
     lines.push({ kind: "open", words: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it." });
@@ -138,7 +139,7 @@ export function meansWords(dispute: { status: string; noAnswer: boolean }, plan:
   if (standing === "lost") {
     lines.push({
       kind: "lost",
-      words: `Your share of the ${amount} the bank took back is no longer yours, and the money for this payment stays held back. If you had already collected it, Connect asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.`,
+      words: `Your share of the ${amount} the bank took back is no longer yours, and the money for this payment stays held back. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.`,
     });
   }
   return lines;

@@ -8,6 +8,7 @@ import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { messagesOf, MESSAGES_SHOWN, unreadCount } from "@/lib/messages/messages";
 import { requireUser } from "@/lib/session";
 import { MessagesShown } from "./shown";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Messages" };
 
@@ -48,10 +49,10 @@ export default async function MessagesPage() {
               </li>
             ))}
           </ul>
-          <h2 className="mt-8 text-lg font-semibold">From Connect</h2>
+          <h2 className="mt-8 text-lg font-semibold">From {APP_NAME}</h2>
         </section>
       )}
-      <p className="mt-2 text-sm opacity-70">What Connect has written to you. Each message is also emailed to you.</p>
+      <p className="mt-2 text-sm opacity-70">What {APP_NAME} has written to you. Each message is also emailed to you.</p>
       {anyNew && <MessagesShown shownIds={messages.map((message) => message.id)} />}
 
       {messages.length === 0 ? (

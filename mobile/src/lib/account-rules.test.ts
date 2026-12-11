@@ -1,5 +1,6 @@
 import type { AppAccount, AppHostingPhoto } from "../../../src/lib/app-door/types";
 import { isAccount, NOT_KNOWN, saidAfterStep, startZone } from "./account-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ownPhoto = (over: Partial<AppHostingPhoto> = {}): AppHostingPhoto => ({
   title: "Your photo",
@@ -38,7 +39,7 @@ describe("the Account screen's answer", () => {
   it("a whole answer is taken: someone with no host profile, a host, a locked photo, a confirmed ID, people blocked", () => {
     expect(isAccount(account())).toBe(true);
     expect(isAccount(account({ photo: { title: "Your photo", onHosting: "Your photo is on your Hosting page.", own: null, open: null } }))).toBe(true);
-    expect(isAccount(account({ photo: { title: "Your photo", onHosting: null, own: ownPhoto({ locked: "Your photo was removed by Connect, and you cannot choose another one.", upload: null }), open: null } }))).toBe(true);
+    expect(isAccount(account({ photo: { title: "Your photo", onHosting: null, own: ownPhoto({ locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one.`, upload: null }), open: null } }))).toBe(true);
     expect(isAccount(account({ photo: { title: "Your photo", onHosting: null, own: ownPhoto({ id: "photo-1", from: ["Uploaded ", { time: "2026-11-29T18:00:00.000Z" }, "."], remove: "Remove", after: "Your photo stays as it is until a new one has passed the check." }), open: "Add, change or remove your photo" } }))).toBe(true);
     expect(isAccount(account({ identity: { title: "Your ID", confirmed: true, words: "Confirmed.", button: null, small: "…" } }))).toBe(true);
     expect(isAccount(account({ blocked: { title: "People you have blocked", none: null, list: [{ id: "user-1", name: "Maya Hours" }], unblock: "Unblock" } }))).toBe(true);
@@ -110,7 +111,7 @@ describe("what the screen says after a step", () => {
     expect(saidAfterStep({ ok: false, code: "paused", message: "Your account is paused." })).toBe("Your account is paused.");
   });
   it("is \"we could not tell\" when no answer came, or one that cannot be read: never \"saved\", never \"try again\"", () => {
-    expect(saidAfterStep({ ok: false, code: "unreachable", message: "Cannot reach Connect." })).toBe(NOT_KNOWN);
+    expect(saidAfterStep({ ok: false, code: "unreachable", message: `Cannot reach ${APP_NAME}.` })).toBe(NOT_KNOWN);
     expect(saidAfterStep({ ok: true, data: {} })).toBe(NOT_KNOWN);
     expect(saidAfterStep({ ok: true, data: { said: "" } })).toBe(NOT_KNOWN);
     expect(saidAfterStep({ ok: true, data: { said: 3 } })).toBe(NOT_KNOWN);

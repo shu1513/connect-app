@@ -1,6 +1,7 @@
 import type { AppMemberBook, AppMembership, AppMembershipAgree } from "../../../src/lib/app-door/types";
 import { approveOf } from "./call-rules";
 import { agreedFor, isMemberBook, isMemberBooked, isMembership, isMembershipAsk, isMembershipList, isMembershipPay, isSure, keyAfter, keyToSend, membershipScreen, saidAfter } from "./membership-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
 const MONTH = "1b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71";
@@ -209,7 +210,7 @@ describe("the key that makes a press of \"Join\" or \"Resume\" count once", () =
 });
 
 describe("what Stripe's sheet is handed for a month", () => {
-  const step = { membershipId: ID, month: MONTH, clientSecret: "pi_3MadeUpForATest_secret_MadeUpForATest", publishableKey: "pk_test_MadeUpForATest", merchant: "Connect" };
+  const step = { membershipId: ID, month: MONTH, clientSecret: "pi_3MadeUpForATest_secret_MadeUpForATest", publishableKey: "pk_test_MadeUpForATest", merchant: APP_NAME };
 
   it("is a payment the server made and a key that may be shown", () => {
     expect(isMembershipPay(step)).toBe(true);

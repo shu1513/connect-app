@@ -14,6 +14,7 @@ import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLi
 import { Photo } from "@/ui/photo";
 import { Sentence } from "@/ui/sentence";
 import { shape, type, useColors } from "@/ui/theme";
+import { APP_NAME } from "../../../../src/lib/home/app-name";
 
 /**
  * A host's page (plans/45-phone-apps/05-search-and-a-hosts-page.md): who she is, what a call
@@ -253,7 +254,7 @@ function OneHostPage({ handle }: { handle: string }) {
               </Text>
             )}
             {page.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{page.heading.below}</Text> : null}
-            <Text style={[styles.small, { color: colors.text }]}>{ratingWords(page.rating, "New on Connect")}</Text>
+            <Text style={[styles.small, { color: colors.text }]}>{ratingWords(page.rating, `New on ${APP_NAME}`)}</Text>
             {page.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {page.languages.join(", ")}</Text> : null}
           </View>
         </View>

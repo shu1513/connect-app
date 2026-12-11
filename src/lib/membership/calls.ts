@@ -24,6 +24,7 @@ import { lockMonthsOfCall, type LockedMonth } from "./locks";
 import { canBookFrom, comeBack, finishIfSettled, spendSetAside } from "./months";
 import { afterTheWait, feeTermsFor, isFrozen, minutesCovered } from "./rules";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const months = schema.membershipMonths;
 
@@ -263,7 +264,7 @@ export async function decideMemberReview(input: { paymentId: string; amountCents
     if (!payment.needsReview) throw new MoneyError("This payment is not waiting for review.");
     if (now >= memberDecisionDeadline(call)) throw new MoneyError("The deadline for deciding this call has passed.");
     if (input.amountCents === null) {
-      return closeMemberPayment(tx, call, payment, { usedCents: 0, note: "Released by Connect after review.", what: "review", hostCaused: "all" }, now);
+      return closeMemberPayment(tx, call, payment, { usedCents: 0, note: `Released by ${APP_NAME} after review.`, what: "review", hostCaused: "all" }, now);
     }
     const amountCents = input.amountCents;
     // Time added to a call counts only if the host accepted that request.

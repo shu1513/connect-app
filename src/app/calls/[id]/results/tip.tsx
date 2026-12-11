@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import type { FeeTerms } from "@/lib/payments/pricing";
 import { letTipGoAsHostAction, refundTipAsHostAction } from "@/app/tips/actions";
+import { APP_NAME } from "@/lib/home/app-name";
 
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 
@@ -21,7 +22,7 @@ export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: 
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
       <h2 className="text-base font-semibold">Thank {hostName} with a tip</h2>
       <p className="mt-1 opacity-80">
-        {hostName} receives the whole tip; Connect keeps nothing of it. A small payment fee is added for you, so each amount shows what you would pay.
+        {hostName} receives the whole tip; {APP_NAME} keeps nothing of it. A small payment fee is added for you, so each amount shows what you would pay.
       </p>
       <form action="/tips/new" method="get" className="mt-2">
         <input type="hidden" name="call" value={callId} />
@@ -78,13 +79,13 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
           )}
           {state === "cancelling" && <p className="mt-1">We are cancelling it. Its own page says so once that is done.</p>}
           {state === "cancelled" && <p className="mt-1">{payment.authorisedAt ? "It was cancelled. The hold was let go, and nothing was charged." : "It was cancelled. Nothing was charged."}</p>}
-          {state === "problem" && <p className="mt-1">Something about this payment needs a look by Connect. Nothing more happens to it until then.</p>}
+          {state === "problem" && <p className="mt-1">Something about this payment needs a look by {APP_NAME}. Nothing more happens to it until then.</p>}
           {/* What is said about a taken tip is read from what is recorded: the host's share, a problem, what went back. Nothing is claimed beyond that. */}
           {state === "taken" && payment.takenAt && (
             <p className="mt-1">
               {formatMoney(payment.takenCents ?? payment.amountCents)} was taken on <LocalTime iso={payment.takenAt.toISOString()} />.{" "}
               {payment.problem
-                ? "Something about this payment needs a look by Connect."
+                ? `Something about this payment needs a look by ${APP_NAME}.`
                 : !share
                   ? "It had been cancelled, so all of it goes back to your card."
                   : payment.refundedCents === 0 && row.refundUnderWayCents === 0 && !disputed
@@ -104,12 +105,12 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
         <>
           {state === "held" && payment.takeAt && (
             <p className="mt-1">
-              It is held on the customer&apos;s card and taken on <LocalTime iso={payment.takeAt.toISOString()} />. Until then they can cancel it{role === "host" ? ", and you can let it go" : ""}. All of the tip is {role === "host" ? "yours" : "the host's"}: Connect keeps nothing of it.
+              It is held on the customer&apos;s card and taken on <LocalTime iso={payment.takeAt.toISOString()} />. Until then they can cancel it{role === "host" ? ", and you can let it go" : ""}. All of the tip is {role === "host" ? "yours" : "the host's"}: {APP_NAME} keeps nothing of it.
             </p>
           )}
           {state === "cancelling" && <p className="mt-1">It is being cancelled. This page says so once that is done.</p>}
           {state === "cancelled" && <p className="mt-1">It was cancelled before the money was taken. Nothing was charged.</p>}
-          {state === "problem" && <p className="mt-1">Something about this payment needs a look by Connect. Nothing more happens to it until then.</p>}
+          {state === "problem" && <p className="mt-1">Something about this payment needs a look by {APP_NAME}. Nothing more happens to it until then.</p>}
           {state === "taken" && payment.takenAt && (
             <p className="mt-1">
               The money was taken on <LocalTime iso={payment.takenAt.toISOString()} />.{" "}
@@ -133,7 +134,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
                   )}
                 </>
               ) : payment.problem ? (
-                "Something about this payment needs a look by Connect. Nothing has been written for " + (role === "host" ? "you" : "the host") + " yet."
+                `Something about this payment needs a look by ${APP_NAME}. Nothing has been written for ` + (role === "host" ? "you" : "the host") + " yet."
               ) : (
                 "It had been cancelled before, so all of it goes back to the customer."
               )}
@@ -167,7 +168,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
               <span className="basis-full opacity-70">The customer paid {formatMoney(payment.takenCents ?? payment.amountCents)} (the tip and the payment fee). What you give back goes to their card, and your share gets smaller in the same proportion.</span>
             </form>
           )}
-          {role === "host" && state === "taken" && sent && <p className="mt-1 opacity-70">You have collected this tip, so only Connect can refund it now. If Connect does, you owe your share of it back.</p>}
+          {role === "host" && state === "taken" && sent && <p className="mt-1 opacity-70">You have collected this tip, so only {APP_NAME} can refund it now. If {APP_NAME} does, you owe your share of it back.</p>}
         </>
       )}
     </section>

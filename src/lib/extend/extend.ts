@@ -39,6 +39,7 @@ import { switches } from "@/lib/safety/switches";
 import { PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { askWindow, canStillAccept, extensionPriceCents, MAX_REQUESTS_PER_CALL, minutesProblem, minutesThatFit } from "./rules";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -82,7 +83,7 @@ async function whyNot(reader: Reader, call: Call, now: Date): Promise<string | n
     .from(schema.user)
     .where(inArray(schema.user.id, [call.hostId, call.customerId]));
   if (people.out > 0 || (await isBlockedEitherWay(call.hostId, call.customerId, reader))) return NO_LONGER;
-  if ((await switches(reader)).joiningOff) return "Calls are paused across Connect right now, so time cannot be added.";
+  if ((await switches(reader)).joiningOff) return `Calls are paused across ${APP_NAME} right now, so time cannot be added.`;
   return null;
 }
 

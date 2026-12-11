@@ -20,6 +20,7 @@ import { block } from "@/lib/safety/blocks";
 import { endCallNow } from "@/lib/safety/calls";
 import { faceCheckPage } from "@/lib/safety/face-words";
 import { enterCall } from "@/lib/video/enter";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /**
  * "It cannot be told just now what became of this step": said as the server not being reached (no answer of the
@@ -267,7 +268,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     if ("refused" in started) return refusalOf(started);
     if ("alreadyHeld" in started) return page();
     // With `approve`, the saved card only needs its bank's approval: the app offers that first (plans/65-approve-with-the-saved-card.md).
-    const body: AppPayStep = { clientSecret: started.clientSecret, publishableKey: started.publishableKey, merchant: "Connect", ...(started.approve ? { approve: started.approve } : {}) };
+    const body: AppPayStep = { clientSecret: started.clientSecret, publishableKey: started.publishableKey, merchant: APP_NAME, ...(started.approve ? { approve: started.approve } : {}) };
     return answer(body);
   }
 

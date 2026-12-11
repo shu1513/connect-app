@@ -6,6 +6,7 @@
  */
 import { PAY_AFTER } from "@/lib/booking/now-rules";
 import { END_WORDS } from "./end-words";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export const ROOM_WORDS = {
   check: "Check your camera and microphone, then join.",
@@ -112,10 +113,10 @@ export const APP_ROOM_WORDS = {
   reconnecting: "The connection was lost. Trying to connect again…",
   joinAgain: "Join again",
   // (The phone app's connection check sends the camera's picture too, and only when the person starts one: plans/45-phone-apps/09c-the-connection-check.md.)
-  cameraWhy: (other: string) => `Connect uses the camera only during the call, so that ${other} can see you, and for a connection check that you start yourself.`,
-  microphoneWhy: (other: string) => `Connect uses the microphone only during the call, so that ${other} can hear you.`,
-  cameraRefused: "Connect is not allowed to use the camera on this phone. To be seen, allow it in the phone's settings. You can also join without it.",
-  microphoneRefused: "Connect is not allowed to use the microphone on this phone. To be heard, allow it in the phone's settings. You can also join without it.",
+  cameraWhy: (other: string) => `${APP_NAME} uses the camera only during the call, so that ${other} can see you, and for a connection check that you start yourself.`,
+  microphoneWhy: (other: string) => `${APP_NAME} uses the microphone only during the call, so that ${other} can hear you.`,
+  cameraRefused: `${APP_NAME} is not allowed to use the camera on this phone. To be seen, allow it in the phone's settings. You can also join without it.`,
+  microphoneRefused: `${APP_NAME} is not allowed to use the microphone on this phone. To be heard, allow it in the phone's settings. You can also join without it.`,
   openSettings: "Open the phone's settings",
   /** Android: the button under the two sentences on why. The phone then asks, once. */
   allow: "Allow the camera and the microphone",
@@ -134,9 +135,9 @@ export const APP_ROOM_WORDS = {
   /** Said for a moment when the call's end has moved later. The clock beside it shows the new time. */
   timeAdded: "Time was added to this call.",
   /** Android: the notice in the phone's top bar for as long as the person is in the call. Touching it leads back to the app. */
-  noticeTitle: "In a call on Connect",
+  noticeTitle: `In a call on ${APP_NAME}`,
   noticeText: "Touch to go back to the call.",
-  noticeWhy: "While you are in a call, Connect shows a notice at the top of the phone, so that you can find your way back to the call.",
+  noticeWhy: `While you are in a call, ${APP_NAME} shows a notice at the top of the phone, so that you can find your way back to the call.`,
   chat: "Chat",
   chatNew: "Chat, new message",
   chatEmpty: "No messages yet. What is written here is not kept after the call.",

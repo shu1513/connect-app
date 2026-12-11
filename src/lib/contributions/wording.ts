@@ -5,6 +5,7 @@
  * differ. Change a sentence, change the version.
  */
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 export const CONTRIBUTION_WORDING_VERSION = "2026-11-20";
 
 const money = moneyText;
@@ -34,8 +35,8 @@ export function summarySentences(input: { kind: "once" | "monthly"; amountCents:
  * agrees to, so it must not promise more than the sentences beside it (the legal review of that day).
  */
 const BOXES: Record<string, (amount: string) => string> = {
-  "2026-11-19": (amount) => `I agree that Connect holds ${amount} on my card today and every month, and takes it three days later each time, until I cancel.`,
-  "2026-11-20": (amount) => `I agree that Connect holds ${amount} on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`,
+  "2026-11-19": (amount) => `I agree that ${APP_NAME} holds ${amount} on my card today and every month, and takes it three days later each time, until I cancel.`,
+  "2026-11-20": (amount) => `I agree that ${APP_NAME} holds ${amount} on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`,
 };
 
 /**

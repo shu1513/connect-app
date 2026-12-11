@@ -22,6 +22,7 @@ import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
 import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
 import { stripe } from "./stripe";
 import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
 
 export type FrozenTotals = { hostSeconds: number; customerSeconds: number; togetherSeconds: number };
 /**
@@ -496,7 +497,7 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       // money. plans/78, part 3a; disputes/takeback.ts.)
       if (collected) {
         if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.card);
-        if (!input.reason?.trim()) throw new MoneyError("Say why Connect refunds this in the host's place: the host is told the reason.");
+        if (!input.reason?.trim()) throw new MoneyError(`Say why ${APP_NAME} refunds this in the host's place: the host is told the reason.`);
       }
       // (Never while the share is on its way to the host: a payment has one money action in flight at a time, so a
       // refund is not even begun while a sending is unanswered. scripts/owed-check.ts keeps watch over that.)

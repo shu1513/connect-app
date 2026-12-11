@@ -22,6 +22,7 @@ import { signInComesFrom } from "./api";
 import { isLoginToolAddress, isServer } from "./api-rules";
 import { changeOutcome, codeProblem, emailLinks, NOT_REACHED, passwordProblem, signInOutcome, TOO_MANY, typedCode, type AuthError, type ChangeOutcome, type CodeProblem, type SignInOutcome } from "./auth-rules";
 import { PLAIN_HTTP_ALLOWED, SERVER } from "./config";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** Whether the server in the app's settings is one the app may talk to at all. */
 export const SERVER_USABLE = isServer(SERVER, { plain: PLAIN_HTTP_ALLOWED });
@@ -40,7 +41,7 @@ const WAIT_MS = 15_000;
  */
 const sender = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const address = String(input instanceof Request ? input.url : input);
-  if (!SERVER_USABLE || !isLoginToolAddress(SERVER, address)) throw new Error("Not an address of Connect's login tool.");
+  if (!SERVER_USABLE || !isLoginToolAddress(SERVER, address)) throw new Error(`Not an address of ${APP_NAME}'s login tool.`);
   const path = new URL(address).pathname;
   // "Who is signed in?" renews the sign-in and writes it to the phone. Only the app's own renewal, in its turn, may
   // ask it: the kit also asks it by itself, out of turn, and such an answer could write a sign-in back after a sign-out.

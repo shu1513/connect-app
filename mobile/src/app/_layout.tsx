@@ -14,6 +14,7 @@ import { makeChannels, useTouchedNotices } from "@/lib/phone-notices";
 import { whereFor } from "@/lib/where-rules";
 import { Loading, Problem } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /**
  * The frame every screen sits in (plans/45-phone-apps/02-the-frame.md). Before any screen is
@@ -127,7 +128,7 @@ function Opened() {
   }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}>
-      {opening.kind === "asking" ? <Loading words="Opening Connect…" /> : null}
+      {opening.kind === "asking" ? <Loading words={`Opening ${APP_NAME}…`} /> : null}
       {opening.kind === "unreachable" ? <Problem words={opening.message} onRetry={askAgain} /> : null}
       {/* With a store page built in: a button that opens it. While the app is in no store: one sentence that says the
           new version is not there yet (plans/61-walk-findings.md). "Try again" asks the server once more, so an app left

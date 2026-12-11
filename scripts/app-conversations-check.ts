@@ -43,6 +43,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppBlocked, AppBooking, AppContacts, AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppReportForm, AppReportSent, AppResults, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
@@ -455,7 +456,7 @@ async function main() {
       check("the number counts the conversations with something new, as the website's own count does", (await countOf(olga)) === 2 && (await newConversationCount(olga.id)) === 2 && keysOf((await get(olga, "/count")).json) === "count");
       const empty = await listOf(nina);
       check("someone with no conversation reads the sentence for that, and the number is 0", empty.list.length === 0 && empty.none === "You have no conversations yet. You can write to someone from a call you have with them." && (await countOf(nina)) === 0);
-      check("how to reach Connect stands under the list", list.reach === `To reach Connect, write to ${SUPPORT_EMAIL}.`);
+      check("how to reach Connect stands under the list", list.reach === `To reach ${APP_NAME}, write to ${SUPPORT_EMAIL}.`);
       check("the person's own switch for alerts is on at first", list.alerts.on === true && list.alerts.label === "Tell me about new messages on my phone");
       const off = await post(olga, "/alerts", { on: false });
       const stored = async () => (await db.select({ on: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, olga.id)))[0]?.on;
@@ -492,7 +493,7 @@ async function main() {
     await raw(cStopped, stop.id, 1, 11 * DAY);
     {
       const a = await asOnTheWebsite(cory, cAround);
-      check("around a call: the box is open, with its label, the longest length, and the line about calls and payments", a.same && a.page.box?.label === `Write to ${ava.displayName}` && a.page.box.max === 2000 && a.page.box.send === "Send" && a.page.box.sending === "Sending…" && a.page.box.line === "Calls and payments for them stay on Connect." && a.page.closed === null, a.detail);
+      check("around a call: the box is open, with its label, the longest length, and the line about calls and payments", a.same && a.page.box?.label === `Write to ${ava.displayName}` && a.page.box.max === 2000 && a.page.box.send === "Send" && a.page.box.sending === "Sending…" && a.page.box.line === `Calls and payments for them stay on ${APP_NAME}.` && a.page.closed === null, a.detail);
       check("...with the ordinary way to book her: the button, and her page in the app", a.page.book?.label === `Book a time with ${ava.displayName}` && a.page.book.handle === ava.handle);
       check("...and no switch yet: the two have not talked", a.page.mute === null);
       const b = await asOnTheWebsite(cory, cInside);
@@ -557,7 +558,7 @@ async function main() {
 
       const whole = await pageOf(cory, cInside);
       check("one conversation has these parts and no other; a message has four", keysOf(whole) === "block,book,box,closed,earlier,id,latest,messages,mute,name,none,notice,offline,refreshSeconds,report,shown,you" && whole.messages.every((one) => keysOf(one) === "at,mine,number,words") && keysOf(whole.box) === "label,line,max,send,sending" && keysOf(whole.book) === "handle,label" && keysOf(whole.mute) === "button,explanation,set" && keysOf(whole.block) === "label,no,sure,yes" && keysOf(whole.shown) === "from,to" && keysOf(whole.offline) === "kept,notConfirmed,old");
-      check("the sentences for when the server cannot be reached come with the conversation, and it says how often to ask again", whole.offline.old === "This may be out of date. Connect cannot be reached right now." && whole.offline.notConfirmed === "We could not confirm that this was sent. Press Send again: it will not be sent twice." && whole.offline.kept === "What you wrote was not sent. You can still copy it." && whole.refreshSeconds === 5 && whole.report === "Report" && whole.you === "You" && whole.notice === null);
+      check("the sentences for when the server cannot be reached come with the conversation, and it says how often to ask again", whole.offline.old === `This may be out of date. ${APP_NAME} cannot be reached right now.` && whole.offline.notConfirmed === "We could not confirm that this was sent. Press Send again: it will not be sent twice." && whole.offline.kept === "What you wrote was not sent. You can still copy it." && whole.refreshSeconds === 5 && whole.report === "Report" && whole.you === "You" && whole.notice === null);
       check("a message says whether it is the reader's own, never who wrote it", whole.messages.length === 1 && whole.messages[0].mine === false && (await pageOf(hana, hQuiet)).messages[0].mine === false && !JSON.stringify(whole).includes(ines.id));
     }
 
