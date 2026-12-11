@@ -174,6 +174,7 @@ What each report does:
 | "Bounce", permanent | Rule 2, the email is marked bounced, and the address is not written to again. |
 | "Bounce", temporary or of unknown kind | Rule 2, and the email is marked bounced. The address stays usable. (Amazon reports such a bounce only once it has given up on that email.) |
 | "Complaint" | Rule 2, the address is marked as complained, and that person's reminders are switched off. For a complaint "on the account's list" see rule 7. A report of the kind "not spam" (an email was taken out of the spam folder) is rule 2 only. |
+| "Reject" (Amazon took the email and then refused to send it) | Rule 2, and the email is marked as not arrived. |
 | Anything else | Rule 2 only. |
 | A report without Connect's label, or with the number of an email the outbox does not hold | Accepted and let go. Nothing is stopped and nobody's reminders are touched: the other site's emails are none of Connect's business. |
 
@@ -308,6 +309,15 @@ points, all taken:
 
 Not taken: checking the chain of Amazon's certificate as well. The certificate is fetched over a
 secure connection from Amazon's own address only, and Astra found no way to forge a message.
+
+## CodeRabbit's review (pull request 355)
+
+One point, taken: the topic may post the same report twice, and a complaint posted a second time
+switched a person's reminders off again after they had switched them on. Now the reminders are
+switched off only when the complaint is new for the address, in one step with keeping it.
+CodeRabbit asked for a record of every report already handled; the one step above does what that
+would, without a new table. Found by Fable while waiting: a report "Reject" (Amazon took the email
+and then refused to send it) now marks the email as not arrived.
 
 ## As built (10 December 2026)
 

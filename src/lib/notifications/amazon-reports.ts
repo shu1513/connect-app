@@ -189,6 +189,8 @@ export function readReport(event: unknown): Report | null {
     if (e.complaint?.complaintFeedbackType === "not-spam") return report;
     return { ...report, complained: true };
   }
+  // Amazon took the email and then refused to send it (it says: a virus). It did not arrive.
+  if (e.eventType === "Reject") return { ...report, mark: "bounced", note: "not sent: Amazon rejected the email after taking it" };
   // "Send" and anything else: nothing to mark beyond the fact that Amazon took the email.
   return report;
 }

@@ -359,6 +359,11 @@ async function main() {
       await applyReport(reportOf(marked, moaner.email, { eventType: "Complaint", complaint: { complaintFeedbackType: "abuse" } }));
       const [afterMarked] = await db.select().from(schema.user).where(eq(schema.user.id, moaner.id));
       check("an email marked as spam stops the address for all but sign-in links, and switches the person's reminders off", (await stopped(moaner.email)) === "complained" && afterMarked.reminderEmails === false && (await row(marked)).bouncedAt === null);
+      // The person switches reminders on again, and the topic posts the same report a second time (it may).
+      await db.update(schema.user).set({ reminderEmails: true }).where(eq(schema.user.id, moaner.id));
+      await applyReport(reportOf(marked, moaner.email, { eventType: "Complaint", complaint: { complaintFeedbackType: "abuse" } }));
+      const [afterTwice] = await db.select().from(schema.user).where(eq(schema.user.id, moaner.id));
+      check("the same complaint posted a second time does not switch the reminders off again", afterTwice.reminderEmails === true && (await stopped(moaner.email)) === "complained");
       // "Not spam" is the opposite of a complaint: somebody took an email of ours out of the spam folder.
       const cleared = await sentOne("cleared");
       await applyReport(reportOf(cleared, addr("cleared"), { eventType: "Complaint", complaint: { complaintFeedbackType: "not-spam" } }));

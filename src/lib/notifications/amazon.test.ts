@@ -194,6 +194,12 @@ describe("what a report of Amazon's email service says", () => {
     expect(readReport({ eventType: "Complaint", complaint: { complaintSubType: "OnAccountSuppressionList" }, mail })).toMatchObject({ mark: "bounced", complained: false, stopAddress: null });
   });
 
+  it("an email Amazon took and then refused to send is marked as not arrived", () => {
+    expect(readReport({ eventType: "Reject", reject: { reason: "Bad content" }, mail })).toMatchObject({ emailId: EMAIL, mark: "bounced", stopAddress: null, complained: false });
+    // A delay is no end: nothing is marked.
+    expect(readReport({ eventType: "DeliveryDelay", deliveryDelay: { delayType: "MailboxFull" }, mail })).toMatchObject({ mark: null, stopAddress: null });
+  });
+
   it("a report without our label names no email, and what is no report is not read", () => {
     expect(readReport({ eventType: "Delivery", mail: { ...mail, tags: { "ses:configuration-set": ["connect"] } } })).toMatchObject({ emailId: null });
     expect(readReport({ eventType: "Delivery", mail: { ...mail, tags: { [EMAIL_LABEL]: ["not-a-number-of-the-outbox"] } } })).toMatchObject({ emailId: null });

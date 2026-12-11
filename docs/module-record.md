@@ -17429,7 +17429,10 @@ not the hour a sign-in link lives; two of Amazon's answers that are no refusals 
 read as one; a report "not spam" is no complaint. An automatic security review of the commit
 added one: a report is believed only when its own signed time is at most two hours old.
 
-**Checked.** 23 new tests (`src/lib/notifications/amazon.test.ts`); all tests, the type
+**CodeRabbit** (pull request 355) had one point, taken: a complaint that the topic posts a
+second time no longer switches a person's reminders off again.
+
+**Checked.** 24 new tests (`src/lib/notifications/amazon.test.ts`); all tests, the type
 check and the style check pass. `scripts/notifications-check.ts` with its new cases and
 `scripts/dispute-takeback-check.ts` (against Stripe's test area) pass, each on a private copy
 of the test database: the shared one is five migrations behind and was not touched. The
