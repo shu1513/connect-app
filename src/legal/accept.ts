@@ -97,15 +97,20 @@ export function owesNewHostAgreement(now: Date) {
  *   "changed"  the versions shown are not the ones in effect for everything she owes, or none were
  *              named: nothing is written;
  *   "done"     the lines, and the stamp if the general documents were owed, are written, together.
+ *
+ * `atSignUp` (plans/112-sign-up-on-one-page.md): the sign-up form itself carries the tick and names the documents
+ * beside its button, so the acceptance is written the moment the account is made, before its email address is
+ * confirmed. Only the step that makes the account says so. Nothing else changes: the same lines, the same stamp,
+ * and the same email about a version that is coming, written in the same step.
  */
-export async function acceptGeneralAgreements(input: { userId: string; adult: boolean; shown: Shown; timeZone: string; now?: Date }): Promise<"done" | "already" | "boxes" | "changed" | "gone"> {
+export async function acceptGeneralAgreements(input: { userId: string; adult: boolean; shown: Shown; timeZone: string; now?: Date; atSignUp?: boolean }): Promise<"done" | "already" | "boxes" | "changed" | "gone"> {
   const { userId } = input;
   return db.transaction(async (tx) => {
     const [person] = await tx.select().from(schema.user).where(eq(schema.user.id, userId)).for("update");
     // The clock is read after the lock is held, not before: a request that waited for the lock across the midnight a
     // new version takes effect is judged, and stamped, by the moment it writes. (A check script gives its own moment.)
     const now = input.now ?? new Date();
-    if (!person || person.closedAt || !person.emailVerified) return "gone";
+    if (!person || person.closedAt || (!person.emailVerified && !input.atSignUp)) return "gone";
     const owesGeneral = !holdsGeneral(person, now);
     const [{ owesHost }] = await tx.select({ owesHost: owesNewHostAgreement(now) }).from(schema.user).where(eq(schema.user.id, userId));
     if (!owesGeneral && !owesHost) return "already";

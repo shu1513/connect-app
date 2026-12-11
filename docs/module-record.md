@@ -17458,3 +17458,66 @@ topic once the app is online. No real email went out yet. The names and the two 
 the plan, under "What the founder has to do, in order".
 
 **Lawyer.** Section 64.
+
+## Sign-up on one page, and "Show" for the password (11 December 2026)
+
+Plan: `plans/112-sign-up-on-one-page.md`.
+
+**Asked for.** The founder, looking at "One last step": "during sign up, shouldn't this one last
+step thing be on the same page as the sign up page? ... Instead of how it is now which is an
+extra step after email confirmation." And: "shouldn't we have confirm password as part of the
+standard?" Fable proposed the tick and the terms on the sign-up form for people who sign up
+with an email address, and a "Show" button in the password field in place of a second field.
+The founder: "Yes, build it".
+
+**Built.** The sign-up form, on the website and in both phone apps, now carries the tick "I am
+18 or older", the sentence that names its button and the three documents (each a link to the
+exact version), and the Privacy Policy line. The server writes the acceptance the moment the
+account is made (`acceptGeneralAgreements` with `atSignUp`, called from the login tool's own
+"an account was made" hook in `src/lib/auth.ts`). After confirming the email address the
+person goes straight on; "One last step" is not shown. The phone apps ask a new address,
+`GET /api/app/sign-up`, for the words and the documents. Every password field has "Show" /
+"Hide": four forms on the website (`PasswordField`) and every hidden field in the apps
+(`Field`).
+
+**Fable's choices** (the plan lists them): only for sign-up with an email address, Google and
+Facebook still see "One last step"; nobody is refused over it (a form that sent no tick, or
+documents no longer in effect, makes the account without an acceptance and the old step asks,
+so installed copies of the apps keep working); the Terms get no new version (section 1.4 is a
+question for the lawyer).
+
+**The automatic security check of the commit** had one point, taken: saving the acceptance made
+the answer to a sign-up slower for a new address than for one that has an account. The saving
+is now started and not waited for. Its check of the second commit asked to hold the email
+about a coming version back until the address is confirmed. Not taken, on purpose: see the
+plan, decision 7, and the next paragraph.
+
+**CodeRabbit's review** (one round, pull request 366): one small point, taken. The five cases
+in the check script that must write nothing relied on a short pause; they now also read the
+account and its lines of proof once more at the very end.
+
+**Astra's check of the code** (gpt-6.2-astra, effort high; one round) found the hook sound (the
+login tool hands it the path and the body, an address that has an account never reaches it,
+Google and Facebook never do, and nobody gets in before confirming) and five points, all taken:
+the same timing point; the email about a coming version is written at sign-up after all (held
+back until the address was confirmed, the founder's report on the 30 days' notice would have
+called someone "told too late" who ticked before the last day and confirmed after it); the
+phone's form shows its fields at once and only the button waits for the server; "Show" in the
+phone's field grows with the text size only as far as the room kept for it; the check script
+reads the lines of proof before the address is confirmed, and looks for stray lines in the
+five cases that write nothing.
+
+**Checked.** New tests for the form's words and for the phone's reading of the server's answer;
+all tests, the type check and the style check pass, for the website and the apps.
+`scripts/agreements-check.ts` (new cases: an address not confirmed accepts at sign-up, nothing
+for a missing tick or an older version, the notice of a coming version in the same step),
+`scripts/app-door-check.ts` (new part 2b: the new address, a sign-up that carries the tick, and
+five that do not) and `scripts/app-sweep-check.ts` pass on a private copy of the test
+database; the first two were run again after the review edits. By hand in a browser on that
+copy: signed up with the tick, opened the link from the confirmation email, arrived on the
+home page with no "One last step"; "Show" and "Hide" work on the sign-up form and on the
+Account page. On the iPhone simulator: the new form, "Show", a sign-up with the tick, and after
+confirming, a sign-in that lands on the home screen with no step in between. Not walked on the
+Android phone.
+
+**Lawyer.** Section 66.

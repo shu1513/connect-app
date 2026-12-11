@@ -105,6 +105,15 @@ export type AppAgreement = { name: string; title: string; version: string; href:
  */
 export type AppComingAgreement = { name: string; title: string; version: string; from: string; accepted: boolean; words: string; link: string; href: string };
 
+/**
+ * The answer of GET /api/app/sign-up (plans/112-sign-up-on-one-page.md): what the sign-up form shows above and on
+ * its button. The tick's words, the sentence that stands right above the documents' names and names the button,
+ * the button's words, and the three general documents in the versions in effect. The app sends the tick and the
+ * documents' names and versions along with the sign-up, and the server writes the acceptance when it makes the
+ * account. If they are no longer the ones in effect, the account is made all the same, and the welcome step asks.
+ */
+export type AppSignUpStep = { adult: string; sentence: string; button: string; agreements: AppAgreement[] };
+
 /** The answer of GET /api/app/welcome: what the "18 or older and terms" step shows. */
 export type AppWelcome = {
   /** True when this person has done the step already (the app then goes on). */

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { CopyLink } from "@/components/copy-link";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { authClient } from "@/lib/auth-client";
 import { FACEBOOK, FACEBOOK_WORDS } from "@/lib/facebook-sign-in";
 import { GOOGLE_NOTE_WORDS, googleNote, type InAppBrowser } from "@/lib/in-app-browser";
+import { OwnTimeZone } from "./own-time-zone";
 
 const input = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 const primary = "w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50";
@@ -33,6 +34,28 @@ function passwordProblem(error: AuthError): string {
     default:
       return GENERIC;
   }
+}
+
+/**
+ * A password field with "Show" inside it (plans/112-sign-up-on-one-page.md): what was typed can be looked at
+ * before it is sent, which is why no form asks for a password twice. The button stands beside the label, not in
+ * it, so the field keeps its own name; and it never sends the form.
+ */
+function PasswordField({ label, ...field }: { label: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "id" | "className" | "style">) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="text-sm">
+      <label htmlFor={id}>{label}</label>
+      <div className="relative">
+        {/* Room on the right for the button, so the last letters are never under it. */}
+        <input id={id} type={shown ? "text" : "password"} className={input} style={{ paddingRight: 68 }} {...field} />
+        <button type="button" onClick={() => setShown((now) => !now)} aria-label={shown ? "Hide password" : "Show password"} className="warm-peek" data-show-password>
+          {shown ? "Hide" : "Show"}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function Problem({ text }: { text: string | null }) {
@@ -230,10 +253,7 @@ export function LoginForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: 
           Email
           <input name="email" type="email" autoComplete="username" required className={input} />
         </label>
-        <label className="block text-sm">
-          Password
-          <input name="password" type="password" autoComplete="current-password" required className={input} />
-        </label>
+        <PasswordField label="Password" name="password" autoComplete="current-password" required />
         <Problem text={error} />
         <button type="submit" disabled={busy} className={primary}>
           {busy ? "Signing in…" : "Sign in"}
@@ -255,7 +275,16 @@ export function LoginForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: 
 }
 
 /** `next` is the page the person was on their way to (a booking, usually). It travels through the confirmation email and the welcome step. */
-export function SignUpForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: InAppBrowser | null; next: string }) {
+/** What the sign-up form shows above and on its button: `signUpStep` (src/lib/welcome.ts), handed over by the page. */
+export type SignUpStep = { adult: string; sentence: string; button: string; agreements: { name: string; title: string; version: string; href: string }[] };
+
+/**
+ * `step`: the tick "I am 18 or older" and the documents the button accepts (plans/112-sign-up-on-one-page.md).
+ * They travel with the sign-up, and the server writes the acceptance when it makes the account; so after
+ * confirming the email address the person goes straight on. Someone who presses Google or Facebook above has
+ * ticked nothing here, and is asked on the welcome step.
+ */
+export function SignUpForm({ ways, inApp, next, step }: { ways: OutsideSignIns; inApp: InAppBrowser | null; next: string; step: SignUpStep }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -265,12 +294,17 @@ export function SignUpForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp:
     setBusy(true);
     setError(null);
     const form = new FormData(event.currentTarget);
-    const result = await authClient.signUp.email({
+    const account = {
       name: String(form.get("name") ?? "").trim(),
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
       callbackURL: afterWelcome(next),
-    });
+      // The tick, the documents this form showed, each with its version, and the browser's own time zone.
+      adult: form.get("adult") === "on",
+      agreements: step.agreements.map(({ name, version }) => ({ name, version })),
+      timeZone: String(form.get("timeZone") ?? ""),
+    };
+    const result = await authClient.signUp.email(account);
     setBusy(false);
     if (result.error) {
       setError(passwordProblem(result.error));
@@ -292,19 +326,39 @@ export function SignUpForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp:
           Email
           <input name="email" type="email" autoComplete="username" required className={input} />
         </label>
-        <label className="block text-sm">
-          Password (at least 12 characters)
-          <input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} className={input} />
+        <PasswordField label="Password (at least 12 characters)" name="password" autoComplete="new-password" required minLength={12} maxLength={128} />
+        <OwnTimeZone />
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="adult" required className="mt-1" />
+          <span>{step.adult}</span>
         </label>
+        <p className="text-sm" data-agreement-sentence>
+          {/* The sentence names the button's own words and stands right above it, and the links look like links: as on
+              the welcome step (docs/legal/lawyer-review-2026-12-03.md, point 1). It must never move away from the button. */}
+          {step.sentence}{" "}
+          {step.agreements.map((agreement, index) => (
+            <span key={agreement.name}>
+              {index > 0 && (index === step.agreements.length - 1 ? " and the " : ", the ")}
+              <Link href={agreement.href} target="_blank" className="font-medium text-blue-700 underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
+                {agreement.title}
+              </Link>
+            </span>
+          ))}
+          .
+        </p>
         <Problem text={error} />
         <button type="submit" disabled={busy} className={primary}>
-          {busy ? "Creating your account…" : "Create account"}
+          {busy ? "Creating your account…" : step.button}
         </button>
+        <p className="text-sm opacity-70">
+          Our{" "}
+          <Link href="/privacy" target="_blank" className="underline underline-offset-2">
+            Privacy Policy
+          </Link>{" "}
+          explains what we do with your information.
+        </p>
       </form>
-      <p className="mt-4 text-sm opacity-70">
-        Next, we will ask you to confirm that you are 18 or older and that you accept the terms.
-      </p>
-      <p className="mt-2 text-sm">
+      <p className="mt-4 text-sm">
         Already have an account?{" "}
         <Link href={carrying("/login", next)} className="underline underline-offset-2">
           Sign in
@@ -423,10 +477,7 @@ export function NewPasswordForm({ token, next = "/" }: { token: string; next?: s
 
   return (
     <form method="post" onSubmit={onSubmit} className="mt-6 space-y-4">
-      <label className="block text-sm">
-        New password (at least 12 characters)
-        <input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} className={input} />
-      </label>
+      <PasswordField label="New password (at least 12 characters)" name="password" autoComplete="new-password" required minLength={12} maxLength={128} />
       <Problem text={error} />
       <button type="submit" disabled={busy} className={primary}>
         {busy ? "Saving…" : "Save new password"}
@@ -464,14 +515,8 @@ export function ChangePasswordForm() {
 
   return (
     <form method="post" onSubmit={onSubmit} className="mt-3 max-w-sm space-y-3">
-      <label className="block text-sm">
-        {ACCOUNT_WORDS.passwordCurrent}
-        <input name="current" type="password" autoComplete="current-password" required className={input} />
-      </label>
-      <label className="block text-sm">
-        {ACCOUNT_WORDS.passwordNew}
-        <input name="password" type="password" autoComplete="new-password" required minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax} className={input} />
-      </label>
+      <PasswordField label={ACCOUNT_WORDS.passwordCurrent} name="current" autoComplete="current-password" required />
+      <PasswordField label={ACCOUNT_WORDS.passwordNew} name="password" autoComplete="new-password" required minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax} />
       <Problem text={error} />
       {done && (
         <p role="status" className="text-sm text-green-700">

@@ -225,6 +225,29 @@
   color: #9a3412;
 }
 
+/* "Show" / "Hide" inside a password field (plans/112-sign-up-on-one-page.md): quiet words at the field's right
+   edge, as tall as the field, never a pill. It stands after the sign-in pages' second button, which it would
+   otherwise be. The 4px at the top is the field's own gap under its label. */
+.warm-page button[type="button"].warm-peek,
+.warm-page button[type="button"].warm-peek:hover {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #57534e;
+}
+
+.warm-page button[type="button"].warm-peek:hover {
+  color: #9a3412;
+}
+
 /* "Follow": an outline with nothing inside, and never orange, so that the one filled button near it stands out. Used together with warm-secondary.
    Its line is darker than the other outlined buttons' (the apps' own, #8f8883): with nothing inside, the button is found by this line alone, so it keeps 3 to 1 against the page. */
 .warm-page .warm-quiet,

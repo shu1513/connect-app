@@ -263,12 +263,18 @@ export function verifyCode(typed: string): Promise<CodeProblem | null> {
   });
 }
 
-/** Create an account. Null when the request was taken (whether or not the address is new), else the words to show. */
-export function signUp(name: string, email: string, password: string): Promise<string | null> {
+/**
+ * Create an account. Null when the request was taken (whether or not the address is new), else the words to show.
+ * `accepted`: the person ticked "I am 18 or older" on the form, and these are the documents the form named beside
+ * its button, each with its version (plans/112-sign-up-on-one-page.md). The server writes the acceptance when it
+ * makes the account. Left out when the form could not show them: the welcome step then asks.
+ */
+export function signUp(name: string, email: string, password: string, accepted?: { agreements: { name: string; version: string }[]; timeZone: string | null }): Promise<string | null> {
   return inTurn(async () => {
     if (!(await cleanFirst())) return PHONE_PROBLEM;
     try {
-      const result = await authClient.signUp.email({ name, email, password, callbackURL: emailLinks(SERVER).afterConfirming });
+      const account = { name, email, password, callbackURL: emailLinks(SERVER).afterConfirming, ...(accepted ? { adult: true, agreements: accepted.agreements, timeZone: accepted.timeZone ?? "" } : {}) };
+      const result = await authClient.signUp.email(account);
       return failed(result.error) ? passwordProblem(result.error) : null;
     } catch {
       return NOT_REACHED;
