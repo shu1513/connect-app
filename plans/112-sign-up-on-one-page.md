@@ -41,11 +41,13 @@ Fable's (not confirmed one by one; the founder said yes to the proposal as a who
    showed are no longer the ones in effect (the page stayed open over midnight), the account
    is made without an acceptance, and "One last step" asks after the email is confirmed, as
    before. So a copy of the phone app that is already installed keeps working unchanged.
-7. **No email about a coming version goes to an address that is not confirmed.** On "One
-   last step" such a notice is written in the same step as the acceptance. On the sign-up
-   form it is not. The helper that writes these notices about once a minute already writes
-   to everyone whose address is confirmed and who has ticked "18 or older", so the person
-   gets it within a minute of confirming. Nothing new was built for that.
+7. **An email about a coming version is written at sign-up, as on "One last step".** The
+   first build held it back until the address was confirmed. Astra's check showed what that
+   breaks: the founder's report on the 30 days' notice counts from the moment of the tick,
+   so someone who ticked before the last day for a notice and confirmed after it would be
+   reported as "told too late", with the advice to move the version's day. Written in the
+   same step, the notice is as early as it can be. The price: an address that is not
+   confirmed yet can get this one email besides the confirmation email.
 8. **The "Show" button is in every password field**, on the website (sign in, sign up, new
    password, change password) and in the phone apps (every field that hides what is typed):
    one small piece each, used everywhere. It says "Show", then "Hide".
@@ -60,11 +62,13 @@ Fable's (not confirmed one by one; the founder said yes to the proposal as a who
 Server:
 
 - `src/legal/accept.ts`: `acceptGeneralAgreements` takes `atSignUp`. With it, an address that
-  is not confirmed yet is no reason to refuse, and no notice of a coming version is written.
+  is not confirmed yet is no reason to refuse. Nothing else differs.
 - `src/lib/auth.ts`: when the login tool has made an account through the sign-up form
   (`/sign-up/email`), what the form sent along (`adult`, `agreements`, `timeZone`) is handed
-  to `acceptGeneralAgreements`. A failure there is logged and never fails the sign-up: "One
-  last step" then asks.
+  to `acceptGeneralAgreements`. The writing is started and not waited for, so the answer to
+  a sign-up takes no longer for a new address than for one that has an account (the answer
+  never says which it is). A failure there is logged and never fails the sign-up: "One last
+  step" then asks.
 - `src/lib/welcome.ts`: `signUpStep(now)`: the tick's words, the sentence, the button's words
   and the three documents. One function for the website's page and the phone app's address.
 - `src/app/api/app/sign-up/route.ts` (GET, for anyone): the same for the phone apps.
@@ -78,8 +82,9 @@ Website:
 
 Phone apps:
 
-- `mobile/src/app/(front)/sign-up.tsx` asks the new address and shows the same parts. If the
-  address cannot be asked, the form is as before and "One last step" asks later.
+- `mobile/src/app/(front)/sign-up.tsx` asks the new address and shows the same parts. The
+  fields are there at once; only the button waits for the answer. If the address cannot be
+  asked, the form is as before and "One last step" asks later.
 - `Field` in `mobile/src/ui/pieces.tsx` gets "Show" / "Hide" whenever it hides what is typed.
 
 ## Checked how
@@ -87,7 +92,8 @@ Phone apps:
 - Tests: the step's words; the phone's reading of the address's answer.
 - `scripts/agreements-check.ts`: an account whose address is not confirmed accepts at
   sign-up (three lines written as a sign-up; refused without `atSignUp`; nothing written
-  for a missing tick or an older version; no notice email to that address).
+  for a missing tick or an older version; the notice of a coming version written in the
+  same step).
 - By hand in a browser, on a private copy of the test database: sign up with the tick, open
   the link from the confirmation email, arrive without "One last step"; "Show" in each form.
 

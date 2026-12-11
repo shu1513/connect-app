@@ -420,17 +420,26 @@ async function main() {
       async function signedUpWith(name: string, sentAlong: Record<string, unknown>) {
         const person = { email: address(name), password: strongPassword(), jar: new Map() as Jar };
         const made = await asApp("/api/auth/sign-up/email", { body: { name: `Check ${name}`, email: person.email, password: person.password, callbackURL: `${BASE}/welcome`, ...sentAlong } });
-        // As the account stands when it is made, before its address is confirmed.
-        const before = await userByEmail(person.email);
         const [mail] = await emails(person.email, "Confirm your email");
         if (!mail) throw new Error(`No confirmation email for ${person.email}`);
+        // As the account stands once it is made, before its address is confirmed. The acceptance is written beside the
+        // sign-up's answer, not before it (the answer must not take longer for a new address), so it is given a moment.
+        let before = await userByEmail(person.email);
+        for (let i = 0; i < 15 && sentAlong.adult === true && !before?.adultConfirmedAt; i++) {
+          await pause(200);
+          before = await userByEmail(person.email);
+        }
+        if (sentAlong.adult !== true) await pause(600);
+        before = await userByEmail(person.email);
+        // The lines of proof as they stand at that same moment, before the address is confirmed.
+        const proof = before ? await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, before.id)) : [];
         await asBrowser(mail.link, { jar: new Map() });
         await asApp("/api/auth/sign-in/email", { body: { email: person.email, password: person.password }, jar: person.jar });
-        return { made, before, next: (await start(person.jar)).body?.me?.next };
+        return { made, before, proof, next: (await start(person.jar)).body?.me?.next };
       }
 
       const whole = await signedUpWith("form-whole", { adult: true, agreements: agreed, timeZone: "Europe/Lisbon" });
-      const lines = whole.before ? await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, whole.before.id)) : [];
+      const lines = whole.proof;
       check("a sign-up that carries the tick and the documents is written as accepted when the account is made, before the address is confirmed", whole.made.status === 200 && whole.before?.emailVerified === false && whole.before.adultConfirmedAt !== null && whole.before.termsVersion === TERMS_VERSION && whole.before.timeZone === "Europe/Lisbon", JSON.stringify([whole.made.status, whole.before?.termsVersion, whole.before?.timeZone]));
       check("with one line of proof for each of the three documents, as a sign-up", lines.length === 3 && lines.every((line) => line.occasion === "sign_up" && agreed.some((a) => a.name === line.document && a.version === line.version)), `${lines.length}`);
       check("once the address is confirmed nothing stands before the home page: no welcome step", whole.next === null, String(whole.next));
@@ -443,7 +452,7 @@ async function main() {
         ["as a copy of the app that is already installed sends it", "form-old-app", {}],
       ] as const) {
         const one = await signedUpWith(name, sentAlong);
-        check(`${label}: the account is made all the same, nothing is written as accepted, and the welcome step asks`, one.made.status === 200 && one.before?.adultConfirmedAt === null && one.before.termsAcceptedAt === null && one.before.termsVersion === null && one.next === "welcome", JSON.stringify([one.made.status, one.before?.termsVersion, one.next]));
+        check(`${label}: the account is made all the same, nothing is written as accepted, and the welcome step asks`, one.made.status === 200 && one.before?.adultConfirmedAt === null && one.before.termsAcceptedAt === null && one.before.termsVersion === null && one.proof.length === 0 && one.next === "welcome", JSON.stringify([one.made.status, one.before?.termsVersion, one.proof.length, one.next]));
       }
     }
 

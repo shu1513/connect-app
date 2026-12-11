@@ -168,7 +168,10 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
         />
         {hides ? (
           <Pressable accessibilityRole="button" accessibilityLabel={shown ? "Hide password" : "Show password"} onPress={() => setShown((now) => !now)} style={styles.peek}>
-            <Text style={[styles.peekWords, { color: colors.soft }]}>{shown ? "Hide" : "Show"}</Text>
+            {/* The word grows with the phone's text size only as far as the room kept for it in the field. */}
+            <Text maxFontSizeMultiplier={1.3} style={[styles.peekWords, { color: colors.soft }]}>
+              {shown ? "Hide" : "Show"}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -278,7 +281,7 @@ const styles = StyleSheet.create({
   inputTall: { minHeight: 104, textAlignVertical: "top" },
   label: { fontSize: type.body, fontWeight: "600" },
   input: { minHeight: shape.touch, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },
-  inputPeek: { paddingRight: 72 },
+  inputPeek: { paddingRight: 84 },
   // As tall as the field and at least as wide as a finger needs.
   peek: { position: "absolute", top: 0, right: 0, bottom: 0, minWidth: shape.touch, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
   peekWords: { fontSize: type.small, fontWeight: "600" },

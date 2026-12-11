@@ -100,9 +100,8 @@ export function owesNewHostAgreement(now: Date) {
  *
  * `atSignUp` (plans/112-sign-up-on-one-page.md): the sign-up form itself carries the tick and names the documents
  * beside its button, so the acceptance is written the moment the account is made, before its email address is
- * confirmed. Only the step that makes the account says so. Nothing else changes, with one exception: no email
- * about a coming version is written to an address that is not confirmed. The helper writes it once it is
- * (`concerned`, in notices.ts).
+ * confirmed. Only the step that makes the account says so. Nothing else changes: the same lines, the same stamp,
+ * and the same email about a version that is coming, written in the same step.
  */
 export async function acceptGeneralAgreements(input: { userId: string; adult: boolean; shown: Shown; timeZone: string; now?: Date; atSignUp?: boolean }): Promise<"done" | "already" | "boxes" | "changed" | "gone"> {
   const { userId } = input;
@@ -130,8 +129,7 @@ export async function acceptGeneralAgreements(input: { userId: string; adult: bo
         .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: zoneAtSignUp(person.timeZone, input.timeZone), updatedAt: now })
         .where(eq(schema.user.id, userId));
       // A version that is coming: this person is written to about it here, in the same step, like everyone who was there before.
-      // Not on the sign-up form, where the address is not confirmed yet: the helper writes to it once it is.
-      if (!input.atSignUp) await queueNoticesFor(tx, userId, "everyone", now);
+      await queueNoticesFor(tx, userId, "everyone", now);
     }
     if (owesHost) await writeLines(tx, userId, agreementsToAccept("hosting", now), "host_new_version", now);
     return "done";

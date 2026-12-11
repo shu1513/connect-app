@@ -4026,6 +4026,8 @@ form. He still sees the step "One last step" once, as before, with the button "F
    step" herself. Should the confirmation email say that opening the link also means agreeing
    to the terms, or should a person be asked once more after confirming, or is the record as
    it stands enough? (The email today says: "If you did not sign up, ignore this email.")
+   While a new version of the terms is announced, Dana's address would also get the email
+   about that version, before anybody confirmed it. Is that a problem?
 3. **Section 1.4 of the Terms of Service** says: "You accept these Terms when you finish
    signing up: the last step of sign-up names and links these documents right beside its
    button, and pressing that button is your agreement." For Anna the form with "Create

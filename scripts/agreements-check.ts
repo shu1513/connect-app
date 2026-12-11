@@ -109,14 +109,14 @@ async function main() {
       texts[next.version] = "# Terms of Service\n\nA version made up for this check.";
       try {
         check("a version whose day has not come changes nothing yet: the stamp stays, and it is named as coming", R.generalStamp(now) === before && R.comingVersion("terms-of-service", now)?.version === "2099-01-01" && R.currentVersion("terms-of-service", now).version === shownBefore["terms-of-service"]);
-        // While it is coming, someone who finishes the welcome step is written to about it in the same step. Someone who accepts
-        // on the sign-up form is not: her address is not confirmed yet (plans/112-sign-up-on-one-page.md). The helper writes once it is.
+        // While it is coming, someone who finishes the welcome step is written to about it in the same step. So is someone who
+        // accepts on the sign-up form (plans/112-sign-up-on-one-page.md): the report on the 30 days counts from her tick.
         const sue = await person("sue", { emailVerified: false });
         const tom = await person("tom");
         await A.acceptGeneralAgreements({ userId: sue.id, adult: true, shown: shownNow("sign_up", now), timeZone: "UTC", now, atSignUp: true });
         await A.acceptGeneralAgreements({ userId: tom.id, adult: true, shown: shownNow("sign_up", now), timeZone: "UTC", now });
         const mailFor = async (name: string) => (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, emailOf(name)))).length;
-        check("no email about a coming version is written to an address that is not confirmed", (await mailFor("sue")) === 0 && (await mailFor("tom")) >= 1 && (await linesOf(sue.id)).length === 3, `${await mailFor("sue")} ${await mailFor("tom")}`);
+        check("someone who accepts on the sign-up form is written to about a coming version in the same step, like everyone else", (await mailFor("sue")) >= 1 && (await mailFor("sue")) === (await mailFor("tom")) && (await linesOf(sue.id)).length === 3, `${await mailFor("sue")} ${await mailFor("tom")}`);
         // Its day is today. (The first version's own day is the day these documents were written, so a day before that would not do.)
         next.effectiveFrom = day(0);
         check("from its day the stamp is another one, so the person is asked again", R.generalStamp(now) !== before && (await userNow(bob.id)).termsVersion === before);

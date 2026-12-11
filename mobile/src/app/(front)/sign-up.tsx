@@ -6,7 +6,7 @@ import { rememberCheckEmail, signUp } from "@/lib/auth";
 import { signUpProblem } from "@/lib/auth-rules";
 import { openWebsite } from "@/lib/website";
 import { isSignUpStep } from "@/lib/where-rules";
-import { Button, Field, Loading, Page, TextLink, Tick, Words } from "@/ui/pieces";
+import { Button, Field, Page, TextLink, Tick, Words } from "@/ui/pieces";
 
 /** Said when the keyboard's own "done" sends the form with the box not ticked. The same words as the website's welcome step. */
 const TICK_FIRST = "Please tick the box to continue.";
@@ -31,7 +31,8 @@ function phoneTimeZone(): string | null {
  * along with the sign-up, and the server writes the acceptance when it makes the account. So
  * there is no step of its own for them after the email address is confirmed.
  *
- * If the server cannot be asked for them, the form is shown without them, as it was before, and
+ * The fields are there at once; only the button waits for the server's answer. If the server
+ * cannot be asked, the form is shown without the tick and the documents, as it was before, and
  * the welcome step asks afterwards. Nobody is kept from signing up over it.
  *
  * The next screen is the same whether the address is new or already has an account, so nobody
@@ -59,7 +60,8 @@ export default function SignUp() {
   }, []);
 
   async function submit() {
-    if (sending.current) return;
+    // Still asking what the form shows: the button is not there yet, and the keyboard's own "done" waits too.
+    if (sending.current || step === undefined) return;
     const address = email.trim();
     const first = signUpProblem({ name, email: address, password }) ?? (step && !adult ? TICK_FIRST : null);
     if (first) {
@@ -84,7 +86,6 @@ export default function SignUp() {
     }
   }
 
-  if (step === undefined) return <Loading />;
   return (
     <Page title="Create your account">
       <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={50} />
@@ -102,7 +103,9 @@ export default function SignUp() {
         problem={problem ?? undefined}
         onSubmitEditing={() => void submit()}
       />
-      {step ? (
+      {step === undefined ? (
+        <Button label="Create account" busy onPress={() => {}} />
+      ) : step ? (
         <>
           <Tick label={step.adult} checked={adult} onChange={setAdult} />
           {/* The sentence names the button's own words and stands right above it, with each document a link to its exact version: that is what makes pressing the button an acceptance. */}

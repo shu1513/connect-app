@@ -236,15 +236,16 @@ export const auth = betterAuth({
         // documents that are no longer the ones in effect, writes nothing, and so does a failure here: the
         // welcome step then asks after the email address is confirmed, as it always did. Never a reason to fail
         // the sign-up.
+        //
+        // The writing is started here and not waited for: the answer to a sign-up says nothing about whether the
+        // address is new, and it must not take longer for a new one because of this either.
         after: async (made, ctx) => {
           if (ctx?.path !== "/sign-up/email") return;
           const sent = (ctx.body ?? {}) as { adult?: unknown; agreements?: unknown; timeZone?: unknown };
           if (sent.adult !== true) return;
-          try {
-            await acceptGeneralAgreements({ userId: made.id, adult: true, shown: shownFrom(sent.agreements), timeZone: typeof sent.timeZone === "string" ? sent.timeZone : "", atSignUp: true });
-          } catch (error) {
-            console.error("sign-up: the acceptance on the form was not written", error instanceof Error ? `${error.name}: ${error.message.slice(0, 200)}` : "unknown error");
-          }
+          void acceptGeneralAgreements({ userId: made.id, adult: true, shown: shownFrom(sent.agreements), timeZone: typeof sent.timeZone === "string" ? sent.timeZone : "", atSignUp: true }).catch((error) =>
+            console.error("sign-up: the acceptance on the form was not written", error instanceof Error ? `${error.name}: ${error.message.slice(0, 200)}` : "unknown error"),
+          );
         },
       },
     },

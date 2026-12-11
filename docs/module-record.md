@@ -17483,17 +17483,35 @@ person goes straight on; "One last step" is not shown. The phone apps ask a new 
 **Fable's choices** (the plan lists them): only for sign-up with an email address, Google and
 Facebook still see "One last step"; nobody is refused over it (a form that sent no tick, or
 documents no longer in effect, makes the account without an acceptance and the old step asks,
-so installed copies of the apps keep working); no email about a coming version is written to
-an address that is not confirmed (the helper writes it within a minute of confirming); the
-Terms get no new version (section 1.4 is a question for the lawyer).
+so installed copies of the apps keep working); the Terms get no new version (section 1.4 is a
+question for the lawyer).
+
+**The automatic security check of the commit** had one point, taken: saving the acceptance made
+the answer to a sign-up slower for a new address than for one that has an account. The saving
+is now started and not waited for.
+
+**Astra's check of the code** (gpt-6.2-astra, effort high; one round) found the hook sound (the
+login tool hands it the path and the body, an address that has an account never reaches it,
+Google and Facebook never do, and nobody gets in before confirming) and five points, all taken:
+the same timing point; the email about a coming version is written at sign-up after all (held
+back until the address was confirmed, the founder's report on the 30 days' notice would have
+called someone "told too late" who ticked before the last day and confirmed after it); the
+phone's form shows its fields at once and only the button waits for the server; "Show" in the
+phone's field grows with the text size only as far as the room kept for it; the check script
+reads the lines of proof before the address is confirmed, and looks for stray lines in the
+five cases that write nothing.
 
 **Checked.** New tests for the form's words and for the phone's reading of the server's answer;
 all tests, the type check and the style check pass, for the website and the apps.
 `scripts/agreements-check.ts` (new cases: an address not confirmed accepts at sign-up, nothing
-for a missing tick or an older version, no notice email) and `scripts/app-door-check.ts` (new
-part 2b: the new address, a sign-up that carries the tick, and five that do not) pass on a
-private copy of the test database. By hand in a browser on that copy: signed up with the tick,
-opened the link from the confirmation email, arrived on the home page with no "One last step";
-"Show" and "Hide" work on the sign-up form and on the Account page.
+for a missing tick or an older version, the notice of a coming version in the same step),
+`scripts/app-door-check.ts` (new part 2b: the new address, a sign-up that carries the tick, and
+five that do not) and `scripts/app-sweep-check.ts` pass on a private copy of the test
+database; the first two were run again after the review edits. By hand in a browser on that
+copy: signed up with the tick, opened the link from the confirmation email, arrived on the
+home page with no "One last step"; "Show" and "Hide" work on the sign-up form and on the
+Account page. On the iPhone simulator: the new form, "Show", a sign-up with the tick, and after
+confirming, a sign-in that lands on the home screen with no step in between. Not walked on the
+Android phone.
 
 **Lawyer.** Section 66.
