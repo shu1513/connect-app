@@ -56,8 +56,10 @@ from there. A later rename is that one line, plus the short list below.
    - Sentences say "a Creator Blvd account". A name that begins with a vowel sound needs "an".
    - A few checks look for the name inside a search pattern. A name with a character such as
      `(`, `)`, `+`, `?`, `*` or `[` needs those patterns written with that character escaped.
-4. Make the pictures on /become-a-host again (`scripts/become-a-host-pictures.ts`): they are
-   real screens and show the name in the top bar.
+4. Look at the top bar on a phone 360 and 375 pixels wide, as a visitor: the name, "Sign in"
+   and "Create an account" must stand on one line. "Creator Blvd" only fits because the name
+   gets smaller with the screen. `scripts/phone-size-check.ts` looks at this too. (The three
+   pictures on /become-a-host do not show the name, so they need no new taking.)
 5. Outside the code, by hand:
    - the web address: buy the new one, point it at the server, forward the old one to it;
    - the server's settings: `PUBLIC_APP_URL`, `BETTER_AUTH_URL`, `EMAIL_FROM`, `SUPPORT_EMAIL`;
@@ -110,3 +112,9 @@ The change was made in two steps, each tried on its own:
 
 Two tests that look for a sentence inside a page's own code were taught that the page now
 writes the name as `{APP_NAME}`.
+
+**Found by looking at the real pages.** With the longer name a visitor's top bar broke onto two
+lines on a phone. The name now gets smaller with the screen (18 pixels at 375 wide, 22 on a
+computer as before) in all three top bars, with a little less air between the pieces. Measured
+in a browser at 320, 360, 375 and 390 pixels: one line from 360 up, every piece 44 pixels
+tall. At 320 the front page's bar takes two lines, as it did with "Connect".
