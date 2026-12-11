@@ -3942,3 +3942,12 @@ pictures, money records) would sit in that database in Virginia.
    with the hosting company and section 5 of the Privacy Policy cover these, or is more needed?
 8. **Switzerland.** Does Connect have to name a representative in Switzerland as well as in the
    European Union and the United Kingdom (section 12 of the first review)?
+
+**Later the same day (10 December 2026): the founder chose the hosting company.** The founder's
+words: "ok let's go with the four small parts on render". So the hosting company and the
+database company are both Render. The region is Ohio, not Virginia (the builder's choice,
+because the founder's other site is already there); both are in the United States, so the
+questions above stay the same. Nothing is created at Render yet
+(plans/111-going-online-on-render.md). For the lawyer: the blank "[HOSTING PROVIDER], [DATABASE
+PROVIDER]" in section 4.3 of the Privacy Policy becomes Render; is "Render Services, Inc.,
+United States" the right way to name it there?
