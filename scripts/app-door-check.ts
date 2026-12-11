@@ -19,7 +19,7 @@ import http from "node:http";
 import { and, asc, desc, eq, inArray, like, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppStart, AppWelcome, AppWelcomeDone, Refusal } from "../src/lib/app-door/types";
+import type { AppSignUpStep, AppStart, AppWelcome, AppWelcomeDone, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -403,6 +403,48 @@ async function main() {
       check("a browser's login cookie, even with the app's header added, is read as nobody", cookieOnly.status === 200 && (cookieOnly.json as AppStart | null)?.me === null, cookieOnly.text.slice(0, 60));
       const both = await plain("/api/app/start", { headers: { [APP_HEADER]: "android 1.0.0", cookie: asCookie(browser), [SIGN_IN_HEADER]: "better-auth.session_token=not-a-login" } });
       check("and it does not stand in for a sign-in header that is not a login", (both.json as AppStart | null)?.me === null);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n2b. The tick and the documents on the sign-up form itself (plans/112-sign-up-on-one-page.md)");
+    await freshLimits();
+    {
+      const asked = await asApp("/api/app/sign-up");
+      const form = asked.json as AppSignUpStep | null;
+      check("the app is told what the form shows: the tick, a sentence that names the button, and the three documents, each with the address of exactly its version", asked.status === 200 && form?.adult === "I am 18 or older." && form.button === "Create account" && form.sentence === 'By pressing "Create account" you agree to the' && form.agreements.map((a) => a.name).join() === "terms-of-service,payment-terms,community-rules" && form.agreements.every((a) => a.title.length > 0 && a.href.endsWith(`?version=${a.version}`)), `${asked.status} ${asked.text.slice(0, 120)}`);
+      check("exactly those parts, and nothing else", Object.keys(form ?? {}).sort().join(",") === "adult,agreements,button,sentence", Object.keys(form ?? {}).join(","));
+      check("a browser is refused at the app's address", refusal(await asBrowser("/api/app/sign-up")) === "not_the_app");
+      const agreed = (form?.agreements ?? []).map(({ name, version }) => ({ name, version }));
+
+      /** Signs up the app's way with what the form sent along, confirms the address in a browser and signs in the app's way. */
+      async function signedUpWith(name: string, sentAlong: Record<string, unknown>) {
+        const person = { email: address(name), password: strongPassword(), jar: new Map() as Jar };
+        const made = await asApp("/api/auth/sign-up/email", { body: { name: `Check ${name}`, email: person.email, password: person.password, callbackURL: `${BASE}/welcome`, ...sentAlong } });
+        // As the account stands when it is made, before its address is confirmed.
+        const before = await userByEmail(person.email);
+        const [mail] = await emails(person.email, "Confirm your email");
+        if (!mail) throw new Error(`No confirmation email for ${person.email}`);
+        await asBrowser(mail.link, { jar: new Map() });
+        await asApp("/api/auth/sign-in/email", { body: { email: person.email, password: person.password }, jar: person.jar });
+        return { made, before, next: (await start(person.jar)).body?.me?.next };
+      }
+
+      const whole = await signedUpWith("form-whole", { adult: true, agreements: agreed, timeZone: "Europe/Lisbon" });
+      const lines = whole.before ? await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, whole.before.id)) : [];
+      check("a sign-up that carries the tick and the documents is written as accepted when the account is made, before the address is confirmed", whole.made.status === 200 && whole.before?.emailVerified === false && whole.before.adultConfirmedAt !== null && whole.before.termsVersion === TERMS_VERSION && whole.before.timeZone === "Europe/Lisbon", JSON.stringify([whole.made.status, whole.before?.termsVersion, whole.before?.timeZone]));
+      check("with one line of proof for each of the three documents, as a sign-up", lines.length === 3 && lines.every((line) => line.occasion === "sign_up" && agreed.some((a) => a.name === line.document && a.version === line.version)), `${lines.length}`);
+      check("once the address is confirmed nothing stands before the home page: no welcome step", whole.next === null, String(whole.next));
+
+      for (const [label, name, sentAlong] of [
+        ["without the tick", "form-no-tick", { agreements: agreed, timeZone: "UTC" }],
+        ["with the tick sent as a word, not as ticked", "form-word", { adult: "on", agreements: agreed }],
+        ["with no documents named", "form-none", { adult: true }],
+        ["with an older version of one document", "form-older", { adult: true, agreements: agreed.map((a, index) => (index === 0 ? { ...a, version: "2020-01-01" } : a)) }],
+        ["as a copy of the app that is already installed sends it", "form-old-app", {}],
+      ] as const) {
+        const one = await signedUpWith(name, sentAlong);
+        check(`${label}: the account is made all the same, nothing is written as accepted, and the welcome step asks`, one.made.status === 200 && one.before?.adultConfirmedAt === null && one.before.termsAcceptedAt === null && one.before.termsVersion === null && one.next === "welcome", JSON.stringify([one.made.status, one.before?.termsVersion, one.next]));
+      }
     }
 
     // ----------------------------------------------------------------------

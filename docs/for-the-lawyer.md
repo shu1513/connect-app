@@ -3994,3 +3994,44 @@ questions above stay the same. Nothing is created at Render yet
 (plans/111-going-online-on-render.md). For the lawyer: the blank "[HOSTING PROVIDER], [DATABASE
 PROVIDER]" in section 4.3 of the Privacy Policy becomes Render; is "Render Services, Inc.,
 United States" the right way to name it there?
+
+## 66. The terms are accepted on the sign-up form, before the email address is confirmed (new, plan 112, 11 December 2026; asked for by the founder; built)
+
+The founder asked for the tick "I am 18 or older" and the sentence about the terms to stand on
+the sign-up form itself, instead of on a step of their own after the email address is
+confirmed. With Anna, who signs up with her email address: she fills in her name, her address
+and a password, ticks "I am 18 or older", and reads right above the button: By pressing "Create
+account" you agree to the Terms of Service, the Payment Terms and the Community Rules. Each
+name is a blue, underlined link to the exact version. She presses "Create account". Connect
+writes down at that moment, with its own clock, that she ticked the box and which three
+versions the form showed. Then she gets the email with the link, and can only use her account
+after she has opened it. The same on the website and in both phone apps
+(`plans/112-sign-up-on-one-page.md`).
+
+Ben, who presses "Continue with Google" or "Continue with Facebook", has not filled in the
+form. He still sees the step "One last step" once, as before, with the button "Finish sign-up"
+(section 43, point 1).
+
+**Questions:**
+
+1. **Is an acceptance made before the email address is confirmed as good as one made after?**
+   Until 11 December 2026 nobody could accept before confirming. Now the record for Anna says
+   "accepted" from the moment the account is made, for an address nobody has yet proven to be
+   hers.
+2. **Somebody types another person's address.** Carl signs up with Dana's email address and
+   ticks the box. Connect's record then says the account of Dana's address accepted the terms.
+   Dana gets the confirmation email. If she opens its link, she is signed in to an account
+   whose terms she never saw (and whose password Carl chose). She is not asked again, because
+   the record says the terms are accepted. Before this change she would have seen "One last
+   step" herself. Should the confirmation email say that opening the link also means agreeing
+   to the terms, or should a person be asked once more after confirming, or is the record as
+   it stands enough? (The email today says: "If you did not sign up, ignore this email.")
+3. **Section 1.4 of the Terms of Service** says: "You accept these Terms when you finish
+   signing up: the last step of sign-up names and links these documents right beside its
+   button, and pressing that button is your agreement." For Anna the form with "Create
+   account" is now that step, and confirming her address comes after it. Does the sentence
+   still describe what happens, or should a next version say "when you create your account"?
+   The builder did not write a new version for this.
+4. **The same questions as section 43, point 1, for this screen:** the sentence names the
+   button, stands right above it, and the links look like links. Is the tick for "18 or older"
+   together with a button for the terms, with no tick for the terms, enough here too?

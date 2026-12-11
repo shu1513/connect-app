@@ -63,6 +63,16 @@ export function welcomeWords(owes: Owed, returning: boolean, name: string): { ti
 }
 
 /**
+ * What the sign-up form shows above and on its button (plans/112-sign-up-on-one-page.md): the tick, the sentence
+ * that names the button's own words, and the three general documents, each with the address of its exact version.
+ * The same for the website's form and the phone app's. Someone who signs up with the form accepts there, and
+ * never sees the welcome step; someone who comes in with Google or Facebook still does.
+ */
+export function signUpStep(now: Date): { adult: string; sentence: string; button: string; agreements: AgreementToAccept[] } {
+  return { adult: "I am 18 or older.", sentence: 'By pressing "Create account" you agree to the', button: "Create account", agreements: agreementsToAccept("sign_up", now) };
+}
+
+/**
  * Records that the person ticked "18 or older" and, by finishing the step, accepted the documents
  * the step asked of them in the versions it showed (`shown`). Written by the server only, with the
  * server's own clock. The caller has already made sure who the person is, and that the email

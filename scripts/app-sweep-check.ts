@@ -511,6 +511,7 @@ async function main() {
     const get = (operation: string, path: string, label = path): Example => ({ operation: `GET ${operation}`, label, ask: () => ({ path: `/api/app/${path}` }) });
     const examples: Example[] = [
       get("start", "start"),
+      get("sign-up", "sign-up"),
       get("welcome", "welcome"),
       get("home", "home"),
       get("search", `search?q=${encodeURIComponent(`Sweeps ${RUN}`)}`, "search"),

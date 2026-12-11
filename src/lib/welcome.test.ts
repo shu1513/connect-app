@@ -7,7 +7,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 const accept = vi.fn<(input: unknown) => Promise<"done" | "boxes">>(async () => "done");
 vi.mock("@/legal/accept", () => ({ acceptGeneralAgreements: (input: unknown) => accept(input) }));
 
-import { finishSigningUp, welcomeAgreements, welcomeWords } from "./welcome";
+import { finishSigningUp, signUpStep, welcomeAgreements, welcomeWords } from "./welcome";
 
 const now = new Date("2026-12-06T12:00:00.000Z");
 const names = (owes: { general: boolean; hostAgreement: boolean }) => welcomeAgreements(owes, now).map((one) => one.name);
@@ -30,6 +30,20 @@ describe("what the welcome step asks one person to accept (plans/91)", () => {
 
   it("someone who owes nothing is still named the general documents, as before", () => {
     expect(names({ general: false, hostAgreement: false })).toEqual(["terms-of-service", "payment-terms", "community-rules"]);
+  });
+});
+
+describe("what the sign-up form shows above its button (plans/112)", () => {
+  it("the tick, a sentence that names the button's own words, and the three general documents with their exact versions", () => {
+    const step = signUpStep(now);
+    expect(step.adult).toBe("I am 18 or older.");
+    expect(step.button).toBe("Create account");
+    // The sentence must name the button as it is written on the button: that is what makes pressing it an acceptance.
+    expect(step.sentence).toBe(`By pressing "${step.button}" you agree to the`);
+    expect(step.agreements.map((one) => one.name)).toEqual(["terms-of-service", "payment-terms", "community-rules"]);
+    expect(step.agreements.every((one) => one.href.endsWith(`?version=${one.version}`))).toBe(true);
+    // The same documents, in the same versions, as the welcome step would ask of this person.
+    expect(step.agreements).toEqual(welcomeAgreements({ general: true, hostAgreement: false }, now));
   });
 });
 

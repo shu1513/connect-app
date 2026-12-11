@@ -1,5 +1,5 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
-import { frontStart, isWelcome, isZoneChoices, whereFor, zoneShown, zonesMatching } from "./where-rules";
+import { frontStart, isSignUpStep, isWelcome, isZoneChoices, whereFor, zoneShown, zonesMatching } from "./where-rules";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 const me = { id: "u1", name: "Ada", email: "ada@example.com", timeZone: null, paused: false, next: null, host: null };
@@ -21,6 +21,23 @@ describe("which part of the app a person is in", () => {
   it("starts at 'check your email' when this phone remembers that step", () => {
     expect(frontStart("ada@example.com")).toBe("check-email");
     expect(frontStart(null)).toBe("first");
+  });
+});
+
+describe("what the sign-up form shows above its button (plans/112)", () => {
+  const agreements = [{ name: "terms-of-service", title: "Terms of Service", version: "2026-12-08", href: "/terms?version=2026-12-08" }];
+  const said = { adult: "I am 18 or older.", sentence: 'By pressing "Create account" you agree to the', button: "Create account" };
+
+  it("takes the server's answer only when it has the words and the documents", () => {
+    expect(isSignUpStep({ ...said, agreements })).toBe(true);
+    // Without a word, without a document, or with a document that does not say its version: the form is shown the old way.
+    expect(isSignUpStep({ ...said, button: "", agreements })).toBe(false);
+    expect(isSignUpStep({ ...said, adult: true, agreements })).toBe(false);
+    expect(isSignUpStep({ ...said, agreements: [] })).toBe(false);
+    expect(isSignUpStep({ ...said })).toBe(false);
+    expect(isSignUpStep({ ...said, agreements: [{ name: "terms-of-service", title: "Terms of Service", href: "/terms" }] })).toBe(false);
+    expect(isSignUpStep(null)).toBe(false);
+    expect(isSignUpStep([])).toBe(false);
   });
 });
 

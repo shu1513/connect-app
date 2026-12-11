@@ -6,7 +6,9 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { randomUUID } from "node:crypto";
 import * as z from "zod";
+import { acceptGeneralAgreements } from "@/legal/accept";
 import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
+import { shownFrom } from "./app-door/shown";
 import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
 import { FACEBOOK, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, resetEmailText, withoutFacebookKeys } from "./facebook-sign-in";
@@ -226,6 +228,26 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    user: {
+      create: {
+        // The sign-up form carries the tick "I am 18 or older" and names the documents beside its button
+        // (plans/112-sign-up-on-one-page.md): the acceptance is written the moment the account is made. Only for
+        // an account the form itself made, never for one made by Google or Facebook. A form that sent no tick, or
+        // documents that are no longer the ones in effect, writes nothing, and so does a failure here: the
+        // welcome step then asks after the email address is confirmed, as it always did. Never a reason to fail
+        // the sign-up.
+        after: async (made, ctx) => {
+          if (ctx?.path !== "/sign-up/email") return;
+          const sent = (ctx.body ?? {}) as { adult?: unknown; agreements?: unknown; timeZone?: unknown };
+          if (sent.adult !== true) return;
+          try {
+            await acceptGeneralAgreements({ userId: made.id, adult: true, shown: shownFrom(sent.agreements), timeZone: typeof sent.timeZone === "string" ? sent.timeZone : "", atSignUp: true });
+          } catch (error) {
+            console.error("sign-up: the acceptance on the form was not written", error instanceof Error ? `${error.name}: ${error.message.slice(0, 200)}` : "unknown error");
+          }
+        },
+      },
+    },
     // Facebook's keys are never kept: Connect asks Facebook one question at sign-in and nothing afterwards.
     account: {
       create: {

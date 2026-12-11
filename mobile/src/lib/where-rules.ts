@@ -2,7 +2,7 @@
  * Which part of the app a person is in, from what the server said on opening
  * (plans/45-phone-apps/03-signing-in.md). Plain logic, tested on its own.
  */
-import type { AppStart, AppWelcome, AppZoneChoice } from "../../../src/lib/app-door/types";
+import type { AppSignUpStep, AppStart, AppWelcome, AppZoneChoice } from "../../../src/lib/app-door/types";
 
 export type Where =
   /** Nobody is signed in: the first screens (sign in, create account). */
@@ -23,6 +23,18 @@ export function frontStart(rememberedEmail: string | null): "check-email" | "fir
 }
 
 /** Whether an answer really is what the "18 and terms" step shows, with every part the screen reads. */
+/**
+ * Whether the server's answer is what the sign-up form shows above and on its button (plans/112-sign-up-on-one-page.md):
+ * the tick's words, the sentence, the button's words, and at least one document with its version. Anything less
+ * and the form is shown without them, and the welcome step asks after the email address is confirmed, as before.
+ */
+export function isSignUpStep(data: unknown): data is AppSignUpStep {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
+  const step = data as Record<string, unknown>;
+  if (![step.adult, step.sentence, step.button].every((one) => typeof one === "string" && one !== "")) return false;
+  return Array.isArray(step.agreements) && step.agreements.length > 0 && step.agreements.every(isAgreement);
+}
+
 export function isWelcome(data: unknown): data is AppWelcome {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
   const step = data as Record<string, unknown>;

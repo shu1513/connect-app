@@ -97,15 +97,21 @@ export function owesNewHostAgreement(now: Date) {
  *   "changed"  the versions shown are not the ones in effect for everything she owes, or none were
  *              named: nothing is written;
  *   "done"     the lines, and the stamp if the general documents were owed, are written, together.
+ *
+ * `atSignUp` (plans/112-sign-up-on-one-page.md): the sign-up form itself carries the tick and names the documents
+ * beside its button, so the acceptance is written the moment the account is made, before its email address is
+ * confirmed. Only the step that makes the account says so. Nothing else changes, with one exception: no email
+ * about a coming version is written to an address that is not confirmed. The helper writes it once it is
+ * (`concerned`, in notices.ts).
  */
-export async function acceptGeneralAgreements(input: { userId: string; adult: boolean; shown: Shown; timeZone: string; now?: Date }): Promise<"done" | "already" | "boxes" | "changed" | "gone"> {
+export async function acceptGeneralAgreements(input: { userId: string; adult: boolean; shown: Shown; timeZone: string; now?: Date; atSignUp?: boolean }): Promise<"done" | "already" | "boxes" | "changed" | "gone"> {
   const { userId } = input;
   return db.transaction(async (tx) => {
     const [person] = await tx.select().from(schema.user).where(eq(schema.user.id, userId)).for("update");
     // The clock is read after the lock is held, not before: a request that waited for the lock across the midnight a
     // new version takes effect is judged, and stamped, by the moment it writes. (A check script gives its own moment.)
     const now = input.now ?? new Date();
-    if (!person || person.closedAt || !person.emailVerified) return "gone";
+    if (!person || person.closedAt || (!person.emailVerified && !input.atSignUp)) return "gone";
     const owesGeneral = !holdsGeneral(person, now);
     const [{ owesHost }] = await tx.select({ owesHost: owesNewHostAgreement(now) }).from(schema.user).where(eq(schema.user.id, userId));
     if (!owesGeneral && !owesHost) return "already";
@@ -124,7 +130,8 @@ export async function acceptGeneralAgreements(input: { userId: string; adult: bo
         .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: zoneAtSignUp(person.timeZone, input.timeZone), updatedAt: now })
         .where(eq(schema.user.id, userId));
       // A version that is coming: this person is written to about it here, in the same step, like everyone who was there before.
-      await queueNoticesFor(tx, userId, "everyone", now);
+      // Not on the sign-up form, where the address is not confirmed yet: the helper writes to it once it is.
+      if (!input.atSignUp) await queueNoticesFor(tx, userId, "everyone", now);
     }
     if (owesHost) await writeLines(tx, userId, agreementsToAccept("hosting", now), "host_new_version", now);
     return "done";

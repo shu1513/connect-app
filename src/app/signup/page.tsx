@@ -7,6 +7,7 @@ import { inAppBrowser } from "@/lib/in-app-browser";
 import { BECOME, leadsToHosting } from "@/lib/profiles/become-words";
 import { returnPath } from "@/lib/safe-next";
 import { getSignedIn } from "@/lib/session";
+import { signUpStep } from "@/lib/welcome";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 
@@ -18,6 +19,9 @@ export default async function SignUpPage(props: PageProps<"/signup">) {
   const next = returnPath((await props.searchParams).next) ?? "/";
   // Only someone who can get further is sent on. Anyone else stays here, so they can never be bounced back and forth.
   if (person && !person.closed && person.emailVerified) redirect(next);
+  // The tick and the documents the form's button accepts, in the versions in effect at this moment (plans/112-sign-up-on-one-page.md).
+  const { adult, sentence, button, agreements } = signUpStep(new Date());
+  const step = { adult, sentence, button, agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href })) };
   return (
     <SitePage bare className={warm.auth}>
       <h1 className={warm.title}>Create your account</h1>
@@ -28,7 +32,7 @@ export default async function SignUpPage(props: PageProps<"/signup">) {
         </p>
       )}
       {/* Inside Instagram's or TikTok's own browser a note stands in the Google button's place (plans/73-google-in-app-browsers.md). */}
-      <SignUpForm ways={{ google: googleSignInConfigured, facebook: facebookSignInConfigured }} inApp={inAppBrowser((await headers()).get("user-agent"))} next={next} />
+      <SignUpForm ways={{ google: googleSignInConfigured, facebook: facebookSignInConfigured }} inApp={inAppBrowser((await headers()).get("user-agent"))} next={next} step={step} />
     </SitePage>
   );
 }

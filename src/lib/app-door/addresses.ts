@@ -35,6 +35,8 @@ const change = (path: string, playedBy: string): AppOperation => ({ path, method
 export const APP_OPERATIONS: AppOperation[] = [
   // Opening, and the last step of signing up.
   read("start", "opening-rules:isStart"),
+  // What the sign-up form shows above its button (plans/112-sign-up-on-one-page.md). The account itself is made by the login tool's own address.
+  read("sign-up", "where-rules:isSignUpStep"),
   read("welcome", "where-rules:isWelcome"),
   change("welcome", "app-door-check"),
 

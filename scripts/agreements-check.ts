@@ -79,6 +79,17 @@ async function main() {
       const unverified = await person("unverified", { emailVerified: false });
       const closed = await person("closed", { closedAt: new Date() });
       check("someone whose email address is not confirmed cannot accept, and neither can a closed account", (await A.acceptGeneralAgreements({ userId: unverified.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await A.acceptGeneralAgreements({ userId: closed.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await linesOf(unverified.id)).length + (await linesOf(closed.id)).length === 0);
+      // On the sign-up form (plans/112-sign-up-on-one-page.md): the tick and the documents stand beside "Create account", so the
+      // acceptance is written when the account is made, before its email address is confirmed.
+      const fresh = await person("fresh", { emailVerified: false });
+      const atSignUp = await A.acceptGeneralAgreements({ userId: fresh.id, adult: true, shown: shownNow("sign_up"), timeZone: "Europe/London", now, atSignUp: true });
+      const freshLines = await linesOf(fresh.id);
+      const freshNow = await userNow(fresh.id);
+      check("on the sign-up form an address not confirmed yet does accept: three lines as a sign-up", atSignUp === "done" && freshLines.length === 3 && freshLines.every((line) => line.occasion === "sign_up" && line.acceptedAt.getTime() === now.getTime()));
+      check("with the stamp, 18 or older and the time zone on the person's line, and the address still not confirmed", freshNow.termsVersion === R.generalStamp(now) && freshNow.adultConfirmedAt?.getTime() === now.getTime() && freshNow.timeZone === "Europe/London" && freshNow.emailVerified === false);
+      const half = await person("half", { emailVerified: false });
+      check("there too a missing tick, or an older version, writes nothing", (await A.acceptGeneralAgreements({ userId: half.id, adult: false, shown: shownNow("sign_up"), timeZone: "UTC", now, atSignUp: true })) === "boxes" && (await A.acceptGeneralAgreements({ userId: half.id, adult: true, shown: { ...shownNow("sign_up"), "payment-terms": "2020-01-01" }, timeZone: "UTC", now, atSignUp: true })) === "changed" && (await linesOf(half.id)).length === 0 && (await userNow(half.id)).termsVersion === null);
+      check("and a closed account is refused there as well", (await A.acceptGeneralAgreements({ userId: closed.id, adult: true, shown: shownNow("sign_up"), timeZone: "UTC", now, atSignUp: true })) === "gone");
     }
 
     console.log("\n2. A new version");
@@ -98,6 +109,14 @@ async function main() {
       texts[next.version] = "# Terms of Service\n\nA version made up for this check.";
       try {
         check("a version whose day has not come changes nothing yet: the stamp stays, and it is named as coming", R.generalStamp(now) === before && R.comingVersion("terms-of-service", now)?.version === "2099-01-01" && R.currentVersion("terms-of-service", now).version === shownBefore["terms-of-service"]);
+        // While it is coming, someone who finishes the welcome step is written to about it in the same step. Someone who accepts
+        // on the sign-up form is not: her address is not confirmed yet (plans/112-sign-up-on-one-page.md). The helper writes once it is.
+        const sue = await person("sue", { emailVerified: false });
+        const tom = await person("tom");
+        await A.acceptGeneralAgreements({ userId: sue.id, adult: true, shown: shownNow("sign_up", now), timeZone: "UTC", now, atSignUp: true });
+        await A.acceptGeneralAgreements({ userId: tom.id, adult: true, shown: shownNow("sign_up", now), timeZone: "UTC", now });
+        const mailFor = async (name: string) => (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, emailOf(name)))).length;
+        check("no email about a coming version is written to an address that is not confirmed", (await mailFor("sue")) === 0 && (await mailFor("tom")) >= 1 && (await linesOf(sue.id)).length === 3, `${await mailFor("sue")} ${await mailFor("tom")}`);
         // Its day is today. (The first version's own day is the day these documents were written, so a day before that would not do.)
         next.effectiveFrom = day(0);
         check("from its day the stamp is another one, so the person is asked again", R.generalStamp(now) !== before && (await userNow(bob.id)).termsVersion === before);

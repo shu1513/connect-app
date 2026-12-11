@@ -17458,3 +17458,42 @@ topic once the app is online. No real email went out yet. The names and the two 
 the plan, under "What the founder has to do, in order".
 
 **Lawyer.** Section 64.
+
+## Sign-up on one page, and "Show" for the password (11 December 2026)
+
+Plan: `plans/112-sign-up-on-one-page.md`.
+
+**Asked for.** The founder, looking at "One last step": "during sign up, shouldn't this one last
+step thing be on the same page as the sign up page? ... Instead of how it is now which is an
+extra step after email confirmation." And: "shouldn't we have confirm password as part of the
+standard?" Fable proposed the tick and the terms on the sign-up form for people who sign up
+with an email address, and a "Show" button in the password field in place of a second field.
+The founder: "Yes, build it".
+
+**Built.** The sign-up form, on the website and in both phone apps, now carries the tick "I am
+18 or older", the sentence that names its button and the three documents (each a link to the
+exact version), and the Privacy Policy line. The server writes the acceptance the moment the
+account is made (`acceptGeneralAgreements` with `atSignUp`, called from the login tool's own
+"an account was made" hook in `src/lib/auth.ts`). After confirming the email address the
+person goes straight on; "One last step" is not shown. The phone apps ask a new address,
+`GET /api/app/sign-up`, for the words and the documents. Every password field has "Show" /
+"Hide": four forms on the website (`PasswordField`) and every hidden field in the apps
+(`Field`).
+
+**Fable's choices** (the plan lists them): only for sign-up with an email address, Google and
+Facebook still see "One last step"; nobody is refused over it (a form that sent no tick, or
+documents no longer in effect, makes the account without an acceptance and the old step asks,
+so installed copies of the apps keep working); no email about a coming version is written to
+an address that is not confirmed (the helper writes it within a minute of confirming); the
+Terms get no new version (section 1.4 is a question for the lawyer).
+
+**Checked.** New tests for the form's words and for the phone's reading of the server's answer;
+all tests, the type check and the style check pass, for the website and the apps.
+`scripts/agreements-check.ts` (new cases: an address not confirmed accepts at sign-up, nothing
+for a missing tick or an older version, no notice email) and `scripts/app-door-check.ts` (new
+part 2b: the new address, a sign-up that carries the tick, and five that do not) pass on a
+private copy of the test database. By hand in a browser on that copy: signed up with the tick,
+opened the link from the confirmation email, arrived on the home page with no "One last step";
+"Show" and "Hide" work on the sign-up form and on the Account page.
+
+**Lawyer.** Section 66.

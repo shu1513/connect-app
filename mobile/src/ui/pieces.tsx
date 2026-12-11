@@ -145,19 +145,33 @@ export function Button({ label, onPress, kind = "main", busy = false, disabled =
   );
 }
 
-/** A field with its label above it and, when something is wrong with what was typed, the reason below it. */
+/**
+ * A field with its label above it and, when something is wrong with what was typed, the reason below it.
+ * A field that hides what is typed (a password) has "Show" at its right edge (plans/112-sign-up-on-one-page.md):
+ * the letters can be looked at before they are sent, which is why no screen asks for a password twice.
+ */
 export function Field({ label, problem, ...input }: { label: string; problem?: string } & TextInputProps) {
   const colors = useColors();
+  const hides = Boolean(input.secureTextEntry);
+  const [shown, setShown] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.soft}
-        // A field for several lines is taller, and its words start at the top.
-        style={[styles.input, input.multiline ? styles.inputTall : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
-        {...input}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.soft}
+          // A field for several lines is taller, and its words start at the top. One with "Show" keeps room for it on the right.
+          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? styles.inputPeek : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
+          {...input}
+          secureTextEntry={hides && !shown}
+        />
+        {hides ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={shown ? "Hide password" : "Show password"} onPress={() => setShown((now) => !now)} style={styles.peek}>
+            <Text style={[styles.peekWords, { color: colors.soft }]}>{shown ? "Hide" : "Show"}</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {problem ? (
         <Text accessibilityRole="alert" style={[styles.problem, { color: colors.danger }]}>
           {problem}
@@ -264,6 +278,10 @@ const styles = StyleSheet.create({
   inputTall: { minHeight: 104, textAlignVertical: "top" },
   label: { fontSize: type.body, fontWeight: "600" },
   input: { minHeight: shape.touch, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },
+  inputPeek: { paddingRight: 72 },
+  // As tall as the field and at least as wide as a finger needs.
+  peek: { position: "absolute", top: 0, right: 0, bottom: 0, minWidth: shape.touch, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
+  peekWords: { fontSize: type.small, fontWeight: "600" },
   problem: { fontSize: type.small, lineHeight: 20 },
   notice: { borderWidth: 1, borderRadius: shape.field, padding: 12 },
   tick: { flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: shape.touch, paddingVertical: 6 },
