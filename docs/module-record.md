@@ -17420,13 +17420,25 @@ bounce kept there, an address kept as "complained" that then bounces for good be
 of the count of notices sent in time (a legal question, section 64), and a setting without a
 secret for the website.
 
-**Checked.** 20 new tests (`src/lib/notifications/amazon.test.ts`); all 2,210 tests, the type
+**Astra's check of the code** found the request to Amazon and the signature check sound, and
+five points, all taken: a certificate that cannot be fetched now answers "try again" instead of
+a final "no" (a real bounce could have been lost); the helper's two-minute hold on an email
+starts afresh when the try is counted, so a second helper cannot send the same email while the
+first is still calling Amazon; the wait after "the day's allowance is used up" is ten minutes,
+not the hour a sign-in link lives; two of Amazon's answers that are no refusals are no longer
+read as one; a report "not spam" is no complaint. An automatic security review of the commit
+added one: a report is believed only when its own signed time is at most two hours old.
+
+**Checked.** 23 new tests (`src/lib/notifications/amazon.test.ts`); all tests, the type
 check and the style check pass. `scripts/notifications-check.ts` with its new cases and
 `scripts/dispute-takeback-check.ts` (against Stripe's test area) pass, each on a private copy
 of the test database: the shared one is five migrations behind and was not touched. The
 signature check was tried by hand with a certificate in Amazon's format, for both of Amazon's
-signature versions. The new web address refuses a message that is not signed; the old one is
-gone (404).
+signature versions. The new web address refuses a message that is not signed, from another
+topic or too old, and answers "try again" when Amazon's certificate is not to be had; the old
+one is gone (404). A call to the real Amazon service with Amazon's published example key was
+refused ("403 UnrecognizedClientException") and read as "try again later", as meant. Both check
+scripts were run again after the review edits.
 
 **Not done, and it is the founder's.** No real email went out and no real report came in.
 Nothing was made in the founder's Amazon account. The six steps are in the plan: prove

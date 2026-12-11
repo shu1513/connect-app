@@ -271,13 +271,22 @@ export async function deliverEmails(now: Date, transport: Transport = amazonTran
         continue;
       }
       // Counted as a try right before the service is asked, so a crash from here on is treated as an unknown outcome.
+      // The lease starts afresh in the same step: the checks above took their time out of it, and the call to the
+      // service gets a whole lease of its own, so no second helper picks the email up while the call is under way.
       const [tried] = await db
         .update(schema.emailOutbox)
-        .set({ attempts: sql`${schema.emailOutbox.attempts} + 1`, firstTriedAt: sql`coalesce(${schema.emailOutbox.firstTriedAt}, ${at.toISOString()}::timestamptz)`, lastError: "unknown: the sending service was asked and has not answered yet" })
+        .set({
+          attempts: sql`${schema.emailOutbox.attempts} + 1`,
+          firstTriedAt: sql`coalesce(${schema.emailOutbox.firstTriedAt}, ${at.toISOString()}::timestamptz)`,
+          lastError: "unknown: the sending service was asked and has not answered yet",
+          leaseUntil: new Date(Math.max(now.getTime(), Date.now()) + LEASE_MS),
+        })
         .where(ownedBy(email))
-        .returning({ attempts: schema.emailOutbox.attempts });
+        .returning({ attempts: schema.emailOutbox.attempts, leaseUntil: schema.emailOutbox.leaseUntil });
       // The lease was taken over by another helper (this one was too slow): it sends, not us.
       if (!tried) continue;
+      // From here on this helper holds the email by its new lease.
+      email.leaseUntil = tried.leaseUntil;
       // The very last look before the service is asked: writing the try down took a moment too.
       if (email.expiresAt && email.expiresAt <= new Date()) {
         await fail(email, "expired before it could be sent");

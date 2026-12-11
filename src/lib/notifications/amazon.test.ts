@@ -63,7 +63,8 @@ describe("what a failed call to Amazon means", () => {
 
   it("'too many' is a wait, not a try: a second for the pace, an hour for the day's allowance", () => {
     expect(outcomeOfError(failure("TooManyRequestsException", 429, "Maximum sending rate exceeded."))).toMatchObject({ permanent: false, slowDown: 1000 });
-    expect(outcomeOfError(failure("TooManyRequestsException", 429, "Daily message quota exceeded."))).toMatchObject({ permanent: false, slowDown: 3_600_000 });
+    // Ten minutes, not an hour: a sign-in link lives for one hour, and the allowance is counted over the last 24.
+    expect(outcomeOfError(failure("TooManyRequestsException", 429, "Daily message quota exceeded."))).toMatchObject({ permanent: false, slowDown: 600_000 });
     expect(outcomeOfError(failure("ThrottlingException", 400, "Rate exceeded"))).toMatchObject({ slowDown: 1000 });
   });
 
@@ -76,6 +77,13 @@ describe("what a failed call to Amazon means", () => {
     expect(refused.test(server.ok ? "" : server.error)).toBe(false);
     expect(refused.test(silent.ok ? "" : silent.error)).toBe(false);
     expect(refused.test("400 BadRequestException Illegal address")).toBe(true);
+    // Broken off before Amazon could answer: its number is 400, and still it is no refusal.
+    const brokenOff = outcomeOfError(failure("RequestAbortedException", 400, "Request aborted"));
+    expect(brokenOff).toEqual({ ok: false, permanent: false, error: "no answer: 400 RequestAbortedException Request aborted" });
+    expect(refused.test(brokenOff.ok ? "" : brokenOff.error)).toBe(false);
+    // Amazon did not get the whole call in time, or this computer's clock is wrong: tried again.
+    expect(outcomeOfError(failure("RequestTimeoutException", 408))).toMatchObject({ ok: false, permanent: false });
+    expect(outcomeOfError(failure("RequestExpired", 400))).toMatchObject({ ok: false, permanent: false });
     expect(outcomeOfError("a string, not an error")).toMatchObject({ ok: false, permanent: false });
   });
 });
@@ -117,11 +125,15 @@ describe("whether a posted message is Amazon's and from our own topic", () => {
     const stranger = generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
     expect(await ours(signed({}), TOPIC, async () => stranger.publicKey)).toBe(false);
     expect(await ours(signed({}), TOPIC, async () => "not a certificate")).toBe(false);
-    expect(
-      await ours(signed({}), TOPIC, async () => {
-        throw new Error("Amazon could not be reached");
-      }),
-    ).toBe(false);
+  });
+
+  it("a certificate that cannot be fetched just now is not a 'no': the question is asked again", async () => {
+    const unreachable = async () => {
+      throw new Error("Amazon could not be reached");
+    };
+    await expect(ours(signed({}), TOPIC, unreachable)).rejects.toThrow("Amazon could not be reached");
+    // What is refused for another reason never gets as far as fetching.
+    expect(await ours(signed({ TopicArn: "arn:aws:sns:us-east-2:123456789012:another" }), TOPIC, unreachable)).toBe(false);
   });
 
   it("a real message that is posted again much later is not believed: its signed time is too old", async () => {
@@ -172,6 +184,10 @@ describe("what a report of Amazon's email service says", () => {
 
   it("a complaint marks the person, not the email", () => {
     expect(readReport({ eventType: "Complaint", complaint: { complaintFeedbackType: "abuse" }, mail })).toMatchObject({ mark: null, complained: true, stopAddress: null });
+  });
+
+  it("'not spam' is the opposite of a complaint: nothing is marked", () => {
+    expect(readReport({ eventType: "Complaint", complaint: { complaintFeedbackType: "not-spam" }, mail })).toMatchObject({ emailId: EMAIL, mark: null, complained: false, stopAddress: null });
   });
 
   it("an email Amazon held back for a complaint it keeps is marked as not arrived, and the person is left alone", () => {

@@ -78,13 +78,17 @@ export function signedText(message: TopicMessage): string {
 
 const certificates = new Map<string, string>();
 
-/** Amazon's certificate for a signature, kept in memory: Amazon changes it rarely and names a changed one differently. */
+/**
+ * Amazon's certificate for a signature, kept in memory: Amazon changes it rarely and names a changed one differently.
+ * Throws when it cannot be fetched or read just now; only one that can be read is kept.
+ */
 async function amazonsCertificate(address: string): Promise<string> {
   const kept = certificates.get(address);
   if (kept) return kept;
   const answer = await fetch(address, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10_000) });
-  if (!answer.ok) throw new Error(`Amazon's certificate could not be read (${answer.status}).`);
+  if (!answer.ok) throw new Error(`Amazon's certificate could not be fetched (${answer.status}).`);
   const pem = await answer.text();
+  createPublicKey(pem);
   if (certificates.size >= 20) certificates.clear();
   certificates.set(address, pem);
   return pem;
@@ -108,13 +112,17 @@ export function recentEnough(message: TopicMessage, now: Date): boolean {
 /**
  * Whether a message is really Amazon's, really from Connect's own topic, and of now. Without the topic's name
  * nothing is believed. `certificate` is Amazon's own unless a test passes something else.
+ *
+ * Throws when Amazon's certificate cannot be had just now. That is not "no": the caller answers with a failure, and
+ * the topic posts the message again. A plain "no" is final for the topic, and a real bounce would be lost.
  */
 export async function messageIsOurs(message: TopicMessage, topic: string, certificate: (address: string) => Promise<string> = amazonsCertificate, now: Date = new Date()): Promise<boolean> {
   if (!topic || message.TopicArn !== topic) return false;
   if (!recentEnough(message, now)) return false;
   if (!amazonsOwnAddress(message.SigningCertURL, topic) || !new URL(message.SigningCertURL).pathname.endsWith(".pem")) return false;
+  const pem = await certificate(message.SigningCertURL);
   try {
-    const key = createPublicKey(await certificate(message.SigningCertURL));
+    const key = createPublicKey(pem);
     return createVerify(message.SignatureVersion === "1" ? "RSA-SHA1" : "RSA-SHA256").update(signedText(message), "utf8").verify(key, message.Signature, "base64");
   } catch {
     return false;
@@ -148,7 +156,7 @@ const ON_A_LIST = ["OnAccountSuppressionList", "OnTenantSuppressionList"];
 /** A report as Amazon's email service publishes it, read. Null when it is not such a report. */
 export function readReport(event: unknown): Report | null {
   if (typeof event !== "object" || event === null) return null;
-  const e = event as { eventType?: unknown; mail?: { messageId?: unknown; timestamp?: unknown; destination?: unknown; tags?: Record<string, unknown> }; bounce?: { bounceType?: unknown; bounceSubType?: unknown }; complaint?: { complaintSubType?: unknown } };
+  const e = event as { eventType?: unknown; mail?: { messageId?: unknown; timestamp?: unknown; destination?: unknown; tags?: Record<string, unknown> }; bounce?: { bounceType?: unknown; bounceSubType?: unknown }; complaint?: { complaintSubType?: unknown; complaintFeedbackType?: unknown } };
   if (typeof e.eventType !== "string" || typeof e.mail !== "object" || e.mail === null) return null;
   const label = e.mail.tags?.[EMAIL_LABEL];
   const labelled = Array.isArray(label) && typeof label[0] === "string" ? label[0] : null;
@@ -177,6 +185,8 @@ export function readReport(event: unknown): Report | null {
     // A complaint Amazon kept from an earlier email, maybe one of the founder's other site: this email was not sent,
     // and it says nothing about what the person thinks of Connect.
     if (ON_A_LIST.includes(e.complaint?.complaintSubType as string)) return { ...report, mark: "bounced", note: "not sent: Amazon holds a complaint from this address" };
+    // "Not spam" is the opposite: the person, or their mail company, took an email of ours out of the spam folder.
+    if (e.complaint?.complaintFeedbackType === "not-spam") return report;
     return { ...report, complained: true };
   }
   // "Send" and anything else: nothing to mark beyond the fact that Amazon took the email.

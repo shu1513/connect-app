@@ -359,6 +359,10 @@ async function main() {
       await applyReport(reportOf(marked, moaner.email, { eventType: "Complaint", complaint: { complaintFeedbackType: "abuse" } }));
       const [afterMarked] = await db.select().from(schema.user).where(eq(schema.user.id, moaner.id));
       check("an email marked as spam stops the address for all but sign-in links, and switches the person's reminders off", (await stopped(moaner.email)) === "complained" && afterMarked.reminderEmails === false && (await row(marked)).bouncedAt === null);
+      // "Not spam" is the opposite of a complaint: somebody took an email of ours out of the spam folder.
+      const cleared = await sentOne("cleared");
+      await applyReport(reportOf(cleared, addr("cleared"), { eventType: "Complaint", complaint: { complaintFeedbackType: "not-spam" } }));
+      check("a report that an email was marked as not spam stops nothing", (await stopped(addr("cleared"))) === null && (await row(cleared)).bouncedAt === null && (await row(cleared)).status === "sent");
       // And when that address later bounces for good, nothing reaches it any more: it is kept as bounced.
       await suppressAddress(moaner.email, "bounced (General)");
       check("an address kept as complained that then bounces for good is kept as bounced", (await stopped(moaner.email)) === "bounced (General)");

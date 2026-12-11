@@ -91,10 +91,10 @@ What Amazon's answer means:
 | Amazon's answer | What Connect does |
 |---|---|
 | Accepted, with Amazon's number | "sent"; the number is kept. A sign-in link's text is emptied, as before. |
-| "Too many requests" | Not counted as a try. The email waits (one second; one hour if Amazon says the day's allowance is used up) and the batch stops. |
+| "Too many requests" | Not counted as a try. The email waits (one second; ten minutes if Amazon says the day's allowance is used up) and the batch stops. |
 | Refused because of the account or its set-up (sending paused, the domain not proven, the configuration set missing, the key refused) | Tried again later. Somebody has to fix the set-up, and the tries give them time. |
 | Refused because of the email itself | "failed", with Amazon's words. |
-| A server error, or no answer at all | Outcome unknown. See the rules below. |
+| A server error, no answer at all, or a call that was broken off before Amazon answered | Outcome unknown. See the rules below. |
 
 Every refusal is written down beginning with the number of Amazon's answer (for example
 `400 MessageRejected …`), as Resend's were. The notices of new legal terms use that beginning to
@@ -159,6 +159,9 @@ Before anything is believed, each message is checked:
   A list of the messages already seen was suggested too and not built: writing the same report
   down twice changes nothing, and the topic itself may post a message twice.
 
+When Amazon's certificate cannot be fetched at that moment, Connect answers "try again" and the
+topic posts the message once more. A plain "no" would be final for the topic.
+
 The first message a topic ever sends asks "do you want these messages?". Connect answers yes by
 itself, and only when that message passed both checks.
 
@@ -170,7 +173,7 @@ What each report does:
 | "Delivery" | Rule 2, and the email is marked delivered. |
 | "Bounce", permanent | Rule 2, the email is marked bounced, and the address is not written to again. |
 | "Bounce", temporary or of unknown kind | Rule 2, and the email is marked bounced. The address stays usable. (Amazon reports such a bounce only once it has given up on that email.) |
-| "Complaint" | Rule 2, the address is marked as complained, and that person's reminders are switched off. For a complaint "on the account's list" see rule 7. |
+| "Complaint" | Rule 2, the address is marked as complained, and that person's reminders are switched off. For a complaint "on the account's list" see rule 7. A report of the kind "not spam" (an email was taken out of the spam folder) is rule 2 only. |
 | Anything else | Rule 2 only. |
 | A report without Connect's label, or with the number of an email the outbox does not hold | Accepted and let go. Nothing is stopped and nobody's reminders are touched: the other site's emails are none of Connect's business. |
 
@@ -282,6 +285,29 @@ Astra read the plan against the code and Amazon's own pages and found the design
 
 Not taken, with the reasons above under "What is not built": leaving bounced notices out of the
 count of notices sent in time, and a setting without a secret for the website.
+
+## Astra's check of the code (10 December 2026)
+
+Astra read the commit against Amazon's pages and the installed package, and found the request to
+Amazon, the signature check and the order of a report and the helper's own answer sound. Five
+points, all taken:
+
+1. When Amazon's certificate could not be fetched, the message was refused for good, and a real
+   bounce could be lost. Now the answer is "try again".
+2. The helper's hold on an email (two minutes) was not renewed when the try was counted. After
+   slow checks a second helper could pick the same email up while the first was still calling
+   Amazon. The old service forgave that; Amazon sends twice. The hold now starts afresh at the
+   moment the try is counted.
+3. The wait after "the day's allowance is used up" was an hour, as long as a sign-in link lives.
+   Now ten minutes, which is what Amazon's page says.
+4. Two answers of Amazon were read as "this email is refused for good": one that says Amazon did
+   not get the whole call in time, and one that says the call was broken off. The first is tried
+   again; the second is written down as "no answer", so that a notice of new legal terms is not
+   taken for certainly refused.
+5. A report "not spam" was treated as a complaint.
+
+Not taken: checking the chain of Amazon's certificate as well. The certificate is fetched over a
+secure connection from Amazon's own address only, and Astra found no way to forge a message.
 
 ## As built (10 December 2026)
 

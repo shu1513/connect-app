@@ -17,7 +17,16 @@ import { applyReport } from "@/lib/notifications/provider-events";
 export async function POST(request: Request) {
   const topic = process.env.EMAIL_AWS_REPORTS_TOPIC?.trim() ?? "";
   const message = readTopicMessage(await request.text());
-  if (!topic || !message || !(await messageIsOurs(message, topic))) return new Response("not verified", { status: 400 });
+  if (!topic || !message) return new Response("not verified", { status: 400 });
+  let ours: boolean;
+  try {
+    ours = await messageIsOurs(message, topic);
+  } catch {
+    // Amazon's certificate could not be fetched just now. Not a "no", which would be final: the topic posts again.
+    console.warn("[email] a report of the sending service could not be checked just now (Amazon's certificate was not to be had); the topic will post it again");
+    return new Response("try again", { status: 503 });
+  }
+  if (!ours) return new Response("not verified", { status: 400 });
 
   // The first message a topic sends asks whether we want its messages. Yes, since it is our own topic asking: the
   // answer is given at Amazon's own address, which the signed message names.

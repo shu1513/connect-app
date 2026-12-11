@@ -37,10 +37,10 @@ export function fromAddress(): string {
 }
 
 const SECOND = 1000;
-const HOUR = 3_600_000;
+const MINUTE = 60 * SECOND;
 
 /** Refusals that say the account or its set-up is not ready. Somebody has to fix it; the tries give them time. */
-const SET_UP = new Set(["AccountSuspendedException", "SendingPausedException", "MailFromDomainNotVerifiedException", "NotFoundException", "LimitExceededException"]);
+const SET_UP = new Set(["AccountSuspendedException", "SendingPausedException", "MailFromDomainNotVerifiedException", "NotFoundException", "LimitExceededException", "RequestExpired"]);
 
 /**
  * What a failed call means. The text begins with the number of Amazon's answer when there was one: a notice of new
@@ -54,9 +54,15 @@ export function outcomeOfError(error: unknown): Outcome {
   const status = typeof failure.$metadata?.httpStatusCode === "number" ? failure.$metadata.httpStatusCode : null;
   if (status === null) return { ok: false, permanent: false, error: `no answer: ${name} ${words}`.trim() };
   const text = `${status} ${name} ${words}`.trim();
-  if (status >= 500 || status < 400) return { ok: false, permanent: false, error: text };
-  // Too fast, or the day's allowance is used up. Amazon did not look at the email.
-  if (status === 429 || name === "TooManyRequestsException" || /throttl/i.test(name)) return { ok: false, permanent: false, error: text, slowDown: /daily/i.test(words) ? HOUR : SECOND };
+  // The call was broken off before Amazon could answer. Its number is 400, but it is no refusal: written down as no
+  // answer, so that nothing takes it for one.
+  if (name === "RequestAbortedException") return { ok: false, permanent: false, error: `no answer: ${text}` };
+  // A server error, or Amazon did not get the whole call in time (408).
+  if (status >= 500 || status < 400 || status === 408) return { ok: false, permanent: false, error: text };
+  // Too fast, or the day's allowance is used up. Amazon did not look at the email. The allowance is counted over the
+  // last 24 hours, so room opens all the time: ten minutes, as Amazon's own page says, and not so long that a sign-in
+  // link of one hour runs out while it waits.
+  if (status === 429 || name === "TooManyRequestsException" || /throttl/i.test(name)) return { ok: false, permanent: false, error: text, slowDown: /daily/i.test(words) ? 10 * MINUTE : SECOND };
   if (status === 401 || status === 403 || SET_UP.has(name) || /not verified/i.test(words)) return { ok: false, permanent: false, error: text };
   // What is left is a refusal of this email itself.
   return { ok: false, permanent: true, error: text };
@@ -70,7 +76,8 @@ function amazon(): SESv2Client {
     region: setting("EMAIL_AWS_REGION"),
     credentials: { accessKeyId: setting("EMAIL_AWS_ACCESS_KEY_ID"), secretAccessKey: setting("EMAIL_AWS_SECRET_ACCESS_KEY") },
     maxAttempts: 1,
-    requestHandler: { connectionTimeout: 5 * SECOND, requestTimeout: 15 * SECOND },
+    // How long the whole call may take is set where it is made (20 seconds).
+    requestHandler: { connectionTimeout: 5 * SECOND },
   });
   return client;
 }
