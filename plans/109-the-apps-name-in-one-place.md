@@ -165,5 +165,19 @@ tall. At 320 the front page's bar takes two lines, as it did with "Connect".
 - The label inside the mark that counts a phone's visit once a day had changed with the name,
   which would count the same phone twice on the day of a rename. It keeps the old word.
 
+**Found by a real check script** (`scripts/app-booking-check.ts`, run against a private copy
+of the test database). Page text written as "What {APP_NAME} has written to you" makes the
+page put an invisible marker on each side of the name into its code. Nobody sees it, but a
+check that looks for the whole sentence in a page no longer finds it. 45 such sentences in 20
+files are one piece of text again (`` {`What ${APP_NAME} has written to you.`} ``), so a page's
+code is what it was before the rename, with the new name. **Write new page sentences that
+name the app this way.**
+
+**The proof for the whole change.** Every changed code file was compiled as it was before the
+rename and as it is now, and the two were compared with "Connect" put where the name is read.
+249 of 276 files are the same program. The other 27 are the changes meant: the new versions,
+the handle rule, the two downloads, the three top bars, the search patterns written another
+way, the tests, the two new files, and one admin sentence whose three pieces became one.
+
 Not taken, with the reason, under "What is not built" above: the name on a card statement,
 the one-day copy of the /become-a-host picture, the Stripe retry at the moment of a rename.

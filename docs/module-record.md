@@ -17383,3 +17383,9 @@ handle, that two downloads were named "connect-…", and that the mark counting 
 had changed with the name. Not taken, with reasons in the plan: the name on a card statement
 for the six countries ("CONNECT"), the one-day copy of the /become-a-host link picture, a
 Stripe retry at the very moment of a rename.
+
+A real check script (`scripts/app-booking-check.ts`) then showed that a sentence written as
+"What {APP_NAME} has written to you" puts an invisible marker around the name into the page's
+code, so a check looking for the whole sentence fails. 45 sentences in 20 files are one piece
+again. Proof for the whole change: each changed file compiled before and after is the same
+program in 249 of 276 files; the other 27 are the changes meant.
