@@ -245,200 +245,23 @@ email.
    bounces would count against the Amazon account both sites share. Open: the six settings go
    into the hosting settings when the app goes online.
 
-The sender's address is `contact@creatorblvd.com` | **The founder**, 10 December 2026 ("how about contact@creatorblvd.com"). The name shown before it, "Creator Blvd", is Fable's: it is the app's name. |
-| The region is Ohio (`us-east-2`) | Fable. It is the only region of the account that is approved for real sending. |
-| Resend's code is removed, not kept as a second way | Fable. No Resend account was ever opened, and two ways to send would both have to be kept working. |
-| Every email carries its own outbox number as a label, and Amazon's reports are matched by that label | Fable. Amazon's own page on sending errors says to do this, because Amazon's number for an email can be lost with a lost answer. |
-| A report about an email that is not yet marked "sent" marks it "sent" (rule 2 below) | Fable. It is what keeps a lost answer from becoming a second copy, now that the service has no memory of its own for this. |
-| A second copy of an email is accepted in one rare case (rule 3 below) | Fable. The other choice is to never try again after a lost answer, and then a sign-in link can be lost for good. |
-| The rule "a try whose outcome is unknown after a day is not repeated" stays | Fable. The code for notices of new legal terms leans on it. |
-| Connect gets its own "configuration set" at Amazon, which uses Amazon's shared "do not write again" list for bounces only (rule 5 below) | Fable. Otherwise a person who once marked an elections email as spam could never get a Connect sign-in link. |
-| An address that Amazon refuses because it is on the shared list as bounced counts as bounced for Connect too | Fable. A mailbox that does not exist does not exist for both sites. |
-| Connect gets its own Amazon key, which may only send as Connect | Fable. The face check has its own key already; a stolen email key must not be able to do anything else. |
-| A report changes something only when it names an email of Connect's outbox; the address that is then stopped is the one that email was written to | Fable, after Astra's check. The old code stopped an address before it looked for the email. With an Amazon account shared by two sites that would be wrong. |
-| An address kept as "complained" that later bounces for good is kept as "bounced" | Fable, after Astra's check. "Complained" still lets sign-in links through; to a mailbox that is gone, nothing should go. |
-| The time an email counts as sent, when a report had to say so, is the time Amazon took it | Fable, after Astra's check. The report can arrive later, and the notices of new legal terms are judged by that time. |
-| The newest Privacy Policy draft names Amazon as the company that sends the emails | Fable. The draft named Resend, in brackets, as not yet settled. |
-
-## How it works
-
-### Sending
-
-The outbox and its rules stay as they are (`src/lib/email.ts`, `src/lib/notifications/delivery.ts`):
-one email is claimed at a time, with a lease; expired emails are not sent; addresses that bounced
-are not written to; tries are counted and spaced out.
-
-Only the last step changes. Instead of Resend's web address, the helper calls Amazon's `SendEmail`
-(version 2 of its interface, through Amazon's own package `@aws-sdk/client-sesv2`, the sister of
-the package the face check uses already). Each call carries:
-
-- the sender (`EMAIL_FROM`), the one receiver, the support address as "reply to";
-- the subject and the plain text, both marked as UTF-8, so that a name like "José" arrives whole;
-- the extra headers of the email (the one-click unsubscribe headers of reminders);
-- the name of Connect's configuration set;
-- one label, `outbox-email`, whose value is the outbox number of the email.
-
-Amazon's package would by itself try a failed call again (three tries in all). That is switched off:
-every further try goes through the outbox, so that it is counted and written down.
-
-What Amazon's answer means:
-
-| Amazon's answer | What Connect does |
-|---|---|
-| Accepted, with Amazon's number | "sent"; the number is kept. A sign-in link's text is emptied, as before. |
-| "Too many requests" | Not counted as a try. The email waits (one second; ten minutes if Amazon says the day's allowance is used up) and the batch stops. |
-| Refused because of the account or its set-up (sending paused, the domain not proven, the configuration set missing, the key refused) | Tried again later. Somebody has to fix the set-up, and the tries give them time. |
-| Refused because of the email itself | "failed", with Amazon's words. |
-| A server error, no answer at all, or a call that was broken off before Amazon answered | Outcome unknown. See the rules below. |
-
-Every refusal is written down beginning with the number of Amazon's answer (for example
-`400 MessageRejected …`), as Resend's were. The notices of new legal terms use that beginning to
-tell "certainly not sent" from "unknown" (`sendRefusedNoticesAgain` in `src/legal/notices.ts`).
-
-### A lost answer: the rules
-
-Resend remembered for 24 hours which emails it had been handed, so asking twice was safe. Amazon
-has nothing like it. Its own page says: a call can time out or return a server error after the
-email was accepted, and a second call sends a second email.
-
-1. **Reports are matched by the label, never by Amazon's number.** When the answer is lost,
-   Connect never learns Amazon's number for that email. The label is Connect's own outbox number,
-   so the report is still matched.
-2. **A report proves that the email went out.** When any report arrives for an email that the
-   outbox does not hold as "sent", it is marked "sent" at that moment, with Amazon's number from
-   the report, and with the time Amazon took it as the time it was sent. It is then never tried
-   again. Amazon's first report ("Send") comes within seconds; the first wait before a second try
-   is one minute. The helper writes only while it holds the email as "being sent", so its own
-   late answer cannot write over the report.
-3. **What is left.** If the answer is lost, Amazon did accept the email, and no report arrives
-   before the next try, the person gets the same email twice. For a sign-in link, a reminder or a
-   notice that is harmless: both copies say the same. A report of delivery for either copy counts
-   for the email; a bounce of either copy counts as a bounce.
-4. **The one-day rule stays.** A try whose outcome is still unknown after 23 hours is not
-   repeated; by then a report would have come. An admin looks at it.
-
-### Amazon's "do not write again" list
-
-Amazon keeps one list for the whole account. Connect keeps its own two lists already (bounced:
-never written to again; complained: only the sign-in links the person asks for themselves).
-
-5. **Connect's configuration set overrides the account's setting: bounces only.** So Amazon stops
-   Connect's email to an address on the shared list as bounced, and lets Connect's email through
-   to an address that is there for a complaint. Whether such a person gets an email is then
-   decided by Connect's own rule, as before.
-6. **Amazon stops an email because the address is on the shared list as bounced.** Amazon accepts
-   the call and then reports a bounce of the kind "on the account's list". Connect treats it like
-   any permanent bounce: the email did not arrive, and the address is not written to again.
-7. **Amazon stops an email because of a complaint on the shared list.** This cannot happen while
-   rule 5 is set at Amazon. If it does (somebody changed the setting), the email is marked as not
-   arrived, and the person is not marked as having complained: the complaint may have been about
-   the other site.
-
-### Amazon's reports
-
-Amazon does not call Connect directly. It publishes each report to a "topic" of its notification
-service (Amazon SNS), and the topic passes it on to a web address of Connect:
-`/api/ses/webhook` (new; `/api/resend/webhook` is removed).
-
-Before anything is believed, each message is checked:
-
-- its topic must be Connect's own (`EMAIL_AWS_REPORTS_TOPIC`); without that setting every message
-  is refused;
-- its signature must be Amazon's: the certificate is fetched only from Amazon's own address for
-  the notification service (`https://sns.<region>.amazonaws.com/…`), and both of Amazon's
-  signature versions are accepted;
-- its own time, which is part of what Amazon signed, must be no more than two hours old. The
-  topic repeats a message for an hour at most, so every real one gets through, and a real
-  message somebody kept a copy of cannot be posted again later. (The old service's check had
-  such a limit; an automatic security review of the commit noticed that the new one did not.)
-  A list of the messages already seen was suggested too and not built: writing the same report
-  down twice changes nothing, and the topic itself may post a message twice.
-
-When Amazon's certificate cannot be fetched at that moment, Connect answers "try again" and the
-topic posts the message once more. A plain "no" would be final for the topic.
-
-The first message a topic ever sends asks "do you want these messages?". Connect answers yes by
-itself, and only when that message passed both checks.
-
-What each report does:
-
-| Report | What Connect does |
-|---|---|
-| "Send" | Rule 2 only. |
-| "Delivery" | Rule 2, and the email is marked delivered. |
-| "Bounce", permanent | Rule 2, the email is marked bounced, and the address is not written to again. |
-| "Bounce", temporary or of unknown kind | Rule 2, and the email is marked bounced. The address stays usable. (Amazon reports such a bounce only once it has given up on that email.) |
-| "Complaint" | Rule 2, the address is marked as complained, and that person's reminders are switched off. For a complaint "on the account's list" see rule 7. A report of the kind "not spam" (an email was taken out of the spam folder) is rule 2 only. |
-| "Reject" (Amazon took the email and then refused to send it) | Rule 2, and the email is marked as not arrived. |
-| Anything else | Rule 2 only. |
-| A report without Connect's label, or with the number of an email the outbox does not hold | Accepted and let go. Nothing is stopped and nobody's reminders are touched: the other site's emails are none of Connect's business. |
-
-Delivered and bounced are still only ever set, never emptied, and the take-back lock of plan 46
-is taken as before (`src/lib/notifications/provider-events.ts`). The waiting loop for "the report
-came before the app saved the service's number" is gone: the email is found by its own number.
-
-### Settings
-
-| Setting | What it is | Who needs it |
-|---|---|---|
-| `EMAIL_FROM` | The sender, on Connect's own proven domain: `Creator Blvd <contact@creatorblvd.com>` (the founder chose the address) | helper, website |
-| `EMAIL_AWS_REGION` | `us-east-2` | helper, website |
-| `EMAIL_AWS_ACCESS_KEY_ID`, `EMAIL_AWS_SECRET_ACCESS_KEY` | The key of an Amazon user that may only send as Connect | helper, website |
-| `EMAIL_AWS_CONFIGURATION_SET` | The name of Connect's configuration set | helper, website |
-| `EMAIL_AWS_REPORTS_TOPIC` | The full name (ARN) of Connect's topic | website |
-
-Sending is "set up" when the first five are there. Without them nothing leaves, and the admin's
-"Emails" page shows the texts, as today. (The website needs the sending settings too: the admin's
-"Send a test email" page asks whether sending is set up.)
-
-### The legal texts
-
-- A new draft of the Privacy Policy, version 2026-12-12: in the list of companies that work for
-  Connect, the line `[EMAIL PROVIDER: Resend]` becomes "Amazon Web Services (Amazon Simple Email
-  Service)". Nothing else changes. A draft follows a draft; nothing was in force.
-- `docs/for-the-lawyer.md` names Amazon for email in the point about outside companies, and says
-  that Amazon keeps a list of addresses that bounced, shared by the founder's two sites.
-
-## What the founder has to do, in order
-
-None of this is needed to build and test the code. All of it is needed before the first real
-email.
-
-1. **A web domain for the app.** Done on 10 December 2026: creatorblvd.com, registered at
-   Cloudflare. Amazon only sends from a domain that is proven to be yours.
-2. **Prove the domain at Amazon.** Done on 10 December 2026, by Fable in the founder's Amazon
-   account and at Cloudflare, after the founder's "Yes, do steps 1 and 2". Amazon shows
-   creatorblvd.com as "Verified", with its signing check (DKIM) and its `mail.` sub-domain
-   ("custom MAIL FROM domain", `mail.creatorblvd.com`) both "Successful". Six records were added
-   at Cloudflare, under "DNS", all with the cloud grey ("DNS only"): Amazon's three signing
-   records, the two records of `mail.creatorblvd.com`, and one record `_dmarc` with the mildest
-   setting Amazon suggests (`v=DMARC1; p=none;`: receivers are told nothing is to be refused).
-3. **Make Connect's configuration set.** Done the same day. Its name is `connect`, so
-   `EMAIL_AWS_CONFIGURATION_SET=connect`. Its suppression list is set to "override account level
-   settings", switched on, "Bounces only".
-4. **Make Connect's topic.** Done the same day. A "Standard" topic in Ohio, `connect-email-reports`,
-   so `EMAIL_AWS_REPORTS_TOPIC=arn:aws:sns:us-east-2:010526261460:connect-email-reports`. The set
-   `connect` publishes to it through an event destination named `connect-reports`, for Sends,
-   Rejects, Deliveries, Hard bounces and Complaints. The topic's access policy got one added
-   statement: Amazon's email service (`ses.amazonaws.com`) may publish, only for this account and
-   only for the set `connect`. The topic has no subscription yet (step 5).
-5. **Subscribe Connect's web address to the topic** (`https://<the app's domain>/api/ses/webhook`,
-   protocol HTTPS, "raw message delivery" left off), after the app runs there with the setting of
-   step 4. Connect confirms by itself. Open: it needs the app online at its real address.
-6. **Make an Amazon user for Connect's email** with one permission, `ses:SendEmail`, on Connect's
-   domain (`arn:aws:ses:us-east-2:010526261460:identity/creatorblvd.com`) and Connect's
-   configuration set (`arn:aws:ses:us-east-2:010526261460:configuration-set/connect`), and make a
-   key for it. The key goes into the settings above. The secret half is shown once. Open, and the
-   founder's: it makes a secret key.
-
 The sender's address is `contact@creatorblvd.com` (the founder, 10 December 2026), so
 `EMAIL_FROM=Creator Blvd <contact@creatorblvd.com>`. Amazon needs nothing more for it: every
-address at a proven domain may send. Open: nobody can write TO that address yet, because
-creatorblvd.com has no mailbox (no record at Cloudflare says where its mail goes). A reply to one
-of Connect's emails goes to the support address (`SUPPORT_EMAIL`), which is still the placeholder
-`support@connect.example`. Before real people get emails, the founder needs a mailbox, or
-Cloudflare's free forwarding to an inbox the founder already reads, and `SUPPORT_EMAIL` set to an
-address that arrives there.
+address at a proven domain may send.
+
+Mail written TO that address is forwarded since 10 December 2026: Cloudflare's free forwarding
+("Email Routing") sends everything for `contact@creatorblvd.com` on to the founder's own inbox
+(the founder named the inbox; Fable switched it on in the founder's Cloudflare account). Cloudflare
+added five records of its own for this (three saying where the domain's mail goes, one signing
+record, one sender record for the domain itself); Amazon's six records and the website's records
+were read back afterwards and are unchanged. Mail to any other address at creatorblvd.com is
+still thrown away (Cloudflare's "catch-all" rule is off). The forwarding only receives: an answer
+written from that inbox goes out under the inbox's own address, not as contact@creatorblvd.com.
+Not tried with a real email yet.
+
+Open: a reply to one of Connect's emails goes to the support address (`SUPPORT_EMAIL`), which is
+still the placeholder `support@connect.example`. Before real people get emails it has to be an
+address that arrives somewhere, for example the same `contact@creatorblvd.com`.
 
 The elections site has the same kind of key already: an Amazon user `voteapp-ses-sender` whose one
 permission is `ses:SendEmail` (looked at on 10 December 2026, not changed). Its permission names
