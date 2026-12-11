@@ -33,11 +33,12 @@ envVarGroups:
   - name: creatorblvd-settings
     envVars:
       # The address people open. Both must be the same address, without a slash at the end.
-      # Change both when the app moves to a domain of its own.
+      # creatorblvd.com was added to the website in Render on 10 December 2026 (plan 111,
+      # step 12). www.creatorblvd.com is sent on to it by Render.
       - key: BETTER_AUTH_URL
-        value: https://creatorblvd.onrender.com
+        value: https://creatorblvd.com
       - key: PUBLIC_APP_URL
-        value: https://creatorblvd.onrender.com
+        value: https://creatorblvd.com
       # Made by Render once, and kept: a value that exists is never made again.
       - key: BETTER_AUTH_SECRET
         generateValue: true
