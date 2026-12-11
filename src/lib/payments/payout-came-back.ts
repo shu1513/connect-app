@@ -24,6 +24,7 @@ import { ownMoneyText } from "./own-money";
 import { payWayOf } from "./pay-way";
 import { payoutCameBackWords } from "./payout-came-back-words";
 import { stripe } from "./stripe";
+import { APP_NAME } from "@/lib/home/app-name";
 
 /** What came of one message: a line was written, it was there already, or there was nothing to write. */
 export type CameBackOutcome = "written" | "known" | "not_ours" | "not_failed";
@@ -89,7 +90,7 @@ export async function payoutCameBack(accountId: string, payoutId: string, now: D
     if (cannotSignIn) {
       // By email only: she cannot read a message in the app. Once her details are removed (wiping.ts) the address on
       // her row is a made-up one that no email can reach, and nothing is written.
-      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
+      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}` });
     } else {
       await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
     }

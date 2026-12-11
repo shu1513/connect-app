@@ -25,7 +25,7 @@ export function topPriceEmail(host: { name: string }, change: { topPricePer15Cen
       "",
       `If you have a question about this, write to ${SUPPORT_EMAIL}. A person reads it.`,
       "",
-      `—\nConnect · questions: ${SUPPORT_EMAIL}`,
+      `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
     ].join("\n"),
   };
 }

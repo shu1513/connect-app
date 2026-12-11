@@ -138,7 +138,7 @@ export function noticeEmail(coming: Pick<Coming, "name" | "version">, person: { 
     "",
     ...whatToDo,
     "",
-    `—\nConnect · questions: ${SUPPORT_EMAIL}`,
+    `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
   ];
   return { subject: `Our ${title} will change on ${day}`, text: lines.join("\n") };
 }

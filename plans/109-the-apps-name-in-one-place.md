@@ -56,19 +56,32 @@ from there. A later rename is that one line, plus the short list below.
    - Sentences say "a Creator Blvd account". A name that begins with a vowel sound needs "an".
    - A few checks look for the name inside a search pattern. A name with a character such as
      `(`, `)`, `+`, `?`, `*` or `[` needs those patterns written with that character escaped.
-4. Look at the top bar on a phone 360 and 375 pixels wide, as a visitor: the name, "Sign in"
+4. Give every sentence a person agrees to a new version, because a new name is a new wording
+   and the record of what someone agreed to must say which words they read:
+   - `CARD_CONSENT_VERSION` and `PAY_AFTER_CARD_VERSION` in `src/lib/booking/rules.ts` (add the
+     new card version to the two lists below them as well);
+   - `TIP_WORDING_VERSION` in `src/lib/contributions/tip-rules.ts`;
+   - `CONTRIBUTION_WORDING_VERSION` in `src/lib/contributions/wording.ts`. There the newest box
+     must first get the old name typed into it, and a new box added below that reads the one
+     line: an email quotes the box a person ticked, so old boxes keep their words for good.
+5. Look at the top bar on a phone 360 and 375 pixels wide, as a visitor: the name, "Sign in"
    and "Create an account" must stand on one line. "Creator Blvd" only fits because the name
    gets smaller with the screen. `scripts/phone-size-check.ts` looks at this too. (The three
    pictures on /become-a-host do not show the name, so they need no new taking.)
-5. Outside the code, by hand:
+6. Outside the code, by hand:
    - the web address: buy the new one, point it at the server, forward the old one to it;
    - the server's settings: `PUBLIC_APP_URL`, `BETTER_AUTH_URL`, `EMAIL_FROM`, `SUPPORT_EMAIL`;
    - Google's sign-in screen (the app's name and the return addresses);
    - the two Meta apps (names and return addresses), and TikTok's when it exists;
-   - Stripe (the business name, the name on card statements, the look of its pages);
+   - Stripe (the business name, the name on card statements, the look of its pages). For hosts
+     in the six countries where the card is charged in the host's own name, the code itself
+     sends the statement name: `HOST_WAY_STATEMENT_NAME` in `src/lib/payments/host-account.ts`
+     ("CONNECT CALL", "CONNECT* TOM T"), and the sign-up page quotes it
+     (`src/lib/payments/pay-way.ts`). Change the two together, and only with the name Stripe
+     has for the business: a customer who does not know the name on a statement asks the bank;
    - the email service (the sending address and its domain);
    - the app stores' listings, once the apps are there.
-6. The legal documents: a new dated version of each, after the lawyer.
+7. The legal documents: a new dated version of each, after the lawyer.
 
 ## What is not built, and why
 
@@ -80,6 +93,19 @@ from there. A later rename is that one line, plus the short list below.
 - **The web address creatorblvd.com leads nowhere yet.** It is registered at Cloudflare with
   no records. Nothing in this plan needs it; the demo runs where the app runs today.
 - **The app icon is unchanged.** It is a picture, and this plan changes words only.
+- **The name on a card statement still says "CONNECT"** for hosts in the six countries where
+  the card is charged in the host's own name. It is a value sent to Stripe, the account is a
+  test account, and the name on a statement should follow the name Stripe has for the
+  business. It is on the list above.
+- **The picture a chat app shows for a link to /become-a-host** can be an old copy with
+  "Connect" for up to a day: its address does not change with the name. A host's own link
+  picture does change its address. Nothing was built for the one day.
+- **A host whose payout account is being made at the very moment of a rename** (outside the
+  United States) could be refused once by Stripe, because the same request is then sent with
+  a different description. It was not tried, and nothing was built for it.
+- **Hidden values keep the old name on purpose**: the label inside the mark that counts a
+  visit from the phone app once a day, and the handles "connect" and "connectapp", which stay
+  refused beside the new name.
 
 ## Which points are the builder's, not the founder's
 
@@ -92,6 +118,8 @@ from there. A later rename is that one line, plus the short list below.
   Rules document still says "Connect".
 - The admin pages and the messages meant for builders (errors) changed too, because the tool
   that made the change does not tell them apart and nothing is lost.
+- A new version for each sentence a person agrees to, and the old contribution boxes kept with
+  the old name. The code's own rule asks for it ("change a sentence, change the version").
 - A phone app's settings file keeps its own copy of the name, held equal by a test, rather than
   being turned into a program that reads the one line. That would change how the apps are
   built, and nobody can try a store build today.
@@ -118,3 +146,24 @@ lines on a phone. The name now gets smaller with the screen (18 pixels at 375 wi
 computer as before) in all three top bars, with a little less air between the pieces. Measured
 in a browser at 320, 360, 375 and 390 pixels: one line from 360 up, every piece 44 pixels
 tall. At 320 the front page's bar takes two lines, as it did with "Connect".
+
+**Found by Astra's check of the code** (gpt-6.2-astra, effort high), and fixed:
+
+- One sentence used "Connect" as an instruction ("Connect another one first") and had been
+  turned into "Creator Blvd another one first". It says "Connect" again.
+- Fourteen email footers and one sentence still said "Connect": the name stood right after a
+  line break written as `\n`, where a search for the whole word does not find it. A second
+  search for the name after any such mark found no more.
+- The words a person agrees to had changed without a new version. Each has a new version now
+  (point 4 of the list), and the two older boxes of a monthly contribution say "Connect" again,
+  typed out, because an email quotes the box as the person read it.
+- Nobody could take "connect" as a handle, but "creatorblvd" was free. The app's own name is
+  refused now, read from the one line.
+- The two files a person downloads were named "connect-…". They are named after the app now.
+- A host's link picture gets a new address when the name changes, so a chat app does not keep
+  showing the old one.
+- The label inside the mark that counts a phone's visit once a day had changed with the name,
+  which would count the same phone twice on the day of a rename. It keeps the old word.
+
+Not taken, with the reason, under "What is not built" above: the name on a card statement,
+the one-day copy of the /become-a-host picture, the Stripe retry at the moment of a rename.

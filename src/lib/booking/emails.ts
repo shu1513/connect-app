@@ -91,7 +91,7 @@ export async function queueOwedEmails(tx: Writer, booking: Booking, owedCents: n
   if (!host || !customer) return;
   const hostShown = await hostName(tx, host.id, host.name);
   const page = `${appUrl()}/calls/${booking.callId}`;
-  const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
+  const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
   const amount = moneyText(owedCents);
   const told = await queueEmail(tx, {
     to: customer.email,
@@ -136,7 +136,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const hostShown = await hostName(tx, host.id, host.name);
   const length = `${booking.lengthMinutes}-minute`;
   const page = `${appUrl()}/bookings/${booking.id}`;
-  const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
+  const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
   // Whether the customer's email about this event was written in this very step (not on a repeat of it): a
   // notification for their phones is written only then, so an event is never told again to a phone registered later.
   let customerTold = false;

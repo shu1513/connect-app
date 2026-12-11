@@ -8,3 +8,6 @@
  * (mobile/metro.config.js). It must import nothing.
  */
 export const APP_NAME = "Creator Blvd";
+
+/** The name in small letters with dashes, for the name of a file a person downloads and the handle nobody may take: "creator-blvd". */
+export const APP_NAME_IN_ADDRESSES = APP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

@@ -26,7 +26,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 type Person = { id: string; name: string; email: string; timeZone: string | null };
 
 const money = moneyText;
-const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
+const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
 
 function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");

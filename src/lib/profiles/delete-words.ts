@@ -147,7 +147,7 @@ export function deletedEmail(input: {
       `Your details are removed within ${WIPE_WITHIN_DAYS} days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.\n\n` +
       "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n" +
       `If you write to us about this account, name this reference: ${input.reference}\n\n` +
-      `—\nConnect · questions: ${input.supportEmail}`,
+      `—\n${APP_NAME} · questions: ${input.supportEmail}`,
   };
 }
 
@@ -167,6 +167,6 @@ export function removedEmail(input: { reference: string; supportEmail: string })
       // what it captured: wiping.ts.)
       `This is the last email from ${APP_NAME} to this address. We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.\n\n` +
       `If you write to us about this, name this reference: ${input.reference}\n\n` +
-      `—\nConnect · questions: ${input.supportEmail}`,
+      `—\n${APP_NAME} · questions: ${input.supportEmail}`,
   };
 }

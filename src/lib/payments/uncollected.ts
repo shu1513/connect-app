@@ -421,7 +421,7 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     if (host.deletedAt) {
       // Once her details are removed (part 19c, src/lib/profiles/wiping.ts) the address on her row is a made-up one
       // that no email can reach: from then on nothing is written here, and the try is still marked as told.
-      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
+      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}` });
     } else {
       const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
       // Her phones too, unless the collection held nothing the apps may point to (plan 45, part 12, decision 2a).

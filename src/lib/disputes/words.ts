@@ -182,7 +182,7 @@ export function endedWords(role: Role, facts: Facts, outcome: Outcome): Told {
     return { subject: role === "founder" ? `A bank dispute was won: ${facts.customerName} and ${facts.hostName}` : "A bank dispute has ended: the payment stands", text };
   }
   const forCustomer = facts.stopStays
-    ? `\n\nConnect had sent your bank its record of this payment, which shows the charge was right. Because of that, starting new bookings and payments stays switched off for your account. ` +
+    ? `\n\n${APP_NAME} had sent your bank its record of this payment, which shows the charge was right. Because of that, starting new bookings and payments stays switched off for your account. ` +
       `If you think that is wrong, write to us at ${facts.supportEmail} and a person will look at it.`
     : again;
   const text =

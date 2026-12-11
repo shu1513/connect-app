@@ -9,7 +9,8 @@ describe("the box a person ticks for a monthly contribution", () => {
   });
 
   it("an older agreement is quoted as it read then, not as the box reads today", () => {
-    expect(agreementBox(2500, "2026-11-19")).toBe(`I agree that ${APP_NAME} holds $25.00 on my card today and every month, and takes it three days later each time, until I cancel.`);
+    expect(agreementBox(2500, "2026-11-19")).toBe("I agree that Connect holds $25.00 on my card today and every month, and takes it three days later each time, until I cancel.");
+    expect(agreementBox(2500, "2026-11-20")).toBe("I agree that Connect holds $25.00 on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.");
   });
 
   it("a version nobody knows reads as today's", () => {

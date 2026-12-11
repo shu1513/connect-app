@@ -144,9 +144,10 @@ export function callDay(person: { timeZone: string | null }, startsAt: Date): st
 /**
  * The sentences a person sees before they pay a tip, and their version (decision 8). One place:
  * the page shows them from here and the start records the version, so the two can never differ.
- * Change a sentence, change the version.
+ * Change a sentence, change the version. The sentences name the app, so a new name for the app is a new
+ * version too ("2026-12-10": plans/109-the-apps-name-in-one-place.md).
  */
-export const TIP_WORDING_VERSION = "2026-11-20";
+export const TIP_WORDING_VERSION = "2026-12-10";
 
 const money = moneyText;
 const cents = (amount: number) => (amount < 100 ? `${amount} cents` : money(amount));

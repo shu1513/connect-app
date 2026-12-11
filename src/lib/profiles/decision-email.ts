@@ -46,5 +46,5 @@ export function profileDecisionEmail(
       ],
     },
   }[decision];
-  return { subject: said.subject, text: [`Hi ${host.name},`, "", ...said.lines, "", `—\nConnect · questions: ${SUPPORT_EMAIL}`].join("\n") };
+  return { subject: said.subject, text: [`Hi ${host.name},`, "", ...said.lines, "", `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`].join("\n") };
 }

@@ -37,7 +37,7 @@ export const NAME_MAX = 50;
 export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
 export const NO_CONFIRMED_ACCOUNT = "This host has no Instagram, YouTube or TikTok account that was confirmed automatically, so the profile cannot be approved.";
-export const LAST_CONFIRMED_ACCOUNT = `Your page needs one confirmed Instagram, TikTok or YouTube account. ${APP_NAME} another one first, or write to us.`;
+export const LAST_CONFIRMED_ACCOUNT = `Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us.`;
 const TAKEN_BY_ANOTHER_HOST = "That account is already confirmed for another host. If it is yours, write to us.";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

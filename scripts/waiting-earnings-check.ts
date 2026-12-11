@@ -18,7 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { eq, inArray, like } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
-import { APP_NAME } from "../src/lib/home/app-name";
+import { APP_NAME, APP_NAME_IN_ADDRESSES } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? null;
 const RUN = randomUUID().slice(0, 8);
@@ -208,7 +208,7 @@ async function main() {
         check("it also lists the payment Tom's bank sent back, with the amount and the bank's reason in plain words", page.text.includes(`data-came-back-host="${tomId}"`) && page.text.includes("$10.00") && page.text.includes("the bank could not find an account with these details"));
         check("it has the Download link", page.text.includes('href="/admin/waiting-earnings/csv"'));
         const file = await send("/admin/waiting-earnings/csv", { jar });
-        check("the download is a file for a spreadsheet, with Tom's line", file.status === 200 && file.type.startsWith("text/csv") && /attachment; filename="connect-waiting-earnings-\d{4}-\d{2}-\d{2}\.csv"/.test(file.disposition) && file.text.includes(emailOf("tom")) && !file.text.includes(emailOf("uma")), `${file.status} ${file.type}`);
+        check("the download is a file for a spreadsheet, with Tom's line", file.status === 200 && file.type.startsWith("text/csv") && new RegExp(`attachment; filename="${APP_NAME_IN_ADDRESSES}-waiting-earnings-\\d{4}-\\d{2}-\\d{2}\\.csv"`).test(file.disposition) && file.text.includes(emailOf("tom")) && !file.text.includes(emailOf("uma")), `${file.status} ${file.type}`);
         const admin = await send("/admin", { jar });
         check("the founder's start page links to the list", admin.status === 200 && admin.text.includes('href="/admin/waiting-earnings"'), admin.status);
       }

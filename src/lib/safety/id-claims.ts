@@ -16,6 +16,7 @@ import { recordAdminAction } from "./audit";
 import { SAME_ID, SET_ASIDE } from "./identity-rules";
 import { IDENTITY_WORDS } from "./identity-words";
 import { paidCallOf } from "./paid-call";
+import { APP_NAME } from "@/lib/home/app-name";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = Pick<typeof db, "select" | "execute">;
@@ -67,7 +68,7 @@ export async function tellHolderIn(tx: Tx, holder: Holder, refusedCheckId: strin
   await queueEmail(tx, {
     to: holder.email,
     subject: IDENTITY_WORDS.holderSubject,
-    text: `Hi ${holder.name},\n\n${IDENTITY_WORDS.holderEmail}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}`,
+    text: `Hi ${holder.name},\n\n${IDENTITY_WORDS.holderEmail}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
     key: `id-used-elsewhere:${refusedCheckId}`,
   });
 }

@@ -17372,3 +17372,14 @@ The plan has the list for a later rename and which points are the builder's.
 
 **Lawyer.** Section 63.
 
+
+**Found by looking and by Astra, and fixed in the same pull request.** The longer name broke a
+visitor's top bar onto two lines on a phone: the name now gets smaller with the screen in the
+three top bars. Astra (gpt-6.2-astra, effort high) found that "Connect another one first" had
+lost its verb, that fourteen email footers still said "Connect" (the name stood after a `\n`),
+that the words a person agrees to had changed without a new version (each has one now, and
+the older contribution boxes say "Connect" again), that "creatorblvd" could be taken as a
+handle, that two downloads were named "connect-…", and that the mark counting a phone's visit
+had changed with the name. Not taken, with reasons in the plan: the name on a card statement
+for the six countries ("CONNECT"), the one-day copy of the /become-a-host link picture, a
+Stripe retry at the very moment of a rename.
