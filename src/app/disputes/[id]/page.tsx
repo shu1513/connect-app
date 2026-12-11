@@ -449,7 +449,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <button type="submit" className={button}>
-                      Cancel this take-back ({APP_NAME} carries {formatMoney(debt.amountCents)})
+                      {`Cancel this take-back (${APP_NAME} carries `}{formatMoney(debt.amountCents)})
                     </button>
                   </form>
                 )}

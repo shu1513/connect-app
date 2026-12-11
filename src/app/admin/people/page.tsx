@@ -369,8 +369,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       <h2 id="top-price" className="mt-10 text-lg font-semibold">A higher top price for one host ({raised.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         Every host can charge up to {formatMoney(MAX_PRICE_PER_15_CENTS)} per 15 minutes. Here you can let one host charge more, up to{" "}
-        {formatMoney(HIGHEST_TOP_PRICE_PER_15_CENTS)}. Give this only to a host you have checked yourself: the whole price of a call is held on the customer&apos;s card, and {APP_NAME}{" "}
-        carries the loss when a customer&apos;s bank takes a payment back. To take it away again, choose the host and press &quot;Put back to{" "}
+        {formatMoney(HIGHEST_TOP_PRICE_PER_15_CENTS)}{`. Give this only to a host you have checked yourself: the whole price of a call is held on the customer's card, and ${APP_NAME} carries the loss when a customer's bank takes a payment back. To take it away again, choose the host and press "Put back to`}{" "}
         {formatMoney(MAX_PRICE_PER_15_CENTS)}&quot;. If a host&apos;s price is above the new top price, it comes down to it at once and the host is told by email; requests and calls already made keep their price.
       </p>
       {profiles.length === 0 ? (

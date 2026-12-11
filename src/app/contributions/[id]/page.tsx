@@ -79,7 +79,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
           ) : (
             `your call with ${hostName}`
           )}
-          , and a payment fee of {formatMoney(contribution.amountCents - tipCents)}. All of a tip is meant for the host; {APP_NAME} keeps nothing of it. It is a thank-you; it does not buy a call or any promised reward.
+          , and a payment fee of {formatMoney(contribution.amountCents - tipCents)}{`. All of a tip is meant for the host; ${APP_NAME} keeps nothing of it. It is a thank-you; it does not buy a call or any promised reward.`}
         </p>
       ) : (
         <p className="mt-1 text-sm">
@@ -236,7 +236,7 @@ function PaymentLine({ row, contributionId, monthly, hostName }: { row: PaymentR
         </>
       )}
       {state === "cancelled" && <p className="mt-1">{payment.authorisedAt ? "Cancelled. The hold was let go, and nothing was charged." : "Cancelled. Nothing was charged."}</p>}
-      {state === "problem" && <p className="mt-1">Something about this payment needs a look by {APP_NAME}. Nothing more happens to it until then.</p>}
+      {state === "problem" && <p className="mt-1">{`Something about this payment needs a look by ${APP_NAME}. Nothing more happens to it until then.`}</p>}
       {state === "taken" && payment.takenAt && (
         <>
           <p className="mt-1">

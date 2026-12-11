@@ -631,7 +631,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         <section id="photo" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">Your photo</h2>
           {photoState.locked ? (
-            <p className="mt-2 text-sm">Your photo was removed by {APP_NAME}, and you cannot choose another one. If you have questions, write to us.</p>
+            <p className="mt-2 text-sm">{`Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`}</p>
           ) : (
             <>
               <p className="mt-2 text-sm opacity-70">

@@ -21,11 +21,11 @@ export default function IdentityDonePage() {
     <div className={`${warm.root} ${warm.page}`}>
       <main className="mx-auto w-full max-w-xl px-4 py-12">
         <h1 className="text-2xl font-semibold">Thank you</h1>
-        <p className="mt-4 text-sm">Return to the {APP_NAME} app to see where your check stands. You can close this page.</p>
+        <p className="mt-4 text-sm">{`Return to the ${APP_NAME} app to see where your check stands. You can close this page.`}</p>
         <p className="mt-6 text-sm">
           {/* A fixed link into the app's own screen for the check. It carries nothing. */}
           <a href={`${APP_ORIGIN}identity`} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-            Return to the {APP_NAME} app
+            {`Return to the ${APP_NAME} app`}
           </a>
         </p>
       </main>

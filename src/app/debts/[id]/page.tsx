@@ -370,7 +370,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             {view}
               <p className="font-medium">Settled outside the app</p>
               <label className="block">
-                What the host paid back to {APP_NAME} outside Stripe, in dollars (0 if nothing). The rest is carried by {APP_NAME}. Do not enter a reversal you made by hand in Stripe here: it is listed above on this page, to be counted on its own.
+                {`What the host paid back to ${APP_NAME} outside Stripe, in dollars (0 if nothing). The rest is carried by ${APP_NAME}. Do not enter a reversal you made by hand in Stripe here: it is listed above on this page, to be counted on its own.`}
                 <input type="text" name="repaid" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" className={box} />
               </label>
               <label className="block">
@@ -383,14 +383,14 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </form>
             {gift ? (
               <p className="mt-4 opacity-80" data-not-called-off>
-                This one is for a tip or a contribution, so it cannot be called off, and it can only be recorded as settled once the host has paid all of it back: {APP_NAME} does not carry those.
+                {`This one is for a tip or a contribution, so it cannot be called off, and it can only be recorded as settled once the host has paid all of it back: ${APP_NAME} does not carry those.`}
               </p>
             ) : (
               <form action={cancelDebtAction} className="mt-4" data-cancel-take-back>
                 <input type="hidden" name="debt" value={debt.id} />
                 {view}
                 <button type="submit" className={button}>
-                  Call it off ({APP_NAME} carries {formatMoney(debt.amountCents)})
+                  {`Call it off (${APP_NAME} carries `}{formatMoney(debt.amountCents)})
                 </button>
               </form>
             )}

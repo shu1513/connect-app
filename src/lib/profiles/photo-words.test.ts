@@ -4,7 +4,7 @@ import { ownPhotoIntro, PHOTO_WORDS, photoIntro } from "./photo-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 // The page writes the app's name as {APP_NAME}; its sentences are compared with the name written out.
-const page = readFileSync("src/app/host/page.tsx", "utf8").replaceAll("{APP_NAME}", APP_NAME);
+const page = readFileSync("src/app/host/page.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME).replaceAll("{APP_NAME}", APP_NAME);
 
 describe("a host's photo, as the website and the app both say it", () => {
   it("the sentences are the ones the website's page, its upload address and its buttons use", () => {

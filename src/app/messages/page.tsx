@@ -49,10 +49,10 @@ export default async function MessagesPage() {
               </li>
             ))}
           </ul>
-          <h2 className="mt-8 text-lg font-semibold">From {APP_NAME}</h2>
+          <h2 className="mt-8 text-lg font-semibold">{`From ${APP_NAME}`}</h2>
         </section>
       )}
-      <p className="mt-2 text-sm opacity-70">What {APP_NAME} has written to you. Each message is also emailed to you.</p>
+      <p className="mt-2 text-sm opacity-70">{`What ${APP_NAME} has written to you. Each message is also emailed to you.`}</p>
       {anyNew && <MessagesShown shownIds={messages.map((message) => message.id)} />}
 
       {messages.length === 0 ? (

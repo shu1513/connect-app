@@ -212,7 +212,7 @@ export default function HostProfileScreen() {
         </>
       ) : (
         <>
-          <Words soft>Your {APP_NAME} address: /h/{page.profile?.handle}. It cannot be changed.</Words>
+          <Words soft>{`Your ${APP_NAME} address: /h/`}{page.profile?.handle}. It cannot be changed.</Words>
           <Card>
             <Heading>Based in: {page.profile?.country}</Heading>
             {countryChange ? (

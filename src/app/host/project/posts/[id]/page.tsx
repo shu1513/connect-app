@@ -71,8 +71,7 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
       <section className="mt-8 border-t border-neutral-400/40 pt-4" data-pictures>
         <h2 className="text-lg font-semibold">Pictures</h2>
         <p className="mt-1 text-sm opacity-70">
-          Up to {PICTURE.perPost} in a post. {APP_NAME} makes its own copy of your picture and checks it automatically before anyone else can see it. The copy is
-          usually sent to an outside checking service for that.
+          Up to {PICTURE.perPost}{` in a post. ${APP_NAME} makes its own copy of your picture and checks it automatically before anyone else can see it. The copy is usually sent to an outside checking service for that.`}
         </p>
         {pictures.length > 0 && (
           <ul className="mt-3 space-y-3">
@@ -84,7 +83,7 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
                     {picture.checkDetail && <p className="mt-1 opacity-70">What the automatic check said: {picture.checkDetail}</p>}
                   </>
                 ) : picture.held ? (
-                  <p className="text-amber-700">{APP_NAME} is looking at this picture. Nobody can see it for now.</p>
+                  <p className="text-amber-700">{`${APP_NAME} is looking at this picture. Nobody can see it for now.`}</p>
                 ) : (
                   <>
                     <DiaryPicture id={picture.id} width={picture.width} height={picture.height} small />
@@ -125,7 +124,7 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
         <button type="submit" className="underline underline-offset-2">
           Remove this post
         </button>
-        <span className="ml-2 opacity-70">It disappears from the diary with its pictures and cannot be brought back. If it was reported, {APP_NAME} keeps what it said.</span>
+        <span className="ml-2 opacity-70">{`It disappears from the diary with its pictures and cannot be brought back. If it was reported, ${APP_NAME} keeps what it said.`}</span>
       </form>
     </SitePage>
   );

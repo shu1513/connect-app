@@ -188,7 +188,7 @@ export function RefundRequest(props: {
 
       {(answer || decline) && (
         <div className="mt-4 border-t border-neutral-400/40 pt-4">
-          {role !== "host" && <p className="mb-2 font-medium">You are answering as {APP_NAME}, in the host&apos;s place.</p>}
+          {role !== "host" && <p className="mb-2 font-medium">{`You are answering as ${APP_NAME}, in the host's place.`}</p>}
           {answer ? (
             <form action={answerRequestAction} className="max-w-xl">
               <input type="hidden" name="callId" value={call.id} />

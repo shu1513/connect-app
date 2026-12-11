@@ -225,13 +225,13 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                       {/* The month this form is about: the first month of a new membership. */}
                       <input type="hidden" name="month" value={fourteen.get(membership.id)!.monthId} />
                       <p className="opacity-80">
-                        Members can do this themselves on their membership&apos;s page; this form is for one who wrote to us instead. Joined on {fourteen.get(membership.id)!.joinedDay}; a request counts if it reached {APP_NAME} by{" "}
+                        Members can do this themselves on their membership&apos;s page; this form is for one who wrote to us instead. Joined on {fourteen.get(membership.id)!.joinedDay}{`; a request counts if it reached ${APP_NAME} by`}{" "}
                         {fourteen.get(membership.id)!.lastDay} (days in UTC).{fourteen.get(membership.id)!.onRecordDay ? ` A request of ${fourteen.get(membership.id)!.onRecordDay} is on record and not finished: that day is filled in below.` : ""} The membership ends at once. An amount that is still only held is let go. If the month was taken, what was not used goes back to the card, and calls still to
                         come are cancelled (a call under way is worked out as usual). Time that was used, and a call cancelled late or missed that was already charged, stay paid for. This cannot be undone.
                       </p>
                       <p>
                         <label>
-                          The day the member&apos;s request reached {APP_NAME}:{" "}
+                          {`The day the member's request reached ${APP_NAME}:`}{" "}
                           <input type="date" name="day" required min={fourteen.get(membership.id)!.joinedDay} max={today} defaultValue={fourteen.get(membership.id)!.onRecordDay ?? undefined} className="rounded border border-neutral-400 px-2 py-1" />
                         </label>
                       </p>

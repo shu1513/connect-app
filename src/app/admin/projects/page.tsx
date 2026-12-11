@@ -255,7 +255,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
           </li>
         ))}
         <li>
-          <strong>{APP_NAME}&apos;s own checker:</strong> the last in the queue. It only looks for nudity, and is only asked when every service above is out.
+          <strong>{`${APP_NAME}'s own checker:`}</strong> the last in the queue. It only looks for nudity, and is only asked when every service above is out.
         </li>
         <li>
           <strong>The check against known pictures of child abuse:</strong>{" "}

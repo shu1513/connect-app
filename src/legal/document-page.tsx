@@ -53,8 +53,7 @@ export async function LegalDocumentPage({ name, searchParams }: { name: Document
       </p>
       {shown.draft && (
         <p role="note" className={note} data-legal-draft>
-          <strong>Draft. Not in force yet.</strong> This text is being prepared, and the marked places are still to be filled in. Until it is published, {APP_NAME} is for
-          testing only.
+          <strong>Draft. Not in force yet.</strong>{` This text is being prepared, and the marked places are still to be filled in. Until it is published, ${APP_NAME} is for testing only.`}
         </p>
       )}
       {!isCurrent && !isComing && (

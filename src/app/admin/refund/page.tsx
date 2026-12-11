@@ -42,7 +42,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
       </p>
       <h1 className="mt-4 text-2xl font-semibold">Refund a call</h1>
       <p className="mt-2 text-sm opacity-80">
-        Also for a call whose host has already collected. Then the customer is paid back from {APP_NAME}&apos;s money, and the host owes what their share shrinks by; they are told, with the reason you give here.{" "}
+        {`Also for a call whose host has already collected. Then the customer is paid back from ${APP_NAME}'s money, and the host owes what their share shrinks by; they are told, with the reason you give here.`}{" "}
         <Link href="/admin/debts" className="underline underline-offset-2">
           Money hosts owe back
         </Link>
@@ -103,7 +103,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                   <input type="hidden" name="collected" value={one.collected ? "yes" : "no"} />
                   {one.collected ? (
                     <p className="rounded border border-neutral-400 p-2" data-refund-estimate>
-                      <strong>The host has collected this share.</strong> The customer is paid back from {APP_NAME}&apos;s money.{" "}
+                      <strong>The host has collected this share.</strong>{` The customer is paid back from ${APP_NAME}'s money.`}{" "}
                       {estimate.hostOwesCents > 0
                         ? `If you refund all that is left, the host will owe about ${formatMoney(estimate.hostOwesCents)} (a part may come to less, and never more than is left of the ${formatMoney(estimate.sentCents)} that was sent to them). If the host then owes something, they are told, with your reason, and can object before anything is taken.`
                         : estimate.sentCents <= 0
@@ -120,7 +120,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                     <input type="text" name="amount" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" defaultValue={(estimate.leftCents / 100).toFixed(2)} className={box} />
                   </label>
                   <label className="block">
-                    Why {APP_NAME} decides this refund (the customer and the host both read it)
+                    {`Why ${APP_NAME} decides this refund (the customer and the host both read it)`}
                     <select name="ground" required defaultValue="" className={box}>
                       <option value="" disabled>
                         Choose one

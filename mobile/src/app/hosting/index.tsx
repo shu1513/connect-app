@@ -167,7 +167,7 @@ export default function HostingScreen() {
             {profile.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>
-              {profile.displayName} · Your {APP_NAME} address: /h/{profile.handle} · {profile.country}
+              {profile.displayName}{` · Your ${APP_NAME} address: /h/`}{profile.handle} · {profile.country}
             </Words>
             <Button label="Change your profile" kind="plain" onPress={() => router.push("/hosting/profile")} />
             <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
