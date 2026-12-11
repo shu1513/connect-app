@@ -257,7 +257,7 @@ record, one sender record for the domain itself); Amazon's six records and the w
 were read back afterwards and are unchanged. Mail to any other address at creatorblvd.com is
 still thrown away (Cloudflare's "catch-all" rule is off). The forwarding only receives: an answer
 written from that inbox goes out under the inbox's own address, not as contact@creatorblvd.com.
-Not tried with a real email yet.
+Tried with a real email the same day: it arrived (see "What is not built, and why").
 
 Open: a reply to one of Connect's emails goes to the support address (`SUPPORT_EMAIL`), which is
 still the placeholder `support@connect.example`. Before real people get emails it has to be an
@@ -284,9 +284,13 @@ No real email went out yet: that needs the key of step 6.
 
 ## What is not built, and why (kept up to date)
 
-- **No real email has been sent through Amazon.** The sender is proven and the key exists since
-  10 December 2026 (steps 2 and 6). A first real email, to an address the founder names, is the
-  proof that is still missing.
+- **One real email has been sent through Amazon, by hand** (10 December 2026, the founder: "Yes,
+  send it"). The app's own sending code, with the founder's key, sent one email from
+  `contact@creatorblvd.com` to `contact@creatorblvd.com`. Amazon accepted it, Cloudflare forwarded
+  it, and it stood in the founder's Gmail inbox (not in spam) within a minute. So the key, its
+  permission, the proven domain, the configuration set and the forwarding all work. Not proven
+  by this: an email the always-on helper sends from the outbox by itself, which needs the six
+  settings in the hosting settings.
 - **No real report has been received.** Amazon's reports need a web address that Amazon can reach
   from outside, which this computer does not have. The signature check is tried with a made-up
   key; the first real report will be the first real proof.
