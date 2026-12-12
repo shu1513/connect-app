@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
-import { BECOME, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeButton, networkNames, type BecomeViewer } from "@/lib/profiles/become-words";
+import { BECOME, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeButton, countriesLine, networkNames, type BecomeViewer } from "@/lib/profiles/become-words";
 import { BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
 import { hostCountries } from "@/lib/profiles/countries";
 import { siteAddress } from "@/lib/profiles/host-page";
@@ -91,17 +91,8 @@ export default async function BecomeAHostPage() {
   const focus = warm.focus;
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${DARK} ${focus}`;
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
-  const pictures = [
-    [
-      <Shot key="week" shot={BECOME_SHOTS.week} />,
-      <p key="request-line" className="text-center text-[17px] leading-[1.6] text-[#57534e]">
-        {BECOME.requestLine}
-      </p>,
-      <Shot key="request" shot={BECOME_SHOTS.request} />,
-    ],
-    [<CallDrawing key="call" />],
-    [<Shot key="earnings" shot={BECOME_SHOTS.earnings} />],
-  ];
+  // One picture beside each step, in the steps' order. Two pictures in one step made the words beside them stand under a tall empty space.
+  const pictures = [<Shot key="week" shot={BECOME_SHOTS.week} />, <Shot key="request" shot={BECOME_SHOTS.request} />, <CallDrawing key="call" />, <Shot key="earnings" shot={BECOME_SHOTS.earnings} />];
 
   return (
     <div className={warm.root} data-become-a-host={viewer}>
@@ -150,7 +141,7 @@ export default async function BecomeAHostPage() {
                   <h3 className="mt-3 text-[22px] font-bold">{step.title}</h3>
                   <p className="mt-2 text-[17px] leading-[1.6] text-[#57534e]">{step.text}</p>
                 </div>
-                <div className="space-y-4">{pictures[index]}</div>
+                <div>{pictures[index]}</div>
               </li>
             ))}
           </ol>
@@ -166,11 +157,10 @@ export default async function BecomeAHostPage() {
             <li>{BECOME.whoAdult}</li>
             <li>
               {BECOME.whoCountry}
-              {/* The same list the sign-up form offers today, each country by its name (plans/108). Opens in place, with no script. */}
-              <details className="mt-1 text-[15px]" data-countries>
-                <summary className={`inline-flex min-h-11 cursor-pointer items-center font-semibold text-[#9a3412] underline underline-offset-2 ${focus}`}>{BECOME.seeCountries}</summary>
-                <p className="mt-1 text-[#57534e]">{countries.map((country) => country.name).join(", ")}.</p>
-              </details>
+              {/* The same countries the sign-up form offers today, each by its name, in plain view with the United States first (the founder, 11 December 2026). */}
+              <p className="mt-1 text-[15px] text-[#57534e]" data-countries>
+                {countriesLine(countries)}
+              </p>
             </li>
             <li>{BECOME.whoId}</li>
             <li>{BECOME.whoBank}</li>

@@ -17618,6 +17618,49 @@ $5.00, were changed with it and not run (they need the test website running). No
 Astra or CodeRabbit: the founder said none is needed for this. Not tried with a real card,
 and not walked on a phone: the apps take the number and the choices from the server.
 
+## "Become a host": four steps, and the countries in plain view (11 December 2026)
+
+The founder saw a large empty space above the first step of /become-a-host on a computer,
+and asked for three things: the request as a second step, worded "Your follower can request
+a live chat with you. You accept it, decline it or propose another time."; "You live in one
+of these countries." in place of "You live in a country where Creator Blvd can pay hosts.";
+and the countries listed in plain view, the United States first.
+
+**What there is now.** Four steps with one picture each: "Set your hours." (the calendar),
+"Followers ask for a time." (the request), "Talk with your follower.", "Get paid." The empty
+space came from two pictures standing in one step; it is half of what it was. Under "Who can
+be a host" every country stands by its name in smaller letters, the United States first, the
+others in the order of their names. The words and the order are in
+`src/lib/profiles/become-words.ts` (`countriesLine`).
+
+**What was decided.** The founder's: the request as step 2, its sentence with "live chat",
+the country sentence, the open list, the United States first. The builder's: the heading and
+sentence of the new step 1; "call" stays everywhere else on the page; the sign-up form's own
+country order is untouched. They are listed in plans/108-become-a-host-page.md for
+confirming.
+
+**Not built.** A shorter calendar picture, which would close the space that is left beside
+it (about 250 points on a computer).
+
+**Checked.** The tests of the page's words, the type check and the style check pass. Looked
+at in a browser at a computer's width and a phone's width, against a new private database:
+four steps in order, nothing wider than the screen, the countries in view. No look by
+Astra: a change of words and layout on one public page. CodeRabbit had reached its review
+limit (pull request 371), so the builder read the change line by line in its place and found
+nothing to change.
+
+**The calendar picture made shorter (the same evening).** The founder, on seeing the page:
+"the calendar can be a bit shorter right?" The picture of Maya's calendar now begins at 1 PM,
+one hour before her hours, and ends just under them (780 picture dots high, not 1,334), so
+the space above the words of step 1 on a computer is about 130 points. The picture tool
+(`scripts/become-a-host-pictures.ts`) scrolls the window of hours and cuts the picture
+itself, and gives Maya hours on a Sunday too: it had numbered the days 0 to 6 where the
+database counts 1 to 7, so a picture taken on a Friday showed an empty Sunday. Checked: the
+tool was run against a new private database, the pictures looked at one by one, and the page
+looked at in a browser at a computer's width. CodeRabbit had reached its review limit again (pull
+request 372); the builder read the change line by line in its place and found nothing to
+change.
+
 ## In a call, the other person is large and you are small (plan 113, 11 December 2026)
 
 **Why.** The founder saw the website's call screen, where the two people stood side by side
@@ -17653,4 +17696,3 @@ a real call on the Android test phone and on the iPhone simulator with the websi
 other person. The code of each part was read once through the Codex helper and the website
 part by CodeRabbit; what each found is in the plan. Not checked: Safari on a real iPhone,
 Firefox, a real iPhone with the app, a real finger, the phones' screen readers.
-

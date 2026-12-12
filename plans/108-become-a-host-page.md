@@ -606,3 +606,50 @@ the drawn call. The picture tool no longer makes the other two.
 Everything above in this file that speaks of the example, of regulars, of members or of the
 notice describes the page before this decision. It is in the history (pull request 350).
 
+
+## The founder: four steps, and the countries in plain view (11 December 2026)
+
+The founder looked at the live page on a computer and saw a large empty space above
+"1. Followers ask for a time." The cause: step 1 carried two pictures, one under the other
+(the calendar and the request), so the words beside them stood far down. The founder:
+
+- The sentence about the request should be the second step, worded "Your follower can
+  request a live chat with you. You accept it, decline it or propose another time."
+- In place of "You live in a country where Creator Blvd can pay hosts.": "You live in one
+  of these countries." and then the list of countries, the United States first, not a part
+  that has to be opened.
+
+**As built.** Four steps, one picture beside each:
+
+1. "Set your hours." "You choose the days and times when you are free." (the calendar)
+2. "Followers ask for a time." with the founder's sentence. (the request)
+3. "Talk with your follower." (the drawn call, unchanged)
+4. "Get paid." (the earnings, unchanged)
+
+Under "Who can be a host" the countries stand in plain view in smaller letters: the United
+States first, the others in the order of their names. It is still the same list the sign-up
+form offers that day.
+
+**The builder's choices, to confirm.**
+
+- The heading and sentence of the new step 1 ("Set your hours." and "You choose the days
+  and times when you are free."). The old heading "Followers ask for a time." moved to step
+  2, where the request is.
+- "Live chat" stands in that one sentence only. Everywhere else the page still says "call"
+  or "private video call". To some people "live chat" means typing, not video.
+- The words beside the calendar still stand at the middle of its height, so about a hand's
+  width of space is left above them on a computer, half of what it was. The calendar
+  picture is tall because it shows a whole day from 8 AM. A shorter picture would close the
+  rest; it was not made.
+- The order of the countries on the sign-up form was not changed.
+
+**The calendar picture made shorter (11 December 2026, the same evening).** On seeing the new
+page the founder: "the calendar can be a bit shorter right?" The picture now begins one hour
+before Maya's hours (at 1 PM, not at 8 AM) and ends just under them, without the key "Open
+every week / Only this date". It is still a real screen: the window of hours is scrolled, as
+a host can scroll it, and the picture is cut under her hours. On a computer the space above
+the words of step 1 went from about 250 points to about 130. The picture tool does this by
+itself now. It also gave Maya no hours on a Sunday (it numbered the days 0 to 6; the database
+counts 1, Monday, to 7, Sunday), which showed as an empty day when the picture was taken on a
+Friday; that is put right. The picture of the request was taken again with it and differs
+only in its "Answer by" time.
