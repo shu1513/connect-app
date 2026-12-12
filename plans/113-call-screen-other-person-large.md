@@ -48,54 +48,53 @@ Cory is a customer on the website. Hana is the host. Both are in the call.
 
 1. **Hana fills the video box.** Cory sees himself in a small picture in the bottom right
    corner of that box, above the row of buttons. His own picture is mirrored, as today.
-2. **Cory can move his picture.** He drags it with the mouse or a finger and lets go; it settles
-   in the nearest of the four corners.
-3. **A small menu on his picture** (a "⋯" button, shown when the mouse is over the picture and
-   always on a touch screen) has four choices:
-   - **"Bigger"** or **"Smaller"**: two sizes.
-   - **"Move to another corner"**: the same as dragging, for someone who uses the keyboard.
-   - **"Hide my picture"**: his picture leaves his screen, and a small button "Show my picture"
-     stands in its corner. A line under the menu choice says: "Hana still sees you."
-   - **"Side by side"**: the two equal tiles of today. A button "Hana large" in that view
-     brings the new view back.
-4. **Hana's camera is off:** the large space shows her name on the dark box, as her tile does
+2. **Cory can make his picture bigger or smaller.** A small "⋯" button on his picture (shown
+   when the mouse is over the picture or the keyboard has reached it, and always on a touch
+   screen) opens a short menu: **"Bigger"** or **"Smaller"** (two sizes), **"Move to another
+   corner"**, and **"Hide my picture"**.
+3. **Cory can move his picture.** He drags it with the mouse or a finger and lets go; it settles
+   in the nearest of the four corners. "Move to another corner" does the same for someone who
+   uses the keyboard.
+4. **"Hide my picture"** takes his picture off his own screen; a small button "Show my picture"
+   stands in its corner. A line under the menu choice says: "Hana still sees you."
+5. **Cory's own camera is off:** his small picture shows his name on a dark box, as his tile does
+   today, and keeps its menu.
+6. **Hana's camera is off:** the large space shows her name on the dark box, as her tile does
    today.
-5. **Hana has not joined yet, or has left:** the large space says "Hana has not joined yet." or
-   "Hana has left the call." These sentences exist already (the phone apps show them:
-   `APP_ROOM_WORDS` in `src/lib/call-page/room-words.ts`). Cory's picture stays small in its
-   corner.
-6. **Hana shares her screen:** her screen takes the large space, shown whole. Her face moves
-   into a second small picture beside Cory's.
-7. **Cory shares his own screen:** Hana stays large for him. A line says "You are sharing your
+7. **Hana has not joined yet, or has left:** the large space says "Hana has not joined yet." or
+   "Hana has left the call. They can come back until the call ends." These sentences exist (the
+   phone apps show them: `APP_ROOM_WORDS` in `src/lib/call-page/room-words.ts`). **While the
+   connection is being found again**, the large space says "The connection was lost. Trying to
+   connect again…" and never "has left": during a reconnect the video service forgets the other
+   person for a moment, and the apps already put this sentence first.
+8. **Hana shares her screen:** her screen takes the large space, shown whole, for as long as she
+   shares; her face is a second small picture beside Cory's (today's screen shows her face
+   too). When she stops, her camera (or her name, with the camera off) is large again. If both
+   share, Hana's screen is the large one for Cory.
+9. **Cory shares his own screen:** Hana stays large for him. A line says "You are sharing your
    screen." He does not see his own screen large (it would show the call inside itself).
-8. **The chat, the buttons, the clock and "End call now" stay as they are.** When the chat is
-   open the video box is narrower, as today, and Cory's picture stays inside it.
-9. **On a narrow screen** (the website on a phone) it is the same, with the two sizes a little
-   smaller. Today the two tiles are stacked there.
+10. **The chat, the buttons, the clock and "End call now" stay as they are.** On a computer the
+    open chat makes the video box narrower and Cory's picture stays inside it; on a screen up to
+    600 pixels wide the chat covers the call, as today.
+11. **On a narrow screen** (the website on a phone) it is the same, with the two sizes a little
+    smaller. Today the two tiles are stacked there.
 
-**How much of a picture is shown.** The small pictures fill their box (the edges may be cut). A
-shared screen is always shown whole. The large picture of a person fills the box when the
-picture and the box have the same shape (both wide, or both tall), and is shown whole, with dark
-bars, when they differ. The reason: a phone app sends a tall picture, and in a wide box "fill"
-would cut Hana down to a strip across her face.
+**How much of a picture is shown** stays the video service's own rule, as today: a wide picture
+fills its box, a tall picture (a phone's) and a shared screen are shown whole.
 
-**What is remembered.** The corner, the size and "Side by side" are kept in this browser
-(`localStorage`, one small entry), so Cory's next call opens the way he left it. "Hide my
-picture" is not remembered: each call starts with his own picture in view, so that he sees what
-Hana sees of him. Nothing of this is sent to the server.
+**Nothing is remembered.** Each call starts the same way: Cory's picture small, bottom right, in
+view. The size, the corner and "hidden" last for the call he is in.
 
 **In the phone apps** the other person is already large. What is added there:
 
-- Cory can drag his small picture to any of the four corners. It keeps clear of the band at the
-  top (the clock, "End call now") and the buttons at the bottom.
-- A tap on his picture opens the same choices: "Bigger" / "Smaller", "Hide my picture" (then a
-  small button "Show my picture"), "Side by side" (the two pictures one above the other, each
-  half of the screen) with the button back.
-- When Hana shares her screen from the website, her face is shown in a second small picture.
-  Today the app shows only her screen.
-- The corner, the size and "Side by side" are remembered on the phone (`expo-secure-store`,
-  which the app has already; no new library, so no new build of the app's own code is needed
-  for this).
+- A tap on Cory's small picture opens the same choices: "Bigger" / "Smaller", "Move to another
+  corner", "Hide my picture" (then a small button "Show my picture").
+- He can drag his picture to any of the four corners. It keeps clear of the band at the top (the
+  clock, "End call now") and the buttons at the bottom, in both sizes, and never lies over the
+  open chat.
+- With his own camera off the app shows no picture of him (as today); when the camera comes back
+  on, the picture returns in the size and corner he chose.
+- What the app shows while Hana shares her screen does not change (her screen, large).
 
 ## Decisions
 
@@ -107,66 +106,67 @@ The founder's:
 Fable's (each can be changed by a word from the founder):
 
 3. Two sizes from a menu, not a corner to pull. (None of the three services describes pulling.)
-4. The picture settles in one of four corners; it cannot be left in the middle of the other
-   person's face.
-5. "Hide my picture" and "Side by side" are offered (Meet and Zoom offer the first, Meet the
-   second). "Side by side" is the cheapest to keep on the website, since it is today's screen.
-6. "Hide my picture" lasts for one call only.
-7. The choice is remembered on the device, not in the account: no new table, nothing new kept
-   about a person on the server.
-8. Before the other person has joined, one's own picture stays small (Meet shows it large until
+4. The picture can be moved, and settles in one of four corners. Kept although the founder asked
+   only for the size: in a corner it can lie over something the person wants to see (a shared
+   screen's corner, say), and all three services let it be moved or put away.
+5. "Hide my picture" is offered (all three services offer it).
+6. Nothing is remembered from one call to the next.
+7. Before the other person has joined, one's own picture stays small (Meet shows it large until
    the other arrives; this is one state fewer).
-9. The fill-or-whole rule above.
-10. The phone apps get the same choices (the standing rule: every feature goes into the apps
-    too).
+8. The phone apps get the same choices (the standing rule: every feature goes into the apps
+   too).
 
 ## How it is built
 
 ### Part 1: the website (one pull request)
 
 - A new piece `src/app/calls/[id]/call-stage.tsx` takes the place of `<VideoConference />`
-  inside `<LiveKitRoom>`. It is put together from the video service's own smaller pieces, which
-  `<VideoConference />` itself is made of (read in
-  `node_modules/@livekit/components-react/dist/prefabs-*.mjs`): `LayoutContextProvider` (it
-  carries "chat open or closed"), `useTracks`, `ParticipantTile`, `ControlBar` with
-  `controls={{ chat: true }}`, `Chat`, `RoomAudioRenderer` (without it nobody hears anybody) and
-  `ConnectionStateToast`. The buttons and the chat are the same pieces as today.
+  inside `<LiveKitRoom>`. It is put together the way `<VideoConference />` itself is
+  (`node_modules/@livekit/components-react/src/prefabs/VideoConference.tsx`): a
+  `LayoutContextProvider` that carries "chat open or closed", `useTracks`, `ParticipantTile`,
+  `ControlBar` with `controls={{ chat: true }}`, `Chat`, `RoomAudioRenderer` (without it nobody
+  hears anybody) and `ConnectionStateToast`. Its outer box keeps the class
+  `lk-video-conference`.
+- **The chat stays on the page for the whole call and is only shown or hidden** (`display`), as
+  in `<VideoConference />`: a chat that is only put on the page when opened would miss what was
+  written while it was closed, and the count of unread lines on its button.
+- **The menu button is not put inside a `ParticipantTile`.** A tile that is handed something
+  inside it stops drawing its own video, its camera-off name, its muted sign and its name. The
+  button stands beside the tile, in the box around it. The tile's own "focus" button is left
+  out of the new stage (nothing reads it there).
 - `<QualityNotes />` stays where it is, inside `<LiveKitRoom>`; nothing about joining, the
   clock, more time, "End call now" or the end of a call changes (`call-room.tsx` keeps all of
   that).
-- The rules with no screen in them go into `src/lib/call-page/stage-rules.ts`, with tests:
-  which picture is large and which are small (from: who is here, whose camera is on, who shares
-  a screen); the nearest corner to where a picture was let go; fill or whole; reading the
-  remembered entry (anything unreadable means the starting look).
+- The rules with no screen in them go into `src/lib/call-page/stage-rules.ts`, with tests: what
+  the large space holds (from: is the connection being found again, is the other person here,
+  were they here before, is their camera on, do they share a screen) and which small pictures
+  there are; the nearest corner to where a picture was let go.
 - Dragging uses the browser's own pointer events (mouse and finger alike), no new package.
 - New sentences go into `ROOM_WORDS` in `src/lib/call-page/room-words.ts`, with their pinned
   copies in its test.
-- Both pictures stay `ParticipantTile`s, so the class names the hidden-member check looks for
-  (`.lk-participant-tile`, `.lk-participant-name`, `.lk-chat-messages`, `.lk-toast`,
-  `.lk-control-bar`) are still there. `scripts/quality-member-real-check.ts` waits for
-  `.lk-video-conference` to know the call opened: the new stage keeps that class on its outer
-  box, so the script is not changed.
 - **The hidden member of plan 77** (a third, hidden participant that measures the connection)
   must stay out of sight. The video service does not tell a browser about a hidden participant,
-  so the new stage cannot draw it; `quality-member-real-check.ts` proves "two people, no third"
-  on the real service and is run on the build day.
-- A call has two people: each account is in a room once (a second device takes the first one's
-  place). Should the service ever report more than one other person, the first is large and the
-  rest are small pictures.
+  so the new stage cannot draw it. A call has two people, and the stage draws one other person
+  only: the first, never "the rest". `scripts/quality-member-real-check.ts` is run on the build
+  day against the real service. What it looks for stays true in an ordinary call: exactly two
+  `.lk-participant-tile`, each with its `.lk-participant-name`; `.lk-chat-messages` on the page
+  and empty; no `.lk-toast`; the microphone button at
+  `.lk-control-bar button[data-lk-source="microphone"]`. (It does not look at the phone apps'
+  screens; nothing about the hidden member changes there.)
 
 ### Part 2: the phone apps (one pull request)
 
-- `mobile/src/room/in-call.tsx`: the small picture becomes movable (React Native's own
-  `PanResponder`, or `react-native-gesture-handler`, which the app has), with the tap menu, the
-  two sizes, "Side by side", and the second small picture for the other person's face while
-  they share a screen.
-- The rules go into `mobile/src/lib/room-rules.ts`, with tests, as a second small copy: the
-  app's bundler reads only three folders of the website's code, and the call page's folder is
-  not one of them.
-- The new sentences are added to `APP_ROOM_WORDS` and to what the server hands the app
-  (`src/lib/app-door/room.ts`, `types.ts`), and to the list in `mobile/src/lib/room-rules.ts`.
-  An app that is older than the server ignores them; an app that is newer than the server has
-  its own fallbacks, as for the other sentences.
+- `mobile/src/room/in-call.tsx`: the small picture gets the tap menu, the two sizes and "hidden",
+  and becomes movable (React Native's own `PanResponder`, or `react-native-gesture-handler`,
+  which the app has). No new library.
+- The few new words ("Bigger", "Smaller", "Move to another corner", "Hide my picture", "Show my
+  picture", "… still sees you.") are kept **in the app itself**, not sent by the server. The app
+  refuses to open a call when one of the sentences it expects from the server is missing
+  (`isRoom` in `mobile/src/lib/room-rules.ts`), so a new sentence in that list would lock a newer
+  app out of every call on an older server.
+- The rule for the nearest corner goes into `mobile/src/lib/room-rules.ts`, with a test.
+- How it reaches a phone: the everyday test app loads its code from this Mac and has the change
+  at once; a build made for a store carries its code inside and has it from the next build.
 - **To be found out on the build day:** on Android the small picture is drawn by the phone in a
   layer of its own (`zOrder={1}`). Whether it follows a finger smoothly, and keeps its rounded
   corners while moving, is seen only on the Android test phone. If it does not, the picture
@@ -178,23 +178,31 @@ Fable's (each can be changed by a word from the founder):
 - **A real call between two hidden browsers**, each with a pretend camera (a still picture fed
   to Chrome), against the real video service, on a private copy of the test database: the way
   the pictures of 11 December were made. Looked at, and saved as pictures for the founder, at a
-  computer's width and at a phone's width: both in; Hana's camera off; Hana not joined; Hana
-  left; Hana shares a screen; Cory shares a screen; chat open; "Bigger"; moved to the top left;
-  "Hide my picture" and back; "Side by side" and back; the page opened again (the look is
-  remembered, "hidden" is not).
+  computer's width and at a phone's width: both in; Hana's camera off; Cory's camera off; Hana
+  not joined; Hana left; Hana shares a screen and stops; Cory shares a screen; chat open, and a
+  line written while it was closed is there when it opens; "Bigger"; moved to the top left;
+  "Hide my picture" and back.
 - `scripts/quality-member-real-check.ts` against a "_check" database: no third person on screen.
-- The apps: the iPhone simulator and the Android test phone, one in a call with the other or
-  with a browser.
-- **What these checks cannot show:** a real face from a real camera in a hidden browser; how it
-  feels to drag with a real mouse; Safari on a real iPhone (the hidden browser is Chrome).
+- The apps: the Android test phone (a real camera) in a call with a browser: both sizes and all
+  four corners leave the buttons, "End call now" and the chat usable. The iPhone simulator for
+  the menu and the corners only: it has no camera, and its own picture is black.
+- **What these checks cannot show, and a person must try:** the app on a real iPhone; the
+  website in Safari on a real iPhone (the hidden browser is Chrome); how dragging feels with a
+  real mouse.
 
 ## What is not built, and why (kept up to date)
 
 - **Nothing is built yet.** This is the plan; the founder has not said "build".
 - **Pulling a corner of one's picture to any size.** Two sizes instead (decision 3).
 - **Leaving the picture anywhere on the screen.** Four corners (decision 4).
-- **Remembering the look across devices.** It would need the choice kept on the server for each
-  account (decision 7).
+- **"Side by side"** (today's two equal tiles, as a choice). It was in the first draft and in
+  what Fable told the founder; taken out after the check of the plan as more than was asked.
+  The founder did not like that view. One word brings it back.
+- **Remembering the size and corner for the next call.** Also in the first draft, also taken
+  out: it would keep an entry in the person's browser and on the phone, with a question for the
+  lawyer, for a press that takes a second.
+- **In the apps, the other person's face while they share a screen.** The app shows their
+  screen only, as today.
 - **Pressing one's own picture to make oneself large and the other person small.** Not asked
   for; none of the three help pages offers it for a call of two.
 - **A new look for the buttons and the chat panel.** They remain the video service's own design.
@@ -205,9 +213,35 @@ Fable's (each can be changed by a word from the founder):
 
 ## For the lawyer
 
-One point, to be written into `docs/for-the-lawyer.md` in the pull request that builds part 1:
-the website will keep one small entry in the person's browser (the look of the call screen: a
-corner, a size, side by side or not). It says nothing about the person, is never sent to the
-server, and is there because the person chose that look. The Privacy Policy's section 12 speaks
-of cookies only, and says in another place that "nothing is stored on your device" for counting
-visits. Question: does section 12 need a sentence about this entry?
+Nothing. The plan keeps nothing new about a person, on the server or on the device.
+
+## What the check of the plan found (11 December 2026)
+
+The founder asked for Astra. `~/.codex/config.toml` named `gpt-6.2-sol` at high effort that day,
+and that model ran, through the Codex helper; the founder was told. One round, ten points, each
+read against the code by Fable, who decides.
+
+Taken:
+
+1. A new sentence in the list the app expects from the server would lock a newer app out of
+   calls on an older server (`isRoom`). The new words live in the app.
+2. The chat must stay on the page and only be shown or hidden; on a narrow screen it covers the
+   call. The first draft said otherwise.
+3. During a reconnect the other person is gone for a moment: "Trying to connect again…" comes
+   before "has left", and "has left" uses the apps' full sentence.
+4. A menu inside a `ParticipantTile` would replace the tile's own video and name; the tile's
+   focus button would do nothing.
+5. What happens when a shared screen ends, and when both share.
+6. The stage draws one other person, never "the rest"; what the hidden-member check looks for is
+   written out.
+7. One's own camera off; the menu button reachable by keyboard.
+8. The iPhone simulator has no camera: a real iPhone is named as a thing a person must try.
+9. The "fill or whole" rule of the first draft is gone: the video service's styles already show
+   a tall picture and a shared screen whole.
+10. In part: "Side by side", remembering, and the second small picture in the apps are gone;
+    "no new build" is said correctly.
+
+Not taken, from point 10: the check advised a picture fixed in its corner with two sizes and
+nothing else. Moving it and hiding it are kept (decisions 4 and 5): they are small, all three
+services have them, and a picture that cannot be moved lies over a corner of a shared screen.
+The founder can take them out with a word.
