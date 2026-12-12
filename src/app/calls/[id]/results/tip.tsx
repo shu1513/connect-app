@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { TIP } from "@/lib/contributions/tip-rules";
+import { tipChoices } from "@/lib/contributions/tip-rules";
 import type { TipView } from "@/lib/contributions/tips";
 import { stateOf } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
@@ -17,8 +17,11 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
  * customer pays the amount they pick (plans/117-tip-fee-out-of-the-tip.md). The box shows the amounts alone:
  * what the host receives of one, once the payment fee has come out, is said on the summary page, before anything
  * is paid, and not here beside each amount (the founder, 11 December 2026: it "confuses the customer").
+ *
+ * The three amounts follow what the call cost (`callCents`, plans/118-tip-amounts-by-percent.md): "10% ($12.00)",
+ * or plain amounts after a call under $50.00.
  */
-export function TipAsk({ callId, hostName }: { callId: string; hostName: string }) {
+export function TipAsk({ callId, hostName, callCents }: { callId: string; hostName: string; callCents: number }) {
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
       <h2 className="text-base font-semibold">Thank {hostName} with a tip</h2>
@@ -26,11 +29,11 @@ export function TipAsk({ callId, hostName }: { callId: string; hostName: string 
       <form action="/tips/new" method="get" className="mt-2">
         <input type="hidden" name="call" value={callId} />
         <ul className="space-y-1">
-          {TIP.suggestedCents.map((cents, index) => (
+          {tipChoices(callCents).map(({ cents, percent }, index) => (
             <li key={cents}>
               <label className="inline-flex min-h-9 items-center gap-2">
                 <input type="radio" name="amount" value={(cents / 100).toFixed(2)} defaultChecked={index === 1} />
-                {formatMoney(cents)}
+                {percent === null ? formatMoney(cents) : `${percent}% (${formatMoney(cents)})`}
               </label>
             </li>
           ))}

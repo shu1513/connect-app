@@ -367,6 +367,8 @@ async function main() {
       async () => bookings.length > 0 && (await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookings))),
       async () => bookings.length > 0 && (await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookings))),
       async () => calls.length > 0 && (await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, calls))),
+      // The pretended payment of the call that cost $120.00 (plans/118): a call's own payment goes before the call.
+      async () => calls.length > 0 && (await db.delete(schema.payments).where(inArray(schema.payments.callId, calls))),
       async () => calls.length > 0 && (await db.delete(schema.calls).where(inArray(schema.calls.id, calls))),
       async () => projectIds.length > 0 && (await db.delete(schema.projectPosts).where(inArray(schema.projectPosts.projectId, projectIds))),
       () => db.delete(schema.projects).where(inArray(schema.projects.hostId, ids)),
@@ -421,8 +423,8 @@ async function main() {
     const goodCall = await hadCall(host, cara);
     const asked = await results(goodCall, cara);
     check(
-      "after a call that took place, the customer's results show the box: her name, the three amounts alone, and \"Give a tip\"",
-      boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && ["$2.00", "$5.00", "$10.00"].every((amount) => asked.words.includes(amount)) && !/you pay \$|receives \$/i.test(asked.words) && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
+      "after a call that took place, the customer's results show the box: her name, the three plain amounts of a call the card did not pay for ($5, $10, $20; plans/118), and \"Give a tip\"",
+      boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && ["$5.00", "$10.00", "$20.00"].every((amount) => asked.words.includes(amount)) && !asked.words.includes("$2.00") && !/you pay \$|receives \$|%/i.test(asked.words) && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
       asked.words.slice(0, 300),
     );
     check("the box says that the customer pays exactly the amount picked, and that the next page shows the fee and what the host receives (plans/117; no amount for the host in the box: the founder)", asked.words.includes("You pay exactly the amount you pick.") && asked.words.includes(`The next page shows the payment fee and what ${host.displayName} receives, before anything is paid.`) && !asked.words.includes("whole tip"));
@@ -457,6 +459,32 @@ async function main() {
     check("a paused host cannot: no box", noBox(await results(goodCall, cara)));
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, host.id));
     check("opening all those pages started no tip", (await tipsOf(cara)).length === 0);
+
+    // Plans/118: after a call the card paid $120.00 for, the box offers 10%, 20% and 30% of that. Pretended: the
+    // call's payment, written as charged in our record only, with a made-up charge number; its host is one nobody
+    // collects for here.
+    const vera = await asHost(await signUp("Vera"), "Vera");
+    const ned = await signUp("Ned");
+    const dearCall = await hadCall(vera, ned);
+    {
+      const [row] = await db.select().from(schema.calls).where(eq(schema.calls.id, dearCall));
+      const { createPaymentForCall } = await import("../src/lib/payments/hold");
+      await db.transaction((tx) => createPaymentForCall(tx, { id: row.id, startsAt: row.startsAt, endsAt: row.endsAt, pricePer15Cents: 6000 }));
+      await db
+        .update(schema.payments)
+        .set({ status: "charged", heldAt: row.startsAt, chargedCents: 12000, chargeReason: "attendance", chargedAt: new Date(row.endsAt.getTime() + 5 * MIN), originalFeeCents: 618, originalHostShareCents: 11382, stripeChargeId: `ch_tipcheck${randomUUID().replace(/-/g, "")}`, transferStatus: "due", transferDueAt: new Date(Date.now() + 300 * DAY) })
+        .where(eq(schema.payments.callId, dearCall));
+    }
+    const dearAsked = await results(dearCall, ned);
+    check(
+      "after a call the card paid $120.00 for, the box offers 10% ($12.00), 20% ($24.00) and 30% ($36.00), and not the plain amounts",
+      boxShown(dearAsked) && ["10% ($12.00)", "20% ($24.00)", "30% ($36.00)"].every((choice) => dearAsked.words.includes(choice)) && !dearAsked.words.includes("$5.00"),
+      dearAsked.words.match(/Thank .{0,260}/)?.[0],
+    );
+    const dearTo = leadsTo(dearAsked.text, "Give a tip") ?? "";
+    const dearSummary = await page(dearTo, ned);
+    check("\"Give a tip\" with the amount that is chosen when the box opens, the middle one, leads to a summary of $24.00", dearTo.includes("amount=24.00") && dearSummary.status === 200 && dearSummary.words.includes("$24.00, once") && dearSummary.words.includes("You pay $24.00, once"), dearTo);
+    check("and opening it started no tip", (await tipsOf(ned)).length === 0);
 
     // One box, not two: a host with a running project.
     const pia = await asHost(await signUp("Pia"), "Pia");

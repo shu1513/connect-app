@@ -4144,3 +4144,17 @@ effect still says "the whole of every tip". All are drafts; no real host has tak
    less for a card from the host's own country, and are the words for it clear enough?
 4. A tip given before 11 December 2026 keeps its numbers (the customer paid the fee on top).
    None was real. Is anything owed to say about them?
+
+## 71. The tip box suggests percentages of the call's price (new, plan 118, 11 December 2026; decided by the founder; built)
+
+**What the app does.** After a call that cost Cory $120, the tip box offers "10% ($12.00)",
+"20% ($24.00)" and "30% ($36.00)" and a field for another amount (from $2). The middle one is
+chosen when the box opens, as the middle amount was before. After a call that cost less than
+$50, or one his card did not pay for, it offers plain $5.00, $10.00 and $20.00. Before, it
+offered $2.00, $5.00 and $10.00 after every call. Nothing is paid by anything in the box: the
+next page shows the amount, the fee and what the host receives, and asks again.
+
+**To decide:** whether suggesting percentages, or having one amount chosen when the box
+opens, is a problem under the rules against pressing or steering a customer (the United
+Kingdom, the European Union, the Federal Trade Commission in the United States), and whether
+the box should open with nothing chosen.

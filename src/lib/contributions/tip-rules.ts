@@ -16,8 +16,15 @@ import { APP_NAME } from "@/lib/home/app-name";
 export const TIP = {
   /** The smallest tip: $2.00. */
   minCents: 200,
-  /** The three amounts the box offers, beside "another amount". */
-  suggestedCents: [200, 500, 1000],
+  /**
+   * What the box offers beside "another amount" (plans/118-tip-amounts-by-percent.md, the founder): these three
+   * shares of what the call cost, in percent...
+   */
+  percents: [10, 20, 30],
+  /** ...from a call of $50.00 on, where 10% is $5.00 or more... */
+  percentFromCents: 5000,
+  /** ...and these three plain amounts after a call that cost less, or that the card did not pay for. */
+  suggestedCents: [500, 1000, 2000],
   /** After a rating of this many stars or fewer the customer is no longer asked (decision 2). */
   lowStars: 3,
 } as const;
@@ -48,6 +55,34 @@ export const feeFor = (paidCents: number, terms: FeeTerms = TIP_FEE_TERMS): numb
 
 /** The largest tip: the ceiling of every card payment on Connect ($100,000), as the customer pays it. */
 export const MAX_TIP_CENTS = CONTRIBUTION.maxCents;
+
+/** One amount the box offers: with its percent of the call's price, or plain. */
+export type TipChoice = { cents: number; percent: number | null };
+
+/**
+ * The three amounts the tip box offers after a call that cost `callCents` (plans/118). 10%, 20% and 30% of the
+ * price, half a cent upward; the plain three when the call cost less than $50.00. The limit is asked of the price
+ * itself, before any rounding, so $49.99 gets the plain amounts.
+ */
+export function tipChoices(callCents: number): TipChoice[] {
+  if (!Number.isInteger(callCents) || callCents < TIP.percentFromCents) return TIP.suggestedCents.map((cents) => ({ cents, percent: null }));
+  return TIP.percents.map((percent) => ({ cents: Math.min(MAX_TIP_CENTS, Math.floor((callCents * percent + 50) / 100)), percent }));
+}
+
+/**
+ * What the customer's card paid for a call, for the tip box (plans/118, decision 3): of every card payment of the
+ * call (the call itself and each added time), what was taken, or, while it is still only held, what the record says
+ * will be taken (the number the results page shows for it). Time out of a member's month counts as nothing, and so
+ * does a payment that was never held or was closed without a charge.
+ */
+export function cardPaidCents(receipts: Array<{ payment: { kind: string; status: string; chargedCents: number | null }; waiting: { cents: number | null } | null }>): number {
+  let cents = 0;
+  for (const { payment, waiting } of receipts) {
+    if (payment.kind !== "card") continue;
+    cents += payment.status === "charged" ? (payment.chargedCents ?? 0) : (waiting?.cents ?? 0);
+  }
+  return cents;
+}
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in

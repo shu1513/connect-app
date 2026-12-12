@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { splitCharge } from "@/lib/payments/pricing";
 import { CONTRIBUTION, ContributionError } from "./rules";
 import { HOST_WAY_COUNTRIES, hostWayTipTerms } from "@/lib/payments/pay-way";
-import { feeFor, feeWords, MAX_TIP_CENTS, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, tipSentences, whyNoTip, type TipFacts } from "./tip-rules";
+import { cardPaidCents, feeFor, feeWords, MAX_TIP_CENTS, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, tipChoices, tipSentences, whyNoTip, type TipFacts } from "./tip-rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 describe("what reaches the host of a tip (plans/117: the payment fee comes out of the tip)", () => {
@@ -26,6 +26,51 @@ describe("what reaches the host of a tip (plans/117: the payment fee comes out o
   });
   it("refuses what is not a whole number of cents", () => {
     for (const paid of [0, -5, 2.5]) expect(() => reachesHost(paid), String(paid)).toThrow();
+  });
+});
+
+describe("the amounts the tip box offers (plans/118: 10%, 20%, 30% of the call's price)", () => {
+  const cents = (callCents: number) => tipChoices(callCents).map((choice) => choice.cents);
+  const percents = (callCents: number) => tipChoices(callCents).map((choice) => choice.percent);
+  it("after a call of $120.00: $12.00, $24.00, $36.00, each with its percent", () => {
+    expect(tipChoices(12_000)).toEqual([{ cents: 1200, percent: 10 }, { cents: 2400, percent: 20 }, { cents: 3600, percent: 30 }]);
+  });
+  it("from $50.00 on, percent; under it, the plain $5, $10, $20: the limit is the price itself, before rounding", () => {
+    expect(tipChoices(5000)).toEqual([{ cents: 500, percent: 10 }, { cents: 1000, percent: 20 }, { cents: 1500, percent: 30 }]);
+    for (const call of [4999, 4995, 2000, 100, 0]) {
+      expect(cents(call), String(call)).toEqual([500, 1000, 2000]);
+      expect(percents(call), String(call)).toEqual([null, null, null]);
+    }
+  });
+  it("works a percent out to the cent, half a cent upward", () => {
+    expect(cents(7350)).toEqual([735, 1470, 2205]);
+    expect(cents(5005)).toEqual([501, 1001, 1502]);
+    expect(cents(5004)).toEqual([500, 1001, 1501]);
+  });
+  it("always rises, never starts under $5.00, and never passes the largest tip, for every price up to $700.00 and for very dear calls", () => {
+    const prices = [...Array.from({ length: 70_001 }, (_, i) => i), 6_000_000, 33_333_334, 50_000_000];
+    for (const call of prices) {
+      const [a, b, c] = cents(call);
+      if (!(a >= 500 && a < b && b <= c && c <= MAX_TIP_CENTS && (b < c || c === MAX_TIP_CENTS))) throw new Error(`a call of ${call} cents offers ${a}, ${b}, ${c}`);
+    }
+  });
+  it("takes what is not a whole number of cents as a call that cost nothing", () => {
+    for (const call of [Number.NaN, -1, 12.5]) expect(cents(call), String(call)).toEqual([...TIP.suggestedCents]);
+  });
+});
+
+describe("what the card paid for a call, for the tip box (plans/118, decision 3)", () => {
+  const card = (status: string, chargedCents: number | null, waiting: number | null | undefined = undefined) => ({ payment: { kind: "card", status, chargedCents }, waiting: waiting === undefined ? null : { cents: waiting } });
+  it("is what was taken, the call and its added time together", () => {
+    expect(cardPaidCents([card("charged", 4000), card("charged", 2000)])).toBe(6000);
+  });
+  it("is, while a payment is only held, what the record says will be taken, not the hold", () => {
+    expect(cardPaidCents([card("held", null, 4000)])).toBe(4000);
+    expect(cardPaidCents([card("held", null, null)])).toBe(0);
+  });
+  it("counts nothing for time out of a member's month, for a payment not held yet and for one closed without a charge", () => {
+    expect(cardPaidCents([{ payment: { kind: "member_call", status: "charged", chargedCents: 3000 }, waiting: null }, card("awaiting_payment", null), card("closed_uncharged", null)])).toBe(0);
+    expect(cardPaidCents([])).toBe(0);
   });
 });
 

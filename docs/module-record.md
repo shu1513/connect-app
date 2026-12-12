@@ -17767,3 +17767,16 @@ phone apps, so nothing changes there.
 
 **Checked.** See the plan ("How it was checked"). The plan was read through the Codex helper
 before building ("not ready", five points, all taken). For the lawyer: section 70.
+
+## The tip box offers 10%, 20%, 30% (plan 118, 11 December 2026)
+
+**Why.** The founder: amounts that follow the call's price, "10% of the call price or $5
+whichever is the highest", then, after talking the steps over, "10%, 20%, 30%" and "for the
+smaller calls, we can do $5/$10/$20".
+
+**What.** After a call that cost $50.00 or more the box offers 10%, 20% and 30% of what the
+customer's card paid for it, each with its dollars ("20% ($24.00)"); after a cheaper call, or
+one out of a member's month, plain $5.00, $10.00, $20.00. The field for another amount stays,
+from $2. Nothing else about a tip changes; nothing in the phone apps.
+
+**Checked.** See the plan ("How it was checked"). For the lawyer: section 71.
