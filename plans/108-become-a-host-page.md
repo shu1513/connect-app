@@ -642,3 +642,14 @@ form offers that day.
   picture is tall because it shows a whole day from 8 AM. A shorter picture would close the
   rest; it was not made.
 - The order of the countries on the sign-up form was not changed.
+
+**The calendar picture made shorter (11 December 2026, the same evening).** On seeing the new
+page the founder: "the calendar can be a bit shorter right?" The picture now begins one hour
+before Maya's hours (at 1 PM, not at 8 AM) and ends just under them, without the key "Open
+every week / Only this date". It is still a real screen: the window of hours is scrolled, as
+a host can scroll it, and the picture is cut under her hours. On a computer the space above
+the words of step 1 went from about 250 points to about 130. The picture tool does this by
+itself now. It also gave Maya no hours on a Sunday (it numbered the days 0 to 6; the database
+counts 1, Monday, to 7, Sunday), which showed as an empty day when the picture was taken on a
+Friday; that is put right. The picture of the request was taken again with it and differs
+only in its "Answer by" time.
