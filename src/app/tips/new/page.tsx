@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
 import { ContributionError } from "@/lib/contributions/rules";
-import { callDay, chargeFor, readTip, refusal, TIP_WORDING_VERSION, tipSentences, whyNoTip } from "@/lib/contributions/tip-rules";
+import { callDay, reachesHost, readTip, refusal, TIP_WORDING_VERSION, tipSentences, whyNoTip } from "@/lib/contributions/tip-rules";
 import { tipFacts, tipTermsOfHost } from "@/lib/contributions/tips";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
@@ -20,8 +20,8 @@ export const dynamic = "force-dynamic";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * The summary before paying a tip (plans/44, decision 8): what the person pays, that the host
- * gets the whole tip, and every sentence they must have read. Opening or reloading this page
+ * The summary before paying a tip (plans/44, decision 8): what the person pays, what the host
+ * receives of it once the payment fee has come out (plans/117), and every sentence they must have read. Opening or reloading this page
  * writes nothing: it only makes the id of a request. The tip is written when the form is sent.
  *
  * The address names the call and the tip as the person picked or typed it on the call's results.
@@ -49,7 +49,7 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
   let tipCents: number | null = null;
   let amountProblem: string | null = null;
   try {
-    tipCents = readTip(typed, terms);
+    tipCents = readTip(typed);
   } catch (error) {
     if (!(error instanceof ContributionError)) throw error;
     amountProblem = typed ? error.message : "Please pick or type an amount.";
@@ -84,7 +84,7 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
       ) : (
         <section className="mt-6 text-sm" data-summary>
           <p className="text-base">
-            <strong>{formatMoney(chargeFor(tipCents, terms))}, once</strong>
+            <strong>{formatMoney(tipCents)}, once</strong>
           </p>
           <ul className="mt-3 list-disc space-y-2 pl-5">
             {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt), terms }).map((sentence) => (
@@ -97,6 +97,8 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
             {/* Made when this page was drawn: the same press, sent twice, is one tip. */}
             <input type="hidden" name="request" value={randomUUID()} />
             <input type="hidden" name="wording" value={TIP_WORDING_VERSION} />
+            {/* What this page said the host receives: the tip does not start if that is no longer so. */}
+            <input type="hidden" name="reaches" value={reachesHost(tipCents, terms)} />
             <button type="submit" className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white">
               Continue to the card step
             </button>

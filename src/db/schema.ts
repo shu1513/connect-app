@@ -2851,9 +2851,9 @@ export const contributions = pgTable(
       .references(() => user.id),
     /** once, monthly or tip. */
     kind: text("kind").notNull(),
-    /** What the person pays. For a tip that is the tip and the payment fee on top of it. */
+    /** What the person pays. For a tip that is the tip itself: its payment fee comes out of it (plans/117; before, it was added on top). */
     amountCents: integer("amount_cents").notNull(),
-    /** For a tip: the tip itself, which the host gets whole (plans/44, decision 6). Empty for a contribution. */
+    /** For a tip: what of it reaches the host, the payment fee taken off (plans/117; before, the whole tip, with the fee on top). Empty for a contribution. */
     tipCents: integer("tip_cents"),
     /** card_step, running or ended. */
     status: text("status").notNull().default("card_step"),
@@ -2889,8 +2889,9 @@ export const contributions = pgTable(
     uniqueIndex("contributions_one_tip_uq").on(t.callId).where(sql`${t.kind} = 'tip' and (${t.status} <> 'ended' or ${t.endedHow} = 'paid')`),
     check("contributions_kind", sql`${t.kind} in ('once', 'monthly', 'tip')`),
     check("contributions_status", sql`${t.status} in ('card_step', 'running', 'ended')`),
-    // A contribution is $5 or more. A tip is $2 or more, and what is paid for it is more than the tip (the payment fee on top).
-    check("contributions_amount", sql`${t.amountCents} <= 10000000 and ((${t.kind} = 'tip' and ${t.tipCents} >= 200 and ${t.amountCents} > ${t.tipCents}) or (${t.kind} <> 'tip' and ${t.amountCents} >= 500))`),
+    // A contribution is $5 or more. A tip is $2 or more as paid, and what reaches the host of it (`tip_cents`) is less:
+    // the payment fee comes out of the tip (plans/117-tip-fee-out-of-the-tip.md).
+    check("contributions_amount", sql`${t.amountCents} <= 10000000 and ((${t.kind} = 'tip' and ${t.amountCents} >= 200 and ${t.tipCents} >= 1 and ${t.amountCents} > ${t.tipCents}) or (${t.kind} <> 'tip' and ${t.amountCents} >= 500))`),
     // A tip has a call and a tip amount and no project; a contribution has a project and neither of the two.
     check("contributions_tip_shape", sql`(${t.kind} = 'tip') = (${t.callId} is not null) and (${t.kind} = 'tip') = (${t.tipCents} is not null) and (${t.kind} = 'tip') = (${t.projectId} is null)`),
     check("contributions_ended_shape", sql`(${t.status} = 'ended') = (${t.endedAt} is not null)`),

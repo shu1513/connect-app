@@ -71,7 +71,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
       <h1 className="mt-2 text-2xl font-semibold">{tip ? `Your tip for ${hostName}` : `Your contribution to ${projectName}`}</h1>
       {tip ? (
         <p className="mt-1 text-sm" data-tip-lead>
-          {formatMoney(contribution.amountCents)}, once: a tip of {formatMoney(tipCents)} for{" "}
+          {formatMoney(contribution.amountCents)}, once: a tip for{" "}
           {contribution.callId ? (
             <Link href={`/calls/${contribution.callId}/results`} className="underline underline-offset-2">
               your call with {hostName}
@@ -79,7 +79,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
           ) : (
             `your call with ${hostName}`
           )}
-          , and a payment fee of {formatMoney(contribution.amountCents - tipCents)}{`. All of a tip is meant for the host; ${APP_NAME} keeps nothing of it. It is a thank-you; it does not buy a call or any promised reward.`}
+          . A payment fee of {formatMoney(contribution.amountCents - tipCents)} comes out of it, and {hostName} receives {formatMoney(tipCents)}. It is a thank-you; it does not buy a call or any promised reward.
         </p>
       ) : (
         <p className="mt-1 text-sm">

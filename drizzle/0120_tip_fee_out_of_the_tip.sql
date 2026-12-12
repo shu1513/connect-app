@@ -1,0 +1,2 @@
+ALTER TABLE "contributions" DROP CONSTRAINT "contributions_amount";--> statement-breakpoint
+ALTER TABLE "contributions" ADD CONSTRAINT "contributions_amount" CHECK ("contributions"."amount_cents" <= 10000000 and (("contributions"."kind" = 'tip' and "contributions"."amount_cents" >= 200 and "contributions"."tip_cents" >= 1 and "contributions"."amount_cents" > "contributions"."tip_cents") or ("contributions"."kind" <> 'tip' and "contributions"."amount_cents" >= 500)));

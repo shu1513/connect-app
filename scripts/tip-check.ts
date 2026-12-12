@@ -419,10 +419,10 @@ async function main() {
     const asked = await results(goodCall, cara);
     check(
       "after a call that took place, the customer's results show the box: her name, the three amounts each with what it costs, and \"Give a tip\"",
-      boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && asked.words.includes("$2.00 (you pay $2.37)") && asked.words.includes("$5.00 (you pay $5.46)") && asked.words.includes("$10.00 (you pay $10.61)") && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
+      boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && asked.words.includes(`$2.00 (${host.displayName} receives $1.64)`) && asked.words.includes(`$5.00 (${host.displayName} receives $4.55)`) && asked.words.includes(`$10.00 (${host.displayName} receives $9.41)`) && !asked.words.includes("you pay") && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
       asked.words.slice(0, 300),
     );
-    check("the box says that the host receives the whole tip and Connect keeps nothing", asked.words.includes(`${host.displayName} receives the whole tip; ${APP_NAME} keeps nothing of it.`));
+    check("the box says that a payment fee comes out of the tip and that Connect keeps nothing of it (plans/117)", asked.words.includes(`A small payment fee comes out of the tip, so each amount shows what ${host.displayName} receives. ${APP_NAME} keeps nothing of your tip.`) && !asked.words.includes("whole tip"));
     check("the host, looking at the same call, sees no box and no tip", noBox(await results(goodCall, host)) && tipLine(await results(goodCall, host)) === null);
     const cancelledCall = await hadCall(host, cara, "cancelled");
     const reportedCall = await hadCall(host, cara, "ended_with_report");
@@ -475,7 +475,7 @@ async function main() {
     check("\"Give a tip\" leads to the summary page, with the call and the amount in the address", to.startsWith(`/tips/new?call=${goodCall}`) && to.includes("amount=5.00"), to);
     const summary = await page(to, cara);
     const sentences = tipSentences({ tipCents: 500, hostName: host.displayName, callOn: callDay({ timeZone: "America/New_York" }, (await db.select().from(schema.calls).where(eq(schema.calls.id, goodCall)))[0].startsAt) });
-    check("the page before paying says the total and every sentence the plan asks for", summary.words.includes("$5.46, once") && sentences.every((sentence) => summary.words.includes(sentence)), sentences.find((sentence) => !summary.words.includes(sentence)));
+    check("the page before paying says the total, what the host receives of it, and every sentence the plan asks for", summary.words.includes("$5.00, once") && summary.words.includes(`A payment fee of 45 cents comes out of it, and ${host.displayName} receives $4.55.`) && sentences.every((sentence) => summary.words.includes(sentence)), sentences.find((sentence) => !summary.words.includes(sentence)));
     check("opening the summary wrote nothing", (await tipsOf(cara)).length === 0);
     const dan = await signUp("Dan");
     check("another customer cannot open the summary for her call", (await page(to, dan)).status === 404);
@@ -505,24 +505,24 @@ async function main() {
     const tipId = sent.location.match(/^\/contributions\/([0-9a-f-]{36})$/)?.[1] ?? "";
     const again = await press(cara, to, "Continue to the card step", {}, { drawn: summary.text });
     const [tipRow] = await tipsOfCall(goodCall);
-    check("\"Continue to the card step\" starts the tip: $5.00 for this call, $5.46 to pay", Boolean(tipId) && tipRow?.id === tipId && tipRow.kind === "tip" && tipRow.tipCents === 500 && tipRow.amountCents === 546 && tipRow.projectId === null && tipRow.hostId === host.id, `${sent.location} ${noticeOf(sent)}`);
+    check("\"Continue to the card step\" starts the tip: $5.00 to pay for this call, $4.55 of it for the host", Boolean(tipId) && tipRow?.id === tipId && tipRow.kind === "tip" && tipRow.tipCents === 455 && tipRow.amountCents === 500 && tipRow.projectId === null && tipRow.hostId === host.id, `${sent.location} ${noticeOf(sent)}`);
     check("the same press, sent twice, is one tip", again.location === `/contributions/${tipId}` && (await tipsOfCall(goodCall)).length === 1, again.location);
     const [payment0] = await db.select().from(pays).where(eq(pays.contributionId, tipId));
     const paymentId = payment0.id;
-    check("its payment is written with the tip's own fee: 2.9% and 30 cents, nothing of Connect's, nothing extra for a card from abroad", payment0.amountCents === 546 && payment0.feePercentBps === 290 && payment0.feeFixedCents === 30 && payment0.feeForeignCardBps === 0);
+    check("its payment is written with the tip's own fee: 2.9% and 30 cents, nothing of Connect's, nothing extra for a card from abroad", payment0.amountCents === 500 && payment0.feePercentBps === 290 && payment0.feeFixedCents === 30 && payment0.feeForeignCardBps === 0);
     const [agreement] = await db.select().from(schema.contributionAgreements).where(eq(schema.contributionAgreements.contributionId, tipId));
-    check("what she agreed to is kept, with the version of the wording", agreement?.version === TIP_WORDING_VERSION && agreement.kind === "tip" && agreement.amountCents === 546);
+    check("what she agreed to is kept, with the version of the wording", agreement?.version === TIP_WORDING_VERSION && agreement.kind === "tip" && agreement.amountCents === 500);
     const cardStep = await page(`/contributions/${tipId}`, cara);
-    check("the tip's own page is the card step, in a tip's words, and hands the payment's secret to her form", cardStep.status === 200 && cardStep.words.includes(`Your tip for ${host.displayName}`) && cardStep.words.includes("a tip of $5.00") && cardStep.words.includes("a payment fee of $0.46") && cardStep.words.includes("The card step") && cardStep.text.includes("_secret_"), String(cardStep.status));
+    check("the tip's own page is the card step, in a tip's words, and hands the payment's secret to her form", cardStep.status === 200 && cardStep.words.includes(`Your tip for ${host.displayName}`) && cardStep.words.includes("$5.00, once: a tip for") && cardStep.words.includes(`A payment fee of $0.45 comes out of it, and ${host.displayName} receives $4.55.`) && cardStep.words.includes("The card step") && cardStep.text.includes("_secret_"), String(cardStep.status));
     check("at the card step her results show the tip as waiting for her card, and no second box", tipLine(await results(goodCall, cara)) === "to_pay" && noBox(await results(goodCall, cara)));
     check("the host is shown nothing of a tip that has no hold yet, and is sent nothing", tipLine(await results(goodCall, host)) === null && (await emailCount(host.email, "sent you a tip")) === 0);
     check("a second tip for the same call is refused while the first is being paid", (await page(`/tips/new?call=${goodCall}&amount=2`, cara)).words.includes(TIP_THERE) && (await refused(T.startTip({ customerId: cara.id, callId: goodCall, amount: "2", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))) === TIP_THERE);
 
     await stripe().paymentIntents.confirm((await PM(paymentId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: RETURN });
     const paid = await send(`/api/contributions/${tipId}/sync`, { json: { payment: paymentId }, jar: cara.jar });
-    check("with a test card entered, the app finds the hold at Stripe itself: $5.46 is held", paid.status === 200 && paid.json?.status === "held" && (await PM(paymentId)).status === "held", JSON.stringify(paid.json));
+    check("with a test card entered, the app finds the hold at Stripe itself: $5.00 is held", paid.status === 200 && paid.json?.status === "held" && (await PM(paymentId)).status === "held", JSON.stringify(paid.json));
     check("she is sent the receipt, in a tip's words", (await emailsTo(cara.email, `Your tip for ${host.displayName}: $5.00`)) === 1);
-    check("the host is told, once: a tip of $5.00, all of it hers", (await emailsTo(host.email, `${cara.name} sent you a tip of $5.00`)) === 1);
+    check("the host is told, once: a tip of $5.00, of which $4.55 is hers once it is taken", (await emailsTo(host.email, `${cara.name} sent you a tip of $5.00`)) === 1 && (await emailsTo(host.email, "A payment fee of $0.45 comes out of it, and $4.55 is yours once the money has been taken.")) === 1);
     const account = await page("/account", cara);
     check("\"Your account\" lists it under \"Tips you gave\", as held, and not under \"Projects you support\"", account.words.includes("Tips you gave") && account.text.includes(`/contributions/${tipId}`) && account.words.includes("Held on your card") && !account.words.includes("Projects you support"));
     const hostHeld = await results(goodCall, host);
@@ -535,14 +535,14 @@ async function main() {
     await take(paymentId);
     const taken = await PM(paymentId);
     const share = await shareOf(paymentId);
-    check("three days later the money is taken: $5.46", taken.status === "taken" && taken.takenCents === 546, taken.status);
-    check("the host's share is the whole tip: $5.00, and the fee is the 46 cents", share?.originalHostShareCents === 500 && share.originalFeeCents === 46 && share.kind === "contribution" && share.callId === null, { share: share?.originalHostShareCents, fee: share?.originalFeeCents });
+    check("three days later the money is taken: $5.00, and not a cent more", taken.status === "taken" && taken.takenCents === 500, taken.status);
+    check("the host's share is the tip less its payment fee: $4.55, as the page said, and the fee is the 45 cents", share?.originalHostShareCents === 455 && share.originalFeeCents === 45 && share.kind === "contribution" && share.callId === null, { share: share?.originalHostShareCents, fee: share?.originalFeeCents });
     check("the tip is complete", (await CO(tipId)).status === "ended" && (await CO(tipId)).endedHow === "paid");
     const hostTaken = await results(goodCall, host);
     check("the host's results say the money was taken, her share of $5.00, and offer \"Refund\"", tipLine(hostTaken) === "taken" && hostTaken.words.includes("Your share: $5.00") && formsOf(hostTaken.text).some((f) => f.buttons.some((b) => b.words === "Refund")));
     const earning = (await unsentEarnings(new Date(), host.id)).find((one) => one.payment.contributionPaymentId === paymentId);
     check("among her earnings it is a tip for that call, $5.00, not ready for one reason alone: its 7 days", earning?.shareCents === 500 && earning.tip?.callId === goodCall && earning.heldBack === "not_yet" && earning.project === null, { share: earning?.shareCents, tip: earning?.tip, why: earning?.heldBack });
-    check("the tip's page says it was taken, and that giving it back is the host's decision", (await page(`/contributions/${tipId}`, cara)).words.includes("$5.46 was taken") && (await page(`/contributions/${tipId}`, cara)).words.includes("This tip is complete."));
+    check("the tip's page says it was taken, and that giving it back is the host's decision", (await page(`/contributions/${tipId}`, cara)).words.includes("$5.00 was taken") && (await page(`/contributions/${tipId}`, cara)).words.includes("This tip is complete."));
     check("a paid tip keeps its call: no box, and a second tip is refused", noBox(await results(goodCall, cara)) && (await refused(T.startTip({ customerId: cara.id, callId: goodCall, amount: "2", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))) === TIP_THERE);
     const secondCall = await hadCall(host, cara);
     check("after another call with her, the box is back", boxShown(await results(secondCall, cara)));
@@ -573,8 +573,8 @@ async function main() {
           check("a minute before the tip's 7 days its share is not ready to collect, for that reason alone", before?.heldBack === "not_yet", before?.heldBack);
           const collected = await pressAt(new Date(Math.max(share.transferDueAt!.getTime(), taken.takenAt!.getTime() + 7 * DAY) + MIN));
           const after = await shareOf(paymentId);
-          // The whole tip, less the 25-cent charge of a collection (Stripe's charge for a payout).
-          check("seven days after the taking she collects it: $5.00, less the 25-cent collection charge", collected === null && after.transferStatus === "sent" && after.transferCents === 475 && after.payoutFeeCents === 25, `${collected?.message} ${after.transferStatus} ${after.transferCents}`);
+          // Her share of the tip, less the 25-cent charge of a collection (Stripe's charge for a payout).
+          check("seven days after the taking she collects it: $4.55, less the 25-cent collection charge", collected === null && after.transferStatus === "sent" && after.transferCents === 430 && after.payoutFeeCents === 25, `${collected?.message} ${after.transferStatus} ${after.transferCents}`);
           const transfer = after.stripeTransferId ? await stripe().transfers.retrieve(after.stripeTransferId) : null;
           check("at Stripe the transfer comes from the tip's own charge", transfer?.destination === payoutAccount && transfer.source_transaction === taken.stripeChargeId);
           const hostSent = await results(goodCall, host);
@@ -585,9 +585,10 @@ async function main() {
           if (!boss) console.log("   (No admin in this database: the founder's refund of a collected tip was not tried.)");
           else {
             const TB = await import("../src/lib/disputes/takeback");
-            // In two halves of $2.73: each takes $2.50 off her share, and the payment fee is never hers to owe.
+            // In two halves of $2.50: the first takes $2.27 off her share of $4.55 (the half cent goes her way), the
+            // second the $2.28 that is left. The payment fee is never hers to owe.
             const half = async () => {
-              const line = await R.refundContribution({ paymentId, amountCents: 273, by: "founder", deciderId: boss.id, reason: "A mistake of ours", requestKey: randomUUID(), shownSent: true });
+              const line = await R.refundContribution({ paymentId, amountCents: 250, by: "founder", deciderId: boss.id, reason: "A mistake of ours", requestKey: randomUUID(), shownSent: true });
               await R.sendRefund(line.id, new Date());
               const [own] = await db.select().from(schema.refunds).where(eq(schema.refunds.contributionRefundId, line.id));
               if (own) await TB.takeBackPass(new Date(), { disputeIds: [], refundIds: [own.id] });
@@ -597,10 +598,10 @@ async function main() {
             // She has a phone with the app on it (plans/45-phone-apps/12-notifications.md, decision 2a).
             const tipHostsPhone = await phoneProbe(host.id);
             const first = await half();
-            check("the founder refunds half of the collected tip, $2.73 of $5.46: her share loses $2.50 of the $5.00 she got, and she owes $2.50", first.line.afterCollection && !first.line.connectsOwn && first.own?.status === "done" && first.own.amountCents === 273 && first.own.shareBeforeCents === 500 && first.own.shareAfterCents === 250 && first.own.hostOwesCents === 250 && first.debt?.amountCents === 250 && (await shareOf(paymentId)).refundedCents === 273, first);
+            check("the founder refunds half of the collected tip, $2.50 of $5.00: her share loses $2.27 of the $4.55 she got, and she owes $2.27", first.line.afterCollection && !first.line.connectsOwn && first.own?.status === "done" && first.own.amountCents === 250 && first.own.shareBeforeCents === 455 && first.own.shareAfterCents === 228 && first.own.hostOwesCents === 227 && first.debt?.amountCents === 227 && (await shareOf(paymentId)).refundedCents === 250, first);
             const { own, debt } = await half();
             const lowered = await shareOf(paymentId);
-            check("the other half: her share has lost the whole $5.00 and the payment fee is never hers to owe", own?.status === "done" && own.shareBeforeCents === 250 && own.shareAfterCents === 0 && own.hostOwesCents === 250 && own.afterCollectionNo === 2 && lowered.refundedCents === 546 && lowered.transferStatus === "sent" && (await PM(paymentId)).refundedCents === 546, own);
+            check("the other half: her share has lost the whole $4.55 and the payment fee is never hers to owe", own?.status === "done" && own.shareBeforeCents === 228 && own.shareAfterCents === 0 && own.hostOwesCents === 228 && own.afterCollectionNo === 2 && lowered.refundedCents === 500 && lowered.transferStatus === "sent" && (await PM(paymentId)).refundedCents === 500, own);
             // This tip was alone in its collection, so 25 cents of it went to the collection charge: $4.75 was sent, and no more than that can be owed in all.
             check("she owes no more in all than the $4.75 that was really sent to her: $2.25 for the second half; with no published Host Agreement accepted before the charge the app does not take it by itself", debt?.amountCents === 225 && debt.status === "waiting" && first.debt?.status === "waiting" && debt.hostId === host.id, debt);
             const toldOfDebt = debt ? await db.select().from(schema.messages).where(like(schema.messages.key, `takeback:${debt.id}:%`)) : [];
@@ -662,7 +663,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n4. Cancelling, letting go, and one tip for each call");
     const two = await atCardStep(cara, secondCall, "2");
-    check("a tip of $2.00 costs $2.37", (await CO(two.contributionId)).amountCents === 237 && (await CO(two.contributionId)).tipCents === 200);
+    check("a tip of $2.00 costs $2.00, and $1.64 of it is the host's", (await CO(two.contributionId)).amountCents === 200 && (await CO(two.contributionId)).tipCents === 164);
     await pay(two.paymentId);
     check("(it is held; the host is told of this call's tip, once)", (await PM(two.paymentId)).status === "held" && (await emailsTo(host.email, `${cara.name} sent you a tip of $2.00`)) === 1);
     const cancelled = await press(cara, `/contributions/${two.contributionId}`, "Cancel, nothing is charged");
@@ -711,11 +712,11 @@ async function main() {
     await stripe().paymentIntents.capture((await PM(late.paymentId)).stripePaymentIntentId!);
     await C.syncPayment(late.paymentId, new Date());
     const lateRefunds = await db.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.contributionPaymentId, late.paymentId));
-    check("a cancelled tip whose money was taken after all is paid back in full, once, with nothing for the host", (await PM(late.paymentId)).status === "taken" && lateRefunds.length === 1 && lateRefunds[0].amountCents === 546 && !(await shareOf(late.paymentId)), { refunds: lateRefunds.length });
+    check("a cancelled tip whose money was taken after all is paid back in full, once, with nothing for the host", (await PM(late.paymentId)).status === "taken" && lateRefunds.length === 1 && lateRefunds[0].amountCents === 500 && !(await shareOf(late.paymentId)), { refunds: lateRefunds.length });
     check("and it keeps its call for good: a second tip stays refused", (await refused(T.startTip({ customerId: late.customer.id, callId: late.callId, amount: "2", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))) === TIP_THERE);
     await helper(new Date());
     await helper(new Date());
-    check("the refund reaches her card", (await PM(late.paymentId)).refundedCents === 546 && (await db.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.contributionPaymentId, late.paymentId))).length === 1, (await PM(late.paymentId)).refundedCents);
+    check("the refund reaches her card", (await PM(late.paymentId)).refundedCents === 500 && (await db.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.contributionPaymentId, late.paymentId))).length === 1, (await PM(late.paymentId)).refundedCents);
     // Two tips for one call, started at the same moment.
     const eager = await quiet("giver");
     const eagerCall = await hadCall(host, eager);
@@ -786,15 +787,15 @@ async function main() {
     const rayCall = await hadCall(host, ray);
     const refundable = await heldTip(host, { customer: ray, callId: rayCall });
     await take(refundable.paymentId);
-    const half = await press(host, `/calls/${rayCall}/results`, "Refund", { amount: "2.73" });
+    const half = await press(host, `/calls/${rayCall}/results`, "Refund", { amount: "2.50" });
     await helper(new Date());
-    check("the host gives back $2.73 of the $5.46 from the call's results: it goes to the customer's card", half.found && (await PM(refundable.paymentId)).refundedCents === 273, `${noticeOf(half)} ${(await PM(refundable.paymentId)).refundedCents}`);
-    check("her share gets smaller in the same proportion: $2.50 of the $5.00", currentSplit(await shareOf(refundable.paymentId)).hostShareCents === 250, currentSplit(await shareOf(refundable.paymentId)).hostShareCents);
-    check("both pages say so, and the customer is sent an email", (await results(rayCall, host)).words.includes("$2.73 was paid back to the customer") && (await page(`/contributions/${refundable.contributionId}`, ray)).words.includes("$2.73 of it was paid back to your card") && (await emailsTo(ray.email, `$2.73 of your tip for ${host.displayName}`)) === 1);
-    check("more than is left cannot be given back", /At most \$2\.73/.test(await refused(R.refundContribution({ paymentId: refundable.paymentId, amountCents: 300, by: "host", deciderId: host.id, reason: "a check", requestKey: randomUUID() }))));
-    const rest = await press(host, `/calls/${rayCall}/results`, "Refund", { amount: "2.73" });
+    check("the host gives back $2.50 of the $5.00 from the call's results: it goes to the customer's card", half.found && (await PM(refundable.paymentId)).refundedCents === 250, `${noticeOf(half)} ${(await PM(refundable.paymentId)).refundedCents}`);
+    check("her share gets smaller in the same proportion: $2.28 is left of her $4.55 (the half cent goes her way)", currentSplit(await shareOf(refundable.paymentId)).hostShareCents === 228, currentSplit(await shareOf(refundable.paymentId)).hostShareCents);
+    check("both pages say so, and the customer is sent an email", (await results(rayCall, host)).words.includes("$2.50 was paid back to the customer") && (await page(`/contributions/${refundable.contributionId}`, ray)).words.includes("$2.50 of it was paid back to your card") && (await emailsTo(ray.email, `$2.50 of your tip for ${host.displayName}`)) === 1);
+    check("more than is left cannot be given back", /At most \$2\.50/.test(await refused(R.refundContribution({ paymentId: refundable.paymentId, amountCents: 300, by: "host", deciderId: host.id, reason: "a check", requestKey: randomUUID() }))));
+    const rest = await press(host, `/calls/${rayCall}/results`, "Refund", { amount: "2.50" });
     await helper(new Date());
-    check("she gives back the rest: all of it is back on the card, and her share is nothing", rest.found && (await PM(refundable.paymentId)).refundedCents === 546 && currentSplit(await shareOf(refundable.paymentId)).hostShareCents === 0, (await PM(refundable.paymentId)).refundedCents);
+    check("she gives back the rest: all of it is back on the card, and her share is nothing", rest.found && (await PM(refundable.paymentId)).refundedCents === 500 && currentSplit(await shareOf(refundable.paymentId)).hostShareCents === 0, (await PM(refundable.paymentId)).refundedCents);
     check("a refunded tip still keeps its call", noBox(await results(rayCall, ray)) && tipLine(await results(rayCall, ray)) === "taken");
 
     // ----------------------------------------------------------------------
@@ -847,9 +848,10 @@ async function main() {
     check("(she contributes $995.00 a month to the host's project, and the first month was taken)", (await PM(monthlyPayment.id)).status === "taken" && (await CO(monthlyId)).status === "running");
     const afterContributing = await results(monaCall, mona);
     check("someone who already contributes is not shown the project's box, so they are asked for a tip", !hasMark(afterContributing, "data-project-ask") && boxShown(afterContributing));
-    const monaTip = await heldTip(pia, { customer: mona, callId: monaCall });
-    // $995.00 taken and $5.46 held: $1,000.46, over the line.
-    check("a $5.00 tip ($5.46) on top of $995.00 crosses the $1,000 line: the tip carries the 30-day mark", (await PM(monaTip.paymentId)).thirtyDayMark === true && (await PM(monthlyPayment.id)).thirtyDayMark === true);
+    // The fee comes out of the tip now, so a $5.00 tip makes exactly $1,000.00, which is not over the line (the rules'
+    // own test has that edge). $995.00 taken and $5.01 held: $1,000.01, over the line.
+    const monaTip = await heldTip(pia, { customer: mona, callId: monaCall, dollars: "5.01" });
+    check("a $5.01 tip after $995.00 crosses the $1,000 line: the tip carries the 30-day mark", (await PM(monaTip.paymentId)).thirtyDayMark === true && (await PM(monthlyPayment.id)).thirtyDayMark === true);
     await take(monaTip.paymentId);
     const monaShare = await shareOf(monaTip.paymentId);
     check("its share waits 30 days from its taking, not 7", Math.abs(monaShare.transferDueAt!.getTime() - ((await PM(monaTip.paymentId)).takenAt!.getTime() + 30 * DAY)) < MIN, monaShare.transferDueAt?.toISOString());
@@ -1013,11 +1015,11 @@ async function main() {
     } else {
       check("the founder's page has the tips switch, on, and the way to every tip", hasMark(founder, "data-tips-switch") && founder.words.includes("Save tips switch") && founder.text.includes('href="/admin/projects?tips=1"'));
       const everyTip = await page("/admin/projects?tips=1", admin);
-      check("\"Every tip\" lists the tips, each as a tip for a call, with who gave it to whom", hasMark(everyTip, "data-tip-payments") && everyTip.words.includes(`from ${cara.name} to ${host.name}, a tip of $5.00 for a call`), everyTip.words.slice(0, 200));
+      check("\"Every tip\" lists the tips, each as a tip for a call, with who gave it to whom", hasMark(everyTip, "data-tip-payments") && everyTip.words.includes(`from ${cara.name} to ${host.name}, a tip ($4.55 of it for the host) for a call`), everyTip.words.slice(0, 200));
       // Each of the two is found by the link to its own call, and what is said of it is read inside its own row.
       const rowOf = (callId: string) => words(founder.text.split(/<li\b/).find((part) => part.includes(`href="/calls/${callId}/results"`)) ?? "");
-      check("the tip over the $1,000 line is in the list of what needs a look, named as a tip, with the mark in its own row", rowOf(monaCall).includes(`from ${mona.name} to ${pia.name}, a tip of $5.00 for a call`) && rowOf(monaCall).includes("Counted over the $1,000 line"), rowOf(monaCall).slice(0, 200));
-      check("so is the disputed one, with the dispute in its own row, and no day on which the host could collect it", rowOf(disputed.callId).includes("a tip of $5.00 for a call") && rowOf(disputed.callId).includes("has disputed this charge") && !rowOf(disputed.callId).includes("The host can collect it from"), rowOf(disputed.callId).slice(0, 300));
+      check("the tip over the $1,000 line is in the list of what needs a look, named as a tip, with the mark in its own row", rowOf(monaCall).includes(`from ${mona.name} to ${pia.name}, a tip ($4.56 of it for the host) for a call`) && rowOf(monaCall).includes("Counted over the $1,000 line"), rowOf(monaCall).slice(0, 200));
+      check("so is the disputed one, with the dispute in its own row, and no day on which the host could collect it", rowOf(disputed.callId).includes("a tip ($4.55 of it for the host) for a call") && rowOf(disputed.callId).includes("has disputed this charge") && !rowOf(disputed.callId).includes("The host can collect it from"), rowOf(disputed.callId).slice(0, 300));
       const lastTip = await heldTip(host);
       const let1 = await press(admin, "/admin/projects?tips=1", "Let it go", { note: "A check by the tip script." }, { where: (form) => form.fields.some(([name, value]) => name === "payment" && value === lastTip.paymentId) });
       await helper(new Date());

@@ -17,11 +17,12 @@ import { isId } from "@/lib/projects/projects";
 import { writeDownPayment } from "./charge";
 import { lockPair, lockSwitchForWriting } from "./locks";
 import { ContributionError } from "./rules";
-import { chargeFor, NO_TIP, readTip, refusal, TIP_WORDING_VERSION, whyNoTip } from "./tip-rules";
+import { NO_TIP, reachesHost, readTip, refusal, TIP_WORDING_VERSION, whyNoTip } from "./tip-rules";
 import { tipFacts, tipTermsOfHost } from "./tips";
 
 const OPEN_AGAIN = "Please open the page again. Nothing was started.";
 /** What the person agrees to is the wording the page showed them, never one that changed while it was open. */
+const STALE_SHARE = "What the host receives of this tip has changed since you opened this page. Please read it again before you give a tip.";
 const STALE_WORDING = "The wording of this page has changed since you opened it. Please read it again before you give a tip.";
 
 function alreadyExists(error: unknown): boolean {
@@ -32,13 +33,15 @@ function alreadyExists(error: unknown): boolean {
 /**
  * "Continue to the card step" on a tip's summary. `requestKey` was made when the summary was
  * shown, so a second press gets the tip the first one made. `amount` is the tip as the person
- * picked or typed it; what they pay for it is worked out here. Returns the tip and its payment,
- * which waits for the card step (30 minutes).
+ * picked or typed it, which is what they pay; what reaches the host is worked out here
+ * (plans/117-tip-fee-out-of-the-tip.md). `reaches` is what the summary said the host receives, in cents: when
+ * that is no longer so (she moved to another country while the page was open, plan 83), nothing starts and the
+ * page is shown again. Returns the tip and its payment, which waits for the card step (30 minutes).
  *
  * The order of locks is the app's one order (locks.ts): the switch (shared, as for a
  * contribution), the two people's lines, the host page's line, the pair, and the call's line last.
  */
-export async function startTip(input: { customerId: string; callId: string; amount: string; requestKey: string; wordingVersion: string; now: Date }): Promise<{ contributionId: string; paymentId: string }> {
+export async function startTip(input: { customerId: string; callId: string; amount: string; requestKey: string; wordingVersion: string; reaches?: string | null; now: Date }): Promise<{ contributionId: string; paymentId: string }> {
   const { customerId, now } = input;
   if (!isId(input.callId) || !isId(input.requestKey)) throw new ContributionError(OPEN_AGAIN);
   // Ids are compared as the database stores them.
@@ -60,7 +63,9 @@ export async function startTip(input: { customerId: string; callId: string; amou
       // and the account it is charged for. Read here, with her page's line held: a host can move to another country
       // (plan 83), and the move waits for this line, so the tip is written for the place she is in at this moment.
       const { terms, sellerCountry, sellerAccountId } = await tipTermsOfHost(tx, seen.hostId);
-      const tipCents = readTip(input.amount, terms);
+      // What the customer pays is the tip as typed; what reaches the host is that less the payment fee.
+      const amountCents = readTip(input.amount);
+      const tipCents = reachesHost(amountCents, terms);
 
       // The same press, sent twice: the first tip, but only if it is this customer's tip for this very call.
       const [before] = await tx.select().from(schema.contributions).where(eq(schema.contributions.requestKey, requestKey));
@@ -72,6 +77,7 @@ export async function startTip(input: { customerId: string; callId: string; amou
       }
 
       if (input.wordingVersion !== TIP_WORDING_VERSION) throw new ContributionError(STALE_WORDING);
+      if (input.reaches != null && input.reaches !== String(tipCents)) throw new ContributionError(STALE_SHARE);
       // The pair: a block that is being saved at this very moment holds this lock while it ends what is between
       // the two, so it is either seen below or it sees this tip. Two tips for one call started at the same moment
       // also come through here one after the other.
@@ -85,7 +91,6 @@ export async function startTip(input: { customerId: string; callId: string; amou
       const stopped = await whyNoNewPayment(tx, customerId);
       if (stopped) throw new ContributionError(stopped);
 
-      const amountCents = chargeFor(tipCents, terms);
       const [tip] = await tx.insert(schema.contributions).values({ callId, hostId: call.hostId, contributorId: customerId, kind: "tip", amountCents, tipCents, requestKey }).returning();
       await tx.insert(schema.contributionAgreements).values({ contributionId: tip.id, version: TIP_WORDING_VERSION, kind: "tip", amountCents, agreedAt: now });
       const payment = await writeDownPayment(tx, tip, { number: 1, originKey: `first:${tip.id}`, cardStepExpiresAt: new Date(now.getTime() + CARD_STEP_MS), terms, sellerCountry, sellerAccountId }, now);

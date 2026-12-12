@@ -57,10 +57,11 @@ describe("the list of legal documents", () => {
   // length: sections 4.12, 6.2 and 8.7; the one of 11 December, plans/98, a host's followers: sections 12.5 and 15;
   // the one of 12 December, plans/99, two missed calls in a row: sections 4.3, 10.7a and 17.2a; the one of
   // 13 December, plans/98, part 3, a follower's own host page: section 12.5; the one of 14 December, the word
-  // "self-employed": the short version and sections 3.1, 3.8 and 3.9.)
+  // "self-employed": the short version and sections 3.1, 3.8 and 3.9; the one of 15 December, plans/117, a tip's
+  // payment fee comes out of the tip: the short version and sections 6.3 and 21.4.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-14");
+    expect(newest.version).toBe("2026-12-15");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -265,11 +266,14 @@ describe("which version is in effect", () => {
     // (And one of 7 December 2026: plans/82-id-check-before-the-first-call.md.)
     expect(generalStamp(at("2026-12-07T00:00:00Z"))).toBe("terms-of-service@2026-12-07|payment-terms@2026-12-06|community-rules@2026-12-03");
     // (And one of 8 December 2026: plans/85, part 4, the short version's sentence about the card.)
-    const latest = generalStamp(at("2026-12-08T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-08|payment-terms@2026-12-06|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-08T00:00:00Z"))).toBe("terms-of-service@2026-12-08|payment-terms@2026-12-06|community-rules@2026-12-03");
+    // (And the Payment Terms have one of 11 December 2026: plans/117-tip-fee-out-of-the-tip.md, a tip's fee comes out of the tip.)
+    expect(generalStamp(at("2026-12-10T23:59:59Z"))).toBe("terms-of-service@2026-12-08|payment-terms@2026-12-06|community-rules@2026-12-03");
+    const latest = generalStamp(at("2026-12-11T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-08|payment-terms@2026-12-11|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-06|community-rules@2026-12-03");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-11|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -278,6 +282,19 @@ describe("which version is in effect", () => {
     } finally {
       DOCUMENTS["host-agreement"].versions.pop();
     }
+  });
+
+  it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
+    const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-11");
+    expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
+    expect(terms).toContain("of a US $5.00 tip the host receives US $4.55");
+    const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    expect(host).toContain("comes out of the tip, and you receive the rest: of a US $5.00 tip, US $4.55");
+    for (const text of [terms, host]) expect(text).not.toMatch(/whole tip|whole of every tip|every tip in full|US \$5\.46/);
+    // The drafts before them keep their words: a shown version is never edited.
+    expect(textOf("payment-terms", "2026-12-06")).toContain("whole tip");
+    expect(textOf("host-agreement", "2026-12-14")).toContain("You keep every tip in full.");
   });
 
   it("what is asked at sign-up and for hosting, each with the address of exactly that version", () => {

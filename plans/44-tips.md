@@ -7,6 +7,10 @@ checked the first draft against the code: "ready with changes", six must-fix poi
 details. All are worked in below; the list is at the end. After that check the founder decided
 how the card fee is paid (decision 6).
 
+**Changed on 11 December 2026 (decision 6):** the payment fee is no longer added on top for the
+customer. It comes out of the tip: `plans/117-tip-fee-out-of-the-tip.md`. Where this plan says
+"the host gets the whole tip" or "$5.46", that plan holds.
+
 **Its size, said plainly:** about half a module. No second payment system is built. A tip is
 written into the books the way a contribution made once is (plans 23 and 25), so the careful money
 code that exists (the hold, the taking, letting go, refunds, a bank dispute, the host's share,

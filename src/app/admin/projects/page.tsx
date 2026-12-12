@@ -581,7 +581,7 @@ function ContributionRow({ row }: { row: FounderRow }) {
         <strong>{formatMoney(payment.amountCents)}</strong> from {row.contributorName} to {row.hostName},{" "}
         {contribution.kind === "tip" ? (
           <>
-            a tip of {formatMoney(contribution.tipCents ?? payment.amountCents)} for{" "}
+            a tip ({formatMoney(contribution.tipCents ?? payment.amountCents)} of it for the host) for{" "}
             {contribution.callId ? (
               <Link href={`/calls/${contribution.callId}/results`} className="underline underline-offset-2">
                 a call

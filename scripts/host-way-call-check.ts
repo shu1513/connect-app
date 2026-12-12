@@ -707,7 +707,7 @@ async function main() {
     const { startTip } = await import("../src/lib/contributions/tip-start");
     const { payNow } = await import("../src/lib/contributions/start");
     const tipCharge = await import("../src/lib/contributions/charge");
-    const { chargeFor, TIP_WORDING_VERSION, NO_TIP } = await import("../src/lib/contributions/tip-rules");
+    const { reachesHost, TIP_WORDING_VERSION, NO_TIP } = await import("../src/lib/contributions/tip-rules");
     const { tipTermsOfHost } = await import("../src/lib/contributions/tips");
     const { ContributionError } = await import("../src/lib/contributions/rules");
     // (A customer of their own: the customer of the calls above has lost bank disputes, and may start no new payment.)
@@ -730,6 +730,8 @@ async function main() {
     const tipRefused = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => (error instanceof ContributionError ? error.message : Promise.reject(error)));
 
     const { terms: tipTerms, sellerCountry: tipSeller } = await tipTermsOfHost(db, host.id);
+    // The fee comes out of the tip (plans/117-tip-fee-out-of-the-tip.md): $5.00 is paid, and this reaches the host.
+    const tipReaches = reachesHost(500, tipTerms);
     const tipBefore = await inAccount();
     const tipCall = await hadCall();
     const tip = await startTip({ customerId: giver.id, callId: tipCall, amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() });
@@ -737,8 +739,8 @@ async function main() {
     const written = await tipPayment(tip.paymentId);
     check(
       `${country}: a tip of $5.00 is written down with the card cost of the host's country, and as a payment in the host's name`,
-      tipSeller === country && written.sellerCountry === country && written.amountCents === chargeFor(500, tipTerms) && (country !== "AU" || written.amountCents === 550) && written.feePercentBps === tipTerms.percentBps && written.feeFixedCents === tipTerms.fixedCents,
-      { amount: written.amountCents, usual: chargeFor(500), terms: tipTerms, seller: written.sellerCountry },
+      tipSeller === country && written.sellerCountry === country && written.amountCents === 500 && tipReaches < 500 && (country !== "AU" || tipReaches === 452) && written.feePercentBps === tipTerms.percentBps && written.feeFixedCents === tipTerms.fixedCents,
+      { amount: written.amountCents, reaches: tipReaches, usual: reachesHost(500), terms: tipTerms, seller: written.sellerCountry },
     );
     await payNow({ paymentId: tip.paymentId, contributorId: giver.id });
     const tipIntentId = (await tipPayment(tip.paymentId)).stripePaymentIntentId!;
@@ -746,7 +748,7 @@ async function main() {
     const account = (value: unknown) => (typeof value === "string" ? value : ((value as { id?: string } | null)?.id ?? null));
     check(
       `${country}: its hold names the host's Stripe account as the seller and as where the money goes, and the payment fee as Connect's`,
-      account(tipIntent.on_behalf_of) === accountId && account(tipIntent.transfer_data?.destination) === accountId && tipIntent.application_fee_amount === written.amountCents - 500 && tipIntent.amount === written.amountCents && tipIntent.currency === "usd",
+      account(tipIntent.on_behalf_of) === accountId && account(tipIntent.transfer_data?.destination) === accountId && tipIntent.application_fee_amount === written.amountCents - tipReaches && tipIntent.amount === written.amountCents && tipIntent.currency === "usd",
       { onBehalfOf: tipIntent.on_behalf_of, destination: tipIntent.transfer_data?.destination, fee: tipIntent.application_fee_amount, amount: tipIntent.amount },
     );
     await stripe().paymentIntents.confirm(tipIntentId, { payment_method: "pm_card_bypassPending", return_url: RETURN });
@@ -760,8 +762,8 @@ async function main() {
     const tipAfter = await inAccount();
     const tipChargeAtStripe = await stripe().charges.retrieve(tipTaken.stripeChargeId!);
     check(
-      `${country}: taken three days later: the host's share is the whole tip, and it is in the host's own Stripe account in the host's own money`,
-      tipTaken.status === "taken" && tipShare?.sellerCountry === country && tipShare.originalHostShareCents === 500 && tipShare.originalFeeCents === written.amountCents - 500 && tipChargeAtStripe.application_fee_amount === written.amountCents - 500 &&
+      `${country}: taken three days later: the host's share is the tip less the payment fee, as the page said, and it is in the host's own Stripe account in the host's own money`,
+      tipTaken.status === "taken" && tipShare?.sellerCountry === country && tipShare.originalHostShareCents === tipReaches && tipShare.originalFeeCents === written.amountCents - tipReaches && tipChargeAtStripe.application_fee_amount === written.amountCents - tipReaches &&
         tipArrived?.hostCurrency === test.currency && (tipArrived.hostNetAmount ?? 0) > 0 && tipAfter.available + tipAfter.pending === tipBefore.available + tipBefore.pending + (tipArrived.hostNetAmount ?? 0),
       { status: tipTaken.status, share: tipShare?.originalHostShareCents, fee: tipShare?.originalFeeCents, feeAtStripe: tipChargeAtStripe.application_fee_amount, net: tipArrived?.hostNetAmount, currency: tipArrived?.hostCurrency, before: tipBefore, after: tipAfter },
     );

@@ -169,7 +169,7 @@ export async function intentFor(paymentId: string, now: Date = new Date()): Prom
     const customer = await stripeCustomerFor(who);
     // A payment made in the host's name (plans/78, part 4) names the host's Stripe account as the seller and as
     // where the money goes, and says what of it is the payment fee: Stripe gives that to Connect and the rest, the
-    // whole tip, to the host. The fee is the one the share is written with when the money is taken (applyTaken).
+    // tip less its payment fee (plans/117), to the host. The fee is the one the share is written with when the money is taken (applyTaken).
     const inHostsName = seen.sellerCountry
       ? {
           ...(await hostWayHold(seen, who.hostId))!,

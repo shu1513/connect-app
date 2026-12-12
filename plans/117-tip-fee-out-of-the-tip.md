@@ -62,7 +62,13 @@ or type. What reaches the host is that amount less the card fee of the tip's ter
 - For most hosts: $2 leaves $1.64, $5 leaves $4.55, $10 leaves $9.41.
 - For a host in one of the six countries the same is done with her country's rate.
 
-**2. Connect keeps nothing of a tip.** Unchanged.
+**2. Connect keeps nothing of a tip.** Unchanged. One case was already different and stays so
+(plan 78, part 4): for a host in one of the six countries the page uses Stripe's price there for
+a card from another country, for every card. When the customer's card is from her own country
+Stripe charges a little less, and Connect keeps that difference (about 10 cents on $5). So for
+those hosts the pages do not say "keeps nothing" or "covers what the payment costs"; they say
+the fee is "Stripe's price in the host's country for a card from another country", as the Host
+Agreement does (21.4). The rate itself is not changed here.
 
 **3. A card from outside the United States:** unchanged. Stripe's extra cost is known only once
 the card was typed; the host gets what the page showed and Connect carries the difference.
@@ -92,27 +98,35 @@ names the tip, it is the amount paid. Where the host's money is meant, it says w
   is yours. Creator Blvd keeps nothing of a tip."
 - The line on the results page, the contribution's page, "Tips you gave" on the account page
   and the founder's page name the tip by what was paid, and the fee as coming out of it.
-- The host's statement: "A tip is counted in full; its payment fee comes out of it" in place
-  of "with the payment fee the customer paid on top".
-- The answer to a bank: the fee "comes out of the tip, as the page said before the customer
-  paid" in place of "the amount taken includes the card payment fee".
+- The host's statement (the page and its file share the words): "Tips, as the customers paid
+  them (the payment fee is part of it)", true of a tip of either kind in one year's statement.
+- The answer to a bank is not changed: "the amount taken includes the card payment fee" is
+  true of a tip of either kind.
 
 **6. The summary's wording version moves on** (`TIP_WORDING_VERSION`), so a summary page that
-was open across the change must be read again before a tip starts.
+was open across the change must be read again before a tip starts. And the summary page sends
+what it said the host receives: if that is no longer so when the tip starts (she moved to
+another country in between, plan 83), the tip does not start and the page is shown again.
 
 **7. Tips written before the change** keep their two numbers. The new words describe them
 truly as well (what was paid, the fee, what reached the host): the tip of an old row reads as
 $5.46 paid with $5.00 reaching the host. Only test rows exist.
 
-**8. A new draft of the Payment Terms.** A shown version is never edited, so a new file with
-the opening sentence and 11.5 rewritten: the fee comes out of the tip, the page shows what the
-host receives before you pay, "of a US $5.00 tip the host receives US $4.55". Added to the list
-as a draft that takes effect the day it is added, as the drafts before it.
+**8. New drafts of the Payment Terms and of the Host Agreement.** A shown version is never
+edited, so a new file each. Payment Terms: the opening sentence and 11.5 (the fee comes out of
+the tip, the page shows what the host receives before you pay, "of a US $5.00 tip the host
+receives US $4.55"). Host Agreement: the short version ("You keep every tip in full"), 6.3 and
+21.4. Each is a draft that follows a draft. The Payment Terms' takes effect the day it is
+added. The Host Agreement already has drafts dated up to 14 December, so its new one is dated
+15 December: until then its text still says "the whole of every tip" (all drafts, not in
+force).
 
 **9. Refunds: the rule is unchanged, the example changes.** A refund gives the customer back
 what they paid, in proportion, and the host's part shrinks in the same proportion. Stripe keeps
 its fee, so a full refund before the host has collected costs Connect the fee (45 cents on a $5
-tip, where it was 46). Plan 50's rules for after collecting are not touched.
+tip, where it was 46). Half of a $5.00 tip back is $2.50 to the customer and leaves the host
+$2.28 of her $4.55 (the half cent goes her way). Plan 50's rules for after collecting are not
+touched.
 
 ## What gets built
 
@@ -149,6 +163,22 @@ tip, where it was 46). Plan 50's rules for after collecting are not touched.
   (real card form, hold, taking, refund), with its expectations turned to the new amounts.
 - A picture of the new box and of the summary page for the founder.
 - The plan is read by Astra before building; the code after; then CodeRabbit.
+
+## Astra's check of the plan (11 December 2026): "not ready", five points
+
+Read by the Codex helper (it named its model "GPT-6 (Codex)"). It found decision 4 sound: the
+hold, the taking, the share, refunds, collecting, disputes, the statement's sums, the $1,000
+rule and the phone apps all keep working with the two numbers as they are. Its five points,
+and what the builder did with each:
+
+1. For hosts in the six countries Connect can keep a few cents (plan 78), so "keeps nothing"
+   is too strong there. Taken in the words (decision 2). The rate is plan 78's and stays.
+2. The host's country can change while the summary page is open, and with it what she
+   receives. Taken (decision 6).
+3. The Host Agreement also promises the whole tip. Taken (decision 8).
+4. Words for the statement and the bank must be true of old and new tips. Taken (decision 5);
+   and the tests and check scripts it listed are in the build.
+5. The half-refund example and the $1,000 test's edge. Taken (decision 9; the test).
 
 ## Not built, and why
 

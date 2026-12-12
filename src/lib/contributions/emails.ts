@@ -90,11 +90,12 @@ export async function queueHoldEmail(tx: Tx, contribution: Contribution, payment
     await queueEmail(tx, {
       to: giver.email,
       key: `contribution-hold:${payment.id}`,
-      subject: `Your tip for ${hostName}: ${money(tipCents)}`,
+      // The tip is what the giver pays; the payment fee comes out of it (plans/117-tip-fee-out-of-the-tip.md).
+      subject: `Your tip for ${hostName}: ${money(payment.amountCents)}`,
       text:
-        `Hi ${giver.name},\n\n${money(payment.amountCents)} is held on your card, through ${APP_NAME}: a tip of ${money(tipCents)} for ${hostName}, and a payment fee of ${money(payment.amountCents - tipCents)}.\n\n` +
+        `Hi ${giver.name},\n\n${money(payment.amountCents)} is held on your card, through ${APP_NAME}: a tip for ${hostName}. A payment fee of ${money(payment.amountCents - tipCents)} comes out of it, and ${hostName} receives ${money(tipCents)}.\n\n` +
         `The money is taken on ${whenFor(giver, payment.takeAt)}. Until then you can cancel it, and nothing is charged: ${contributionPage(contribution)}\n\n` +
-        `${hostName} receives the whole tip. After the money has been taken, giving it back is ${hostName}'s decision. A tip is a thank-you for a call that has taken place; it does not buy a call or any promised reward, and it is not a donation to a charity.\n\n` +
+        `After the money has been taken, giving it back is ${hostName}'s decision. A tip is a thank-you for a call that has taken place; it does not buy a call or any promised reward, and it is not a donation to a charity.\n\n` +
         `This email is your receipt. No other email is sent when the money is taken.\n\n${footer}\n`,
     });
     return;
@@ -334,9 +335,10 @@ export async function queueNewContributorEmail(tx: Tx, contribution: Contributio
       to: host.email,
       // Named by the call: one email for a call, however often a tip for it is cancelled and given again (plans/44, decision 9).
       key: `tip-new:${contribution.callId ?? contribution.id}`,
-      subject: `${giver.name} sent you a tip of ${money(tipCents)}`,
+      // The tip as the customer gave it; what is hers is that less the payment fee (plans/117-tip-fee-out-of-the-tip.md).
+      subject: `${giver.name} sent you a tip of ${money(contribution.amountCents)}`,
       text:
-        `Hi ${host.name},\n\n${giver.name} sent you a tip of ${money(tipCents)}${call ? ` for your call on ${whenFor(host, call.startsAt)}` : ""}. All of it is yours: ${APP_NAME} keeps nothing of a tip.\n\n` +
+        `Hi ${host.name},\n\n${giver.name} sent you a tip of ${money(contribution.amountCents)}${call ? ` for your call on ${whenFor(host, call.startsAt)}` : ""}. A payment fee of ${money(contribution.amountCents - tipCents)} comes out of it, and ${money(tipCents)} is yours once the money has been taken.\n\n` +
         `The amount is first only held on their card and normally taken three days later. Until then they, or you, can let it go. It appears with your earnings once the money has been taken.\n\n` +
         `${contribution.callId ? `The call: ${appUrl()}/calls/${contribution.callId}/results\n\n` : ""}${footer}\n`,
     });

@@ -354,7 +354,6 @@ async function main() {
     return { handle, displayName: `${name} Hosts ${RUN}` };
   }
   let shares = 0;
-  const { chargeFor } = await import("../src/lib/contributions/tip-rules");
   /** Pretended: a 10-minute call these two had some days ago, its payment marked as charged in our record only. `share` is the host's share, `readyAt` when it can be collected. */
   async function callShare(host: Person, customer: Person, options: { share: number; readyAt: Date }) {
     const startsAt = new Date(Math.floor((now.getTime() - 3 * DAY) / 1000) * 1000 - ++shares * HOUR);
@@ -374,9 +373,9 @@ async function main() {
   /** Pretended: money the app only ever counts in, written straight into the database with a made-up charge number: a tip for a call, or a contribution to a project with this name. */
   async function otherShare(host: Person, giver: Person, what: { tipFor: string } | { project: string }, options: { share: number; readyAt: Date }) {
     const takenAt = new Date(now.getTime() - 8 * DAY - ++shares * MINUTE);
-    // A tip as the real tip code writes it (tip-start.ts): the host gets the whole tip, the customer pays the tip and the
-    // payment fee on top, and the database takes no tip under $2.00. A contribution's made-up fee stays 46 cents.
-    const amount = "tipFor" in what ? chargeFor(options.share) : options.share + 46;
+    // A tip's two numbers as the tip code writes them (tip-start.ts): what the customer pays, and what of it reaches
+    // the host once the payment fee has come out. Here the fee is made up, 46 cents, for a tip as for a contribution.
+    const amount = options.share + 46;
     const ended = { hostId: host.id, contributorId: giver.id, amountCents: amount, status: "ended", endedAt: takenAt, endedHow: "paid", requestKey: randomUUID() };
     let contributionId: string;
     if ("tipFor" in what) {
@@ -1222,7 +1221,7 @@ async function main() {
       const TIP = currentSplit(await paymentById(tipShare.id)).hostShareCents;
       const readyCents = one.shareCents + TIP;
       const solPage = await read(sol);
-      check("(two real charges of $12.38 for the host and a real tip of $5.00; one call's share and the tip are ready, the other share is not)", one.shareCents === 1238 && two.shareCents === 1238 && TIP === 500 && solPage.earnings === W.earnings(formatMoney(readyCents), formatMoney(two.shareCents), true), solPage.earnings);
+      check("(two real charges of $12.38 for the host and a real tip of $5.00, $4.55 of it hers; one call's share and the tip are ready, the other share is not)", one.shareCents === 1238 && two.shareCents === 1238 && TIP === 455 && solPage.earnings === W.earnings(formatMoney(readyCents), formatMoney(two.shareCents), true), solPage.earnings);
       const solPress = await right(sol);
       check("she deletes her account", isDeleteDone(solPress.json) && (await isDeleted(sol)));
 
