@@ -17657,4 +17657,6 @@ the space above the words of step 1 on a computer is about 130 points. The pictu
 itself, and gives Maya hours on a Sunday too: it had numbered the days 0 to 6 where the
 database counts 1 to 7, so a picture taken on a Friday showed an empty Sunday. Checked: the
 tool was run against a new private database, the pictures looked at one by one, and the page
-looked at in a browser at a computer's width.
+looked at in a browser at a computer's width. CodeRabbit had reached its review limit again (pull
+request 372); the builder read the change line by line in its place and found nothing to
+change.
