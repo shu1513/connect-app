@@ -17617,3 +17617,34 @@ applied from nothing to a private database, and the member price rule read back 
 $5.00, were changed with it and not run (they need the test website running). No look by
 Astra or CodeRabbit: the founder said none is needed for this. Not tried with a real card,
 and not walked on a phone: the apps take the number and the choices from the server.
+
+## "Become a host": four steps, and the countries in plain view (11 December 2026)
+
+The founder saw a large empty space above the first step of /become-a-host on a computer,
+and asked for three things: the request as a second step, worded "Your follower can request
+a live chat with you. You accept it, decline it or propose another time."; "You live in one
+of these countries." in place of "You live in a country where Creator Blvd can pay hosts.";
+and the countries listed in plain view, the United States first.
+
+**What there is now.** Four steps with one picture each: "Set your hours." (the calendar),
+"Followers ask for a time." (the request), "Talk with your follower.", "Get paid." The empty
+space came from two pictures standing in one step; it is half of what it was. Under "Who can
+be a host" every country stands by its name in smaller letters, the United States first, the
+others in the order of their names. The words and the order are in
+`src/lib/profiles/become-words.ts` (`countriesLine`).
+
+**What was decided.** The founder's: the request as step 2, its sentence with "live chat",
+the country sentence, the open list, the United States first. The builder's: the heading and
+sentence of the new step 1; "call" stays everywhere else on the page; the sign-up form's own
+country order is untouched. They are listed in plans/108-become-a-host-page.md for
+confirming.
+
+**Not built.** A shorter calendar picture, which would close the space that is left beside
+it (about 250 points on a computer).
+
+**Checked.** The tests of the page's words, the type check and the style check pass. Looked
+at in a browser at a computer's width and a phone's width, against a new private database:
+four steps in order, nothing wider than the screen, the countries in view. No look by
+Astra: a change of words and layout on one public page. CodeRabbit had reached its review
+limit (pull request 371), so the builder read the change line by line in its place and found
+nothing to change.
