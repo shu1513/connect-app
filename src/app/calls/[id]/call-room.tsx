@@ -1,7 +1,7 @@
 "use client";
 
 import "@livekit/components-styles";
-import { LiveKitRoom, PreJoin, VideoConference, type LocalUserChoices } from "@livekit/components-react";
+import { LiveKitRoom, PreJoin, type LocalUserChoices } from "@livekit/components-react";
 import { DisconnectReason } from "livekit-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,7 @@ import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
+import { CallStage } from "./call-stage";
 import { QualityNotes } from "./quality-notes";
 
 type Props = {
@@ -676,7 +677,7 @@ export function CallRoom(props: Props) {
           onError={(error) => setNotice(error.message)}
           style={{ height: "100%" }}
         >
-          <VideoConference />
+          <CallStage otherName={props.otherName} />
           <QualityNotes callId={props.callId} serverNow={serverNow} />
         </LiveKitRoom>
       </div>
