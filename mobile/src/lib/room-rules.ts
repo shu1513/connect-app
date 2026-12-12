@@ -307,6 +307,7 @@ export const PICTURE_WORDS = {
   hideMine: "Hide my picture",
   stillSeesYou: (other: string) => `${other} still sees you.`,
   showMine: "Show my picture",
+  closeChoices: "Close the choices for your picture",
 };
 
 /** What one's own picture has to keep clear of: the band at the top, the buttons at the bottom, the open chat. */

@@ -231,6 +231,10 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   const mine = drawn.find((track) => track.participant.isLocal && track.source === Track.Source.Camera);
   // A picture that went away while a finger held it (the camera went off) comes back in its corner, not where the finger was.
   const pictureShown = Boolean(mine) && !hidden;
+  // Its small buttons go with it (the camera went off while they were there), and are only there where the picture
+  // is wide enough to carry them: a picture squeezed to a sliver above the open chat has none.
+  if (choicesOpen && !pictureShown) setChoicesOpen(false);
+  const choicesShown = choicesOpen && pictureShown && place.width >= 74;
   useEffect(() => {
     if (!pictureShown) drag.setValue({ x: 0, y: 0 });
   }, [pictureShown, drag]);
@@ -295,7 +299,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={PICTURE_WORDS.choices}
-            accessibilityState={{ expanded: choicesOpen }}
+            accessibilityState={{ expanded: choicesShown }}
             onPress={() => {
               Keyboard.dismiss();
               setChoicesOpen(!choicesOpen);
@@ -315,7 +319,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         </Pressable>
       ) : null}
 
-      <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(event) => setTopBand(event.nativeEvent.layout.height)} importantForAccessibility={choicesOpen ? "no-hide-descendants" : "auto"}>
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(event) => setTopBand(event.nativeEvent.layout.height)} importantForAccessibility={choicesShown ? "no-hide-descendants" : "auto"}>
         <View style={styles.topRow}>
           <Text accessibilityRole={clock.last ? "timer" : undefined} style={[styles.clock, clock.last ? styles.clockLast : null]}>
             {clock.text}
@@ -337,7 +341,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         <MoreTime more={more.shown} added={more.added} notice={more.notice} busy={more.busy} answering={more.answering} onAsk={more.onAsk} onAnswer={more.onAnswer} />
       </View>
 
-      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} onLayout={(event) => setBar(event.nativeEvent.layout.height)} importantForAccessibility={choicesOpen ? "no-hide-descendants" : "auto"}>
+      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} onLayout={(event) => setBar(event.nativeEvent.layout.height)} importantForAccessibility={choicesShown ? "no-hide-descendants" : "auto"}>
         <Round icon={isMicrophoneEnabled ? "mic" : "mic-off"} label={isMicrophoneEnabled ? words.microphoneOn : words.microphoneOff} off={!isMicrophoneEnabled} onPress={() => void microphone()} />
         <Round icon={isCameraEnabled ? "videocam" : "videocam-off"} label={isCameraEnabled ? words.cameraOn : words.cameraOff} off={!isCameraEnabled} onPress={() => void camera()} />
         <Round icon="camera-reverse" label={words.turnCamera} disabled={!isCameraEnabled || turning} onPress={() => void turn()} />
@@ -354,9 +358,9 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
           person's face during the conversation). A touch anywhere else sends them away. While they
           are there a screen reader is kept to them: an iPhone by the row itself, an Android phone by the band and
           the buttons stepping aside (above). */}
-      {choicesOpen && mine && !hidden ? (
+      {choicesShown ? (
         <>
-          <Pressable accessibilityRole="button" accessibilityLabel={words.chatClose} onPress={() => setChoicesOpen(false)} style={styles.large} />
+          <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.closeChoices} onPress={() => setChoicesOpen(false)} style={styles.large} />
           <View
             accessibilityViewIsModal
             onAccessibilityEscape={() => setChoicesOpen(false)}

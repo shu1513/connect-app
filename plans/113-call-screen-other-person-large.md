@@ -388,6 +388,23 @@ Tried again after these: the website's real call (25 checks, with a quick flick 
 84 pixels wide among them), and on the Android test phone the buttons on the bigger picture
 above the open chat.
 
+## What CodeRabbit found (the small buttons)
+
+Three points on the apps, all taken:
+
+1. If the camera went off while the small buttons were there (the app sent to the background),
+   the note "the buttons are open" stayed, and a screen reader on Android could no longer
+   reach the microphone, camera and "Leave" buttons. The buttons now close with the picture.
+2. The unseen area that closes the buttons was named "Close", the chat's word. It has its own
+   name now ("Close the choices for your picture"), kept in the app.
+3. The buttons on a picture squeezed very narrow: they shrink with it (already done after the
+   check of the code), and a picture under 74 points wide shows none.
+
+Tried after these on the Android test phone, in a real call: the buttons, a touch elsewhere
+closing them, and the buttons on the small picture above the open chat. **Not tried:** the
+camera going off while the buttons are open (it takes sending the app to the background), and
+a screen reader.
+
 ## What CodeRabbit found (part 1)
 
 Three small points, all taken:
