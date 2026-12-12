@@ -421,11 +421,11 @@ async function main() {
     const goodCall = await hadCall(host, cara);
     const asked = await results(goodCall, cara);
     check(
-      "after a call that took place, the customer's results show the box: her name, the three amounts each with what it costs, and \"Give a tip\"",
-      boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && asked.words.includes(`$2.00 (${host.displayName} receives $1.64)`) && asked.words.includes(`$5.00 (${host.displayName} receives $4.55)`) && asked.words.includes(`$10.00 (${host.displayName} receives $9.41)`) && !asked.words.includes("you pay") && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
+      "after a call that took place, the customer's results show the box: her name, the three amounts alone, and \"Give a tip\"",
+      boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && ["$2.00", "$5.00", "$10.00"].every((amount) => asked.words.includes(amount)) && !/you pay \$|receives \$/i.test(asked.words) && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
       asked.words.slice(0, 300),
     );
-    check("the box says that a payment fee comes out of the tip and that Connect keeps nothing of it (plans/117)", asked.words.includes(`A small payment fee comes out of the tip, so each amount shows what ${host.displayName} receives. ${APP_NAME} keeps nothing of your tip.`) && !asked.words.includes("whole tip"));
+    check("the box says that the customer pays exactly the amount picked, and that the next page shows the fee and what the host receives (plans/117; no amount for the host in the box: the founder)", asked.words.includes("You pay exactly the amount you pick.") && asked.words.includes(`The next page shows the payment fee and what ${host.displayName} receives, before anything is paid.`) && !asked.words.includes("whole tip"));
     check("the host, looking at the same call, sees no box and no tip", noBox(await results(goodCall, host)) && tipLine(await results(goodCall, host)) === null);
     const cancelledCall = await hadCall(host, cara, "cancelled");
     const reportedCall = await hadCall(host, cara, "ended_with_report");
@@ -516,7 +516,7 @@ async function main() {
     const [agreement] = await db.select().from(schema.contributionAgreements).where(eq(schema.contributionAgreements.contributionId, tipId));
     check("what she agreed to is kept, with the version of the wording", agreement?.version === TIP_WORDING_VERSION && agreement.kind === "tip" && agreement.amountCents === 500);
     const cardStep = await page(`/contributions/${tipId}`, cara);
-    check("the tip's own page is the card step, in a tip's words, and hands the payment's secret to her form", cardStep.status === 200 && cardStep.words.includes(`Your tip for ${host.displayName}`) && cardStep.words.includes("$5.00, once: a tip for") && cardStep.words.includes(`A payment fee of $0.45 comes out of it, and ${host.displayName} receives $4.55.`) && cardStep.words.includes("The card step") && cardStep.text.includes("_secret_"), String(cardStep.status));
+    check("the tip's own page is the card step, in a tip's words, and hands the payment's secret to her form", cardStep.status === 200 && cardStep.words.includes(`Your tip for ${host.displayName}`) && cardStep.words.includes("$5.00, once: a tip for") && cardStep.words.includes(`Of it, $4.55 is for ${host.displayName} and $0.45 is the payment fee.`) && cardStep.words.includes("The card step") && cardStep.text.includes("_secret_"), String(cardStep.status));
     check("at the card step her results show the tip as waiting for her card, and no second box", tipLine(await results(goodCall, cara)) === "to_pay" && noBox(await results(goodCall, cara)));
     check("the host is shown nothing of a tip that has no hold yet, and is sent nothing", tipLine(await results(goodCall, host)) === null && (await emailCount(host.email, "sent you a tip")) === 0);
     check("a second tip for the same call is refused while the first is being paid", (await page(`/tips/new?call=${goodCall}&amount=2`, cara)).words.includes(TIP_THERE) && (await refused(T.startTip({ customerId: cara.id, callId: goodCall, amount: "2", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))) === TIP_THERE);

@@ -18,9 +18,9 @@ the amount depends on how long you talk: section 4a.)
 that payment.
 
 1.2 The price you are shown is the whole price. **We add no fee on top of the price of a call,
-a membership or a contribution, or on top of a tip.** Our fee is taken from the host's share.
-The payment fee of a tip comes out of the tip, and the page shows what the host receives
-before you pay (section 11).
+a membership or a contribution, or on top of a tip.** Our fee for a call, a membership or a
+contribution is taken from the host's share. The payment fee of a tip comes out of the tip, and
+the page shows what the host receives before you pay (section 11).
 
 1.3 Prices are in US dollars. If your card is in another currency, your bank converts the
 amount and may charge you for that. We do not control it and do not receive it.
@@ -439,12 +439,14 @@ was already taken is not returned by stopping. Cancelling one month's payment wh
 held skips that month; it does not end the contribution.
 
 11.5 **Tips.** After a call you can give the host a tip, from US $2. **You pay the tip you
-choose, and nothing is added on top. A payment fee, for what the payment itself costs, comes
-out of the tip, and the host receives the rest. Connect takes no fee of its own from a tip.**
-The fee depends on the host's country, not on you: for one host it is worked out the same way
-for everyone, whatever card or way of paying is used. The page shows the fee and what the host
-receives before you pay (for example, of a US $5.00 tip the host receives US $4.55). A tip is
-always your own choice: no call, booking or rating depends on it. A tip is held and taken like a contribution made once
+choose, and nothing is added on top. A payment fee comes out of the tip, and the host receives
+the rest.** For most hosts the fee is 2.9% plus 30 cents, which covers what the card payment
+costs, and Connect keeps nothing of the tip. For a host whose payments are made in the host's
+own name, the fee is Stripe's price in the host's country for a card from another country,
+whatever card you use. For one host the fee is worked out the same way for everyone, whatever
+card or way of paying is used. The page shows the fee and what the host receives before you
+pay (for example, at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip). A tip
+is always your own choice: no call, booking or rating depends on it. A tip is held and taken like a contribution made once
 (11.3). A tip is a thank-you for a call that has taken place. It buys nothing and is not a
 donation to a charity.
 

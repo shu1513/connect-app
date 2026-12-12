@@ -14,8 +14,8 @@ This box is a summary to help you. It is not the agreement; the numbered section
 - **You are paid your price less our fee.** Today the fee is 4.9% plus 30 cents for each paid
   call, plus 1.5% when the customer's card is from outside the United States, and 25 cents each
   time you collect your earnings, or we send them for you: after 90 days without a sign of life
-  from you, or once your account is closed, by you or by us. You keep every tip, less what
-  its card payment costs.
+  from you, or once your account is closed, by you or by us. You keep every tip, less its
+  payment fee.
 - **A "call now" with no fixed length is paid for after the call.** Nothing is held on the
   customer's card beforehand. If the customer's card fails, you are not paid for that part of
   the call unless the customer pays later, and we do not pay in their place: section 8.7.
@@ -266,9 +266,10 @@ your call, membership month or project, we keep:
 
 The rest is your share. Your page for earnings shows the split for every payment.
 
-6.3 **Tips.** The customer pays the tip they choose, and nothing is added on top of it. The
-cost of the card payment, today 2.9% plus 30 cents, comes out of the tip, and you receive the
-rest: of a US $5.00 tip, US $4.55. We take no fee of our own from a tip. The page shows the
+6.3 **Tips.** The customer pays the tip they choose, and nothing is added on top of it. A
+payment fee comes out of the tip, and you receive the rest. The fee is today 2.9% plus 30
+cents (for a host of section 21, the fee of section 21.4): at 2.9% plus 30 cents you receive
+US $4.55 of a US $5.00 tip. Apart from that fee we keep nothing of a tip. The page shows the
 customer what you receive before they pay. If the law of a place, or a rule of the card
 companies, asks for another way, we may switch tips off there or change how the fee is borne,
 and we tell you first.
@@ -834,9 +835,9 @@ change of our fees (section 6.7). If Stripe's own bill to us for a payment is a 
 less than Stripe's part as written here, the difference is ours, not yours. Your page for
 earnings shows both parts for every payment.
 
-21.4 **Tips and projects.** You receive every tip less the cost of its payment (section 6.3).
-For you that cost is Stripe's price in your country for a card from another country, as listed
-in section 21.3, whatever card the customer uses, in place of the 2.9% plus 30 cents. You
+21.4 **Tips and projects.** You receive every tip less its payment fee (section 6.3). For you
+that fee is Stripe's price in your country for a card from another country, as listed in
+section 21.3, whatever card the customer uses, in place of the 2.9% plus 30 cents. You
 cannot run a project or take contributions for now.
 
 21.5 **Collecting.** When you press "Collect", Stripe pays what is ready from your Stripe

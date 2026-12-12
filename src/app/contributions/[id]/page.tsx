@@ -79,7 +79,8 @@ export default async function ContributionPage(props: PageProps<"/contributions/
           ) : (
             `your call with ${hostName}`
           )}
-          . A payment fee of {formatMoney(contribution.amountCents - tipCents)} comes out of it, and {hostName} receives {formatMoney(tipCents)}. It is a thank-you; it does not buy a call or any promised reward.
+          {/* How the tip is divided, whatever became of it: what was taken, cancelled or paid back is said below. */}
+          . Of it, {formatMoney(tipCents)} is for {hostName} and {formatMoney(contribution.amountCents - tipCents)} is the payment fee. It is a thank-you; it does not buy a call or any promised reward.
         </p>
       ) : (
         <p className="mt-1 text-sm">

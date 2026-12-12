@@ -17755,7 +17755,9 @@ Union; the legal review of 3 December had named this.
 
 **What.** The customer pays the tip they pick ($5.00) and nothing on top. The card payment's
 cost (45 cents) comes out of it and the host receives $4.55. Connect keeps nothing. The box
-on the call's results shows "$5.00 (Hana receives $4.55)"; the page before the card step, the
+on the call's results shows the amounts alone (the founder: what Hana receives beside each
+amount "confuses the customer"); the page before the card step says "A payment fee of 45 cents
+comes out of it, and Hana receives $4.55"; the
 two emails, the tip's own page, the account page, the founder's page and the host's statement
 follow. The two numbers of a tip in the database keep their meaning (what is paid, what
 reaches the host); one database rule is relaxed (migration 0120). The page before paying

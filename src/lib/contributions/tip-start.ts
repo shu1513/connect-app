@@ -41,7 +41,7 @@ function alreadyExists(error: unknown): boolean {
  * The order of locks is the app's one order (locks.ts): the switch (shared, as for a
  * contribution), the two people's lines, the host page's line, the pair, and the call's line last.
  */
-export async function startTip(input: { customerId: string; callId: string; amount: string; requestKey: string; wordingVersion: string; reaches?: string | null; now: Date }): Promise<{ contributionId: string; paymentId: string }> {
+export async function startTip(input: { customerId: string; callId: string; amount: string; requestKey: string; wordingVersion: string; reaches?: string; now: Date }): Promise<{ contributionId: string; paymentId: string }> {
   const { customerId, now } = input;
   if (!isId(input.callId) || !isId(input.requestKey)) throw new ContributionError(OPEN_AGAIN);
   // Ids are compared as the database stores them.
@@ -77,7 +77,9 @@ export async function startTip(input: { customerId: string; callId: string; amou
       }
 
       if (input.wordingVersion !== TIP_WORDING_VERSION) throw new ContributionError(STALE_WORDING);
-      if (input.reaches != null && input.reaches !== String(tipCents)) throw new ContributionError(STALE_SHARE);
+      // The website's form always sends what its page said (a form without it is refused: Astra's check of the code);
+      // only a check script that starts a tip without a page leaves it out.
+      if (input.reaches !== undefined && input.reaches !== String(tipCents)) throw new ContributionError(STALE_SHARE);
       // The pair: a block that is being saved at this very moment holds this lock while it ends what is between
       // the two, so it is either seen below or it sees this tip. Two tips for one call started at the same moment
       // also come through here one after the other.

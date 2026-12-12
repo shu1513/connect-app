@@ -43,7 +43,7 @@ export async function startTipAction(formData: FormData) {
   const amount = String(formData.get("amount") ?? "").slice(0, 20);
   let to: string;
   try {
-    const started = await startTip({ customerId: user.id, callId, amount, requestKey: String(formData.get("request") ?? ""), wordingVersion: String(formData.get("wording") ?? ""), reaches: String(formData.get("reaches") ?? "").slice(0, 12) || null, now: new Date() });
+    const started = await startTip({ customerId: user.id, callId, amount, requestKey: String(formData.get("request") ?? ""), wordingVersion: String(formData.get("wording") ?? ""), reaches: String(formData.get("reaches") ?? "").slice(0, 12), now: new Date() });
     await payNow({ paymentId: started.paymentId, contributorId: user.id }).catch((error) => console.error(`[tips] could not make payment ${started.paymentId} ready yet`, error));
     to = `/contributions/${started.contributionId}`;
   } catch (error) {

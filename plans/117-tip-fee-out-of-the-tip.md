@@ -86,12 +86,14 @@ collecting, the host's earnings, a bank dispute's share) is not touched.
 **5. What a person calls "the tip" is what the customer gives.** Wherever a page or an email
 names the tip, it is the amount paid. Where the host's money is meant, it says what reaches her.
 
-- The box: "A small payment fee comes out of the tip, so each amount shows what Hana receives.
-  Creator Blvd keeps nothing of it." and beside each amount "(Hana receives $4.55)". Under the
-  field for another amount nothing more; the next page shows it.
+- The box: the amounts alone, with "You pay exactly the amount you pick." and, beside the
+  button, "The next page shows the payment fee and what Hana receives, before anything is
+  paid." (First built with "(Hana receives $4.55)" beside each amount. The founder, on seeing
+  the picture, 11 December 2026: "I don't think we should say '(Hanna Host receives $1.64)'
+  because it confuses the customer." So what she receives is said on the summary page only.)
 - The summary page: "You pay $5.00, once: a tip for your call with Hana on 9 December." and
-  "A payment fee of 45 cents comes out of it, which covers what the payment itself costs. Hana
-  receives $4.55; Creator Blvd keeps nothing of your tip." The other four sentences stay.
+  "A payment fee of 45 cents comes out of it, and Hana receives $4.55. Creator Blvd keeps
+  nothing of your tip." The other four sentences stay.
 - The customer's email: "$5.00 is held on your card: a tip for Hana. A payment fee of 45 cents
   comes out of it, and Hana receives $4.55."
 - The host's email: "Cory sent you a tip of $5.00 ... After the payment fee of 45 cents, $4.55
@@ -156,13 +158,31 @@ touched.
    what reached her.
 7. A tip row written the old way is still shown with true numbers.
 
-## How it is checked
+## How it was checked (11 December 2026)
 
-- The website's tests, lint and types.
-- `scripts/tip-check.ts` against Stripe's test mode on a private copy of the test database
-  (real card form, hold, taking, refund), with its expectations turned to the new amounts.
-- A picture of the new box and of the summary page for the founder.
-- The plan is read by Astra before building; the code after; then CodeRabbit.
+All on a private copy of the test database, against Stripe's test mode; after the reviewer's
+points were taken, the first and the last were run again.
+
+- `scripts/tip-check.ts --payouts`: 147 of 147. A real card form, $5.00 held, $5.00 taken,
+  $4.55 written for the host, $4.30 collected after the 25-cent charge, a refund of half
+  (the customer gets $2.50, the host keeps $2.28), a refund after collecting, the $1,000 rule,
+  a bank dispute.
+- `scripts/statement-check.ts`: 18 of 18. `scripts/app-earnings-check.ts --payouts`: 64 of 64.
+  `scripts/app-results-check.ts`: 83 of 83.
+- `scripts/host-way-call-check.ts` (hosts in Australia and Japan, real test accounts at
+  Stripe): every check passed; of a $5.00 tip a host in Australia gets $4.52, one in Japan
+  $4.72.
+- The website's tests (2,236), lint and types.
+- Pictures of the box and of the page before the card step, sent to the founder.
+
+The tip check script needed two repairs of its own that have nothing to do with this change:
+its made-up hosts now get a pretended ID check (starting a project asks for one since plan
+82), and the private copy's projects switch must stand at "everyone".
+
+**Not checked by anyone:** `scripts/app-delete-check.ts`, `scripts/app-sweep-check.ts` and the
+other scripts that only write a made-up tip row were not run; Safari and Firefox; a real
+(live) card. New Zealand, Hong Kong, Singapore and Gibraltar were not run through Stripe,
+only through the tests.
 
 ## Astra's check of the plan (11 December 2026): "not ready", five points
 
@@ -180,11 +200,35 @@ and what the builder did with each:
    and the tests and check scripts it listed are in the build.
 5. The half-refund example and the $1,000 test's edge. Taken (decision 9; the test).
 
+## Astra's check of the code (11 December 2026): "not ready", six points
+
+Read through the Codex helper at commit f8cf1ca4. It found the money right: the page's amount
+for the host, Stripe's fee and the share written at the taking all come from the same sum;
+refunds, disputes, collecting, earnings and the $1,000 rule use the recorded numbers;
+migration 0120 accepts every row that was valid before. Its six points, and what the builder
+did with each:
+
+1. A form sent without the page's quote skipped the check of decision 6. Taken in its small
+   form: the website's form must carry the quote, and a missing one is refused. Not taken:
+   tying the quote to the request on the server. Someone who edits their own form changes only
+   what they themselves were told.
+2. The check script for hosts abroad still expected the old refund and dispute amounts. Taken.
+3. The statement script's year totals. Taken.
+4. The new drafts called the fee "what the card payment costs", which is too much for a host
+   in the six countries. Taken: both now say "a payment fee", name 2.9% plus 30 cents as the
+   usual one and point to section 21.4 for the others.
+5. The tip's own page said "Hana receives $4.55" also after a refund or a cancelling. Taken:
+   it now says how the tip is divided ("Of it, $4.55 is for Hana and $0.45 is the payment
+   fee"); what was taken or paid back is said below it, as before.
+6. The statement page named 11 December as the day of the change; a tip started that day
+   before the change went live would be described wrongly. Taken: the sentence is now true of
+   a tip of either kind.
+
 ## Not built, and why
 
 - **Connect's 2% on tips.** Advised against; the founder has not asked for it.
-- **Showing the fee's rate ("2.9% plus 30 cents") in the box.** It differs for hosts in the six
-  countries; the box shows the result in dollars for each amount.
+- **Showing the fee's rate ("2.9% plus 30 cents") to the customer.** It differs for hosts in
+  the six countries; the summary page shows the fee and the result in dollars.
 - **A larger smallest tip.** Of $2.00 the host gets $1.64. Left at $2 until the founder says
   otherwise.
 - **Tips in the phone apps.** Not there today. With the fee out of the tip the host no longer
@@ -195,4 +239,5 @@ and what the builder did with each:
 
 - Does taking the card fee out of the tip settle the surcharge rules (UK, the US states, the
   card companies), given that the page still names a "payment fee"?
-- Must the box say more than the amount the host receives?
+- Is it enough that what the host receives is said on the page before the card step, and not
+  in the box?

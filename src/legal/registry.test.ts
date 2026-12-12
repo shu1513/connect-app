@@ -288,9 +288,10 @@ describe("which version is in effect", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
     expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-11");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
-    expect(terms).toContain("of a US $5.00 tip the host receives US $4.55");
+    expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(host).toContain("comes out of the tip, and you receive the rest: of a US $5.00 tip, US $4.55");
+    expect(host).toContain("A payment fee comes out of the tip, and you receive the rest.");
+    expect(host).toContain("at 2.9% plus 30 cents you receive US $4.55 of a US $5.00 tip");
     for (const text of [terms, host]) expect(text).not.toMatch(/whole tip|whole of every tip|every tip in full|US \$5\.46/);
     // The drafts before them keep their words: a shown version is never edited.
     expect(textOf("payment-terms", "2026-12-06")).toContain("whole tip");

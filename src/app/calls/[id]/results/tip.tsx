@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { feeWords, reachesHost, TIP } from "@/lib/contributions/tip-rules";
+import { TIP } from "@/lib/contributions/tip-rules";
 import type { TipView } from "@/lib/contributions/tips";
 import { stateOf } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
-import type { FeeTerms } from "@/lib/payments/pricing";
 import { letTipGoAsHostAction, refundTipAsHostAction } from "@/app/tips/actions";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -15,16 +14,15 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 /**
  * The box that asks the customer of a call for a tip (plans/44, decisions 1 and 4). It only
  * leads to the summary page: nothing is written, and nothing is charged, by anything here. The
- * customer pays the amount they pick; each amount is shown with what the host receives of it, once the
- * payment fee has come out (plans/117-tip-fee-out-of-the-tip.md).
+ * customer pays the amount they pick (plans/117-tip-fee-out-of-the-tip.md). The box shows the amounts alone:
+ * what the host receives of one, once the payment fee has come out, is said on the summary page, before anything
+ * is paid, and not here beside each amount (the founder, 11 December 2026: it "confuses the customer").
  */
-export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: string; terms: FeeTerms }) {
+export function TipAsk({ callId, hostName }: { callId: string; hostName: string }) {
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
       <h2 className="text-base font-semibold">Thank {hostName} with a tip</h2>
-      <p className="mt-1 opacity-80">
-        {`A small payment fee comes out of the tip, so each amount shows what ${hostName} receives. ${feeWords(terms)}`}
-      </p>
+      <p className="mt-1 opacity-80">You pay exactly the amount you pick.</p>
       <form action="/tips/new" method="get" className="mt-2">
         <input type="hidden" name="call" value={callId} />
         <ul className="space-y-1">
@@ -33,9 +31,6 @@ export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: 
               <label className="inline-flex min-h-9 items-center gap-2">
                 <input type="radio" name="amount" value={(cents / 100).toFixed(2)} defaultChecked={index === 1} />
                 {formatMoney(cents)}
-                <span className="opacity-70">
-                  ({hostName} receives {formatMoney(reachesHost(cents, terms))})
-                </span>
               </label>
             </li>
           ))}
@@ -47,7 +42,7 @@ export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: 
         <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
           Give a tip
         </button>
-        <span className="ml-2 opacity-70">The next page shows this again before anything is paid.</span>
+        <span className="ml-2 opacity-70">The next page shows the payment fee and what {hostName} receives, before anything is paid.</span>
       </form>
     </section>
   );

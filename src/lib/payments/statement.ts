@@ -37,7 +37,7 @@ export type Sums = {
   paidByConnectCents: number;
   /** Connect's fees, with their signs: a fee returned with a refund is taken off again. */
   feesCents: number;
-  /** The payment fee of tips: it comes out of the tip (until 11 December 2026 the customer paid it on top). */
+  /** The payment fee of tips: part of what the customer paid, whether it came out of the tip (plans/117) or was added on top (before). */
   tipFeesCents: number;
   /** The host's share, as it was earned: for a member's month as the calls happen or unused time runs out. */
   shareCents: number;

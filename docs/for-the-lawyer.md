@@ -4114,10 +4114,12 @@ $4.55. Connect takes no fee of its own. Before, the 46 cents were added on top f
 The founder changed it because of the rule against an added charge for paying by card (the
 United Kingdom, the European Union, card rules in the United States).
 
-**What Cory is told before he pays.** In the box: "$5.00 (Hana receives $4.55)" and "A small
-payment fee comes out of the tip, so each amount shows what Hana receives. Creator Blvd keeps
-nothing of your tip." On the page before the card step: "You pay $5.00, once" and "A payment
-fee of 45 cents comes out of it, and Hana receives $4.55."
+**What Cory is told before he pays.** The box shows the amounts alone ($2.00, $5.00, $10.00)
+with "You pay exactly the amount you pick." and "The next page shows the payment fee and what
+Hana receives, before anything is paid." The founder did not want what Hana receives beside
+each amount: it "confuses the customer". The page before the card step says it: "You pay
+$5.00, once" and "A payment fee of 45 cents comes out of it, and Hana receives $4.55. Creator
+Blvd keeps nothing of your tip."
 
 **Hosts in the six countries (section on plan 78, point 15).** For Tom in Australia the fee is
 Stripe's price there for a card from another country, whatever card Cory uses: of $5.00 Tom
@@ -4136,8 +4138,8 @@ effect still says "the whole of every tip". All are drafts; no real host has tak
    that the page still names a "payment fee"?
 2. Laws that say a tip must reach the worker in full (the United Kingdom's law of 2023, some
    US states): hosts are not Connect's employees, and the fee is the card payment's cost, not
-   Connect's. Is it safe that the host no longer receives the whole tip? Must the box say more
-   than the amount she receives?
+   Connect's. Is it safe that the host no longer receives the whole tip? Is it enough that what
+   she receives is said on the page before the card step, and not in the box?
 3. For hosts in the six countries: is it right that Connect keeps the few cents Stripe charges
    less for a card from the host's own country, and are the words for it clear enough?
 4. A tip given before 11 December 2026 keeps its numbers (the customer paid the fee on top).
