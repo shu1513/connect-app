@@ -33,3 +33,208 @@ body {
 .lk-prejoin input.lk-form-control[name="username"] {
   display: none;
 }
+
+/* The stage of a call (plans/113-call-screen-other-person-large.md): the other person fills the video box,
+   one's own picture is small in a corner. The box around it is the video toolkit's (dark, whatever the page's look). */
+.call-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.call-stage-large {
+  position: absolute !important;
+  inset: 0.5rem;
+}
+
+.call-stage-says {
+  position: absolute;
+  inset: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: var(--lk-border-radius);
+  background: var(--lk-bg2);
+  text-align: center;
+  font-size: 1.125rem;
+}
+
+.call-stage-note {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2rem);
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 0.875rem;
+}
+
+/* The small pictures stand together in one corner and are dragged together. */
+.call-stage-pictures {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.call-stage-pictures[data-moving] {
+  cursor: grabbing;
+}
+.call-stage-pictures[data-corner^="top"] {
+  top: 0;
+  align-items: flex-start;
+}
+.call-stage-pictures[data-corner^="bottom"] {
+  bottom: 0;
+  align-items: flex-end;
+}
+.call-stage-pictures[data-corner$="left"] {
+  left: 0;
+}
+.call-stage-pictures[data-corner$="right"] {
+  right: 0;
+}
+
+/* Two sizes, as a share of the video box's width. A picture from a phone held upright gets an upright box. */
+.call-stage-small {
+  width: clamp(96px, 20cqw, 240px);
+  aspect-ratio: 16 / 9;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), var(--lk-box-shadow);
+}
+.call-stage-pictures[data-size="big"] .call-stage-small {
+  width: clamp(150px, 34cqw, 420px);
+}
+.call-stage-small[data-tall] {
+  aspect-ratio: 3 / 4;
+  width: clamp(84px, 15cqw, 180px);
+}
+.call-stage-pictures[data-size="big"] .call-stage-small[data-tall] {
+  width: clamp(120px, 26cqw, 320px);
+}
+/* A narrow video box (the website on a phone): a larger share of it, or one's own face would be the size of a stamp,
+   and no name on one's own picture, which would cover that face. */
+@container (max-width: 520px) {
+  .call-stage-small {
+    width: clamp(120px, 32cqw, 240px);
+  }
+  .call-stage-pictures[data-size="big"] .call-stage-small {
+    width: clamp(170px, 50cqw, 420px);
+  }
+  .call-stage-small[data-tall] {
+    width: clamp(96px, 26cqw, 180px);
+  }
+  .call-stage-pictures[data-size="big"] .call-stage-small[data-tall] {
+    width: clamp(140px, 40cqw, 320px);
+  }
+  .call-stage-mine .lk-participant-metadata {
+    display: none;
+  }
+}
+/* A small picture fills its box; the large one keeps the toolkit's rule (an upright picture and a shared screen are shown whole). */
+.call-stage-small .lk-participant-media-video {
+  object-fit: cover;
+}
+/* In a small picture the name takes less room. */
+.call-stage-small .lk-participant-name {
+  font-size: 0.75rem;
+}
+
+/* The toolkit's "make this one large" button does nothing on this stage. */
+.call-stage .lk-focus-toggle-button {
+  display: none;
+}
+
+.call-stage-mine {
+  position: relative;
+}
+
+/* The menu's button: shown when the mouse is over one's picture or the keyboard has reached it, and always where there is no mouse. */
+.call-stage-more {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+.call-stage-mine:hover .call-stage-more,
+.call-stage-more:focus-visible,
+.call-stage-more[aria-expanded="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .call-stage-more {
+    opacity: 1;
+  }
+}
+
+.call-stage-menu {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: 16rem;
+  padding: 0.25rem;
+  border: 1px solid var(--lk-border-color);
+  border-radius: 0.75rem;
+  background: var(--lk-bg2);
+  box-shadow: var(--lk-box-shadow);
+  cursor: default;
+}
+.call-stage-menu[data-opens="up"] {
+  bottom: calc(100% + 0.375rem);
+}
+.call-stage-menu[data-opens="down"] {
+  top: calc(100% + 0.375rem);
+}
+.call-stage-menu[data-side="right"] {
+  right: 0;
+}
+.call-stage-menu[data-side="left"] {
+  left: 0;
+}
+.call-stage-menu > button {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  text-align: left;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.call-stage-menu > button:hover,
+.call-stage-menu > button:focus-visible {
+  background: var(--lk-bg4);
+}
+.call-stage-menu-small {
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.call-stage-show {
+  padding: 0.5rem 0.75rem;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}

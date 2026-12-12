@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS } from "./room-words";
+import { APP_ROOM_WORDS, PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS } from "./room-words";
 
 describe("the call screen of a call now that is paid for afterwards (plans/85-call-now-pay-after.md)", () => {
   const anna = { role: "customer" as const, other: "Anna" };
@@ -37,5 +37,24 @@ describe("the call screen of a call now that is paid for afterwards (plans/85-ca
   it("while nothing ends the call, the line says that it has no length and what is paid", () => {
     expect(PAY_AFTER_ROOM_WORDS.goesOn("customer", "$20.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. You pay $20.00 per 15 minutes ($1.33 a minute) for the time you are both in it.");
     expect(PAY_AFTER_ROOM_WORDS.goesOn("host", "$20.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. The customer pays $20.00 per 15 minutes for the time you are both in it.");
+  });
+});
+
+describe("the call's stage on the website (plans/113-call-screen-other-person-large.md)", () => {
+  it("the menu on one's own picture", () => {
+    expect(ROOM_WORDS.myPictureMenu).toBe("Choices for your picture");
+    expect(ROOM_WORDS.bigger).toBe("Bigger");
+    expect(ROOM_WORDS.smaller).toBe("Smaller");
+    expect(ROOM_WORDS.moveCorner).toBe("Move to another corner");
+    expect(ROOM_WORDS.hideMine).toBe("Hide my picture");
+    expect(ROOM_WORDS.stillSeesYou("Hana")).toBe("Hana still sees you.");
+    expect(ROOM_WORDS.showMine).toBe("Show my picture");
+    expect(ROOM_WORDS.youShare).toBe("You are sharing your screen.");
+  });
+
+  it("the large space says the same sentences as the phone apps when the other person is not there", () => {
+    expect(APP_ROOM_WORDS.notJoined("Hana")).toBe("Hana has not joined yet.");
+    expect(APP_ROOM_WORDS.left("Hana")).toBe("Hana has left the call. They can come back until the call ends.");
+    expect(APP_ROOM_WORDS.reconnecting).toBe("The connection was lost. Trying to connect again…");
   });
 });
