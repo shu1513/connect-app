@@ -17645,4 +17645,6 @@ it (about 250 points on a computer).
 **Checked.** The tests of the page's words, the type check and the style check pass. Looked
 at in a browser at a computer's width and a phone's width, against a new private database:
 four steps in order, nothing wider than the screen, the countries in view. No look by
-Astra: a change of words and layout on one public page.
+Astra: a change of words and layout on one public page. CodeRabbit had reached its review
+limit (pull request 371), so the builder read the change line by line in its place and found
+nothing to change.
