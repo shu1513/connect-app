@@ -87,8 +87,8 @@ describe("what the card paid for a call, for the tip box (plans/118, decision 3)
 
 describe("the box before the card step of a large tip (plans/118, decision 8: from $100.00)", () => {
   it("asks from $100.00, in one sentence with the host's name and the amount", () => {
-    expect(sureWords(10_000, "Hana Host")).toBe("You are sending Hana Host a tip of $100.00.");
-    expect(sureWords(50_000, "Hana Host")).toBe("You are sending Hana Host a tip of $500.00.");
+    expect(sureWords(10_000, "Hana Host")).toBe("You are sending Hana Host a gratitude of $100.00.");
+    expect(sureWords(50_000, "Hana Host")).toBe("You are sending Hana Host a gratitude of $500.00.");
   });
   it("does not ask for a smaller tip", () => {
     for (const tip of [200, 2400, 9999]) expect(sureWords(tip, "Hana Host"), String(tip)).toBeNull();
