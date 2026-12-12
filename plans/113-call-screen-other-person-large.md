@@ -212,7 +212,22 @@ the build flow".
   a screen reader's sense (which would promise arrow keys). The list is placed against the
   corner the pictures stand in, so the stage's edge never cuts it off.
 
-**Part 2, the phone apps:** see below, once built.
+**Part 2, the phone apps** (branch `claude/plan-113-call-stage-apps`):
+
+- `mobile/src/room/in-call.tsx`: a touch on one's own picture opens the three choices in a short
+  list beside it (under a picture at the top, above one at the bottom; a touch anywhere else
+  closes it). The picture is dragged with React Native's own `PanResponder`; no new library.
+  Hidden, a small button "Show my picture" stands in its corner.
+- `mobile/src/lib/room-rules.ts` (with tests): where the picture stands and how large it is
+  (`picturePlace`), the corner it settles in (`pictureCornerAfterDrag`), the next corner, and the
+  seven sentences, which are the app's own. The two sizes are 104 by 152 and 156 by 228 points.
+- The picture keeps clear of the band at the top and of the buttons at the bottom by their
+  measured heights (a request for more time makes the band taller, and the picture moves down).
+- While the chat is open the picture stands above the chat, on the side it was on, and is made
+  smaller where the room above the chat is not enough; a drag then only changes its side, and
+  "Move to another corner" moves it to the other side. Closing the chat puts it back.
+- The question for the build day is answered: on the Android test phone the picture follows the
+  finger while it is dragged, so nothing had to be changed to "jump when the finger lets go".
 
 ## Checked how (part 1)
 
@@ -233,6 +248,24 @@ the build flow".
   member itself, which this change does not touch.
 - **Not checked, a person must try:** Safari on a real iPhone, Firefox, a real finger dragging,
   a real camera.
+
+## Checked how (part 2)
+
+- The apps' tests (419), lint and types.
+- **The Android test phone, in a real call with the website as the other person:** the list of
+  choices; "Bigger" and then "Smaller" offered; "Move to another corner" twice, the list staying
+  open and moving with the picture; a slow drag across the screen (pictured half way: the
+  picture is under the finger) settling in the nearest corner; "Hide my picture" and "Show my
+  picture"; the chat open with the picture above it and made smaller, a drag to the other side,
+  a line from the other person arriving; the chat closed and the picture back at the bottom; the
+  camera off (no picture) and on again (same size, same corner); the other person sharing a
+  screen.
+- **The iPhone simulator, in the same call:** the list of choices, "Bigger", a drag to the top
+  left (the picture stands under the band at the top, the list under the picture), "Hide my
+  picture", the chat open. The simulator has no camera and drew no video at all, its own or the
+  other person's, so there the pictures are outlines only.
+- **Not checked, a person must try:** a real iPhone (with a real picture), and the screen
+  readers of both phones (VoiceOver, TalkBack).
 
 ## What the check of the code found (part 1, 11 December 2026)
 
@@ -276,7 +309,10 @@ The real call was held again afterwards: 40 checks, all passed.
 
 ## What is not built, and why (kept up to date)
 
-- **Part 2 (the phone apps)** is built after part 1 is merged.
+- **In the apps, the list of choices has no arrow keys and no "Close" row.** A touch anywhere
+  else closes it; a screen reader on an iPhone closes it with its own "escape" gesture.
+- **In the apps, the small picture does not glide into its corner;** it is there at once when
+  the finger lets go. A glide needs an animation of a video layer, which was not tried.
 - **Pulling a corner of one's picture to any size.** Two sizes instead (decision 3).
 - **Leaving the picture anywhere on the screen.** Four corners (decision 4).
 - **"Side by side"** (today's two equal tiles, as a choice). It was in the first draft and in
