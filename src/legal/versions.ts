@@ -418,7 +418,7 @@ const TIP_FEE_PAYMENT_TERMS: DocumentVersion = {
   addedOn: "2026-12-11",
   draft: true,
   summary:
-    "Sections 1.2 and 11.5: you pay the tip you choose and nothing is added on top. The payment fee now comes out of the tip, and the page shows what the host receives before you pay (of a US $5.00 tip, US $4.55).",
+    "Sections 1.2 and 11.5: you pay the tip you choose and nothing is added on top. The payment fee now comes out of the tip, and the page shows what the host receives before you pay. At 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip; for a host whose payments are made in the host's own name, the fee of the host's country applies.",
 };
 const TIP_FEE_HOST_AGREEMENT: DocumentVersion = {
   version: "2026-12-15",
@@ -426,7 +426,7 @@ const TIP_FEE_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-11",
   draft: true,
   summary:
-    "The short version and sections 6.3 and 21.4: the cost of a tip's card payment now comes out of the tip instead of being added for the customer, so of a US $5.00 tip you receive US $4.55.",
+    "The short version and sections 6.3 and 21.4: a tip's payment fee now comes out of the tip instead of being added for the customer. At 2.9% plus 30 cents you receive US $4.55 of a US $5.00 tip; if section 21 applies to you, the fee is your country's rate (section 21.4).",
 };
 
 /**

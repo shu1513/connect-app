@@ -224,6 +224,16 @@ did with each:
    before the change went live would be described wrongly. Taken: the sentence is now true of
    a tip of either kind.
 
+## CodeRabbit's read of the pull request (#375): two small points
+
+1. Until 15 December the Host Agreement in effect still says "the whole of every tip", while
+   the app already takes the fee out of the tip. Not taken, because it cannot be: drafts of
+   the Host Agreement are dated up to 14 December and a version cannot be dated before one
+   that exists. Decision 8 and the lawyer's section 70 say so; all are drafts, and no real
+   host has taken a tip.
+2. The two drafts' one-line summaries named $4.55 without its rate. Taken: both now say "at
+   2.9% plus 30 cents" and point to the host's own country for the others.
+
 ## Not built, and why
 
 - **Connect's 2% on tips.** Advised against; the founder has not asked for it.
