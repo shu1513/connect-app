@@ -75,6 +75,26 @@ itself.
   seconds; at 2 minutes the red countdown on both screens, with "Add time" on Cory's.
 - **The Android test phone, a real 6-minute call:** the same four moments, looked at in pictures.
 
+## What the check of the code found (11 December 2026)
+
+`gpt-6.2-sol` at high effort through the Codex helper, one round, four points:
+
+1. **Taken in part.** In a call that is paid for afterwards, the line under the clock was hidden
+   with it. When such a call has got its end ("This call ends at 7:42 PM, because Hana's next
+   call starts then", or because the bank said no), that is news and not a clock: the line now
+   stays in view from the moment the end is known. The sentence about the price for each 15
+   minutes, and an end that only lies ahead, stay behind the button (the builder's choice).
+2. **Taken.** A screen reader was not told the time at the press: the website now says it once
+   in a quiet line of its own, the apps announce it.
+3. **Taken.** On the website, if the keyboard stood on the clock button when the countdown took
+   its place, the keyboard was thrown back to the top of the page, far from "Add time": the
+   countdown takes it now.
+4. **Not taken.** The 6 seconds can be a little under 6 (the screen's clock ticks once a
+   second). Nobody will notice, and a timer of its own is more code than it is worth.
+
+Tried again after these: the website's real call (14 checks, with the screen reader's line and
+the keyboard among them) and the app on the Android test phone.
+
 ## What is not built, and why
 
 - **Nothing was changed about how much time can be added**: the founder's answer is open.
