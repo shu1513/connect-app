@@ -224,6 +224,11 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   const shared = drawn.find((track) => !track.participant.isLocal && track.source === Track.Source.ScreenShare);
   const theirs = drawn.find((track) => !track.participant.isLocal && track.source === Track.Source.Camera);
   const mine = drawn.find((track) => track.participant.isLocal && track.source === Track.Source.Camera);
+  // A picture that went away while a finger held it (the camera went off) comes back in its corner, not where the finger was.
+  const pictureShown = Boolean(mine) && !hidden;
+  useEffect(() => {
+    if (!pictureShown) drag.setValue({ x: 0, y: 0 });
+  }, [pictureShown, drag]);
   // A screen the other person shows (from the website) is shown large; the app never shares its own.
   const large = shared ?? theirs;
   const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? words.left : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;

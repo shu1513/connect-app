@@ -322,6 +322,10 @@ Not taken:
 Tried again on the Android test phone after these changes, in a new call: the list on the
 bigger picture, "Hide my picture", and both once more with the phone set to its largest letters.
 
+Found by Fable on a last read, after that try: a picture that went away while a finger held it
+(the camera going off in the middle of a drag) could come back where the finger was instead of
+in its corner. One small safeguard puts it back. **This one was not tried on a phone.**
+
 ## What CodeRabbit found (part 1)
 
 Three small points, all taken:
