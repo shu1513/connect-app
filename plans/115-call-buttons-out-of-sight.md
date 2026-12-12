@@ -27,8 +27,12 @@ Cory is the customer, Hana the host.
 - **What must be seen without a touch still shows by itself** in the band at the top: the
   countdown in the last 2 minutes with "Add time", a sentence such as "Hana has their camera
   off", and the news that a call paid for afterwards has got its end.
-- **Five buttons where there were six, and no words under them:** microphone, camera, loudspeaker,
-  chat, leave. That is the number an iPhone's own video calls have.
+- **Four buttons where there were six, and no words under them:** microphone, camera, chat, leave.
+- **No loudspeaker button** (the founder, the same day: "we can also remove the volume button from
+  the bottom I think. since people have volume control on their phone or computer"). The button
+  did not set the loudness: it moved the sound between the loudspeaker and the ear. Without it
+  the sound comes from the loudspeaker, or from headphones when some are connected, and a person
+  without headphones cannot take it to the ear. Told to the founder.
 - **"Turn camera" stands on one's own picture**, at its bottom right, with the other small buttons
   that a touch on that picture brings. An iPhone's own calls have it there too.
 
@@ -50,8 +54,6 @@ Cory is the customer, Hana the host.
 - When they stay (alone, an unread chat line, a screen reader, the keyboard on them).
 - Which button left the row (turn camera, to one's own picture), and that the words under the
   buttons went.
-- That the loudspeaker button stays: without it a person without headphones cannot take the
-  sound to the ear. Told to the founder; removing it would make four.
 - That "Leave" and "End call now" stay two buttons. They do different things: "Leave" steps out
   and one can come back while the time runs; "End call now" ends the call for both (plan 51).
 - That the website's top line (the clock button, "End call now") and its page heading stay in
@@ -78,15 +80,16 @@ Cory is the customer, Hana the host.
   resting mouse; showing while the keyboard is on a button; coming by themselves at a chat line
   and staying until it is read; at a phone's width a touch brings them, a second sends them away,
   a touch on one's own picture brings its small buttons and not the row; staying when Hana leaves.
-- **The Android test phone, a real call:** just the faces; a touch brings five buttons without
-  words and the band; a touch on one's own picture brings its four small buttons; "turn camera"
+- **The Android test phone, a real call:** just the faces; a touch brings the buttons without
+  words and the band (five then; the loudspeaker button was taken off afterwards); a touch on one's own picture brings its four small buttons; "turn camera"
   turns the camera; the buttons go by themselves; a chat line from Hana brings them with the chat
   button drawn light; closing the chat leaves them in view.
 
 ## What is not built, and why
 
-- **Four buttons** (without the loudspeaker) and **one red button** in place of "Leave" and "End
-  call now": both would take something away from a person; the founder has not asked for either.
+- **One red button** in place of "Leave" and "End call now". The founder asked whether "End call
+  now" is needed at all (people may press it by accident; "leave then report someone is the same
+  as end the call then report"). Explained and asked, not built: see the founder's answer.
 - **The website's video does not fill the whole window.** Not asked for.
 
 ## Not checked by anyone

@@ -17720,8 +17720,8 @@ points are the builder's. A point for the lawyer is section 68 of `docs/for-the-
 talk itself would be just the faces", and fewer buttons, as an iPhone's own calls have.
 
 **What.** In the phone apps the row of buttons and the band at the top are out of sight during
-the talk; a touch on the other person brings them for 5 seconds. Five buttons without words
-(microphone, camera, loudspeaker, chat, leave); "turn camera" stands on one's own picture. On
+the talk; a touch on the other person brings them for 5 seconds. Four buttons without words
+(microphone, camera, chat, leave; the founder took the loudspeaker button off); "turn camera" stands on one's own picture. On
 the website the row under the pictures goes 4 seconds after the mouse last moved and carries
 pictures without words. In both, the buttons stay while nobody is there to look at and while a
 chat line was not read; the countdown and other news show by themselves.

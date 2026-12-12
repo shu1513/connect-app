@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ConnectionState, type DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Alert, Animated, AppState, Keyboard, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Alert, Animated, AppState, Keyboard, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
@@ -35,8 +35,8 @@ function NoPictures() {
 /**
  * Inside the call (plans/45-phone-apps/09-the-call.md): the other person large, oneself small in
  * a corner (a touch on one's own picture brings three small buttons: bigger or smaller, another corner,
- * hidden; and it can be dragged to a corner: plans/113-call-screen-other-person-large.md), and five buttons without words (they are out of sight until the screen is touched, plans/115-call-buttons-out-of-sight.md; turning the camera around stands on one's own picture): microphone, camera, loudspeaker or
- * earpiece, the chat, leave. "End call now" is one touch away, and asks once, saying what it costs.
+ * hidden; and it can be dragged to a corner: plans/113-call-screen-other-person-large.md), and four buttons without words (they are out of sight until the screen is touched, plans/115-call-buttons-out-of-sight.md; turning the camera around stands on one's own picture; no button for the loudspeaker): microphone, camera,
+ * the chat, leave. "End call now" is one touch away, and asks once, saying what it costs.
  *
  * While this is on the screen the phone stays awake, and the screen is marked so that the
  * phone's own screenshots and screen recordings show black where the phone allows that. Nothing
@@ -136,7 +136,6 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
   const connection = useConnectionState();
   const [front, setFront] = useState(true);
-  const [loud, setLoud] = useState(true);
   const [turning, setTurning] = useState(false);
   // Whether the other person has been here at all: "has left" is only said of someone who came.
   const [seen, setSeen] = useState(false);
@@ -324,15 +323,6 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
       .catch(() => {});
     setTurning(false);
   }
-  async function sound() {
-    // An iPhone only tells "its own choice" from "the loudspeaker"; an Android phone names both.
-    const want = Platform.OS === "ios" ? (loud ? "default" : "force_speaker") : loud ? "earpiece" : "speaker";
-    const there = await AudioSession.getAudioOutputs().catch(() => [] as string[]);
-    if (!there.includes(want)) return;
-    await AudioSession.selectAudioOutput(want)
-      .then(() => setLoud(!loud))
-      .catch(() => {});
-  }
   function endNow() {
     // Asked once. The question stays up whatever happens beneath it: a "yes" only counts while this call is still the screen in front.
     const still = watch();
@@ -438,7 +428,8 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
       >
         <Round icon={isMicrophoneEnabled ? "mic" : "mic-off"} label={isMicrophoneEnabled ? words.microphoneOn : words.microphoneOff} off={!isMicrophoneEnabled} onPress={() => void microphone()} />
         <Round icon={isCameraEnabled ? "videocam" : "videocam-off"} label={isCameraEnabled ? words.cameraOn : words.cameraOff} off={!isCameraEnabled} onPress={() => void camera()} />
-        <Round icon={loud ? "volume-high" : "ear"} label={loud ? words.loudspeaker : words.earpiece} onPress={() => void sound()} />
+        {/* No button for the loudspeaker (the founder, 11 December 2026): the sound comes from the loudspeaker, or from
+            headphones when some are connected, and its loudness is set with the phone's own buttons. */}
         {/* Drawn light while the other person has written something that was not looked at yet. */}
         <Round icon="chatbubble-ellipses" label={words.chat} says={chatNew ? words.chatNew : words.chat} off={chatNew} onPress={() => setChatOpen(true)} />
         <Round icon="exit-outline" label={words.leave} leave onPress={onLeave} />
