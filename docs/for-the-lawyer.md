@@ -4154,7 +4154,14 @@ $50, or one his card did not pay for, it offers plain $5.00, $10.00 and $20.00. 
 offered $2.00, $5.00 and $10.00 after every call. Nothing is paid by anything in the box: the
 next page shows the amount, the fee and what the host receives, and asks again.
 
-**To decide:** whether suggesting percentages, or having one amount chosen when the box
+**Added the same day, by the founder, against a mistyped amount.** The largest tip is $500
+after any call (before: $100,000, the ceiling of every card payment); more is refused with
+"The largest tip is $500." A tip of $100 or more opens a box before the card step, "You are
+sending Hana Host a tip of $150.00.", with OK and Cancel; only OK goes on. The Payment Terms
+(section 11.5) name the smallest tip, US $2, and no largest one.
+
+**To decide:** whether the Payment Terms should name the largest tip; and whether suggesting
+percentages, or having one amount chosen when the box
 opens, is a problem under the rules against pressing or steering a customer (the United
 Kingdom, the European Union, the Federal Trade Commission in the United States), and whether
 the box should open with nothing chosen.

@@ -17779,4 +17779,10 @@ customer's card paid for it, each with its dollars ("20% ($24.00)"); after a che
 one out of a member's month, plain $5.00, $10.00, $20.00. The field for another amount stays,
 from $2. Nothing else about a tip changes; nothing in the phone apps.
 
+**Added the same day (the founder), against a mistyped amount.** The largest tip is $500
+after any call ("I think we can just set a maximum of $500 flat."); a share over $500 is left
+out of the box. A tip of $100 or more opens a box before the card step, "You are sending Hana
+Host a tip of $150.00.", with OK and Cancel ("so the customer really knows before sending
+it"). A limit that followed the call's price was built first and taken out again.
+
 **Checked.** See the plan ("How it was checked"). For the lawyer: section 71.

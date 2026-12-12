@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { tipChoices } from "@/lib/contributions/tip-rules";
+import { MAX_TIP_CENTS, tipChoices } from "@/lib/contributions/tip-rules";
 import type { TipView } from "@/lib/contributions/tips";
 import { stateOf } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
@@ -19,9 +19,12 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
  * is paid, and not here beside each amount (the founder, 11 December 2026: it "confuses the customer").
  *
  * The three amounts follow what the call cost (`callCents`, plans/118-tip-amounts-by-percent.md): "10% ($12.00)",
- * or plain amounts after a call under $50.00.
+ * or plain amounts after a call under $50.00. The largest tip (plans/118, decision 7) is named beside the field,
+ * so that nobody has to find it out by trying. The second amount is the chosen one when the box opens (the first,
+ * after a call so dear that only one is offered).
  */
 export function TipAsk({ callId, hostName, callCents }: { callId: string; hostName: string; callCents: number }) {
+  const choices = tipChoices(callCents);
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
       <h2 className="text-base font-semibold">Thank {hostName} with a tip</h2>
@@ -29,17 +32,17 @@ export function TipAsk({ callId, hostName, callCents }: { callId: string; hostNa
       <form action="/tips/new" method="get" className="mt-2">
         <input type="hidden" name="call" value={callId} />
         <ul className="space-y-1">
-          {tipChoices(callCents).map(({ cents, percent }, index) => (
+          {choices.map(({ cents, percent }, index) => (
             <li key={cents}>
               <label className="inline-flex min-h-9 items-center gap-2">
-                <input type="radio" name="amount" value={(cents / 100).toFixed(2)} defaultChecked={index === 1} />
+                <input type="radio" name="amount" value={(cents / 100).toFixed(2)} defaultChecked={index === Math.min(1, choices.length - 1)} />
                 {percent === null ? formatMoney(cents) : `${percent}% (${formatMoney(cents)})`}
               </label>
             </li>
           ))}
         </ul>
         <label className="mt-2 block">
-          Or another amount, in dollars (from $2)
+          Or another amount, in dollars (from $2 to ${MAX_TIP_CENTS / 100})
           <input type="text" name="other" inputMode="decimal" maxLength={12} placeholder="7.00" className="mt-1 block w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
         </label>
         <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">

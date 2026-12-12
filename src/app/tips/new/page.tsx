@@ -6,12 +6,13 @@ import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
 import { ContributionError } from "@/lib/contributions/rules";
-import { callDay, reachesHost, readTip, refusal, TIP_WORDING_VERSION, tipSentences, whyNoTip } from "@/lib/contributions/tip-rules";
+import { callDay, reachesHost, readTip, refusal, sureWords, TIP_WORDING_VERSION, tipSentences, whyNoTip } from "@/lib/contributions/tip-rules";
 import { tipFacts, tipTermsOfHost } from "@/lib/contributions/tips";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { requireUser } from "@/lib/session";
 import { startTipAction } from "../actions";
+import { ContinueToCard } from "./sure";
 
 export const metadata: Metadata = { title: "Give a tip" };
 
@@ -99,9 +100,8 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
             <input type="hidden" name="wording" value={TIP_WORDING_VERSION} />
             {/* What this page said the host receives: the tip does not start if that is no longer so. */}
             <input type="hidden" name="reaches" value={reachesHost(tipCents, terms)} />
-            <button type="submit" className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white">
-              Continue to the card step
-            </button>
+            {/* A tip of $100.00 or more asks once more, in a box, before it goes on (plans/118, decision 8). */}
+            <ContinueToCard sure={sureWords(tipCents, hostName)} />
             <p className="mt-2 opacity-70">The next step asks for your card. Nothing is held until you have paid there.</p>
           </form>
         </section>

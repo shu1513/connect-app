@@ -13,6 +13,14 @@ the price of the call:
 - Cory is a member and the call was part of his month, so his card was not charged for it. The
   box offers plain $5.00, $10.00, $20.00 and the field.
 
+Two more things, added by the founder on the same day as a net for a mistyped amount:
+
+- **The largest tip is $500**, after any call. Cory means $50.00 and types 5000: the page says
+  "The largest tip is $500." Before, the limit was $100,000.
+- **A tip of $100 or more asks once more.** Cory types 150 and presses "Continue to the card
+  step". A box opens over the page: "You are sending Hana Host a tip of $150.00." with **OK**
+  and **Cancel**. Only OK goes on to the card step.
+
 Nothing else about a tip changes: what he pays, the fee that comes out of it (plan 117), the
 three days it is held, refunds.
 
@@ -66,8 +74,35 @@ spoke of the lowest of the three amounts. Raising the smallest tip itself would 
 the Payment Terms ("from US $2"). Left as it is until the founder says otherwise; the field's
 label keeps "(from $2)".
 
-**6. Nothing changes on the summary page, in the emails, in the agreements or in the phone
-apps** (tips are not in the apps).
+**6. Nothing changes in the emails, in the agreements or in the phone apps** (tips are not in
+the apps). The summary page gets the box of decision 8 and nothing else.
+
+**7. The largest tip is $500.00, after any call** (the founder: "I think we can just set a
+maximum of $500 flat."). How it came about: the founder asked for a limit against a mistyped
+amount; the builder looked at Uber and Lyft (reported: twice the fare, never more than $100
+and $50) and proposed "twice the call's price, or $100 if that is more"; the founder raised
+that to $250, then $500, and then chose one plain number. The field's label names it: "(from
+$2 to $500)". More is refused on the summary page and again when the tip starts: "The largest
+tip is $500." A tip that exists already is not touched.
+
+What follows for the three shares (the builder): a share that would be more than $500.00 is
+left out. After a $2,000 call the box offers 10% ($200.00) and 20% ($400.00); after a $5,000
+call 10% ($500.00) alone; after a dearer call one plain choice, $500.00. All three fit for
+every call up to $1,666.67. The second amount is the chosen one when the box opens (the first
+when only one is offered).
+
+**8. A tip of $100.00 or more asks once more, in a box with "OK" and "Cancel"** (the founder:
+"anything $100 or above we have a confirmation thing so the customer really knows before
+sending it", and "something like 'sending {host name} a gratitude of $500' 'Ok, Cancel'").
+On the summary page, "Continue to the card step" opens the box: "You are sending Hana Host a
+tip of $150.00." OK sends the form; Cancel and the Escape key close the box and nothing is
+sent. The builder's choices: the word "tip" in place of "gratitude", since every other page
+says "tip"; the box is the page's own (the browser's dialog element, as the calendar's box
+is), not the browser's "confirm" window, because some browsers inside other apps (Instagram,
+TikTok) do not show that window; when the box opens the keyboard is on its sentence, not on a
+button, so a key on its way to the page cannot answer it; the box is the page's only, so the
+server does not ask for a proof that OK was pressed (with scripts switched off the button
+sends the form directly, and the card step still shows the amount on its button).
 
 ## What gets built
 
@@ -76,6 +111,10 @@ apps** (tips are not in the apps).
 - `tip-rules.ts`: `cardPaidCents(receipts)` works the call's price out of what the results
   page has already read (decision 3); no new question to the database.
 - `tip.tsx`: the box draws the three choices with "10% ($12.00)" or "$5.00".
+- `tip-rules.ts`: `TIP.maxCents` (50,000) is the largest tip, read by `readTip`, by
+  `tipChoices` and by the field's label; `TIP.sureFromCents` (10,000) and `sureWords` give the
+  box's sentence.
+- `src/app/tips/new/sure.tsx`: the button "Continue to the card step" with its box.
 - Tests for `tipChoices`; `scripts/tip-check.ts`: the box after a call that cost nothing ($5,
   $10, $20) and after a call whose card payment was $120 (10% ($12.00), 20% ($24.00), 30%
   ($36.00)), and that pressing "Give a tip" with the middle one leads to a summary of $24.00.
@@ -88,6 +127,9 @@ apps** (tips are not in the apps).
 3. A call the card did not pay for offers the plain three.
 4. Added time counts: a $40 call with $20 of added time offers 10% ($6.00).
 5. The chosen amount reaches the summary page to the cent.
+6. $500.00 is taken and $500.01 is refused, on the summary page and when the tip starts.
+7. A tip of $100.00 has the box and one of $99.99 has none; the button opens the box and
+   sends nothing; Cancel closes it; OK sends the form.
 
 ## How it is checked
 
@@ -106,8 +148,26 @@ apps** (tips are not in the apps).
   and `cardPaidCents`; the website's tests, lint and types.
 - Both boxes photographed in a real browser and sent to the founder.
 
+After the largest tip and the box for a large tip were added (decisions 7 and 8), the same
+day:
+
+- `scripts/tip-check.ts --payouts` again, same copy, Stripe's test mode: 153 of 153. New in
+  it: $500.00 is taken and $500.01 refused, on the summary page and by the start of a tip; the
+  field's label names the limit; the page of a $100.00 tip carries the box and that of a
+  $99.99 tip does not.
+- In a real browser (hidden Chrome) on the test website: a $24.00 tip has no box; for $150.00
+  the button opens the box, with the keyboard on its sentence, and nothing is sent; Cancel
+  closes it and the page stays; 5000 typed is refused with "The largest tip is $500."; for
+  $100.00, OK sends the form and the card step opens ("$100.00 is first only held"). A picture
+  of the box went to the founder.
+- Tests: the shares for every price up to $7,000.00, the ones left out, `sureWords`; all
+  2,248 website tests (one, about a picture's size, timed out under load and passes alone, as
+  before), lint and types.
+
 **Not checked by anyone:** a call whose money is still only held when the box shows, and a
-call with added time, were tried in the tests only, not in a browser; Safari and Firefox.
+call with added time, were tried in the tests only, not in a browser; Safari and Firefox; the
+box inside Instagram's or TikTok's own browser, and on a phone; the box of a call dearer than
+$1,666.67 (fewer than three shares) in a browser, only in tests.
 
 ## Astra's check of the plan (11 December 2026): "ready with changes", three points
 
@@ -141,6 +201,10 @@ the box is worth.
 
 ## Not built, and why
 
+- **A limit that follows the call's price** ("twice the call's price, or $500 if that is
+  more"). Built first and taken out again the same day: the founder chose the flat $500.
+- **A proof on the server that OK was pressed.** See decision 8.
+
 - **A "no tip" button.** Not asked for; not tipping is leaving the box alone, as today.
 - **Whole-dollar amounts** (10% of $73.50 shown as $7.00). Not asked for; the exact cents are
   shown.
@@ -148,6 +212,8 @@ the box is worth.
 
 ## For the lawyer (in `docs/for-the-lawyer.md`)
 
+- The largest tip ($500) and the box that asks before a tip of $100 or more: the Payment Terms
+  name the smallest tip and no largest one. Should they?
 - The box now suggests percentages of the call's price, with the middle one chosen when it
   opens. Is a chosen amount, or a percentage, a problem under rules against pressing a
   customer (the United Kingdom, the European Union, the Federal Trade Commission's rules on

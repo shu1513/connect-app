@@ -1,0 +1,62 @@
+"use client";
+
+import { useRef } from "react";
+
+/**
+ * The button that leads to the card step, and, for a large tip, the box that asks first (plans/118, decision 8; the
+ * founder, 11 December 2026: "sending {host name} a gratitude of $500", "Ok, Cancel"). `sure` is the box's sentence,
+ * or null for a tip that needs no box: then this is the plain button.
+ *
+ * The box is the browser's own dialog, as the calendar's box is: the page behind is dimmed, and the Escape key is
+ * "Cancel". When it opens its sentence has the keyboard, not a button, so a key that was on its way to the page
+ * cannot answer it. "OK" sends the form the button stands in; without scripts the button sends it directly.
+ */
+export function ContinueToCard({ sure }: { sure: string | null }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const sentence = useRef<HTMLParagraphElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button
+        ref={button}
+        type="submit"
+        className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white"
+        onClick={(event) => {
+          if (sure === null || !box.current) return;
+          event.preventDefault();
+          if (!box.current.open) box.current.showModal();
+          sentence.current?.focus();
+        }}
+      >
+        Continue to the card step
+      </button>
+      {sure !== null && (
+        <dialog
+          ref={box}
+          aria-labelledby="tip-sure-sentence"
+          className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50"
+          data-tip-sure
+        >
+          <p id="tip-sure-sentence" ref={sentence} tabIndex={-1} className="text-lg font-bold outline-none">
+            {sure}
+          </p>
+          <div className="mt-5 flex gap-3">
+            <button
+              type="button"
+              className="rounded bg-blue-600 px-5 py-2 font-medium text-white"
+              onClick={() => {
+                box.current?.close();
+                button.current?.form?.requestSubmit();
+              }}
+            >
+              OK
+            </button>
+            <button type="button" className="rounded border border-stone-300 px-5 py-2 font-medium" onClick={() => box.current?.close()}>
+              Cancel
+            </button>
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}
