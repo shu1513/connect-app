@@ -288,7 +288,8 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   // A screen the other person shows (from the website) is shown large; the app never shares its own.
   const large = shared ?? theirs;
   const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? words.left : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;
-  const barShown = controlsOn || !large || chatNew || reader;
+  // A microphone that is off shows on one's own picture; where there is no such picture, the row stays to show it.
+  const barShown = controlsOn || !large || chatNew || reader || (!isMicrophoneEnabled && !pictureShown);
   // The band also carries what must be seen without a touch: the countdown, a sentence, adding time.
   const bandShown = barShown || clockShown || Boolean(said) || Boolean(clock.why && clock.whyInView) || Boolean(more.shown || more.added || more.notice);
   const [barFade] = useState(() => new Animated.Value(1));
@@ -347,6 +348,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
           screen reader: with one on, the buttons stay.) */}
       <Pressable
         accessible={false}
+        focusable={false}
         importantForAccessibility="no"
         onPress={() => {
           Keyboard.dismiss();
@@ -372,6 +374,12 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
               <VideoTrack trackRef={mine} objectFit="cover" mirror={front} zOrder={1} style={styles.fill} />
             </View>
           </Pressable>
+          {/* The buttons are out of sight during the talk: that one's microphone is off must still be seen. */}
+          {isMicrophoneEnabled ? null : (
+            <View pointerEvents="none" accessible accessibilityLabel={words.microphoneOff} style={styles.muted}>
+              <Ionicons name="mic-off" size={14} color="#ffffff" />
+            </View>
+          )}
         </Animated.View>
       ) : null}
       {mine && hidden && stage.width > 0 ? (
@@ -383,7 +391,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
       <Animated.View
         style={[styles.top, { paddingTop: insets.top + 12, opacity: bandFade }]}
         pointerEvents={bandShown ? "auto" : "none"}
-        onTouchStart={restControls}
+        onTouchStart={showControls}
         onLayout={(event) => setTopBand(event.nativeEvent.layout.height)}
         accessibilityElementsHidden={!bandShown}
         importantForAccessibility={choicesShown || !bandShown ? "no-hide-descendants" : "auto"}
@@ -391,7 +399,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         <View style={styles.topRow}>
           <View style={styles.clockSide}>
             {clock.last ? null : (
-              <Pressable accessibilityRole="button" accessibilityLabel={CLOCK_WORDS.show} accessibilityState={{ expanded: looking }} hitSlop={8} onPress={lookAtClock} style={styles.clockSign}>
+              <Pressable accessibilityRole="button" accessibilityLabel={CLOCK_WORDS.show} accessibilityState={{ expanded: looking }} focusable={bandShown} hitSlop={8} onPress={lookAtClock} style={styles.clockSign}>
                 <Ionicons name="time-outline" size={20} color="#ffffff" />
               </Pressable>
             )}
@@ -401,7 +409,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
               </Text>
             ) : null}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={words.endNow} onPress={endNow} hitSlop={8} style={styles.report}>
+          <Pressable accessibilityRole="button" accessibilityLabel={words.endNow} focusable={bandShown} onPress={endNow} hitSlop={8} style={styles.report}>
             <Text style={styles.reportWords}>{words.endNow}</Text>
           </Pressable>
         </View>
@@ -421,18 +429,18 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
       <Animated.View
         style={[styles.bar, { paddingBottom: insets.bottom + 12, opacity: barFade }]}
         pointerEvents={barShown ? "auto" : "none"}
-        onTouchStart={restControls}
+        onTouchStart={showControls}
         onLayout={(event) => setBar(event.nativeEvent.layout.height)}
         accessibilityElementsHidden={!barShown}
         importantForAccessibility={choicesShown || !barShown ? "no-hide-descendants" : "auto"}
       >
-        <Round icon={isMicrophoneEnabled ? "mic" : "mic-off"} label={isMicrophoneEnabled ? words.microphoneOn : words.microphoneOff} off={!isMicrophoneEnabled} onPress={() => void microphone()} />
-        <Round icon={isCameraEnabled ? "videocam" : "videocam-off"} label={isCameraEnabled ? words.cameraOn : words.cameraOff} off={!isCameraEnabled} onPress={() => void camera()} />
+        <Round shown={barShown} icon={isMicrophoneEnabled ? "mic" : "mic-off"} label={isMicrophoneEnabled ? words.microphoneOn : words.microphoneOff} off={!isMicrophoneEnabled} onPress={() => void microphone()} />
+        <Round shown={barShown} icon={isCameraEnabled ? "videocam" : "videocam-off"} label={isCameraEnabled ? words.cameraOn : words.cameraOff} off={!isCameraEnabled} onPress={() => void camera()} />
         {/* No button for the loudspeaker (the founder, 11 December 2026): the sound comes from the loudspeaker, or from
             headphones when some are connected, and its loudness is set with the phone's own buttons. */}
         {/* Drawn light while the other person has written something that was not looked at yet. */}
-        <Round icon="chatbubble-ellipses" label={words.chat} says={chatNew ? words.chatNew : words.chat} off={chatNew} onPress={() => setChatOpen(true)} />
-        <Round icon="exit-outline" label={words.leave} leave onPress={onLeave} />
+        <Round shown={barShown} icon="chatbubble-ellipses" label={words.chat} says={chatNew ? words.chatNew : words.chat} off={chatNew} onPress={() => setChatOpen(true)} />
+        <Round shown={barShown} icon="exit-outline" label={words.leave} leave onPress={onLeave} />
       </Animated.View>
 
       {chatOpen ? (
@@ -488,9 +496,9 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
  * One round button of the bar. No words under it (plans/115-call-buttons-out-of-sight.md): the picture on it says
  * what it is, and whether it is on or off. `says`: what a screen reader says, where that is more than its name.
  */
-function Round({ icon, label, says, onPress, off = false, leave = false, disabled = false }: { icon: keyof typeof Ionicons.glyphMap; label: string; says?: string; onPress: () => void; off?: boolean; leave?: boolean; disabled?: boolean }) {
+function Round({ icon, label, says, onPress, shown, off = false, leave = false, disabled = false }: { icon: keyof typeof Ionicons.glyphMap; label: string; says?: string; onPress: () => void; /** Out of sight, it cannot be reached with a keyboard either. */ shown: boolean; off?: boolean; leave?: boolean; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ disabled }} disabled={disabled} hitSlop={6} onPress={onPress} style={[styles.round, leave ? styles.roundLeave : off ? styles.roundOff : null, disabled ? styles.dim : null]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ disabled }} disabled={disabled} focusable={shown} hitSlop={6} onPress={onPress} style={[styles.round, leave ? styles.roundLeave : off ? styles.roundOff : null, disabled ? styles.dim : null]}>
       <Ionicons name={icon} size={24} color={off && !leave ? "#1c1917" : "#ffffff"} />
     </Pressable>
   );
@@ -509,6 +517,7 @@ const styles = StyleSheet.create({
   signs: { position: "absolute", top: 4, right: 4, left: 4, flexDirection: "row", justifyContent: "flex-end", gap: 6 },
   signsLeft: { justifyContent: "flex-start" },
   turn: { position: "absolute", right: 4, bottom: 4 },
+  muted: { position: "absolute", left: 4, bottom: 4, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#dc2626" },
   show: { position: "absolute" },
   top: { position: "absolute", top: 0, right: 0, left: 0, paddingHorizontal: 16, paddingBottom: 12, gap: 8, backgroundColor: "rgba(12,10,9,0.55)" },
   clockSide: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },

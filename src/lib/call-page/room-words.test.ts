@@ -50,6 +50,15 @@ describe("the call's stage on the website (plans/113-call-screen-other-person-la
     expect(ROOM_WORDS.showMine).toBe("Show my picture");
     expect(ROOM_WORDS.youShare).toBe("You are sharing your screen.");
     expect(ROOM_WORDS.showClock).toBe("Show the time");
+    expect([ROOM_WORDS.barMicrophone, ROOM_WORDS.barCamera, ROOM_WORDS.barChooseMicrophone, ROOM_WORDS.barChooseCamera, ROOM_WORDS.barShare, ROOM_WORDS.barChat, ROOM_WORDS.barLeave]).toEqual([
+      "Microphone",
+      "Camera",
+      "Choose a microphone",
+      "Choose a camera",
+      "Share screen",
+      "Chat",
+      "Leave",
+    ]);
   });
 
   it("the large space says the same sentences as the phone apps when the other person is not there", () => {

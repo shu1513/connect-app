@@ -42,6 +42,15 @@ export const ROOM_WORDS = {
   // During the call the clock is out of sight until the countdown (plans/114-clock-out-of-sight.md): the name of the
   // small button that shows it for a moment. It fits "Time left", "Starts in" and "This call has run for".
   showClock: "Show the time",
+  // The row of buttons under the pictures carries pictures without words (plans/115-call-buttons-out-of-sight.md):
+  // their names, for a screen reader and for a resting mouse.
+  barMicrophone: "Microphone",
+  barCamera: "Camera",
+  barChooseMicrophone: "Choose a microphone",
+  barChooseCamera: "Choose a camera",
+  barShare: "Share screen",
+  barChat: "Chat",
+  barLeave: "Leave",
 } as const;
 
 /** Why a call that is paid for afterwards ends where it ends (`PayAfterWhy` in src/lib/booking/pay-after.ts; written out here because this file has nothing of the server in it). */

@@ -8,6 +8,7 @@ import {
   LayoutContextProvider,
   ParticipantTile,
   RoomAudioRenderer,
+  useAudioPlayback,
   useConnectionState,
   useCreateLayoutContext,
   useLocalParticipant,
@@ -24,6 +25,16 @@ import { largeSpace, nearestCorner, nextCorner, smallPictures, START_CORNER, typ
 const DRAG_FROM = 6;
 /** The row of buttons under the pictures goes out of sight this long after the mouse last moved, or after a touch brought it. */
 const BAR_MS = 4_000;
+/** The row's buttons carry pictures without words: which name belongs to which. */
+const BAR_NAMES: [string, string][] = [
+  ['.lk-button[data-lk-source="microphone"]', ROOM_WORDS.barMicrophone],
+  ['.lk-button[data-lk-source="camera"]', ROOM_WORDS.barCamera],
+  ['.lk-button-group:has([data-lk-source="microphone"]) .lk-button-menu', ROOM_WORDS.barChooseMicrophone],
+  ['.lk-button-group:has([data-lk-source="camera"]) .lk-button-menu', ROOM_WORDS.barChooseCamera],
+  ['.lk-button[data-lk-source="screen_share"]', ROOM_WORDS.barShare],
+  [".lk-chat-toggle", ROOM_WORDS.barChat],
+  [".lk-disconnect-button", ROOM_WORDS.barLeave],
+];
 
 /** Whether a picture is taller than wide (a phone held upright). A camera that is off has no shape yet: wide. */
 function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
@@ -149,6 +160,8 @@ export function CallStage({ otherName }: { otherName: string }) {
   // does the keyboard reaching one of them (that one in the style sheet); a finger touches the picture, and touches
   // anywhere else to send them away.
   const mineBox = useRef<HTMLDivElement>(null);
+  // A touch that sent the small buttons of one's own picture away has done its work: it does not also move the row.
+  const touchUsed = useRef(false);
   const firstTool = useRef<HTMLButtonElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
   // "Hide" takes away the very button that was pressed, and so does "Show". The keyboard then goes to what stands
@@ -162,7 +175,9 @@ export function CallStage({ otherName }: { otherName: string }) {
   useEffect(() => {
     if (!toolsOpen) return;
     const outside = (event: PointerEvent) => {
-      if (!mineBox.current?.contains(event.target as Node)) setToolsOpen(false);
+      if (mineBox.current?.contains(event.target as Node)) return;
+      setToolsOpen(false);
+      touchUsed.current = true;
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
@@ -191,9 +206,21 @@ export function CallStage({ otherName }: { otherName: string }) {
     };
   }, [restBar]);
   const lastWasTouch = useRef(false);
+  // A browser that will not play sound until the person presses something puts a button for that into the row
+  // (the video kit's own): the row stays until it was pressed.
+  const { canPlayAudio } = useAudioPlayback();
+  // The names of the row's buttons, which carry pictures only. (The kit draws them; it takes no names for them.)
+  useEffect(() => {
+    for (const [which, name] of BAR_NAMES) {
+      for (const button of inner.current?.querySelectorAll(`.lk-control-bar ${which}`) ?? []) {
+        if (button.getAttribute("aria-label") !== name) button.setAttribute("aria-label", name);
+        if (button.getAttribute("title") !== name) button.setAttribute("title", name);
+      }
+    }
+  });
   function stageTouched(event: ReactMouseEvent<HTMLDivElement>) {
     // A mouse brings the row by moving. A touch on one's own picture is for that picture's small buttons.
-    if (!lastWasTouch.current || (event.target as HTMLElement).closest(".call-stage-pictures, button")) return;
+    if (!lastWasTouch.current || touchUsed.current || (event.target as HTMLElement).closest(".call-stage-pictures, button")) return;
     if (barOn) setBarOn(false);
     else {
       setBarOn(true);
@@ -207,9 +234,10 @@ export function CallStage({ otherName }: { otherName: string }) {
         <div
           ref={inner}
           className="lk-video-conference-inner"
-          data-bar={barOn || !other ? "on" : "off"}
+          data-bar={barOn || !other || !canPlayAudio ? "on" : "off"}
           onPointerDownCapture={(event) => {
             lastWasTouch.current = event.pointerType !== "mouse";
+            touchUsed.current = false;
           }}
           onPointerMove={(event) => {
             if (event.pointerType !== "mouse") return;

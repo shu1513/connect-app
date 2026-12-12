@@ -85,6 +85,31 @@ Cory is the customer, Hana the host.
   turns the camera; the buttons go by themselves; a chat line from Hana brings them with the chat
   button drawn light; closing the chat leaves them in view.
 
+## What the check of the code found (11 December 2026)
+
+`gpt-6.2-sol` at high effort through the Codex helper, one round, seven points, all taken (the
+third in part):
+
+1. Website: a browser that will not play sound until the person presses something gets a button
+   for that in the row, and the row was hidden: the row now stays until sound can play.
+2. Website: without words the row's buttons had no names for a screen reader: each has its name
+   now (also shown under a resting mouse).
+3. Apps: a keyboard connected to an Android phone could reach buttons that were out of sight:
+   they cannot be reached while hidden, and the see-through touch area is no stop for a keyboard.
+   (Not built: bringing the buttons with such a keyboard; the phone has its touch screen.)
+4. Website: a click on a button left the keyboard's mark on it, and the row then never went:
+   only a keyboard that really is on a button keeps the row.
+5. Apps: with the row gone nothing showed that one's microphone is off: a small red sign now
+   stands on one's own picture; where there is no such picture, the row stays.
+6. Website: a touch that sent the small buttons of one's own picture away also moved the row:
+   it does only the first now.
+7. Apps: a touch on a button while the row stayed for another reason did not start the 5 seconds
+   anew.
+
+Tried again after these: the website's real call (22 checks, the Tab key and a mouse click on the
+microphone among them), and the Android test phone (four buttons; the red sign with the
+microphone off).
+
 ## What is not built, and why
 
 - **One red button** in place of "Leave" and "End call now". The founder asked whether "End call
