@@ -101,8 +101,9 @@ says "tip"; the box is the page's own (the browser's dialog element, as the cale
 is), not the browser's "confirm" window, because some browsers inside other apps (Instagram,
 TikTok) do not show that window; when the box opens the keyboard is on its sentence, not on a
 button, so a key on its way to the page cannot answer it; the box is the page's only, so the
-server does not ask for a proof that OK was pressed (with scripts switched off the button
-sends the form directly, and the card step still shows the amount on its button).
+server does not ask for a proof that OK was pressed. The button of a tip with a box sends
+nothing by itself (Astra's point): a press before the page's scripts have loaded is lost, not
+a tip without the question. With scripts switched off, a tip of $100 or more cannot be sent.
 
 ## What gets built
 
@@ -160,6 +161,9 @@ day:
   closes it and the page stays; 5000 typed is refused with "The largest tip is $500."; for
   $100.00, OK sends the form and the card step opens ("$100.00 is first only held"). A picture
   of the box went to the founder.
+- After Astra's point on the button was taken: the browser try again (the button is a plain
+  one, the box opens, Cancel sends nothing, OK leads to the card step) and
+  `scripts/tip-check.ts --payouts` again, 153 of 153.
 - Tests: the shares for every price up to $7,000.00, the ones left out, `sureWords`; all
   2,248 website tests (one, about a picture's size, timed out under load and passes alone, as
   before), lint and types.
@@ -198,6 +202,16 @@ Not taken (the builder): the receipt on the same page shows the same number in t
 so the box agrees with the page; the next load is right; and the customer picks or types the
 amount in any case. Changing how the results page reads a call's money for this is more than
 the box is worth.
+
+## Astra's check of the largest tip and the box (commit ef0076c1): "ready with changes", one point, taken
+
+Read through the Codex helper. It found the amounts, the limit's words, the shares and the
+chosen one, OK sending the form with all its fields, the keys (Enter, Escape) and the check
+script right, and no place that still knows the old limit. Its one point: the button was a
+sending button until the page's scripts had loaded, so a quick press on a slow phone could go
+past the box. Taken in the smaller form: with a box it is a plain button. Its second half, a
+separate sending button for browsers with scripts switched off, was not taken (the builder):
+two buttons for a case nobody has.
 
 ## Not built, and why
 

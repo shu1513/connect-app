@@ -9,7 +9,8 @@ import { useRef } from "react";
  *
  * The box is the browser's own dialog, as the calendar's box is: the page behind is dimmed, and the Escape key is
  * "Cancel". When it opens its sentence has the keyboard, not a button, so a key that was on its way to the page
- * cannot answer it. "OK" sends the form the button stands in; without scripts the button sends it directly.
+ * cannot answer it. "OK" sends the form the button stands in. The button of a tip with a box sends nothing by
+ * itself, so a press before the scripts have loaded is lost and not a tip without the question.
  */
 export function ContinueToCard({ sure }: { sure: string | null }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -19,11 +20,11 @@ export function ContinueToCard({ sure }: { sure: string | null }) {
     <>
       <button
         ref={button}
-        type="submit"
+        // With a box, a plain button: a press before the page's scripts have loaded must not send the form past it.
+        type={sure === null ? "submit" : "button"}
         className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white"
-        onClick={(event) => {
+        onClick={() => {
           if (sure === null || !box.current) return;
-          event.preventDefault();
           if (!box.current.open) box.current.showModal();
           sentence.current?.focus();
         }}
