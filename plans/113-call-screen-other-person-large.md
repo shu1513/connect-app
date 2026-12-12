@@ -79,8 +79,9 @@ Cory is a customer on the website. Hana is the host. Both are in the call.
 11. **On a narrow screen** (the website on a phone) it is the same, with the two sizes a little
     smaller. Today the two tiles are stacked there.
 
-**How much of a picture is shown** stays the video service's own rule, as today: a wide picture
-fills its box, a tall picture (a phone's) and a shared screen are shown whole.
+**How much of a picture is shown.** The large picture keeps the video service's own rule, as
+today: a wide picture fills its box, a tall picture (a phone's) and a shared screen are shown
+whole. A small picture fills its box (a phone's tall picture gets a tall box).
 
 **Nothing is remembered.** Each call starts the same way: Cory's picture small, bottom right, in
 view. The size, the corner and "hidden" last for the call he is in.
@@ -190,9 +191,80 @@ Fable's (each can be changed by a word from the founder):
   website in Safari on a real iPhone (the hidden browser is Chrome); how dragging feels with a
   real mouse.
 
+## What is built
+
+The founder, 11 December 2026, after reading the plan and what its check found: "build it with
+the build flow".
+
+**Part 1, the website** (branch `claude/plan-113-call-stage-website`):
+
+- `src/app/calls/[id]/call-stage.tsx` stands where `<VideoConference />` stood in
+  `call-room.tsx`. Nothing else in `call-room.tsx` changed.
+- `src/lib/call-page/stage-rules.ts` (with tests): what the large space holds, which small
+  pictures there are, the nearest corner, the next corner.
+- Nine new sentences in `ROOM_WORDS`; the three sentences for "not joined", "left" and
+  "reconnecting" are the apps' own (`APP_ROOM_WORDS`).
+- The stage's look is at the end of `src/app/globals.css` (class names beginning `call-stage`).
+  The two sizes are a share of the video box's width (a fifth and a third; more on a narrow
+  box). On a box up to 520 pixels wide one's own picture carries no name while the camera is on:
+  the name would cover the face.
+- The choices open as a short list of ordinary buttons under the "⋯" button, not as a "menu" in
+  a screen reader's sense (which would promise arrow keys). The list is placed against the
+  corner the pictures stand in, so the stage's edge never cuts it off.
+
+**Part 2, the phone apps:** see below, once built.
+
+## Checked how (part 1)
+
+- Tests, lint, types and the build.
+- A real call between two hidden Chromes with pretend cameras, against the real video service,
+  on a private copy of the test database: 38 checks, all passed after the fixes below. Among
+  them: alone; both in (two tiles, no notice, the chat on the page and empty: what the
+  hidden-member check looks for); the list of choices, "Bigger", "Move to another corner",
+  Escape, a drag with the mouse to the top right, a press without moving; "Hide my picture" and
+  back, with the keyboard on the button that takes the pressed one's place; either camera off; a
+  chat line written while the chat was closed (counted on the button, there when opened); the
+  other person shares, both share, sharing stops; a phone's width, also with two small pictures
+  at "Bigger" and with the note "You are sharing your screen." above pictures in a top corner;
+  the open chat lying over one's own picture on a phone's width; the other person leaves; no
+  errors in either browser.
+- **Not run:** `scripts/quality-member-real-check.ts` (it needs the hidden member's secret and a
+  running member). What it looks for was checked by the call above instead, except the hidden
+  member itself, which this change does not touch.
+- **Not checked, a person must try:** Safari on a real iPhone, Firefox, a real finger dragging,
+  a real camera.
+
+## What the check of the code found (part 1, 11 December 2026)
+
+`gpt-6.2-sol` at high effort through the Codex helper, one round, nine points. Taken:
+
+1. On a phone the small picture could lie over the open chat: the stage now orders its parts
+   among themselves only (`isolation`).
+2. Two small pictures at "Bigger" were wider than a phone's screen: they now become smaller
+   instead, and no picture is taller than the stage.
+3. A shared screen takes the large space only once its picture arrives.
+4. The list of choices no longer calls itself a "menu"; it closes when the keyboard leaves it,
+   and the keyboard is never left on a button that is gone.
+5. One finger at a time; a drag the browser takes away settles nowhere new.
+6. On a narrow box only the name is hidden, and only while the camera is on; a muted microphone
+   keeps its sign.
+7. Pictures in a top corner stand under the note "You are sharing your screen."
+8. The "⋯" button is also always shown where any pointer is a finger (a laptop with a touch
+   screen).
+9. In part: the small picture's "fill" could lose to the video service's rule by the order of
+   the style sheets. It was made certain instead of taken out, and the plan now says that small
+   pictures fill their box.
+
+Not taken, from point 2: keeping the list of choices inside a very short window when one's own
+picture is tall and at "Bigger". It needs a window under about 450 pixels high.
+
+Found by Fable while looking at the pictures: on a phone's width the list was cut off by the
+stage's edge when two pictures stood in a left corner (now placed against the pictures' corner),
+and the note about sharing broke into two lines.
+
 ## What is not built, and why (kept up to date)
 
-- **Nothing is built yet.** This is the plan; the founder has not said "build".
+- **Part 2 (the phone apps)** is built after part 1 is merged.
 - **Pulling a corner of one's picture to any size.** Two sizes instead (decision 3).
 - **Leaving the picture anywhere on the screen.** Four corners (decision 4).
 - **"Side by side"** (today's two equal tiles, as a choice). It was in the first draft and in

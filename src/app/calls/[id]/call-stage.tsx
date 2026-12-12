@@ -67,7 +67,9 @@ export function CallStage({ otherName }: { otherName: string }) {
 
   const mine = tracks.find((track) => track.participant.isLocal && track.source === Track.Source.Camera);
   const theirs = other ? tracks.find((track) => track.participant.identity === other.identity && track.source === Track.Source.Camera) : undefined;
-  const theirScreen = other ? tracks.filter(isTrackReference).find((track) => track.participant.identity === other.identity && track.source === Track.Source.ScreenShare) : undefined;
+  // Their shared screen takes the large space only once its picture is arriving here, as in the kit's own screen:
+  // named but not yet arriving, it would put an empty box where their face was.
+  const theirScreen = other ? tracks.filter(isTrackReference).find((track) => track.participant.identity === other.identity && track.source === Track.Source.ScreenShare && track.publication.isSubscribed) : undefined;
 
   const [corner, setCorner] = useState<Corner>(START_CORNER);
   const [big, setBig] = useState(false);
@@ -81,37 +83,58 @@ export function CallStage({ otherName }: { otherName: string }) {
   // --- Moving the small pictures: dragged with a mouse or a finger, they settle in the nearest corner. ---
   const stage = useRef<HTMLDivElement>(null);
   const pictures = useRef<HTMLDivElement>(null);
-  const press = useRef<{ x: number; y: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number } | null>(null);
   const [moved, setMoved] = useState<{ x: number; y: number } | null>(null);
 
   function pressDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    // A press on the menu, or on "Show my picture", is a press on that button.
-    if ((event.target as HTMLElement).closest("button, [role='menu']")) return;
-    press.current = { x: event.clientX, y: event.clientY };
+    // One finger at a time: a second one neither takes the drag over nor ends it.
+    if (press.current) return;
+    // A press on a button (the menu's, a choice, "Show my picture") or on the open list is a press there.
+    if ((event.target as HTMLElement).closest("button, .call-stage-menu")) return;
+    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function pressMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!press.current) return;
+    if (press.current?.id !== event.pointerId) return;
     const by = { x: event.clientX - press.current.x, y: event.clientY - press.current.y };
     if (!moved && Math.hypot(by.x, by.y) < DRAG_FROM) return;
     setMenuOpen(false);
     setMoved(by);
   }
-  function pressUp() {
+  function pressUp(event: ReactPointerEvent<HTMLDivElement>) {
+    if (press.current?.id !== event.pointerId) return;
     const box = stage.current?.getBoundingClientRect();
     const at = pictures.current?.getBoundingClientRect();
-    if (press.current && moved && box && at) {
+    if (moved && box && at) {
       // Where the middle of the pictures was let go, measured from the stage's top left.
       setCorner(nearestCorner({ x: at.left + at.width / 2 - box.left, y: at.top + at.height / 2 - box.top }, { width: box.width, height: box.height }));
     }
     press.current = null;
     setMoved(null);
   }
+  /** The browser took the drag away (a phone call came in, the page scrolled): the pictures go back to the corner they were in. */
+  function pressLost(event: ReactPointerEvent<HTMLDivElement>) {
+    if (press.current?.id !== event.pointerId) return;
+    press.current = null;
+    setMoved(null);
+  }
 
-  // The menu closes on a press anywhere else and on Escape.
+  // The choices for one's own picture are a short list of ordinary buttons that opens under a button (not a "menu"
+  // in the screen reader's sense, which would promise arrow keys). It closes on a press anywhere else, on Escape,
+  // and when the keyboard leaves it.
   const menu = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const showButton = useRef<HTMLButtonElement>(null);
+  // A choice can take away the very button that was pressed. The keyboard then goes to what stands in its place:
+  // the menu's button, or "Show my picture".
+  // (Asked for in the press, done once the screen has been drawn anew: only then is the other button there.)
+  const focusOn = useRef<"menu" | "show" | null>(null);
+  useEffect(() => {
+    if (!focusOn.current) return;
+    (focusOn.current === "show" ? showButton : menuButton).current?.focus();
+    focusOn.current = null;
+  }, [big, hidden]);
   useEffect(() => {
     if (!menuOpen) return;
     const outside = (event: PointerEvent) => {
@@ -138,7 +161,7 @@ export function CallStage({ otherName }: { otherName: string }) {
     <div className="lk-video-conference">
       <LayoutContextProvider value={layout} onWidgetChange={(state) => setChatOpen(state.showChat)}>
         <div className="lk-video-conference-inner">
-          <div ref={stage} className="call-stage">
+          <div ref={stage} className="call-stage" data-sharing={isScreenShareEnabled ? "" : undefined}>
             {large === "screen" && theirScreen ? (
               <ParticipantTile trackRef={theirScreen} className="call-stage-large" />
             ) : large === "person" && theirs ? (
@@ -165,7 +188,8 @@ export function CallStage({ otherName }: { otherName: string }) {
               onPointerDown={pressDown}
               onPointerMove={pressMove}
               onPointerUp={pressUp}
-              onPointerCancel={pressUp}
+              onPointerCancel={pressLost}
+              onLostPointerCapture={pressLost}
             >
               {small.includes("other") && theirs ? <ParticipantTile trackRef={theirs} className="call-stage-small" data-tall={isTall(theirs) ? "" : undefined} /> : null}
               {small.includes("me") && mine ? (
@@ -173,42 +197,61 @@ export function CallStage({ otherName }: { otherName: string }) {
                 // to hold stops drawing its own video, its name and its "camera off" picture.
                 <div className="call-stage-mine">
                   <ParticipantTile trackRef={mine} className="call-stage-small" data-tall={isTall(mine) ? "" : undefined} />
-                  <button ref={menuButton} type="button" className="call-stage-more" aria-label={ROOM_WORDS.myPictureMenu} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+                  <button ref={menuButton} type="button" className="call-stage-more" aria-label={ROOM_WORDS.myPictureMenu} aria-expanded={menuOpen} aria-controls="call-stage-menu" onClick={() => setMenuOpen(!menuOpen)}>
                     <span aria-hidden="true">⋯</span>
                   </button>
-                  {menuOpen ? (
-                    <div ref={menu} role="menu" aria-label={ROOM_WORDS.myPictureMenu} className="call-stage-menu" data-opens={top ? "down" : "up"} data-side={left ? "left" : "right"}>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setBig(!big);
-                          setMenuOpen(false);
-                        }}
-                      >
-                        {big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger}
-                      </button>
-                      {/* Stays open: someone using the keyboard presses it again until the picture is where it should be. */}
-                      <button type="button" role="menuitem" onClick={() => setCorner(nextCorner(corner))}>
-                        {ROOM_WORDS.moveCorner}
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setHidden(true);
-                          setMenuOpen(false);
-                        }}
-                      >
-                        {ROOM_WORDS.hideMine}
-                        <span className="call-stage-menu-small">{ROOM_WORDS.stillSeesYou(otherName)}</span>
-                      </button>
-                    </div>
-                  ) : null}
+                </div>
+              ) : null}
+              {/* Beside the pictures, not inside one's own: placed against the corner they stand in, the stage's edge never cuts it off. */}
+              {menuOpen && !hidden ? (
+                <div
+                  ref={menu}
+                  id="call-stage-menu"
+                  className="call-stage-menu"
+                  data-opens={top ? "down" : "up"}
+                  data-side={left ? "left" : "right"}
+                  onBlur={(event) => {
+                    const to = event.relatedTarget as Node | null;
+                    if (to && !event.currentTarget.contains(to) && to !== menuButton.current) setMenuOpen(false);
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBig(!big);
+                      setMenuOpen(false);
+                      focusOn.current = "menu";
+                    }}
+                  >
+                    {big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger}
+                  </button>
+                  {/* Stays open: someone using the keyboard presses it again until the picture is where it should be. */}
+                  <button type="button" onClick={() => setCorner(nextCorner(corner))}>
+                    {ROOM_WORDS.moveCorner}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHidden(true);
+                      setMenuOpen(false);
+                      focusOn.current = "show";
+                    }}
+                  >
+                    {ROOM_WORDS.hideMine}
+                    <span className="call-stage-menu-small">{ROOM_WORDS.stillSeesYou(otherName)}</span>
+                  </button>
                 </div>
               ) : null}
               {hidden ? (
-                <button type="button" className="call-stage-show" onClick={() => setHidden(false)}>
+                <button
+                  ref={showButton}
+                  type="button"
+                  className="call-stage-show"
+                  onClick={() => {
+                    setHidden(false);
+                    focusOn.current = "menu";
+                  }}
+                >
                   {ROOM_WORDS.showMine}
                 </button>
               ) : null}

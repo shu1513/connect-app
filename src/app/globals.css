@@ -41,6 +41,8 @@ body {
   flex: 1 1 0;
   min-height: 0;
   container-type: size;
+  /* What stands on the stage is ordered among itself only: on a phone the open chat covers all of it. */
+  isolation: isolate;
 }
 
 .call-stage-large {
@@ -64,10 +66,12 @@ body {
 .call-stage-note {
   position: absolute;
   top: 1rem;
-  left: 50%;
+  right: 1rem;
+  left: 1rem;
   z-index: 2;
-  transform: translateX(-50%);
-  max-width: calc(100% - 2rem);
+  width: fit-content;
+  margin-inline: auto;
+  white-space: nowrap;
   padding: 0.375rem 0.75rem;
   border-radius: 9999px;
   background: rgba(0, 0, 0, 0.7);
@@ -81,6 +85,8 @@ body {
   display: flex;
   gap: 0.5rem;
   margin: 1rem;
+  /* Never wider than the stage: two pictures side by side on a narrow screen become smaller instead. */
+  max-width: calc(100% - 2rem);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -92,6 +98,10 @@ body {
 .call-stage-pictures[data-corner^="top"] {
   top: 0;
   align-items: flex-start;
+}
+/* "You are sharing your screen." stands at the top: pictures in a top corner stand under it. */
+.call-stage[data-sharing] .call-stage-pictures[data-corner^="top"] {
+  top: 2.5rem;
 }
 .call-stage-pictures[data-corner^="bottom"] {
   bottom: 0;
@@ -106,6 +116,10 @@ body {
 
 /* Two sizes, as a share of the video box's width. A picture from a phone held upright gets an upright box. */
 .call-stage-small {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  max-height: calc(100cqh - 2rem);
   width: clamp(96px, 20cqw, 240px);
   aspect-ratio: 16 / 9;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), var(--lk-box-shadow);
@@ -135,12 +149,15 @@ body {
   .call-stage-pictures[data-size="big"] .call-stage-small[data-tall] {
     width: clamp(140px, 40cqw, 320px);
   }
-  .call-stage-mine .lk-participant-metadata {
+  /* (The name only, and only while the camera is on: the dark box of a camera that is off keeps it, and a muted microphone keeps its sign.) */
+  .call-stage-mine .lk-participant-tile:not([data-lk-video-muted="true"]) .lk-participant-name,
+  .call-stage-mine .lk-participant-tile:not([data-lk-video-muted="true"]) .lk-participant-metadata-item:not(:has(.lk-track-muted-indicator-microphone)) {
     display: none;
   }
 }
-/* A small picture fills its box; the large one keeps the toolkit's rule (an upright picture and a shared screen are shown whole). */
-.call-stage-small .lk-participant-media-video {
+/* A small picture fills its box; the large one keeps the toolkit's rule (an upright picture and a shared screen are shown whole).
+   (Three class names, so that this wins over the toolkit's rule for an upright picture whatever the order of the style sheets.) */
+.call-stage .call-stage-small .lk-participant-media-video {
   object-fit: cover;
 }
 /* In a small picture the name takes less room. */
@@ -155,6 +172,8 @@ body {
 
 .call-stage-mine {
   position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /* The menu's button: shown when the mouse is over one's picture or the keyboard has reached it, and always where there is no mouse. */
@@ -180,12 +199,14 @@ body {
 .call-stage-more[aria-expanded="true"] {
   opacity: 1;
 }
-@media (hover: none) {
+@media (hover: none), (any-pointer: coarse) {
   .call-stage-more {
     opacity: 1;
   }
 }
 
+/* The list of choices is placed against the corner the pictures stand in (not against one's own picture), so
+   that the stage's edge never cuts it off. */
 .call-stage-menu {
   position: absolute;
   z-index: 4;
