@@ -213,6 +213,17 @@ past the box. Taken in the smaller form: with a box it is a plain button. Its se
 separate sending button for browsers with scripts switched off, was not taken (the builder):
 two buttons for a case nobody has.
 
+## CodeRabbit's read of the pull request (#376): three small points, none taken
+
+1. The money taken in the instant between two reads of the page (Astra's second point on the
+   first commit): not taken, for the reason given there.
+2. A hold that has run out before the helper closes it (Astra's first point): not taken, for
+   the reason given there.
+3. A tip of more than $500 started before this change, whose very first press is sent once
+   more, is now refused instead of led to its card step. Not taken (the builder): there is no
+   such tip, in the test database or anywhere, and it would stay reachable from the call's
+   page if there were.
+
 ## Not built, and why
 
 - **A limit that follows the call's price** ("twice the call's price, or $500 if that is
