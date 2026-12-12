@@ -79,6 +79,8 @@ type Live = {
 };
 
 const POLL_MS = 2_000;
+/** How long the clock stays in view after a press on its small button (plans/114-clock-out-of-sight.md). */
+const CLOCK_LOOK_MS = 6_000;
 /** A call that is paid for afterwards is asked about all through the call, this often: its end and the reason for it can change at any time. */
 const SLOW_POLL_MS = 15_000;
 
@@ -200,6 +202,14 @@ export function CallRoom(props: Props) {
   // The call's end as far as this screen knows. It only ever moves later (when time is added).
   const [endsAt, setEndsAt] = useState(() => Date.parse(props.endsAt));
   const knownEnd = useRef(Date.parse(props.endsAt));
+  // During the call the clock is out of sight, so that nothing counts beside the conversation. A press on its small
+  // button shows it until this moment (by the screen's own "now").
+  const [clockUntil, setClockUntil] = useState<number | null>(null);
+  // What the clock said at that press, for a screen reader: said once, not again each second.
+  const [clockSaid, setClockSaid] = useState("");
+  // Whether the keyboard was on that button when the countdown took its place: the countdown then takes the keyboard,
+  // so that the way to "Add time" is not lost in the last 2 minutes.
+  const clockHadKeys = useRef(false);
   const [added, setAdded] = useState<string | null>(null);
   /** Takes over a later end from the server. The end never moves back. */
   const isPayAfter = Boolean(props.payAfter);
@@ -531,18 +541,36 @@ export function CallRoom(props: Props) {
       : ((about?.ends ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ends.why, role: props.role, other: props.otherName, at: timeOfDay(endsAt), nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt) : null }) : null) ??
         (about?.ahead ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ahead.why, role: props.role, other: props.otherName, at: timeOfDay(about.ahead.at), nextAt: timeOfDay(about.ahead.nextAt) }) : null) ??
         PAY_AFTER_ROOM_WORDS.goesOn(props.role, props.payAfter.per15, props.payAfter.perMinute));
+  const clockTime = (quiet: boolean) => (
+    <p
+      className={lastMinute ? "text-2xl font-semibold text-red-600" : "text-lg font-medium"}
+      aria-live={lastMinute || quiet ? "off" : "polite"}
+      role={lastMinute ? "timer" : undefined}
+      tabIndex={lastMinute ? -1 : undefined}
+      ref={(line) => {
+        if (line && lastMinute && clockHadKeys.current) {
+          clockHadKeys.current = false;
+          line.focus();
+        }
+      }}
+    >
+      {clock}
+    </p>
+  );
+  const whyLine = whyWords && (
+    <p className={lastMinute ? "mt-1 font-semibold text-red-600" : "mt-1 text-sm opacity-80"} role={lastMinute ? "alert" : undefined} data-pay-after-why={lastMinute ? "countdown" : "line"}>
+      {whyWords}
+    </p>
+  );
   const clockLine = (
     <div>
-      <p className={lastMinute ? "text-2xl font-semibold text-red-600" : "text-lg font-medium"} aria-live={lastMinute ? "off" : "polite"} role={lastMinute ? "timer" : undefined}>
-        {clock}
-      </p>
-      {whyWords && (
-        <p className={lastMinute ? "mt-1 font-semibold text-red-600" : "mt-1 text-sm opacity-80"} role={lastMinute ? "alert" : undefined} data-pay-after-why={lastMinute ? "countdown" : "line"}>
-          {whyWords}
-        </p>
-      )}
+      {clockTime(false)}
+      {whyLine}
     </div>
   );
+
+  // In the call itself the clock line is only in view during the countdown, or for a moment after a press.
+  const looking = clockUntil !== null && now < clockUntil;
 
   // Adding time. The customer may ask from 2 minutes before the end until 15 seconds before it;
   // the host may accept until 5 seconds before it. The server checks all of this again.
@@ -658,7 +686,43 @@ export function CallRoom(props: Props) {
   return (
     <section className="mt-4 flex flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {clockLine}
+        {lastMinute ? (
+          clockLine
+        ) : (
+          <div data-call-clock={looking ? "shown" : "hidden"}>
+            <div className="flex min-h-8 items-center gap-3">
+              <button
+                type="button"
+                aria-label={ROOM_WORDS.showClock}
+                title={ROOM_WORDS.showClock}
+                aria-expanded={looking}
+                onClick={() => {
+                  setClockUntil(looking ? null : now + CLOCK_LOOK_MS);
+                  setClockSaid(looking ? "" : clock);
+                }}
+                // Asked at the moment the button is taken away (a browser sends no "lost the keyboard" for that).
+                ref={(button) => {
+                  clockHadKeys.current = false;
+                  return () => {
+                    clockHadKeys.current = document.activeElement === button;
+                  };
+                }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-current opacity-60 hover:opacity-100 focus-visible:opacity-100"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 6v6l4 2" />
+                </svg>
+              </button>
+              {looking && clockTime(true)}
+            </div>
+            {/* That a call which is paid for afterwards has got its end, and why, is news and not a clock: it stays in view. */}
+            {(looking || Boolean(about?.ends)) && whyLine}
+            <span className="sr-only" aria-live="polite">
+              {looking ? clockSaid : ""}
+            </span>
+          </div>
+        )}
         <EndNow sure={END_WORDS.sure(endCostFor({ role: props.role, billing: props.billing, pricePer15Cents: props.pricePer15Cents, wholeBookingSaid: props.wholeBookingSaid, beforeStart: now < startsAt }))} onEnd={endNow} />
       </div>
       {addTimePanel}

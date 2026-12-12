@@ -39,6 +39,9 @@ export const ROOM_WORDS = {
   stillSeesYou: (other: string) => `${other} still sees you.`,
   showMine: "Show my picture",
   youShare: "You are sharing your screen.",
+  // During the call the clock is out of sight until the countdown (plans/114-clock-out-of-sight.md): the name of the
+  // small button that shows it for a moment. It fits "Time left", "Starts in" and "This call has run for".
+  showClock: "Show the time",
 } as const;
 
 /** Why a call that is paid for afterwards ends where it ends (`PayAfterWhy` in src/lib/booking/pay-after.ts; written out here because this file has nothing of the server in it). */

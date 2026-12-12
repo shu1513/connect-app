@@ -596,7 +596,9 @@ function OneRoom({ id }: { id: string }) {
   // It stands from the moment the room is entered, also in the minute before the start, as on the website.
   const about = payAfter ? payAfterLine(live ? live.payAfter : payAfter.first, timeOfDay) : null;
   const shownClock = clockLine(words, { now, startsAt, endsAt, countdownSeconds: room.countdownSeconds, running: payAfter?.running, reasonKnown: payAfter ? Boolean(about?.countdown) : undefined });
-  const line = { ...shownClock, why: about ? (shownClock.last ? about.countdown : about.line) : null };
+  // `whyInView`: the call has got its end (the server then also sends the countdown's reason). That is news, not a
+  // clock, so its line stays in view while the clock itself is out of sight (plans/114-clock-out-of-sight.md).
+  const line = { ...shownClock, why: about ? (shownClock.last ? about.countdown : about.line) : null, whyInView: Boolean(about?.countdown) };
   if (pass) {
     return (
       <View style={styles.fill}>

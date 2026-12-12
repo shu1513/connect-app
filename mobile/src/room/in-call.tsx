@@ -5,12 +5,12 @@ import { StatusBar } from "expo-status-bar";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ConnectionState, type DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, AppState, Keyboard, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Alert, Animated, AppState, Keyboard, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
 import { useWatch } from "@/lib/here";
-import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
+import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CLOCK_WORDS, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
 import { hideCallNotice, showCallNotice } from "@/room/call-notice";
 import { ChatPanel } from "@/room/chat";
 import { MoreTime, type MoreTimeChoice } from "@/room/more-time";
@@ -58,7 +58,7 @@ export function InCall(props: {
   choices: { camera: boolean; microphone: boolean };
   words: Words;
   /** The clock line, by the server's clock. */
-  clock: { text: string; last: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null };
+  clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null };
   /** The connection ended without the person leaving: why, as the video service says it. */
   onLost: (reason?: DisconnectReason) => void;
   onLeave: () => void;
@@ -128,7 +128,7 @@ export function InCall(props: {
 /** More time, as the call's screen hands it in: the server's word, and what is on its way. */
 export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; notice: string | null; busy: string | null; answering: boolean; onAsk: (choice: MoreTimeChoice) => void; onAnswer: (id: string, accept: boolean) => void };
 
-function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
+function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
   const watch = useWatch();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
@@ -188,6 +188,21 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   const [corner, setCorner] = useState<PictureCorner>(PICTURE_START);
   const [big, setBig] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // The clock is out of sight during the call, so that nothing counts beside the conversation
+  // (plans/114-clock-out-of-sight.md). A touch on its small button shows it for a moment; the countdown shows itself.
+  const [looking, setLooking] = useState(false);
+  const lookTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (lookTimer.current) clearTimeout(lookTimer.current);
+  }, []);
+  function lookAtClock() {
+    if (lookTimer.current) clearTimeout(lookTimer.current);
+    lookTimer.current = looking ? null : setTimeout(() => setLooking(false), CLOCK_LOOK_SECONDS * 1000);
+    // A screen reader says the time once, at the touch.
+    if (!looking) AccessibilityInfo.announceForAccessibility(clock.text);
+    setLooking(!looking);
+  }
+  const clockShown = clock.last || looking;
   const [choicesOpen, setChoicesOpen] = useState(false);
   // What the picture keeps clear of, as the phone has laid it out: the band at the top, the buttons at the bottom.
   const [stage, setStage] = useState({ width: 0, height: 0 });
@@ -321,14 +336,23 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
 
       <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(event) => setTopBand(event.nativeEvent.layout.height)} importantForAccessibility={choicesShown ? "no-hide-descendants" : "auto"}>
         <View style={styles.topRow}>
-          <Text accessibilityRole={clock.last ? "timer" : undefined} style={[styles.clock, clock.last ? styles.clockLast : null]}>
-            {clock.text}
-          </Text>
+          <View style={styles.clockSide}>
+            {clock.last ? null : (
+              <Pressable accessibilityRole="button" accessibilityLabel={CLOCK_WORDS.show} accessibilityState={{ expanded: looking }} hitSlop={8} onPress={lookAtClock} style={styles.clockSign}>
+                <Ionicons name="time-outline" size={20} color="#ffffff" />
+              </Pressable>
+            )}
+            {clockShown ? (
+              <Text accessibilityRole={clock.last ? "timer" : undefined} style={[styles.clock, clock.last ? styles.clockLast : null]}>
+                {clock.text}
+              </Text>
+            ) : null}
+          </View>
           <Pressable accessibilityRole="button" accessibilityLabel={words.endNow} onPress={endNow} hitSlop={8} style={styles.report}>
             <Text style={styles.reportWords}>{words.endNow}</Text>
           </Pressable>
         </View>
-        {clock.why ? (
+        {clock.why && (clockShown || clock.whyInView) ? (
           <Text accessibilityLiveRegion="polite" style={styles.said}>
             {clock.why}
           </Text>
@@ -419,6 +443,8 @@ const styles = StyleSheet.create({
   signs: { position: "absolute", flexDirection: "row", gap: 6 },
   show: { position: "absolute" },
   top: { position: "absolute", top: 0, right: 0, left: 0, paddingHorizontal: 16, paddingBottom: 12, gap: 8, backgroundColor: "rgba(12,10,9,0.55)" },
+  clockSide: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
+  clockSign: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.6)" },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   clock: { color: "#ffffff", fontSize: type.body, fontWeight: "700", lineHeight: 22, flexShrink: 1 },
   clockLast: { fontSize: type.heading, lineHeight: 26, color: "#fecaca" },
