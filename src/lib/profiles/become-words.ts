@@ -9,6 +9,7 @@ import { moneyText } from "@/lib/format";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
 import { APP_NAME } from "@/lib/home/app-name";
+import { HOME_COUNTRY, type HostCountry } from "./countries";
 
 export const BECOME_PATH = "/become-a-host";
 
@@ -63,12 +64,12 @@ export const BECOME = {
 
   how: "How it works",
   steps: [
-    { title: "Followers ask for a time.", text: "You set the hours when you are free." },
+    { title: "Set your hours.", text: "You choose the days and times when you are free." },
+    // The founder's sentence, a step of its own since 11 December 2026 ("live chat" is the founder's word here).
+    { title: "Followers ask for a time.", text: "Your follower can request a live chat with you. You accept it, decline it or propose another time." },
     { title: "Talk with your follower.", text: "A private video call, just the two of you, right in your phone's or computer's browser. Nothing to install." },
     { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends, at the earliest. You collect it to your bank with the click of one button." },
   ],
-  /** Before the picture of a request (the founder: one sentence that says what it is). */
-  requestLine: "Your follower can request a call with you. You accept it, decline it or propose another time.",
   exampleScreen: "Example screen",
   drawing: "Drawing of a call",
   /** The clock of a booked call, as the real room words it ("Time left", src/lib/call-page/room-words.ts), with a made-up time. */
@@ -98,8 +99,8 @@ export const BECOME = {
   /** "an Instagram account", but "a TikTok account" and "a YouTube account": the list may begin with any of the three. */
   whoCreator: (names: string) => `You are a creator with ${names.startsWith("Instagram") ? "an" : "a"} ${names} account, and you want to talk with your followers.`,
   whoAdult: "You are 18 or older.",
-  whoCountry: `You live in a country where ${APP_NAME} can pay hosts.`,
-  seeCountries: "See the countries",
+  /** The founder's words (11 December 2026). The countries follow it, each by its name, in plain view. */
+  whoCountry: "You live in one of these countries.",
   whoId: "You can confirm who you are with a photo of your ID and a selfie. You do this before you accept your first call.",
   whoBank: "You have a bank account, to be paid.",
   instagramKind: "Instagram needs a Creator or Business account. Switching is free.",
@@ -112,6 +113,16 @@ export const BECOME = {
   // On "Create your account", for a person on her way to the Hosting page.
   signUpLine: `First create your ${APP_NAME} account. Then you set up your host page.`,
 } as const;
+
+/**
+ * The countries a host can apply from, by name in one line: the United States first (the founder, 11 December
+ * 2026), then the others in the order they were given, which is the order of their names.
+ */
+export function countriesLine(countries: readonly HostCountry[]): string {
+  const home = countries.filter((country) => country.code === HOME_COUNTRY);
+  const others = countries.filter((country) => country.code !== HOME_COUNTRY);
+  return `${[...home, ...others].map((country) => country.name).join(", ")}.`;
+}
 
 /** Whether a page a person is carried to after signing up is the Hosting page: then "Create your account" says what comes next. */
 export const leadsToHosting = (next: string) => next === HOSTING;
