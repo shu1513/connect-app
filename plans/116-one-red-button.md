@@ -69,7 +69,8 @@ So both stay, behind one button.
 ## Checked how
 
 - Lint, types and tests on both sides (2,234 and 420).
-- A real call between two hidden browsers, 36 checks. For the red button: no button named "End
+- A real call between two hidden browsers, 38 checks, held again after the check of the code
+  (Enter held down on the red button; the keyboard going on to the chat's button). For the red button: no button named "End
   call now" on the page; a press brings the two choices just above it and Cory stays in the
   call; they keep the row in view; a press elsewhere, Escape, and a second press send them
   away; at phone width they fit; "Step out" lands at the camera check and Hana stays; Cory
@@ -77,11 +78,32 @@ So both stay, behind one button.
   it, and the call is written down as ended by her.
 - A real call on the Android test phone: the two choices above the red button; a touch
   elsewhere sends them away; they stay while open; "Step out" lands on "Join call"; back in;
-  "End call now, for both." is written down as ended by the customer. The screen with "Report",
-  "Block" and "Neither" was still loading when the try stopped; to be looked at in the try
-  after the check of the code.
+  "End call now, for both." is written down as ended by the customer and lands on "The call
+  has ended" with "Report", "Block" and "Neither". After the check of the code: Android's
+  "back" sends the choices away and Cory stays in the call.
 
 Not checked by anyone: the iPhone simulator, a real iPhone, Safari, Firefox, screen readers.
+
+## What the check of the code found (11 December 2026)
+
+`gpt-6.2-sol` through the Codex helper, one round, five points; four taken.
+
+1. Website: Enter held down on the red button opened the choices and, by the key repeating,
+   pressed "Step out" at once. Taken: a repeating key does nothing on the choices.
+2. Apps: Android's own "back" left the call from under the open choices. Taken: it sends the
+   choices away.
+3. Apps: a screen reader on an iPhone could not reach "Stay in the call", and on Android it
+   could still reach one's own picture beneath. Taken: one box holds the choices and "Stay in
+   the call"; one's own picture is hidden from the reader meanwhile. Not built: moving the
+   reader's place onto the first choice by itself.
+4. Website: with the choices open, the keyboard could go on to the chat's button and open the
+   chat, and the choices stayed. Taken: they close when the keyboard goes elsewhere.
+5. Apps: a touch on a notice (say "the camera could not be switched on") while the choices are
+   open sends the notice away and leaves the choices. Not taken: the person stays in the call,
+   and the next touch closes them.
+
+It found no way to send "End call now" twice, no stale choices after the call ended, and
+nothing broken by what was removed.
 
 ## What is not built, and why
 

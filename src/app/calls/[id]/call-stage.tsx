@@ -239,11 +239,18 @@ export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End
       setLeaveAt(null);
       inner.current?.querySelector<HTMLButtonElement>(".lk-disconnect-button")?.focus();
     };
+    // The keyboard went on to something else (the chat's button, say): the choices do not stay open behind it.
+    const moved = (event: FocusEvent) => {
+      const target = event.target as HTMLElement;
+      if (!leaveMenu.current?.contains(target) && !target.closest(".lk-disconnect-button")) setLeaveAt(null);
+    };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", key);
+    document.addEventListener("focusin", moved);
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", key);
+      document.removeEventListener("focusin", moved);
     };
   }, [leaveAt]);
   function redButton(event: ReactMouseEvent<HTMLDivElement>) {
@@ -374,7 +381,15 @@ export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End
           {/* Pictures without words on the buttons, at every width. */}
           <ControlBar variation="minimal" controls={{ chat: true, settings: false }} />
           {leaveAt ? (
-            <div ref={leaveMenu} className="call-leave-choices" style={{ right: leaveAt.right, bottom: leaveAt.bottom }}>
+            <div
+              ref={leaveMenu}
+              className="call-leave-choices"
+              style={{ right: leaveAt.right, bottom: leaveAt.bottom }}
+              // A key held down on the red button must not go on to press the choice the keyboard has just landed on.
+              onKeyDown={(event) => {
+                if (event.repeat) event.preventDefault();
+              }}
+            >
               <button
                 type="button"
                 onClick={() => {

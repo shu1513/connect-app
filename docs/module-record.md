@@ -17742,4 +17742,6 @@ of the call. The red button brings two choices above it: "Step out. You can come
 without the second question and its sentence on what ending costs). The money rules are
 unchanged. The cost sentence at the press is in the lawyer's file (section 69).
 
-**Checked.** In the plan.
+**Checked.** Lint, types and tests on both sides; a real call between two hidden browsers (38
+checks); a real call on the Android test phone. The code was read once through the Codex helper
+(five points, four taken). Not checked: iPhone, Safari, Firefox, screen readers.

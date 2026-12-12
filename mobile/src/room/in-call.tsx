@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ConnectionState, type DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, AppState, Keyboard, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, AppState, BackHandler, Keyboard, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
@@ -208,6 +208,15 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
   // The one red button (plans/116-one-red-button.md): a touch on it brings two choices above it, "step out" and
   // "end the call for both"; a touch anywhere else sends them away and the person stays in the call.
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // The phone's own "back" sends the two choices away; it does not leave the call from under them.
+  useEffect(() => {
+    if (!leaveOpen) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      setLeaveOpen(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [leaveOpen]);
   const controlsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restControls = useCallback(() => {
     if (controlsTimer.current) clearTimeout(controlsTimer.current);
@@ -344,7 +353,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
         style={styles.large}
       />
       {mine && !hidden && stage.width > 0 ? (
-        <Animated.View {...pan.panHandlers} style={[styles.small, { left: place.left, top: place.top, width: place.width, height: place.height, transform: drag.getTranslateTransform() }]}>
+        <Animated.View {...pan.panHandlers} accessibilityElementsHidden={leaveOpen} importantForAccessibility={leaveOpen ? "no-hide-descendants" : "auto"} style={[styles.small, { left: place.left, top: place.top, width: place.width, height: place.height, transform: drag.getTranslateTransform() }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={PICTURE_WORDS.choices}
@@ -369,7 +378,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
         </Animated.View>
       ) : null}
       {mine && hidden && stage.width > 0 ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.showMine} hitSlop={6} onPress={() => setHidden(false)} style={[styles.sign, styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top } : { bottom: stage.height - place.top - place.height }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.showMine} accessibilityElementsHidden={leaveOpen} importantForAccessibility={leaveOpen ? "no-hide-descendants" : "auto"} hitSlop={6} onPress={() => setHidden(false)} style={[styles.sign, styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top } : { bottom: stage.height - place.top - place.height }]}>
           <Ionicons name="eye" size={18} color="#ffffff" />
         </Pressable>
       ) : null}
@@ -474,9 +483,10 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
 
       {/* The red button's two choices, above it. A touch anywhere else sends them away: the person stays in the call. */}
       {leaveOpen ? (
-        <>
+        // One box for a screen reader: the two choices, and "Stay in the call" (the touch anywhere else).
+        <View accessibilityViewIsModal onAccessibilityEscape={() => setLeaveOpen(false)} style={styles.large}>
           <Pressable accessibilityRole="button" accessibilityLabel={LEAVE_WORDS.stay} onPress={() => setLeaveOpen(false)} style={styles.large} />
-          <View accessibilityViewIsModal onAccessibilityEscape={() => setLeaveOpen(false)} style={[styles.leaveBox, { bottom: bar + 8, maxWidth: Math.max(0, stage.width - 24) }]}>
+          <View style={[styles.leaveBox, { bottom: bar + 8, maxWidth: Math.max(0, stage.width - 24) }]}>
             <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -498,7 +508,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
               <Text style={[styles.leaveWords, styles.leaveEndWords]}>{LEAVE_WORDS.endForBoth}</Text>
             </Pressable>
           </View>
-        </>
+        </View>
       ) : null}
     </View>
   );
