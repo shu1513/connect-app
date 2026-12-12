@@ -4165,3 +4165,20 @@ percentages, or having one amount chosen when the box
 opens, is a problem under the rules against pressing or steering a customer (the United
 Kingdom, the European Union, the Federal Trade Commission in the United States), and whether
 the box should open with nothing chosen.
+
+## 72. A picture of two people in a call on the page for creators (new, plan 108, 12 December 2026; the founder's picture; built)
+
+**What the app does.** The public page "Become a host" showed the call as a drawing with two
+letters. It now shows a picture the founder supplied: a smiling person filling a phone's
+screen in a video call, and a second person waving from a small box in the corner. Under it
+stands "Example picture". The page's story names its made-up people Maya and Sam.
+
+**Not known when it was built:** how the picture was made (a picture tool, a bought picture,
+or a photograph), and whether the two people are real.
+
+**To decide:** if they are real people, whether their written permission for advertising use
+is in hand; if the picture is bought, whether its licence covers a business's public page; if
+a tool made it, whether that tool's terms allow business use, and whether a picture of people
+who do not exist must be marked as such anywhere the page is shown (the line "Example picture"
+is all it says today); and whether showing two happy "users" who are not users is a problem
+under the rules on misleading advertising.

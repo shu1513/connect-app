@@ -17786,3 +17786,14 @@ Host a gratitude of $150.00.", with Confirm and Cancel (the founder's words for 
 it"). A limit that followed the call's price was built first and taken out again.
 
 **Checked.** See the plan ("How it was checked"). For the lawyer: section 71.
+
+## "Become a host": the founder's picture of a call (12 December 2026)
+
+**Why.** The founder sent a picture of two people in a video call to stand "instead of the
+cartoon one".
+
+**What.** The picture (`public/become-a-host/call.webp`) replaces the drawn call on
+/become-a-host, in the same frame, with the line "Example picture". Words and one picture
+file; nothing else on the page changes.
+
+**Checked.** See plans/108, "The founder's picture of a call". For the lawyer: section 72.
