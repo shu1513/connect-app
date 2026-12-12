@@ -21,6 +21,7 @@ import { requireUser } from "@/lib/session";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { askAfterCall } from "@/lib/projects/ask";
 import { tipAfterCall } from "@/lib/contributions/tips";
+import { cardPaidCents } from "@/lib/contributions/tip-rules";
 import { firstLines } from "@/lib/projects/rules";
 import { conversationsOn } from "@/lib/safety/switches";
 import { WriteTo } from "@/components/write-to";
@@ -197,7 +198,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
 
       {/* Never beside the project's box (decision 3): asked of the box this page really drew, should the project end between the two reads. */}
-      {tips.ask && !ask && <TipAsk callId={call.id} hostName={otherName} />}
+      {tips.ask && !ask && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
       {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} />}
 
       {call.safetyEndedAt && endedBy && (

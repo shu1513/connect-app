@@ -9,15 +9,29 @@
  */
 import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
-import { CONTRIBUTION, ContributionError, readSum } from "./rules";
+import { ContributionError, readSum } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
 export const TIP = {
   /** The smallest tip: $2.00. */
   minCents: 200,
-  /** The three amounts the box offers, beside "another amount". */
-  suggestedCents: [200, 500, 1000],
+  /**
+   * What the box offers beside "another amount" (plans/118-tip-amounts-by-percent.md, the founder): these three
+   * shares of what the call cost, in percent...
+   */
+  percents: [10, 20, 30],
+  /** ...from a call of $50.00 on, where 10% is $5.00 or more... */
+  percentFromCents: 5000,
+  /** ...and these three plain amounts after a call that cost less, or that the card did not pay for. */
+  suggestedCents: [500, 1000, 2000],
+  /**
+   * The largest tip, $500.00, after any call (the founder, 11 December 2026): a net for a mistyped amount, as Uber
+   * and Lyft have one. Far under the ceiling of every card payment on Connect ($100,000).
+   */
+  maxCents: 50_000,
+  /** From this, $100.00, a box asks "You are sending Hana a tip of $150.00." before the card step (the founder). */
+  sureFromCents: 10_000,
   /** After a rating of this many stars or fewer the customer is no longer asked (decision 2). */
   lowStars: 3,
 } as const;
@@ -46,16 +60,59 @@ export function reachesHost(paidCents: number, terms: FeeTerms = TIP_FEE_TERMS):
 /** The payment fee that comes out of a tip. */
 export const feeFor = (paidCents: number, terms: FeeTerms = TIP_FEE_TERMS): number => paidCents - reachesHost(paidCents, terms);
 
-/** The largest tip: the ceiling of every card payment on Connect ($100,000), as the customer pays it. */
-export const MAX_TIP_CENTS = CONTRIBUTION.maxCents;
+/** The largest tip, as the customer pays it: $500.00 (plans/118, decision 7). */
+export const MAX_TIP_CENTS = TIP.maxCents;
+
+/** One amount the box offers: with its percent of the call's price, or plain. */
+export type TipChoice = { cents: number; percent: number | null };
+
+/**
+ * The amounts the tip box offers after a call that cost `callCents` (plans/118). 10%, 20% and 30% of the price,
+ * half a cent upward; the plain three when the call cost less than $50.00. The limit is asked of the price itself,
+ * before any rounding, so $49.99 gets the plain amounts.
+ *
+ * A share that would be more than the largest tip is left out, so a very dear call offers fewer than three: after
+ * a $2,500.00 call 10% ($250.00) and 20% ($500.00). After a call so dear that even 10% is too much, the largest
+ * tip stands alone.
+ */
+export function tipChoices(callCents: number): TipChoice[] {
+  if (!Number.isInteger(callCents) || callCents < TIP.percentFromCents) return TIP.suggestedCents.map((cents) => ({ cents, percent: null }));
+  const shares = TIP.percents.map((percent) => ({ cents: Math.floor((callCents * percent + 50) / 100), percent })).filter((choice) => choice.cents <= MAX_TIP_CENTS);
+  return shares.length > 0 ? shares : [{ cents: MAX_TIP_CENTS, percent: null }];
+}
+
+/**
+ * What the customer's card paid for a call, for the tip box (plans/118, decision 3): of every card payment of the
+ * call (the call itself and each added time), what was taken, or, while it is still only held, what the record says
+ * will be taken (the number the results page shows for it). Time out of a member's month counts as nothing, and so
+ * does a payment that was never held or was closed without a charge.
+ */
+export function cardPaidCents(receipts: Array<{ payment: { kind: string; status: string; chargedCents: number | null }; waiting: { cents: number | null } | null }>): number {
+  let cents = 0;
+  for (const { payment, waiting } of receipts) {
+    if (payment.kind !== "card") continue;
+    cents += payment.status === "charged" ? (payment.chargedCents ?? 0) : (waiting?.cents ?? 0);
+  }
+  return cents;
+}
+
+/** A sum of money with its cents and with commas: "$1,250.00". */
+export const withCommas = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+
+/**
+ * What the box says before the card step of a tip of $100.00 or more (plans/118, decision 8), or null for a smaller
+ * tip, which gets no box: "You are sending Hana a tip of $150.00."
+ */
+export const sureWords = (tipCents: number, hostName: string): string | null => (tipCents >= TIP.sureFromCents ? `You are sending ${hostName} a tip of ${withCommas(tipCents)}.` : null);
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
- * words for the person. Its own reader: the smallest contribution stays $5, the smallest tip is $2.
+ * words for the person. Its own reader: the smallest contribution stays $5, the smallest tip is $2, and the
+ * largest tip is $500.
  */
 export function readTip(typed: string): number {
   const largest = MAX_TIP_CENTS;
-  const tooLarge = `The largest tip is $${(largest / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}.`;
+  const tooLarge = `The largest tip is $${largest / 100}.`;
   const tip = readSum(typed, tooLarge);
   if (tip < TIP.minCents) throw new ContributionError("The smallest tip is $2.");
   if (tip > largest) throw new ContributionError(tooLarge);
