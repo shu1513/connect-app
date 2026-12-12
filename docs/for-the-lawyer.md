@@ -4037,3 +4037,24 @@ form. He still sees the step "One last step" once, as before, with the button "F
 4. **The same questions as section 43, point 1, for this screen:** the sentence names the
    button, stands right above it, and the links look like links. Is the tick for "18 or older"
    together with a button for the terms, with no tick for the terms, enough here too?
+
+## 67. The lowest price is $1.00 while the app is tried out (new, 11 December 2026; decided by the founder; built)
+
+**What it is.** The founder lowered the lowest price a host may set from $5.00 to $1.00 for
+15 minutes, "for testing for now", so that tries with real cards cost little. The lowest
+member price follows it. The number is one line in `src/lib/payments/pricing.ts`.
+
+**Points to check.**
+
+1. **The Host Agreement still says $5.00.** Section 6.1 of the draft of 14 December 2026
+   reads "The lowest and the highest price the Service allows are shown when you set it
+   (today from US $5.00 to US $1,000.00 for each 15 minutes)". The form now shows $1. No new
+   version of the agreement was written, because the lower price is meant for the trial
+   only. Is the sentence "are shown when you set it" enough to carry that, or does the
+   number in brackets have to be right on every day?
+2. **Section 62, point 2, gets sharper.** $1.00 for 15 minutes is $4 for an hour of calls,
+   below the minimum wage of most host countries. Before real hosts are invited: go back to
+   $5.00, or decide on another number with this in mind.
+3. **Calls that lose money.** On a $1.00 call the app's fee is 35 cents, and the card
+   payment and the video together cost about that or a little more. This is accepted for a
+   trial; it is not meant as the price for real use.

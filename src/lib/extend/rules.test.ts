@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askWindow, canStillAccept, choicesThatFit, extensionPriceCents, minutesProblem, minutesThatFit, readShown } from "./rules";
+import { askWindow, canStillAccept, choicesThatFit, extensionPriceCents, minutesProblem, minutesThatFit, readShown, tooSmallForCard } from "./rules";
 
 const endsAt = new Date("2026-01-01T10:00:00Z");
 /** A 15-minute call, unless a test says otherwise. */
@@ -120,8 +120,18 @@ describe("the price of more time", () => {
     expect(extensionPriceCents(2000, 5)).toBe(667);
     expect(extensionPriceCents(2000, 15)).toBe(2000);
   });
-  it("is at least Stripe's minimum for the smallest extension at the lowest price", () => {
+  it("from $1.50 per 15 minutes, even the smallest extension is at least Stripe's minimum", () => {
     expect(extensionPriceCents(500, 5)).toBe(167);
+    expect(extensionPriceCents(150, 5)).toBe(50);
+    expect(tooSmallForCard(150, 5)).toBe(false);
+    expect(tooSmallForCard(500, 5)).toBe(false);
+  });
+  it("at the lowest price ($1), 5 to 7 minutes cost less than a card can be charged, and 8 minutes do not", () => {
+    expect(extensionPriceCents(100, 5)).toBe(33);
+    expect([5, 6, 7, 8, 10, 15].map((minutes) => tooSmallForCard(100, minutes))).toEqual([true, true, true, false, false, false]);
+  });
+  it("a free call's minutes cost nothing and are never too small", () => {
+    expect(tooSmallForCard(0, 5)).toBe(false);
   });
   it("is zero for a free call", () => {
     expect(extensionPriceCents(0, 10)).toBe(0);

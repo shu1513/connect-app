@@ -2298,7 +2298,8 @@ export const membershipOffers = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    check("membership_offers_price", sql`${t.pricePer15Cents} >= 500`),
+    // (The app's lowest price: `MIN_PRICE_PER_15_CENTS`, $1.00 since 11 December 2026.)
+    check("membership_offers_price", sql`${t.pricePer15Cents} >= 100`),
     check("membership_offers_minutes", sql`${t.includedMinutes} between 30 and 6000 and ${t.includedMinutes} % 30 = 0`),
   ],
 );

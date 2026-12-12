@@ -10,7 +10,7 @@ import { END_WORDS, endCostFor } from "@/lib/call-page/end-words";
 import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS, type EndsWhy } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
 import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
-import { MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
+import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
@@ -102,12 +102,12 @@ function AddTime(props: { fits: number; pricePer15Cents: number; membershipCover
     return <p className="text-sm opacity-80">{MORE_TIME_WORDS.noRoom}</p>;
   }
   const typedMinutes = Number(typed);
-  const typedOk = Number.isInteger(typedMinutes) && typedMinutes >= MIN_EXTENSION_MINUTES && typedMinutes <= props.fits;
+  const typedOk = Number.isInteger(typedMinutes) && typedMinutes >= MIN_EXTENSION_MINUTES && typedMinutes <= props.fits && canBeAsked(choices, typedMinutes);
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{MORE_TIME_WORDS.title}</span>
-        {choicesThatFit(props.fits).map((minutes) => (
+        {choicesThatFit(props.fits).filter((minutes) => canBeAsked(choices, minutes)).map((minutes) => (
           <button key={minutes} type="button" disabled={props.busy} onClick={() => props.onAsk(minutes, shownFor(choices, minutes))} className={button}>
             {MORE_TIME_WORDS.choice(choices, minutes)}
           </button>

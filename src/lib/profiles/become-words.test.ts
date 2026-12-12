@@ -34,7 +34,7 @@ describe("the words", () => {
   it("take the rates from the terms the code charges by", () => {
     expect(BECOME.answers[0].a).toContain("4.9% plus 30 cents in all");
     expect(BECOME.answers[0].a).toContain("costs 25 cents each time");
-    expect(BECOME.answers[5].a).toBe("Yes, from $5.00 for 15 minutes, in US dollars.");
+    expect(BECOME.answers[5].a).toBe("Yes, from $1.00 for 15 minutes, in US dollars.");
   });
 
   it("know the one page after which sign-up says what comes next", () => {

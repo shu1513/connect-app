@@ -16,7 +16,8 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.countryHint).toBe(
       "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
     );
-    expect(HOSTING_WORDS.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $5)");
+    expect(HOSTING_WORDS.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $1)");
+    expect(HOSTING_WORDS.freeNoMore).toContain("to at least $1 per 15 minutes.");
     // plans/62-stand-in-hosts.md, decisions 24, 26 and 27: no person approves a page, and an edit sends nothing for another look.
     // plans/82-id-check-before-the-first-call.md: the page waits for the proven account only; the identity check comes before the first call.
     expect(HOSTING_WORDS.pending).toBe("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.");

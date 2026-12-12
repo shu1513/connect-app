@@ -4,7 +4,7 @@
  * plans/19-memberships.md; this file is how they are worked out.
  */
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
-import type { FeeTerms } from "@/lib/payments/pricing";
+import { MIN_PRICE_PER_15_CENTS, type FeeTerms } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/format";
 
 /** A problem the person can understand and act on. Its message is safe to show them. */
@@ -33,7 +33,7 @@ const DAY_MS = 24 * HOUR_MS;
 
 export const MEMBERSHIP = {
   /** The app's lowest price for a paid call, in cents per 15 minutes. */
-  minPricePer15Cents: 500,
+  minPricePer15Cents: MIN_PRICE_PER_15_CENTS,
   minMinutes: 30,
   maxMinutes: 100 * 60,
   stepMinutes: 30,

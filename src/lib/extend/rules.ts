@@ -4,7 +4,7 @@
  * cost. No database, no Stripe, so they can be tested directly.
  */
 import { AFTER_CALL_MINUTES, MAX_LENGTH_MINUTES } from "@/lib/booking/rules";
-import { bookedTotalCents } from "@/lib/payments/pricing";
+import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 
 /** The customer can ask from this long before the end. (The founder's: 2 minutes since 28 November 2026, 1 minute 30 before.) */
 export const ASK_OPENS_SECONDS = 120;
@@ -79,6 +79,16 @@ export function minutesProblem(minutes: number, fits: number): string | null {
 /** The price of the extra minutes, at the call's own price per 15 minutes. Zero for a free call. */
 export function extensionPriceCents(pricePer15Cents: number, minutes: number): number {
   return bookedTotalCents(pricePer15Cents, minutes * 60);
+}
+
+/**
+ * Minutes that would cost less by card than the smallest charge a card allows (50 cents): they cannot be asked for
+ * by card, because the bank would refuse to hold the money. Only at a price under $1.50 per 15 minutes, where 5
+ * minutes cost less than that. (A free call's minutes cost nothing and can be asked for.)
+ */
+export function tooSmallForCard(pricePer15Cents: number, minutes: number): boolean {
+  const cents = extensionPriceCents(pricePer15Cents, minutes);
+  return cents > 0 && cents < MIN_CHARGE_CENTS;
 }
 
 /**

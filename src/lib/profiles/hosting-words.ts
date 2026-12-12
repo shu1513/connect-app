@@ -10,6 +10,10 @@
 
 import { inSentence, SIX_NAMES_OR } from "./countries";
 import { APP_NAME } from "@/lib/home/app-name";
+import { MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
+
+/** The lowest price as the form says it: "$1", or "$1.50" when it is not a whole number of dollars. */
+const LOWEST = `$${MIN_PRICE_PER_15_CENTS % 100 === 0 ? MIN_PRICE_PER_15_CENTS / 100 : (MIN_PRICE_PER_15_CENTS / 100).toFixed(2)}`;
 
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
@@ -28,8 +32,8 @@ export const HOSTING_WORDS = {
     "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
   displayNameHint: "Your name on calls. On your page it is shown below your confirmed account.",
   languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
-  priceLabel: "Price per 15 minutes, in US dollars (at least $5)",
-  freeNoMore: "You can no longer set a price of zero. Saving this form sets your price for new requests to at least $5 per 15 minutes. Requests and calls already made keep their price.",
+  priceLabel: `Price per 15 minutes, in US dollars (at least ${LOWEST})`,
+  freeNoMore: `You can no longer set a price of zero. Saving this form sets your price for new requests to at least ${LOWEST} per 15 minutes. Requests and calls already made keep their price.`,
   hide: "Hide my profile (calls already booked still happen)",
   stopHiding: "Stop hiding my profile",
 

@@ -17,7 +17,8 @@ describe("what a host can offer", () => {
   });
   it("refuses a member price above the regular price, or under the app's minimum", () => {
     expect(offerProblem({ ...ok, pricePer15Cents: 1001 })).toMatch(/more than your regular price/);
-    expect(offerProblem({ ...ok, pricePer15Cents: 499 })).toMatch(/at least \$5\.00/);
+    expect(offerProblem({ ...ok, pricePer15Cents: 99 })).toMatch(/at least \$1\.00/);
+    expect(offerProblem({ ...ok, pricePer15Cents: 100 })).toBeNull();
   });
   it("a month costs at most $400,000, which only a host with a top price of her own can reach (plans/48)", () => {
     // Everyone's highest price, for the longest time: exactly the ceiling, as before.

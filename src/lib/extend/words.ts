@@ -5,7 +5,7 @@
  * them (plans/45-phone-apps/09b-during-the-call.md). Plain words, nothing of the server in them:
  * the one reckoning is the price of the extra minutes, by the one rule for it (rules.ts).
  */
-import { extensionPriceCents, MAX_EXTENSION_MINUTES, MIN_EXTENSION_MINUTES } from "./rules";
+import { extensionPriceCents, MAX_EXTENSION_MINUTES, MIN_EXTENSION_MINUTES, tooSmallForCard } from "./rules";
 import { moneyText } from "@/lib/format";
 
 const dollars = moneyText;
@@ -21,6 +21,11 @@ export function wayOf(choices: MoreTimeChoices, minutes: number): "free" | "memb
   if (choices.pricePer15Cents <= 0) return "free";
   // A call booked with a membership: a request the membership covers is paid from it; a longer one by card, all of it.
   return choices.membershipCovers !== undefined && minutes <= choices.membershipCovers ? "membership" : "card";
+}
+
+/** Whether these minutes can be asked for at all: not when they would be paid by card and cost less than a card can be charged. */
+export function canBeAsked(choices: MoreTimeChoices, minutes: number): boolean {
+  return !(wayOf(choices, minutes) === "card" && tooSmallForCard(choices.pricePer15Cents, minutes));
 }
 
 /** What goes back to the server with the press, for a call booked with a membership; nothing for any other call. */
@@ -52,6 +57,8 @@ export const MORE_TIME_WORDS = {
     const price = priceWords(choices, minutes);
     return `+${minutes} min${price ? ` ${choices.membershipCovers !== undefined ? "· " : ""}${price}` : ""}`;
   },
+  /** The server's answer to a request the screens do not offer (see `canBeAsked`). */
+  tooSmall: "So few minutes cost less than a card can be charged. Ask for more minutes.",
   noRoom: "Time cannot be added to this call: one of you has something else right after it.",
   upTo: (fits: number) => `You can add up to ${fits} more minutes.`,
   byCard: "The price is held on your card when you ask, and let go if the host says no.",

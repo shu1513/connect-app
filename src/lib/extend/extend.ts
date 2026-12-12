@@ -37,7 +37,8 @@ import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { PASSED_OVER, takenUntil } from "@/lib/booking/rules";
-import { askWindow, canStillAccept, extensionPriceCents, MAX_REQUESTS_PER_CALL, minutesProblem, minutesThatFit } from "./rules";
+import { askWindow, canStillAccept, extensionPriceCents, MAX_REQUESTS_PER_CALL, minutesProblem, minutesThatFit, tooSmallForCard } from "./rules";
+import { MORE_TIME_WORDS } from "./words";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -345,6 +346,8 @@ export async function askForMoreTime(
 
       const wrong = minutesProblem(input.minutes, await minutesFitting(tx, call, now));
       if (wrong) throw new ExtendError(wrong);
+      // By card (a card was looked up above only for that), and under the smallest charge there is: the bank would refuse the hold.
+      if (cardId !== null && tooSmallForCard(call.pricePer15Cents, input.minutes)) throw new ExtendError(MORE_TIME_WORDS.tooSmall);
 
       const newEndsAt = new Date(call.endsAt.getTime() + input.minutes * 60_000);
       const priceCents = extensionPriceCents(call.pricePer15Cents, input.minutes);

@@ -23,8 +23,16 @@ export const DEFAULT_FEE_TERMS: FeeTerms = { percentBps: 490, fixedCents: 30, fo
 
 /** Stripe will not charge less than this in US dollars. */
 export const MIN_CHARGE_CENTS = 50;
-/** The lowest price a host may set. (A call with a price of zero, from before 19 November 2026 or made by a check script, is a free call.) */
-export const MIN_PRICE_PER_15_CENTS = 500;
+/**
+ * The lowest price a host may set, and the lowest member price: $1.00 while the app is being tried out (the
+ * founder's decision of 11 December 2026; $5.00 before). The pages, the phone apps and the database's rule for a
+ * member price all follow this one number. (A call with a price of zero, from before 19 November 2026 or made by
+ * a check script, is a free call.)
+ *
+ * Below $1.50 a stretch of 5 minutes costs less than Stripe's smallest charge: such a call cannot be booked
+ * (src/lib/booking/bookings.ts) and such minutes cannot be added by card (src/lib/extend/rules.ts).
+ */
+export const MIN_PRICE_PER_15_CENTS = 100;
 
 /** The highest price every host may set: $1,000 per 15 minutes. */
 export const MAX_PRICE_PER_15_CENTS = 100_000;

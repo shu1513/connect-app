@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MORE_TIME_WORDS, priceWords, shownFor, wayOf } from "./words";
+import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, wayOf } from "./words";
 
 const free = { fits: 60, pricePer15Cents: 0 };
 const paid = { fits: 60, pricePer15Cents: 2000 };
@@ -23,6 +23,15 @@ describe("how a request for more time would be paid", () => {
     expect(wayOf(member, 15)).toBe("card");
     expect(shownFor(member, 15)).toEqual({ paidFrom: "card", priceCents: 2000 });
     expect(priceWords(member, 15)).toBe("$20.00 by card");
+  });
+  it("cannot be asked for by card when it would cost less than a card can be charged (only at a price under $1.50)", () => {
+    const cheap = { fits: 60, pricePer15Cents: 100 };
+    expect([5, 7, 8, 15].map((minutes) => canBeAsked(cheap, minutes))).toEqual([false, false, true, true]);
+    expect(canBeAsked(paid, 5)).toBe(true);
+    expect(canBeAsked(free, 5)).toBe(true);
+    // From a membership's month no card is charged, so the small number stays; by card it does not.
+    expect(canBeAsked({ ...cheap, membershipCovers: 5 }, 5)).toBe(true);
+    expect(canBeAsked({ ...cheap, membershipCovers: 5 }, 6)).toBe(false);
   });
 });
 
