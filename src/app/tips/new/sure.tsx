@@ -4,12 +4,12 @@ import { useRef } from "react";
 
 /**
  * The button that leads to the card step, and, for a large tip, the box that asks first (plans/118, decision 8; the
- * founder, 11 December 2026: "sending {host name} a gratitude of $500", "Ok, Cancel"). `sure` is the box's sentence,
+ * founder, 11 December 2026: "sending {host name} a gratitude of $500", "Confirm" and "Cancel"). `sure` is the box's sentence,
  * or null for a tip that needs no box: then this is the plain button.
  *
  * The box is the browser's own dialog, as the calendar's box is: the page behind is dimmed, and the Escape key is
  * "Cancel". When it opens its sentence has the keyboard, not a button, so a key that was on its way to the page
- * cannot answer it. "OK" sends the form the button stands in. The button of a tip with a box sends nothing by
+ * cannot answer it. "Confirm" sends the form the button stands in. The button of a tip with a box sends nothing by
  * itself, so a press before the scripts have loaded is lost and not a tip without the question.
  */
 export function ContinueToCard({ sure }: { sure: string | null }) {
@@ -50,7 +50,7 @@ export function ContinueToCard({ sure }: { sure: string | null }) {
                 button.current?.form?.requestSubmit();
               }}
             >
-              OK
+              Confirm
             </button>
             <button type="button" className="rounded border border-stone-300 px-5 py-2 font-medium" onClick={() => box.current?.close()}>
               Cancel

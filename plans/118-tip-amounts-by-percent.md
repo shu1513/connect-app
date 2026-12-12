@@ -18,8 +18,8 @@ Two more things, added by the founder on the same day as a net for a mistyped am
 - **The largest tip is $500**, after any call. Cory means $50.00 and types 5000: the page says
   "The largest tip is $500." Before, the limit was $100,000.
 - **A tip of $100 or more asks once more.** Cory types 150 and presses "Continue to the card
-  step". A box opens over the page: "You are sending Hana Host a tip of $150.00." with **OK**
-  and **Cancel**. Only OK goes on to the card step.
+  step". A box opens over the page: "You are sending Hana Host a gratitude of $150.00." with
+  **Confirm** and **Cancel**. Only Confirm goes on to the card step.
 
 Nothing else about a tip changes: what he pays, the fee that comes out of it (plan 117), the
 three days it is held, refunds.
@@ -91,13 +91,16 @@ call 10% ($500.00) alone; after a dearer call one plain choice, $500.00. All thr
 every call up to $1,666.67. The second amount is the chosen one when the box opens (the first
 when only one is offered).
 
-**8. A tip of $100.00 or more asks once more, in a box with "OK" and "Cancel"** (the founder:
+**8. A tip of $100.00 or more asks once more, in a box with "Confirm" and "Cancel"** (the founder:
 "anything $100 or above we have a confirmation thing so the customer really knows before
 sending it", and "something like 'sending {host name} a gratitude of $500' 'Ok, Cancel'").
 On the summary page, "Continue to the card step" opens the box: "You are sending Hana Host a
-tip of $150.00." OK sends the form; Cancel and the Escape key close the box and nothing is
-sent. The builder's choices: the word "tip" in place of "gratitude", since every other page
-says "tip"; the box is the page's own (the browser's dialog element, as the calendar's box
+gratitude of $150.00." Confirm sends the form; Cancel and the Escape key close the box and
+nothing is sent. The words are the founder's: the box was first built with "a tip of" and
+"OK" (the builder), and the founder then said: "change 'tip' to 'gratitude' in the box.
+instead of OK and Cancel how about Confirm and Cancel". Only this one sentence says
+"gratitude"; every other page says "tip". (Where this plan says "OK" further down, it tells of
+the checks as they were run, before the button was renamed.) The builder's choices: the box is the page's own (the browser's dialog element, as the calendar's box
 is), not the browser's "confirm" window, because some browsers inside other apps (Instagram,
 TikTok) do not show that window; when the box opens the keyboard is on its sentence, not on a
 button, so a key on its way to the page cannot answer it; the box is the page's only, so the
@@ -223,6 +226,12 @@ two buttons for a case nobody has.
    more, is now refused instead of led to its card step. Not taken (the builder): the app has
    only run in Stripe's test mode, the local test database holds no such tip (the live one was
    not looked at), and such a tip would stay reachable from the call's page.
+
+## The box's words changed after the merge (11 December 2026)
+
+"gratitude" in place of "tip", and "Confirm" in place of "OK" (the founder; decision 8). Words
+only. Checked by the tests, lint and types; the check script's expectation was changed with
+it but not run again, and no new picture was taken (the test website had been taken down).
 
 ## Not built, and why
 

@@ -30,7 +30,7 @@ export const TIP = {
    * and Lyft have one. Far under the ceiling of every card payment on Connect ($100,000).
    */
   maxCents: 50_000,
-  /** From this, $100.00, a box asks "You are sending Hana a tip of $150.00." before the card step (the founder). */
+  /** From this, $100.00, a box asks "You are sending Hana a gratitude of $150.00." before the card step (the founder). */
   sureFromCents: 10_000,
   /** After a rating of this many stars or fewer the customer is no longer asked (decision 2). */
   lowStars: 3,
@@ -101,9 +101,10 @@ export const withCommas = (cents: number) => `$${(cents / 100).toLocaleString("e
 
 /**
  * What the box says before the card step of a tip of $100.00 or more (plans/118, decision 8), or null for a smaller
- * tip, which gets no box: "You are sending Hana a tip of $150.00."
+ * tip, which gets no box: "You are sending Hana a gratitude of $150.00." ("gratitude" is the founder's word for
+ * this one sentence; every other page says "tip".)
  */
-export const sureWords = (tipCents: number, hostName: string): string | null => (tipCents >= TIP.sureFromCents ? `You are sending ${hostName} a tip of ${withCommas(tipCents)}.` : null);
+export const sureWords = (tipCents: number, hostName: string): string | null => (tipCents >= TIP.sureFromCents ? `You are sending ${hostName} a gratitude of ${withCommas(tipCents)}.` : null);
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
