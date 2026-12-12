@@ -306,6 +306,12 @@ const PICTURE_GAP = 12;
 export const CLOCK_WORDS = { show: "Show the time" };
 export const CLOCK_LOOK_SECONDS = 6;
 
+/**
+ * During the talk the buttons at the bottom and the band at the top are out of sight, so that the screen is the
+ * two faces (plans/115-call-buttons-out-of-sight.md). A touch on the screen brings them for this long.
+ */
+export const CONTROLS_SECONDS = 5;
+
 export const PICTURE_WORDS = {
   choices: "Choices for your picture",
   bigger: "Bigger",

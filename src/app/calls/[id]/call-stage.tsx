@@ -16,12 +16,14 @@ import {
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { APP_ROOM_WORDS, ROOM_WORDS } from "@/lib/call-page/room-words";
 import { largeSpace, nearestCorner, nextCorner, smallPictures, START_CORNER, type Corner } from "@/lib/call-page/stage-rules";
 
 /** A finger or a mouse that moved less than this many pixels pressed; it did not drag. */
 const DRAG_FROM = 6;
+/** The row of buttons under the pictures goes out of sight this long after the mouse last moved, or after a touch brought it. */
+const BAR_MS = 4_000;
 
 /** Whether a picture is taller than wide (a phone held upright). A camera that is off has no shape yet: wide. */
 function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
@@ -166,11 +168,56 @@ export function CallStage({ otherName }: { otherName: string }) {
     return () => document.removeEventListener("pointerdown", outside);
   }, [toolsOpen]);
 
+  // --- The row of buttons is out of sight during the talk (plans/115-call-buttons-out-of-sight.md). ---
+  // A mouse that moves over the call brings it, and so does a touch on the other person (a second touch sends it
+  // away). It stays while nobody is there to look at; the style sheet keeps it while the keyboard is on it or a chat
+  // line was not read.
+  const inner = useRef<HTMLDivElement>(null);
+  const [barOn, setBarOn] = useState(true);
+  const barTimer = useRef<number | null>(null);
+  const restBar = useCallback(() => {
+    if (barTimer.current !== null) window.clearTimeout(barTimer.current);
+    const rest = () => {
+      // Not from under a mouse that rests on a button, or reads a list of microphones: it waits once more.
+      if (inner.current?.querySelector(".lk-control-bar:hover")) barTimer.current = window.setTimeout(rest, BAR_MS);
+      else setBarOn(false);
+    };
+    barTimer.current = window.setTimeout(rest, BAR_MS);
+  }, []);
+  useEffect(() => {
+    restBar();
+    return () => {
+      if (barTimer.current !== null) window.clearTimeout(barTimer.current);
+    };
+  }, [restBar]);
+  const lastWasTouch = useRef(false);
+  function stageTouched(event: ReactMouseEvent<HTMLDivElement>) {
+    // A mouse brings the row by moving. A touch on one's own picture is for that picture's small buttons.
+    if (!lastWasTouch.current || (event.target as HTMLElement).closest(".call-stage-pictures, button")) return;
+    if (barOn) setBarOn(false);
+    else {
+      setBarOn(true);
+      restBar();
+    }
+  }
+
   return (
     <div className="lk-video-conference">
       <LayoutContextProvider value={layout} onWidgetChange={(state) => setChatOpen(state.showChat)}>
-        <div className="lk-video-conference-inner">
-          <div ref={stage} className="call-stage" data-sharing={isScreenShareEnabled ? "" : undefined}>
+        <div
+          ref={inner}
+          className="lk-video-conference-inner"
+          data-bar={barOn || !other ? "on" : "off"}
+          onPointerDownCapture={(event) => {
+            lastWasTouch.current = event.pointerType !== "mouse";
+          }}
+          onPointerMove={(event) => {
+            if (event.pointerType !== "mouse") return;
+            setBarOn(true);
+            restBar();
+          }}
+        >
+          <div ref={stage} className="call-stage" data-sharing={isScreenShareEnabled ? "" : undefined} onClick={stageTouched}>
             {large === "screen" && theirScreen ? (
               <ParticipantTile trackRef={theirScreen} className="call-stage-large" />
             ) : large === "person" && theirs ? (
@@ -256,7 +303,8 @@ export function CallStage({ otherName }: { otherName: string }) {
               ) : null}
             </div>
           </div>
-          <ControlBar controls={{ chat: true, settings: false }} />
+          {/* Pictures without words on the buttons, at every width. */}
+          <ControlBar variation="minimal" controls={{ chat: true, settings: false }} />
         </div>
         {/* On the page for the whole call and only shown or hidden, as in the kit's own screen: put there only
             when opened, it would miss what was written meanwhile, and the count on its button. */}

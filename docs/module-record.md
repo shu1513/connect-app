@@ -17714,3 +17714,19 @@ Safari, Firefox, screen readers, a call paid for afterwards, a call entered earl
 `scripts/app-room-check.ts` was changed for the new number and not run. The plan says which
 points are the builder's. A point for the lawyer is section 68 of `docs/for-the-lawyer.md`.
 
+## During the talk just the faces; fewer buttons (plan 115, 11 December 2026)
+
+**Why.** The founder: no buttons unless someone touches the screen or moves the mouse, "so the
+talk itself would be just the faces", and fewer buttons, as an iPhone's own calls have.
+
+**What.** In the phone apps the row of buttons and the band at the top are out of sight during
+the talk; a touch on the other person brings them for 5 seconds. Five buttons without words
+(microphone, camera, loudspeaker, chat, leave); "turn camera" stands on one's own picture. On
+the website the row under the pictures goes 4 seconds after the mouse last moved and carries
+pictures without words. In both, the buttons stay while nobody is there to look at and while a
+chat line was not read; the countdown and other news show by themselves.
+
+**Checked.** Lint, types and tests on both sides; a real call between two hidden browsers (17
+checks); a real call on the Android test phone. Not checked: iPhone, Safari, Firefox, screen
+readers. The plan says which points are the builder's.
+

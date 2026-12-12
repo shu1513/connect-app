@@ -224,6 +224,17 @@ body {
   }
 }
 
+/* The row of buttons under the pictures is out of sight during the talk (plans/115-call-buttons-out-of-sight.md):
+   the call's code says when (`data-bar`). It stays in view while the keyboard is on it, and while a chat line was
+   not read (the count on the chat's button). Its room is kept, so nothing jumps. */
+.lk-video-conference-inner > .lk-control-bar {
+  transition: opacity 0.2s ease-in-out;
+}
+.lk-video-conference-inner[data-bar="off"] > .lk-control-bar:not(:focus-within):not(:has(.lk-chat-toggle:not([data-lk-unread-msgs="0"]))) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* One's own picture is hidden: a small round button with an eye on it brings it back. */
 .call-stage-show {
   width: 2rem;
