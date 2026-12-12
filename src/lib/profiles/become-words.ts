@@ -72,8 +72,6 @@ export const BECOME = {
   ],
   exampleScreen: "Example screen",
   drawing: "Drawing of a call",
-  /** The clock of a booked call, as the real room words it ("Time left", src/lib/call-page/room-words.ts), with a made-up time. */
-  drawnTimeLeft: "Time left 42:10",
 
   // The questions stand last on the page, each one closed until it is pressed (the founder, 9 December 2026).
   know: "Common questions",

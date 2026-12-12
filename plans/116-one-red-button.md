@@ -105,11 +105,24 @@ Not checked by anyone: the iPhone simulator, a real iPhone, Safari, Firefox, scr
 It found no way to send "End call now" twice, no stale choices after the call ended, and
 nothing broken by what was removed.
 
+## What CodeRabbit found (11 December 2026)
+
+One read of plans 115 and 116 together; three points, all taken.
+
+1. The answer to a bank about a charge after the customer ended the call still said "the app's
+   question before the button ends a call says what ending it costs". There is no such question
+   any more: the clause is gone (`src/lib/disputes/proof.ts`). What he agreed to when booking
+   stays in it. Not built: writing down for each call which of the two ways the customer saw;
+   no real customer has ended a call yet.
+2. The drawing on "Become a host" still showed a clock and a red "End call now" button. Drawn
+   again: no clock, and the call's four round buttons, the last one red.
+3. The lawyer's section 25 still said the customer is told three times, the third at the press.
+   Marked as changed there, and named in section 69 with the question whether the answer
+   changes.
+
 ## What is not built, and why
 
 - **The sentence on what ending costs, at the press.** The founder found it too long. A
   customer still reads the rule when booking and on the call's results; in the call nothing
   says it any more. In the lawyer's file (section 69).
-- **The picture on "Become a host"** still draws a clock and a red "End call now" button under
-  the two people. It is a drawing, not the screen; to be drawn again when the founder says so.
 - **A report straight from "Step out".** Not asked for; the report link is on the results page.
