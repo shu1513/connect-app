@@ -95,6 +95,11 @@ itself.
 Tried again after these: the website's real call (14 checks, with the screen reader's line and
 the keyboard among them) and the app on the Android test phone.
 
+## What CodeRabbit found
+
+One point, taken: the lawyer's section 68 said the line under the clock is hidden with it, and
+left out that the news of a fixed end stays in view. Corrected.
+
 ## What is not built, and why
 
 - **Nothing was changed about how much time can be added**: the founder's answer is open.

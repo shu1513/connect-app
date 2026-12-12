@@ -4065,7 +4065,10 @@ member price follows it. The number is one line in `src/lib/payments/pricing.ts`
 small clock button shows it for 6 seconds on a press, and in the last 2 minutes the countdown
 shows by itself, together with the choice to add time. In a call that is paid for afterwards,
 by the time it ran, the same holds for "This call has run for 12:34" and for the line under it
-(when the call ends and why, or that it goes on at the price for each 15 minutes).
+(that it goes on at the price for each 15 minutes, or an end that lies further ahead). One
+thing stays in view without a press: once such a call has got its end ("This call ends at 7:42
+PM, because Hana's next call starts then", or because the bank said no), that sentence shows
+from the moment the end is known.
 
 **Why it may matter.** A customer who pays by time no longer sees the running time unless they
 press the button. The price and the way it is counted are said before the call, and the last 2
