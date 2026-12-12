@@ -51,6 +51,10 @@ export const ROOM_WORDS = {
   barShare: "Share screen",
   barChat: "Chat",
   barLeave: "Leave",
+  // The one red button (plans/116-one-red-button.md): its two choices. The second keeps the name the agreements and
+  // the booking words use ("End call now").
+  stepOut: "Step out. You can come back.",
+  endForBoth: "End call now, for both.",
 } as const;
 
 /** Why a call that is paid for afterwards ends where it ends (`PayAfterWhy` in src/lib/booking/pay-after.ts; written out here because this file has nothing of the server in it). */

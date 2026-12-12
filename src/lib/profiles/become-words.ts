@@ -91,7 +91,7 @@ export const BECOME = {
       a: `Anyone who is 18 or older and has a ${APP_NAME} account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. You can also choose to take requests only from people who have confirmed their ID.`,
     },
     { q: "Do followers get my phone number?", a: `No. Calls happen inside ${APP_NAME}, and ${APP_NAME} never asks you for a phone number.` },
-    { q: "What if a call goes badly?", a: "Press \"End call now\" and confirm. The call ends for both of you. Then you can block the person or report them." },
+    { q: "What if a call goes badly?", a: "Press the red button, then \"End call now, for both\". The call ends for both of you. Then you can block the person or report them." },
     { q: "Can I choose my own price?", a: `Yes, from ${moneyText(MIN_PRICE_PER_15_CENTS)} for 15 minutes, in US dollars.` },
   ],
 

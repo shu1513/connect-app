@@ -5,12 +5,11 @@ import { StatusBar } from "expo-status-bar";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ConnectionState, type DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Alert, Animated, AppState, Keyboard, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, AppState, Keyboard, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
-import { useWatch } from "@/lib/here";
-import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CLOCK_WORDS, CONTROLS_SECONDS, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
+import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CLOCK_WORDS, CONTROLS_SECONDS, LEAVE_WORDS, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
 import { hideCallNotice, showCallNotice } from "@/room/call-notice";
 import { ChatPanel } from "@/room/chat";
 import { MoreTime, type MoreTimeChoice } from "@/room/more-time";
@@ -36,7 +35,8 @@ function NoPictures() {
  * Inside the call (plans/45-phone-apps/09-the-call.md): the other person large, oneself small in
  * a corner (a touch on one's own picture brings three small buttons: bigger or smaller, another corner,
  * hidden; and it can be dragged to a corner: plans/113-call-screen-other-person-large.md), and four buttons without words (they are out of sight until the screen is touched, plans/115-call-buttons-out-of-sight.md; turning the camera around stands on one's own picture; no button for the loudspeaker): microphone, camera,
- * the chat, leave. "End call now" is one touch away, and asks once, saying what it costs.
+ * the chat, leave. The red "leave" button brings two choices above it: step out, or end the call for both
+ * (plans/116-one-red-button.md).
  *
  * While this is on the screen the phone stays awake, and the screen is marked so that the
  * phone's own screenshots and screen recordings show black where the phone allows that. Nothing
@@ -63,8 +63,6 @@ export function InCall(props: {
   onLost: (reason?: DisconnectReason) => void;
   onLeave: () => void;
   onEndNow: () => void;
-  /** The booked start has not come yet: the question before "End call now" then says what such a press costs. */
-  early: boolean;
   onProblem: (words: string) => void;
   /** The pace of the notes about the connection, and the server's clock for them. */
   quality: AppRoom["quality"];
@@ -120,7 +118,7 @@ export function InCall(props: {
     <LiveKitRoom room={room} serverUrl={props.pass.serverUrl} token={props.pass.token} connect audio={props.choices.microphone} video={video} onError={failed}>
       {PICTURES_ALLOWED ? null : <NoPictures />}
       <QualityNotes callId={props.callId} pace={props.quality} serverNow={props.serverNow} />
-      <Stage words={props.words} other={props.other} wantsCamera={props.choices.camera} wantsMicrophone={props.choices.microphone} clock={props.clock} early={props.early} more={props.more} onLeave={props.onLeave} onEndNow={props.onEndNow} onProblem={props.onProblem} />
+      <Stage words={props.words} other={props.other} wantsCamera={props.choices.camera} wantsMicrophone={props.choices.microphone} clock={props.clock} more={props.more} onLeave={props.onLeave} onEndNow={props.onEndNow} onProblem={props.onProblem} />
     </LiveKitRoom>
   );
 }
@@ -128,9 +126,8 @@ export function InCall(props: {
 /** More time, as the call's screen hands it in: the server's word, and what is on its way. */
 export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; notice: string | null; busy: string | null; answering: boolean; onAsk: (choice: MoreTimeChoice) => void; onAnswer: (id: string, accept: boolean) => void };
 
-function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
+function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
-  const watch = useWatch();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
   const others = useRemoteParticipants();
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
@@ -208,6 +205,9 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   // touch sends them away. They stay while there is a reason to: nobody to look at yet, a chat line not read, or a
   // screen reader, which could not find buttons that come and go.
   const [controlsOn, setControlsOn] = useState(true);
+  // The one red button (plans/116-one-red-button.md): a touch on it brings two choices above it, "step out" and
+  // "end the call for both"; a touch anywhere else sends them away and the person stays in the call.
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const controlsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restControls = useCallback(() => {
     if (controlsTimer.current) clearTimeout(controlsTimer.current);
@@ -289,7 +289,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   const large = shared ?? theirs;
   const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? words.left : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;
   // A microphone that is off shows on one's own picture; where there is no such picture, the row stays to show it.
-  const barShown = controlsOn || !large || chatNew || reader || (!isMicrophoneEnabled && !pictureShown);
+  const barShown = controlsOn || !large || chatNew || reader || leaveOpen || (!isMicrophoneEnabled && !pictureShown);
   // The band also carries what must be seen without a touch: the countdown, a sentence, adding time.
   const bandShown = barShown || clockShown || Boolean(said) || Boolean(clock.why && clock.whyInView) || Boolean(more.shown || more.added || more.notice);
   const [barFade] = useState(() => new Animated.Value(1));
@@ -323,20 +323,6 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
       .then(() => setFront(!front))
       .catch(() => {});
     setTurning(false);
-  }
-  function endNow() {
-    // Asked once. The question stays up whatever happens beneath it: a "yes" only counts while this call is still the screen in front.
-    const still = watch();
-    Alert.alert(words.endNow, early ? words.endNowSureEarly : words.endNowSure, [
-      { text: words.endNowNo, style: "cancel" },
-      {
-        text: words.endNowYes,
-        style: "destructive",
-        onPress: () => {
-          if (still()) onEndNow();
-        },
-      },
-    ]);
   }
 
   return (
@@ -394,7 +380,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         onTouchStart={showControls}
         onLayout={(event) => setTopBand(event.nativeEvent.layout.height)}
         accessibilityElementsHidden={!bandShown}
-        importantForAccessibility={choicesShown || !bandShown ? "no-hide-descendants" : "auto"}
+        importantForAccessibility={choicesShown || leaveOpen || !bandShown ? "no-hide-descendants" : "auto"}
       >
         <View style={styles.topRow}>
           <View style={styles.clockSide}>
@@ -409,9 +395,6 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
               </Text>
             ) : null}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={words.endNow} focusable={bandShown} onPress={endNow} hitSlop={8} style={styles.report}>
-            <Text style={styles.reportWords}>{words.endNow}</Text>
-          </Pressable>
         </View>
         {clock.why && (clockShown || clock.whyInView) ? (
           <Text accessibilityLiveRegion="polite" style={styles.said}>
@@ -432,7 +415,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         onTouchStart={showControls}
         onLayout={(event) => setBar(event.nativeEvent.layout.height)}
         accessibilityElementsHidden={!barShown}
-        importantForAccessibility={choicesShown || !barShown ? "no-hide-descendants" : "auto"}
+        importantForAccessibility={choicesShown || leaveOpen || !barShown ? "no-hide-descendants" : "auto"}
       >
         <Round shown={barShown} icon={isMicrophoneEnabled ? "mic" : "mic-off"} label={isMicrophoneEnabled ? words.microphoneOn : words.microphoneOff} off={!isMicrophoneEnabled} onPress={() => void microphone()} />
         <Round shown={barShown} icon={isCameraEnabled ? "videocam" : "videocam-off"} label={isCameraEnabled ? words.cameraOn : words.cameraOff} off={!isCameraEnabled} onPress={() => void camera()} />
@@ -440,7 +423,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
             headphones when some are connected, and its loudness is set with the phone's own buttons. */}
         {/* Drawn light while the other person has written something that was not looked at yet. */}
         <Round shown={barShown} icon="chatbubble-ellipses" label={words.chat} says={chatNew ? words.chatNew : words.chat} off={chatNew} onPress={() => setChatOpen(true)} />
-        <Round shown={barShown} icon="exit-outline" label={words.leave} leave onPress={onLeave} />
+        <Round shown={barShown} icon="exit-outline" label={words.leave} leave onPress={() => setLeaveOpen(true)} />
       </Animated.View>
 
       {chatOpen ? (
@@ -488,6 +471,35 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
           </View>
         </>
       ) : null}
+
+      {/* The red button's two choices, above it. A touch anywhere else sends them away: the person stays in the call. */}
+      {leaveOpen ? (
+        <>
+          <Pressable accessibilityRole="button" accessibilityLabel={LEAVE_WORDS.stay} onPress={() => setLeaveOpen(false)} style={styles.large} />
+          <View accessibilityViewIsModal onAccessibilityEscape={() => setLeaveOpen(false)} style={[styles.leaveBox, { bottom: bar + 8, maxWidth: Math.max(0, stage.width - 24) }]}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setLeaveOpen(false);
+                onLeave();
+              }}
+              style={styles.leaveChoice}
+            >
+              <Text style={styles.leaveWords}>{LEAVE_WORDS.stepOut}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setLeaveOpen(false);
+                onEndNow();
+              }}
+              style={[styles.leaveChoice, styles.leaveEnd]}
+            >
+              <Text style={[styles.leaveWords, styles.leaveEndWords]}>{LEAVE_WORDS.endForBoth}</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -517,6 +529,11 @@ const styles = StyleSheet.create({
   signs: { position: "absolute", top: 4, right: 4, left: 4, flexDirection: "row", justifyContent: "flex-end", gap: 6 },
   signsLeft: { justifyContent: "flex-start" },
   turn: { position: "absolute", right: 4, bottom: 4 },
+  leaveBox: { position: "absolute", right: 12, borderRadius: 14, overflow: "hidden", backgroundColor: "rgba(28,25,23,0.96)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" },
+  leaveChoice: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 12 },
+  leaveEnd: { borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)" },
+  leaveWords: { color: "#ffffff", fontSize: type.body, lineHeight: 22 },
+  leaveEndWords: { color: "#fca5a5", fontWeight: "700" },
   muted: { position: "absolute", left: 4, bottom: 4, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#dc2626" },
   show: { position: "absolute" },
   top: { position: "absolute", top: 0, right: 0, left: 0, paddingHorizontal: 16, paddingBottom: 12, gap: 8, backgroundColor: "rgba(12,10,9,0.55)" },

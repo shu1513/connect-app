@@ -59,6 +59,9 @@ describe("the call's stage on the website (plans/113-call-screen-other-person-la
       "Chat",
       "Leave",
     ]);
+    expect(ROOM_WORDS.stepOut).toBe("Step out. You can come back.");
+    // The agreements and the booking words name the button "End call now": the choice keeps that name.
+    expect(ROOM_WORDS.endForBoth).toBe("End call now, for both.");
   });
 
   it("the large space says the same sentences as the phone apps when the other person is not there", () => {

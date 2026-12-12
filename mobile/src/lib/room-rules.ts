@@ -312,6 +312,12 @@ export const CLOCK_LOOK_SECONDS = 6;
  */
 export const CONTROLS_SECONDS = 5;
 
+/**
+ * One red button (plans/116-one-red-button.md): a touch on it brings two choices above it, and a touch anywhere else
+ * sends them away. The second one keeps the name the agreements and the booking words use ("End call now").
+ */
+export const LEAVE_WORDS = { stepOut: "Step out. You can come back.", endForBoth: "End call now, for both.", stay: "Stay in the call" };
+
 export const PICTURE_WORDS = {
   choices: "Choices for your picture",
   bigger: "Bigger",

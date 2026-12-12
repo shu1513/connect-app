@@ -4077,3 +4077,18 @@ minutes are always shown.
 **To decide:** whether, in a call that is paid for by the time it ran, the running time or the
 price must stay in view the whole time. If so, that one kind of call can keep its line.
 
+## 69. "End call now" has no second question any more (new, plan 116, 11 December 2026; decided by the founder; built)
+
+**What the app does.** During a call there is one red button. A press on it brings two choices
+above it: "Step out. You can come back." and "End call now, for both." A press anywhere else
+sends them away. The second choice ends the call at once for both. Before, a press on "End
+call now" asked a second question that said what ending costs, for a customer in a booked
+call: "Your whole booked time is still charged, except time the host was not in the call."
+That sentence is no longer shown at the press. The founder found it too long for the screen.
+
+**What still says it.** The words a customer accepts when booking ("If you end the call
+yourself with 'End call now', you pay for your whole booked time: ..."), the agreements, and
+the call's results afterwards.
+
+**To decide:** whether a customer must be told the cost at the moment of the press, and if so
+in how few words (for example a short second line under the choice).

@@ -12,6 +12,7 @@ import {
   useConnectionState,
   useCreateLayoutContext,
   useLocalParticipant,
+  useRoomContext,
   useRemoteParticipants,
   useTracks,
   type TrackReferenceOrPlaceholder,
@@ -62,7 +63,7 @@ function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
  * "the rest": the hidden member that measures the connection (plans/77-bad-connection-refund.md) is not
  * told to a browser at all, and nothing here could draw it.
  */
-export function CallStage({ otherName }: { otherName: string }) {
+export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End call now, for both": the call's page does it. */ onEndNow: () => void }) {
   // "Chat open or closed" lives where the kit's own chat button looks for it.
   const layout = useCreateLayoutContext();
   const [chatOpen, setChatOpen] = useState(false);
@@ -218,6 +219,44 @@ export function CallStage({ otherName }: { otherName: string }) {
       }
     }
   });
+  // --- The one red button (plans/116-one-red-button.md). ---
+  // A press on it brings two choices above it: step out (one can come back), or end the call for both. A press
+  // anywhere else, or Escape, sends them away and the person stays in the call. (The button is the video kit's own:
+  // its press is caught on the way down, before the kit would leave the room.)
+  const room = useRoomContext();
+  const [leaveAt, setLeaveAt] = useState<{ right: number; bottom: number } | null>(null);
+  const leaveMenu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!leaveAt) return;
+    leaveMenu.current?.querySelector("button")?.focus();
+    const outside = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (!leaveMenu.current?.contains(target) && !target.closest(".lk-disconnect-button")) setLeaveAt(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The keyboard goes back to the red button, where it came from.
+      setLeaveAt(null);
+      inner.current?.querySelector<HTMLButtonElement>(".lk-disconnect-button")?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", key);
+    };
+  }, [leaveAt]);
+  function redButton(event: ReactMouseEvent<HTMLDivElement>) {
+    const button = (event.target as HTMLElement).closest(".lk-disconnect-button");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (leaveAt) return setLeaveAt(null);
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = button.getBoundingClientRect();
+    setLeaveAt({ right: Math.max(8, box.right - at.right), bottom: box.bottom - at.top + 8 });
+  }
+
   function stageTouched(event: ReactMouseEvent<HTMLDivElement>) {
     // A mouse brings the row by moving. A touch on one's own picture is for that picture's small buttons.
     if (!lastWasTouch.current || touchUsed.current || (event.target as HTMLElement).closest(".call-stage-pictures, button")) return;
@@ -234,7 +273,8 @@ export function CallStage({ otherName }: { otherName: string }) {
         <div
           ref={inner}
           className="lk-video-conference-inner"
-          data-bar={barOn || !other || !canPlayAudio ? "on" : "off"}
+          data-bar={barOn || !other || !canPlayAudio || leaveAt ? "on" : "off"}
+          onClickCapture={redButton}
           onPointerDownCapture={(event) => {
             lastWasTouch.current = event.pointerType !== "mouse";
             touchUsed.current = false;
@@ -333,6 +373,29 @@ export function CallStage({ otherName }: { otherName: string }) {
           </div>
           {/* Pictures without words on the buttons, at every width. */}
           <ControlBar variation="minimal" controls={{ chat: true, settings: false }} />
+          {leaveAt ? (
+            <div ref={leaveMenu} className="call-leave-choices" style={{ right: leaveAt.right, bottom: leaveAt.bottom }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setLeaveAt(null);
+                  void room.disconnect();
+                }}
+              >
+                {ROOM_WORDS.stepOut}
+              </button>
+              <button
+                type="button"
+                data-end
+                onClick={() => {
+                  setLeaveAt(null);
+                  onEndNow();
+                }}
+              >
+                {ROOM_WORDS.endForBoth}
+              </button>
+            </div>
+          ) : null}
         </div>
         {/* On the page for the whole call and only shown or hidden, as in the kit's own screen: put there only
             when opened, it would miss what was written meanwhile, and the count on its button. */}
