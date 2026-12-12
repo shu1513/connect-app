@@ -220,9 +220,9 @@ two buttons for a case nobody has.
 2. A hold that has run out before the helper closes it (Astra's first point): not taken, for
    the reason given there.
 3. A tip of more than $500 started before this change, whose very first press is sent once
-   more, is now refused instead of led to its card step. Not taken (the builder): there is no
-   such tip, in the test database or anywhere, and it would stay reachable from the call's
-   page if there were.
+   more, is now refused instead of led to its card step. Not taken (the builder): the app has
+   only run in Stripe's test mode, the local test database holds no such tip (the live one was
+   not looked at), and such a tip would stay reachable from the call's page.
 
 ## Not built, and why
 
