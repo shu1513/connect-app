@@ -330,12 +330,15 @@ export function picturePlace(corner: PictureCorner, big: boolean, space: Picture
 
 /**
  * The corner the picture settles in when the finger lets go: the one nearest to the picture's middle. While the chat
- * is open only the side can change (the picture is above the chat whatever its corner).
+ * is open only the side can change (the picture is above the chat whatever its corner). The same where the room
+ * between the band and the buttons is so low that the picture had to be made smaller: top and bottom are then one
+ * place, and a drag to the side must not quietly turn "top" into "bottom".
  */
 export function pictureCornerAfterDrag(corner: PictureCorner, big: boolean, space: PictureSpace, moved: { dx: number; dy: number }): PictureCorner {
   const from = picturePlace(corner, big, space);
   const side = from.left + from.width / 2 + moved.dx < space.width / 2 ? "left" : "right";
-  if (space.chatOpen) return `${corner.startsWith("top") ? "top" : "bottom"}-${side}`;
+  const full = big ? PICTURE.big : PICTURE.small;
+  if (space.chatOpen || from.height < full.height) return `${corner.startsWith("top") ? "top" : "bottom"}-${side}`;
   const middle = (space.top + space.height - space.bar) / 2;
   return `${from.top + from.height / 2 + moved.dy < middle ? "top" : "bottom"}-${side}`;
 }

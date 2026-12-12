@@ -295,6 +295,33 @@ Found by Fable while looking at the pictures: on a phone's width the list was cu
 stage's edge when two pictures stood in a left corner (now placed against the pictures' corner),
 and the note about sharing broke into two lines.
 
+## What the check of the code found (part 2, 11 December 2026)
+
+`gpt-6.2-sol` at high effort through the Codex helper, one round, six points. Taken:
+
+1. With large letters or on a small phone the list of choices could reach past the screen: it
+   is now never higher than the room it has (its rows scroll), and its letters grow to one and a
+   half times at most.
+2. In part: with large letters "Show my picture" in a bottom corner could reach behind the
+   buttons. It now stands on the picture's lower edge and grows upward.
+5. On an Android phone a screen reader went through the band at the top and the buttons before
+   it came to the open list: both now step aside while the list is open.
+6. Where the picture had to be made smaller for lack of room (a phone held on its side), a drag
+   to the side quietly turned "top" into "bottom": such a drag now only changes the side.
+
+Not taken:
+
+- From point 2: when the band at the top leaves no room at all above the open chat, "Show my
+  picture" is behind the chat until the chat is closed. There is then no room for the picture
+  either.
+- Point 3: dragged downward while the chat is open, the picture goes behind the chat until the
+  finger lets go; it then stands above the chat again.
+- Point 4: a drag that begins on the picture while its list is open only closes the list; the
+  next drag moves the picture.
+
+Tried again on the Android test phone after these changes, in a new call: the list on the
+bigger picture, "Hide my picture", and both once more with the phone set to its largest letters.
+
 ## What CodeRabbit found (part 1)
 
 Three small points, all taken:

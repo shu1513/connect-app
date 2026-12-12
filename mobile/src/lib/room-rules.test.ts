@@ -357,6 +357,15 @@ describe("one's own picture in a call (plans/113)", () => {
     expect(pictureCornerAfterDrag("top-left", false, chatting, { dx: 250, dy: 300 })).toBe("top-right");
   });
 
+  it("where the room is too low for the whole picture, a drag only changes the side", () => {
+    // A phone held on its side: 390 high, the band reaches 100, the buttons are 100 high. The bigger picture is made smaller.
+    const low = { width: 844, height: 390, top: 100, bar: 100, chatOpen: false };
+    expect(picturePlace("top-left", true, low).height).toBeLessThan(228);
+    expect(picturePlace("top-left", true, low).top).toBe(picturePlace("bottom-left", true, low).top);
+    expect(pictureCornerAfterDrag("top-left", true, low, { dx: 600, dy: 0 })).toBe("top-right");
+    expect(pictureCornerAfterDrag("bottom-right", true, low, { dx: -600, dy: 0 })).toBe("bottom-left");
+  });
+
   it("'Move to another corner' goes round, and with the chat open to the other side", () => {
     expect(["bottom-right", "bottom-left", "top-left", "top-right"].map((corner) => nextPictureCorner(corner as "top-left", false))).toEqual(["bottom-left", "top-left", "top-right", "bottom-right"]);
     expect(nextPictureCorner("bottom-right", true)).toBe("bottom-left");

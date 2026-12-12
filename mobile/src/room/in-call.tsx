@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ConnectionState, type DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, AppState, Keyboard, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Animated, AppState, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
@@ -300,12 +300,14 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         </Animated.View>
       ) : null}
       {mine && hidden && stage.width > 0 ? (
-        <Pressable accessibilityRole="button" onPress={() => setHidden(false)} style={[styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, { top: place.atTop ? place.top : place.top + place.height - 44 }]}>
-          <Text style={styles.showWords}>{PICTURE_WORDS.showMine}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setHidden(false)} style={[styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top } : { bottom: stage.height - place.top - place.height }]}>
+          <Text maxFontSizeMultiplier={1.5} style={styles.showWords}>
+            {PICTURE_WORDS.showMine}
+          </Text>
         </Pressable>
       ) : null}
 
-      <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(event) => setTopBand(event.nativeEvent.layout.height)}>
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(event) => setTopBand(event.nativeEvent.layout.height)} importantForAccessibility={choicesOpen ? "no-hide-descendants" : "auto"}>
         <View style={styles.topRow}>
           <Text accessibilityRole={clock.last ? "timer" : undefined} style={[styles.clock, clock.last ? styles.clockLast : null]}>
             {clock.text}
@@ -327,7 +329,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         <MoreTime more={more.shown} added={more.added} notice={more.notice} busy={more.busy} answering={more.answering} onAsk={more.onAsk} onAnswer={more.onAnswer} />
       </View>
 
-      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} onLayout={(event) => setBar(event.nativeEvent.layout.height)}>
+      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} onLayout={(event) => setBar(event.nativeEvent.layout.height)} importantForAccessibility={choicesOpen ? "no-hide-descendants" : "auto"}>
         <Round icon={isMicrophoneEnabled ? "mic" : "mic-off"} label={isMicrophoneEnabled ? words.microphoneOn : words.microphoneOff} off={!isMicrophoneEnabled} onPress={() => void microphone()} />
         <Round icon={isCameraEnabled ? "videocam" : "videocam-off"} label={isCameraEnabled ? words.cameraOn : words.cameraOff} off={!isCameraEnabled} onPress={() => void camera()} />
         <Round icon="camera-reverse" label={words.turnCamera} disabled={!isCameraEnabled || turning} onPress={() => void turn()} />
@@ -340,40 +342,46 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
       {chatOpen ? <ChatPanel words={words} lines={lines} sending={isSending} bottom={insets.bottom} onSend={write} onClose={() => setChatOpen(false)} /> : null}
 
       {/* The choices for one's own picture: a short list beside it, under a picture at the top and above one at the
-          bottom. A touch anywhere else closes it. */}
+          bottom. A touch anywhere else closes it. It is never higher than the room it has (a small phone, large
+          letters): its rows then scroll. While it is open a screen reader is kept to it: an iPhone by the list itself,
+          an Android phone by the band and the buttons stepping aside (above). */}
       {choicesOpen && mine && !hidden ? (
         <>
           <Pressable accessibilityRole="button" accessibilityLabel={words.chatClose} onPress={() => setChoicesOpen(false)} style={styles.large} />
           <View
             accessibilityViewIsModal
             onAccessibilityEscape={() => setChoicesOpen(false)}
-            style={[styles.choices, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top + place.height + 8 } : { bottom: stage.height - place.top + 8 }]}
+            style={[styles.choices, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top + place.height + 8, maxHeight: stage.height - place.top - place.height - insets.bottom - 16 } : { bottom: stage.height - place.top + 8, maxHeight: place.top - insets.top - 16 }]}
           >
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setBig(!big);
-                setChoicesOpen(false);
-              }}
-              style={styles.choice}
-            >
-              <Text style={styles.choiceWords}>{big ? PICTURE_WORDS.smaller : PICTURE_WORDS.bigger}</Text>
-            </Pressable>
-            {/* Stays open: pressed again until the picture is where it should be. */}
-            <Pressable accessibilityRole="button" onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={styles.choice}>
-              <Text style={styles.choiceWords}>{PICTURE_WORDS.moveCorner}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setHidden(true);
-                setChoicesOpen(false);
-              }}
-              style={styles.choice}
-            >
-              <Text style={styles.choiceWords}>{PICTURE_WORDS.hideMine}</Text>
-              <Text style={styles.choiceSmall}>{PICTURE_WORDS.stillSeesYou(other)}</Text>
-            </Pressable>
+            <ScrollView bounces={false}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setBig(!big);
+                  setChoicesOpen(false);
+                }}
+                style={styles.choice}
+              >
+                <Text maxFontSizeMultiplier={1.5} style={styles.choiceWords}>{big ? PICTURE_WORDS.smaller : PICTURE_WORDS.bigger}</Text>
+              </Pressable>
+              {/* Stays open: pressed again until the picture is where it should be. */}
+              <Pressable accessibilityRole="button" onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={styles.choice}>
+                <Text maxFontSizeMultiplier={1.5} style={styles.choiceWords}>{PICTURE_WORDS.moveCorner}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setHidden(true);
+                  setChoicesOpen(false);
+                }}
+                style={styles.choice}
+              >
+                <Text maxFontSizeMultiplier={1.5} style={styles.choiceWords}>{PICTURE_WORDS.hideMine}</Text>
+                <Text maxFontSizeMultiplier={1.5} style={styles.choiceSmall}>
+                  {PICTURE_WORDS.stillSeesYou(other)}
+                </Text>
+              </Pressable>
+            </ScrollView>
           </View>
         </>
       ) : null}
