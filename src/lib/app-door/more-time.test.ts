@@ -85,6 +85,12 @@ describe("more time, as the phone app is told it: the customer", () => {
 });
 
 describe("more time, as the phone app is told it: a number the customer types (\"Other\")", () => {
+  it("at $1 per 15 minutes is not offered 5 minutes: 33 cents is less than a card can be charged", () => {
+    const ask = asCustomer(standing(80, { addTime: { fits: 60, pricePer15Cents: 100 } }))?.ask;
+    expect(ask?.choices.map((choice) => choice.label)).toEqual(["+10 min $0.67", "+15 min $1.00"]);
+    expect(ask?.other?.range).toBe("Enter a whole number of minutes from 8 to 60.");
+    expect(ask?.other?.choices[0]).toEqual({ minutes: 8, label: "+8 min $0.53", busy: "Checking your card…", shown: null });
+  });
   const otherOf = (addTime: { fits: number; pricePer15Cents: number; membershipCovers?: number }, more: { membershipsOff?: boolean; stopped?: string | null } = {}) => asCustomer(standing(80, { addTime }), more)?.ask?.other ?? null;
   const minutesOf = (other: ReturnType<typeof otherOf>) => other?.choices.map((choice) => choice.minutes);
   const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);

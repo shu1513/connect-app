@@ -10,7 +10,7 @@
  * card payment at all) are handed in by the address.
  */
 import { canStillAccept, choicesThatFit, MAX_EXTENSION_MINUTES, MIN_EXTENSION_MINUTES } from "@/lib/extend/rules";
-import { MORE_TIME_WORDS, shownFor, wayOf, type MoreTimeChoices } from "@/lib/extend/words";
+import { canBeAsked, MORE_TIME_WORDS, shownFor, wayOf, type MoreTimeChoices } from "@/lib/extend/words";
 import type { AppMoreTime } from "./types";
 
 /**
@@ -77,7 +77,8 @@ function askFor(choices: MoreTimeChoices, membershipsOff: boolean, stopped: stri
   const withWay = (minutes: number) => ({ minutes, way: wayOf(choices, minutes) });
   // One rule for the quick choices and for a typed number: nothing from a membership's month while memberships are
   // off for the apps, and nothing by card for a customer who cannot start a card payment.
-  const isOffered = ({ way }: ReturnType<typeof withWay>) => !(way === "membership" && membershipsOff) && !(way === "card" && stopped !== null);
+  // (And no minutes by card that cost less than a card can be charged: only at a price under $1.50 per 15 minutes.)
+  const isOffered = ({ minutes, way }: ReturnType<typeof withWay>) => !(way === "membership" && membershipsOff) && !(way === "card" && stopped !== null) && canBeAsked(choices, minutes);
   const written = ({ minutes, way }: ReturnType<typeof withWay>) => ({ minutes, label: MORE_TIME_WORDS.choice(choices, minutes), busy: way === "card" ? MORE_TIME_WORDS.checkingCard : MORE_TIME_WORDS.asking, shown: shownFor(choices, minutes) ?? null });
   const all = choicesThatFit(choices.fits).map(withWay);
   const offered = all.filter(isOffered);

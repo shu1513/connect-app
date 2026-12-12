@@ -16,7 +16,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
-import { topPriceOf } from "@/lib/payments/pricing";
+import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { hostCountries, hostCountryName } from "@/lib/profiles/countries";
@@ -167,11 +167,11 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       price: {
         label: HOSTING_WORDS.priceLabel,
         // A new form starts at $20; a host from before free calls were taken away is shown the lowest price.
-        start: profile ? (Math.max(profile.pricePer15Cents, 500) / 100).toFixed(2) : "20.00",
+        start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : "20.00",
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
         notes: profile
           ? [
-              feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) }),
+              feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) }),
               ...(ownCurrencyWords(profile.country) ? [ownCurrencyWords(profile.country)!] : []),
               ...(profile.topPricePer15Cents !== null ? [topPriceWords(formatMoney(topPriceOf(profile)))] : []),
               ...(profile.pricePer15Cents === 0 ? [HOSTING_WORDS.freeNoMore] : []),

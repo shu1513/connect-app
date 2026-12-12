@@ -11,6 +11,8 @@ import {
   HIGHEST_TOP_PRICE_PER_15_CENTS,
   hostPriceProblem,
   MAX_PRICE_PER_15_CENTS,
+  MIN_CHARGE_CENTS,
+  MIN_PRICE_PER_15_CENTS,
   reviewChargeLimitCents,
   splitAfterRefunds,
   splitCharge,
@@ -36,12 +38,12 @@ describe("the booked total", () => {
   it("the largest there can be: the longest call (6 hours) at the highest price ($1,000 per 15 minutes) is $24,000", () => {
     expect(bookedTotalCents(100_000, 6 * HOUR)).toBe(2_400_000);
   });
-  it("a 5-minute call is a third of the 15-minute price: $6.67 at $20, $1.67 at the lowest price", () => {
+  it("a 5-minute call is a third of the 15-minute price: $6.67 at $20, $1.67 at $5", () => {
     expect(bookedTotalCents(PRICE, 300)).toBe(667);
     expect(bookedTotalCents(500, 300)).toBe(167);
     expect(bookedTotalCents(500, 600)).toBe(333);
   });
-  it("on the shortest, cheapest call the fixed 30 cents is most of our fee: 38 cents of $1.67, and the host gets $1.29", () => {
+  it("on a 5-minute call at $5 the fixed 30 cents is most of our fee: 38 cents of $1.67, and the host gets $1.29", () => {
     expect(splitCharge(167, DEFAULT_FEE_TERMS, false)).toEqual({ feeCents: 38, hostShareCents: 129 });
   });
   it("rounds to the nearest cent, halves up", () => {
@@ -240,14 +242,22 @@ describe("the most the founder may charge on one payment after a review", () => 
 });
 
 describe("the price a host may set", () => {
-  it("is at least $5 per 15 minutes", () => {
-    expect(hostPriceProblem(500)).toBeNull();
+  it("is at least $1 per 15 minutes (the founder's decision of 11 December 2026, while the app is tried out; $5 before)", () => {
+    expect(MIN_PRICE_PER_15_CENTS).toBe(100);
+    expect(hostPriceProblem(100)).toBeNull();
     expect(hostPriceProblem(2000)).toBeNull();
-    expect(hostPriceProblem(499)).toMatch(/at least \$5\.00/);
-    expect(hostPriceProblem(1)).toMatch(/at least \$5\.00/);
+    expect(hostPriceProblem(99)).toBe("Your price must be at least $1.00 per 15 minutes.");
+    expect(hostPriceProblem(1)).toMatch(/at least \$1\.00/);
   });
   it("is never zero: a host cannot offer free calls", () => {
-    expect(hostPriceProblem(0)).toMatch(/at least \$5\.00/);
+    expect(hostPriceProblem(0)).toMatch(/at least \$1\.00/);
+  });
+  it("at the lowest price a quarter of an hour can be charged, 5 minutes cannot: 33 cents is under Stripe's smallest charge", () => {
+    expect(bookedTotalCents(MIN_PRICE_PER_15_CENTS, 15 * 60)).toBeGreaterThanOrEqual(MIN_CHARGE_CENTS);
+    expect(bookedTotalCents(MIN_PRICE_PER_15_CENTS, 5 * 60)).toBe(33);
+    expect(bookedTotalCents(MIN_PRICE_PER_15_CENTS, 10 * 60)).toBe(67);
+    // A member price follows the same number, and so does the database's rule for it (drizzle/0119).
+    expect(MEMBERSHIP.minPricePer15Cents).toBe(MIN_PRICE_PER_15_CENTS);
   });
   it("is a whole number of cents, and not below zero", () => {
     expect(hostPriceProblem(500.5)).toMatch(/whole number/);
@@ -265,7 +275,7 @@ describe("the price a host may set", () => {
     expect(hostPriceProblem(100_001, top)).toBeNull();
     expect(hostPriceProblem(200_000, top)).toBeNull();
     expect(hostPriceProblem(200_001, top)).toBe("Your price can be at most $2,000.00 per 15 minutes.");
-    expect(hostPriceProblem(499, top)).toMatch(/at least \$5\.00/);
+    expect(hostPriceProblem(99, top)).toMatch(/at least \$1\.00/);
   });
 });
 

@@ -14,7 +14,7 @@ import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/paym
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
-import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -498,11 +498,11 @@ export default async function HostPage(props: PageProps<"/host">) {
               <label className="block text-sm">
                 {HOSTING_WORDS.priceLabel}
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
-                <input name="price" type="number" min={5} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, 500) / 100).toFixed(2)} required className={field} />
+                <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} required className={field} />
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-example>
-                  {feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
+                  {feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
                 </span>
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
                 {ownCurrencyWords(profile.country) && (

@@ -17566,3 +17566,54 @@ words, changed with them) pass on a private database. By hand in a browser on th
 the test customer's home page on a computer and at 360 pixels wide shows the box alone, with
 the hint whole. No look by Astra or CodeRabbit: the founder said none is needed. Not walked on
 a phone: the apps' code changed in a comment only.
+
+## The lowest price is $1.00 while the app is tried out (11 December 2026)
+
+**Why.** The founder wanted cheap tries with real cards and proposed 1 cent in place of $5.00
+for 15 minutes. At 1 cent every call would be free (Stripe charges nothing under 50 cents,
+and so does the app), so the builder proposed $1.00 and the founder said "Yes, use $1".
+
+**What was built.**
+
+- **The lowest price is $1.00 for 15 minutes**, one number in `src/lib/payments/pricing.ts`
+  (`MIN_PRICE_PER_15_CENTS`). The host form on the website and in the phone apps, its label
+  ("at least $1"), the answer on the "Become a host" page ("Yes, from $1.00 for 15 minutes")
+  and the sentence that refuses a lower price all read that number. Two places on the host
+  form had their own "5"; they read the number now.
+- **The lowest member price follows it.** The membership rule reads the same number, and the
+  database's own rule for a member price is $1.00 too (`drizzle/0119`). Without this a host
+  under $5.00 could not have offered a membership at all, because a member price may not be
+  higher than her regular price.
+- **Added time that costs under 50 cents is not offered.** At $1.00, five more minutes cost
+  33 cents, and a bank refuses to hold less than 50. The call screen (website and apps)
+  leaves such numbers out: the quick choices are "+10 min" and "+15 min", and a typed number
+  starts at 8. The server refuses one all the same, with "So few minutes cost less than a
+  card can be charged. Ask for more minutes." From $1.50 nothing changes. Minutes taken from
+  a membership's month are not touched: no card is charged for them.
+
+**What was decided.** The founder's: a lower price for testing, and $1.00. The builder's:
+the member price follows; added time under 50 cents is left out instead of given free; the
+label says "$1", not "$1.00"; no new version of the Host Agreement.
+
+**Not built, and what follows from $1.00.**
+
+- **A 5-minute call at under $1.50 cannot be booked.** The customer can pick it and is then
+  told "This call is too short to be charged for." (a rule that was there before). The
+  length is not hidden from the host's page. A host who wants 5-minute calls sets $1.50 or
+  more.
+- **A short call can come out free.** Under 50 cents nothing is charged, as always: at
+  $1.00, a call the host was in for less than about seven and a half minutes.
+- **A $1.00 call leaves the host 65 cents**, and collecting costs her 25 cents each time.
+- **The Host Agreement still says "today from US $5.00"** (section 6.1). It also says the
+  limits "are shown when you set it". A new version would make every host accept again, for
+  a number meant to go back up; see `docs/for-the-lawyer.md`, section 67.
+- **Going back to $5.00 later** is the same one number plus one database change. A host or
+  a membership offer saved below the new floor meanwhile would have to be raised first (the
+  database refuses the change while a member price under it exists).
+
+**Checked.** All tests, the type check and the style check pass. Every database change was
+applied from nothing to a private database, and the member price rule read back as "at least
+100". `scripts/accounts-check.ts` and `scripts/app-hosting-check.ts`, which named the old
+$5.00, were changed with it and not run (they need the test website running). No look by
+Astra or CodeRabbit: the founder said none is needed for this. Not tried with a real card,
+and not walked on a phone: the apps take the number and the choices from the server.

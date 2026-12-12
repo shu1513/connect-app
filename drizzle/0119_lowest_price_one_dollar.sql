@@ -1,0 +1,2 @@
+ALTER TABLE "membership_offers" DROP CONSTRAINT "membership_offers_price";--> statement-breakpoint
+ALTER TABLE "membership_offers" ADD CONSTRAINT "membership_offers_price" CHECK ("membership_offers"."price_per_15_cents" >= 100);
