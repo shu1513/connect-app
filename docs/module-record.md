@@ -17629,15 +17629,16 @@ read from their own help pages first; the plan is `plans/113-call-screen-other-p
 **What was built.**
 
 - **The website** (shu1513/connect-app#369). The other person fills the video box; one's own
-  picture is small in the bottom right corner. A "⋯" button on it opens three choices:
-  "Bigger" or "Smaller", "Move to another corner", "Hide my picture" (then a button "Show my
-  picture"; the other person still sees you). The picture can be dragged to any corner. The
+  picture is small in the bottom right corner. Three small round buttons on it, shown while
+  the mouse is over it: bigger or smaller, another corner, hide (then one small button with
+  an eye; the other person still sees you). The first build had words in a list; the founder
+  asked for small pictures instead, so that as little as possible lies over the other person. The picture can be dragged to any corner. The
   large space says so when the other person has not joined, has left, or the connection is
   being found again. A screen the other person shares is large, with their face as a second
   small picture. `src/app/calls/[id]/call-stage.tsx` stands where the video service's
   ready-made screen stood; the rules are in `src/lib/call-page/stage-rules.ts`.
 - **The phone apps.** There the other person was large already. A touch on one's own picture
-  opens the same three choices, and it can be dragged to a corner. It keeps clear of the band
+  brings the same three small buttons on it, and it can be dragged to a corner. It keeps clear of the band
   at the top and of the buttons, and stands above the chat while the chat is open
   (`mobile/src/room/in-call.tsx`, rules in `mobile/src/lib/room-rules.ts`).
 - Nothing is remembered from one call to the next, and nothing changed on the server.

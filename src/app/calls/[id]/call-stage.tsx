@@ -35,7 +35,8 @@ function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
 /**
  * The stage of a call on the website (plans/113-call-screen-other-person-large.md): the other person
  * fills the video box, and one's own picture is small in a corner. It can be made bigger or smaller,
- * moved to another corner (dragged, or from its menu) and hidden. Nothing of that is remembered: every
+ * moved to another corner (dragged, or with a button) and hidden: three small buttons with pictures on them, on
+ * one's own picture, as in other video call services. Nothing of that is remembered: every
  * call opens with one's own picture small, at the bottom right, in view.
  *
  * It takes the place of the video kit's ready-made `<VideoConference />`, which gives every person an
@@ -77,7 +78,8 @@ export function CallStage({ otherName }: { otherName: string }) {
   const [corner, setCorner] = useState<Corner>(START_CORNER);
   const [big, setBig] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  // The three small buttons on one's own picture, on a touch screen: a touch on the picture shows or hides them.
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   const facts = { otherHere: Boolean(other), otherShares: Boolean(theirScreen), hidden };
   const large = largeSpace({ ...facts, reconnecting: connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting, otherSeen: seen });
@@ -86,23 +88,24 @@ export function CallStage({ otherName }: { otherName: string }) {
   // --- Moving the small pictures: dragged with a mouse or a finger, they settle in the nearest corner. ---
   const stage = useRef<HTMLDivElement>(null);
   const pictures = useRef<HTMLDivElement>(null);
-  const press = useRef<{ id: number; x: number; y: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; touchOnMine: boolean } | null>(null);
   const [moved, setMoved] = useState<{ x: number; y: number } | null>(null);
 
   function pressDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     // One finger at a time: a second one neither takes the drag over nor ends it.
     if (press.current) return;
-    // A press on a button (the menu's, a choice, "Show my picture") or on the open list is a press there.
-    if ((event.target as HTMLElement).closest("button, .call-stage-menu")) return;
-    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    // A press on a button is a press on that button.
+    const target = event.target as HTMLElement;
+    if (target.closest("button")) return;
+    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, touchOnMine: event.pointerType !== "mouse" && Boolean(target.closest(".call-stage-mine")) };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function pressMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (press.current?.id !== event.pointerId) return;
     const by = { x: event.clientX - press.current.x, y: event.clientY - press.current.y };
     if (!moved && Math.hypot(by.x, by.y) < DRAG_FROM) return;
-    setMenuOpen(false);
+    setToolsOpen(false);
     setMoved(by);
   }
   function pressUp(event: ReactPointerEvent<HTMLDivElement>) {
@@ -113,6 +116,8 @@ export function CallStage({ otherName }: { otherName: string }) {
       // Where the middle of the pictures was let go, measured from the stage's top left.
       setCorner(nearestCorner({ x: at.left + at.width / 2 - box.left, y: at.top + at.height / 2 - box.top }, { width: box.width, height: box.height }));
     }
+    // A finger that touched one's own picture and did not move: its small buttons come, or go.
+    if (!moved && press.current.touchOnMine) setToolsOpen(!toolsOpen);
     press.current = null;
     setMoved(null);
   }
@@ -123,42 +128,28 @@ export function CallStage({ otherName }: { otherName: string }) {
     setMoved(null);
   }
 
-  // The choices for one's own picture are a short list of ordinary buttons that opens under a button (not a "menu"
-  // in the screen reader's sense, which would promise arrow keys). It closes on a press anywhere else, on Escape,
-  // and when the keyboard leaves it.
-  const menu = useRef<HTMLDivElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
+  // The choices for one's own picture are three small buttons on it. A mouse over the picture shows them, and so
+  // does the keyboard reaching one of them (both in the style sheet); a finger touches the picture, and touches
+  // anywhere else to send them away.
+  const mineBox = useRef<HTMLDivElement>(null);
+  const firstTool = useRef<HTMLButtonElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
-  // A choice can take away the very button that was pressed. The keyboard then goes to what stands in its place:
-  // the menu's button, or "Show my picture".
-  // (Asked for in the press, done once the screen has been drawn anew: only then is the other button there.)
-  const focusOn = useRef<"menu" | "show" | null>(null);
+  // "Hide" takes away the very button that was pressed, and so does "Show". The keyboard then goes to what stands
+  // in its place. (Asked for in the press, done once the screen has been drawn anew: only then is that button there.)
+  const focusOn = useRef<"tools" | "show" | null>(null);
   useEffect(() => {
     if (!focusOn.current) return;
-    (focusOn.current === "show" ? showButton : menuButton).current?.focus();
+    (focusOn.current === "show" ? showButton : firstTool).current?.focus();
     focusOn.current = null;
-  }, [big, hidden]);
+  }, [hidden]);
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!toolsOpen) return;
     const outside = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!menu.current?.contains(target) && !menuButton.current?.contains(target)) setMenuOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setMenuOpen(false);
-      menuButton.current?.focus();
+      if (!mineBox.current?.contains(event.target as Node)) setToolsOpen(false);
     };
     document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [menuOpen]);
-
-  const top = corner.startsWith("top");
-  const left = corner.endsWith("left");
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [toolsOpen]);
 
   return (
     <div className="lk-video-conference">
@@ -196,60 +187,30 @@ export function CallStage({ otherName }: { otherName: string }) {
             >
               {small.includes("other") && theirs ? <ParticipantTile trackRef={theirs} className="call-stage-small" data-tall={isTall(theirs) ? "" : undefined} /> : null}
               {small.includes("me") && mine ? (
-                // The menu's button stands beside the tile, not inside it: a tile that is handed something
+                // The small buttons stand beside the tile, not inside it: a tile that is handed something
                 // to hold stops drawing its own video, its name and its "camera off" picture.
-                <div className="call-stage-mine">
+                <div ref={mineBox} className="call-stage-mine" data-open={toolsOpen ? "" : undefined}>
                   <ParticipantTile trackRef={mine} className="call-stage-small" data-tall={isTall(mine) ? "" : undefined} />
-                  <button ref={menuButton} type="button" className="call-stage-more" aria-label={ROOM_WORDS.myPictureMenu} aria-expanded={menuOpen} aria-controls="call-stage-menu"
-                    onClick={() => setMenuOpen(!menuOpen)}
-                    onBlur={(event) => {
-                      // The keyboard went on to something else than the list: the list closes.
-                      const to = event.relatedTarget as Node | null;
-                      if (to && !menu.current?.contains(to)) setMenuOpen(false);
-                    }}
-                  >
-                    <span aria-hidden="true">⋯</span>
-                  </button>
-                </div>
-              ) : null}
-              {/* Beside the pictures, not inside one's own: placed against the corner they stand in, the stage's edge never cuts it off. */}
-              {menuOpen && !hidden ? (
-                <div
-                  ref={menu}
-                  id="call-stage-menu"
-                  className="call-stage-menu"
-                  data-opens={top ? "down" : "up"}
-                  data-side={left ? "left" : "right"}
-                  onBlur={(event) => {
-                    const to = event.relatedTarget as Node | null;
-                    if (to && !event.currentTarget.contains(to) && to !== menuButton.current) setMenuOpen(false);
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBig(!big);
-                      setMenuOpen(false);
-                      focusOn.current = "menu";
-                    }}
-                  >
-                    {big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger}
-                  </button>
-                  {/* Stays open: someone using the keyboard presses it again until the picture is where it should be. */}
-                  <button type="button" onClick={() => setCorner(nextCorner(corner))}>
-                    {ROOM_WORDS.moveCorner}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHidden(true);
-                      setMenuOpen(false);
-                      focusOn.current = "show";
-                    }}
-                  >
-                    {ROOM_WORDS.hideMine}
-                    <span className="call-stage-menu-small">{ROOM_WORDS.stillSeesYou(otherName)}</span>
-                  </button>
+                  <div className="call-stage-tools">
+                    <button ref={firstTool} type="button" aria-label={big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger} title={big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger} onClick={() => setBig(!big)}>
+                      <Sign d={big ? SIGN.smaller : SIGN.bigger} />
+                    </button>
+                    <button type="button" aria-label={ROOM_WORDS.moveCorner} title={ROOM_WORDS.moveCorner} onClick={() => setCorner(nextCorner(corner))}>
+                      <Sign d={SIGN.move} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${ROOM_WORDS.hideMine}. ${ROOM_WORDS.stillSeesYou(otherName)}`}
+                      title={`${ROOM_WORDS.hideMine}. ${ROOM_WORDS.stillSeesYou(otherName)}`}
+                      onClick={() => {
+                        setHidden(true);
+                        setToolsOpen(false);
+                        focusOn.current = "show";
+                      }}
+                    >
+                      <Sign d={SIGN.hide} />
+                    </button>
+                  </div>
                 </div>
               ) : null}
               {hidden ? (
@@ -257,12 +218,14 @@ export function CallStage({ otherName }: { otherName: string }) {
                   ref={showButton}
                   type="button"
                   className="call-stage-show"
+                  aria-label={ROOM_WORDS.showMine}
+                  title={ROOM_WORDS.showMine}
                   onClick={() => {
                     setHidden(false);
-                    focusOn.current = "menu";
+                    focusOn.current = "tools";
                   }}
                 >
-                  {ROOM_WORDS.showMine}
+                  <Sign d={SIGN.show} />
                 </button>
               ) : null}
             </div>
@@ -276,5 +239,22 @@ export function CallStage({ otherName }: { otherName: string }) {
       <RoomAudioRenderer />
       <ConnectionStateToast />
     </div>
+  );
+}
+
+/** The small pictures on the buttons (line drawings from the free Feather set): bigger, smaller, move, an eye crossed out, an eye. */
+const SIGN = {
+  bigger: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7",
+  smaller: "M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7",
+  move: "M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20",
+  hide: "M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22",
+  show: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+};
+
+function Sign({ d }: { d: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
   );
 }

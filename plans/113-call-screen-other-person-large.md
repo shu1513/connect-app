@@ -191,6 +191,36 @@ Fable's (each can be changed by a word from the founder):
   website in Safari on a real iPhone (the hidden browser is Chrome); how dragging feels with a
   real mouse.
 
+## After the founder saw the pictures: small buttons with pictures, no words
+
+The founder, 11 December 2026, on the pictures of the built screen: "I don't think 'show my
+picture' or 'Bigger move to another corner hide my picture' should be so big. I think zoom
+just use a tiny icon for these", then "the idea is nothing blocks the face of the other person
+during the conversation", "or as little as possible that blocks the other person's face. I
+want the people to lose themselves in the conversation".
+
+So the list of words and the button "Show my picture" are gone, on the website and in the apps:
+
+- The three choices are **three small round buttons with pictures on them** (two arrows for
+  bigger or smaller, four arrows for another corner, an eye crossed out for hiding), and they
+  lie **on one's own picture**, along its top. Nothing of them lies over the other person.
+- They are there only when wanted: on a computer while the mouse is over one's own picture (or
+  the keyboard is on one of them); on a touch screen after a touch on one's own picture, and a
+  touch anywhere else sends them away.
+- A hidden picture leaves **one small round button with an eye** in its corner.
+- The words are still there for those who need them: a screen reader says them, and on a
+  computer they show under a resting mouse ("Hide my picture. Hana still sees you.").
+
+Mine, not the founder's: which three pictures stand on the buttons; that the buttons show on a
+touch only (not always) on a phone; their sizes (24 pixels on a computer, 28 for a finger; the
+eye 32 on the website and 36 in the apps).
+
+**For the founder to think about, not built:** in the apps the band at the top (the clock, "End
+call now") and the row of buttons at the bottom lie over the other person's picture all the
+time, as before this plan. Other services let them fade after a few seconds and bring them back
+on a touch. That would serve "lose themselves in the conversation" most, but the clock of a
+paid call would then be out of sight, which is a decision for the founder.
+
 ## What is built
 
 The founder, 11 December 2026, after reading the plan and what its check found: "build it with
@@ -208,16 +238,15 @@ the build flow".
   The two sizes are a share of the video box's width (a fifth and a third; more on a narrow
   box). On a box up to 520 pixels wide one's own picture carries no name while the camera is on:
   the name would cover the face.
-- The choices open as a short list of ordinary buttons under the "⋯" button, not as a "menu" in
-  a screen reader's sense (which would promise arrow keys). The list is placed against the
-  corner the pictures stand in, so the stage's edge never cuts it off.
+- The choices are three small buttons on one's own picture (see the section above). The first
+  build had a "⋯" button that opened a list of words; the reviews' points about that list
+  (below) are kept as a record of what was checked then.
 
 **Part 2, the phone apps** (branch `claude/plan-113-call-stage-apps`):
 
-- `mobile/src/room/in-call.tsx`: a touch on one's own picture opens the three choices in a short
-  list beside it (under a picture at the top, above one at the bottom; a touch anywhere else
-  closes it). The picture is dragged with React Native's own `PanResponder`; no new library.
-  Hidden, a small button "Show my picture" stands in its corner.
+- `mobile/src/room/in-call.tsx`: a touch on one's own picture brings the three small buttons on
+  it (a touch anywhere else sends them away; the first build had a list of words beside it). The picture is dragged with React Native's own `PanResponder`; no new library.
+  Hidden, a small round button with an eye stands in its corner.
 - `mobile/src/lib/room-rules.ts` (with tests): where the picture stands and how large it is
   (`picturePlace`), the corner it settles in (`pictureCornerAfterDrag`), the next corner, and the
   seven sentences, which are the app's own. The two sizes are 104 by 152 and 156 by 228 points.
@@ -326,6 +355,21 @@ Found by Fable on a last read, after that try: a picture that went away while a 
 (the camera going off in the middle of a drag) could come back where the finger was instead of
 in its corner. One small safeguard puts it back. **This one was not tried on a phone.**
 
+## Checked how (the small buttons)
+
+- The website's tests, lint and types; the apps' tests (420), lint and types.
+- **The website, a real call between two hidden browsers** (23 checks, all passed): no buttons
+  while the mouse is elsewhere; the three buttons, 24 pixels, inside one's own picture, with
+  the mouse over it; each of them; a drag; the eye button (32 pixels, no words) after "hide",
+  with the keyboard on it, and back; then as a phone with a finger: nothing until the picture
+  is touched, the three buttons at 28 pixels, a touch elsewhere sends them away, a drag with a
+  finger, "hide" with a finger.
+- **The Android test phone, a real call:** a touch on one's own picture brings the three
+  buttons on it; bigger; another corner twice; hide (a small eye in the corner) and back; a
+  drag.
+- **Not tried again after this change:** the iPhone simulator (it was walked with the list of
+  words), the shared screen and the chat (their code did not change).
+
 ## What CodeRabbit found (part 1)
 
 Three small points, all taken:
@@ -340,8 +384,9 @@ The real call was held again afterwards: 40 checks, all passed.
 
 ## What is not built, and why (kept up to date)
 
-- **In the apps, the list of choices has no arrow keys and no "Close" row.** A touch anywhere
-  else closes it; a screen reader on an iPhone closes it with its own "escape" gesture.
+- **The small buttons carry no words to read.** The founder asked for small pictures. On a
+  phone nothing tells a seeing person in words that the other person still sees them after
+  "hide"; a screen reader says it.
 - **In the apps, the small picture does not glide into its corner;** it is there at once when
   the finger lets go. A glide needs an animation of a video layer, which was not tried.
 - **Pulling a corner of one's picture to any size.** Two sizes instead (decision 3).

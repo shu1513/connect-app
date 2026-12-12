@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ConnectionState, type DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, AppState, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Animated, AppState, Keyboard, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
@@ -34,7 +34,7 @@ function NoPictures() {
 
 /**
  * Inside the call (plans/45-phone-apps/09-the-call.md): the other person large, oneself small in
- * a corner (a touch on one's own picture opens its choices: bigger or smaller, another corner,
+ * a corner (a touch on one's own picture brings three small buttons: bigger or smaller, another corner,
  * hidden; and it can be dragged to a corner: plans/113-call-screen-other-person-large.md), and six buttons: microphone, camera, turn the camera around, loudspeaker or
  * earpiece, the chat, leave. "End call now" is one touch away, and asks once, saying what it costs.
  *
@@ -305,10 +305,8 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
         </Animated.View>
       ) : null}
       {mine && hidden && stage.width > 0 ? (
-        <Pressable accessibilityRole="button" onPress={() => setHidden(false)} style={[styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top } : { bottom: stage.height - place.top - place.height }]}>
-          <Text maxFontSizeMultiplier={1.5} style={styles.showWords}>
-            {PICTURE_WORDS.showMine}
-          </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.showMine} hitSlop={6} onPress={() => setHidden(false)} style={[styles.sign, styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top } : { bottom: stage.height - place.top - place.height }]}>
+          <Ionicons name="eye" size={18} color="#ffffff" />
         </Pressable>
       ) : null}
 
@@ -346,47 +344,38 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
 
       {chatOpen ? <ChatPanel words={words} lines={lines} sending={isSending} bottom={insets.bottom} onSend={write} onClose={() => setChatOpen(false)} /> : null}
 
-      {/* The choices for one's own picture: a short list beside it, under a picture at the top and above one at the
-          bottom. A touch anywhere else closes it. It is never higher than the room it has (a small phone, large
-          letters): its rows then scroll. While it is open a screen reader is kept to it: an iPhone by the list itself,
-          an Android phone by the band and the buttons stepping aside (above). */}
+      {/* The choices for one's own picture: three small round buttons with pictures on them, in a row ON one's own
+          picture, along its top. Nothing of them lies over the other person (the founder: nothing blocks the other
+          person's face during the conversation). A touch anywhere else sends them away. While they
+          are there a screen reader is kept to them: an iPhone by the row itself, an Android phone by the band and
+          the buttons stepping aside (above). */}
       {choicesOpen && mine && !hidden ? (
         <>
           <Pressable accessibilityRole="button" accessibilityLabel={words.chatClose} onPress={() => setChoicesOpen(false)} style={styles.large} />
           <View
             accessibilityViewIsModal
             onAccessibilityEscape={() => setChoicesOpen(false)}
-            style={[styles.choices, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top + place.height + 8, maxHeight: stage.height - place.top - place.height - insets.bottom - 16 } : { bottom: stage.height - place.top + 8, maxHeight: place.top - insets.top - 16 }]}
+            style={[styles.signs, place.atLeft ? { left: PICTURE_SIDE + 4 } : { right: PICTURE_SIDE + 4 }, { top: place.top + 4 }]}
           >
-            <ScrollView bounces={false}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setBig(!big);
-                  setChoicesOpen(false);
-                }}
-                style={styles.choice}
-              >
-                <Text maxFontSizeMultiplier={1.5} style={styles.choiceWords}>{big ? PICTURE_WORDS.smaller : PICTURE_WORDS.bigger}</Text>
-              </Pressable>
-              {/* Stays open: pressed again until the picture is where it should be. */}
-              <Pressable accessibilityRole="button" onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={styles.choice}>
-                <Text maxFontSizeMultiplier={1.5} style={styles.choiceWords}>{PICTURE_WORDS.moveCorner}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setHidden(true);
-                  setChoicesOpen(false);
-                }}
-                style={styles.choice}
-              >
-                <Text maxFontSizeMultiplier={1.5} style={styles.choiceWords}>{PICTURE_WORDS.hideMine}</Text>
-                <Text maxFontSizeMultiplier={1.5} style={styles.choiceSmall}>
-                  {PICTURE_WORDS.stillSeesYou(other)}
-                </Text>
-              </Pressable>
-            </ScrollView>
+            <Pressable accessibilityRole="button" accessibilityLabel={big ? PICTURE_WORDS.smaller : PICTURE_WORDS.bigger} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setBig(!big)} style={styles.onPicture}>
+              <Ionicons name={big ? "contract" : "expand"} size={16} color="#ffffff" />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.moveCorner} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={styles.onPicture}>
+              <Ionicons name="move" size={16} color="#ffffff" />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={PICTURE_WORDS.hideMine}
+              accessibilityHint={PICTURE_WORDS.stillSeesYou(other)}
+              hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }}
+              onPress={() => {
+                setHidden(true);
+                setChoicesOpen(false);
+              }}
+              style={styles.onPicture}
+            >
+              <Ionicons name="eye-off" size={16} color="#ffffff" />
+            </Pressable>
           </View>
         </>
       ) : null}
@@ -415,12 +404,12 @@ const styles = StyleSheet.create({
   large: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   fill: { width: "100%", height: "100%" },
   small: { position: "absolute", borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" },
-  show: { position: "absolute", minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.5)", backgroundColor: "rgba(12,10,9,0.75)" },
-  showWords: { color: "#ffffff", fontSize: type.small, fontWeight: "700", lineHeight: 20 },
-  choices: { position: "absolute", minWidth: 220, maxWidth: 280, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", backgroundColor: "#1c1917" },
-  choice: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 8 },
-  choiceWords: { color: "#ffffff", fontSize: type.body, lineHeight: 22 },
-  choiceSmall: { color: "#d6d3d1", fontSize: type.small, lineHeight: 20 },
+  // The small round buttons of one's own picture. Three of them fit across the small picture (3 x 28 + 2 x 6 = 96 of its 104 points).
+  onPicture: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(12,10,9,0.75)" },
+  // The one that brings a hidden picture back: 36 points to look at, 48 to hit.
+  sign: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(12,10,9,0.75)", borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
+  signs: { position: "absolute", flexDirection: "row", gap: 6 },
+  show: { position: "absolute" },
   top: { position: "absolute", top: 0, right: 0, left: 0, paddingHorizontal: 16, paddingBottom: 12, gap: 8, backgroundColor: "rgba(12,10,9,0.55)" },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   clock: { color: "#ffffff", fontSize: type.body, fontWeight: "700", lineHeight: 22, flexShrink: 1 },

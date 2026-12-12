@@ -176,98 +176,58 @@ body {
   min-width: 0;
 }
 
-/* The menu's button: shown when the mouse is over one's picture or the keyboard has reached it, and always where there is no mouse. */
-.call-stage-more {
+/* Three small round buttons on one's own picture (bigger or smaller, another corner, hide). Shown while the mouse is
+   over the picture or the keyboard is on one of them; on a touch screen a touch on the picture shows or hides them. */
+.call-stage-tools {
   position: absolute;
   top: 0.25rem;
   right: 0.25rem;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.7);
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
+  gap: 0.25rem;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.15s ease-in-out;
 }
-.call-stage-mine:hover .call-stage-more,
-.call-stage-more:focus-visible,
-.call-stage-more[aria-expanded="true"] {
+.call-stage-mine[data-open] .call-stage-tools,
+.call-stage-mine:has(button:focus-visible) .call-stage-tools {
   opacity: 1;
+  pointer-events: auto;
 }
-@media (hover: none), (any-pointer: coarse) {
-  .call-stage-more {
+@media (hover: hover) {
+  .call-stage-mine:hover .call-stage-tools {
     opacity: 1;
+    pointer-events: auto;
   }
 }
-
-/* The list of choices is placed against the corner the pictures stand in (not against one's own picture), so
-   that the stage's edge never cuts it off. */
-.call-stage-menu {
-  position: absolute;
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  width: max-content;
-  max-width: 16rem;
-  padding: 0.25rem;
-  border: 1px solid var(--lk-border-color);
-  border-radius: 0.75rem;
-  background: var(--lk-bg2);
-  box-shadow: var(--lk-box-shadow);
-  cursor: default;
-  /* Never higher than the video box. */
-  max-height: calc(100cqh - 4.5rem);
-  overflow-y: auto;
-}
-.call-stage-menu[data-opens="up"] {
-  bottom: calc(100% + 0.375rem);
-}
-.call-stage-menu[data-opens="down"] {
-  top: calc(100% + 0.375rem);
-}
-/* A low video box (a phone held on its side): there is no room above or below the pictures, so the list lies over them. */
-@container (max-height: 420px) {
-  .call-stage-menu[data-opens="up"] {
-    bottom: 0;
-  }
-  .call-stage-menu[data-opens="down"] {
-    top: 0;
-  }
-}
-.call-stage-menu[data-side="right"] {
-  right: 0;
-}
-.call-stage-menu[data-side="left"] {
-  left: 0;
-}
-.call-stage-menu > button {
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  text-align: left;
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-.call-stage-menu > button:hover,
-.call-stage-menu > button:focus-visible {
-  background: var(--lk-bg4);
-}
-.call-stage-menu-small {
-  display: block;
-  font-size: 0.75rem;
-  opacity: 0.7;
-}
-
+.call-stage-tools > button,
 .call-stage-show {
-  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 9999px;
   background: rgba(0, 0, 0, 0.7);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
-  font-size: 0.875rem;
-  white-space: nowrap;
   cursor: pointer;
+}
+.call-stage-tools > button:hover,
+.call-stage-show:hover {
+  background: rgba(0, 0, 0, 0.9);
+}
+/* A finger needs a little more to hit. */
+@media (any-pointer: coarse) {
+  .call-stage-tools {
+    gap: 0.125rem;
+  }
+  .call-stage-tools > button {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+/* One's own picture is hidden: a small round button with an eye on it brings it back. */
+.call-stage-show {
+  width: 2rem;
+  height: 2rem;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
