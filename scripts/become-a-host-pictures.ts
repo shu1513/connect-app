@@ -49,6 +49,9 @@ const ZONE = "America/New_York";
 /** A phone's width, and two picture dots for each of its dots, so the letters stay sharp. */
 const WIDTH = 375;
 const SCALE = 2;
+/** Maya's open hours, every day: 2:00 PM to 6:00 PM. */
+const OPENS_AT_HOUR = 14;
+const CLOSES_AT_HOUR = 18;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Jar = Map<string, string>;
@@ -145,9 +148,9 @@ async function main() {
     await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: "mayacooks", nameKey: "mayacooks", url: "https://www.youtube.com/@mayacooks", code: `become-${RUN}`, codeExpiresAt: now, confirmedAt: now, isHeading: true });
     await db.insert(schema.identityChecks).values({ userId: maya.id, stripeSessionId: `vs_become_${RUN}`, status: "verified", adult: true, verifiedName: host, checkedAt: now });
     await db.insert(schema.hostSettings).values({ userId: maya.id, stripeAccountId: `acct_become${RUN}`, payoutsReady: true, payoutsCheckedAt: now }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { stripeAccountId: `acct_become${RUN}`, payoutsReady: true, payoutsCheckedAt: now } });
-    // Her calendar: 2:00 PM to 6:00 PM, every day, so that the picture of her week shows open hours whatever day this is run on.
+    // Her calendar: 2:00 PM to 6:00 PM, every day (1 is Monday, 7 is Sunday), so that the picture of her week shows open hours whatever day this is run on.
     await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: ZONE, lengths: "15,30,45,60", noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
-    await db.insert(schema.weeklyHours).values([0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ hostId: maya.id, weekday, startMinute: 14 * 60, endMinute: 18 * 60 })));
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: maya.id, weekday, startMinute: OPENS_AT_HOUR * 60, endMinute: CLOSES_AT_HOUR * 60 })));
 
     const request = async (startsAt: Date) => {
       const [row] = await db
@@ -217,7 +220,7 @@ async function main() {
      * the bottom of another (the same part when only one is named), with a little air, as wide as the phone's screen.
      * A part is named by a piece of the page's own script that finds it.
      */
-    const shoot = async (name: string, first: string, last: string = first, air = 12) => {
+    const shoot = async (name: string, first: string, last: string = first, air = 12, airBelow = air) => {
       type Box = { top: number; bottom: number; height: number } | null;
       // To look at a whole page, no part has to be found yet.
       const from = LOOK ? "document.body" : first;
@@ -226,7 +229,7 @@ async function main() {
         `(() => { const a = ${from}; const b = ${to}; if (!a || !b) return null; const top = a.getBoundingClientRect().top + scrollY; const bottom = b.getBoundingClientRect().bottom + scrollY; return { top, bottom, height: document.documentElement.scrollHeight }; })()`,
       );
       if (!box) throw new Error(`A part of the page was not found for the picture "${name}".`);
-      const clip = LOOK ? { x: 0, y: 0, width: WIDTH, height: box.height, scale: 1 } : { x: 0, y: Math.max(0, box.top - air), width: WIDTH, height: box.bottom - box.top + 2 * air, scale: 1 };
+      const clip = LOOK ? { x: 0, y: 0, width: WIDTH, height: box.height, scale: 1 } : { x: 0, y: Math.max(0, box.top - air), width: WIDTH, height: box.bottom - box.top + air + airBelow, scale: 1 };
       const shot = (await chromeDo("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true })) as { data: string };
       // Fewer colours make the file a fraction of its size; flat screens with letters lose nothing by it.
       const picture = await sharp(Buffer.from(shot.data, "base64")).png({ palette: true, colours: 128, compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
@@ -242,8 +245,16 @@ async function main() {
     const first = await request(nextWeekdayAt(2, 15, 2));
     await signIn(true);
     await open("/host/calendar", "[data-hours-calendar]");
-    // The month, the days in view with her hours, and the key under them.
-    await shoot("week", `${part("[data-hours-heading]")}?.parentElement`, part("[data-hours-key]"));
+    // The hours scroll in a window of their own, which opens at 8 in the morning. It is moved to one hour before hers begin (and a little more, so that the hour named on the top line is whole), and the
+    // picture ends just under her hours: the month, the days and her open hours, without the empty morning (the founder, 11 December 2026:
+    // "the calendar can be a bit shorter").
+    const moved = await inPage<boolean>(
+      `(() => { const hours = document.querySelector("[data-hours-window]"); const block = document.querySelector("[data-hours-block]"); const column = block?.closest("[data-hours-column]"); if (!hours || !block || !column) return false; const hour = (block.getBoundingClientRect().top - column.getBoundingClientRect().top) / ${OPENS_AT_HOUR}; hours.scrollTop += block.getBoundingClientRect().top - hours.getBoundingClientRect().top - hour - 10; return true; })()`,
+    );
+    if (!moved) throw new Error("Maya's open hours were not found on her calendar.");
+    await pause(300);
+    // A little more air below, so that the hour named on the closing line is whole.
+    await shoot("week", `${part("[data-hours-heading]")}?.parentElement`, part("[data-hours-block]"), 12, 18);
     await open("/host/requests", `[data-request="${first.id}"]`);
     await shoot("request", requestBox(first.id));
 
