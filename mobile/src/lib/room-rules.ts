@@ -299,6 +299,13 @@ const PICTURE_GAP = 12;
  * refuses a call when one it expects is missing (`isRoom`): a new name in that list would lock a newer app out of
  * every call on an older server.
  */
+/**
+ * During the call the clock is out of sight until the countdown (plans/114-clock-out-of-sight.md): the name of the
+ * small button that shows it, and for how long. The app's own, like the picture's words below.
+ */
+export const CLOCK_WORDS = { show: "Show the time" };
+export const CLOCK_LOOK_SECONDS = 6;
+
 export const PICTURE_WORDS = {
   choices: "Choices for your picture",
   bigger: "Bigger",

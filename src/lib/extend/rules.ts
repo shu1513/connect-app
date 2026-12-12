@@ -12,8 +12,11 @@ export const ASK_OPENS_SECONDS = 120;
 export const ASK_CLOSES_SECONDS = 15;
 /** The host can accept until this long before the end. */
 export const ACCEPT_CLOSES_SECONDS = 5;
-/** Both people see the big countdown for this long before the end. */
-export const COUNTDOWN_SECONDS = 60;
+/**
+ * Both people see the big countdown for this long before the end. Until then the clock is out of sight during the
+ * call (plans/114-clock-out-of-sight.md). (The founder's: 2 minutes since 11 December 2026, 1 minute before.)
+ */
+export const COUNTDOWN_SECONDS = 120;
 /** While this close to the end, the call screen asks the server for news every couple of seconds. (Half a minute before asking opens, so the choices are there on time.) */
 export const WATCH_SECONDS = 150;
 

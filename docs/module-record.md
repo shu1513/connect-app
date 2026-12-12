@@ -17696,3 +17696,21 @@ a real call on the Android test phone and on the iPhone simulator with the websi
 other person. The code of each part was read once through the Codex helper and the website
 part by CodeRabbit; what each found is in the plan. Not checked: Safari on a real iPhone,
 Firefox, a real iPhone with the app, a real finger, the phones' screen readers.
+
+## During a call the clock is out of sight (plan 114, 11 December 2026)
+
+**Why.** The founder: having "Time left" in view the whole time is not good for the
+conversation; a countdown when 2 minutes are left, and some way to look at the time.
+
+**What.** In a call, on the website and in the phone apps, a small round clock button stands
+where the clock stood. A press shows the time for 6 seconds. In the last 2 minutes (1 minute
+before) the red countdown shows by itself, at the same moment as "Add time". At the camera
+check before joining the clock is in view as before. `COUNTDOWN_SECONDS` in
+`src/lib/extend/rules.ts` is 120; the apps take it from the server.
+
+**Checked.** Tests, lint and types on both sides; a real 5-minute call between two hidden
+browsers (11 checks); a real 6-minute call on the Android test phone. Not checked: iPhone,
+Safari, Firefox, screen readers, a call paid for afterwards, a call entered early.
+`scripts/app-room-check.ts` was changed for the new number and not run. The plan says which
+points are the builder's. A point for the lawyer is section 68 of `docs/for-the-lawyer.md`.
+

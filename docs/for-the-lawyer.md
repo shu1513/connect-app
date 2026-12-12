@@ -4058,3 +4058,19 @@ member price follows it. The number is one line in `src/lib/payments/pricing.ts`
 3. **Calls that lose money.** On a $1.00 call the app's fee is 35 cents, and the card
    payment and the video together cost about that or a little more. This is accepted for a
    trial; it is not meant as the price for real use.
+
+## 68. During a call the clock is out of sight (new, plan 114, 11 December 2026; asked for by the founder; built)
+
+**What the app does.** During a call the time left is no longer on the screen all the time. A
+small clock button shows it for 6 seconds on a press, and in the last 2 minutes the countdown
+shows by itself, together with the choice to add time. In a call that is paid for afterwards,
+by the time it ran, the same holds for "This call has run for 12:34" and for the line under it
+(when the call ends and why, or that it goes on at the price for each 15 minutes).
+
+**Why it may matter.** A customer who pays by time no longer sees the running time unless they
+press the button. The price and the way it is counted are said before the call, and the last 2
+minutes are always shown.
+
+**To decide:** whether, in a call that is paid for by the time it ran, the running time or the
+price must stay in view the whole time. If so, that one kind of call can keep its line.
+

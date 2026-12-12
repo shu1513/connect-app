@@ -79,6 +79,8 @@ type Live = {
 };
 
 const POLL_MS = 2_000;
+/** How long the clock stays in view after a press on its small button (plans/114-clock-out-of-sight.md). */
+const CLOCK_LOOK_MS = 6_000;
 /** A call that is paid for afterwards is asked about all through the call, this often: its end and the reason for it can change at any time. */
 const SLOW_POLL_MS = 15_000;
 
@@ -200,6 +202,9 @@ export function CallRoom(props: Props) {
   // The call's end as far as this screen knows. It only ever moves later (when time is added).
   const [endsAt, setEndsAt] = useState(() => Date.parse(props.endsAt));
   const knownEnd = useRef(Date.parse(props.endsAt));
+  // During the call the clock is out of sight, so that nothing counts beside the conversation. A press on its small
+  // button shows it until this moment (by the screen's own "now").
+  const [clockUntil, setClockUntil] = useState<number | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   /** Takes over a later end from the server. The end never moves back. */
   const isPayAfter = Boolean(props.payAfter);
@@ -544,6 +549,9 @@ export function CallRoom(props: Props) {
     </div>
   );
 
+  // In the call itself the clock line is only in view during the countdown, or for a moment after a press.
+  const looking = clockUntil !== null && now < clockUntil;
+
   // Adding time. The customer may ask from 2 minutes before the end until 15 seconds before it;
   // the host may accept until 5 seconds before it. The server checks all of this again.
   const request = live?.extension ?? null;
@@ -658,7 +666,26 @@ export function CallRoom(props: Props) {
   return (
     <section className="mt-4 flex flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {clockLine}
+        {lastMinute ? (
+          clockLine
+        ) : (
+          <div className="flex min-h-8 items-center gap-3" data-call-clock={looking ? "shown" : "hidden"}>
+            <button
+              type="button"
+              aria-label={ROOM_WORDS.showClock}
+              title={ROOM_WORDS.showClock}
+              aria-expanded={looking}
+              onClick={() => setClockUntil(looking ? null : now + CLOCK_LOOK_MS)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-current opacity-60 hover:opacity-100 focus-visible:opacity-100"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+            </button>
+            {looking && clockLine}
+          </div>
+        )}
         <EndNow sure={END_WORDS.sure(endCostFor({ role: props.role, billing: props.billing, pricePer15Cents: props.pricePer15Cents, wholeBookingSaid: props.wholeBookingSaid, beforeStart: now < startsAt }))} onEnd={endNow} />
       </div>
       {addTimePanel}
