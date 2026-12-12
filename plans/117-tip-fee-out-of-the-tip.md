@@ -1,0 +1,168 @@
+# Plan 117: the card fee comes out of the tip
+
+## For the founder: what this is
+
+Today Cory picks a tip of $5, pays $5.46, and Hana gets the whole $5. The 46 cents are Stripe's
+card fee, added on top.
+
+After this plan Cory picks $5 and pays exactly $5.00. Stripe's card fee (2.9% plus 30 cents, 45
+cents here) comes out of the tip, and Hana gets $4.55. Creator Blvd keeps nothing, as before.
+
+## What the founder said (11 December 2026)
+
+- "I thought that we changed it to [the customer pays $5 and the host] gets less than $5
+  because of the fees. because the UK or EU law". It had not been changed: on 20 November the
+  founder chose "the customer pays it on top" (plan 44, decision 6); the legal review of 3
+  December raised the law (below); the founder then leaned towards "out of the tip" without
+  confirming, and it stayed an open point (plan 78; the lawyer's file, question 10).
+- Asked "Should I change tips so the card fee comes out of the tip?": **"yes change it."**
+- "should we still take 2% or we take nothing, only the stripe payment processing fee of 2.9%
+  plus 30 cents". The builder advised nothing, as today (the box can say "keeps nothing of it";
+  2% of a $5 tip is 10 cents; the app stores are kinder to a tip that all goes to the person).
+  The founder has not answered that advice; this plan keeps "nothing", which is what is built
+  today.
+- "remember the astra check with the plan flow too."
+
+## Why (the law, as the legal review of 3 December put it)
+
+An extra fee for paying by card, added on top of a price, is forbidden for consumers in the
+United Kingdom; some US states forbid it; the card companies' own rules allow it on credit
+cards only, never on debit cards, and the app adds it for every card. With the fee taken out of
+the tip there is no added fee: the customer pays the amount they chose. Whether that settles
+the point is still the lawyer's to confirm (the lawyer's file).
+
+## What is there today (read in the code)
+
+- A tip is a row of `contributions` of kind "tip" with two amounts: `amount_cents`, what the
+  customer pays, and `tip_cents`, the tip, which is what reaches the host. The payment is split
+  by `splitCharge(amount, terms)`, and `chargeFor(tip)` picks the amount whose split leaves
+  exactly the tip (`src/lib/contributions/tip-rules.ts`, `tip-start.ts`).
+- The fee terms of a tip hold only the card cost: 2.9% plus 30 cents for most hosts
+  (`TIP_FEE_TERMS`), and the country's "card from abroad" rate for a host in one of the six
+  countries paid in her own name (`hostWayTipTerms`, plan 78). A card from outside the United
+  States costs Stripe more; Connect carries that.
+- The database refuses a tip row unless `tip_cents >= 200` and `amount_cents > tip_cents`
+  (`drizzle/0047_tips.sql`).
+- The words say "on top" in: the box on the results page, the summary page before paying, the
+  line about a tip on the results page (for the customer, the host and staff), the contribution's
+  own page, two emails, the host's statement, the answer to a bank, and the draft Payment Terms
+  (the opening and 11.5: "a US $5.00 tip costs US $5.46").
+- Tips are not in the phone apps (the rule for the apps: nothing about a tip). A host's
+  earnings in the app list a tip by what reaches her.
+- Every legal document is still a draft ("Not in force yet"). The live site runs in Stripe's
+  test mode: no real tip has been given.
+
+## Decisions
+
+Decision 1 is the founder's. The others are the builder's.
+
+**1. The card fee comes out of the tip (the founder).** The customer pays the amount they pick
+or type. What reaches the host is that amount less the card fee of the tip's terms.
+
+- For most hosts: $2 leaves $1.64, $5 leaves $4.55, $10 leaves $9.41.
+- For a host in one of the six countries the same is done with her country's rate.
+
+**2. Connect keeps nothing of a tip.** Unchanged.
+
+**3. A card from outside the United States:** unchanged. Stripe's extra cost is known only once
+the card was typed; the host gets what the page showed and Connect carries the difference.
+
+**4. The two numbers keep their meaning.** `amount_cents` stays "what the customer pays" and
+`tip_cents` stays "what reaches the host". Only the direction of the sum turns round: before,
+the tip was typed and the payment worked out; now the payment is typed and what reaches the
+host is worked out. So everything that moves the money (the hold, the taking, refunds,
+collecting, the host's earnings, a bank dispute's share) is not touched.
+
+- The database rule becomes: `amount_cents >= 200` (the smallest tip is still $2, now of what
+  is paid), `tip_cents >= 1`, and `amount_cents > tip_cents`. One migration.
+- The largest tip is the ceiling of every card payment on Connect, $100,000, as paid.
+
+**5. What a person calls "the tip" is what the customer gives.** Wherever a page or an email
+names the tip, it is the amount paid. Where the host's money is meant, it says what reaches her.
+
+- The box: "A small payment fee comes out of the tip, so each amount shows what Hana receives.
+  Creator Blvd keeps nothing of it." and beside each amount "(Hana receives $4.55)". Under the
+  field for another amount nothing more; the next page shows it.
+- The summary page: "You pay $5.00, once: a tip for your call with Hana on 9 December." and
+  "A payment fee of 45 cents comes out of it, which covers what the payment itself costs. Hana
+  receives $4.55; Creator Blvd keeps nothing of your tip." The other four sentences stay.
+- The customer's email: "$5.00 is held on your card: a tip for Hana. A payment fee of 45 cents
+  comes out of it, and Hana receives $4.55."
+- The host's email: "Cory sent you a tip of $5.00 ... After the payment fee of 45 cents, $4.55
+  is yours. Creator Blvd keeps nothing of a tip."
+- The line on the results page, the contribution's page, "Tips you gave" on the account page
+  and the founder's page name the tip by what was paid, and the fee as coming out of it.
+- The host's statement: "A tip is counted in full; its payment fee comes out of it" in place
+  of "with the payment fee the customer paid on top".
+- The answer to a bank: the fee "comes out of the tip, as the page said before the customer
+  paid" in place of "the amount taken includes the card payment fee".
+
+**6. The summary's wording version moves on** (`TIP_WORDING_VERSION`), so a summary page that
+was open across the change must be read again before a tip starts.
+
+**7. Tips written before the change** keep their two numbers. The new words describe them
+truly as well (what was paid, the fee, what reached the host): the tip of an old row reads as
+$5.46 paid with $5.00 reaching the host. Only test rows exist.
+
+**8. A new draft of the Payment Terms.** A shown version is never edited, so a new file with
+the opening sentence and 11.5 rewritten: the fee comes out of the tip, the page shows what the
+host receives before you pay, "of a US $5.00 tip the host receives US $4.55". Added to the list
+as a draft that takes effect the day it is added, as the drafts before it.
+
+**9. Refunds: the rule is unchanged, the example changes.** A refund gives the customer back
+what they paid, in proportion, and the host's part shrinks in the same proportion. Stripe keeps
+its fee, so a full refund before the host has collected costs Connect the fee (45 cents on a $5
+tip, where it was 46). Plan 50's rules for after collecting are not touched.
+
+## What gets built
+
+- `src/lib/contributions/tip-rules.ts`: `chargeFor` goes; `reachesHost(paidCents, terms)` and
+  `feeFor(paidCents, terms)`; the largest tip; `tipSentences`; the wording version.
+- `src/lib/contributions/tip-start.ts`: writes `amount_cents` as typed and `tip_cents` as what
+  reaches the host.
+- The pages and emails of decision 5; `src/lib/payments/statement.ts` and the statement page;
+  `src/lib/disputes/proof.ts`.
+- `src/db/schema.ts` and migration `0120`.
+- `src/legal/documents/payment-terms/<day>.ts`, `src/legal/versions.ts`, the registry.
+- Tests of each, and the check scripts that give a tip (`scripts/tip-check.ts`,
+  `host-way-call-check.ts`, and the three app checks that start a $5.00 tip).
+- `docs/for-the-lawyer.md`: the points that speak of the fee on top are marked as changed,
+  with what remains to ask. `docs/module-record.md`. Plan 44 gets a line pointing here.
+
+## What it must prove
+
+1. A $5.00 tip holds exactly $5.00 on the card, and $4.55 is written for the host; $2.00
+   leaves $1.64; a typed $7.00 leaves $6.50.
+2. What the page shows the host will receive is, to the cent, what her share is when the money
+   is taken, for a host paid Connect's way and for a host in one of the six countries.
+3. Under $2.00 is refused; a tip whose payment would pass $100,000 is refused.
+4. No page, email, statement or document says "on top" or "the whole tip" any more.
+5. A summary page opened before the change cannot start a tip.
+6. A refund of half gives the customer half of what they paid and leaves the host half of
+   what reached her.
+7. A tip row written the old way is still shown with true numbers.
+
+## How it is checked
+
+- The website's tests, lint and types.
+- `scripts/tip-check.ts` against Stripe's test mode on a private copy of the test database
+  (real card form, hold, taking, refund), with its expectations turned to the new amounts.
+- A picture of the new box and of the summary page for the founder.
+- The plan is read by Astra before building; the code after; then CodeRabbit.
+
+## Not built, and why
+
+- **Connect's 2% on tips.** Advised against; the founder has not asked for it.
+- **Showing the fee's rate ("2.9% plus 30 cents") in the box.** It differs for hosts in the six
+  countries; the box shows the result in dollars for each amount.
+- **A larger smallest tip.** Of $2.00 the host gets $1.64. Left at $2 until the founder says
+  otherwise.
+- **Tips in the phone apps.** Not there today. With the fee out of the tip the host no longer
+  gets 100%, which is what Apple's and Google's rules for a money gift look for; to be weighed
+  when tips are planned for the apps.
+
+## For the lawyer (each is in `docs/for-the-lawyer.md`)
+
+- Does taking the card fee out of the tip settle the surcharge rules (UK, the US states, the
+  card companies), given that the page still names a "payment fee"?
+- Must the box say more than the amount the host receives?
