@@ -30,8 +30,8 @@ export const ROOM_WORDS = {
   ending: "Ending the call…",
   endFailed: "You have left, but the call could not be ended for the other person yet.",
   tryAgain: "Try again",
-  // The call's stage (plans/113-call-screen-other-person-large.md): the other person large, one's own picture small, with a short menu.
-  myPictureMenu: "Choices for your picture",
+  // The call's stage (plans/113-call-screen-other-person-large.md): the other person large, one's own picture small, with three small buttons on it. The buttons carry pictures, not words:
+  // these sentences are what a screen reader says for them and what shows under a resting mouse.
   bigger: "Bigger",
   smaller: "Smaller",
   moveCorner: "Move to another corner",

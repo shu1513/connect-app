@@ -2,6 +2,7 @@ import { useRef, useState, type ComponentRef } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppRoom } from "../../../src/lib/app-door/types";
 import { chatText, type ChatLine } from "@/lib/during-rules";
+import { CHAT_TOP_SHARE } from "@/lib/room-rules";
 import { type } from "@/ui/theme";
 
 /**
@@ -83,7 +84,7 @@ export function ChatPanel({ words, lines, sending, bottom, onSend, onClose }: { 
 }
 
 const styles = StyleSheet.create({
-  panel: { position: "absolute", right: 0, bottom: 0, left: 0, top: "38%", backgroundColor: "#0c0a09", borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  panel: { position: "absolute", right: 0, bottom: 0, left: 0, top: `${CHAT_TOP_SHARE * 100}%`, backgroundColor: "#0c0a09", borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 12 },
   title: { color: "#ffffff", fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   close: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },

@@ -42,7 +42,6 @@ describe("the call screen of a call now that is paid for afterwards (plans/85-ca
 
 describe("the call's stage on the website (plans/113-call-screen-other-person-large.md)", () => {
   it("the menu on one's own picture", () => {
-    expect(ROOM_WORDS.myPictureMenu).toBe("Choices for your picture");
     expect(ROOM_WORDS.bigger).toBe("Bigger");
     expect(ROOM_WORDS.smaller).toBe("Smaller");
     expect(ROOM_WORDS.moveCorner).toBe("Move to another corner");

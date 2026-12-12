@@ -280,3 +280,73 @@ export function reportPlace(params: { call?: unknown; booking?: unknown; profile
   const real = place === "profile" ? typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id) : place === "message" ? messagePlace(id) !== null : isId(id);
   return real ? { place, id: id as string } : null;
 }
+
+// One's own small picture in a call (plans/113-call-screen-other-person-large.md, part 2).
+
+export type PictureCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+/** Where one's own picture stands when a call begins. */
+export const PICTURE_START: PictureCorner = "bottom-right";
+/** How far down the screen the open chat begins (a share of the screen's height). */
+export const CHAT_TOP_SHARE = 0.38;
+/** The two sizes one's own picture can have. */
+const PICTURE = { small: { width: 104, height: 152 }, big: { width: 156, height: 228 } };
+/** The room between the picture and the screen's side, and between the picture and the band above or the buttons below. */
+export const PICTURE_SIDE = 16;
+const PICTURE_GAP = 12;
+
+/**
+ * These few sentences are the app's own. The call screen's other sentences are sent by the server, and the app
+ * refuses a call when one it expects is missing (`isRoom`): a new name in that list would lock a newer app out of
+ * every call on an older server.
+ */
+export const PICTURE_WORDS = {
+  choices: "Choices for your picture",
+  bigger: "Bigger",
+  smaller: "Smaller",
+  moveCorner: "Move to another corner",
+  hideMine: "Hide my picture",
+  stillSeesYou: (other: string) => `${other} still sees you.`,
+  showMine: "Show my picture",
+  closeChoices: "Close the choices for your picture",
+};
+
+/** What one's own picture has to keep clear of: the band at the top, the buttons at the bottom, the open chat. */
+export type PictureSpace = { /** The call screen's own size. */ width: number; height: number; /** How far down the band at the top reaches. */ top: number; /** How high the bar of buttons at the bottom is. */ bar: number; chatOpen: boolean };
+
+/**
+ * Where one's own picture stands and how large it is. It keeps clear of the band at the top and of the buttons at
+ * the bottom; while the chat is open it stands above the chat, in the corner of the side it was on, and is made
+ * smaller where the room above the chat is not enough.
+ */
+export function picturePlace(corner: PictureCorner, big: boolean, space: PictureSpace): { left: number; top: number; width: number; height: number; atTop: boolean; atLeft: boolean } {
+  const floor = space.chatOpen ? space.height * CHAT_TOP_SHARE : space.height - space.bar;
+  const room = Math.max(floor - space.top - 2 * PICTURE_GAP, 0);
+  const full = big ? PICTURE.big : PICTURE.small;
+  const height = Math.min(full.height, room);
+  const width = Math.round((full.width * height) / full.height);
+  const atTop = space.chatOpen || corner.startsWith("top");
+  const atLeft = corner.endsWith("left");
+  return { left: atLeft ? PICTURE_SIDE : space.width - PICTURE_SIDE - width, top: atTop ? space.top + PICTURE_GAP : floor - PICTURE_GAP - height, width, height, atTop, atLeft };
+}
+
+/**
+ * The corner the picture settles in when the finger lets go: the one nearest to the picture's middle. While the chat
+ * is open only the side can change (the picture is above the chat whatever its corner). The same where the room
+ * between the band and the buttons is so low that the picture had to be made smaller: top and bottom are then one
+ * place, and a drag to the side must not quietly turn "top" into "bottom".
+ */
+export function pictureCornerAfterDrag(corner: PictureCorner, big: boolean, space: PictureSpace, moved: { dx: number; dy: number }): PictureCorner {
+  const from = picturePlace(corner, big, space);
+  const side = from.left + from.width / 2 + moved.dx < space.width / 2 ? "left" : "right";
+  const full = big ? PICTURE.big : PICTURE.small;
+  if (space.chatOpen || from.height < full.height) return `${corner.startsWith("top") ? "top" : "bottom"}-${side}`;
+  const middle = (space.top + space.height - space.bar) / 2;
+  return `${from.top + from.height / 2 + moved.dy < middle ? "top" : "bottom"}-${side}`;
+}
+
+/** "Move to another corner": the next one, going round. While the chat is open: the other side. */
+export function nextPictureCorner(corner: PictureCorner, chatOpen: boolean): PictureCorner {
+  if (chatOpen) return `${corner.startsWith("top") ? "top" : "bottom"}-${corner.endsWith("left") ? "right" : "left"}`;
+  const round: PictureCorner[] = ["bottom-right", "bottom-left", "top-left", "top-right"];
+  return round[(round.indexOf(corner) + 1) % round.length];
+}

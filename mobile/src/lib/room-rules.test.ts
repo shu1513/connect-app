@@ -1,4 +1,4 @@
-import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { nextPictureCorner, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -310,5 +310,70 @@ describe("when the room is read again before the camera check is offered", () =>
     expect(readRoomAgainAfterRefusal("not_valid")).toBe(true);
     expect(readRoomAgainAfterRefusal("paused")).toBe(true);
     for (const code of ["switched_off", "not_signed_in", "update_needed", "welcome_needed", "confirm_email", "unreachable", "not_found"]) expect(readRoomAgainAfterRefusal(code)).toBe(false);
+  });
+});
+
+describe("one's own picture in a call (plans/113)", () => {
+  // A phone 390 wide and 844 high; the band at the top reaches down to 130, the buttons at the bottom are 140 high.
+  const space = { width: 390, height: 844, top: 130, bar: 140, chatOpen: false };
+
+  it("stands small in the bottom right, clear of the buttons", () => {
+    expect(picturePlace("bottom-right", false, space)).toEqual({ left: 390 - 16 - 104, top: 844 - 140 - 12 - 152, width: 104, height: 152, atTop: false, atLeft: false });
+  });
+
+  it("stands under the band at the top, in both sizes", () => {
+    expect(picturePlace("top-left", false, space)).toMatchObject({ left: 16, top: 142, width: 104, height: 152, atTop: true, atLeft: true });
+    expect(picturePlace("top-left", true, space)).toMatchObject({ left: 16, top: 142, width: 156, height: 228 });
+    // A taller band (a request for more time is shown in it) pushes the picture down.
+    expect(picturePlace("top-right", false, { ...space, top: 260 }).top).toBe(272);
+  });
+
+  it("never lies over the open chat: it stands above it, on its side, smaller where the room is not enough", () => {
+    const chatting = { ...space, chatOpen: true };
+    const chatTop = 844 * 0.38;
+    const small = picturePlace("bottom-right", false, chatting);
+    expect(small).toMatchObject({ top: 142, width: 104, height: 152, atTop: true, atLeft: false });
+    expect(small.top + small.height).toBeLessThanOrEqual(chatTop - 12);
+    const large = picturePlace("bottom-left", true, chatting);
+    expect(large.top + large.height).toBeCloseTo(chatTop - 12);
+    expect(large.height).toBeLessThan(228);
+    expect(large.width / large.height).toBeCloseTo(156 / 228, 1);
+    // No room at all above the chat: no picture, never one with a size below nothing.
+    expect(picturePlace("top-left", true, { ...chatting, top: 400 })).toMatchObject({ width: 0, height: 0 });
+  });
+
+  it("settles in the corner nearest to where it was let go", () => {
+    expect(pictureCornerAfterDrag("bottom-right", false, space, { dx: -250, dy: 0 })).toBe("bottom-left");
+    expect(pictureCornerAfterDrag("bottom-right", false, space, { dx: 0, dy: -400 })).toBe("top-right");
+    expect(pictureCornerAfterDrag("bottom-right", false, space, { dx: -250, dy: -400 })).toBe("top-left");
+    expect(pictureCornerAfterDrag("bottom-right", false, space, { dx: -40, dy: -60 })).toBe("bottom-right");
+    expect(pictureCornerAfterDrag("top-left", true, space, { dx: 200, dy: 300 })).toBe("bottom-right");
+  });
+
+  it("while the chat is open, a drag only changes the side", () => {
+    const chatting = { ...space, chatOpen: true };
+    expect(pictureCornerAfterDrag("bottom-right", false, chatting, { dx: -250, dy: 0 })).toBe("bottom-left");
+    expect(pictureCornerAfterDrag("bottom-right", false, chatting, { dx: 0, dy: 300 })).toBe("bottom-right");
+    expect(pictureCornerAfterDrag("top-left", false, chatting, { dx: 250, dy: 300 })).toBe("top-right");
+  });
+
+  it("where the room is too low for the whole picture, a drag only changes the side", () => {
+    // A phone held on its side: 390 high, the band reaches 100, the buttons are 100 high. The bigger picture is made smaller.
+    const low = { width: 844, height: 390, top: 100, bar: 100, chatOpen: false };
+    expect(picturePlace("top-left", true, low).height).toBeLessThan(228);
+    expect(picturePlace("top-left", true, low).top).toBe(picturePlace("bottom-left", true, low).top);
+    expect(pictureCornerAfterDrag("top-left", true, low, { dx: 600, dy: 0 })).toBe("top-right");
+    expect(pictureCornerAfterDrag("bottom-right", true, low, { dx: -600, dy: 0 })).toBe("bottom-left");
+  });
+
+  it("'Move to another corner' goes round, and with the chat open to the other side", () => {
+    expect(["bottom-right", "bottom-left", "top-left", "top-right"].map((corner) => nextPictureCorner(corner as "top-left", false))).toEqual(["bottom-left", "top-left", "top-right", "bottom-right"]);
+    expect(nextPictureCorner("bottom-right", true)).toBe("bottom-left");
+    expect(nextPictureCorner("top-left", true)).toBe("top-right");
+  });
+
+  it("says the website's own words", () => {
+    expect(PICTURE_WORDS).toMatchObject({ choices: "Choices for your picture", bigger: "Bigger", smaller: "Smaller", moveCorner: "Move to another corner", hideMine: "Hide my picture", showMine: "Show my picture" });
+    expect(PICTURE_WORDS.stillSeesYou("Hana Host")).toBe("Hana Host still sees you.");
   });
 });

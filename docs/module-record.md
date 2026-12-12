@@ -17660,3 +17660,39 @@ tool was run against a new private database, the pictures looked at one by one, 
 looked at in a browser at a computer's width. CodeRabbit had reached its review limit again (pull
 request 372); the builder read the change line by line in its place and found nothing to
 change.
+
+## In a call, the other person is large and you are small (plan 113, 11 December 2026)
+
+**Why.** The founder saw the website's call screen, where the two people stood side by side
+in equal halves, and asked: "shouldn't it be more like zoom/google meet? where you see the
+other person bigger and you have a smaller screen? (and just like zoom/google meet you can
+adjust the size of your own screen)". How Zoom, Google Meet and Microsoft Teams do it was
+read from their own help pages first; the plan is `plans/113-call-screen-other-person-large.md`.
+
+**What was built.**
+
+- **The website** (shu1513/connect-app#369). The other person fills the video box; one's own
+  picture is small in the bottom right corner. Three small round buttons on it, shown while
+  the mouse is over it: bigger or smaller, another corner, hide (then one small button with
+  an eye; the other person still sees you). The first build had words in a list; the founder
+  asked for small pictures instead, so that as little as possible lies over the other person. The picture can be dragged to any corner. The
+  large space says so when the other person has not joined, has left, or the connection is
+  being found again. A screen the other person shares is large, with their face as a second
+  small picture. `src/app/calls/[id]/call-stage.tsx` stands where the video service's
+  ready-made screen stood; the rules are in `src/lib/call-page/stage-rules.ts`.
+- **The phone apps.** There the other person was large already. A touch on one's own picture
+  brings the same three small buttons on it, and it can be dragged to a corner. It keeps clear of the band
+  at the top and of the buttons, and stands above the chat while the chat is open
+  (`mobile/src/room/in-call.tsx`, rules in `mobile/src/lib/room-rules.ts`).
+- Nothing is remembered from one call to the next, and nothing changed on the server.
+
+**Left out on purpose** (all in the plan): pulling the picture's corner to any size, placing
+it anywhere, a "side by side" view, remembering the choices, and in the apps the other
+person's face while they share a screen.
+
+**Checked.** The website: all tests, the type check, the style check, the build, and a real
+call between two hidden browsers with pretend cameras (40 checks). The apps: their tests, and
+a real call on the Android test phone and on the iPhone simulator with the website as the
+other person. The code of each part was read once through the Codex helper and the website
+part by CodeRabbit; what each found is in the plan. Not checked: Safari on a real iPhone,
+Firefox, a real iPhone with the app, a real finger, the phones' screen readers.
