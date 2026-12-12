@@ -121,6 +121,24 @@ tip need no change, and that `TipAsk` is the only reader of the offered amounts.
 3. The tip check script: new plain amounts, follow the chosen radio without naming an amount,
    remove the made-up payment before its call. Taken.
 
+## Astra's check of the code (11 December 2026): "ready with changes", two points, neither taken
+
+Read through the Codex helper at commit 973f6d7a. It found the amounts, the rounding, the
+form, the keys and the check script's made-up payment and its clean-up right, and went through
+each kind of call (booked, added time, paid after, a member's, left early): the price is what
+decision 3 says. Its two points are both about a moment in time, and both only change which
+three amounts are suggested, never what anyone pays:
+
+1. A hold that has run out, in the minutes before the helper closes it, still counts. The box
+   could suggest shares of a price that will not be charged.
+2. If the money is taken in the instant between two reads of the same page, the box could
+   show the plain amounts once.
+
+Not taken (the builder): the receipt on the same page shows the same number in that moment,
+so the box agrees with the page; the next load is right; and the customer picks or types the
+amount in any case. Changing how the results page reads a call's money for this is more than
+the box is worth.
+
 ## Not built, and why
 
 - **A "no tip" button.** Not asked for; not tipping is leaving the box alone, as today.
