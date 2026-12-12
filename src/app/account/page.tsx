@@ -318,12 +318,12 @@ export default async function AccountPage(props: PageProps<"/account">) {
           <h2 className="text-lg font-semibold">Tips you gave</h2>
           <p className="mt-1 text-sm opacity-70">Your tips to hosts after a call. A tip that is only held can be cancelled on its own page.</p>
           <ul className="mt-2 space-y-1 text-sm">
-            {tips.map(({ tip, tipCents, row, hostName, callStartsAt }) => {
+            {tips.map(({ tip, row, hostName, callStartsAt }) => {
               const state = stateOf(row.payment);
               return (
                 <li key={tip.id}>
                   <Link href={`/contributions/${tip.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                    {moneyText(tipCents)} for {hostName}
+                    {moneyText(tip.amountCents)} for {hostName}
                   </Link>
                   <span className="ml-2 opacity-70">
                     {callStartsAt && (

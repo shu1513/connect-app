@@ -24,7 +24,7 @@ export const SOURCES: readonly Source[] = ["call", "membership", "contribution",
 export type StatementLine = { kind: string; amountCents: number; at: Date; source: Source };
 
 export type Sums = {
-  /** Charged to customers. A member's month is counted when it was paid, a tip with the payment fee the customer paid on top. */
+  /** Charged to customers. A member's month is counted when it was paid, a tip as the customer paid it, its payment fee included. */
   paidCents: number;
   /** Refunds, in the month they were written into the books. */
   givenBackCents: number;
@@ -37,7 +37,7 @@ export type Sums = {
   paidByConnectCents: number;
   /** Connect's fees, with their signs: a fee returned with a refund is taken off again. */
   feesCents: number;
-  /** The payment fee of tips, which the customer pays on top of the tip. */
+  /** The payment fee of tips: part of what the customer paid, whether it came out of the tip (plans/117) or was added on top (before). */
   tipFeesCents: number;
   /** The host's share, as it was earned: for a member's month as the calls happen or unused time runs out. */
   shareCents: number;
@@ -138,7 +138,7 @@ export function plainDollars(cents: number): string {
 }
 
 /** What "Paid by customers" was paid for, in the words of the page and the file. */
-export const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to your project", tip: "Tips, with the payment fee paid on top" };
+export const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to your project", tip: "Tips, as the customers paid them (the payment fee is part of it)" };
 
 /**
  * The lines under "What customers paid for", for the page and the file. "Contributions to your project" is left

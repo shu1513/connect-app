@@ -64,6 +64,8 @@ company yet.
   paid by card, held for three days and then taken. The host gets the whole tip and Connect keeps
   nothing of it. What the card payment costs (2.9% plus 30 cents) is added on top for the
   customer as a "payment fee": a $5 tip costs $5.46. The total is shown before they pay.
+  **Changed on 11 December 2026 (plan 117, section 70 below):** the fee is no longer added on
+  top. The customer pays $5.00 and the host receives $4.55.
   - **The added payment fee.** In the United Kingdom and the European Union a business may not
     add a charge for paying by card, also not under another name; in the United States card rules
     do not allow one on debit cards, and some states have rules of their own. A fee that every
@@ -4102,3 +4104,43 @@ press either (`src/lib/disputes/proof.ts`).
 in how few words (for example a short second line under the choice); and whether the question
 of section 25 (is the charge safe under consumer law and the card networks' rules) gets a
 different answer now that he is told twice.
+
+## 70. A tip's payment fee comes out of the tip (new, plan 117, 11 December 2026; decided by the founder; built)
+
+**What the app does.** Cory gives Hana a tip of $5.00. He pays exactly $5.00. What the card
+payment costs (2.9% plus 30 cents, here 45 cents) comes out of the tip, and Hana receives
+$4.55. Connect takes no fee of its own. Before, the 46 cents were added on top for Cory
+($5.46) and Hana received the whole $5.00 (the first tip point near the top of this file).
+The founder changed it because of the rule against an added charge for paying by card (the
+United Kingdom, the European Union, card rules in the United States).
+
+**What Cory is told before he pays.** The box shows the amounts alone ($2.00, $5.00, $10.00)
+with "You pay exactly the amount you pick." and "The next page shows the payment fee and what
+Hana receives, before anything is paid." The founder did not want what Hana receives beside
+each amount: it "confuses the customer". The page before the card step says it: "You pay
+$5.00, once" and "A payment fee of 45 cents comes out of it, and Hana receives $4.55. Creator
+Blvd keeps nothing of your tip."
+
+**Hosts in the six countries (section on plan 78, point 15).** For Tom in Australia the fee is
+Stripe's price there for a card from another country, whatever card Cory uses: of $5.00 Tom
+receives $4.52. With an Australian card Stripe charges less and Connect keeps that difference
+(about 10 cents). So for these hosts the pages do not say "keeps nothing"; they say "The
+payment fee is Stripe's price in the host's country for a card from another country."
+
+**The agreements.** New drafts: Payment Terms of 11 December 2026 (sections 1.2 and 11.5) and
+Host Agreement of 15 December 2026 (the short version, sections 6.3 and 21.4). The Host
+Agreement's drafts are dated ahead of the calendar, so until 15 December its newest text in
+effect still says "the whole of every tip". All are drafts; no real host has taken a tip.
+
+**To decide:**
+
+1. Does taking the fee out of the tip settle the rules against an added card charge, given
+   that the page still names a "payment fee"?
+2. Laws that say a tip must reach the worker in full (the United Kingdom's law of 2023, some
+   US states): hosts are not Connect's employees, and the fee is the card payment's cost, not
+   Connect's. Is it safe that the host no longer receives the whole tip? Is it enough that what
+   she receives is said on the page before the card step, and not in the box?
+3. For hosts in the six countries: is it right that Connect keeps the few cents Stripe charges
+   less for a card from the host's own country, and are the words for it clear enough?
+4. A tip given before 11 December 2026 keeps its numbers (the customer paid the fee on top).
+   None was real. Is anything owed to say about them?

@@ -547,7 +547,7 @@ async function main() {
       const callCents = currentSplit(await paymentOf(realPayment.id)).hostShareCents;
       const tipCents = currentSplit(await paymentOf(tipShare.id)).hostShareCents;
       const total = callCents + tipCents;
-      check("(the call's share and the tip's share are charged and ready: $12.38 and $5.00)", (await paymentOf(realPayment.id)).status === "charged" && callCents === 1238 && tipCents === 500, `${callCents} ${tipCents}`);
+      check("(the call's share and the tip's share are charged and ready: $12.38 and, of a $5.00 tip, $4.55)", (await paymentOf(realPayment.id)).status === "charged" && callCents === 1238 && tipCents === 455, `${callCents} ${tipCents}`);
 
       const toCollect = await read(maya);
       const number = toCollect.box?.collect?.id ?? "";

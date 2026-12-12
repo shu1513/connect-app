@@ -70,10 +70,10 @@ describe("a host's yearly statement", () => {
     expect(buildStatement(lines, 2027).months[0].paidCents).toBe(200);
   });
 
-  it("shows a tip's payment fee apart from Connect's fees: the customer pays it on top, and the host gets the tip whole", () => {
-    const s = buildStatement([line("customer_charge", 1061, "2026-05-01T10:00:00Z", "tip"), line("platform_fee", 61, "2026-05-01T10:00:00Z", "tip"), line("host_share", 1000, "2026-05-01T10:00:00Z", "tip")], 2026);
-    expect(s.total).toMatchObject({ paidCents: 1061, feesCents: 0, tipFeesCents: 61, shareCents: 1000 });
-    expect(s.paidBy.tip).toBe(1061);
+  it("shows a tip's payment fee apart from Connect's fees: it comes out of the tip, and the host gets the rest (plans/117)", () => {
+    const s = buildStatement([line("customer_charge", 1000, "2026-05-01T10:00:00Z", "tip"), line("platform_fee", 59, "2026-05-01T10:00:00Z", "tip"), line("host_share", 941, "2026-05-01T10:00:00Z", "tip")], 2026);
+    expect(s.total).toMatchObject({ paidCents: 1000, feesCents: 0, tipFeesCents: 59, shareCents: 941 });
+    expect(s.paidBy.tip).toBe(1000);
   });
 
   it("counts a member's month when it was paid, and her share of it as the time is used or runs out", () => {
@@ -125,7 +125,7 @@ describe("the file and the year", () => {
     expect(csv[14]).toBe("Year 2026,50.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     // Then what was paid for, so that someone who keeps only the file has those figures too.
     // Contributions are not named while there is no money on them (plans/69, part 1).
-    expect(csv.slice(16, 20)).toEqual(['"Paid by customers in 2026, by what it was paid for"', '"Calls paid by card",50.00', '"Membership months",0.00', '"Tips, with the payment fee paid on top",0.00']);
+    expect(csv.slice(16, 20)).toEqual(['"Paid by customers in 2026, by what it was paid for"', '"Calls paid by card",50.00', '"Membership months",0.00', '"Tips, as the customers paid them (the payment fee is part of it)",0.00']);
     expect(csv).toHaveLength(21);
   });
 

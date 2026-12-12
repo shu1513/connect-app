@@ -115,7 +115,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
       <h2 className="mt-6 text-lg font-semibold">What the columns mean</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
         <li>
-          <strong>Paid by customers:</strong> what was charged to your customers. A member&apos;s month is counted when the member paid it. A tip is counted with the payment fee the customer paid on top.
+          <strong>Paid by customers:</strong> what was charged to your customers. A member&apos;s month is counted when the member paid it. A tip is counted as the customer paid it; its payment fee is part of that.
         </li>
         <li>
           <strong>Given back:</strong> refunds, in the month the refund was written into our books. A payment of December given back in January is in two different years.
@@ -127,7 +127,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
           <strong>{`${APP_NAME}'s fees:`}</strong>{` the fee on calls, memberships and contributions: Stripe's part and ${APP_NAME}'s part together. A fee we returned with a refund is taken off again, so a month can show a minus.`}
         </li>
         <li>
-          <strong>Payment fees on tips:</strong> the card fee your customer paid on top of a tip. You got the tip whole.
+          <strong>Payment fees on tips:</strong> the card payment fee that is part of what your customers paid for tips.
         </li>
         <li>
           <strong>Your share:</strong>{` what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when ${APP_NAME} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that ${APP_NAME} once paid from its own money did not; that is in "Carried by ${APP_NAME}"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under "Your earnings".`}

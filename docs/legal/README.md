@@ -232,7 +232,7 @@ protection, the stricter version was kept. These are the founder's to choose:
 | Contributions and tips (UK, Europe) | No 14-day right; free to cancel until the money is taken | A promised right to take one back within 14 days |
 | Where a US customer may sue | Only in the company's home county, or small claims | Also where the customer lives |
 | Hosts | Say whether they host as a business or as a private person | Must all host as a business, with their legal name and address shown at checkout |
-| Tips | The customer pays the payment fee on top (as built) | Connect pays the fee, or tips stay off where the fee is not clearly allowed |
+| Tips | The payment fee comes out of the tip, and the page shows what the host receives (as built since plans/117; before, the customer paid it on top) | Connect pays the fee, or tips stay off where the fee is not clearly allowed |
 | The cap for UK and European consumers | Applies as far as the law allows | Does not apply at all |
 | A host's notes about customers | Each side answers for its own use | A full data-processing clause: Connect stores the notes on the host's instructions |
 | An ID check without the face comparison | "Write to us and we tell you whether another way is available" | A promised human-assisted alternative |

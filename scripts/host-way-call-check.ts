@@ -707,7 +707,7 @@ async function main() {
     const { startTip } = await import("../src/lib/contributions/tip-start");
     const { payNow } = await import("../src/lib/contributions/start");
     const tipCharge = await import("../src/lib/contributions/charge");
-    const { chargeFor, TIP_WORDING_VERSION, NO_TIP } = await import("../src/lib/contributions/tip-rules");
+    const { reachesHost, TIP_WORDING_VERSION, NO_TIP } = await import("../src/lib/contributions/tip-rules");
     const { tipTermsOfHost } = await import("../src/lib/contributions/tips");
     const { ContributionError } = await import("../src/lib/contributions/rules");
     // (A customer of their own: the customer of the calls above has lost bank disputes, and may start no new payment.)
@@ -730,6 +730,8 @@ async function main() {
     const tipRefused = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => (error instanceof ContributionError ? error.message : Promise.reject(error)));
 
     const { terms: tipTerms, sellerCountry: tipSeller } = await tipTermsOfHost(db, host.id);
+    // The fee comes out of the tip (plans/117-tip-fee-out-of-the-tip.md): $5.00 is paid, and this reaches the host.
+    const tipReaches = reachesHost(500, tipTerms);
     const tipBefore = await inAccount();
     const tipCall = await hadCall();
     const tip = await startTip({ customerId: giver.id, callId: tipCall, amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() });
@@ -737,8 +739,8 @@ async function main() {
     const written = await tipPayment(tip.paymentId);
     check(
       `${country}: a tip of $5.00 is written down with the card cost of the host's country, and as a payment in the host's name`,
-      tipSeller === country && written.sellerCountry === country && written.amountCents === chargeFor(500, tipTerms) && (country !== "AU" || written.amountCents === 550) && written.feePercentBps === tipTerms.percentBps && written.feeFixedCents === tipTerms.fixedCents,
-      { amount: written.amountCents, usual: chargeFor(500), terms: tipTerms, seller: written.sellerCountry },
+      tipSeller === country && written.sellerCountry === country && written.amountCents === 500 && tipReaches < 500 && (country !== "AU" || tipReaches === 452) && written.feePercentBps === tipTerms.percentBps && written.feeFixedCents === tipTerms.fixedCents,
+      { amount: written.amountCents, reaches: tipReaches, usual: reachesHost(500), terms: tipTerms, seller: written.sellerCountry },
     );
     await payNow({ paymentId: tip.paymentId, contributorId: giver.id });
     const tipIntentId = (await tipPayment(tip.paymentId)).stripePaymentIntentId!;
@@ -746,7 +748,7 @@ async function main() {
     const account = (value: unknown) => (typeof value === "string" ? value : ((value as { id?: string } | null)?.id ?? null));
     check(
       `${country}: its hold names the host's Stripe account as the seller and as where the money goes, and the payment fee as Connect's`,
-      account(tipIntent.on_behalf_of) === accountId && account(tipIntent.transfer_data?.destination) === accountId && tipIntent.application_fee_amount === written.amountCents - 500 && tipIntent.amount === written.amountCents && tipIntent.currency === "usd",
+      account(tipIntent.on_behalf_of) === accountId && account(tipIntent.transfer_data?.destination) === accountId && tipIntent.application_fee_amount === written.amountCents - tipReaches && tipIntent.amount === written.amountCents && tipIntent.currency === "usd",
       { onBehalfOf: tipIntent.on_behalf_of, destination: tipIntent.transfer_data?.destination, fee: tipIntent.application_fee_amount, amount: tipIntent.amount },
     );
     await stripe().paymentIntents.confirm(tipIntentId, { payment_method: "pm_card_bypassPending", return_url: RETURN });
@@ -760,8 +762,8 @@ async function main() {
     const tipAfter = await inAccount();
     const tipChargeAtStripe = await stripe().charges.retrieve(tipTaken.stripeChargeId!);
     check(
-      `${country}: taken three days later: the host's share is the whole tip, and it is in the host's own Stripe account in the host's own money`,
-      tipTaken.status === "taken" && tipShare?.sellerCountry === country && tipShare.originalHostShareCents === 500 && tipShare.originalFeeCents === written.amountCents - 500 && tipChargeAtStripe.application_fee_amount === written.amountCents - 500 &&
+      `${country}: taken three days later: the host's share is the tip less the payment fee, as the page said, and it is in the host's own Stripe account in the host's own money`,
+      tipTaken.status === "taken" && tipShare?.sellerCountry === country && tipShare.originalHostShareCents === tipReaches && tipShare.originalFeeCents === written.amountCents - tipReaches && tipChargeAtStripe.application_fee_amount === written.amountCents - tipReaches &&
         tipArrived?.hostCurrency === test.currency && (tipArrived.hostNetAmount ?? 0) > 0 && tipAfter.available + tipAfter.pending === tipBefore.available + tipBefore.pending + (tipArrived.hostNetAmount ?? 0),
       { status: tipTaken.status, share: tipShare?.originalHostShareCents, fee: tipShare?.originalFeeCents, feeAtStripe: tipChargeAtStripe.application_fee_amount, net: tipArrived?.hostNetAmount, currency: tipArrived?.hostCurrency, before: tipBefore, after: tipAfter },
     );
@@ -805,7 +807,7 @@ async function main() {
     const feeBack = typeof feeAfterPart.application_fee === "object" ? (feeAfterPart.application_fee?.amount_refunded ?? null) : null;
     check(
       `${country}: $2.20 of the tip's payment given back before collecting: Stripe takes the host's part out of the host's account, the part of the fee Connect no longer keeps goes back into it, and the account holds what the books say`,
-      secondNet > 0 && partBack.line.status === "done" && Boolean(partBack.atStripe?.transfer_reversal) && afterPart.refundedCents === 220 && afterPart.hostSideRefundedCents === 220 && currentSplit(afterPart).hostShareCents + currentSplit(afterPart).feeCents === secondPaid - 220 && feeBack === afterPart.originalFeeCents! - currentSplit(afterPart).feeCents && (country !== "AU" || (currentSplit(afterPart).hostShareCents === 300 && feeBack === 20)) &&
+      secondNet > 0 && partBack.line.status === "done" && Boolean(partBack.atStripe?.transfer_reversal) && afterPart.refundedCents === 220 && afterPart.hostSideRefundedCents === 220 && currentSplit(afterPart).hostShareCents + currentSplit(afterPart).feeCents === secondPaid - 220 && feeBack === afterPart.originalFeeCents! - currentSplit(afterPart).feeCents && (country !== "AU" || (currentSplit(afterPart).hostShareCents === 253 && feeBack === 21)) &&
         (afterPart.hostNetAmount ?? 0) > 0 && (afterPart.hostNetAmount ?? 0) < secondNet && accountAfterPart.available + accountAfterPart.pending === backBefore.available + backBefore.pending + (afterPart.hostNetAmount ?? 0),
       { net: secondNet, netAfter: afterPart.hostNetAmount, refund: partBack.line.status, reversal: partBack.atStripe?.transfer_reversal, share: currentSplit(afterPart).hostShareCents, feeBack, before: backBefore, after: accountAfterPart },
     );
@@ -834,7 +836,7 @@ async function main() {
     const lateTipAfter = await inAccount();
     check(
       `${country}: Connect gives $2.20 of a collected tip back, alone: nothing moves in the host's Stripe account that day, and the host owes the host's part of it`,
-      lateTipDone.status === "done" && lateTipAtStripe !== null && !lateTipAtStripe.transfer_reversal && lateTipRow?.afterCollection === true && lateTipRow.hostOwesCents > 0 && lateTipRow.hostOwesCents <= 220 && (country !== "AU" || lateTipRow.hostOwesCents === 200) &&
+      lateTipDone.status === "done" && lateTipAtStripe !== null && !lateTipAtStripe.transfer_reversal && lateTipRow?.afterCollection === true && lateTipRow.hostOwesCents > 0 && lateTipRow.hostOwesCents <= 220 && (country !== "AU" || lateTipRow.hostOwesCents === 199) &&
         lateTipAfter.available === lateTipBefore.available && lateTipAfter.pending === lateTipBefore.pending && (await reload(tipShare.id)).hostNetAmount === lateTipShare.hostNetAmount,
       { refund: lateTipDone.status, reversal: lateTipAtStripe?.transfer_reversal, owes: lateTipRow?.hostOwesCents, before: lateTipBefore, after: lateTipAfter },
     );
@@ -890,7 +892,7 @@ async function main() {
     const standIn = { collection: randomUUID(), operation: randomUUID() };
     await db.insert(schema.collections).values({ id: standIn.collection, hostId: host.id, startedBy: host.id, acceptedAt: new Date(), stripePayoutId: "po_standin" });
     await db.insert(schema.moneyOperations).values({ id: standIn.operation, paymentId: earlyTip.shareId, kind: "transfer", label: `standin:${standIn.operation}`, params: "{}" });
-    await db.insert(schema.collectionItems).values({ collectionId: standIn.collection, paymentId: earlyTip.shareId, operationId: standIn.operation, amountCents: 500, payoutFeeCents: 0 });
+    await db.insert(schema.collectionItems).values({ collectionId: standIn.collection, paymentId: earlyTip.shareId, operationId: standIn.operation, amountCents: tipReaches, payoutFeeCents: 0 });
     await takeBackPass(new Date(), { disputeIds: [earlyTip.disputeId] });
     const heldOff = await debtOfDispute(earlyTip.disputeId);
     await db.delete(schema.collectionItems).where(eq(schema.collectionItems.collectionId, standIn.collection));
@@ -903,8 +905,8 @@ async function main() {
     const earlyTipReversals = await reversalsFor(earlyTip.shareId, earlyTip.disputeId);
     const earlyTipAfter = await inAccount();
     check(
-      `${country}: a dispute over a tip, lost before the host collected it: the whole tip is taken back out of the host's Stripe account at once, in the host's own money, and the host is told`,
-      earlyTipLost?.outcome === "lost" && earlyTipLost.contributionPaymentId !== null && (earlyTipShare.hostNetAmount ?? 0) > 0 && earlyTipDebt?.status === "taken" && earlyTipDebt.amountCents === 500 && earlyTipReversals.length === 1 && earlyTipReversals[0].amount === earlyTipShare.hostNetAmount &&
+      `${country}: a dispute over a tip, lost before the host collected it: the host's whole part of the tip is taken back out of the host's Stripe account at once, in the host's own money, and the host is told`,
+      earlyTipLost?.outcome === "lost" && earlyTipLost.contributionPaymentId !== null && (earlyTipShare.hostNetAmount ?? 0) > 0 && earlyTipDebt?.status === "taken" && earlyTipDebt.amountCents === tipReaches && earlyTipReversals.length === 1 && earlyTipReversals[0].amount === earlyTipShare.hostNetAmount &&
         earlyTipBefore.available + earlyTipBefore.pending - (earlyTipAfter.available + earlyTipAfter.pending) === earlyTipShare.hostNetAmount && (await reload(earlyTip.shareId)).hostNetAmount === 0 &&
         (await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like ${`takeback:${earlyTipDebt.id}:%`}`))).length === 1,
       { outcome: earlyTipLost?.outcome, status: earlyTipDebt?.status, amount: earlyTipDebt?.amountCents, reversals: earlyTipReversals.map((one) => one.amount), own: earlyTipShare.hostNetAmount, before: earlyTipBefore, after: earlyTipAfter },
@@ -925,8 +927,8 @@ async function main() {
     const lateTipTold = await debtOfDispute(lateTip.disputeId);
     const beforeLateTip = await inAccount();
     check(
-      `${country}: a dispute over a tip, lost after the host collected it: the host gets the notice for the whole tip, and nothing is taken yet`,
-      lateTipLost?.outcome === "lost" && lateTipSent.transferStatus === "sent" && lateTipTold?.status === "told" && lateTipTold.amountCents === 500 && (await reversalsFor(lateTip.shareId, lateTip.disputeId)).length === 0,
+      `${country}: a dispute over a tip, lost after the host collected it: the host gets the notice for the host's whole part of the tip, and nothing is taken yet`,
+      lateTipLost?.outcome === "lost" && lateTipSent.transferStatus === "sent" && lateTipTold?.status === "told" && lateTipTold.amountCents === tipReaches && (await reversalsFor(lateTip.shareId, lateTip.disputeId)).length === 0,
       { outcome: lateTipLost?.outcome, sent: lateTipSent.transferStatus, status: lateTipTold?.status, amount: lateTipTold?.amountCents },
     );
     if (lateTipTold?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: lateTipTold.toldAt, deliveredAt: lateTipTold.toldAt }).where(eq(schema.emailOutbox.id, lateTipTold.noticeEmailId));

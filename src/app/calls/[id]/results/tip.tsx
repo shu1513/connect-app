@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { chargeFor, TIP } from "@/lib/contributions/tip-rules";
+import { TIP } from "@/lib/contributions/tip-rules";
 import type { TipView } from "@/lib/contributions/tips";
 import { stateOf } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
-import type { FeeTerms } from "@/lib/payments/pricing";
 import { letTipGoAsHostAction, refundTipAsHostAction } from "@/app/tips/actions";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -14,16 +13,16 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 
 /**
  * The box that asks the customer of a call for a tip (plans/44, decisions 1 and 4). It only
- * leads to the summary page: nothing is written, and nothing is charged, by anything here. Each
- * amount is shown with what it costs, the payment fee included, before anything is pressed.
+ * leads to the summary page: nothing is written, and nothing is charged, by anything here. The
+ * customer pays the amount they pick (plans/117-tip-fee-out-of-the-tip.md). The box shows the amounts alone:
+ * what the host receives of one, once the payment fee has come out, is said on the summary page, before anything
+ * is paid, and not here beside each amount (the founder, 11 December 2026: it "confuses the customer").
  */
-export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: string; terms: FeeTerms }) {
+export function TipAsk({ callId, hostName }: { callId: string; hostName: string }) {
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
       <h2 className="text-base font-semibold">Thank {hostName} with a tip</h2>
-      <p className="mt-1 opacity-80">
-        {hostName}{` receives the whole tip; ${APP_NAME} keeps nothing of it. A small payment fee is added for you, so each amount shows what you would pay.`}
-      </p>
+      <p className="mt-1 opacity-80">You pay exactly the amount you pick.</p>
       <form action="/tips/new" method="get" className="mt-2">
         <input type="hidden" name="call" value={callId} />
         <ul className="space-y-1">
@@ -32,7 +31,6 @@ export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: 
               <label className="inline-flex min-h-9 items-center gap-2">
                 <input type="radio" name="amount" value={(cents / 100).toFixed(2)} defaultChecked={index === 1} />
                 {formatMoney(cents)}
-                <span className="opacity-70">(you pay {formatMoney(chargeFor(cents, terms))})</span>
               </label>
             </li>
           ))}
@@ -44,7 +42,7 @@ export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: 
         <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
           Give a tip
         </button>
-        <span className="ml-2 opacity-70">The next page shows the total before anything is paid.</span>
+        <span className="ml-2 opacity-70">The next page shows the payment fee and what {hostName} receives, before anything is paid.</span>
       </form>
     </section>
   );
@@ -66,7 +64,8 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
   const page = `/contributions/${tip.id}`;
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip={state}>
-      <h2 className="text-base font-semibold">{role === "customer" ? `Your tip for ${otherName}: ${formatMoney(tipCents)}` : `A tip of ${formatMoney(tipCents)}${role === "host" ? ` from ${otherName}` : ""}`}</h2>
+      {/* The tip is what the customer pays; `tipCents` is what of it reaches the host (plans/117-tip-fee-out-of-the-tip.md). */}
+      <h2 className="text-base font-semibold">{role === "customer" ? `Your tip for ${otherName}: ${formatMoney(payment.amountCents)}` : `A tip of ${formatMoney(payment.amountCents)}${role === "host" ? ` from ${otherName}` : ""}`}</h2>
 
       {role === "customer" ? (
         <>
@@ -74,7 +73,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
           {(state === "failed" || state === "confirm") && <p className="mt-1">The payment did not go through. Nothing has been charged.</p>}
           {state === "held" && payment.takeAt && (
             <p className="mt-1">
-              {formatMoney(payment.amountCents)} is held on your card (the tip and a payment fee of {formatMoney(fee)}). The money is taken on <LocalTime iso={payment.takeAt.toISOString()} />. Until then you can cancel it, and nothing is charged.
+              {formatMoney(payment.amountCents)} is held on your card. A payment fee of {formatMoney(fee)} comes out of it, and {otherName} receives {formatMoney(tipCents)}. The money is taken on <LocalTime iso={payment.takeAt.toISOString()} />. Until then you can cancel it, and nothing is charged.
             </p>
           )}
           {state === "cancelling" && <p className="mt-1">We are cancelling it. Its own page says so once that is done.</p>}
@@ -89,8 +88,8 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
                 : !share
                   ? "It had been cancelled, so all of it goes back to your card."
                   : payment.refundedCents === 0 && row.refundUnderWayCents === 0 && !disputed
-                    ? `That is the tip and a payment fee of ${formatMoney(fee)}. ${otherName} receives the whole tip.`
-                    : `That is the tip and a payment fee of ${formatMoney(fee)}.`}
+                    ? `A payment fee of ${formatMoney(fee)} came out of it, and ${otherName} receives ${formatMoney(tipCents)}.`
+                    : `A payment fee of ${formatMoney(fee)} came out of it.`}
               {payment.refundedCents > 0 ? ` ${formatMoney(payment.refundedCents)} of it was paid back to your card.` : ""}
               {row.refundUnderWayCents > 0 ? ` ${formatMoney(row.refundUnderWayCents)} is on its way back to your card.` : ""}
             </p>
@@ -105,7 +104,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
         <>
           {state === "held" && payment.takeAt && (
             <p className="mt-1">
-              It is held on the customer&apos;s card and taken on <LocalTime iso={payment.takeAt.toISOString()} />. Until then they can cancel it{role === "host" ? ", and you can let it go" : ""}. All of the tip is {role === "host" ? "yours" : "the host's"}{`: ${APP_NAME} keeps nothing of it.`}
+              It is held on the customer&apos;s card and taken on <LocalTime iso={payment.takeAt.toISOString()} />. Until then they can cancel it{role === "host" ? ", and you can let it go" : ""}. A payment fee of {formatMoney(fee)} comes out of it, and {formatMoney(tipCents)} is {role === "host" ? "yours" : "the host's"}.
             </p>
           )}
           {state === "cancelling" && <p className="mt-1">It is being cancelled. This page says so once that is done.</p>}
@@ -165,7 +164,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
               <button type="submit" className={smallButton}>
                 Refund
               </button>
-              <span className="basis-full opacity-70">The customer paid {formatMoney(payment.takenCents ?? payment.amountCents)} (the tip and the payment fee). What you give back goes to their card, and your share gets smaller in the same proportion.</span>
+              <span className="basis-full opacity-70">The customer paid {formatMoney(payment.takenCents ?? payment.amountCents)} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.</span>
             </form>
           )}
           {role === "host" && state === "taken" && sent && <p className="mt-1 opacity-70">{`You have collected this tip, so only ${APP_NAME} can refund it now. If ${APP_NAME} does, you owe your share of it back.`}</p>}

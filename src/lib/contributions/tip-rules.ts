@@ -3,8 +3,9 @@
  * tested on its own.
  *
  * A tip is kept in the contribution's books (kind "tip"), so its money moves as a contribution
- * made once does. What is its own: who may be asked and when, the amounts, and the fee. The host
- * gets the whole tip; what the card payment costs is added on top for the customer (decision 6).
+ * made once does. What is its own: who may be asked and when, the amounts, and the fee. The
+ * customer pays the tip they pick; what the card payment costs comes out of it, and the host gets
+ * the rest (plans/117-tip-fee-out-of-the-tip.md; until 11 December 2026 the fee was added on top).
  */
 import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
@@ -24,49 +25,36 @@ export const TIP = {
 /**
  * The fee terms a tip's payment is written with: what the card payment costs (2.9% plus 30 cents),
  * and nothing of Connect's own. Nothing extra for a card from outside the United States: that is
- * only known once the card was typed, the host still gets the whole tip, and Connect carries it.
+ * only known once the card was typed, the host still gets what the page said, and Connect carries it.
  */
 export const TIP_FEE_TERMS: FeeTerms = { percentBps: 290, fixedCents: 30, foreignCardBps: 0 };
 
-/** What reaches the host of a payment written with a tip's terms. */
-const reaches = (chargeCents: number, terms: FeeTerms = TIP_FEE_TERMS): number => splitCharge(chargeCents, terms, false).hostShareCents;
-
 /**
- * What the customer pays for a tip: the smallest amount that leaves the whole tip once the payment
- * fee is taken off. One more cent paid raises the fee by nothing or by one cent, so what reaches
- * the host goes up by one cent or stays: no tip is skipped, and the first amount that reaches the
- * tip leaves exactly the tip. ($2 costs $2.37, $5 costs $5.46, $10 costs $10.61.)
+ * What reaches the host of a tip: what the customer pays, less the payment fee of the tip's terms
+ * (plans/117-tip-fee-out-of-the-tip.md). The very sum the money is split with when it is taken (charge.ts writes
+ * the payment with these terms), so what a page shows here is, to the cent, what is written for the host.
+ * ($2 leaves $1.64, $5 leaves $4.55, $10 leaves $9.41.)
  *
  * `terms` are the tip's own for a host in one of the six countries where the card is charged in the host's name
- * (pay-way.ts, `hostWayTipTerms`): the card payment costs more there, so $5 for a host in Australia costs $5.50.
+ * (pay-way.ts, `hostWayTipTerms`): the card payment costs more there, so $5 for a host in Australia leaves $4.52.
  */
-export function chargeFor(tipCents: number, terms: FeeTerms = TIP_FEE_TERMS): number {
-  if (!Number.isInteger(tipCents) || tipCents < 1) throw new Error("A tip is a whole number of cents, one or more.");
-  // Started a little below where it must lie, then walked up: at most a few steps.
-  let charge = Math.max(tipCents + terms.fixedCents, Math.floor(((tipCents + terms.fixedCents) * 10_000) / (10_000 - terms.percentBps)) - 2);
-  while (reaches(charge, terms) < tipCents) charge++;
-  return charge;
+export function reachesHost(paidCents: number, terms: FeeTerms = TIP_FEE_TERMS): number {
+  if (!Number.isInteger(paidCents) || paidCents < 1) throw new Error("A tip is a whole number of cents, one or more.");
+  return splitCharge(paidCents, terms, false).hostShareCents;
 }
 
-/** The payment fee that is added to a tip. */
-export const feeFor = (tipCents: number, terms: FeeTerms = TIP_FEE_TERMS): number => chargeFor(tipCents, terms) - tipCents;
+/** The payment fee that comes out of a tip. */
+export const feeFor = (paidCents: number, terms: FeeTerms = TIP_FEE_TERMS): number => paidCents - reachesHost(paidCents, terms);
 
-/** The largest tip under these terms: the one whose payment is still within the ceiling of every card payment on Connect. */
-export function maxTipFor(terms: FeeTerms): number {
-  let tip = reaches(CONTRIBUTION.maxCents, terms);
-  while (chargeFor(tip, terms) > CONTRIBUTION.maxCents) tip--;
-  return tip;
-}
-
-/** The largest tip: the one whose payment is still within the ceiling of every card payment on Connect ($100,000). */
-export const MAX_TIP_CENTS = maxTipFor(TIP_FEE_TERMS);
+/** The largest tip: the ceiling of every card payment on Connect ($100,000), as the customer pays it. */
+export const MAX_TIP_CENTS = CONTRIBUTION.maxCents;
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
  * words for the person. Its own reader: the smallest contribution stays $5, the smallest tip is $2.
  */
-export function readTip(typed: string, terms: FeeTerms = TIP_FEE_TERMS): number {
-  const largest = terms === TIP_FEE_TERMS ? MAX_TIP_CENTS : maxTipFor(terms);
+export function readTip(typed: string): number {
+  const largest = MAX_TIP_CENTS;
   const tooLarge = `The largest tip is $${(largest / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}.`;
   const tip = readSum(typed, tooLarge);
   if (tip < TIP.minCents) throw new ContributionError("The smallest tip is $2.");
@@ -145,18 +133,32 @@ export function callDay(person: { timeZone: string | null }, startsAt: Date): st
  * The sentences a person sees before they pay a tip, and their version (decision 8). One place:
  * the page shows them from here and the start records the version, so the two can never differ.
  * Change a sentence, change the version. The sentences name the app, so a new name for the app is a new
- * version too ("2026-12-10": plans/109-the-apps-name-in-one-place.md).
+ * version too ("2026-12-10": plans/109-the-apps-name-in-one-place.md). "2026-12-11": the fee comes out of the tip
+ * (plans/117-tip-fee-out-of-the-tip.md).
  */
-export const TIP_WORDING_VERSION = "2026-12-10";
+export const TIP_WORDING_VERSION = "2026-12-11";
+
+/**
+ * Whether a tip's terms are the usual ones. The other kind is a host in one of the six countries who is paid in her
+ * own name (plans/78, part 4): there the fee is Stripe's price in her country for a card from another country,
+ * whatever the card, and with a card from her own country Connect keeps the few cents Stripe charges less. So the
+ * pages do not say "keeps nothing" of such a tip.
+ */
+export const usualTerms = (terms: FeeTerms | undefined): boolean => terms === undefined || terms === TIP_FEE_TERMS;
+
+/** What the box and the summary say about the fee of a tip, after the amount. */
+export const feeWords = (terms: FeeTerms | undefined): string =>
+  usualTerms(terms) ? `${APP_NAME} keeps nothing of your tip.` : "The payment fee is Stripe's price in the host's country for a card from another country.";
 
 const money = moneyText;
 const cents = (amount: number) => (amount < 100 ? `${amount} cents` : money(amount));
 
 export function tipSentences(input: { tipCents: number; hostName: string; callOn: string; terms?: FeeTerms }): string[] {
+  // `tipCents` is the tip as the customer gives it: what they pay.
   const { tipCents, hostName, callOn, terms } = input;
   return [
-    `You pay ${money(chargeFor(tipCents, terms))}, once: a tip of ${money(tipCents)} for your call with ${hostName} on ${callOn}, and a payment fee of ${cents(feeFor(tipCents, terms))}.`,
-    `${hostName} receives the whole ${money(tipCents)}. ${APP_NAME} keeps nothing of it; the payment fee covers what the payment itself costs.`,
+    `You pay ${money(tipCents)}, once: a tip for your call with ${hostName} on ${callOn}.`,
+    `A payment fee of ${cents(feeFor(tipCents, terms))} comes out of it, and ${hostName} receives ${money(reachesHost(tipCents, terms))}. ${feeWords(terms)}`,
     `The amount is first only held on your card, normally for three days, and taken after that. Until it is taken you can cancel and pay nothing.`,
     `A bank can make that time shorter for a card. You are always shown, and sent by email, the real moment your money is taken.`,
     `A tip is a thank-you for a call that has taken place. It does not buy another call or any promised reward, and it is not a donation to a charity.`,

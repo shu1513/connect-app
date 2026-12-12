@@ -2,34 +2,30 @@ import { describe, expect, it } from "vitest";
 import { splitCharge } from "@/lib/payments/pricing";
 import { CONTRIBUTION, ContributionError } from "./rules";
 import { HOST_WAY_COUNTRIES, hostWayTipTerms } from "@/lib/payments/pay-way";
-import { chargeFor, feeFor, MAX_TIP_CENTS, maxTipFor, mayTip, readTip, TIP, TIP_FEE_TERMS, tipSentences, whyNoTip, type TipFacts } from "./tip-rules";
+import { feeFor, feeWords, MAX_TIP_CENTS, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, tipSentences, whyNoTip, type TipFacts } from "./tip-rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
-const share = (chargeCents: number) => splitCharge(chargeCents, TIP_FEE_TERMS, false).hostShareCents;
-
-describe("what the customer pays for a tip", () => {
-  it("is the plan's three examples", () => {
-    expect(chargeFor(200)).toBe(237);
-    expect(chargeFor(500)).toBe(546);
-    expect(chargeFor(1000)).toBe(1061);
-    expect(feeFor(500)).toBe(46);
+describe("what reaches the host of a tip (plans/117: the payment fee comes out of the tip)", () => {
+  it("is the plan's examples: the customer pays the tip, the host gets it less the fee", () => {
+    expect([200, 500, 700, 1000].map((paid) => reachesHost(paid))).toEqual([164, 455, 650, 941]);
+    expect(feeFor(500)).toBe(45);
+    expect(feeFor(200)).toBe(36);
   });
-  it("leaves the host exactly the tip, for every tip from $2.00 to $3,000.00, and is the smallest amount that does", () => {
-    for (let tip = TIP.minCents; tip <= 300_000; tip++) {
-      const charge = chargeFor(tip);
-      if (share(charge) !== tip || share(charge - 1) >= tip) throw new Error(`a tip of ${tip} cents: ${charge} is paid, ${share(charge)} reaches the host, ${share(charge - 1)} would with one cent less`);
+  it("is, to the cent, the share the money is split into when it is taken, for every tip from $2.00 to $3,000.00", () => {
+    for (let paid = TIP.minCents; paid <= 300_000; paid++) {
+      const split = splitCharge(paid, TIP_FEE_TERMS, false);
+      if (reachesHost(paid) !== split.hostShareCents || feeFor(paid) !== split.feeCents || reachesHost(paid) < 1 || reachesHost(paid) >= paid) throw new Error(`a tip of ${paid} cents: ${reachesHost(paid)} reaches the host`);
     }
   });
-  it("does so for large tips too, up to the largest", () => {
-    for (const tip of [1_000_000, 2_500_001, 5_000_000, 9_000_000, MAX_TIP_CENTS - 1, MAX_TIP_CENTS]) expect(share(chargeFor(tip)), String(tip)).toBe(tip);
-  });
   it("takes nothing extra from the host for a card from outside the United States", () => {
-    expect(splitCharge(546, TIP_FEE_TERMS, true).hostShareCents).toBe(500);
+    expect(splitCharge(500, TIP_FEE_TERMS, true).hostShareCents).toBe(455);
   });
-  it("has a largest tip whose payment is within the ceiling of a card payment, and the next cent is not", () => {
-    expect(MAX_TIP_CENTS).toBe(9_709_970);
-    expect(chargeFor(MAX_TIP_CENTS)).toBeLessThanOrEqual(CONTRIBUTION.maxCents);
-    expect(chargeFor(MAX_TIP_CENTS + 1)).toBeGreaterThan(CONTRIBUTION.maxCents);
+  it("has the ceiling of every card payment as its largest tip", () => {
+    expect(MAX_TIP_CENTS).toBe(CONTRIBUTION.maxCents);
+    expect(reachesHost(MAX_TIP_CENTS)).toBe(9_709_970);
+  });
+  it("refuses what is not a whole number of cents", () => {
+    for (const paid of [0, -5, 2.5]) expect(() => reachesHost(paid), String(paid)).toThrow();
   });
 });
 
@@ -38,12 +34,12 @@ describe("reading a typed tip", () => {
     expect(readTip("2")).toBe(200);
     expect(readTip(" 7.5 ")).toBe(750);
     expect(readTip("$1,000.00")).toBe(100_000);
-    expect(readTip("97,099.70")).toBe(MAX_TIP_CENTS);
+    expect(readTip("100,000.00")).toBe(MAX_TIP_CENTS);
   });
   it("refuses less than $2 and more than the largest, in words for the person", () => {
     expect(() => readTip("1.99")).toThrow(/smallest tip is \$2/);
     expect(() => readTip("0")).toThrow(ContributionError);
-    expect(() => readTip("97099.71")).toThrow(/largest tip is \$97,099\.70/);
+    expect(() => readTip("100000.01")).toThrow(/largest tip is \$100,000\.00/);
     expect(() => readTip("99999999999")).toThrow(/largest tip/);
   });
   it("refuses what is not an amount", () => {
@@ -87,43 +83,45 @@ describe("who may give a tip", () => {
 });
 
 describe("the sentences before paying", () => {
-  it("say the total, the tip, the fee, and that the host gets the whole tip", () => {
+  it("say what is paid, the fee that comes out of it, and what the host receives", () => {
     const [first, second] = tipSentences({ tipCents: 500, hostName: "Hana", callOn: "3 November" });
-    expect(first).toBe("You pay $5.46, once: a tip of $5.00 for your call with Hana on 3 November, and a payment fee of 46 cents.");
-    expect(second).toContain(`Hana receives the whole $5.00. ${APP_NAME} keeps nothing of it`);
+    expect(first).toBe("You pay $5.00, once: a tip for your call with Hana on 3 November.");
+    expect(second).toBe(`A payment fee of 45 cents comes out of it, and Hana receives $4.55. ${APP_NAME} keeps nothing of your tip.`);
   });
   it("write a fee of a dollar or more as dollars", () => {
-    expect(tipSentences({ tipCents: 5000, hostName: "Hana", callOn: "3 November" })[0]).toContain("a payment fee of $1.80.");
+    expect(tipSentences({ tipCents: 5000, hostName: "Hana", callOn: "3 November" })[1]).toContain("A payment fee of $1.75 comes out of it, and Hana receives $48.25.");
+  });
+  it("say nothing of a fee on top, or of the whole tip", () => {
+    const all = tipSentences({ tipCents: 500, hostName: "Hana", callOn: "3 November" }).join(" ");
+    expect(all).not.toMatch(/on top|whole tip|whole \$/);
   });
 });
 
 describe("a tip for a host in one of the six countries (plans/78, part 4)", () => {
   const terms = (country: string) => hostWayTipTerms(country)!;
-  it("costs what the card payment costs in the host's country: $5 for a host in Australia is $5.50", () => {
+  it("leaves what the card payment in the host's country leaves: of $5 for a host in Australia, $4.52", () => {
     expect(hostWayTipTerms("US")).toBeNull();
     expect(hostWayTipTerms("DE")).toBeNull();
-    expect([200, 500, 1000].map((tip) => chargeFor(tip, terms("AU")))).toEqual([233, 550, 1079]);
-    expect([200, 500, 1000].map((tip) => chargeFor(tip, terms("JP")))).toEqual([212, 530, 1059]);
-    expect([200, 500, 1000].map((tip) => chargeFor(tip, terms("SG")))).toEqual([254, 573, 1104]);
-    expect(feeFor(500, terms("AU"))).toBe(50);
+    expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("AU")))).toEqual([169, 452, 925]);
+    expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("JP")))).toEqual([189, 472, 944]);
+    expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("SG")))).toEqual([149, 431, 902]);
+    expect(feeFor(500, terms("AU"))).toBe(48);
   });
-  it("leaves the host exactly the tip in every one of the six countries, and is the smallest amount that does", () => {
+  it("is the share the money is split into, in every one of the six countries, and never nothing", () => {
     for (const country of HOST_WAY_COUNTRIES) {
-      const share = (chargeCents: number) => splitCharge(chargeCents, terms(country), false).hostShareCents;
-      for (let tip = TIP.minCents; tip <= 30_000; tip++) {
-        const charge = chargeFor(tip, terms(country));
-        if (share(charge) !== tip || share(charge - 1) >= tip) throw new Error(`${country}, a tip of ${tip} cents: ${charge} is paid, ${share(charge)} reaches the host`);
+      for (let paid = TIP.minCents; paid <= 30_000; paid++) {
+        const reaches = reachesHost(paid, terms(country));
+        if (reaches !== splitCharge(paid, terms(country), false).hostShareCents || reaches < 1 || reaches >= paid) throw new Error(`${country}, a tip of ${paid} cents: ${reaches} reaches the host`);
       }
-      const largest = maxTipFor(terms(country));
-      expect(chargeFor(largest, terms(country))).toBeLessThanOrEqual(CONTRIBUTION.maxCents);
-      expect(chargeFor(largest + 1, terms(country))).toBeGreaterThan(CONTRIBUTION.maxCents);
     }
   });
-  it("reads a typed tip against that country's largest tip, and says the fee of that country before paying", () => {
-    expect(readTip("5", terms("AU"))).toBe(500);
-    expect(() => readTip("94,499.81", terms("AU"))).toThrow(/largest tip is \$94,499\.80/);
-    expect(tipSentences({ tipCents: 500, hostName: "Tom", callOn: "3 November", terms: terms("AU") })[0]).toBe(
-      "You pay $5.50, once: a tip of $5.00 for your call with Tom on 3 November, and a payment fee of 50 cents.",
-    );
+  it("reads a typed tip the same for every country, and does not say that nothing is kept: with a card from her own country a few cents are (plans/78)", () => {
+    expect(readTip("5")).toBe(500);
+    const sentences = tipSentences({ tipCents: 500, hostName: "Tom", callOn: "3 November", terms: terms("AU") });
+    expect(sentences[0]).toBe("You pay $5.00, once: a tip for your call with Tom on 3 November.");
+    expect(sentences[1]).toBe("A payment fee of 48 cents comes out of it, and Tom receives $4.52. The payment fee is Stripe's price in the host's country for a card from another country.");
+    expect(feeWords(terms("AU"))).not.toContain("keeps nothing");
+    expect(feeWords(TIP_FEE_TERMS)).toBe(`${APP_NAME} keeps nothing of your tip.`);
+    expect(feeWords(undefined)).toBe(feeWords(TIP_FEE_TERMS));
   });
 });

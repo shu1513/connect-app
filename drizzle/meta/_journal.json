@@ -841,6 +841,13 @@
       "when": 1797033828393,
       "tag": "0119_lowest_price_one_dollar",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797054782734,
+      "tag": "0120_tip_fee_out_of_the_tip",
+      "breakpoints": true
     }
   ]
 }

@@ -17745,3 +17745,25 @@ unchanged. The cost sentence at the press is in the lawyer's file (section 69).
 **Checked.** Lint, types and tests on both sides; a real call between two hidden browsers (38
 checks); a real call on the Android test phone. The code was read once through the Codex helper
 (five points, four taken). Not checked: iPhone, Safari, Firefox, screen readers.
+
+## A tip's fee comes out of the tip (plan 117, 11 December 2026)
+
+**Why.** The founder: "I thought that we changed it to the host pay $5 to the tip and the
+customer gets less than $5 because of the fees. because the UK or EU law", then "yes change
+it." A charge added for paying by card is not allowed in the United Kingdom and the European
+Union; the legal review of 3 December had named this.
+
+**What.** The customer pays the tip they pick ($5.00) and nothing on top. The card payment's
+cost (45 cents) comes out of it and the host receives $4.55. Connect keeps nothing. The box
+on the call's results shows the amounts alone (the founder: what Hana receives beside each
+amount "confuses the customer"); the page before the card step says "A payment fee of 45 cents
+comes out of it, and Hana receives $4.55"; the
+two emails, the tip's own page, the account page, the founder's page and the host's statement
+follow. The two numbers of a tip in the database keep their meaning (what is paid, what
+reaches the host); one database rule is relaxed (migration 0120). The page before paying
+sends what it said the host receives: if that changed meanwhile, nothing starts. New drafts
+of the Payment Terms (11 December) and the Host Agreement (15 December). Tips are not in the
+phone apps, so nothing changes there.
+
+**Checked.** See the plan ("How it was checked"). The plan was read through the Codex helper
+before building ("not ready", five points, all taken). For the lawyer: section 70.

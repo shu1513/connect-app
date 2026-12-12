@@ -526,9 +526,9 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n7. A call that was tipped on the website");
     {
-      // A tip of $5.00 for the first call, paid ($5.46 with the payment fee), written as our own record only.
-      const [tip] = await db.insert(schema.contributions).values({ callId: fin.id, hostId: host.id, contributorId: cust.id, kind: "tip", amountCents: 546, tipCents: 500, status: "ended", endedAt: new Date(), endedHow: "paid", requestKey: `appresults-${randomUUID()}` }).returning();
-      await db.insert(schema.contributionPayments).values({ contributionId: tip.id, number: 1, originKey: `appresults-${randomUUID()}`, amountCents: 546, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "taken", authorisedAt: new Date(), takenAt: new Date(), takenCents: 546 });
+      // A tip of $5.00 for the first call, paid ($4.55 of it the host's: the payment fee comes out of it), written as our own record only.
+      const [tip] = await db.insert(schema.contributions).values({ callId: fin.id, hostId: host.id, contributorId: cust.id, kind: "tip", amountCents: 500, tipCents: 455, status: "ended", endedAt: new Date(), endedHow: "paid", requestKey: `appresults-${randomUUID()}` }).returning();
+      await db.insert(schema.contributionPayments).values({ contributionId: tip.id, number: 1, originKey: `appresults-${randomUUID()}`, amountCents: 500, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "taken", authorisedAt: new Date(), takenAt: new Date(), takenCents: 500 });
       const web = await page(fin.id, cust.jar);
       check("the website's page of that call shows the tip", web.includes("data-tip=") && words(web).includes(`Your tip for ${hostName}: $5.00`), web.includes("data-tip=") ? "" : "no tip line on the page");
       const his = await results(fin.id, cust.jar);
