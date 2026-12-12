@@ -71,7 +71,7 @@ export const BECOME = {
     { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends, at the earliest. You collect it to your bank with the click of one button." },
   ],
   exampleScreen: "Example screen",
-  drawing: "Drawing of a call",
+  examplePicture: "Example picture",
 
   // The questions stand last on the page, each one closed until it is pressed (the founder, 9 December 2026).
   know: "Common questions",

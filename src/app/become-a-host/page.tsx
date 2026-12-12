@@ -5,7 +5,7 @@ import { LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
 import { BECOME, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeButton, countriesLine, networkNames, type BecomeViewer } from "@/lib/profiles/become-words";
-import { BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
+import { BECOME_CALL_PICTURE, BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
 import { hostCountries } from "@/lib/profiles/countries";
 import { siteAddress } from "@/lib/profiles/host-page";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
@@ -44,33 +44,29 @@ function Shot({ shot }: { shot: BecomeShot }) {
   );
 }
 
-/** The call, drawn: two video boxes with a letter each. No photo of a person, real or invented (plans/108, "The pictures"). */
-function CallDrawing() {
+/**
+ * The call, as a picture the founder supplied (12 December 2026; plans/108, "The founder's picture of a call"): two
+ * people in a video call, one filling the screen, one in the corner. It is not a screen of Connect, so its line says
+ * "Example picture", not "Example screen". Before it, the call was drawn with two letters.
+ */
+function CallPicture() {
   const { host, follower } = BECOME_STORY;
+  const { file, width, height } = BECOME_CALL_PICTURE;
   return (
     <figure className="mx-auto w-full max-w-[340px]">
-      <div
-        role="img"
-        aria-label={`A video call between ${host} and ${follower}. ${follower} fills the screen, ${host} is in a small box in the corner, and under them are the call's four round buttons, the last one red.`}
-        className="overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-[#292524]"
-      >
-        <div aria-hidden="true" className="relative flex aspect-[3/4] flex-col items-center justify-center">
-          <div className="flex size-24 items-center justify-center rounded-full bg-[#fdba74] text-4xl font-bold text-[#7c2d12]">{follower[0]}</div>
-          <p className="mt-3 text-sm text-white/80">{follower}</p>
-          <div className="absolute top-3 right-3 flex h-24 w-[72px] flex-col items-center justify-center rounded-xl bg-[#44403c]">
-            <div className="flex size-10 items-center justify-center rounded-full bg-[#c2410c] text-lg font-bold text-white">{host[0]}</div>
-            <p className="mt-1 text-[11px] text-white/80">You</p>
-          </div>
-          {/* The call's own row (plans 115 and 116): microphone, camera, chat, and the one red button. Drawn without their signs. */}
-          <div className="absolute inset-x-0 bottom-4 flex justify-center gap-3">
-            <span className="size-9 rounded-full bg-white/25" />
-            <span className="size-9 rounded-full bg-white/25" />
-            <span className="size-9 rounded-full bg-white/25" />
-            <span className="size-9 rounded-full bg-[#dc2626]" />
-          </div>
-        </div>
+      <div className="overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-[#292524]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small saved picture; nothing to resize on the way */}
+        <img
+          src={`/become-a-host/${file}`}
+          width={width}
+          height={height}
+          alt={`A video call between ${host} and ${follower}: one of them fills the screen, smiling, and the other waves from a small box in the corner. Under them are the call's four round buttons, the last one red.`}
+          loading="lazy"
+          decoding="async"
+          className="block h-auto w-full"
+        />
       </div>
-      <figcaption className="mt-2 text-center text-xs text-[#78716c]">{BECOME.drawing}</figcaption>
+      <figcaption className="mt-2 text-center text-xs text-[#78716c]">{BECOME.examplePicture}</figcaption>
     </figure>
   );
 }
@@ -95,7 +91,7 @@ export default async function BecomeAHostPage() {
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${DARK} ${focus}`;
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   // One picture beside each step, in the steps' order. Two pictures in one step made the words beside them stand under a tall empty space.
-  const pictures = [<Shot key="week" shot={BECOME_SHOTS.week} />, <Shot key="request" shot={BECOME_SHOTS.request} />, <CallDrawing key="call" />, <Shot key="earnings" shot={BECOME_SHOTS.earnings} />];
+  const pictures = [<Shot key="week" shot={BECOME_SHOTS.week} />, <Shot key="request" shot={BECOME_SHOTS.request} />, <CallPicture key="call" />, <Shot key="earnings" shot={BECOME_SHOTS.earnings} />];
 
   return (
     <div className={warm.root} data-become-a-host={viewer}>

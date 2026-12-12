@@ -653,3 +653,31 @@ itself now. It also gave Maya no hours on a Sunday (it numbered the days 0 to 6;
 counts 1, Monday, to 7, Sunday), which showed as an empty day when the picture was taken on a
 Friday; that is put right. The picture of the request was taken again with it and differs
 only in its "Answer by" time.
+
+## The founder's picture of a call (12 December 2026)
+
+The founder sent a picture and asked: "how about use this picture instead of the cartoon one
+for the host sign up page's screen shot for the conversation". It shows a video call on a
+phone: a smiling person fills the screen, a second person waves from a small box in the
+corner, and four round buttons stand under them, the last one red. It closes the point that
+was open since 9 December (real-looking people instead of the two letters).
+
+- **Built.** The picture stands where the drawn call stood, in the same phone-shaped frame,
+  as `public/become-a-host/call.webp` (a copy 750 pixels wide, 53 KB). Its line under it reads
+  "Example picture" (the builder's words): it is not a screen of Connect, so "Example screen"
+  would not be true. The words for someone who has the page read aloud say what it shows and
+  do not say which of the two is the host.
+- **Not the same as the real call screen.** The picture has a back arrow, and its third
+  button is a sharing sign; Connect's row is microphone, camera, chat and the red button
+  (plans 115 and 116). Left as the founder sent it.
+- **The picture script does not make it** and does not touch it.
+- **Not known to the builder:** how the picture was made, and whether the two people are real.
+  That is the founder's to know; it is in the lawyer's file (section 72).
+- **Checked.** In a real browser (hidden Chrome) on a test website with a private, up-to-date
+  copy of the test database, signed out: the picture loads and stands in its frame at a
+  phone's width (390 pixels) and a computer's (1,200), nothing sticks out sideways, the line
+  under it reads "Example picture". Both pictures went to the founder. The page's tests, lint
+  and types. Not checked by anyone: Safari and Firefox, a real phone, a very old browser that
+  cannot show this kind of picture file (WebP). Not read by Astra: one picture and a few lines.
+- Everything above in this file that says the call is drawn, or that the page has no photo of
+  a person, tells of the page as it was before this.
