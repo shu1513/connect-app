@@ -358,7 +358,7 @@ in its corner. One small safeguard puts it back. **This one was not tried on a p
 ## Checked how (the small buttons)
 
 - The website's tests, lint and types; the apps' tests (420), lint and types.
-- **The website, a real call between two hidden browsers** (23 checks, all passed): no buttons
+- **The website, a real call between two hidden browsers** (23 checks, all passed; 25 after the check of the code): no buttons
   while the mouse is elsewhere; the three buttons, 24 pixels, inside one's own picture, with
   the mouse over it; each of them; a drag; the eye button (32 pixels, no words) after "hide",
   with the keyboard on it, and back; then as a phone with a finger: nothing until the picture
@@ -369,6 +369,24 @@ in its corner. One small safeguard puts it back. **This one was not tried on a p
   drag.
 - **Not tried again after this change:** the iPhone simulator (it was walked with the list of
   words), the shared screen and the chat (their code did not change).
+
+## What the check of the code found (the small buttons, 11 December 2026)
+
+`gpt-6.2-sol` at high effort through the Codex helper, one round, five points, all taken:
+
+1. In the apps the three buttons reached past a picture that had been made narrower (above the
+   open chat): they are now made smaller with it.
+2. On the website "the mouse is over the picture" was asked of the style sheet, which a laptop
+   with a touch screen or a phone with a mouse answers wrongly: the mouse itself now says it.
+3. A quick flick with a finger could count as a touch (the buttons came, the picture stayed):
+   what a press holds is now kept apart from what the screen was last drawn from.
+4. On the website the buttons reached past a very narrow upright picture: they now shrink.
+5. In the apps "still sees you" was a hint, which an iPhone's screen reader can be set to
+   leave out: it is part of the button's name now, as on the website.
+
+Tried again after these: the website's real call (25 checks, with a quick flick and a picture
+84 pixels wide among them), and on the Android test phone the buttons on the bigger picture
+above the open chat.
 
 ## What CodeRabbit found (part 1)
 

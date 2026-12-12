@@ -177,12 +177,15 @@ body {
 }
 
 /* Three small round buttons on one's own picture (bigger or smaller, another corner, hide). Shown while the mouse is
-   over the picture or the keyboard is on one of them; on a touch screen a touch on the picture shows or hides them. */
+   over the picture or a finger has touched it (both set `data-open`), or the keyboard is on one of them. On a very
+   narrow picture they become smaller instead of reaching past it: nothing of them lies over the other person. */
 .call-stage-tools {
   position: absolute;
   top: 0.25rem;
   right: 0.25rem;
+  left: 0.25rem;
   display: flex;
+  justify-content: flex-end;
   gap: 0.25rem;
   opacity: 0;
   pointer-events: none;
@@ -193,22 +196,19 @@ body {
   opacity: 1;
   pointer-events: auto;
 }
-@media (hover: hover) {
-  .call-stage-mine:hover .call-stage-tools {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
 .call-stage-tools > button,
 .call-stage-show {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
   border-radius: 9999px;
   background: rgba(0, 0, 0, 0.7);
   cursor: pointer;
+}
+.call-stage-tools > button {
+  flex: 0 1 1.5rem;
+  min-width: 0;
+  aspect-ratio: 1;
 }
 .call-stage-tools > button:hover,
 .call-stage-show:hover {
@@ -220,8 +220,7 @@ body {
     gap: 0.125rem;
   }
   .call-stage-tools > button {
-    width: 1.75rem;
-    height: 1.75rem;
+    flex-basis: 1.75rem;
   }
 }
 

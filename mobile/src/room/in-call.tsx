@@ -195,6 +195,11 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
   const [bar, setBar] = useState(0);
   const space = { width: stage.width, height: stage.height, top: topBand, bar, chatOpen };
   const place = picturePlace(corner, big, space);
+  // The three small buttons lie on the picture: where it had to be made narrower (above the open chat), they are
+  // made smaller with it, so that nothing of them reaches over the other person.
+  const signSize = Math.max(18, Math.min(28, Math.floor((place.width - 20) / 3)));
+  const onPicture = [styles.onPicture, { width: signSize, height: signSize, borderRadius: signSize / 2 }];
+  const signDrawn = Math.round(signSize * 0.57);
   // Dragged with a finger, the picture follows it; let go, it settles in the nearest corner.
   const [drag] = useState(() => new Animated.ValueXY());
   // (The handlers are made once. What a finger did is handed over as a plain note and read at the next drawing,
@@ -357,24 +362,23 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
             onAccessibilityEscape={() => setChoicesOpen(false)}
             style={[styles.signs, place.atLeft ? { left: PICTURE_SIDE + 4 } : { right: PICTURE_SIDE + 4 }, { top: place.top + 4 }]}
           >
-            <Pressable accessibilityRole="button" accessibilityLabel={big ? PICTURE_WORDS.smaller : PICTURE_WORDS.bigger} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setBig(!big)} style={styles.onPicture}>
-              <Ionicons name={big ? "contract" : "expand"} size={16} color="#ffffff" />
+            <Pressable accessibilityRole="button" accessibilityLabel={big ? PICTURE_WORDS.smaller : PICTURE_WORDS.bigger} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setBig(!big)} style={onPicture}>
+              <Ionicons name={big ? "contract" : "expand"} size={signDrawn} color="#ffffff" />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.moveCorner} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={styles.onPicture}>
-              <Ionicons name="move" size={16} color="#ffffff" />
+            <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.moveCorner} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={onPicture}>
+              <Ionicons name="move" size={signDrawn} color="#ffffff" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={PICTURE_WORDS.hideMine}
-              accessibilityHint={PICTURE_WORDS.stillSeesYou(other)}
+              accessibilityLabel={`${PICTURE_WORDS.hideMine}. ${PICTURE_WORDS.stillSeesYou(other)}`}
               hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }}
               onPress={() => {
                 setHidden(true);
                 setChoicesOpen(false);
               }}
-              style={styles.onPicture}
+              style={onPicture}
             >
-              <Ionicons name="eye-off" size={16} color="#ffffff" />
+              <Ionicons name="eye-off" size={signDrawn} color="#ffffff" />
             </Pressable>
           </View>
         </>

@@ -80,6 +80,9 @@ export function CallStage({ otherName }: { otherName: string }) {
   const [hidden, setHidden] = useState(false);
   // The three small buttons on one's own picture, on a touch screen: a touch on the picture shows or hides them.
   const [toolsOpen, setToolsOpen] = useState(false);
+  // And with a mouse: they are there while the mouse is over the picture. (Told by the mouse itself, not asked of the
+  // style sheet: a laptop with a touch screen, or a phone with a mouse, answers that question wrongly.)
+  const [mouseOver, setMouseOver] = useState(false);
 
   const facts = { otherHere: Boolean(other), otherShares: Boolean(theirScreen), hidden };
   const large = largeSpace({ ...facts, reconnecting: connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting, otherSeen: seen });
@@ -88,7 +91,9 @@ export function CallStage({ otherName }: { otherName: string }) {
   // --- Moving the small pictures: dragged with a mouse or a finger, they settle in the nearest corner. ---
   const stage = useRef<HTMLDivElement>(null);
   const pictures = useRef<HTMLDivElement>(null);
-  const press = useRef<{ id: number; x: number; y: number; touchOnMine: boolean } | null>(null);
+  // What a press holds is kept here, not in what the screen was last drawn from: a quick finger can let go before the
+  // screen has been drawn again, and must still count as a drag.
+  const press = useRef<{ id: number; x: number; y: number; touchOnMine: boolean; dragged: boolean; middle: { x: number; y: number } | null } | null>(null);
   const [moved, setMoved] = useState<{ x: number; y: number } | null>(null);
 
   function pressDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -98,26 +103,36 @@ export function CallStage({ otherName }: { otherName: string }) {
     // A press on a button is a press on that button.
     const target = event.target as HTMLElement;
     if (target.closest("button")) return;
-    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, touchOnMine: event.pointerType !== "mouse" && Boolean(target.closest(".call-stage-mine")) };
+    const at = pictures.current?.getBoundingClientRect();
+    press.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      touchOnMine: event.pointerType !== "mouse" && Boolean(target.closest(".call-stage-mine")),
+      dragged: false,
+      // The middle of the pictures, where they stand before they are moved.
+      middle: at ? { x: at.left + at.width / 2, y: at.top + at.height / 2 } : null,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function pressMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (press.current?.id !== event.pointerId) return;
     const by = { x: event.clientX - press.current.x, y: event.clientY - press.current.y };
-    if (!moved && Math.hypot(by.x, by.y) < DRAG_FROM) return;
+    if (!press.current.dragged && Math.hypot(by.x, by.y) < DRAG_FROM) return;
+    press.current.dragged = true;
     setToolsOpen(false);
     setMoved(by);
   }
   function pressUp(event: ReactPointerEvent<HTMLDivElement>) {
-    if (press.current?.id !== event.pointerId) return;
+    const held = press.current;
+    if (held?.id !== event.pointerId) return;
     const box = stage.current?.getBoundingClientRect();
-    const at = pictures.current?.getBoundingClientRect();
-    if (moved && box && at) {
+    if (held.dragged && held.middle && box) {
       // Where the middle of the pictures was let go, measured from the stage's top left.
-      setCorner(nearestCorner({ x: at.left + at.width / 2 - box.left, y: at.top + at.height / 2 - box.top }, { width: box.width, height: box.height }));
+      setCorner(nearestCorner({ x: held.middle.x + event.clientX - held.x - box.left, y: held.middle.y + event.clientY - held.y - box.top }, { width: box.width, height: box.height }));
     }
     // A finger that touched one's own picture and did not move: its small buttons come, or go.
-    if (!moved && press.current.touchOnMine) setToolsOpen(!toolsOpen);
+    if (!held.dragged && held.touchOnMine) setToolsOpen((open) => !open);
     press.current = null;
     setMoved(null);
   }
@@ -129,7 +144,7 @@ export function CallStage({ otherName }: { otherName: string }) {
   }
 
   // The choices for one's own picture are three small buttons on it. A mouse over the picture shows them, and so
-  // does the keyboard reaching one of them (both in the style sheet); a finger touches the picture, and touches
+  // does the keyboard reaching one of them (that one in the style sheet); a finger touches the picture, and touches
   // anywhere else to send them away.
   const mineBox = useRef<HTMLDivElement>(null);
   const firstTool = useRef<HTMLButtonElement>(null);
@@ -189,7 +204,17 @@ export function CallStage({ otherName }: { otherName: string }) {
               {small.includes("me") && mine ? (
                 // The small buttons stand beside the tile, not inside it: a tile that is handed something
                 // to hold stops drawing its own video, its name and its "camera off" picture.
-                <div ref={mineBox} className="call-stage-mine" data-open={toolsOpen ? "" : undefined}>
+                <div
+                  ref={mineBox}
+                  className="call-stage-mine"
+                  data-open={toolsOpen || mouseOver ? "" : undefined}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setMouseOver(true);
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") setMouseOver(false);
+                  }}
+                >
                   <ParticipantTile trackRef={mine} className="call-stage-small" data-tall={isTall(mine) ? "" : undefined} />
                   <div className="call-stage-tools">
                     <button ref={firstTool} type="button" aria-label={big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger} title={big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger} onClick={() => setBig(!big)}>
@@ -205,6 +230,7 @@ export function CallStage({ otherName }: { otherName: string }) {
                       onClick={() => {
                         setHidden(true);
                         setToolsOpen(false);
+                        setMouseOver(false);
                         focusOn.current = "show";
                       }}
                     >
