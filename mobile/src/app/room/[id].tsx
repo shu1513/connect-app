@@ -612,7 +612,6 @@ function OneRoom({ id }: { id: string }) {
           clock={line}
           onLost={lost}
           onLeave={leave}
-          early={now < startsAt}
           onEndNow={() => void endNow()}
           onProblem={setNotice}
           quality={room.quality}

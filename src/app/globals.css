@@ -224,6 +224,49 @@ body {
   }
 }
 
+/* The row of buttons under the pictures is out of sight during the talk (plans/115-call-buttons-out-of-sight.md):
+   the call's code says when (`data-bar`). It stays in view while the keyboard is on it (not after a mere click on
+   one of its buttons), and while a chat line was
+   not read (the count on the chat's button). Its room is kept, so nothing jumps. */
+.lk-video-conference-inner > .lk-control-bar {
+  transition: opacity 0.2s ease-in-out;
+}
+.lk-video-conference-inner[data-bar="off"] > .lk-control-bar:not(:has(:focus-visible)):not(:has(.lk-chat-toggle:not([data-lk-unread-msgs="0"]))) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The one red button's two choices, above it (plans/116-one-red-button.md). */
+.lk-video-conference-inner {
+  position: relative;
+}
+.call-leave-choices {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 1rem);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 0.75rem;
+  background: rgba(28, 25, 23, 0.97);
+  color: #ffffff;
+}
+.call-leave-choices > button {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.call-leave-choices > button:hover,
+.call-leave-choices > button:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+.call-leave-choices > button[data-end] {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fca5a5;
+  font-weight: 600;
+}
+
 /* One's own picture is hidden: a small round button with an eye on it brings it back. */
 .call-stage-show {
   width: 2rem;

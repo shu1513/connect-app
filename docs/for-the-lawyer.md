@@ -914,6 +914,8 @@ the message to the founder) no longer apply and were taken out.
   you pay for your whole booked time: the time the host was in the call, and the rest of your
   booking", part of the words he ticks, version "2026-11-d"), on the confirm-and-pay step, and in
   the question before the press ("Your whole booked time is still charged"), which he confirms.
+  (Changed on 11 December 2026: that question before the press is gone. He is told twice, not
+  three times. See section 69.)
   A booking made under the earlier words is never charged this way. Is that enough for the
   charge to stand: under US consumer law, under the card networks' rules for a dispute ("service
   not received"), and for a customer in the UK or EU (where an unfair term, or a charge that is
@@ -4077,3 +4079,26 @@ minutes are always shown.
 **To decide:** whether, in a call that is paid for by the time it ran, the running time or the
 price must stay in view the whole time. If so, that one kind of call can keep its line.
 
+## 69. "End call now" has no second question any more (new, plan 116, 11 December 2026; decided by the founder; built)
+
+**What the app does.** During a call there is one red button. A press on it brings two choices
+above it: "Step out. You can come back." and "End call now, for both." A press anywhere else
+sends them away. The second choice ends the call at once for both. Before, a press on "End
+call now" asked a second question that said what ending costs, for a customer in a booked
+call: "Your whole booked time is still charged, except time the host was not in the call."
+That sentence is no longer shown at the press. The founder found it too long for the screen.
+
+**What still says it.** The words a customer accepts when booking ("If you end the call
+yourself with 'End call now', you pay for your whole booked time: ..."), the agreements, and
+the call's results afterwards.
+
+**What no longer holds.** Section 25 ("Charging the whole booking when the customer ends the
+call") says he is told three times, the third being "the question before the press ('Your
+whole booked time is still charged'), which he confirms". That third time is gone; the first
+two stand. The answer to a bank about such a charge no longer speaks of a question at the
+press either (`src/lib/disputes/proof.ts`).
+
+**To decide:** whether a customer must be told the cost at the moment of the press, and if so
+in how few words (for example a short second line under the choice); and whether the question
+of section 25 (is the charge safe under consumer law and the card networks' rules) gets a
+different answer now that he is told twice.

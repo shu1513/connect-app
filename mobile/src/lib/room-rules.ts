@@ -306,6 +306,18 @@ const PICTURE_GAP = 12;
 export const CLOCK_WORDS = { show: "Show the time" };
 export const CLOCK_LOOK_SECONDS = 6;
 
+/**
+ * During the talk the buttons at the bottom and the band at the top are out of sight, so that the screen is the
+ * two faces (plans/115-call-buttons-out-of-sight.md). A touch on the screen brings them for this long.
+ */
+export const CONTROLS_SECONDS = 5;
+
+/**
+ * One red button (plans/116-one-red-button.md): a touch on it brings two choices above it, and a touch anywhere else
+ * sends them away. The second one keeps the name the agreements and the booking words use ("End call now").
+ */
+export const LEAVE_WORDS = { stepOut: "Step out. You can come back.", endForBoth: "End call now, for both.", stay: "Stay in the call" };
+
 export const PICTURE_WORDS = {
   choices: "Choices for your picture",
   bigger: "Bigger",

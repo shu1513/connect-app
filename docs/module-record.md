@@ -17714,3 +17714,34 @@ Safari, Firefox, screen readers, a call paid for afterwards, a call entered earl
 `scripts/app-room-check.ts` was changed for the new number and not run. The plan says which
 points are the builder's. A point for the lawyer is section 68 of `docs/for-the-lawyer.md`.
 
+## During the talk just the faces; fewer buttons (plan 115, 11 December 2026)
+
+**Why.** The founder: no buttons unless someone touches the screen or moves the mouse, "so the
+talk itself would be just the faces", and fewer buttons, as an iPhone's own calls have.
+
+**What.** In the phone apps the row of buttons and the band at the top are out of sight during
+the talk; a touch on the other person brings them for 5 seconds. Four buttons without words
+(microphone, camera, chat, leave; the founder took the loudspeaker button off); "turn camera" stands on one's own picture. On
+the website the row under the pictures goes 4 seconds after the mouse last moved and carries
+pictures without words. In both, the buttons stay while nobody is there to look at and while a
+chat line was not read; the countdown and other news show by themselves.
+
+**Checked.** Lint, types and tests on both sides; a real call between two hidden browsers (17
+checks); a real call on the Android test phone. Not checked: iPhone, Safari, Firefox, screen
+readers. The plan says which points are the builder's.
+
+## One red button (plan 116, 11 December 2026)
+
+**Why.** The founder: people will press "End call now" by accident, and a press on the red
+button should not act at once; the old question was "way too long". The founder's design: two
+choices above the button, and a press anywhere else sends them away.
+
+**What.** In the phone apps and on the website the button "End call now" is gone from the top
+of the call. The red button brings two choices above it: "Step out. You can come back." (what
+"Leave" was) and "End call now, for both." (what "End call now" was, plan 51, at one press,
+without the second question and its sentence on what ending costs). The money rules are
+unchanged. The cost sentence at the press is in the lawyer's file (section 69).
+
+**Checked.** Lint, types and tests on both sides; a real call between two hidden browsers (38
+checks); a real call on the Android test phone. The code was read once through the Codex helper
+(five points, four taken). Not checked: iPhone, Safari, Firefox, screen readers.

@@ -8,20 +8,34 @@ import {
   LayoutContextProvider,
   ParticipantTile,
   RoomAudioRenderer,
+  useAudioPlayback,
   useConnectionState,
   useCreateLayoutContext,
   useLocalParticipant,
+  useRoomContext,
   useRemoteParticipants,
   useTracks,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { APP_ROOM_WORDS, ROOM_WORDS } from "@/lib/call-page/room-words";
 import { largeSpace, nearestCorner, nextCorner, smallPictures, START_CORNER, type Corner } from "@/lib/call-page/stage-rules";
 
 /** A finger or a mouse that moved less than this many pixels pressed; it did not drag. */
 const DRAG_FROM = 6;
+/** The row of buttons under the pictures goes out of sight this long after the mouse last moved, or after a touch brought it. */
+const BAR_MS = 4_000;
+/** The row's buttons carry pictures without words: which name belongs to which. */
+const BAR_NAMES: [string, string][] = [
+  ['.lk-button[data-lk-source="microphone"]', ROOM_WORDS.barMicrophone],
+  ['.lk-button[data-lk-source="camera"]', ROOM_WORDS.barCamera],
+  ['.lk-button-group:has([data-lk-source="microphone"]) .lk-button-menu', ROOM_WORDS.barChooseMicrophone],
+  ['.lk-button-group:has([data-lk-source="camera"]) .lk-button-menu', ROOM_WORDS.barChooseCamera],
+  ['.lk-button[data-lk-source="screen_share"]', ROOM_WORDS.barShare],
+  [".lk-chat-toggle", ROOM_WORDS.barChat],
+  [".lk-disconnect-button", ROOM_WORDS.barLeave],
+];
 
 /** Whether a picture is taller than wide (a phone held upright). A camera that is off has no shape yet: wide. */
 function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
@@ -49,7 +63,7 @@ function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
  * "the rest": the hidden member that measures the connection (plans/77-bad-connection-refund.md) is not
  * told to a browser at all, and nothing here could draw it.
  */
-export function CallStage({ otherName }: { otherName: string }) {
+export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End call now, for both": the call's page does it. */ onEndNow: () => void }) {
   // "Chat open or closed" lives where the kit's own chat button looks for it.
   const layout = useCreateLayoutContext();
   const [chatOpen, setChatOpen] = useState(false);
@@ -147,6 +161,8 @@ export function CallStage({ otherName }: { otherName: string }) {
   // does the keyboard reaching one of them (that one in the style sheet); a finger touches the picture, and touches
   // anywhere else to send them away.
   const mineBox = useRef<HTMLDivElement>(null);
+  // A touch that sent the small buttons of one's own picture away has done its work: it does not also move the row.
+  const touchUsed = useRef(false);
   const firstTool = useRef<HTMLButtonElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
   // "Hide" takes away the very button that was pressed, and so does "Show". The keyboard then goes to what stands
@@ -160,17 +176,123 @@ export function CallStage({ otherName }: { otherName: string }) {
   useEffect(() => {
     if (!toolsOpen) return;
     const outside = (event: PointerEvent) => {
-      if (!mineBox.current?.contains(event.target as Node)) setToolsOpen(false);
+      if (mineBox.current?.contains(event.target as Node)) return;
+      setToolsOpen(false);
+      touchUsed.current = true;
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [toolsOpen]);
 
+  // --- The row of buttons is out of sight during the talk (plans/115-call-buttons-out-of-sight.md). ---
+  // A mouse that moves over the call brings it, and so does a touch on the other person (a second touch sends it
+  // away). It stays while nobody is there to look at; the style sheet keeps it while the keyboard is on it or a chat
+  // line was not read.
+  const inner = useRef<HTMLDivElement>(null);
+  const [barOn, setBarOn] = useState(true);
+  const barTimer = useRef<number | null>(null);
+  const restBar = useCallback(() => {
+    if (barTimer.current !== null) window.clearTimeout(barTimer.current);
+    const rest = () => {
+      // Not from under a mouse that rests on a button, or reads a list of microphones: it waits once more.
+      if (inner.current?.querySelector(".lk-control-bar:hover")) barTimer.current = window.setTimeout(rest, BAR_MS);
+      else setBarOn(false);
+    };
+    barTimer.current = window.setTimeout(rest, BAR_MS);
+  }, []);
+  useEffect(() => {
+    restBar();
+    return () => {
+      if (barTimer.current !== null) window.clearTimeout(barTimer.current);
+    };
+  }, [restBar]);
+  const lastWasTouch = useRef(false);
+  // A browser that will not play sound until the person presses something puts a button for that into the row
+  // (the video kit's own): the row stays until it was pressed.
+  const { canPlayAudio } = useAudioPlayback();
+  // The names of the row's buttons, which carry pictures only. (The kit draws them; it takes no names for them.)
+  useEffect(() => {
+    for (const [which, name] of BAR_NAMES) {
+      for (const button of inner.current?.querySelectorAll(`.lk-control-bar ${which}`) ?? []) {
+        if (button.getAttribute("aria-label") !== name) button.setAttribute("aria-label", name);
+        if (button.getAttribute("title") !== name) button.setAttribute("title", name);
+      }
+    }
+  });
+  // --- The one red button (plans/116-one-red-button.md). ---
+  // A press on it brings two choices above it: step out (one can come back), or end the call for both. A press
+  // anywhere else, or Escape, sends them away and the person stays in the call. (The button is the video kit's own:
+  // its press is caught on the way down, before the kit would leave the room.)
+  const room = useRoomContext();
+  const [leaveAt, setLeaveAt] = useState<{ right: number; bottom: number } | null>(null);
+  const leaveMenu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!leaveAt) return;
+    leaveMenu.current?.querySelector("button")?.focus();
+    const outside = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (!leaveMenu.current?.contains(target) && !target.closest(".lk-disconnect-button")) setLeaveAt(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The keyboard goes back to the red button, where it came from.
+      setLeaveAt(null);
+      inner.current?.querySelector<HTMLButtonElement>(".lk-disconnect-button")?.focus();
+    };
+    // The keyboard went on to something else (the chat's button, say): the choices do not stay open behind it.
+    const moved = (event: FocusEvent) => {
+      const target = event.target as HTMLElement;
+      if (!leaveMenu.current?.contains(target) && !target.closest(".lk-disconnect-button")) setLeaveAt(null);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", key);
+    document.addEventListener("focusin", moved);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("focusin", moved);
+    };
+  }, [leaveAt]);
+  function redButton(event: ReactMouseEvent<HTMLDivElement>) {
+    const button = (event.target as HTMLElement).closest(".lk-disconnect-button");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (leaveAt) return setLeaveAt(null);
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = button.getBoundingClientRect();
+    setLeaveAt({ right: Math.max(8, box.right - at.right), bottom: box.bottom - at.top + 8 });
+  }
+
+  function stageTouched(event: ReactMouseEvent<HTMLDivElement>) {
+    // A mouse brings the row by moving. A touch on one's own picture is for that picture's small buttons.
+    if (!lastWasTouch.current || touchUsed.current || (event.target as HTMLElement).closest(".call-stage-pictures, button")) return;
+    if (barOn) setBarOn(false);
+    else {
+      setBarOn(true);
+      restBar();
+    }
+  }
+
   return (
     <div className="lk-video-conference">
       <LayoutContextProvider value={layout} onWidgetChange={(state) => setChatOpen(state.showChat)}>
-        <div className="lk-video-conference-inner">
-          <div ref={stage} className="call-stage" data-sharing={isScreenShareEnabled ? "" : undefined}>
+        <div
+          ref={inner}
+          className="lk-video-conference-inner"
+          data-bar={barOn || !other || !canPlayAudio || leaveAt ? "on" : "off"}
+          onClickCapture={redButton}
+          onPointerDownCapture={(event) => {
+            lastWasTouch.current = event.pointerType !== "mouse";
+            touchUsed.current = false;
+          }}
+          onPointerMove={(event) => {
+            if (event.pointerType !== "mouse") return;
+            setBarOn(true);
+            restBar();
+          }}
+        >
+          <div ref={stage} className="call-stage" data-sharing={isScreenShareEnabled ? "" : undefined} onClick={stageTouched}>
             {large === "screen" && theirScreen ? (
               <ParticipantTile trackRef={theirScreen} className="call-stage-large" />
             ) : large === "person" && theirs ? (
@@ -256,7 +378,39 @@ export function CallStage({ otherName }: { otherName: string }) {
               ) : null}
             </div>
           </div>
-          <ControlBar controls={{ chat: true, settings: false }} />
+          {/* Pictures without words on the buttons, at every width. */}
+          <ControlBar variation="minimal" controls={{ chat: true, settings: false }} />
+          {leaveAt ? (
+            <div
+              ref={leaveMenu}
+              className="call-leave-choices"
+              style={{ right: leaveAt.right, bottom: leaveAt.bottom }}
+              // A key held down on the red button must not go on to press the choice the keyboard has just landed on.
+              onKeyDown={(event) => {
+                if (event.repeat) event.preventDefault();
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setLeaveAt(null);
+                  void room.disconnect();
+                }}
+              >
+                {ROOM_WORDS.stepOut}
+              </button>
+              <button
+                type="button"
+                data-end
+                onClick={() => {
+                  setLeaveAt(null);
+                  onEndNow();
+                }}
+              >
+                {ROOM_WORDS.endForBoth}
+              </button>
+            </div>
+          ) : null}
         </div>
         {/* On the page for the whole call and only shown or hidden, as in the kit's own screen: put there only
             when opened, it would miss what was written meanwhile, and the count on its button. */}

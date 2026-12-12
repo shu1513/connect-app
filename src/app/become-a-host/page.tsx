@@ -51,19 +51,22 @@ function CallDrawing() {
     <figure className="mx-auto w-full max-w-[340px]">
       <div
         role="img"
-        aria-label={`A video call between ${host} and ${follower}. ${follower} fills the screen, ${host} is in a small box in the corner, above them is the clock "${BECOME.drawnTimeLeft}", and under them is the button "End call now".`}
+        aria-label={`A video call between ${host} and ${follower}. ${follower} fills the screen, ${host} is in a small box in the corner, and under them are the call's four round buttons, the last one red.`}
         className="overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-[#292524]"
       >
         <div aria-hidden="true" className="relative flex aspect-[3/4] flex-col items-center justify-center">
           <div className="flex size-24 items-center justify-center rounded-full bg-[#fdba74] text-4xl font-bold text-[#7c2d12]">{follower[0]}</div>
           <p className="mt-3 text-sm text-white/80">{follower}</p>
-          <span className="absolute top-3 left-3 rounded-full bg-black/40 px-3 py-1 text-xs text-white/90">{BECOME.drawnTimeLeft}</span>
           <div className="absolute top-3 right-3 flex h-24 w-[72px] flex-col items-center justify-center rounded-xl bg-[#44403c]">
             <div className="flex size-10 items-center justify-center rounded-full bg-[#c2410c] text-lg font-bold text-white">{host[0]}</div>
             <p className="mt-1 text-[11px] text-white/80">You</p>
           </div>
-          <div className="absolute inset-x-0 bottom-4 flex justify-center">
-            <span className="rounded-full bg-[#dc2626] px-5 py-2 text-sm font-semibold text-white">End call now</span>
+          {/* The call's own row (plans 115 and 116): microphone, camera, chat, and the one red button. Drawn without their signs. */}
+          <div className="absolute inset-x-0 bottom-4 flex justify-center gap-3">
+            <span className="size-9 rounded-full bg-white/25" />
+            <span className="size-9 rounded-full bg-white/25" />
+            <span className="size-9 rounded-full bg-white/25" />
+            <span className="size-9 rounded-full bg-[#dc2626]" />
           </div>
         </div>
       </div>

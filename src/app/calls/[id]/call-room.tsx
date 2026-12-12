@@ -6,7 +6,7 @@ import { DisconnectReason } from "livekit-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { END_WORDS, endCostFor } from "@/lib/call-page/end-words";
+import { END_WORDS } from "@/lib/call-page/end-words";
 import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS, type EndsWhy } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
 import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
@@ -144,32 +144,6 @@ function AddTime(props: { fits: number; pricePer15Cents: number; membershipCover
   );
 }
 
-/**
- * "End call now": ends the call for both people at once, so nobody can come back in, then goes to
- * the screen with the three choices ("Report", "Block", "Neither"). Time after this moment is not
- * counted. The question before it says what the press costs the person who presses.
- */
-function EndNow({ sure, onEnd }: { sure: string; onEnd: () => void }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
-      <button type="button" onClick={() => setAsking(true)} className="rounded border border-red-600 px-3 py-1.5 text-sm text-red-600">
-        {ROOM_WORDS.endNow}
-      </button>
-    );
-  }
-  return (
-    <span className="flex flex-wrap items-center gap-2 text-sm" role="alertdialog" aria-label={ROOM_WORDS.endNow}>
-      <span>{sure}</span>
-      <button type="button" onClick={onEnd} className="rounded bg-red-600 px-3 py-1.5 font-medium text-white">
-        {ROOM_WORDS.endNowYes}
-      </button>
-      <button type="button" onClick={() => setAsking(false)} className="underline underline-offset-2">
-        {ROOM_WORDS.endNowNo}
-      </button>
-    </span>
-  );
-}
 
 const alwaysValid = () => true;
 
@@ -723,7 +697,6 @@ export function CallRoom(props: Props) {
             </span>
           </div>
         )}
-        <EndNow sure={END_WORDS.sure(endCostFor({ role: props.role, billing: props.billing, pricePer15Cents: props.pricePer15Cents, wholeBookingSaid: props.wholeBookingSaid, beforeStart: now < startsAt }))} onEnd={endNow} />
       </div>
       {addTimePanel}
       <div className="mt-3 h-[72vh] min-h-[320px] overflow-hidden rounded" data-lk-theme="default">
@@ -741,7 +714,7 @@ export function CallRoom(props: Props) {
           onError={(error) => setNotice(error.message)}
           style={{ height: "100%" }}
         >
-          <CallStage otherName={props.otherName} />
+          <CallStage otherName={props.otherName} onEndNow={endNow} />
           <QualityNotes callId={props.callId} serverNow={serverNow} />
         </LiveKitRoom>
       </div>
