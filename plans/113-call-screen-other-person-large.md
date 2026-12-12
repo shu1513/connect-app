@@ -218,7 +218,7 @@ the build flow".
 
 - Tests, lint, types and the build.
 - A real call between two hidden Chromes with pretend cameras, against the real video service,
-  on a private copy of the test database: 38 checks, all passed after the fixes below. Among
+  on a private copy of the test database: 40 checks, all passed after the fixes below. Among
   them: alone; both in (two tiles, no notice, the chat on the page and empty: what the
   hidden-member check looks for); the list of choices, "Bigger", "Move to another corner",
   Escape, a drag with the mouse to the top right, a press without moving; "Hide my picture" and
@@ -255,12 +255,24 @@ the build flow".
    the style sheets. It was made certain instead of taken out, and the plan now says that small
    pictures fill their box.
 
-Not taken, from point 2: keeping the list of choices inside a very short window when one's own
-picture is tall and at "Bigger". It needs a window under about 450 pixels high.
+Not taken at first, from point 2: keeping the list of choices inside a very low window.
+CodeRabbit named a real case for it (a phone held on its side), so it was taken after all, below.
 
 Found by Fable while looking at the pictures: on a phone's width the list was cut off by the
 stage's edge when two pictures stood in a left corner (now placed against the pictures' corner),
 and the note about sharing broke into two lines.
+
+## What CodeRabbit found (part 1)
+
+Three small points, all taken:
+
+1. A phone turned on its side, or another camera chosen, during the call: whether one's own
+   picture is upright is now read from the picture as it is at this moment.
+2. The list of choices also closes when the keyboard leaves its button backwards (Shift+Tab).
+3. A low video box (a phone held on its side): the list lies over the pictures instead of above
+   them, and is never higher than the box.
+
+The real call was held again afterwards: 40 checks, all passed.
 
 ## What is not built, and why (kept up to date)
 

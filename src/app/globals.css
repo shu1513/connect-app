@@ -220,12 +220,24 @@ body {
   background: var(--lk-bg2);
   box-shadow: var(--lk-box-shadow);
   cursor: default;
+  /* Never higher than the video box. */
+  max-height: calc(100cqh - 4.5rem);
+  overflow-y: auto;
 }
 .call-stage-menu[data-opens="up"] {
   bottom: calc(100% + 0.375rem);
 }
 .call-stage-menu[data-opens="down"] {
   top: calc(100% + 0.375rem);
+}
+/* A low video box (a phone held on its side): there is no room above or below the pictures, so the list lies over them. */
+@container (max-height: 420px) {
+  .call-stage-menu[data-opens="up"] {
+    bottom: 0;
+  }
+  .call-stage-menu[data-opens="down"] {
+    top: 0;
+  }
 }
 .call-stage-menu[data-side="right"] {
   right: 0;

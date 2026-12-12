@@ -25,8 +25,11 @@ const DRAG_FROM = 6;
 
 /** Whether a picture is taller than wide (a phone held upright). A camera that is off has no shape yet: wide. */
 function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
-  const size = picture?.publication?.dimensions;
-  return Boolean(size && size.height > size.width);
+  // The picture as it is now (a phone turned on its side, another camera chosen); where the browser does not say,
+  // as it was when the camera came on.
+  const now = picture?.publication?.track?.mediaStreamTrack?.getSettings();
+  const size = now?.width && now.height ? now : picture?.publication?.dimensions;
+  return Boolean(size?.width && size.height && size.height > size.width);
 }
 
 /**
@@ -197,7 +200,14 @@ export function CallStage({ otherName }: { otherName: string }) {
                 // to hold stops drawing its own video, its name and its "camera off" picture.
                 <div className="call-stage-mine">
                   <ParticipantTile trackRef={mine} className="call-stage-small" data-tall={isTall(mine) ? "" : undefined} />
-                  <button ref={menuButton} type="button" className="call-stage-more" aria-label={ROOM_WORDS.myPictureMenu} aria-expanded={menuOpen} aria-controls="call-stage-menu" onClick={() => setMenuOpen(!menuOpen)}>
+                  <button ref={menuButton} type="button" className="call-stage-more" aria-label={ROOM_WORDS.myPictureMenu} aria-expanded={menuOpen} aria-controls="call-stage-menu"
+                    onClick={() => setMenuOpen(!menuOpen)}
+                    onBlur={(event) => {
+                      // The keyboard went on to something else than the list: the list closes.
+                      const to = event.relatedTarget as Node | null;
+                      if (to && !menu.current?.contains(to)) setMenuOpen(false);
+                    }}
+                  >
                     <span aria-hidden="true">⋯</span>
                   </button>
                 </div>
