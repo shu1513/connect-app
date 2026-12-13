@@ -17797,3 +17797,21 @@ cartoon one".
 file; nothing else on the page changes.
 
 **Checked.** See plans/108, "The founder's picture of a call". For the lawyer: section 72.
+
+## The search hint says "creator" (13 December 2026)
+
+**Why.** The founder looked at the home page of someone who had just signed up and said the
+box "should be 'Search creator by name or @handle'".
+
+**What.** The hint in the search box is "Search creator by name or @handle", on the home page
+and on the search page (one shared box). The longer hint was cut on a phone (259 pixels of
+words, 229 of room at 375 wide), so on a phone the hint is drawn at 14 pixels instead of 16,
+the box keeps 12 pixels at each side instead of 18, and the home page's card keeps 8 instead
+of 12. What a person types stays 16 pixels. The front page's own hint, "Who would you like to
+talk to?", is the same box and is drawn at 14 pixels on a phone too. Nothing in the phone apps:
+their search screen has its own label.
+
+**Checked.** `scripts/phone-size-check.ts` now measures the hint at the size it is drawn; it
+passes at 375 pixels wide, and both hints fit at 360 too (231 of words, 246 of room on the home
+page). `scripts/home-check.ts` and the unit tests pass. No Astra and no CodeRabbit look: the
+founder said none is needed for a change of words like this one.
