@@ -670,10 +670,19 @@
   }
 }
 
-/* The home page's search box stands alone in its card. On a phone the card keeps less room around it, so the hint "Search by name or @handle" is not cut on a screen 360 pixels wide. */
+/* The home page's search box stands alone in its card. On a phone the card and the box keep less room at the sides and the hint is drawn a little smaller, so "Search creator by name or @handle" is not cut on a screen 360 pixels wide. (What is typed stays 16 pixels: an iPhone zooms in on a smaller box.) */
 @media (max-width: 639px) {
   .warm-card[data-welcome] {
-    padding: 12px;
+    padding: 8px;
+  }
+
+  .warm-searchInput {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .warm-searchInput::placeholder {
+    font-size: 14px;
   }
 }
 

@@ -412,7 +412,7 @@ async function main() {
     /** How wide the hint of a search box is written, and how much room the box has for it. */
     const hint = (within = "body") =>
       inPage<{ words: string; wide: number; room: number } | null>(
-        `(() => { const box = document.querySelector(${JSON.stringify(`${within} input[name="q"]`)}); if (!box) return null; const look = getComputedStyle(box); const pen = document.createElement("canvas").getContext("2d"); pen.font = look.fontWeight + " " + look.fontSize + " " + look.fontFamily; return { words: box.placeholder, wide: Math.ceil(pen.measureText(box.placeholder).width), room: Math.floor(box.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight)) }; })()`,
+        `(() => { const box = document.querySelector(${JSON.stringify(`${within} input[name="q"]`)}); if (!box) return null; const look = getComputedStyle(box); const pen = document.createElement("canvas").getContext("2d"); pen.font = look.fontWeight + " " + getComputedStyle(box, "::placeholder").fontSize + " " + look.fontFamily; return { words: box.placeholder, wide: Math.ceil(pen.measureText(box.placeholder).width), room: Math.floor(box.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight)) }; })()`,
       );
     const fits = (found: { wide: number; room: number } | null) => Boolean(found) && found!.wide > 0 && found!.wide <= found!.room;
     /** How far down the screen a thing ends when the page is at its top. */
@@ -435,7 +435,7 @@ async function main() {
     check('the price and "See open times" are inside the first 667 pixels', (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
     await open("/search", 'input[name="q"]');
     const searchHint = await hint();
-    check('the search page\'s hint is "Search by name or @handle", and it is not cut', searchHint?.words === "Search by name or @handle" && fits(searchHint), JSON.stringify(searchHint));
+    check('the search page\'s hint is "Search creator by name or @handle", and it is not cut', searchHint?.words === "Search creator by name or @handle" && fits(searchHint), JSON.stringify(searchHint));
 
     // ----------------------------------------------------------------------
     console.log('\n10. Signed in on a phone: one line, with the links behind "Menu"');
@@ -477,7 +477,7 @@ async function main() {
     await press('[data-site-header] nav a[href="/"]');
     check('"Home" pressed on the home page closes the menu too', (await until(async () => !(await menuOpen()))) && (await pathNow()) === "/");
     const homeHint = await hint("[data-welcome]");
-    check('the home page\'s search box has the hint "Search by name or @handle", and it is not cut', homeHint?.words === "Search by name or @handle" && fits(homeHint), JSON.stringify(homeHint));
+    check('the home page\'s search box has the hint "Search creator by name or @handle", and it is not cut', homeHint?.words === "Search creator by name or @handle" && fits(homeHint), JSON.stringify(homeHint));
     // With scripts switched off the fold is the browser's own, and the links are plain links.
     await chromeDo("Emulation.setScriptExecutionDisabled", { value: true });
     await open("/calls", "[data-site-menu]");
