@@ -30,6 +30,7 @@ import { UNREACHABLE, type Answer } from "./api-rules";
 import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests, secondsLeft } from "./now-rules";
 import { useOpening } from "./opening";
 import { askForNotices, clearUrgent, phoneIsAsking, soundOnce } from "./phone-notices";
+import { forgetKeptFeed } from "./kept-feed";
 import { blockSent } from "./requests-fresh";
 
 /** Where the name this phone made up for itself is kept, so that it is the same phone after the app was closed and opened again. */
@@ -238,6 +239,9 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       const mine = ++newest.current;
       setSaid(null);
       setBlockAgain(null);
+      // The feed kept on the phone for the next opening may hold that person's videos: it is forgotten, whatever
+      // becomes of the answer (plans/119).
+      if (step === "block") forgetKeptFeed();
       const done = await ask<AppNowAnswered>(`/api/app/now/${step}`, { body: { place, id } });
       let callId: string | null = null;
       if (done.ok && isNowAnswered(done.data)) {

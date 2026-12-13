@@ -28,13 +28,14 @@ export type KeptFeed = {
  * What the phone keeps of a home answer: the feed's first cards, with its words. Null when there is nothing to
  * keep (no feed, or no card in it).
  *
- * Two things are left out. Who is available now: that is true for a minute, so a kept card never says it. And the
- * numbers of the posts that follow: the kept feed is only looked at, it never asks for more.
+ * Left out: who is available now (that is true for a minute, so a kept card never says it); the numbers of the
+ * posts that follow (the kept feed is only looked at, it never asks for more); and the list of every host in the
+ * whole feed, which the kept cards do not need.
  */
 export function toKeep(personId: string, home: Pick<AppHome, "firstName" | "feed">, now: Date): KeptFeed | null {
   const feed = home.feed;
   if (!personId || !feed || feed.cards.length === 0) return null;
-  return { v: 1, personId, keptAt: now.toISOString(), firstName: home.firstName, feed: { ...feed, rest: [], available: [] } };
+  return { v: 1, personId, keptAt: now.toISOString(), firstName: home.firstName, feed: { ...feed, rest: [], available: [], hosts: [], suggestedHosts: [] } };
 }
 
 /**
@@ -55,8 +56,8 @@ export function keptFrom(text: string, now: Date): KeptFeed | null {
   const at = Date.parse(kept.keptAt);
   if (Number.isNaN(at) || at > now.getTime() || now.getTime() - at > KEPT_DAYS * DAY_MS) return null;
   if (!isFeed(kept.feed) || kept.feed.cards.length === 0) return null;
-  // Written by `toKeep`, so both are empty; a copy that says otherwise is not this app's.
-  if (kept.feed.rest.length > 0 || kept.feed.available.length > 0) return null;
+  // Written by `toKeep`, so these are empty; a copy that says otherwise is not this app's.
+  if (kept.feed.rest.length > 0 || kept.feed.available.length > 0 || kept.feed.hosts.length > 0 || (kept.feed.suggestedHosts ?? []).length > 0) return null;
   return { v: 1, personId: kept.personId, keptAt: kept.keptAt, firstName: kept.firstName, feed: kept.feed };
 }
 

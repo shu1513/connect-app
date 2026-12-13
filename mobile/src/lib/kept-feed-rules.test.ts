@@ -43,10 +43,14 @@ describe("what the phone keeps of a home answer (plans/119)", () => {
     expect(kept?.feed.cards.map((one) => one.video.id)).toEqual([id(1), id(2)]);
     expect(kept?.feed.title).toBe("New from your hosts");
   });
-  it("leaves out who is available now and the posts that follow", () => {
-    const kept = toKeep("sam", { firstName: "Sam", feed: feed() }, nine);
+  it("leaves out who is available now, the posts that follow, and the list of every host in the feed", () => {
+    // "zoe" has a post further down the feed, not among the first cards: her name is not kept.
+    const kept = toKeep("sam", { firstName: "Sam", feed: feed({ hosts: ["maya", "ava", "zoe"], suggestedHosts: ["zoe"] }) }, nine);
     expect(kept?.feed.available).toEqual([]);
     expect(kept?.feed.rest).toEqual([]);
+    expect(kept?.feed.hosts).toEqual([]);
+    expect(kept?.feed.suggestedHosts).toEqual([]);
+    expect(JSON.stringify(kept)).not.toContain("zoe");
   });
   it("keeps nothing when there is no feed, no card, or nobody to keep it for", () => {
     expect(toKeep("sam", { firstName: "Sam", feed: null }, nine)).toBeNull();
@@ -91,6 +95,8 @@ describe("reading back what was kept (plans/119)", () => {
       // Never written by the app: a copy that names someone as available now, or posts to ask for.
       { ...whole, feed: { ...(whole.feed as object), available: ["maya"] } },
       { ...whole, feed: { ...(whole.feed as object), rest: [id(3)] } },
+      { ...whole, feed: { ...(whole.feed as object), hosts: ["zoe"] } },
+      { ...whole, feed: { ...(whole.feed as object), suggestedHosts: ["zoe"] } },
     ]) {
       expect(keptFrom(JSON.stringify(broken), hours(1))).toBeNull();
     }

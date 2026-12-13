@@ -97,10 +97,11 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
     // An answer still on its way was asked as the person who is leaving: it no longer counts.
     newest.current++;
     // From here on the app asks as nobody, and the phone remembers that a sign-out is under way: first, before the screen changes.
+    // The feed kept on the phone goes first of all, so that it is gone whatever becomes of the sign-out (plans/119).
+    forgetKeptFeed();
     const begun = await startLeaving();
     if (!begun) return false;
     forgetPhotos();
-    forgetKeptFeed();
     who.current = null;
     // Notifications for the person who is leaving stop: the server is told, now or (if it cannot be reached) the
     // next time it can. Telling it needs no sign-in, so it does not wait for the sign-out and is not undone by it.

@@ -105,4 +105,47 @@ happen on the same phone.
 
 ## How it was checked
 
-See the end of this file, filled in when the work was checked.
+- **Tests.** The plain rules have their own tests (`mobile/src/lib/kept-feed-rules.test.ts`):
+  what is kept, what is left out, 7 days, a copy that is not whole. All 31 test files of the
+  app pass; the type check and the lint are clean.
+- **On the iPhone simulator**, against a private test database, with a test customer who
+  follows six hosts:
+  - After the home page loaded, the file was on the phone (6 KB, ten cards, no list of hosts,
+    nobody available).
+  - The test website was paused and the app closed and opened: "Hello, Cory", "Opening Creator
+    Blvd…" and the ten kept cards were on the screen. The page scrolled. A press on "Book a
+    call" did nothing.
+  - The website ran again: the home page took its place.
+  - "Sign out": the file was gone.
+  - The sign-in was ended on the server and the app opened: the kept feed, then the first
+    screen, and the file was gone.
+  The first four were done again after the changes from Astra's review.
+- **On the Android test phone**, before the changes from Astra's review: the file was written,
+  the kept feed showed with the website paused and did not take a press, and the home page
+  took its place when the website ran again.
+- **Not tried:** a real phone. A block sent from the phone (it calls the same function as
+  "Sign out"). The Android phone after the review changes (they are the same code on both).
+
+## What Astra found (GPT-6.3 Astra, one round, 13 December 2026)
+
+Seven points. Taken:
+
+1. A home answer that was asked for just before a block could arrive after it and write the
+   blocked host back into the file. Now an answer asked for before the feed was forgotten is
+   not kept; the next one is.
+2. If the phone could not delete the file, the old copy stayed. Now the file is emptied
+   instead when deleting fails.
+3. "Decline and block" on a call request forgot the feed only after the server's answer. Now
+   before, as the other block buttons do.
+4. At "Sign out" the feed was forgotten after the phone had noted the sign-out. Now first.
+5. The file also held the page names of every host in the whole feed, more than the ten cards
+   need. Now left out.
+
+Not taken, and why:
+
+- A late refusal from the home page of the person signed in before can delete the next
+  person's kept feed. The only loss is that they see the turning wheel once.
+- The 7 days are looked at once in a run of the app. To matter, the app would have to stay
+  open for days without ever reaching the server.
+
+No second round with Astra: the changes are a few lines each.

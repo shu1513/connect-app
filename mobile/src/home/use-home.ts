@@ -5,7 +5,7 @@ import type { AppHome } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isHome } from "@/lib/home-rules";
-import { forgetKeptFeed, keepFeed } from "@/lib/kept-feed";
+import { forgetKeptFeed, keepFeed, keptFeedRound } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 
 /** The door's refusals that mean "this person may not see this": no sign-in, an address not confirmed, "18 and terms" to do, a copy too old, not the app. */
@@ -62,9 +62,11 @@ export function useHome(day: string | null) {
   const load = useCallback(async () => {
     const mine = ++newest.current;
     // Who asks. The feed of an answer is kept on the phone for next time only for the person who asked for it.
+    // An answer asked for before a block or a sign-out is not kept (it may still hold what was just forgotten).
     const who = signedInNow();
+    const round = keptFeedRound();
     const keep = (data: AppHome) => {
-      if (who && who === signedInNow()) keepFeed(who, data);
+      if (who && who === signedInNow()) keepFeed(who, data, round);
     };
     const read = () => ask<AppHome>(`/api/app/home${day ? `?day=${day}` : ""}`);
     setAsking(mine);

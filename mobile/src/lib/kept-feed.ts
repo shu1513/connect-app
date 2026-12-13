@@ -27,6 +27,8 @@ let shown: KeptFeed | null | undefined;
 let owner: string | null = null;
 /** The feed part of what was last written, and when: the same feed is not written again every minute. */
 let written: { feed: string; at: number } | null = null;
+/** Counts up each time the kept feed is forgotten. A home answer that was asked for before that is not kept. */
+let forgotten = 0;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -46,9 +48,15 @@ function remove(): void {
   owner = null;
   try {
     const file = new File(Paths.cache, NAME);
-    if (file.exists) file.delete();
+    if (!file.exists) return;
+    try {
+      file.delete();
+    } catch {
+      // Not deleted: emptied instead. An empty file is nobody's feed, and is deleted the next time it is looked at.
+      file.writeSync("");
+    }
   } catch {
-    // Nothing to do: a copy that could not be deleted is still only ever shown to its own person, and only for some days.
+    // Neither worked. The copy is then taken away at the next opening, when the server has said who is signed in.
   }
 }
 
@@ -79,12 +87,21 @@ export function useKeptFeed(personId?: string | null): KeptFeed | null {
 }
 
 /**
+ * The number to hand to `keepFeed` with a home answer: read when the answer is asked for.
+ */
+export const keptFeedRound = (): number => forgotten;
+
+/**
  * A new home answer is in for this person. What it holds of the feed is kept for next time, and what was kept
  * before is no longer shown in this run of the app: the new answer is on the screen now.
+ *
+ * `round`: `keptFeedRound()` as it was when the answer was asked for. If the kept feed was forgotten since (a
+ * block, a sign-out), this answer may be from before that and is not kept; the next one is.
  */
-export function keepFeed(personId: string, home: Pick<AppHome, "firstName" | "feed">): void {
+export function keepFeed(personId: string, home: Pick<AppHome, "firstName" | "feed">, round: number): void {
   look();
   hide();
+  if (round !== forgotten) return;
   const kept = toKeep(personId, home, new Date());
   if (!kept) return remove();
   const feed = JSON.stringify([kept.personId, kept.firstName, kept.feed]);
@@ -103,6 +120,7 @@ export function keepFeed(personId: string, home: Pick<AppHome, "firstName" | "fe
 
 /** Forgets the kept feed: off the screen and off the phone. */
 export function forgetKeptFeed(): void {
+  forgotten++;
   look();
   hide();
   remove();
