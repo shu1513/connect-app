@@ -6,13 +6,16 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useCardReturns } from "@/lib/card";
 import { PLATFORM, STORE_PAGE } from "@/lib/config";
 import { deletionOn } from "@/lib/delete-rules";
+import { useKeptFeed } from "@/lib/kept-feed";
+import { greetingFor } from "@/lib/kept-feed-rules";
 import { NowProvider } from "@/lib/now";
+import { KeptFeedCards } from "@/posts/home-feed";
 import { NowBox } from "@/requests/now-box";
 import { OpeningProvider, useOpening } from "@/lib/opening";
 import { notInStoreYet, storeName } from "@/lib/opening-rules";
 import { makeChannels, useTouchedNotices } from "@/lib/phone-notices";
 import { whereFor } from "@/lib/where-rules";
-import { Loading, Problem } from "@/ui/pieces";
+import { Loading, Page, Problem, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
@@ -50,6 +53,9 @@ function Opened() {
   useCardReturns();
   // A touched notification is followed for the person whose screens are open, and for nobody else (lib/phone-notices.ts).
   useTouchedNotices(opening.kind !== "ready" ? undefined : whereFor(opening.start) === "home" ? (opening.start.me?.id ?? null) : null);
+  // The feed the phone kept from the last visit (plans/119-kept-feed-on-the-phone.md). While the first question is
+  // on its way it is on the screen in place of the turning wheel: to look at only, with nothing to press.
+  const kept = useKeptFeed();
   if (opening.kind === "ready") {
     const where = whereFor(opening.start);
     const me = opening.start.me;
@@ -124,6 +130,14 @@ function Opened() {
       {/* Someone asking a host for a call right now: a box over whatever screen is in front (plans/89-available-now-everywhere.md). */}
       <NowBox />
       </NowProvider>
+    );
+  }
+  if (opening.kind === "asking" && kept) {
+    return (
+      <Page title={greetingFor(kept.firstName)}>
+        <Words soft>{`Opening ${APP_NAME}…`}</Words>
+        <KeptFeedCards feed={kept.feed} />
+      </Page>
     );
   }
   return (

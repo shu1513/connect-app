@@ -5,6 +5,7 @@ import type { AppHome } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isHome } from "@/lib/home-rules";
+import { forgetKeptFeed, keepFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 
 /** The door's refusals that mean "this person may not see this": no sign-in, an address not confirmed, "18 and terms" to do, a copy too old, not the app. */
@@ -26,7 +27,7 @@ const SHUT_OUT: readonly string[] = ["not_signed_in", "confirm_email", "welcome_
  * the app asks for that in a step of its own, and then reads again.
  */
 export function useHome(day: string | null) {
-  const { refresh: askOpening } = useOpening();
+  const { refresh: askOpening, signedInNow } = useOpening();
   const [home, setHome] = useState<AppHome | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
@@ -49,6 +50,8 @@ export function useHome(day: string | null) {
       if (answer.ok || !SHUT_OUT.includes(answer.code)) return false;
       newest.current++;
       setHome(null);
+      // The feed kept on the phone goes too: it was kept for someone the server no longer takes for that person.
+      forgetKeptFeed();
       setProblem(answer.message);
       void askOpening();
       return true;
@@ -58,6 +61,11 @@ export function useHome(day: string | null) {
 
   const load = useCallback(async () => {
     const mine = ++newest.current;
+    // Who asks. The feed of an answer is kept on the phone for next time only for the person who asked for it.
+    const who = signedInNow();
+    const keep = (data: AppHome) => {
+      if (who && who === signedInNow()) keepFeed(who, data);
+    };
     const read = () => ask<AppHome>(`/api/app/home${day ? `?day=${day}` : ""}`);
     setAsking(mine);
     try {
@@ -72,6 +80,7 @@ export function useHome(day: string | null) {
       }
       letIn.current = mine;
       setHome(answer.data);
+      keep(answer.data);
       setProblem(null);
       // Today's suggestions have not been made: asked for in a step of its own, then read again. (Once made, the
       // server says so from then on, so this happens once a day; if the step fails it is tried again with the next reading.)
@@ -83,11 +92,14 @@ export function useHome(day: string | null) {
       answer = await read();
       if (letIn.current <= mine && refused(answer)) return;
       if (mine !== newest.current) return;
-      if (answer.ok && isHome(answer.data)) setHome(answer.data);
+      if (answer.ok && isHome(answer.data)) {
+        setHome(answer.data);
+        keep(answer.data);
+      }
     } finally {
       setAsking((now) => (now === mine ? null : now));
     }
-  }, [day, refused]);
+  }, [day, refused, signedInNow]);
 
   // While the page is in front: now, on coming back to the app, and every so often.
   const every = home?.refreshSeconds ?? 60;

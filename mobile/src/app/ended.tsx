@@ -6,6 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
+import { forgetKeptFeed } from "@/lib/kept-feed";
 import { isBlocked, isEndedScreen } from "@/lib/room-rules";
 import { Button, Card, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 
@@ -71,6 +72,8 @@ function Ended({ id }: { id: string | null }) {
     busy.current = true;
     setBlocking(true);
     setSaid(null);
+    // The feed kept on the phone for the next opening may hold that person's videos: it is forgotten (plans/119).
+    forgetKeptFeed();
     const answer = await ask<AppBlocked>(`/api/app/calls/${id}/block`, { body: {} });
     if (answer.ok && isBlocked(answer.data)) {
       // What the server said became of it (also when a call still to come could not be cancelled yet), and the screen read anew.
