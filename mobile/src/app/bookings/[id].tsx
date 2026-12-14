@@ -360,15 +360,16 @@ function OneRequest({ id }: { id: string }) {
       </View>
 
       <Card>
-        <View>
-          {/* A customer sees a date and a price without the words "When" and "Price" (the founder, 14 December 2026; plans/120). */}
+        {/* A customer sees a date and a price without the words "When" and "Price" (the founder, 14 December 2026; plans/120).
+            A screen reader still hears them: each row is read as one piece, with its word first. */}
+        <View accessible={page.role === "customer"} accessibilityLabel={page.role === "customer" ? `When: ${localTime(page.startsAt)} (${typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes} minutes`})` : undefined}>
           {page.role === "customer" ? null : <Text style={[styles.label, { color: colors.soft }]}>When</Text>}
           <Words>
             {/* A call now that is paid for after the call has no length: the server's words stand in its place (plans/85-call-now-pay-after.md). */}
             <Text style={styles.bold}>{localTime(page.startsAt)}</Text> ({typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes} minutes`})
           </Words>
         </View>
-        <View>
+        <View accessible={page.role === "customer"} accessibilityLabel={page.role === "customer" ? `${page.price.label}: ${page.price.words}` : undefined}>
           {page.role === "customer" ? null : <Text style={[styles.label, { color: colors.soft }]}>{page.price.label}</Text>}
           <Words>
             <Text style={styles.bold}>{page.price.words}</Text>
