@@ -28,9 +28,13 @@ const CANCEL_RULE: Record<number, string> = {
  * cancelled for free, whatever rule the host has set for her paid ones. A paid call that starts sooner than her
  * time for free cancelling (`cancelPassed`, plans/101-booking-on-short-notice.md, rule 4) gets no rule here: "free
  * until 24 hours before" would be untrue for a call in half an hour, and the point below says what holds.
+ *
+ * Since 14 December 2026 the rule stands here only when cancelling is free until the call starts. A rule that costs
+ * something is in view among the points instead (`pointsInView`; the founder: it is shown, not tucked away), and is
+ * not said twice on one screen.
  */
 export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number, cancelPassed = false): string {
-  const rule = paid && cancelPassed ? "" : (CANCEL_RULE[paid ? freeCancelMinutes : 0] ?? "");
+  const rule = paid && (cancelPassed || freeCancelMinutes > 0) ? "" : CANCEL_RULE[0];
   return `A live, private one-to-one video call. It is not recorded. ${rule}`.trim();
 }
 
@@ -162,12 +166,20 @@ export function bookPoints(input: {
  * read more than needed) one line is in view: for a paid call "Nothing is charged now." with when the money is held and
  * that the charge comes after the call, for a free call that cancelling is free. A time kept for the person keeps one more in view, the point that
  * the call is booked at once: there no host has to accept, so pressing the button is final. No point is left out.
+ *
+ * A cancelling rule that costs something is in view too, right after the line about the money (the founder, 14 December
+ * 2026: "if Maya has a cancelling rule that is not free right before the call, we should show it, not tucked away"):
+ * her rule of 1, 12 or 24 hours, and the words for a call that starts sooner than that time (`cancelPassed`). Only
+ * "free any time before the call starts" stays folded.
  */
-export function pointsInView(input: { totalCents: number; hostToo: boolean; kept?: boolean }): number[] {
+export function pointsInView(input: { totalCents: number; hostToo: boolean; kept?: boolean; freeCancelMinutes: number; cancelPassed?: boolean }): number[] {
   // Where the points about the money begin (for a free call: where the cancelling rule stands): after the opening
   // points (two for a kept time, three and "You can take the request back" otherwise) and the one for a host.
   const money = (input.kept ? 2 : 4) + (input.hostToo ? 1 : 0);
-  return input.kept ? [1, money] : [money];
+  const view = input.kept ? [1, money] : [money];
+  // The cancelling point stands right after the money line (see `bookPoints`).
+  const costs = input.totalCents > 0 && (Boolean(input.cancelPassed) || input.freeCancelMinutes > 0);
+  return costs ? [...view, money + 1] : view;
 }
 
 /**

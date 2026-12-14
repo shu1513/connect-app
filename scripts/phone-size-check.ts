@@ -541,12 +541,12 @@ async function main() {
     const closed = await pointsNow();
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);
     check(
-      "one line is in view, in the founder's words: nothing is charged now, when the money is held, and that the charge comes after the call",
-      inViewNow.length === 1 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or right away if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && closed.some((point) => !point.seen && point.words === CANCEL) && (await textOf("main h1")) === `Call with ${mia.name}`,
+      "two lines are in view: the founder's words (nothing is charged now, when the money is held, the charge comes after the call), and her cancelling rule, which costs something",
+      inViewNow.length === 2 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or right away if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && inViewNow[1] === CANCEL && (await textOf("main h1")) === `Call with ${mia.name}`,
       inViewNow.map((words) => words.slice(0, 40)).join(" | "),
     );
     const fold = await inPage<{ words: string; tall: number; seen: boolean } | null>(`(() => { const line = document.querySelector("[data-full-details] > summary"); return line ? { words: line.innerText.trim(), tall: line.getBoundingClientRect().height, seen: line.checkVisibility() } : null; })()`);
-    check('"Full details" stands under them, at least 44 pixels tall, and it is closed: the other eight points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 8 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
+    check('"Full details" stands under them, at least 44 pixels tall, and it is closed: the other seven points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 7 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
     const tick = await inPage<{ seen: boolean; words: string; required: boolean; ticked: boolean } | null>(`(() => { const box = document.querySelector('input[name="cardTerms"]'); return box ? { seen: box.checkVisibility() && box.closest("label").querySelector("span").checkVisibility(), words: box.closest("label").innerText.trim(), required: box.required, ticked: box.checked } : null; })()`);
     check("the consent paragraph and its tick are in view with nothing opened, word for word, the tick still empty and still needed", tick !== null && tick.seen && tick.words === cardTermsWords(4000) && tick.required && !tick.ticked && !(await detailsOpen()), tick?.words.slice(0, 60));
     const cardFold = await inPage<{ line: string; open: boolean; words: string; under: boolean } | null>(`(() => { const fold = document.querySelector("[data-card-terms]"); const label = document.querySelector('input[name="cardTerms"]').closest("label"); return fold ? { line: fold.querySelector("summary").innerText.trim(), open: fold.open, words: fold.querySelector("p").textContent.trim(), under: fold.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1 } : null; })()`);
@@ -558,16 +558,16 @@ async function main() {
     const once = today.map((point) => opened.filter((drawn) => point.test(drawn.words)).length);
     check('a press on "Full details" opens the other points in place, and no page is loaded', (await detailsOpen()) && opened.length === 9 && opened.every((point) => point.seen) && (await inPage<boolean>("window.__samePage === true")));
     check("every one of today's nine points is then on the page, word for word, each exactly once", today.length === 9 && once.every((times) => times === 1), once.join(","));
-    // The folded ones keep the order they have today: today's list with the one in view taken out.
-    const foldedNow = opened.slice(1).map((point) => point.words);
+    // The folded ones keep the order they have today: today's list with the two in view taken out.
+    const foldedNow = opened.slice(2).map((point) => point.words);
     const foldedToday = today.filter((point) => !inViewNow.some((words) => point.test(words)));
-    check("the eight that were folded stand in the order they have today", foldedNow.length === 8 && foldedToday.length === 8 && foldedToday.every((point, at) => point.test(foldedNow[at])), foldedNow.map((words) => words.slice(0, 24)).join(" | "));
+    check("the seven that were folded stand in the order they have today", foldedNow.length === 7 && foldedToday.length === 7 && foldedToday.every((point, at) => point.test(foldedNow[at])), foldedNow.map((words) => words.slice(0, 24)).join(" | "));
     const buttonOpen = await placeOf(SEND);
     // With every point in view, as it was before, the button stood where it stands now, less the line "Full details".
     const before = buttonOpen!.top - fold!.tall;
     check("the button is higher on the page than it was with every point in view", Boolean(buttonClosed && buttonOpen) && buttonClosed!.top < before, `${Math.round(buttonClosed!.top)} pixels from the top, ${Math.round(before)} before`);
     await press("[data-full-details] > summary");
-    check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 1 && (await notWider()));
+    check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 2 && (await notWider()));
     // The page on which a member books with membership time takes the month's money at that moment: it is not folded.
     await open(`${page(cleo.handle)}?mlength=15`, times("member"));
     // Through "Reserve" itself: a press on a member's time, then the link that appears in the member's box.

@@ -251,7 +251,6 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           <Words>
             <Text style={styles.bold}>{was.price}</Text>
           </Words>
-          <Words soft>{was.what}</Words>
         </Card>
         <Card>
           <Heading>{was.pointsTitle}</Heading>
@@ -343,7 +342,8 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
         <Words>
           <Text style={styles.bold}>{summary.price}</Text>
         </Words>
-        <Words soft>{summary.what}</Words>
+        {/* The grey line "A live, private one-to-one video call. It is not recorded. …" (`summary.what`) stood here; the
+            founder took it off the screen on 14 December 2026 (plans/120, decision 16). The server still sends it. */}
       </Card>
 
       <Card>

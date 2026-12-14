@@ -39,7 +39,7 @@ const booking = {
   minutes: 30,
   price: { label: "Price", words: "$40.00 at most" },
   hearBy: null,
-  card: { title: "Your card", words: "Nothing is held or charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Instagram @mayamakes", below: "Maya" } },
+  card: { title: "Your card", words: "Nothing is charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Instagram @mayamakes", below: "Maya" } },
   countdown: null,
   waitingWords: null,
   takeBack: null,

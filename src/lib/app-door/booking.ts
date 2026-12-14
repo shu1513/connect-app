@@ -75,7 +75,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept }),
     // Every point travels, as before; this says which of them are in view from the start (plans/75-easier-to-use.md,
     // choice V). An app that does not know it shows them all.
-    inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept }),
+    inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed }),
     note: { label: BOOK_WORDS.note(name), max: LIMITS.noteMax },
     // The whole wording in one piece, for an app built before the fold: there nothing of what the tick stands for is out of sight.
     cardTerms: page.paid ? `${cardTermsWords(page.totalCents, forKept)} ${cardTermsMore(page.totalCents, forKept)}` : null,

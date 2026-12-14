@@ -57,6 +57,26 @@ times. He presses it and reads the next page, headed **"Call with Maya"**:
 13. Under "Full details", the sentence "Other people may ask for the same time, and Maya
     chooses." goes. (The email that confirms a request and the request's own page still say
     it; the founder spoke of the booking step.)
+14. A cancelling rule that is not free right up to the call is shown, not tucked away ("if Maya
+    has a cancelling rule that is not free right before the call, I think we should show it").
+    So a host's rule of 1, 12 or 24 hours stands in view as a second line under "Nothing is
+    charged now…", and so do the words for a call that starts sooner than her time for free
+    cancelling. "You can cancel for free any time before the call starts." stays under "Full
+    details". (Third pull request, website and server; the apps take it from the server.)
+15. "Nothing is charged now." in place of "Nothing is held or charged now." where it fits ("most
+    people don't know what is hold"): on the card page, on the card page of a kept time, and in
+    the points of a call now. Left as they are: the sentences that look back ("Nothing was held
+    or charged", in the emails and notes after a request ended), which the founder did not name.
+16. The app's grey line "A live, private one-to-one video call. It is not recorded. You can
+    cancel for free any time before the call starts." goes from the booking screen ("remove the
+    line", after a picture of it). The server still sends it (`what`), for an app built before;
+    for those it names the cancelling rule only when cancelling is free until the call starts,
+    so that a rule in view (decision 14) is not said twice.
+    To know: the line was put there in plan 45, part 06, to say on the screen where a card is
+    asked for that this is a live call between two people, which is the kind of sale the app
+    stores allow outside their own payment. No store rule asks for that sentence on that
+    screen. The app's first screen still says "Private one-to-one video calls with the people
+    you follow", and the store listing can say the rest.
 
 ## What I decided, and the founder has not confirmed
 
@@ -116,9 +136,9 @@ sight there.
    Mine: an app shows the tick box in two parts only when the two parts together are, word for
    word, the wording the tick is recorded for; otherwise it shows that wording whole.
 
-   Left as it is: the grey line "A live, private one-to-one video call. It is not recorded. You
-   can cancel for free…" in the first card of the app's booking screen. The website has no such
-   line; the founder has not seen it yet.
+   The grey line "A live, private one-to-one video call. It is not recorded. You can cancel for
+   free any time before the call starts." in the first card of the app's booking screen was left
+   at first, then removed (decision 16).
 
 ## Not built, and why
 
