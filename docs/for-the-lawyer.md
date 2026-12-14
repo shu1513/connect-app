@@ -4308,6 +4308,12 @@ above the button: by when the host answers, **the host's cancelling rule and wha
 late costs**, what exactly is charged after the call, what "End call now" costs, what happens
 when the card cannot be held. Until this change the cancelling rule stood in view.
 
+Changed the same day (the founder): a cancelling rule that costs something is **in view again**,
+as a second line right under the first. That is a host's rule of 1, 12 or 24 hours ("You can
+cancel for free until 24 hours before the call starts. After that, cancelling costs the full
+booked price."), and the words for a call that starts sooner than that time. Only "You can
+cancel for free any time before the call starts." stays under "Full details".
+
 **(c) The tick box is shorter.** Beside the box: "I allow Creator Blvd to save my card for
 this booking and, if my request is accepted, to charge up to $50.00 after the call. Where I
 have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and
@@ -4359,9 +4365,9 @@ sees the note of a request made to her.
    below it: the hold while the customer is not present, and above all more time asked for
    during the call, which is charged to the same card. (Section 23 asks a like question about the one
    tick for a membership.)
-4. Whether what cancelling late costs (up to the full booked price) may stand one press away
-   under "Full details", or must be in view before the customer asks; and whether a card charge
-   for a late cancelling can be defended at a bank dispute when it stood there.
+4. What cancelling late costs (up to the full booked price) stands in view again (see (b)), so
+   this question is smaller: whether the other costs that stand one press away under "Full
+   details" (what is charged after the call, what "End call now" costs) may stand there.
 5. Whether listing an account without the words "account confirmed" changes what Connect is
    taken to say about it, and whether section 4.5 as redrafted is enough.
 6. People who accepted the Terms of 14 December are asked to accept the draft of 15 December

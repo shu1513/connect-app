@@ -128,14 +128,15 @@ export const HOLD_NOT_CHARGE = "Your bank shows a held amount as pending: that i
 export const REQUEST_WORDS = {
   hearBy: (role: "host" | "customer") => (role === "host" ? "Answer by" : "You will hear by"),
   cardTitle: "Your card",
-  card: "Nothing is held or charged now. Your card is kept by Stripe for this booking only. The request is sent as soon as the card is saved.",
+  // "Nothing is charged now." (the founder, 14 December 2026: most people do not know what a hold is; it stood as "Nothing is held or charged now.").
+  card: "Nothing is charged now. Your card is kept by Stripe for this booking only. The request is sent as soon as the card is saved.",
   cardNotLoaded: "The card form could not be loaded just now. Nothing was sent and nothing is held.",
   cardNotLoadedAfter: "An unfinished request disappears by itself.",
   cardButton: "Request to book",
   /** In place of the length beside the time of a call now that is paid for afterwards. */
   noLength: "no fixed length",
   /** The same two for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */
-  keptCard: "Nothing is held or charged now. Your card is kept by Stripe for this booking only. The call is booked as soon as the card is saved.",
+  keptCard: "Nothing is charged now. Your card is kept by Stripe for this booking only. The call is booked as soon as the card is saved.",
   keptCardButton: "Save card and book the call",
   /** For the phone app: such a booking that ended at its card step. The host had said yes already, so nobody left it "without an answer". */
   keptNotBooked: "This call was not booked.",

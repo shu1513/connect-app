@@ -56,7 +56,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
       "You can take the request back for free until it is accepted, and cancel for free until the call starts.",
       "There is no length to choose. The call goes on until one of you ends it, for 6 hours at most. If Maya or you have a booked call coming up, this call ends 2 minutes before it, and the call screen says so from the start.",
       "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
-      "Nothing is held or charged now, and nothing when Maya accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.",
+      "Nothing is charged now, and nothing when Maya accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.",
       "You pay $20.00 per 15 minutes ($1.33 a minute) for the time you and Maya were both in the call. Time only one of you was in is not charged.",
       "Your bank is asked during the call: for the first 15 minutes shortly before they are over, and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.",
       "If your bank says no, the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.",

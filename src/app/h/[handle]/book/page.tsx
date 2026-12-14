@@ -111,7 +111,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // One line is in view (the founder, 14 December 2026; a kept time has two); the others are on the page too, folded under
   // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words. (The member's
   // page below is not folded: choice X.)
-  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept });
+  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });
   const folded = points.filter((_, at) => !inView.includes(at));
   // Whether she offers calls as a business or as a private person: under "Full details" too, after the points (see SellerLine).
   const seller = await sellerLine(profile.userId, profile.displayName);

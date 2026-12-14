@@ -12,16 +12,16 @@ const fixed = { hostName: "Mia", freeCancelMinutes: 1440, answerBy: new Date("20
 const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
 const CANCEL_FREE = "You can cancel for free any time before the call starts.";
 
-/** The eight cases: paid or free, an ordinary request or a kept time, each for someone who is a host too. With how each point in view begins, and how many points there are. */
+/** The eight cases: paid or free, an ordinary request or a kept time, each for someone who is a host too. With how each point in view begins, and how many points there are. Her cancelling rule here is 24 hours, which costs something: so it is in view for a paid call. */
 const HELD = "Nothing is charged now. If Mia accepts the call, $40.00 is held on your card 48 hours before the call starts. You will be charged after the call.";
 const HELD_KEPT = "Nothing is charged now. $40.00 is held on your card 48 hours before the call starts. You will be charged after the call.";
 const cases = [
-  { name: "a paid request", totalCents: 4000, kept: false, hostToo: false, all: 9, view: [HELD] },
-  { name: "a paid request by a host", totalCents: 4000, kept: false, hostToo: true, all: 10, view: [HELD] },
+  { name: "a paid request", totalCents: 4000, kept: false, hostToo: false, all: 9, view: [HELD, CANCEL] },
+  { name: "a paid request by a host", totalCents: 4000, kept: false, hostToo: true, all: 10, view: [HELD, CANCEL] },
   { name: "a free request", totalCents: 0, kept: false, hostToo: false, all: 5, view: [CANCEL_FREE] },
   { name: "a free request by a host", totalCents: 0, kept: false, hostToo: true, all: 6, view: [CANCEL_FREE] },
-  { name: "a paid kept time", totalCents: 4000, kept: true, hostToo: false, all: 7, view: ["Your call is booked as soon as your card is saved.", HELD_KEPT] },
-  { name: "a paid kept time for a host", totalCents: 4000, kept: true, hostToo: true, all: 8, view: ["Your call is booked as soon as your card is saved.", HELD_KEPT] },
+  { name: "a paid kept time", totalCents: 4000, kept: true, hostToo: false, all: 7, view: ["Your call is booked as soon as your card is saved.", HELD_KEPT, CANCEL] },
+  { name: "a paid kept time for a host", totalCents: 4000, kept: true, hostToo: true, all: 8, view: ["Your call is booked as soon as your card is saved.", HELD_KEPT, CANCEL] },
   { name: "a free kept time", totalCents: 0, kept: true, hostToo: false, all: 3, view: ["Your call is booked as soon as you press the button.", CANCEL_FREE] },
   { name: "a free kept time for a host", totalCents: 0, kept: true, hostToo: true, all: 4, view: ["Your call is booked as soon as you press the button.", CANCEL_FREE] },
 ];
@@ -29,11 +29,11 @@ const cases = [
 describe("which points of the booking page are in view (plans/75-easier-to-use.md, choice V; one line since plans/120)", () => {
   for (const one of cases) {
     const points = bookPoints({ ...fixed, totalCents: one.totalCents, kept: one.kept, hostToo: one.hostToo });
-    const inView = pointsInView({ totalCents: one.totalCents, kept: one.kept, hostToo: one.hostToo });
+    const inView = pointsInView({ freeCancelMinutes: 1440, totalCents: one.totalCents, kept: one.kept, hostToo: one.hostToo });
     const view = points.filter((_, at) => inView.includes(at));
     const folded = points.filter((_, at) => !inView.includes(at));
 
-    it(`${one.name}: ${one.view.length === 1 ? "one line is in view, and it is the right one" : "two lines are in view, and they are the right two"}`, () => {
+    it(`${one.name}: ${one.view.length} in view, and they are the right ones`, () => {
       expect(points).toHaveLength(one.all);
       expect(view).toHaveLength(one.view.length);
       view.forEach((point, at) => expect(words(point).startsWith(one.view[at])).toBe(true));
@@ -54,7 +54,7 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
   it("the point for someone who is a host too is always folded", () => {
     for (const one of cases.filter((each) => each.hostToo)) {
       const points = bookPoints({ ...fixed, totalCents: one.totalCents, kept: one.kept, hostToo: true });
-      const inView = pointsInView({ totalCents: one.totalCents, kept: one.kept, hostToo: true });
+      const inView = pointsInView({ freeCancelMinutes: 1440, totalCents: one.totalCents, kept: one.kept, hostToo: true });
       const at = points.findIndex((point) => words(point).startsWith("You are a host too:"));
       expect(at).toBeGreaterThan(-1);
       expect(inView).not.toContain(at);
@@ -63,19 +63,33 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
 
   it("an ordinary request says under \"Full details\" that the host has to accept, and nowhere \"not a reservation\" (the button that leads to it says \"Reserve\")", () => {
     const points = bookPoints({ ...fixed, totalCents: 4000, hostToo: false });
-    const inView = pointsInView({ totalCents: 4000, hostToo: false });
+    const inView = pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: false });
     expect(words(points[0])).toBe("Mia has to accept before the call is booked.");
     expect(points.map(words).join(" ")).not.toContain("Other people may ask");
     expect(inView).not.toContain(0);
     expect(points.map(words).join(" ")).not.toContain("not a reservation");
   });
 
-  it("the one line of a paid call is the founder's (14 December 2026): nothing charged now, held 48 hours before, charged after; the cancelling rule and the rest are folded", () => {
-    const points = bookPoints({ ...fixed, totalCents: 4000, hostToo: false });
-    const inView = pointsInView({ totalCents: 4000, hostToo: false });
+  it("a cancelling rule that costs something is in view, right after the money line (the founder, 14 December 2026); free until the call starts stays folded", () => {
+    for (const minutes of [60, 720, 1440]) {
+      const points = bookPoints({ ...fixed, freeCancelMinutes: minutes, totalCents: 4000, hostToo: false });
+      const inView = pointsInView({ freeCancelMinutes: minutes, totalCents: 4000, hostToo: false });
+      expect(inView).toHaveLength(2);
+      expect(words(points[inView[1]])).toMatch(/^You can cancel for free until (1 hour|12 hours|24 hours) before the call starts\. After that, cancelling costs the full booked price\.$/);
+    }
+    // A time she keeps: booked at once, the money line, her rule.
+    const kept = bookPoints({ ...fixed, totalCents: 4000, hostToo: true, kept: true });
+    expect(pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: true, kept: true }).map((at) => words(kept[at])).slice(1)).toEqual([HELD_KEPT, CANCEL]);
+    // A free call is always cancelled for free, whatever her rule for paid ones.
+    expect(pointsInView({ freeCancelMinutes: 1440, totalCents: 0, hostToo: false })).toHaveLength(1);
+  });
+
+  it("the one line of a paid call whose cancelling is free is the founder's (14 December 2026): nothing charged now, held 48 hours before, charged after; the rest is folded", () => {
+    const points = bookPoints({ ...fixed, freeCancelMinutes: 0, totalCents: 4000, hostToo: false });
+    const inView = pointsInView({ freeCancelMinutes: 0, totalCents: 4000, hostToo: false });
     expect(inView.map((at) => words(points[at]))).toEqual([HELD]);
     const folded = points.filter((_, at) => !inView.includes(at)).map(words);
-    expect(folded).toContain(CANCEL);
+    expect(folded).toContain(CANCEL_FREE);
     expect(folded.some((point) => point.startsWith("You do not need to come back for the hold. If your card cannot be held"))).toBe(true);
     expect(folded.some((point) => point.startsWith("After the call you are charged"))).toBe(true);
     expect(folded.some((point) => point.includes("End call now"))).toBe(true);
@@ -90,15 +104,16 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
     expect(words(bookPoints({ ...fixed, payBy: edge, totalCents: 4000, hostToo: false, kept: true })[2])).toBe(HELD_KEPT);
     for (const payBy of [{ kind: "a_day" as const }, { kind: "close" as const }, edge]) {
       const points = bookPoints({ ...fixed, payBy, totalCents: 4000, hostToo: false });
-      const [at] = pointsInView({ totalCents: 4000, hostToo: false });
+      const [at] = pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: false });
       expect(words(points[at])).toBe("Nothing is charged now. If Mia accepts the call, $40.00 is held on your card 48 hours before the call starts, or right away if the call is sooner. You will be charged after the call.");
     }
   });
 });
 
 describe("booking on short notice (plans/101-booking-on-short-notice.md)", () => {
-  it("the app's first line leaves the cancelling rule out for a paid call that starts sooner than her time for free cancelling", () => {
-    expect(whatIsAskedFor(true, 1440)).toBe("A live, private one-to-one video call. It is not recorded. You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.");
+  it("the app's first line says the cancelling rule only when cancelling is free until the call starts: a rule that costs something is in view among the points, and not said twice", () => {
+    expect(whatIsAskedFor(true, 0)).toBe("A live, private one-to-one video call. It is not recorded. You can cancel for free any time before the call starts.");
+    expect(whatIsAskedFor(true, 1440)).toBe("A live, private one-to-one video call. It is not recorded.");
     expect(whatIsAskedFor(true, 1440, true)).toBe("A live, private one-to-one video call. It is not recorded.");
     // A free call can always be cancelled for free, however close it is.
     expect(whatIsAskedFor(false, 1440, true)).toBe(whatIsAskedFor(false, 1440));
@@ -106,13 +121,13 @@ describe("booking on short notice (plans/101-booking-on-short-notice.md)", () =>
 
   const all = (input: Parameters<typeof bookPoints>[0]) => bookPoints(input).map(words);
 
-  it("a time whose free cancelling has passed says until when cancelling is free, in a point of its own under \"Full details\"", () => {
+  it("a time whose free cancelling has passed says until when cancelling is free, in a point of its own, in view", () => {
     const input = { ...fixed, totalCents: 4000, hostToo: false, cancelPassed: true };
     const points = bookPoints(input);
-    const inView = pointsInView({ totalCents: 4000, hostToo: false });
+    const inView = pointsInView({ freeCancelMinutes: 1440, cancelPassed: true, totalCents: 4000, hostToo: false });
     const at = points.findIndex((point) => words(point).includes("This call starts sooner than Mia's time for free cancelling."));
     expect(words(points[at])).toBe("This call starts sooner than Mia's time for free cancelling. So cancelling is free only until the price is held on your card, which happens right after Mia accepts. After that it costs the full booked price.");
-    expect(inView).not.toContain(at);
+    expect(inView).toContain(at);
     expect(all(input).join("\n")).not.toContain(CANCEL);
     // For a time she keeps for him the money is held right after he books.
     expect(all({ ...input, kept: true }).join("\n")).toContain("which happens right after you book. After that it costs the full booked price.");
