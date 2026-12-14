@@ -64,7 +64,8 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
   it("an ordinary request says under \"Full details\" that the host has to accept, and nowhere \"not a reservation\" (the button that leads to it says \"Reserve\")", () => {
     const points = bookPoints({ ...fixed, totalCents: 4000, hostToo: false });
     const inView = pointsInView({ totalCents: 4000, hostToo: false });
-    expect(words(points[0])).toBe("Mia has to accept before the call is booked. Other people may ask for the same time, and Mia chooses.");
+    expect(words(points[0])).toBe("Mia has to accept before the call is booked.");
+    expect(points.map(words).join(" ")).not.toContain("Other people may ask");
     expect(inView).not.toContain(0);
     expect(points.map(words).join(" ")).not.toContain("not a reservation");
   });

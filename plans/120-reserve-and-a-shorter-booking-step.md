@@ -54,6 +54,9 @@ times. He presses it and reads the next page, headed **"Call with Maya"**:
     (the same words in the usual English order), "$50.00 is held on your card", and for a call
     less than 72 hours away the line ends "48 hours before the call starts, or right away if
     the call is sooner", because then her yes can come inside the 48 hours.
+13. Under "Full details", the sentence "Other people may ask for the same time, and Maya
+    chooses." goes. (The email that confirms a request and the request's own page still say
+    it; the founder spoke of the booking step.)
 
 ## What I decided, and the founder has not confirmed
 

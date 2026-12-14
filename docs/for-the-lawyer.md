@@ -4293,8 +4293,9 @@ customer presses a time and then "Reserve". Nothing is reserved by that press: t
 is headed "Call with Maya" and has a box "Request this time, subject to Maya's approval". The
 button that sends it says "Request to book". The host's page itself no longer says that this
 is a request (the sentence "This sends a request. It does not reserve the time…" is gone).
-Under "Full details" the first point reads "Maya has to accept before the call is booked.
-Other people may ask for the same time, and Maya chooses." The Terms draft of 15 December
+Under "Full details" the first point reads "Maya has to accept before the call is booked."
+The sentence after it, "Other people may ask for the same time, and Maya chooses.", is gone
+from this page (the founder); the Terms, section 5.5, still say it. The Terms draft of 15 December
 adds to section 5.5: "Where a host has to accept, the buttons you press may say "Reserve" and
 then "Request to book": "Reserve" opens the page on which you ask. Your request is sent once
 you have pressed "Request to book" and, for a paid call, your card has been saved. Nothing is
