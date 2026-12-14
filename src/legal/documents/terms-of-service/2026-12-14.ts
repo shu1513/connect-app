@@ -808,10 +808,10 @@ works for calls, memberships, contributions and tips, and what you are asked to 
 you want a call to take place inside those 14 days.
 
 22.7 **Who you are buying from.** A host may be a private person or may be offering calls as a
-business. Hosts tell us which, and we show it before you book: under "Full details" on the page
-where you ask that host for a call. If a host is a private person, consumer-protection law may
-not apply to your contract with that host in the same way; these Terms and the Payment Terms
-still do.
+business. Hosts tell us which. When a host has told us, we show it before you book: under
+"Full details" on the page where you ask that host for a call. If a host is a private person,
+consumer-protection law may not apply to your contract with that host in the same way; these
+Terms and the Payment Terms still do.
 
 22.8 **How hosts are ordered.** Search shows hosts by how closely their name or handle matches
 what you typed. Suggested hosts are chosen mainly from hosts followed by people who follow the

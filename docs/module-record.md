@@ -17863,8 +17863,9 @@ person, not as a business…" were extra text nobody should have to read.
 **What.** The price line of a booking reads "$50.00 for 30 minutes" (`BOOK_WORDS.price`),
 on the website and in the phone apps; that less is charged when the host is late is still said
 in the points. The "business or private person" line left the host's page. On the booking
-page it is the last line under "Full details"; the page of a call now and a member's booking
-page have a closed "Full details" for it (`src/components/seller-line.tsx`, and the app's
+page it is the last line under "Full details", on the website and in app builds made from now
+on (an app built before still shows it in plain view on its booking screens); the page of a
+call now and a member's booking page have a closed "Full details" for it (`src/components/seller-line.tsx`, and the app's
 `book/[handle].tsx` and `member-book/[handle].tsx`). Its words begin "Maya says these calls are
 offered as…" (`sellerLine` in `src/lib/profiles/profiles.ts`). The app's host page data keeps
 the part `seller`, always empty, so that an app built before still reads the page. The Terms

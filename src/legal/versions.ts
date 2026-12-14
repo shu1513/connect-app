@@ -456,7 +456,7 @@ const SELLER_UNDER_DETAILS_TERMS: DocumentVersion = {
   effectiveFrom: "2026-12-14",
   addedOn: "2026-12-14",
   draft: true,
-  summary: "Section 22.7: whether a host offers calls as a business or as a private person is now shown where you ask that host for a call, under \"Full details\". It was shown on the host's page.",
+  summary: "Section 22.7: whether a host offers calls as a business or as a private person is now shown where you ask that host for a call, under \"Full details\", when the host has told us which. It was shown on the host's page.",
 };
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
