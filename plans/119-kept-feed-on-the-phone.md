@@ -39,8 +39,9 @@ For the moment before the new answer is in, Sam looks at the morning's list. If 
 video at noon, or Sam blocked Ava on the website at noon, Ava's card can still show for about
 a second. Then the new answer takes it away. It cannot be pressed in that second.
 
-If Sam blocks Ava **in the app**, the kept list is deleted at that moment, so this cannot
-happen on the same phone.
+If Sam blocks Ava **in the app**, the kept list is deleted at that moment, so on the same
+phone this does not happen. (One rare way is left: Sam presses "Block", is back on Home within
+the half second the block takes, and closes the app within the next minute.)
 
 ## What is there today (read in the code)
 
@@ -149,3 +150,16 @@ Not taken, and why:
   open for days without ever reaching the server.
 
 No second round with Astra: the changes are a few lines each.
+
+## What CodeRabbit found (13 December 2026)
+
+Two points, both marked minor. Neither is taken.
+
+- If the phone can neither delete nor empty the file at sign-out, the old copy is still there
+  at the next opening; keep a second mark somewhere else for that. Not taken: a phone that can
+  do neither in the app's own folder could not be trusted to keep the mark either, and the
+  copy is taken away as soon as the server has answered.
+- A home answer asked for after "Block" was pressed, but before the server had finished the
+  block, is still kept. Not taken: it is the rare way named under "The catch"; what would show
+  is one card that cannot be pressed, for about a second, on the phone of the person who
+  blocked.
