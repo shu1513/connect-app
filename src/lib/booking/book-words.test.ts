@@ -109,4 +109,10 @@ describe("booking on short notice (plans/101-booking-on-short-notice.md)", () =>
     expect(BOOK_WORDS.askUntil("Hana", 10)).toBe("You can ask Hana for a time until 10 minutes before it starts.");
     expect(BOOK_WORDS.askUntil("Hana", 2880)).toBe("You can ask Hana for a time until 2 days before it starts.");
   });
+
+  it("the price line: the price of the booked length and nothing else (the founder, 13 December 2026)", () => {
+    expect(BOOK_WORDS.price(5000, 30)).toBe("$50.00 for 30 minutes");
+    expect(BOOK_WORDS.price(10000, 60)).toBe("$100.00 for 1 hour");
+    expect(BOOK_WORDS.price(0, 30)).toBe("Free");
+  });
 });

@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppMemberBook, AppMemberBooked } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -44,6 +44,8 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   const [gone, setGone] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // "Full details": closed until the person opens it. It holds whether the host is a business or a private person (as on the website).
+  const [detailsOpen, setDetailsOpen] = useState(false);
   /**
    * A booking that was sent without an answer coming back: it may have been made, and a month's money may have
    * been taken for it. Until the server has said what became of it, the screen shows exactly what was sent;
@@ -200,10 +202,17 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       </Card>
       <Card>
         <Heading>{shown.pointsTitle}</Heading>
-        {shown.seller ? <Words soft>{shown.seller}</Words> : null}
         {shown.points.map((point, index) => (
           <Sentence key={index} parts={point} lead="• " />
         ))}
+        {shown.seller ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+            <Words>
+              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+            </Words>
+          </Pressable>
+        ) : null}
+        {detailsOpen && shown.seller ? <Words soft>{shown.seller}</Words> : null}
       </Card>
       {unsure ? (
         <Button label="Try again" busy={sending} onPress={() => void send(unsure, true)} />
@@ -226,4 +235,6 @@ const styles = StyleSheet.create({
   title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   label: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
+  fold: { minHeight: 44, justifyContent: "center" },
+  link: { textDecorationLine: "underline" },
 });

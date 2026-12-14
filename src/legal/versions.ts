@@ -444,6 +444,21 @@ const SELF_EMPLOYED_HOST_AGREEMENT: DocumentVersion = {
     "The short version and section 3.1 now say in so many words that you host as a self-employed person, not as our employee or worker, and that this agreement gives you no right to a minimum wage or overtime pay from us. New sections 3.8 and 3.9: your price is what your customer pays, not a wage from us; and your own duties as a self-employed person.",
 };
 
+/**
+ * Whether a host offers calls as a business or as a private person is no longer said on her page: it is said where
+ * a call with her is asked for, closed under "Full details" (the founder's decision of 13 December 2026: nobody
+ * should have to read it; docs/for-the-lawyer.md, section 74). Section 22.7 of the Terms said "we show it on their
+ * page" and now says where it is shown. Named for the day it was added by UTC, the clock these days are counted in.
+ * A draft follows a draft: nothing was in force.
+ */
+const SELLER_UNDER_DETAILS_TERMS: DocumentVersion = {
+  version: "2026-12-14",
+  effectiveFrom: "2026-12-14",
+  addedOn: "2026-12-14",
+  draft: true,
+  summary: "Section 22.7: whether a host offers calls as a business or as a private person is now shown where you ask that host for a call, under \"Full details\". It was shown on the host's page.",
+};
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
   "terms-of-service": {
     title: "Terms of Service",
@@ -455,6 +470,7 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       OPEN_CASE_TERMS,
       ID_BEFORE_CALL_TERMS,
       PAY_AFTER_TERMS,
+      SELLER_UNDER_DETAILS_TERMS,
     ],
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS] },

@@ -10,7 +10,7 @@ const summary = {
   startsAt: "2026-11-21T17:00:00.000Z",
   minutes: 30,
   hostTime: "For Maya: Saturday, November 21 at 11:00 AM CST",
-  price: "$40.00 at most ($20.00 per 15 minutes)",
+  price: "$40.00 for 30 minutes",
   what: "A private one-to-one video call.",
   pointsTitle: "Request this time, subject to Maya's approval",
   seller: null,
@@ -55,7 +55,7 @@ const nowSummary = {
   heading: { main: "Instagram @mayamakes", below: "Maya" },
   title: "Call Maya now",
   minutes: 15,
-  price: "$20.00 at most ($20.00 per 15 minutes)",
+  price: "$20.00 for 15 minutes",
   what: "A live, private one-to-one video call.",
   pointsTitle: "How a call now works",
   seller: null,
@@ -170,7 +170,7 @@ describe("what a tick of the card box was given for", () => {
     expect(tickedFor({ ...summary, seen: { price: 2000, freeCancel: 1440 } } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, cardTerms: `I allow ${APP_NAME} to hold up to $60.00…` } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, cardTermsVersion: "2027-01-a" } as never)).not.toBe(was);
-    expect(tickedFor({ ...summary, price: "$60.00 at most ($30.00 per 15 minutes)" } as never)).not.toBe(was);
+    expect(tickedFor({ ...summary, price: "$60.00 for 30 minutes" } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, startsAt: "2026-11-22T17:00:00.000Z" } as never)).not.toBe(was);
     expect(tickedFor({ ...summary, minutes: 15 } as never)).not.toBe(was);
   });

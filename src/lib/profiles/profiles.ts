@@ -138,17 +138,20 @@ export async function openPersonIn(tx: Parameters<Parameters<typeof db.transacti
 }
 
 /**
- * What a host's page, and the pages where a call with her is asked for, say about how she offers calls: her own
- * statement, which Connect does not check. Null for a host who has not said; then the pages say nothing.
- * Asked by the host's id, so it is the same on her public page and on a hidden page a member can reach.
+ * What the pages where a call with a host is asked for say about how she offers calls: her own statement, which
+ * Connect does not check. So both sentences begin "{name} says": Connect cannot know which is true and claims neither
+ * (the founder, 13 December 2026). The law asks for no more than her statement, but it does ask which of the two she
+ * stated, so one sentence for every host would not do (Directive 2011/83/EU, Article 6a(1)(b): "on the basis of the
+ * declaration of that third party"). Null for a host who has not said; then the pages say nothing.
+ * Asked by the host's id, so it is the same for her public page and for a hidden page a member can reach.
  */
 export async function sellerLine(hostId: string, displayName: string): Promise<string | null> {
   const [row] = await db.select({ sellerKind: schema.hostProfiles.sellerKind }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const kind = row ? sellerKindOf(row) : null;
   if (!kind) return null;
   return kind === "business"
-    ? `${displayName} offers calls as a business.`
-    : `${displayName} offers calls as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${displayName}; ${APP_NAME}'s own terms do.`;
+    ? `${displayName} says these calls are offered as a business.`
+    : `${displayName} says these calls are offered as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${displayName}; ${APP_NAME}'s own terms do.`;
 }
 
 /**

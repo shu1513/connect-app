@@ -131,7 +131,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     heading: hostHeading(name, profile.socials[0]),
     title: NOW_WORDS.callTitle(name),
     minutes: page.minutes,
-    price: BOOK_WORDS.price(page.totalCents, offer.pricePer15Cents),
+    price: BOOK_WORDS.price(page.totalCents, page.minutes),
     // What is being asked for, in the words the app stores' rules turn on. A call now can be cancelled for free until it starts.
     what: whatIsAskedFor(paid, 0),
     pointsTitle: NOW_WORDS.pointsTitle,

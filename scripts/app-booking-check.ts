@@ -260,8 +260,8 @@ async function main() {
       const asBusiness = await sellerOf();
       await db.update(schema.hostProfiles).set({ sellerKind: null }).where(eq(schema.hostProfiles.userId, maya.id));
       check(
-        "business or private person: nothing until the host has said, then the website's own line, before asking and on her page",
-        notSaid === null && asPrivate[0] === `${maya.displayName} offers calls as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${maya.displayName}; ${APP_NAME}'s own terms do.` && asPrivate[1] === asPrivate[0] && asBusiness[0] === `${maya.displayName} offers calls as a business.` && asBusiness[1] === asBusiness[0],
+        "business or private person: nothing until the host has said, then the website's own line before asking; her page no longer says it (the founder, 13 December 2026)",
+        notSaid === null && asPrivate[0] === `${maya.displayName} says these calls are offered as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${maya.displayName}; ${APP_NAME}'s own terms do.` && asPrivate[1] === null && asBusiness[0] === `${maya.displayName} says these calls are offered as a business.` && asBusiness[1] === null,
         JSON.stringify([notSaid, asPrivate, asBusiness]).slice(0, 300),
       );
       check("a free call has no box about a card, and its button sends the request", f?.cardTerms === null && f.cardTermsVersion === null && f.button === "Send request" && f.seen.price === 0 && f.seen.freeCancel === 1440);
@@ -281,7 +281,7 @@ async function main() {
       const paidSlot = nextPaid();
       const paid = await summary(noor.handle, paidSlot, cust.jar);
       const p = paid.body?.kind === "ok" ? paid.body : null;
-      check("a paid call: the most it can cost, and the price it is worked out from", p?.price === "$40.00 at most ($20.00 per 15 minutes)" && p.seen.price === 2000 && p.seen.freeCancel === 60, p?.price);
+      check("a paid call: its price for the booked length, and the price it is worked out from", p?.price === "$40.00 for 30 minutes" && p.seen.price === 2000 && p.seen.freeCancel === 60, p?.price);
       check("the box about the card carries the website's sentence, word for word", p?.cardTerms === CARD_TERMS("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Continue to card details");
       check("a paid call says the same, with the host's own cancelling rule", p?.what === "A live, private one-to-one video call. It is not recorded. You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price.", p?.what);
       check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is held or charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && (() => {
@@ -292,7 +292,7 @@ async function main() {
       check("three of the nine are in view from the start: that it is a request, that nothing is held or charged now, and the cancelling rule", JSON.stringify(p?.inView) === "[0,4,7]" && JSON.stringify(p?.points[4][0]) === JSON.stringify({ bold: "Nothing is held or charged now." }) && String(p?.points[7][0]).startsWith("You can cancel for free until 1 hour before the call starts."), JSON.stringify(p?.inView));
       // The website's own page for the same time says the same.
       const web = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
-      check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(`Ask ${noor.displayName} for a call`) && web.text.includes("$40.00 at most ($20.00 per 15 minutes)") && web.text.includes("This is a request, not a reservation."), `${web.status}`);
+      check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(`Ask ${noor.displayName} for a call`) && web.text.includes("$40.00 for 30 minutes") && web.text.includes("This is a request, not a reservation."), `${web.status}`);
 
       // plans/62-stand-in-hosts.md, decision 28: the host's heading at the top of the summary, so that two hosts who typed
       // the very same name can still be told apart at the last step. The sentences keep the typed name.

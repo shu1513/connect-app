@@ -14,7 +14,7 @@ import { gatherMemberBook } from "@/lib/membership/member-page";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { BookingHeading } from "@/components/host-heading";
 import { hostHeading, type HostHeading } from "@/lib/profiles/host-page-words";
-import { publicProfile } from "@/lib/profiles/profiles";
+import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { SellerLine } from "@/components/seller-line";
 import { ConfirmIdFirst } from "@/components/confirm-id-first";
 import { getSignedIn } from "@/lib/session";
@@ -113,6 +113,8 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // choices V and W). Every point is there once, in its own words. (The member's page below is not folded: choice X.)
   const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept });
   const folded = points.filter((_, at) => !inView.includes(at));
+  // Whether she offers calls as a business or as a private person: under "Full details" too, after the points (see SellerLine).
+  const seller = await sellerLine(profile.userId, profile.displayName);
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -140,7 +142,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
         </div>
         <div>
           <dt className="text-sm opacity-70">Price</dt>
-          <dd className="font-medium">{BOOK_WORDS.price(total, offer.pricePer15Cents)}</dd>
+          <dd className="font-medium">{BOOK_WORDS.price(total, minutes)}</dd>
         </div>
       </dl>
 
@@ -160,7 +162,6 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
         <>
           <section className="mt-6 rounded border border-neutral-400 p-4">
             <h2 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h2>
-            <SellerLine hostId={profile.userId} name={profile.displayName} />
             <ul className="mt-2 list-disc space-y-1 pl-5" data-points="view">
               {points
                 .filter((_, at) => inView.includes(at))
@@ -171,16 +172,23 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
                 ))}
             </ul>
             {/* The browser's own fold: it opens without scripts, and nobody has to open it before pressing the button. */}
-            {folded.length > 0 && (
+            {(folded.length > 0 || seller) && (
               <details data-full-details>
                 <summary className="cursor-pointer py-3 underline underline-offset-2">{BOOK_WORDS.fullDetails}</summary>
-                <ul className="list-disc space-y-1 pl-5" data-points="folded">
-                  {folded.map((point, index) => (
-                    <li key={index}>
-                      <Sentence parts={point} />
-                    </li>
-                  ))}
-                </ul>
+                {folded.length > 0 && (
+                  <ul className="list-disc space-y-1 pl-5" data-points="folded">
+                    {folded.map((point, index) => (
+                      <li key={index}>
+                        <Sentence parts={point} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {seller && (
+                  <p className="mt-2 text-sm opacity-70" data-seller-kind>
+                    {seller}
+                  </p>
+                )}
               </details>
             )}
           </section>
@@ -278,7 +286,6 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
 
       <section className="mt-6 rounded border border-neutral-400 p-4">
         <h2 className="font-semibold">{MEMBER_BOOK_WORDS.pointsTitle}</h2>
-        <SellerLine hostId={profile.userId} name={profile.displayName} />
         <ul className="mt-2 list-disc space-y-1 pl-5">
           {MEMBER_BOOK_WORDS.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, cancelPassed: page.cancelPassed, hostToo: page.hostToo }).map((point, at) => (
             <li key={at}>
@@ -286,6 +293,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
             </li>
           ))}
         </ul>
+        <SellerLine hostId={profile.userId} name={profile.displayName} />
       </section>
 
       <form action={bookMember} className="mt-6 space-y-4">

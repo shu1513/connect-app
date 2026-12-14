@@ -23,7 +23,7 @@ export const HOSTING_WORDS = {
   sellerQuestion: "Do you offer calls as a business, or as a private person?",
   sellerPrivate: "As a private person",
   sellerBusiness: "As a business (it is part of your work or trade, or you do it regularly to earn money)",
-  sellerHint: "Your page shows this. In some countries a customer has more rights when buying from a business.",
+  sellerHint: "People can see this where they ask you for a call. In some countries a customer has more rights when buying from a business.",
 
   // The forms.
   applyIntro: `Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at ${APP_NAME} has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.`,

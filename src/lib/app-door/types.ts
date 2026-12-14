@@ -520,7 +520,7 @@ export type AppHostPage = {
   /** The viewer's own following, "visitor" for someone not signed in, or null when no Follow button is shown. */
   follow: "following" | "ended" | "none" | "visitor" | null;
   price: string;
-  /** Whether she offers calls as a business or as a private person, by her own statement; null when she has not said (plans/46-agreements-live.md, decision 10). */
+  /** Always null since 13 December 2026: her page no longer says whether she is a business or a private person (the booking summary does, under "Full details"). Kept because an app built before reads the page only when this part is there. */
   seller: string | null;
   /** What the call is, and until when it can be cancelled for free. */
   callWords: string;

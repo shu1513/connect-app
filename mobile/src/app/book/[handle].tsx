@@ -257,10 +257,10 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
         </Card>
         <Card>
           <Heading>{was.pointsTitle}</Heading>
-          {was.seller ? <Words soft>{was.seller}</Words> : null}
           {was.points.map((point, index) => (
             <Sentence key={index} parts={point} lead="• " />
           ))}
+          {was.seller ? <Words soft>{was.seller}</Words> : null}
         </Card>
         {was.kind === "ok" || was.cardTerms ? (
           <Card>
@@ -349,11 +349,12 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
 
       <Card>
         <Heading>{summary.pointsTitle}</Heading>
-        {summary.seller ? <Words soft>{summary.seller}</Words> : null}
         {points.view.map((point, index) => (
           <Sentence key={index} parts={point} lead="• " />
         ))}
-        {points.folded.length > 0 ? (
+        {/* Whether she offers calls as a business or as a private person is under "Full details" too, after the points: nobody has to read it, and it is
+            there before the person says yes (the founder, 13 December 2026; src/components/seller-line.tsx says why it is not left to the Terms). */}
+        {points.folded.length > 0 || summary.seller ? (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
             {/* Underlined, as on the website: it is a thing to press, not a fourth point. */}
             <Words>
@@ -362,6 +363,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           </Pressable>
         ) : null}
         {detailsOpen ? points.folded.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
+        {detailsOpen && summary.seller ? <Words soft>{summary.seller}</Words> : null}
       </Card>
 
       {summary.kind === "ok" ? <Field label={summary.note.label} value={note} onChangeText={setNote} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" /> : null}
