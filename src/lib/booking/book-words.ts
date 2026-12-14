@@ -7,7 +7,7 @@
  * writes a moment in the browser's time zone, the phone in its own.
  */
 import { formatMoney } from "@/lib/payments/access";
-import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, lengthWords, noticeWords } from "./rules";
+import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, PAY, lengthWords, noticeWords } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
@@ -119,9 +119,14 @@ export function bookPoints(input: {
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and requests to you for that time end." : " while this request waits, and during the call, nobody can book you at this time."]);
   if (!input.kept) points.push(["You can take the request back for free at any time before it is accepted."]);
   if (input.totalCents > 0) {
-    // The card is tried 48 hours before the start, or at the host's yes when that comes later (`PAY` in rules.ts). She answers
-    // within 24 hours, so for a call 72 hours away or more ("day_before") it is always the 48 hours.
-    const heldWhen = input.payBy.kind === "day_before" ? "48 hours before the call starts" : "48 hours before the call starts, or right away if the call is sooner";
+    // The card is tried 48 hours before the start, or at the host's yes when that comes later (`PAY` in rules.ts). Her 24
+    // hours to answer begin when the card is saved, and that step may take `LIMITS.cardStepMinutes`. So "48 hours" alone is
+    // said only when her last moment to answer, moved by that long, is still 48 hours before the start (the start is
+    // `PAY.fixMs` after `payBy.until`). A time she keeps is booked when the card is saved: there the far kind is enough.
+    const sure =
+      input.payBy.kind === "day_before" &&
+      (Boolean(input.kept) || input.payBy.until.getTime() + PAY.fixMs - input.answerBy.getTime() >= PAY.triedBeforeStartMs + LIMITS.cardStepMinutes * 60_000);
+    const heldWhen = sure ? "48 hours before the call starts" : "48 hours before the call starts, or right away if the call is sooner";
     const byItself = "You do not need to come back for the hold. ";
     points.push(
       // The one line in view, in the founder's words (14 December 2026): nothing is charged now, the money is held 48 hours

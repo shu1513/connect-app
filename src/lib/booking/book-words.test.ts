@@ -7,7 +7,8 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { BOOK_WORDS, bookPoints, cardTermsMore, cardTermsWords, pointsInView, type Part, whatIsAskedFor } from "./book-words";
 
 const words = (point: Part[]) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("");
-const fixed = { hostName: "Mia", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: { kind: "day_before" as const, until: new Date("2026-12-03T12:00:00Z") } };
+// Asked on 1 December at noon for a call on 5 December at noon: she answers by 2 December, the card is tried on 3 December.
+const fixed = { hostName: "Mia", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: { kind: "day_before" as const, until: new Date("2026-12-04T12:00:00Z") } };
 const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
 const CANCEL_FREE = "You can cancel for free any time before the call starts.";
 
@@ -79,8 +80,14 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
     expect(folded.some((point) => point.includes("End call now"))).toBe(true);
   });
 
-  it("a call less than 72 hours away says that the money may be held right away, since her yes can come inside the 48 hours", () => {
-    for (const payBy of [{ kind: "a_day" as const }, { kind: "close" as const }]) {
+  it("a call less than 72 and a half hours away says that the money may be held right away, since her yes can come inside the 48 hours", () => {
+    // 72 hours and 5 minutes ahead is "day_before" too, but her 24 hours begin when the card is saved, up to 30 minutes later.
+    const edge = { kind: "day_before" as const, until: new Date(fixed.answerBy.getTime() + 24 * 3_600_000 + 5 * 60_000) };
+    const justFar = { kind: "day_before" as const, until: new Date(fixed.answerBy.getTime() + 24 * 3_600_000 + 30 * 60_000) };
+    expect(words(bookPoints({ ...fixed, payBy: justFar, totalCents: 4000, hostToo: false })[4])).toBe(HELD);
+    // A time she keeps is booked when the card is saved: nothing waits for an answer.
+    expect(words(bookPoints({ ...fixed, payBy: edge, totalCents: 4000, hostToo: false, kept: true })[2])).toBe(HELD_KEPT);
+    for (const payBy of [{ kind: "a_day" as const }, { kind: "close" as const }, edge]) {
       const points = bookPoints({ ...fixed, payBy, totalCents: 4000, hostToo: false });
       const [at] = pointsInView({ totalCents: 4000, hostToo: false });
       expect(words(points[at])).toBe("Nothing is charged now. If Mia accepts the call, $40.00 is held on your card 48 hours before the call starts, or right away if the call is sooner. You will be charged after the call.");
