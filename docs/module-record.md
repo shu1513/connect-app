@@ -17908,3 +17908,17 @@ its usual port). The pages were looked at in a browser with a made-up host. Astr
 change and found four points, all taken: the Terms sentence said "Reserve" sends a request (it
 opens the page that does), and three checks had stopped testing anything. For the lawyer:
 section 75.
+
+## "Reserve", a shorter host page and a shorter booking step: the phone apps (plan 120, 14 December 2026)
+
+**What was built.** The apps follow the website (plans/120, part 2). A host's screen: no price
+card and no "See open times", her words, her accounts, then "Follow"; no "(account confirmed)";
+"Time zone: America/Los Angeles"; a touch on a time turns it blue and "Reserve" appears under the
+times; days with open times are green. The booking screen: no "When", no "Price", no line with
+the host's own time; the one line in view; "Message to Maya"; the tick box with two sentences and
+"Card terms" under it. The rule for where "See open times" led is gone with the button.
+
+**Checked.** The apps' type check, all 427 tests and the style check. Looked at on the iPhone
+simulator with the made-up host: her screen as a visitor and signed in, a time chosen and
+"Reserve", the booking screen with "Card terms" opened. Not looked at: the Android phone, a
+member's calendar, the phone's dark look, a screen reader.

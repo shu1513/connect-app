@@ -197,7 +197,7 @@ function Card({ host }: { host: AppFoundHost }) {
         {ratingWords(host.rating, `New on ${APP_NAME}`)} · {host.price}
       </Text>
       {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {host.languages.join(", ")}</Text> : null}
-      {host.socials.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>{host.socials.map((social) => `${social.label}: @${social.name}`).join(" · ")} (confirmed)</Text> : null}
+      {host.socials.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>{host.socials.map((social) => `${social.label}: @${social.name}`).join(" · ")}</Text> : null}
       {host.about ? (
         <Text style={[styles.small, { color: colors.soft }]} numberOfLines={4}>
           {host.about}

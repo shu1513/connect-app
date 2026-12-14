@@ -102,8 +102,20 @@ sight there.
 ## Parts
 
 1. **The website and the server's words** (this pull request).
-2. **The phone apps**: the same page order, "Reserve" under the times, the colours, the one
-   line, "Card terms" (the next pull request).
+2. **The phone apps** (the second pull request): a host's screen has no price card and no "See
+   open times"; her words, her accounts, then "Follow"; no "(account confirmed)", also not on
+   the cards in search; "Time zone: America/New York"; a touch chooses a time and "Reserve"
+   appears under the times; green days and blue choices. The booking screen has no "When", no
+   "Price" and no host's-time line (also for a member's booking); the line in view stands
+   without a dot; the tick box has two sentences with "Card terms" under it. The word "Reserve"
+   and the two colours are written in the app itself, like its other buttons.
+
+   Mine: an app shows the tick box in two parts only when the two parts together are, word for
+   word, the wording the tick is recorded for; otherwise it shows that wording whole.
+
+   Left as it is: the grey line "A live, private one-to-one video call. It is not recorded. You
+   can cancel for free…" in the first card of the app's booking screen. The website has no such
+   line; the founder has not seen it yet.
 
 ## Not built, and why
 

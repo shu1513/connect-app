@@ -187,11 +187,9 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       ) : null}
       <Card>
         <View>
-          <Text style={[styles.label, { color: colors.soft }]}>When</Text>
           <Words>
             <Text style={styles.bold}>{localTime(shown.startsAt)}</Text> ({shown.minutes} minutes){shown.membersOnly ? ` · ${shown.membersOnly}` : ""}
           </Words>
-          <Words soft>{shown.hostTime}</Words>
         </View>
         <View>
           <Text style={[styles.label, { color: colors.soft }]}>{shown.paid.label}</Text>

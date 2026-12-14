@@ -50,6 +50,21 @@ export function tickedFor(summary: AppBookSummary | null): string | null {
  * now is not folded; and when the server does not say which points are in view (one from before the fold), every
  * point is in view.
  */
+/**
+ * The box about the card in two parts (plans/120-reserve-and-a-shorter-booking-step.md): the two sentences beside
+ * the box, and the rest under "Card terms". Only when the two parts together are, word for word, the wording the tick
+ * is recorded for; otherwise null, and the screen shows that wording whole. So the words shown and the words a tick
+ * stands for can never differ, also with a server from before, which sends no parts.
+ */
+export function cardFold(summary: AppBookSummary | null): { beside: string; title: string; more: string } | null {
+  if (!summary || summary.kind !== "ok" || summary.cardTerms === null) return null;
+  const fold: unknown = summary.cardTermsFold;
+  if (typeof fold !== "object" || fold === null) return null;
+  const { beside, title, more } = fold as Record<string, unknown>;
+  if (!isText(beside) || !isText(title) || !isText(more) || beside === "" || title === "" || more === "") return null;
+  return summary.cardTerms === `${beside} ${more}` ? { beside, title, more } : null;
+}
+
 export function foldedPoints(summary: Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>): { view: AppPart[][]; folded: AppPart[][] } {
   if (summary.kind === "now" || !Array.isArray(summary.inView)) return { view: summary.points, folded: [] };
   return { view: summary.points.filter((_, at) => summary.inView.includes(at)), folded: summary.points.filter((_, at) => !summary.inView.includes(at)) };

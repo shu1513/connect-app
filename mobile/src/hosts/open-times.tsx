@@ -4,7 +4,16 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDime
 import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
 import { weekStartOf } from "@/lib/host-rules";
+import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
+
+/**
+ * Green is a day with open times, blue is what the person has chosen: a day, and a time (the founder, 14 December
+ * 2026; plans/120). The website's own two colours (src/components/warm-ui.css), the same in the light and the dark look:
+ * each carries its own writing colour, so it reads on either.
+ */
+const OPEN = { fill: "#dcfce7", down: "#bbf7d0", ink: "#166534" };
+const CHOSEN = { fill: "#2563eb", ink: "#ffffff" };
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plain = (day: string) => new Date(`${day}T12:00:00Z`);
@@ -39,8 +48,11 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * `marked` times carry a star, with the words that say what the star means (a time for members
  * only). With `onChoose`, a time can be touched and leads on to asking for it; without it the times
  * are shown to read (her own page).
+ *
+ * With `goOn` ("Reserve"), a touch chooses the time (it turns blue), and a button with those words appears under
+ * the times and leads on with it (plans/120-reserve-and-a-shorter-booking-step.md).
  */
-export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string }) {
   const colors = useColors();
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
@@ -50,6 +62,9 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
   const [last, setLast] = useState<Shown | null>(null);
   // Counts the presses on a day: after each, the screen reader is taken to the day's heading, once it names that day.
   const [pressed, setPressed] = useState(0);
+  // The time touched last. It counts only while the day shown still has it: another day, another length or a time
+  // that was taken since leaves nothing chosen, and no button.
+  const [picked, setPicked] = useState<string | null>(null);
   const dayHeading = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
     // So the next swipe is the day's first time, and nobody has to go through the rest of the month.
@@ -68,6 +83,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
+  const chosenTime = goOn && picked !== null && times.includes(picked) ? picked : null;
   // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
   const plainTimes = times.map((iso) => timeName(iso, zone));
   const twice = new Set(plainTimes).size < plainTimes.length;
@@ -87,11 +103,16 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
     setLast({ month: shown.month, day });
     setPressed((count) => count + 1);
   };
+  const pick = (iso: string, label: string) => {
+    setPicked(iso);
+    // The button appears below what was touched: a screen reader says so, since nothing else would.
+    AccessibilityInfo.announceForAccessibility(`${label} chosen. ${goOn} is under the times.`);
+  };
 
   return (
     <View style={styles.all}>
       <Text style={[styles.small, { color: colors.soft }]}>
-        Times are shown in your time zone ({zone.replace(/_/g, " ")}).{isMarked.size > 0 && markedLabel ? ` ★ ${markedLabel}` : ""}
+        Time zone: {zone.replace(/_/g, " ")}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
       </Text>
       <View>
         <View style={styles.head}>
@@ -152,7 +173,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
                 );
               }
               const chosen = day === shown.day;
-              const ink = chosen ? colors.onAccent : colors.accentDeep;
+              const ink = chosen ? CHOSEN.ink : OPEN.ink;
               return (
                 <Pressable
                   key={day}
@@ -160,7 +181,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
                   accessibilityLabel={`${dayName(day)}, ${count === 1 ? "1 open time" : `${count} open times`}${isToday ? ", today" : ""}`}
                   accessibilityState={{ selected: chosen }}
                   onPress={() => choose(day)}
-                  style={({ pressed: down }) => [styles.day, styles.openDay, chosen ? { backgroundColor: colors.accent, borderColor: colors.accent } : { backgroundColor: down ? colors.noticeLine : colors.notice, borderColor: colors.noticeLine }]}
+                  style={({ pressed: down }) => [styles.day, styles.openDay, chosen ? { backgroundColor: CHOSEN.fill, borderColor: CHOSEN.fill } : { backgroundColor: down ? OPEN.down : OPEN.fill, borderColor: down ? OPEN.down : OPEN.fill }]}
                 >
                   <Text maxFontSizeMultiplier={1.5} style={[styles.number, styles.bold, { color: ink }]}>
                     {number}
@@ -189,14 +210,22 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
                 {part.starts.map((iso) => {
                   const label = labelOf.get(iso);
                   const said = `${chosenName}, ${label}${isMarked.has(iso) && markedLabel ? `, ${markedLabel}` : ""}`;
+                  const on = iso === chosenTime;
                   const words = (
-                    <Text style={[styles.small, styles.timeWords, { color: colors.text }]}>
+                    <Text style={[styles.small, styles.timeWords, { color: on ? CHOSEN.ink : colors.text }, on ? styles.bold : null]}>
                       {label}
                       {isMarked.has(iso) ? " ★" : ""}
                     </Text>
                   );
                   return onChoose ? (
-                    <Pressable key={iso} accessibilityRole="button" accessibilityLabel={said} onPress={() => onChoose(iso)} style={({ pressed: down }) => [styles.time, styles.touch, oneWidth, { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface }]}>
+                    <Pressable
+                      key={iso}
+                      accessibilityRole="button"
+                      accessibilityLabel={said}
+                      accessibilityState={goOn ? { selected: on } : undefined}
+                      onPress={() => (goOn ? pick(iso, label ?? "") : onChoose(iso))}
+                      style={({ pressed: down }) => [styles.time, styles.touch, oneWidth, on ? { borderColor: CHOSEN.fill, backgroundColor: CHOSEN.fill } : { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface }]}
+                    >
                       {words}
                     </Pressable>
                   ) : (
@@ -208,6 +237,8 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
               </View>
             </View>
           ))}
+          {/* "Reserve": there once a time is chosen, under the times, and it leads on with that time. */}
+          {goOn && onChoose && chosenTime ? <Button label={goOn} onPress={() => onChoose(chosenTime)} /> : null}
         </View>
       ) : (
         // One rare case: a month with no open day between two that have some. The filled arrow leads on.
