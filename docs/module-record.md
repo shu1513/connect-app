@@ -17903,8 +17903,24 @@ under "Full details". Not built: the card sentence on the card page (plans/120 s
 
 **Checked.** All tests of the website (2,252), type checks and style checks. With the app running
 on a private database: the booking check, the hosts check, the phone-size check (a real browser
-at phone width) and the look-around check pass. Not run: the accounts check (it needs the app on
-its usual port). The pages were looked at in a browser with a made-up host. Astra read the
-change and found four points, all taken: the Terms sentence said "Reserve" sends a request (it
+at phone width) and the look-around check pass. The accounts check was run later, with the
+app on its usual port: no failure up to its last part (closing an account), which needs an admin
+that the made-up database does not have. The pages were looked at in a browser with a made-up host. Astra read the
+change and found four points, all taken (and on a second read the edge of the "48 hours" sentence; CodeRabbit
+raised three more, also taken): the Terms sentence said "Reserve" sends a request (it
 opens the page that does), and three checks had stopped testing anything. For the lawyer:
 section 75.
+
+## "Reserve", a shorter host page and a shorter booking step: the phone apps (plan 120, 14 December 2026)
+
+**What was built.** The apps follow the website (plans/120, part 2). A host's screen: no price
+card and no "See open times", her words, her accounts, then "Follow"; no "(account confirmed)";
+"Time zone: America/Los Angeles"; a touch on a time turns it blue and "Reserve" appears under the
+times; days with open times are green. The booking screen: no "When", no "Price", no line with
+the host's own time; the one line in view; "Message to Maya"; the tick box with two sentences and
+"Card terms" under it. The rule for where "See open times" led is gone with the button.
+
+**Checked.** The apps' type check, all 427 tests and the style check. Looked at on the iPhone
+simulator with the made-up host: her screen as a visitor and signed in, a time chosen and
+"Reserve", the booking screen with "Card terms" opened. Not looked at: the Android phone, a
+member's calendar, the phone's dark look, a screen reader.

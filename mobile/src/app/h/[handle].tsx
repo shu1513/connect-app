@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localTime, phoneZone, ratingWords } from "@/lib/home-rules";
-import { isHostPage, nowPayAfter, timesPlace } from "@/lib/host-rules";
+import { isHostPage, nowPayAfter } from "@/lib/host-rules";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { HostVideos } from "@/posts/host-videos";
@@ -59,9 +59,6 @@ function OneHostPage({ handle }: { handle: string }) {
   const [clock, setClock] = useState(() => Date.now());
   // The phone's time zone, looked at again with every reading of the page: the calendar of open times says by it which day a time falls on.
   const [zone, setZone] = useState(phoneZone);
-  // "See open times" (plans/75-easier-to-use.md, choice A): how far down each of the two cards that can hold the calendar begins, and the place the page was last asked to go to.
-  const cardsAt = useRef<{ member: number | null; ask: number | null }>({ member: null, ask: null });
-  const [place, setPlace] = useState<{ y: number } | null>(null);
   const newest = useRef(0);
   /** The newest reading that got the page: an older reading's "not found" counts unless a newer one got it since. */
   const gotIt = useRef(0);
@@ -228,14 +225,8 @@ function OneHostPage({ handle }: { handle: string }) {
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
   const headingUrl = page.heading.url;
-  const timesIn = timesPlace(page);
-  /** "See open times": the page goes down to the card with the calendar. */
-  const seeTimes = (card: "member" | "ask") => {
-    const y = cardsAt.current[card];
-    if (y !== null) setPlace({ y });
-  };
   return (
-      <Page refreshing={pulling} onRefresh={() => void pull()} place={place}>
+      <Page refreshing={pulling} onRefresh={() => void pull()}>
         <BackLink onBack={back} />
         <View style={styles.head}>
           <Photo photoId={page.photoId} name={page.name} big />
@@ -243,7 +234,7 @@ function OneHostPage({ handle }: { handle: string }) {
             {/* Her confirmed account is the big line, and leads to that account; the name she typed sits below it. Never the
                 Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
             {headingUrl ? (
-              <Pressable accessibilityRole="link" accessibilityLabel={`${page.heading.main}, account confirmed`} onPress={() => void Linking.openURL(headingUrl).catch(() => {})} style={styles.social}>
+              <Pressable accessibilityRole="link" accessibilityLabel={page.heading.main} onPress={() => void Linking.openURL(headingUrl).catch(() => {})} style={styles.social}>
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
                   {page.heading.main}
                 </Text>
@@ -282,19 +273,22 @@ function OneHostPage({ handle }: { handle: string }) {
           </Card>
         ) : null}
 
-        {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A).
-            A tight card, so that her photo, the price and the button are together on the first screen of a small phone. */}
-        <Card tight>
-          <View style={styles.price}>
-            <Heading>{page.price}</Heading>
-            <Words soft>{page.callWords}</Words>
-          </View>
-          {page.verifiedOnly ? <Words>{page.name} only takes calls from people who have confirmed their ID.</Words> : null}
-          {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
-          {/* Leads down to the calendar of open times; left out when the host takes no calls right now. */}
-          {timesIn ? <Button label="See open times" onPress={() => seeTimes(timesIn)} /> : null}
-        </Card>
+        {page.about ? <Words soft>{page.about}</Words> : null}
 
+        {page.socials.length > 0 ? (
+          <View style={styles.gap}>
+            {page.socials.map((social) => (
+              <Pressable key={`${social.label}:${social.name}`} accessibilityRole="link" accessibilityLabel={`${social.label}: @${social.name}`} onPress={() => void Linking.openURL(social.url).catch(() => {})} style={styles.social}>
+                <Text style={[styles.small, { color: colors.text }]}>
+                  {social.label}: <Text style={{ color: colors.accent, textDecorationLine: "underline" }}>@{social.name}</Text>
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Her own words first, then her accounts, then "Follow" (the founder, 14 December 2026; plans/120). The price is
+            beside each length in her calendar; there is no price box and no "See open times". */}
         {page.follow === "visitor" ? (
           <QuietButton label="Sign in to follow" onPress={() => router.push("/sign-in")} />
         ) : page.follow === "following" ? (
@@ -304,20 +298,6 @@ function OneHostPage({ handle }: { handle: string }) {
           </View>
         ) : page.follow ? (
           <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
-        ) : null}
-
-        {page.about ? <Words soft>{page.about}</Words> : null}
-
-        {page.socials.length > 0 ? (
-          <View style={styles.gap}>
-            {page.socials.map((social) => (
-              <Pressable key={`${social.label}:${social.name}`} accessibilityRole="link" accessibilityLabel={`${social.label}: @${social.name}, account confirmed`} onPress={() => void Linking.openURL(social.url).catch(() => {})} style={styles.social}>
-                <Text style={[styles.small, { color: colors.text }]}>
-                  {social.label}: <Text style={{ color: colors.accent, textDecorationLine: "underline" }}>@{social.name}</Text> <Text style={{ color: colors.soft }}>(account confirmed)</Text>
-                </Text>
-              </Pressable>
-            ))}
-          </View>
         ) : null}
 
         {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
@@ -340,7 +320,7 @@ function OneHostPage({ handle }: { handle: string }) {
           </Card>
         ) : null}
         {member && membership ? (
-          <Card onLayout={(event) => (cardsAt.current.member = event.nativeEvent.layout.y)}>
+          <Card>
             <Heading>{membership.title}</Heading>
             <Words>
               <Text style={styles.bold}>{member.left}</Text>, until {localTime(member.until)}. Your price is {member.price}.
@@ -362,6 +342,8 @@ function OneHostPage({ handle }: { handle: string }) {
                     now={clock}
                     marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
                     markedLabel="A time for members only"
+                    goOn={RESERVE}
+                    goOnWith="with your membership"
                     onChoose={(start) => (member.chosen ? router.push({ pathname: "/member-book/[handle]", params: { handle, start, length: String(member.chosen) } }) : undefined)}
                   />
                 )}
@@ -393,8 +375,11 @@ function OneHostPage({ handle }: { handle: string }) {
           </View>
         ) : null}
 
-        <Card onLayout={(event) => (cardsAt.current.ask = event.nativeEvent.layout.y)}>
+        <Card>
           <Heading>{askHeading}</Heading>
+          {/* Something to know before choosing a time; it stood in the price box. */}
+          {page.verifiedOnly ? <Words>{page.name} only takes calls from people who have confirmed their ID.</Words> : null}
+          {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
           {page.ask.closed ? (
             <Words soft>{page.ask.closed}</Words>
           ) : (
@@ -402,7 +387,7 @@ function OneHostPage({ handle }: { handle: string }) {
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} onChoose={page.own ? undefined : (start) => choose(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} goOn={RESERVE} onChoose={page.own ? undefined : (start) => choose(start, page.ask.chosen)} />}
             </>
           )}
         </Card>
@@ -416,7 +401,7 @@ function OneHostPage({ handle }: { handle: string }) {
 }
 
 /**
- * "Follow": an outline with nothing inside, as wide as its words, as on the website. "See open times" is the one
+ * "Follow": an outline with nothing inside, as wide as its words, as on the website. "Reserve" is the one
  * button that stands out on this page. While it is being sent it fades and cannot be pressed again.
  */
 function QuietButton({ label, busy = false, onPress }: { label: string; busy?: boolean; onPress: () => void }) {
@@ -435,6 +420,11 @@ function QuietButton({ label, busy = false, onPress }: { label: string; busy?: b
   );
 }
 
+/** The button under a chosen time (the website's word: `RESERVE` in src/lib/profiles/host-page-words.ts). It sends nothing: the next screen does. */
+const RESERVE = "Reserve";
+/** What the person has chosen is blue, as on the website (plans/120). */
+const CHOSEN_BLUE = "#2563eb";
+
 /** The lengths a call can have, to choose one from. The one chosen is marked; choosing another asks the server for its times. */
 function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["lengths"]; chosen: number | null; onChoose: (minutes: number) => void }) {
   const colors = useColors();
@@ -452,9 +442,9 @@ function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["l
               accessibilityState={{ selected: on, checked: on }}
               accessibilityLabel={one.words}
               onPress={() => onChoose(one.minutes)}
-              style={[styles.length, on ? { backgroundColor: colors.text, borderColor: colors.text } : { borderColor: colors.edge }]}
+              style={[styles.length, on ? { backgroundColor: CHOSEN_BLUE, borderColor: CHOSEN_BLUE } : { borderColor: colors.edge }]}
             >
-              <Text style={[styles.small, on ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>{one.words}</Text>
+              <Text style={[styles.small, on ? { color: "#ffffff", fontWeight: "700" } : { color: colors.text }]}>{one.words}</Text>
             </Pressable>
           );
         })}
@@ -470,7 +460,6 @@ const styles = StyleSheet.create({
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
-  price: { gap: 2 },
   quiet: { minHeight: shape.touch, minWidth: shape.touch, alignSelf: "flex-start", borderWidth: 1, borderRadius: shape.pill, paddingVertical: 10, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
   quietLabel: { fontSize: type.body, fontWeight: "600" },
   gap: { gap: 6 },

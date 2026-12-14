@@ -5,7 +5,7 @@ import type { AppBookSent, AppBookSummary } from "../../../../src/lib/app-door/t
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { BookingHeading } from "@/hosts/heading";
-import { chosenKept, chosenTime, foldedPoints, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
+import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { chosenLength } from "@/lib/now-rules";
@@ -60,6 +60,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
   const [note, setNote] = useState("");
   // The points under "Full details" (plans/75-easier-to-use.md, part 6): folded until the person opens them.
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [cardTermsOpen, setCardTermsOpen] = useState(false);
   // What the box about the card was ticked for (book-rules.ts): the tick holds only while exactly that is on the screen.
   const [agreedTo, setAgreedTo] = useState<string | null>(null);
   const terms = tickedFor(summary);
@@ -247,12 +248,9 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
         ) : null}
         <Card>
           <When summary={was} />
-          <View>
-            <Text style={[styles.label, { color: colors.soft }]}>Price</Text>
-            <Words>
-              <Text style={styles.bold}>{was.price}</Text>
-            </Words>
-          </View>
+          <Words>
+            <Text style={styles.bold}>{was.price}</Text>
+          </Words>
           <Words soft>{was.what}</Words>
         </Card>
         <Card>
@@ -321,8 +319,13 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
     );
   }
 
-  // Three points are in view and the others are one press away, word for word (a call right now is not folded).
+  // One line is in view (two for a time kept for the person) and the others are one press away, word for word (a call
+  // right now is not folded). What is in view stands as plain lines; a list that is not folded keeps its dots.
   const points = foldedPoints(summary);
+  const lead = points.folded.length > 0 ? "" : "• ";
+  // The tick box in two parts (plans/120): two sentences beside the box, the rest one press away under "Card terms".
+  // A server from before sends the wording whole, and it is shown whole. The tick stands for all of it either way.
+  const fold = cardFold(summary);
   return (
     // What a press was answered with is said at the top, and the page goes there: said beside the button it lay
     // below the screen's edge, and the button seemed to do nothing (plans/61-walk-findings.md).
@@ -337,19 +340,16 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
 
       <Card>
         <When summary={summary} />
-        <View>
-          <Text style={[styles.label, { color: colors.soft }]}>Price</Text>
-          <Words>
-            <Text style={styles.bold}>{summary.price}</Text>
-          </Words>
-        </View>
+        <Words>
+          <Text style={styles.bold}>{summary.price}</Text>
+        </Words>
         <Words soft>{summary.what}</Words>
       </Card>
 
       <Card>
         <Heading>{summary.pointsTitle}</Heading>
         {points.view.map((point, index) => (
-          <Sentence key={index} parts={point} lead="• " />
+          <Sentence key={index} parts={point} lead={lead} />
         ))}
         {/* Whether she offers calls as a business or as a private person is under "Full details" too, after the points: nobody has to read it, and it is
             there before the person says yes (the founder, 13 December 2026; src/components/seller-line.tsx says why it is not left to the Terms). */}
@@ -368,13 +368,23 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
       {summary.kind === "ok" ? <Field label={summary.note.label} value={note} onChangeText={setNote} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" /> : null}
       {summary.cardTerms ? (
         <Tick
-          label={summary.cardTerms}
+          label={fold ? fold.beside : summary.cardTerms}
           checked={ticked}
           onChange={(now) => {
             setAgreedTo(now ? terms : null);
             setSaid(null);
           }}
         />
+      ) : null}
+      {summary.cardTerms && fold ? (
+        <>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: cardTermsOpen }} accessibilityLabel={fold.title} onPress={() => setCardTermsOpen(!cardTermsOpen)} style={styles.fold}>
+            <Words>
+              {cardTermsOpen ? "▾" : "▸"} <Text style={styles.link}>{fold.title}</Text>
+            </Words>
+          </Pressable>
+          {cardTermsOpen ? <Words soft>{fold.more}</Words> : null}
+        </>
       ) : null}
       {summary.idLine ? <Words soft>{summary.idLine}</Words> : null}
       <Button
@@ -391,7 +401,11 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
   );
 }
 
-/** When the call is: the time asked for, with the host's own time beside it; or, for a call right now, its length alone. */
+/**
+ * When the call is: the time asked for; or, for a call right now, its length alone. The time stands without the word
+ * "When" and without the same moment in the host's time zone, and the price without the word "Price" (the founder,
+ * 14 December 2026: nobody should have to read what they can see; plans/120).
+ */
 function When({ summary }: { summary: Ready }) {
   const colors = useColors();
   if (summary.kind === "now") {
@@ -407,13 +421,9 @@ function When({ summary }: { summary: Ready }) {
     );
   }
   return (
-    <View>
-      <Text style={[styles.label, { color: colors.soft }]}>When</Text>
-      <Words>
-        <Text style={styles.bold}>{localTime(summary.startsAt)}</Text> ({summary.minutes} minutes)
-      </Words>
-      <Words soft>{summary.hostTime}</Words>
-    </View>
+    <Words>
+      <Text style={styles.bold}>{localTime(summary.startsAt)}</Text> ({summary.minutes} minutes)
+    </Words>
   );
 }
 

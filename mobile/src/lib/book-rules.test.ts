@@ -1,4 +1,4 @@
-import { chosenTime, foldedPoints, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
+import { cardFold, chosenTime, foldedPoints, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -12,7 +12,7 @@ const summary = {
   hostTime: "For Maya: Saturday, November 21 at 11:00 AM CST",
   price: "$40.00 for 30 minutes",
   what: "A private one-to-one video call.",
-  pointsTitle: "Request this time, subject to Maya's approval",
+  pointsTitle: "Request a call with Maya at this time",
   seller: null,
   points: [[{ bold: "This is a request, not a reservation." }, " Others may ask too."], ["You will have an answer by ", { time: "2026-11-21T14:18:00.913Z" }, "."]],
   inView: [0],
@@ -120,6 +120,29 @@ describe("the points in view and the points under \"Full details\" (plans/75, pa
     expect(isBookSummary({ ...summary, inView: [2] })).toBe(false);
     expect(isBookSummary({ ...summary, inView: ["0"] })).toBe(false);
     expect(isBookSummary({ ...summary, inView: [0, 1] })).toBe(true);
+  });
+});
+
+describe('the box about the card in two parts: beside the box, and under "Card terms" (plans/120)', () => {
+  const beside = `I allow ${APP_NAME} to save my card for this booking.`;
+  const more = "The card is removed once the call is over.";
+  const fold = { beside, title: "Card terms", more };
+  const whole = { ...summary, cardTerms: `${beside} ${more}`, cardTermsVersion: "2026-12-g" };
+
+  it("is shown in two parts when the two together are the wording the tick is recorded for", () => {
+    expect(isBookSummary({ ...whole, cardTermsFold: fold })).toBe(true);
+    expect(cardFold({ ...whole, cardTermsFold: fold } as never)).toEqual(fold);
+  });
+  it("is shown whole when the server sends no parts (a server from before), or parts that are not the recorded wording", () => {
+    expect(cardFold(whole as never)).toBeNull();
+    expect(cardFold({ ...whole, cardTermsFold: null } as never)).toBeNull();
+    expect(cardFold({ ...whole, cardTermsFold: { ...fold, more: "Something else." } } as never)).toBeNull();
+    expect(cardFold({ ...whole, cardTermsFold: { ...fold, title: "" } } as never)).toBeNull();
+    expect(cardFold({ ...whole, cardTermsFold: "Card terms" } as never)).toBeNull();
+  });
+  it("is not there for a free call, which has no box", () => {
+    expect(cardFold({ ...whole, cardTerms: null, cardTermsVersion: null, cardTermsFold: fold } as never)).toBeNull();
+    expect(cardFold(null)).toBeNull();
   });
 });
 
