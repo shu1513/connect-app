@@ -4299,10 +4299,12 @@ adds to section 5.5: "Where a host has to accept, the buttons you press may say 
 then "Request to book": the first opens the page on which you ask, the second sends your
 request, and nothing is booked until the host accepts."
 
-**(b) One line of the points is in view.** For a paid call: "Nothing is held or charged now."
-and the cancelling rule (with what cancelling late costs). Everything else is under a closed
-"Full details" above the button: by when the host answers, when the money is held, what is
-charged after the call, what "End call now" costs, what happens when the card cannot be held.
+**(b) One line of the points is in view.** For a paid call, in the founder's words: "Nothing is
+charged now. If Maya accepts the call, $50.00 is held on your card 48 hours before the call
+starts. You will be charged after the call." Everything else is under a closed "Full details"
+above the button: by when the host answers, **the host's cancelling rule and what cancelling
+late costs**, what exactly is charged after the call, what "End call now" costs, what happens
+when the card cannot be held. Until this change the cancelling rule stood in view.
 
 **(c) The tick box is shorter.** Beside the box: "I allow Creator Blvd to save my card for
 this booking and, if my request is accepted, to charge up to $50.00 after the call. Where I
@@ -4355,8 +4357,9 @@ sees the note of a request made to her.
    below it: the hold while the customer is not present, and above all more time asked for
    during the call, which is charged to the same card. (Section 23 asks a like question about the one
    tick for a membership.)
-4. Whether a card charge can be defended at a bank dispute when the cancelling rule was in
-   view and the rest of the charging rules were one press away.
+4. Whether what cancelling late costs (up to the full booked price) may stand one press away
+   under "Full details", or must be in view before the customer asks; and whether a card charge
+   for a late cancelling can be defended at a bank dispute when it stood there.
 5. Whether listing an account without the words "account confirmed" changes what Connect is
    taken to say about it, and whether section 4.5 as redrafted is enough.
 6. People who accepted the Terms of 14 December are asked to accept the draft of 15 December

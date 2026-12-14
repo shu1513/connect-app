@@ -17896,7 +17896,10 @@ the calendar box. Which points are mine and what is not built: plans/120.
 
 **Added the same day, after the founder saw the booking step.** The words "When" and "Price" and
 the line "For Maya: Tuesday, December 15 at 3:45 PM EST" are gone from it, and the note is
-labelled "Message to Maya". Not built: the card sentence on the card page (plans/120 says why).
+labelled "Message to Maya". Then the box: its title is "Request a call with Maya at this time",
+and its one line is "Nothing is charged now. If Maya accepts the call, $50.00 is held on your card
+48 hours before the call starts. You will be charged after the call."; the cancelling rule is
+under "Full details". Not built: the card sentence on the card page (plans/120 says why).
 
 **Checked.** All tests of the website (2,252), type checks and style checks. With the app running
 on a private database: the booking check, the hosts check, the phone-size check (a real browser

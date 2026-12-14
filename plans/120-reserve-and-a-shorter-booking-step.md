@@ -19,9 +19,9 @@ Sam presses 3:45 PM. The time turns blue, and an orange **"Reserve"** button app
 times. He presses it and reads the next page, headed **"Call with Maya"**:
 
 - When and the price ("$50.00 for 30 minutes").
-- A box "Request this time, subject to Maya's approval" with **one line** in view: "Nothing is
-  held or charged now. You can cancel for free any time before the call starts." Everything
-  else is under "Full details".
+- A box "Request a call with Maya at this time" with **one line** in view: "Nothing is charged
+  now. If Maya accepts the call, $50.00 is held on your card 48 hours before the call starts.
+  You will be charged after the call." Everything else is under "Full details".
 - The tick box, with two sentences. The rest is under "Card terms" right below it.
 - "Continue to card details". The button after the card says **"Request to book"**.
 
@@ -46,6 +46,14 @@ times. He presses it and reads the next page, headed **"Call with Maya"**:
 11. Also said then, and **not built yet**: the sentence about the card should stand on the page
     where the card is entered, as short as "keep card for future calls", with the rest tucked
     away. See "Not built, and why".
+12. Then, about the box: its title is "Request Maya a call at this time" ("request" already
+    says that she has to accept), and its line is "Nothing is charged now. If Maya accepts the
+    call, $50 would be held 48 hours before the call starts. You will be charged after the
+    call", so that holding and charging are kept apart. The cancelling rule left the line and
+    is under "Full details". Mine: the title reads "Request a call with Maya at this time"
+    (the same words in the usual English order), "$50.00 is held on your card", and for a call
+    less than 72 hours away the line ends "48 hours before the call starts, or right away if
+    the call is sooner", because then her yes can come inside the 48 hours.
 
 ## What I decided, and the founder has not confirmed
 
@@ -63,8 +71,8 @@ times. He presses it and reads the next page, headed **"Call with Maya"**:
   ask the ordinary way, at the regular price", "Or ask for a call later"). They say what this
   second calendar is.
 - **A member's calendar has "Reserve" too.** It is the same calendar.
-- **One line in view on the booking step.** For a paid call: "Nothing is held or charged now."
-  and the cancelling rule. For a free call: the cancelling rule. A time the host kept for the
+- **One line in view on the booking step** (that it is one line; its words for a paid call are
+  the founder's, decision 12). For a free call: the cancelling rule. A time the host kept for the
   person keeps one more line in view, "Your call is booked as soon as your card is saved.":
   there nobody has to accept, so the press is final.
 - **"This is a request, not a reservation" became "Maya has to accept before the call is

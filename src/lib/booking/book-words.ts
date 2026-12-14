@@ -57,7 +57,8 @@ export const BOOK_WORDS = {
   hostTime: (hostName: string, when: string) => `For ${hostName}: ${when}`,
   /** The price of the booked length, and nothing else (the founder, 13 December 2026). That less is charged when the host is late or leaves early is said in the points. */
   price: (totalCents: number, minutes: number) => (totalCents > 0 ? `${formatMoney(totalCents)} for ${lengthWords(minutes)}` : "Free"),
-  pointsTitle: (hostName: string) => `Request this time, subject to ${hostName}'s approval`,
+  // ("Request" already says that she has to accept: the founder, 14 December 2026. The founder's words were "Request Maya a call at this time".)
+  pointsTitle: (hostName: string) => `Request a call with ${hostName} at this time`,
   /** The label of the note that goes with the request (the founder, 14 December 2026: "Message to Maya" and no more). The field itself stops at `LIMITS.noteMax` letters; who may read a note is in the Privacy Policy. */
   note: (hostName: string) => `Message to ${hostName}`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
@@ -118,12 +119,17 @@ export function bookPoints(input: {
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and requests to you for that time end." : " while this request waits, and during the call, nobody can book you at this time."]);
   if (!input.kept) points.push(["You can take the request back for free at any time before it is accepted."]);
   if (input.totalCents > 0) {
+    // The card is tried 48 hours before the start, or at the host's yes when that comes later (`PAY` in rules.ts). She answers
+    // within 24 hours, so for a call 72 hours away or more ("day_before") it is always the 48 hours.
+    const heldWhen = input.payBy.kind === "day_before" ? "48 hours before the call starts" : "48 hours before the call starts, or right away if the call is sooner";
+    const byItself = "You do not need to come back for the hold. ";
     points.push(
-      // The one line in view (the founder, 14 December 2026): nothing is taken now, and what cancelling costs. While no money is
-      // held, cancelling costs nothing (`cancellationOutcome` in src/lib/payments/rules.ts): so a customer who asks after her
-      // time for free cancelling is told exactly until when it is free.
-      [{ bold: "Nothing is held or charged now." }, ` ${input.cancelPassed ? cancelPassedWords(hostName, Boolean(input.kept)) : CANCEL_RULE[input.freeCancelMinutes]}`],
-      [`${input.kept ? `${total} is` : `If your request is accepted, ${total} is`} held on your card 2 days before the call (or right away, if the call is sooner). You do not need to come back for that.`],
+      // The one line in view, in the founder's words (14 December 2026): nothing is charged now, the money is held 48 hours
+      // before the call, and the charge comes after it. Holding is not charging, and the line keeps the two apart.
+      [{ bold: "Nothing is charged now." }, ` ${input.kept ? `${total} is` : `If ${hostName} accepts the call, ${total} is`} held on your card ${heldWhen}. You will be charged after the call.`],
+      // What cancelling costs. While no money is held, cancelling costs nothing (`cancellationOutcome` in src/lib/payments/rules.ts):
+      // so a customer who asks after her time for free cancelling is told exactly until when it is free.
+      [input.cancelPassed ? cancelPassedWords(hostName, Boolean(input.kept)) : CANCEL_RULE[input.freeCancelMinutes]],
       [
         `After the call you are charged for the time ${hostName} was in the call during the booked time, never more than ${total}. `,
         { bold: "That includes time they spend waiting if you are late or do not join." },
@@ -132,11 +138,11 @@ export function bookPoints(input: {
       // What "End call now" costs him (plans/51): part of the wording CARD_CONSENT_VERSION names.
       [END_NOW_RULE],
       input.payBy.kind === "day_before"
-        ? ["If your card cannot be held, we email you and you can fix it until ", { time: input.payBy.until.toISOString() }, ". After that an unpaid call is cancelled at no cost."]
+        ? [`${byItself}If your card cannot be held, we email you and you can fix it until `, { time: input.payBy.until.toISOString() }, ". After that an unpaid call is cancelled at no cost."]
         : [
             input.payBy.kind === "close"
-              ? "If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call."
-              : `If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If ${hostName} says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when.`,
+              ? `${byItself}If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call.`
+              : `${byItself}If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If ${hostName} says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when.`,
             " After that an unpaid call is cancelled at no cost.",
           ],
     );
@@ -147,8 +153,8 @@ export function bookPoints(input: {
 /**
  * Which of `bookPoints` are in view from the start; the others are folded under "Full details", one press away. They
  * are given as places in that list, in the list's own order. Since 14 December 2026 (the founder: nobody should have to
- * read more than needed) one line is in view: for a paid call "Nothing is held or charged now." with what cancelling
- * costs, for a free call that cancelling is free. A time kept for the person keeps one more in view, the point that
+ * read more than needed) one line is in view: for a paid call "Nothing is charged now." with when the money is held and
+ * that the charge comes after the call, for a free call that cancelling is free. A time kept for the person keeps one more in view, the point that
  * the call is booked at once: there no host has to accept, so pressing the button is final. No point is left out.
  */
 export function pointsInView(input: { totalCents: number; hostToo: boolean; kept?: boolean }): number[] {

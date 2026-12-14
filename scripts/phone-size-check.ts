@@ -538,8 +538,8 @@ async function main() {
     const closed = await pointsNow();
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);
     check(
-      "one line is in view: that nothing is held or charged now, and the cancelling rule",
-      inViewNow.length === 1 && inViewNow[0] === `Nothing is held or charged now. ${CANCEL}` && (await textOf("main h1")) === `Call with ${mia.name}`,
+      "one line is in view, in the founder's words: nothing is charged now, when the money is held, and that the charge comes after the call",
+      inViewNow.length === 1 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or right away if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && closed.some((point) => !point.seen && point.words === CANCEL) && (await textOf("main h1")) === `Call with ${mia.name}`,
       inViewNow.map((words) => words.slice(0, 40)).join(" | "),
     );
     const fold = await inPage<{ words: string; tall: number; seen: boolean } | null>(`(() => { const line = document.querySelector("[data-full-details] > summary"); return line ? { words: line.innerText.trim(), tall: line.getBoundingClientRect().height, seen: line.checkVisibility() } : null; })()`);
