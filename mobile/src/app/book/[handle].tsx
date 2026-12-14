@@ -260,7 +260,6 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           {was.points.map((point, index) => (
             <Sentence key={index} parts={point} lead="• " />
           ))}
-          {was.seller ? <Words soft>{was.seller}</Words> : null}
         </Card>
         {was.kind === "ok" || was.cardTerms ? (
           <Card>
