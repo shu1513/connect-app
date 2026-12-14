@@ -459,6 +459,18 @@ const SELLER_UNDER_DETAILS_TERMS: DocumentVersion = {
   summary: "Section 22.7: whether a host offers calls as a business or as a private person is now shown where you ask that host for a call, under \"Full details\", when the host has told us which. It was shown on the host's page.",
 };
 
+/**
+ * The Terms after "Reserve" and the shorter host page (plans/120-reserve-and-a-shorter-booking-step.md): a host's page lists her
+ * social accounts without the words "account confirmed", and the button over a request says "Reserve".
+ */
+const RESERVE_TERMS: DocumentVersion = {
+  version: "2026-12-15",
+  effectiveFrom: "2026-12-15",
+  addedOn: "2026-12-14",
+  draft: true,
+  summary: "Section 4.5: what a social account on a host's page means holds whether or not the words \"account confirmed\" stand beside it. Section 5.5: where a host has to accept, a button that says \"Reserve\" or \"Request to book\" sends a request, and nothing is booked until the host accepts.",
+};
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
   "terms-of-service": {
     title: "Terms of Service",
@@ -471,6 +483,7 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       ID_BEFORE_CALL_TERMS,
       PAY_AFTER_TERMS,
       SELLER_UNDER_DETAILS_TERMS,
+      RESERVE_TERMS,
     ],
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS] },

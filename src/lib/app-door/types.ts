@@ -682,8 +682,10 @@ export type AppBookSummary =
       inView: number[];
       /** The note to the host: its label, and the most it can hold. */
       note: { label: string; max: number };
-      /** For a paid call: the words beside the box that must be ticked before anything is sent. Null for a free call. */
+      /** For a paid call: the whole wording of the box that must be ticked before anything is sent, in one piece. Null for a free call. */
       cardTerms: string | null;
+      /** The same wording in two parts (since 14 December 2026): the sentences beside the box, and the rest under a line that opens it. Not sent by a server from before; null for a free call. */
+      cardTermsFold?: { beside: string; title: string; more: string } | null;
       /** Which wording that is; handed back with the request. Null for a free call. */
       cardTermsVersion: string | null;
       /** That the host sees the person's ID is confirmed; null when it is not. */

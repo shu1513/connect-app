@@ -87,7 +87,7 @@ export const LIMITS = {
  * with the request when that box is sent. Other pages must not restate it in a way that only
  * holds for one version.
  */
-export const CARD_CONSENT_VERSION = "2026-12-f";
+export const CARD_CONSENT_VERSION = "2026-12-g";
 /**
  * The wording version for a call now that is paid for after the call (plans/85-call-now-pay-after.md): the words
  * beside its card box say that nothing is held beforehand, that the price is by the minute with no length chosen,
@@ -100,7 +100,7 @@ export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-b";
  * made under an earlier wording ("for this booking only", removed as soon as
  * the money is held) is still treated as its customer was told.
  */
-export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d", "2026-12-e", "2026-12-f"];
+export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g"];
 export const cardKeptForTheCall = (version: string | null | undefined): boolean => version != null && CARD_KEPT_FOR_THE_CALL.includes(version);
 /**
  * The wording versions that say what "End call now" costs a customer (plans/51-end-call-now.md): "If you end
@@ -109,7 +109,7 @@ export const cardKeptForTheCall = (version: string | null | undefined): boolean 
  * not in the call is free, and is charged as it was told: by the host's time, whoever ends the call.
  * (A member's booking has no card step of its own; it carries the version of the words its page showed.)
  */
-export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d", "2026-12-e", "2026-12-f"];
+export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g"];
 export const wholeBookingSaid = (version: string | null | undefined): boolean => version != null && WHOLE_BOOKING_SAID.includes(version);
 /*
  * "2026-11-c" (20 November 2026, the legal agreements, docs/legal/payment-terms.md, section 12) adds one sentence
@@ -125,6 +125,13 @@ export const wholeBookingSaid = (version: string | null | undefined): boolean =>
  * "2026-12-f" and "2026-12-pay-after-b" (10 December 2026, plans/109-the-apps-name-in-one-place.md) change one
  * word and nothing about the card: the box names the app as it is called now, "I allow Creator Blvd to …" where
  * it said "I allow Connect to …". A new name for the app is a new wording, so it gets a new version each time.
+ *
+ * "2026-12-g" (14 December 2026, plans/120-reserve-and-a-shorter-booking-step.md): the founder found the sentence beside
+ * the box too long to read. Two sentences stay beside it (the card is saved and charged up to the price after the
+ * call; the 14-day sentence, in fewer words). Three moved under "Card terms" right below the box (`cardTermsMore` in
+ * book-words.ts): that the price is held while the customer is not present, that more time asked for during the call
+ * goes on the same card, and that the card is removed once the call is over. Nothing about the card itself changed,
+ * and one of the points beside the box changed its place: one line is in view, the others are under "Full details".
  */
 /** Under those wordings the card is removed this long after the call's end, when nothing more can be asked of it. */
 export const CARD_REMOVED_AFTER_END_MS = 2 * 60_000;

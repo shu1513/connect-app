@@ -24,13 +24,16 @@ export function callWords(freeCancelMinutes: number): string {
   return `A private one-to-one video call. ${CANCEL_RULE[freeCancelMinutes] ?? ""}`.trim();
 }
 
-/** One length in a list to choose from: "30 minutes, $40.00", or only the length when the call is free. */
+/** One length in a list to choose from: "30 minutes, $40.00", or "30 minutes, free". (Since 14 December 2026 the lengths are where a host's page says her price: the price box left the page.) */
 export function lengthChoice(minutes: number, pricePer15Cents: number): string {
-  return `${lengthWords(minutes)}${pricePer15Cents > 0 ? `, ${moneyText(bookedTotalCents(pricePer15Cents, minutes * 60))}` : ""}`;
+  return `${lengthWords(minutes)}, ${pricePer15Cents > 0 ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : "free"}`;
 }
 
-/** The button in the price box that leads down to the calendar of open times (plans/75-easier-to-use.md, choice A). */
+/** The button that led down to the calendar of open times (plans/75-easier-to-use.md, choice A). The website has no such button since 14 December 2026 (plans/120); an app built before still shows its own. */
 export const SEE_TIMES = "See open times";
+
+/** The button under the times of a chosen day, once a time is pressed: it goes on to the page where the call is asked for (the founder, 14 December 2026). */
+export const RESERVE = "Reserve";
 
 /**
  * On the website, a host who offers this many lengths or fewer gets a button per length; with more it is a drop-down
@@ -38,9 +41,9 @@ export const SEE_TIMES = "See open times";
  */
 export const LENGTH_BUTTONS_MOST = 6;
 
-/** The heading over the ordinary way of asking for a call. */
-export function askTitle(member: boolean, availableNow: boolean): string {
-  return member ? "Or ask the ordinary way, at the regular price" : availableNow ? "Or ask for a call later" : "Ask for a call";
+/** The heading over the calendar of her open times: "Maya's availability" (the founder, 14 December 2026). Under a member's own calendar, or under "Available now", it says what this second way is. */
+export function askTitle(member: boolean, availableNow: boolean, displayName: string): string {
+  return member ? "Or ask the ordinary way, at the regular price" : availableNow ? "Or ask for a call later" : `${displayName}'s availability`;
 }
 
 /** Why nothing can be asked for, when nothing can: the host takes no calls now, or cannot be paid yet. Null when she can be asked. */
@@ -50,7 +53,7 @@ export function notTakingWords(displayName: string, offer: { canTakePaid: boolea
 }
 
 export const ASK_WORDS = {
-  /** Under the heading, when she can be asked. The host's name follows "and". */
+  /** Stood under the heading when she can be asked. Shown nowhere since 14 December 2026 (plans/120): that a host has to accept is said where the call is asked for. Kept for the check scripts that name the old page. */
   notReserved: (displayName: string) => `This sends a request. It does not reserve the time: others may ask for it too, and ${displayName} chooses.`,
   noTimes: "There are no open times for this length right now. Please look again later.",
 } as const;

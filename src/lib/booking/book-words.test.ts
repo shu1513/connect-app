@@ -3,35 +3,37 @@ import { describe, expect, it, vi } from "vitest";
 // The sentences write money with a helper whose file also reads the database: these tests need no database.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { BOOK_WORDS, bookPoints, pointsInView, type Part, whatIsAskedFor } from "./book-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { BOOK_WORDS, bookPoints, cardTermsMore, cardTermsWords, pointsInView, type Part, whatIsAskedFor } from "./book-words";
 
 const words = (point: Part[]) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("");
 const fixed = { hostName: "Mia", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: { kind: "day_before" as const, until: new Date("2026-12-03T12:00:00Z") } };
 const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
 const CANCEL_FREE = "You can cancel for free any time before the call starts.";
 
-/** The eight cases: paid or free, an ordinary request or a kept time, each for someone who is a host too. With how each of the three points in view begins, and how many points there are. */
+/** The eight cases: paid or free, an ordinary request or a kept time, each for someone who is a host too. With how each point in view begins, and how many points there are. */
+const HELD = "Nothing is held or charged now. ";
 const cases = [
-  { name: "a paid request", totalCents: 4000, kept: false, hostToo: false, all: 9, view: ["This is a request, not a reservation.", "Nothing is held or charged now.", CANCEL] },
-  { name: "a paid request by a host", totalCents: 4000, kept: false, hostToo: true, all: 10, view: ["This is a request, not a reservation.", "Nothing is held or charged now.", CANCEL] },
-  { name: "a free request", totalCents: 0, kept: false, hostToo: false, all: 5, view: ["This is a request, not a reservation.", "You will have an answer by ", CANCEL_FREE] },
-  { name: "a free request by a host", totalCents: 0, kept: false, hostToo: true, all: 6, view: ["This is a request, not a reservation.", "You will have an answer by ", CANCEL_FREE] },
-  { name: "a paid kept time", totalCents: 4000, kept: true, hostToo: false, all: 7, view: ["Your call is booked as soon as your card is saved.", "Nothing is held or charged now.", CANCEL] },
-  { name: "a paid kept time for a host", totalCents: 4000, kept: true, hostToo: true, all: 8, view: ["Your call is booked as soon as your card is saved.", "Nothing is held or charged now.", CANCEL] },
-  { name: "a free kept time", totalCents: 0, kept: true, hostToo: false, all: 3, view: ["This time is kept for you.", "Your call is booked as soon as you press the button.", CANCEL_FREE] },
-  { name: "a free kept time for a host", totalCents: 0, kept: true, hostToo: true, all: 4, view: ["This time is kept for you.", "Your call is booked as soon as you press the button.", CANCEL_FREE] },
+  { name: "a paid request", totalCents: 4000, kept: false, hostToo: false, all: 9, view: [HELD + CANCEL] },
+  { name: "a paid request by a host", totalCents: 4000, kept: false, hostToo: true, all: 10, view: [HELD + CANCEL] },
+  { name: "a free request", totalCents: 0, kept: false, hostToo: false, all: 5, view: [CANCEL_FREE] },
+  { name: "a free request by a host", totalCents: 0, kept: false, hostToo: true, all: 6, view: [CANCEL_FREE] },
+  { name: "a paid kept time", totalCents: 4000, kept: true, hostToo: false, all: 7, view: ["Your call is booked as soon as your card is saved.", HELD + CANCEL] },
+  { name: "a paid kept time for a host", totalCents: 4000, kept: true, hostToo: true, all: 8, view: ["Your call is booked as soon as your card is saved.", HELD + CANCEL] },
+  { name: "a free kept time", totalCents: 0, kept: true, hostToo: false, all: 3, view: ["Your call is booked as soon as you press the button.", CANCEL_FREE] },
+  { name: "a free kept time for a host", totalCents: 0, kept: true, hostToo: true, all: 4, view: ["Your call is booked as soon as you press the button.", CANCEL_FREE] },
 ];
 
-describe("which points of the booking page are in view (plans/75-easier-to-use.md, choice V)", () => {
+describe("which points of the booking page are in view (plans/75-easier-to-use.md, choice V; one line since plans/120)", () => {
   for (const one of cases) {
     const points = bookPoints({ ...fixed, totalCents: one.totalCents, kept: one.kept, hostToo: one.hostToo });
     const inView = pointsInView({ totalCents: one.totalCents, kept: one.kept, hostToo: one.hostToo });
     const view = points.filter((_, at) => inView.includes(at));
     const folded = points.filter((_, at) => !inView.includes(at));
 
-    it(`${one.name}: three points are in view, and they are the right three`, () => {
+    it(`${one.name}: ${one.view.length === 1 ? "one line is in view, and it is the right one" : "two lines are in view, and they are the right two"}`, () => {
       expect(points).toHaveLength(one.all);
-      expect(view).toHaveLength(3);
+      expect(view).toHaveLength(one.view.length);
       view.forEach((point, at) => expect(words(point).startsWith(one.view[at])).toBe(true));
     });
     it(`${one.name}: every point is there exactly once, in view or folded, and both keep the list's order`, () => {
@@ -39,11 +41,11 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
       expect(inView.every((at, index) => Number.isInteger(at) && at >= 0 && at < points.length && (index === 0 || at > inView[index - 1]))).toBe(true);
       expect(view.length + folded.length).toBe(points.length);
       expect([...view, ...folded].map(words).sort()).toEqual(points.map(words).sort());
-      // The folded ones are today's list with the three taken out, nothing moved.
+      // The folded ones are the list with those in view taken out, nothing moved.
       expect(folded.map(words)).toEqual(points.map(words).filter((point) => !view.map(words).includes(point)));
     });
-    it(`${one.name}: "Full details" is ${one.all === 3 ? "missing, since nothing is folded" : "there"}`, () => {
-      expect(folded.length > 0).toBe(one.all > 3);
+    it(`${one.name}: "Full details" is there`, () => {
+      expect(folded.length).toBeGreaterThan(0);
     });
   }
 
@@ -57,15 +59,19 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
     }
   });
 
-  it("only a free kept time of someone who is not a host has nothing to fold", () => {
-    const nothingFolded = cases.filter((one) => one.all === 3).map((one) => one.name);
-    expect(nothingFolded).toEqual(["a free kept time"]);
+  it("an ordinary request says under \"Full details\" that the host has to accept, and nowhere \"not a reservation\" (the button that leads to it says \"Reserve\")", () => {
+    const points = bookPoints({ ...fixed, totalCents: 4000, hostToo: false });
+    const inView = pointsInView({ totalCents: 4000, hostToo: false });
+    expect(words(points[0])).toBe("Mia has to accept before the call is booked. Other people may ask for the same time, and Mia chooses.");
+    expect(inView).not.toContain(0);
+    expect(points.map(words).join(" ")).not.toContain("not a reservation");
   });
 
-  it("the cancelling rule moves up for a paid call: the points about the charge after the call stand under it, folded", () => {
+  it("the cancelling rule stands in the one line for a paid call: when the money is held and the charge after the call are folded", () => {
     const points = bookPoints({ ...fixed, totalCents: 4000, hostToo: false });
     const inView = pointsInView({ totalCents: 4000, hostToo: false });
     const folded = points.filter((_, at) => !inView.includes(at)).map(words);
+    expect(folded.some((point) => point.startsWith("If your request is accepted, $40.00 is held on your card 2 days before the call"))).toBe(true);
     expect(folded.some((point) => point.startsWith("After the call you are charged"))).toBe(true);
     expect(folded.some((point) => point.startsWith("If your card cannot be held"))).toBe(true);
     expect(folded.some((point) => point.includes("End call now"))).toBe(true);
@@ -86,10 +92,10 @@ describe("booking on short notice (plans/101-booking-on-short-notice.md)", () =>
     const input = { ...fixed, totalCents: 4000, hostToo: false, cancelPassed: true };
     const points = bookPoints(input);
     const inView = pointsInView({ totalCents: 4000, hostToo: false });
-    const at = points.findIndex((point) => words(point).startsWith("This call starts sooner than Mia's time for free cancelling."));
-    expect(words(points[at])).toBe("This call starts sooner than Mia's time for free cancelling. So cancelling is free only until the price is held on your card, which happens right after Mia accepts. After that it costs the full booked price.");
+    const at = points.findIndex((point) => words(point).includes("This call starts sooner than Mia's time for free cancelling."));
+    expect(words(points[at])).toBe("Nothing is held or charged now. This call starts sooner than Mia's time for free cancelling. So cancelling is free only until the price is held on your card, which happens right after Mia accepts. After that it costs the full booked price.");
     expect(inView).toContain(at);
-    expect(all(input)).not.toContain(CANCEL);
+    expect(all(input).join("\n")).not.toContain(CANCEL);
     // For a time she keeps for him the money is held right after he books.
     expect(all({ ...input, kept: true }).join("\n")).toContain("which happens right after you book. After that it costs the full booked price.");
   });
@@ -114,5 +120,24 @@ describe("booking on short notice (plans/101-booking-on-short-notice.md)", () =>
     expect(BOOK_WORDS.price(5000, 30)).toBe("$50.00 for 30 minutes");
     expect(BOOK_WORDS.price(10000, 60)).toBe("$100.00 for 1 hour");
     expect(BOOK_WORDS.price(0, 30)).toBe("Free");
+  });
+});
+
+describe("the tick box about the card (plans/120-reserve-and-a-shorter-booking-step.md)", () => {
+  it("two sentences stand beside the box, and they name the price", () => {
+    expect(cardTermsWords(5000)).toBe(
+      `I allow ${APP_NAME} to save my card for this booking and, if my request is accepted, to charge up to $50.00 after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`,
+    );
+  });
+  it("the rest is under \"Card terms\": held while not present, more time on the same card, the card removed after the call", () => {
+    expect(BOOK_WORDS.cardTermsTitle).toBe("Card terms");
+    expect(cardTermsMore(5000)).toBe(
+      "If your request is accepted, up to $50.00 is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.",
+    );
+  });
+  it("the heading and the buttons: \"Call with Mia\", \"Request to book\"", () => {
+    expect(BOOK_WORDS.title("Mia")).toBe("Call with Mia");
+    expect(BOOK_WORDS.button(false)).toBe("Request to book");
+    expect(BOOK_WORDS.button(true)).toBe("Continue to card details");
   });
 });

@@ -131,7 +131,7 @@ export const REQUEST_WORDS = {
   card: "Nothing is held or charged now. Your card is kept by Stripe for this booking only. The request is sent as soon as the card is saved.",
   cardNotLoaded: "The card form could not be loaded just now. Nothing was sent and nothing is held.",
   cardNotLoadedAfter: "An unfinished request disappears by itself.",
-  cardButton: "Save card and send request",
+  cardButton: "Request to book",
   /** In place of the length beside the time of a call now that is paid for afterwards. */
   noLength: "no fixed length",
   /** The same two for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */

@@ -4,9 +4,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { BOOK_WORDS, bookPoints, cardTermsWords, pointsInView, type Part } from "@/lib/booking/book-words";
+import { BOOK_WORDS, bookPoints, cardTermsMore, cardTermsWords, pointsInView, type Part } from "@/lib/booking/book-words";
 import { isUuid } from "@/lib/booking/rules";
-import { whenFor } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
 import { hostForMemberByHandle } from "@/lib/membership/access";
@@ -21,7 +20,7 @@ import { getSignedIn } from "@/lib/session";
 import { bookMember, sendRequest } from "./actions";
 import { SitePage } from "@/components/site-page";
 
-export const metadata: Metadata = { title: "Ask for a call" };
+export const metadata: Metadata = { title: "Call with a host" };
 
 export const dynamic = "force-dynamic";
 
@@ -109,8 +108,9 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // For a kept time the sentences say what really happens: the call is booked at once, and nobody else can ask for it.
   const forKept = page.keptTimeId !== null;
   const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept });
-  // Three points are in view; the others are on the page too, folded under "Full details" (plans/75-easier-to-use.md,
-  // choices V and W). Every point is there once, in its own words. (The member's page below is not folded: choice X.)
+  // One line is in view (the founder, 14 December 2026; a kept time has two); the others are on the page too, folded under
+  // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words. (The member's
+  // page below is not folded: choice X.)
   const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept });
   const folded = points.filter((_, at) => !inView.includes(at));
   // Whether she offers calls as a business or as a private person: under "Full details" too, after the points (see SellerLine).
@@ -132,16 +132,17 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
         </p>
       )}
 
+      {/* The time and the price stand without the words "When" and "Price", and without the same moment in the host's time zone (the
+          founder, 14 December 2026: nobody should have to read what they can see). The two words stay for a screen reader. */}
       <dl className="mt-6 space-y-2">
         <div>
-          <dt className="text-sm opacity-70">When</dt>
+          <dt className="sr-only">When</dt>
           <dd className="font-medium">
             <LocalTime iso={startsAt.toISOString()} /> ({minutes} minutes)
           </dd>
-          <dd className="text-sm opacity-70">{BOOK_WORDS.hostTime(profile.displayName, page.hostZoneTime)}</dd>
         </div>
         <div>
-          <dt className="text-sm opacity-70">Price</dt>
+          <dt className="sr-only">Price</dt>
           <dd className="font-medium">{BOOK_WORDS.price(total, minutes)}</dd>
         </div>
       </dl>
@@ -162,15 +163,15 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
         <>
           <section className="mt-6 rounded border border-neutral-400 p-4">
             <h2 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5" data-points="view">
+            <div className="mt-2 space-y-1" data-points="view">
               {points
                 .filter((_, at) => inView.includes(at))
                 .map((point, index) => (
-                  <li key={index}>
+                  <p key={index}>
                     <Sentence parts={point} />
-                  </li>
+                  </p>
                 ))}
-            </ul>
+            </div>
             {/* The browser's own fold: it opens without scripts, and nobody has to open it before pressing the button. */}
             {(folded.length > 0 || seller) && (
               <details data-full-details>
@@ -214,6 +215,13 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
                 <input type="hidden" name="cardTermsVersion" value={CARD_CONSENT_VERSION} />
                 <span>{cardTermsWords(total)}</span>
               </label>
+            )}
+            {/* The rest of what that tick stands for, one press away, right under the box (`cardTermsMore`). */}
+            {paid && (
+              <details data-card-terms>
+                <summary className="cursor-pointer underline underline-offset-2">{BOOK_WORDS.cardTermsTitle}</summary>
+                <p className="mt-2 text-sm opacity-70">{cardTermsMore(total)}</p>
+              </details>
             )}
             {page.idConfirmed && <p className="text-sm opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}
             <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
@@ -272,11 +280,10 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
 
       <dl className="mt-6 space-y-2">
         <div>
-          <dt className="text-sm opacity-70">When</dt>
+          <dt className="sr-only">When</dt>
           <dd className="font-medium">
             <LocalTime iso={startsAt.toISOString()} /> ({minutes} minutes){page.membersOnly ? ` · ${MEMBER_BOOK_WORDS.membersOnly}` : ""}
           </dd>
-          <dd className="text-sm opacity-70">{BOOK_WORDS.hostTime(profile.displayName, whenFor({ timeZone: offer.timeZone }, startsAt))}</dd>
         </div>
         <div>
           <dt className="text-sm opacity-70">{MEMBER_BOOK_WORDS.paidLabel}</dt>

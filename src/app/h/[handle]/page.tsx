@@ -1,4 +1,3 @@
-import { BOOK_WORDS } from "@/lib/booking/book-words";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -19,7 +18,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, LENGTH_BUTTONS_MOST, SEE_TIMES, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, LENGTH_BUTTONS_MOST, RESERVE, askTitle, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, getUser } from "@/lib/session";
@@ -126,10 +125,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // A page hidden from the public shows none of her accounts, so there the typed name stands alone.
   const firstAccount = profile.socials[0];
   const heading = hostHeading(profile.displayName, firstAccount);
-  // Where "See open times" leads (plans/75, choice A): to the member's calendar when their membership box offers a length to
-  // choose, else to "Ask for a call" when that offers one, and nowhere (no button) when the host takes no calls right now. By
-  // "is there a length to choose", not by "are there times": the page loads the times of one length only.
-  const timesAt = memberView && memberChosen ? "member" : offer && chosen && offer.canTakePaid ? "ask" : null;
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
   // the person looking is not the host. Drawing the page still only reads; the signal is the browser's own request.
   // (The login itself is asked, as the counting does: a host who must accept new terms first is still the host.)
@@ -200,41 +195,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         </section>
       )}
 
-      {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A).
-          Close under her photo on a phone, so that both are on the first screen. */}
-      <section className={`${warm.card} mt-4 sm:mt-6`} data-price-box>
-        <p className="text-lg font-semibold">
-          {priceWords(profile.pricePer15Cents)}
-        </p>
-        <p className="mt-1 text-sm opacity-70">{callWords(profile.freeCancelMinutes)}</p>
-        {offer?.verifiedOnly && (
-          <p className="mt-2">
-            {profile.displayName} only takes calls from people who have confirmed their ID.
-            {offerIdCheck && (
-              <>
-                {" "}
-                <Link href={`/identity?next=${encodeURIComponent(`/h/${profile.handle}`)}`} className="underline underline-offset-2">
-                  Confirm yours
-                </Link>
-              </>
-            )}
-          </p>
-        )}
-        {timesAt && (
-          <p className="mt-4">
-            <a href={`#${timesAt}`} className={`${warm.button} inline-flex items-center`} data-see-times>
-              {SEE_TIMES}
-            </a>
-          </p>
-        )}
-      </section>
-
-      {follow && (
-        <div className="mt-4" data-follow={follow}>
-          <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} />
-        </div>
-      )}
-
       {profile.about && <p className="mt-6 whitespace-pre-line text-[#57534e]" data-about>{profile.about}</p>}
 
       {profile.socials.length > 0 && (
@@ -244,11 +204,17 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               {social.label}:{" "}
               <a href={social.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center underline underline-offset-2">
                 @{social.name}
-              </a>{" "}
-              <span className="opacity-70">(account confirmed)</span>
+              </a>
             </li>
           ))}
         </ul>
+      )}
+
+      {/* "Follow" after her own words and her accounts (the founder, 14 December 2026). */}
+      {follow && (
+        <div className="mt-4" data-follow={follow}>
+          <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} />
+        </div>
       )}
 
       {project && (
@@ -340,6 +306,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   <SlotPicker
                     starts={memberTimes.map((time) => time.startsAt.toISOString())}
                     hrefBase={`/h/${profile.handle}/book?as=member&length=${memberChosen}`}
+                    goOn={RESERVE}
                     marked={memberTimes.filter((time) => time.membersOnly).map((time) => time.startsAt.toISOString())}
                     markedLabel="A time for members only"
                   />
@@ -395,22 +362,31 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       )}
 
       <section id="ask" className={`${warm.card} mt-6 scroll-mt-4`}>
-        <h2 className="text-lg font-semibold">{askTitle(Boolean(memberView), Boolean(now))}</h2>
+        <h2 className="text-lg font-semibold">{askTitle(Boolean(memberView), Boolean(now), profile.displayName)}</h2>
         {!offer || !chosen || !offer.canTakePaid ? (
           <p className="mt-2 text-sm opacity-70">{notTakingWords(profile.displayName, offer, chosen)}</p>
         ) : (
           <>
-            <p className="mt-2">
-              {ASK_WORDS.notReserved(profile.displayName)}
-            </p>
+            {/* A host who only takes calls from people with a confirmed ID: said here since the price box left the page. */}
+            {offer.verifiedOnly && (
+              <p className="mt-2" data-verified-only>
+                {profile.displayName} only takes calls from people who have confirmed their ID.
+                {offerIdCheck && (
+                  <>
+                    {" "}
+                    <Link href={`/identity?next=${encodeURIComponent(`/h/${profile.handle}`)}`} className="underline underline-offset-2">
+                      Confirm yours
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
             <Lengths handle={profile.handle} name="length" section="ask" lengths={offer.lengths} chosen={chosen} words={(minutes) => lengthChoice(minutes, offer.pricePer15Cents)} />
-            {/* How close to its start a time can be asked for: with her times, and also when there are none (plans/101-booking-on-short-notice.md, rule 9). */}
-            <p className="mt-3 text-sm opacity-70">{BOOK_WORDS.askUntil(profile.displayName, offer.noticeMinutes)}</p>
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
             ) : (
               <div className={warm.slots}>
-                <SlotPicker starts={starts.map((s) => s.toISOString())} hrefBase={`/h/${profile.handle}/book?length=${chosen}`} />
+                <SlotPicker starts={starts.map((s) => s.toISOString())} hrefBase={`/h/${profile.handle}/book?length=${chosen}`} goOn={RESERVE} />
               </div>
             )}
           </>

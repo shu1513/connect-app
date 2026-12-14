@@ -446,7 +446,7 @@ async function main() {
       check("the name is cleaned up and the link is our own", first.nameKey === name && first.url === `https://www.tiktok.com/@${name}`, `${first.nameKey} ${first.url}`);
       check("it is confirmed at once, by nobody, under the network's own number, and carries no code", first.confirmedAt !== null && first.confirmedBy === null && first.providerAccountId === number && first.code === "" && first.claimedAt === null);
       const shown = await page(handle);
-      check("it is shown publicly", shown.text.includes(first.url) && shown.text.includes("account confirmed"));
+      check("it is shown publicly (without the words \"account confirmed\", which left the page on 14 December 2026)", shown.text.includes(first.url) && !shown.text.includes("account confirmed"));
 
       // A second host signs in with the same account.
       const rival = await newPerson("rival");
@@ -1095,7 +1095,7 @@ async function main() {
       check("an account staff had confirmed, proven by signing in afterwards, counts from the sign-in: the account proven automatically before it keeps the heading", liaTikTok.confirmedBy === null && liaTikTok.confirmedAt!.getTime() > byHandDay && liaShown?.socials.map((one) => one.label).join() === "YouTube,TikTok", `${liaShown?.socials.map((one) => one.label).join()}`);
       check("a different account on that network gets a new day, and the heading goes to the account that is now the first", (await tiktokDay()) > firstDay.getTime() && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
       const miaPage = await page(mia.handle);
-      check("her page lists the others below the heading, each as a confirmed account", miaPage.text.includes(`@other.${RUN}`) && miaPage.text.includes("account confirmed") && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));
+      check("her page lists the others below the heading", miaPage.text.includes(`@other.${RUN}`) && !miaPage.text.includes("account confirmed") && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));
 
       // "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): with two or more accounts that count, she picks.
       const { searchHosts } = await import("../src/lib/profiles/search");

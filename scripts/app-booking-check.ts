@@ -207,7 +207,10 @@ async function main() {
   const busyOf = async (userId: string) => db.select().from(schema.busyEntries).where(eq(schema.busyEntries.userId, userId));
   const emailsTo = async (to: string, subjectPart: string) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%${subjectPart}%`)))).length;
   const CARD_TERMS = (total: string) =>
-    `I allow ${APP_NAME} to save my card for this booking only and, if my request is accepted, to hold up to ${total} on it without my being present, and to charge it after the call as described above. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+    `I allow ${APP_NAME} to save my card for this booking and, if my request is accepted, to charge up to ${total} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
+  // What is folded under "Card terms" right below the box (plans/120).
+  const CARD_MORE = (total: string) =>
+    `If your request is accepted, up to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.`;
 
   try {
     const cust = await newPerson("cust");
@@ -245,8 +248,8 @@ async function main() {
 
       const free = await summary(maya.handle, slot, cust.jar);
       const f = free.body?.kind === "ok" ? free.body : null;
-      check("with a confirmed ID, the summary of a free call", free.reply.status === 200 && f !== null && f.title === `Ask ${maya.displayName} for a call` && f.price === "Free" && f.startsAt === slot && f.minutes === 30, JSON.stringify(free.body).slice(0, 200));
-      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsVersion,heading,hostTime,idLine,inView,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
+      check("with a confirmed ID, the summary of a free call", free.reply.status === 200 && f !== null && f.title === `Call with ${maya.displayName}` && f.price === "Free" && f.startsAt === slot && f.minutes === 30, JSON.stringify(free.body).slice(0, 200));
+      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsFold,cardTermsVersion,heading,hostTime,idLine,inView,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
       // Whether she offers calls as a business or as a private person: her own statement, and nothing until she has made it (plans/46, decision 10).
       const sellerOf = async () => {
         const again = await summary(maya.handle, slot, cust.jar);
@@ -264,14 +267,14 @@ async function main() {
         notSaid === null && asPrivate[0] === `${maya.displayName} says these calls are offered as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${maya.displayName}; ${APP_NAME}'s own terms do.` && asPrivate[1] === null && asBusiness[0] === `${maya.displayName} says these calls are offered as a business.` && asBusiness[1] === null,
         JSON.stringify([notSaid, asPrivate, asBusiness]).slice(0, 300),
       );
-      check("a free call has no box about a card, and its button sends the request", f?.cardTerms === null && f.cardTermsVersion === null && f.button === "Send request" && f.seen.price === 0 && f.seen.freeCancel === 1440);
+      check("a free call has no box about a card, and its button sends the request", f?.cardTerms === null && f.cardTermsVersion === null && f.button === "Request to book" && f.seen.price === 0 && f.seen.freeCancel === 1440);
       check("it says what is asked for: a live one-to-one call that is not recorded, and a free call's own cancelling rule", f?.what === "A live, private one-to-one video call. It is not recorded. You can cancel for free any time before the call starts." && !JSON.stringify(f).includes("24 hours"), f?.what);
       check("the host's own time is written in her time zone", f?.hostTime.startsWith(`For ${maya.displayName}: `) === true && /C[SD]T$/.test(f?.hostTime ?? ""), f?.hostTime);
       const answerBy = answerDeadline({ startsAt: new Date(slot), requestedAt: new Date() }).getTime();
       const said = f?.points.flat().find((part): part is { time: string } => typeof part === "object" && "time" in part);
-      check("the points are the website's, with the moment the answer comes by as a moment for the phone to write", f?.points.length === 5 && typeof f.points[0][0] === "object" && "bold" in f.points[0][0] && f.points[0][0].bold === "This is a request, not a reservation." && said !== undefined && Math.abs(new Date(said.time).getTime() - answerBy) < 5000, JSON.stringify(f?.points[1]));
+      check("the points are the website's, with the moment the answer comes by as a moment for the phone to write", f?.points.length === 5 && typeof f.points[0][0] === "object" && "bold" in f.points[0][0] && f.points[0][0].bold === `${maya.displayName} has to accept before the call is booked.` && said !== undefined && Math.abs(new Date(said.time).getTime() - answerBy) < 5000, JSON.stringify(f?.points[1]));
       // Which points are in view from the start (plans/75-easier-to-use.md, part 6): every point still travels, and three of them are named.
-      check("three of the five are in view from the start: that it is a request, by when the answer comes, and the cancelling rule", JSON.stringify(f?.inView) === "[0,1,4]" && f?.points[4][0] === "You can cancel for free any time before the call starts.", JSON.stringify(f?.inView));
+      check("one of the five is in view from the start: the cancelling rule (plans/120)", JSON.stringify(f?.inView) === "[4]" && f?.points[4][0] === "You can cancel for free any time before the call starts.", JSON.stringify(f?.inView));
       check("it says that her ID is seen as confirmed, and nothing more", f?.idLine === `${maya.displayName} can see that your ID is confirmed, never your ID or the name on it.`);
       check("the note can hold what the website allows", f?.note.max === LIMITS.noteMax && f.note.label.includes(`${maya.displayName} sees it, and ${APP_NAME} only if one of you reports the other`));
       const again = await summary(maya.handle, slot, cust.jar);
@@ -282,17 +285,17 @@ async function main() {
       const paid = await summary(noor.handle, paidSlot, cust.jar);
       const p = paid.body?.kind === "ok" ? paid.body : null;
       check("a paid call: its price for the booked length, and the price it is worked out from", p?.price === "$40.00 for 30 minutes" && p.seen.price === 2000 && p.seen.freeCancel === 60, p?.price);
-      check("the box about the card carries the website's sentence, word for word", p?.cardTerms === CARD_TERMS("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Continue to card details");
+      check("the box about the card carries the website's wording, word for word: whole for an app from before, and in the two parts the website shows", p?.cardTerms === `${CARD_TERMS("$40.00")} ${CARD_MORE("$40.00")}` && p.cardTermsFold?.beside === CARD_TERMS("$40.00") && p.cardTermsFold.title === "Card terms" && p.cardTermsFold.more === CARD_MORE("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Continue to card details");
       check("a paid call says the same, with the host's own cancelling rule", p?.what === "A live, private one-to-one video call. It is not recorded. You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price.", p?.what);
       check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is held or charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && (() => {
         // The card point says what can be said before the host's yes (plans/101, rule 3): the moment itself for a time more than 3 days ahead, "24 hours" closer in.
         const promised = payByAtAsking({ startsAt: new Date(paidSlot), now: new Date() });
         return promised.kind === "day_before" ? p.points[8].some((part) => typeof part === "object" && "time" in part && new Date(part.time).getTime() === new Date(paidSlot).getTime() - 24 * 3_600_000) : JSON.stringify(p.points[8]).includes(promised.kind === "a_day" ? "you have 24 hours to fix it" : "you have 15 minutes to fix it");
       })());
-      check("three of the nine are in view from the start: that it is a request, that nothing is held or charged now, and the cancelling rule", JSON.stringify(p?.inView) === "[0,4,7]" && JSON.stringify(p?.points[4][0]) === JSON.stringify({ bold: "Nothing is held or charged now." }) && String(p?.points[7][0]).startsWith("You can cancel for free until 1 hour before the call starts."), JSON.stringify(p?.inView));
+      check("one of the nine is in view from the start: that nothing is held or charged now, with the cancelling rule (plans/120)", JSON.stringify(p?.inView) === "[4]" && JSON.stringify(p?.points[4]) === JSON.stringify([{ bold: "Nothing is held or charged now." }, " You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price."]), JSON.stringify(p?.inView));
       // The website's own page for the same time says the same.
       const web = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
-      check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(`Ask ${noor.displayName} for a call`) && web.text.includes("$40.00 for 30 minutes") && web.text.includes("This is a request, not a reservation."), `${web.status}`);
+      check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(CARD_MORE("$40.00")) && web.text.includes(`Call with ${noor.displayName}`) && web.text.includes("$40.00 for 30 minutes") && web.text.includes(`${noor.displayName} has to accept before the call is booked.`) && !web.text.includes("not a reservation"), `${web.status}`);
 
       // plans/62-stand-in-hosts.md, decision 28: the host's heading at the top of the summary, so that two hosts who typed
       // the very same name can still be told apart at the last step. The sentences keep the typed name.
@@ -308,7 +311,7 @@ async function main() {
         const b = other.body?.kind === "ok" ? other.body : null;
         check("two hosts who typed the same name: the same title, and told apart by the heading, each her own confirmed account (the one proven first) with the typed name below", a !== null && b !== null && a.title === b.title && a.heading.main === `YouTube @abnoor${RUN}` && b.heading.main === `Instagram @abtwin${RUN}` && a.heading.below === noor.displayName && b.heading.below === noor.displayName, JSON.stringify([a?.heading, b?.heading]));
         const webAgain = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
-        check("the website's page for the same time shows the same heading at its top, above the title, which keeps the typed name", new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @abnoor${RUN}</span><span[^>]*>${noor.displayName}</span>[\\s\\S]*<h1[^>]*>Ask ${noor.displayName} for a call`).test(webAgain.text) && !webAgain.text.includes(`@${noor.handle}`), String(webAgain.status));
+        check("the website's page for the same time shows the same heading at its top, above the title, which keeps the typed name", new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @abnoor${RUN}</span><span[^>]*>${noor.displayName}</span>[\\s\\S]*<h1[^>]*>Call with ${noor.displayName}`).test(webAgain.text) && !webAgain.text.includes(`@${noor.handle}`), String(webAgain.status));
         await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, twin.id));
         await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, [noor.id, twin.id]));
       }
@@ -594,7 +597,7 @@ async function main() {
       check("the tick is recorded with the wording's version, and Stripe's step is made", made1?.cardConsentVersion === CARD_CONSENT_VERSION && made1.cardConsentAt !== null && Boolean(made1.stripeSetupIntentId));
       check("nobody's time is taken yet, and no email has gone", !(await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       const page = (await requestPage(id, second.jar)).body;
-      check("its page shows the card step, with the website's words and by when", page?.stage === "card" && page.stageWords === "Almost there: enter your card to send the request." && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is held or charged now.") && page.card.button === "Save card and send request" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
+      check("its page shows the card step, with the website's words and by when", page?.stage === "card" && page.stageWords === "Almost there: enter your card to send the request." && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is held or charged now.") && page.card.button === "Request to book" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
       check("a request that was not sent yet offers no report", page?.report === null);
       // plans/62-stand-in-hosts.md, decision 28: saving the card is what sends the request (or books a kept time), so the
       // host's confirmed account is shown at this step too, on the phone and on the website.
@@ -659,7 +662,7 @@ async function main() {
         const lateWeb = await asBrowser(`/bookings/${lateId}`, { jar: third.jar });
         // What the page shows (its own bookkeeping, which repeats the words for the browser, is left out).
         const lateShown = lateWeb.text.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
-        check("the website's page says the same and shows no card form", lateWeb.status === 200 && lateShown.split("The time to enter a card for this request has passed. Nothing was sent.").length === 2 && !lateShown.includes("Almost there") && lateShown.includes("Choose the time again") && !lateShown.includes("Save card and send request") && !lateShown.includes("The card form could not be loaded"), `${lateWeb.status} ${lateShown.split("The time to enter a card").length - 1} ${lateShown.includes("Almost there")}`);
+        check("the website's page says the same and shows no card form", lateWeb.status === 200 && lateShown.split("The time to enter a card for this request has passed. Nothing was sent.").length === 2 && !lateShown.includes("Almost there") && lateShown.includes("Choose the time again") && !lateShown.includes("Request to book") && !lateShown.includes("The card form could not be loaded"), `${lateWeb.status} ${lateShown.split("The time to enter a card").length - 1} ${lateShown.includes("Almost there")}`);
         check("and the card sheet is refused", sentence(await step(lateId, "card", third.jar)) === "The time to enter a card for this request has passed. Nothing was sent.");
         // Even a card that Stripe has saved by then sends nothing: the request ends, and the helper removes the card.
         await stripe().setupIntents.confirm(lateRow.stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
@@ -851,7 +854,7 @@ async function main() {
       const offersCard = async (bookingId: string, jar: Jar) => {
         const page = (await requestPage(bookingId, jar)).body;
         const card = page?.card ?? null;
-        return page !== null && page.id === bookingId && page.stage === "card" && card !== null && typeof card === "object" && card.button === "Save card and send request" && typeof card.title === "string" && card.title !== "";
+        return page !== null && page.id === bookingId && page.stage === "card" && card !== null && typeof card === "object" && card.button === "Request to book" && typeof card.title === "string" && card.title !== "";
       };
       const setPaused = (userId: string, on: boolean) => db.update(schema.user).set({ pausedAt: on ? new Date() : null }).where(eq(schema.user.id, userId));
       /** A page whose details are withheld: the one sentence, a heading that names nobody, no step, and none of the other person's names anywhere in the answer. */
@@ -1061,7 +1064,7 @@ async function main() {
       check("nobody else does: not another person, not someone signed out; and for them that time is no longer open", (await hostPage(maya.handle, lena.jar)).kept === null && (await hostPage(maya.handle)).kept === null && !(await openTimes(maya.handle, lena.jar)).includes(freeAt) && freeTimes.includes(freeAt));
       const s = await keptSummary(maya.handle, free.id, kira.jar);
       check("its summary says what really happens: the call is booked at once, at the kept time's own start and length", s.kind === "ok" && s.kept === free.id && s.title === BOOK_WORDS.keptTitle(maya.displayName) && s.pointsTitle === BOOK_WORDS.keptPointsTitle && s.button === "Book this call" && s.startsAt === new Date(freeAt).toISOString() && s.minutes === 30 && JSON.stringify(s.points).includes("This time is kept for you."), JSON.stringify(s).slice(0, 200));
-      check("a free kept time has three points, and all three are in view: nothing is folded", s.kind === "ok" && s.points.length === 3 && JSON.stringify(s.inView) === "[0,1,2]", s.kind === "ok" ? JSON.stringify(s.inView) : s.kind);
+      check("a free kept time has three points, and two are in view: that it is booked at once, and the cancelling rule (plans/120)", s.kind === "ok" && s.points.length === 3 && JSON.stringify(s.inView) === "[1,2]", s.kind === "ok" ? JSON.stringify(s.inView) : s.kind);
       check("someone else, and a made-up id, get \"no longer open\"", (await keptSummary(maya.handle, free.id, lena.jar)).kind === "gone" && (await keptSummary(maya.handle, randomUUID(), kira.jar)).kind === "gone" && (await keptSummary(maya.handle, "not-an-id", kira.jar)).kind === "gone");
       const ok = s as Ok;
       const lenaTries = await send(maya.handle, { ...ok, requestKey: newRequestKey(new Date()) }, lena.jar, { kept: free.id });

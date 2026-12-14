@@ -4281,3 +4281,85 @@ So the builder kept the sentence on the booking pages and did not leave it to th
 5. Whether "Maya says…" is right, given that the law asks for her declaration and not for a
    check by Connect, and whether Connect must do anything when her answer is plainly wrong (a
    host who earns regularly and says "private person").
+
+## 75. "Reserve", a shorter tick box, and a host's accounts without "account confirmed" (new, plan 120, 14 December 2026; decided by the founder; built)
+
+**What changed.** The founder asked for less text on the pages where a customer chooses and
+asks for a call (plans/120-reserve-and-a-shorter-booking-step.md). Four of the changes are
+for a lawyer to look at.
+
+**(a) The button says "Reserve", and the host still has to accept.** On a host's page a
+customer presses a time and then "Reserve". Nothing is reserved by that press: the next page
+is headed "Call with Maya" and has a box "Request this time, subject to Maya's approval". The
+button that sends it says "Request to book". The host's page itself no longer says that this
+is a request (the sentence "This sends a request. It does not reserve the time…" is gone).
+Under "Full details" the first point reads "Maya has to accept before the call is booked.
+Other people may ask for the same time, and Maya chooses." The Terms draft of 15 December
+adds to section 5.5: "Where a host has to accept, the button you press may say "Reserve" or
+"Request to book": it sends a request, and nothing is booked until the host accepts."
+
+**(b) One line of the points is in view.** For a paid call: "Nothing is held or charged now."
+and the cancelling rule (with what cancelling late costs). Everything else is under a closed
+"Full details" above the button: by when the host answers, when the money is held, what is
+charged after the call, what "End call now" costs, what happens when the card cannot be held.
+
+**(c) The tick box is shorter.** Beside the box: "I allow Creator Blvd to save my card for
+this booking and, if my request is accepted, to charge up to $50.00 after the call. Where I
+have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and
+know that the right ends once the call has taken place." Under a closed "Card terms" right
+below the box: "If your request is accepted, up to $50.00 is held on your card while you are
+not present. If you ask for more time during the call, the price of that extra time is held
+on the same card and charged in the same way. The card is removed once the call is over."
+The wording's version is "2026-12-g" and is recorded with the request, as before.
+
+What the texts say that we went by:
+
+- Stripe, "Save a customer's payment method without making a payment", Compliance: the terms
+  must include "the customer's agreement to your initiating a payment or a series of payments
+  on their behalf for specified transactions", "the anticipated timing and frequency of
+  payments" and "how you determine the payment amount".
+- Directive 2011/83/EU, Article 8(8): where the consumer wants a service to begin during the
+  withdrawal period, "the trader shall require that the consumer make an express request and
+  request the consumer to acknowledge that, once the contract has been fully performed by the
+  trader, the consumer will no longer have the right of withdrawal". Article 14(4)(a)(ii): the
+  consumer bears no cost where he "has not expressly requested performance to begin during
+  the withdrawal period".
+- The Consumer Contracts Regulations 2013 (UK), regulation 36: the same two things ("an
+  express request", and "the acknowledgement that the consumer would lose that right once the
+  contract had been fully performed").
+
+**(d) A host's page lists her accounts without the words "account confirmed".** Only accounts
+she has proven are listed, as before. The Terms draft of 15 December changes section 4.5 so
+that it holds "with or without the words "account confirmed" beside it". The capital-letter
+paragraph that names the words "ACCOUNT CONFIRMED" is unchanged: an app built before still
+shows them.
+
+**(e) The note's label is "Message to Maya".** It read: "What would you like to talk about?
+(optional, up to 300 characters; Maya sees it, and Creator Blvd only if one of you reports the
+other)". The form no longer says who may read the note. The Privacy Policy says that a host
+sees the note of a request made to her.
+
+**Questions.**
+
+1. Whether a button "Reserve" over what is a request is misleading (Directive 2005/29/EC,
+   Articles 6 and 7; the UK's Digital Markets, Competition and Consumers Act 2024, Part 4,
+   Chapter 1), given what the next page says before anything is sent, or whether the host's
+   page must say "request" again.
+2. Whether "I ask for the call as booked and know that the right ends once the call has taken
+   place" is still an express request and an acknowledgement in the sense of Article 8(8) and
+   regulation 36. The sentence before read: "I ask for this call to take place as booked,
+   also within those 14 days, and I understand that the right ends once the call has taken
+   place."
+3. Whether a tick beside two sentences covers what stands under a closed "Card terms" directly
+   below it: the hold while the customer is not present, and above all more time asked for
+   during the call, which is charged to the same card. (Section 23 asks a like question about the one
+   tick for a membership.)
+4. Whether a card charge can be defended at a bank dispute when the cancelling rule was in
+   view and the rest of the charging rules were one press away.
+5. Whether listing an account without the words "account confirmed" changes what Connect is
+   taken to say about it, and whether section 4.5 as redrafted is enough.
+6. People who accepted the Terms of 14 December are asked to accept the draft of 15 December
+   when they next open the app, as with every new version. Whether a change like 4.5 and 5.5
+   needs that, or could be a notice.
+7. Whether the Privacy Policy says clearly enough that our staff may read a note when one of the
+   two reports the other, now that the form does not say it.

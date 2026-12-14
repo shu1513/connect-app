@@ -35,14 +35,14 @@ const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLoca
 
 /**
  * The open times as a month calendar (plans/70-open-times-calendar.md): the days with open times
- * can be pressed, the others are grey, and the chosen day's times stand beside the calendar (under
- * it on a phone). It opens on the first open day; an arrow chooses its month's first open day.
+ * can be pressed (green), the others are grey, and the chosen day's times stand beside the calendar (under
+ * it on a phone). A press on a time chooses it (blue, like the chosen day), and a button under the times goes on with it. It opens on the first open day; an arrow chooses its month's first open day.
  *
  * Everything is in the visitor's own time zone. The server cannot know that zone, so it sends
  * exact moments and the browser says which day each falls on. The rules are in `src/lib/home/month.ts`,
  * which the phone apps read too.
  */
-export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: string[]; hrefBase: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string }) {
+export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel }: { starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string }) {
   const zone = useSyncExternalStore(never, browserZone, () => null);
   const today = useSyncExternalStore(
     never,
@@ -51,6 +51,8 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
   );
   const open = useMemo(() => (zone ? openDays(starts, zone) : []), [starts, zone]);
   const [last, setLast] = useState<Shown | null>(null);
+  // The time that was pressed. It counts only while its day is the one shown: another day starts with no time chosen.
+  const [picked, setPicked] = useState<string | null>(null);
   const dayHeading = useRef<HTMLHeadingElement>(null);
   if (!zone) return <p className="mt-4 text-sm opacity-70">Loading the open times…</p>;
 
@@ -64,6 +66,7 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
+  const chosenTime = picked !== null && times.includes(picked) ? picked : null;
 
   const earlier = opensEarlier(open, shown.month);
   const later = opensLater(open, shown.month);
@@ -77,7 +80,8 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
   return (
     <div className="mt-4">
       <p className="text-sm opacity-70">
-        Times are shown in your time zone ({zone.replace(/_/g, " ")}).{isMarked.size > 0 && markedLabel ? ` ★ ${markedLabel}` : ""}
+        Time zone: {zone.replace(/_/g, " ")}
+        {isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
       </p>
       <div className="mt-3 grid gap-5 sm:grid-cols-[18rem_minmax(0,1fr)] sm:gap-6">
         <div>
@@ -144,25 +148,32 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
                     {part.starts.map((iso) => {
                       const star = isMarked.has(iso) && markedLabel ? markedLabel : null;
                       return (
-                        // (The site's style gives a time wide sides; "px-1!" lets narrower ones win, so three fit in a row on a phone.)
-                        <Link
-                          key={iso}
-                          href={`${hrefBase}&start=${encodeURIComponent(iso)}`}
-                          aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`}
-                          className="justify-center rounded border border-neutral-500 px-1! py-1.5 text-center text-sm whitespace-nowrap hover:bg-blue-600 hover:text-white"
-                        >
+                        // A press chooses the time (it turns blue); the button under the times goes on with it. Narrow sides, so three fit in a row on a phone.
+                        // ("data-go": where that button will lead for this time, for the check scripts to read.)
+                        <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`} className={warm.time} onClick={() => setPicked(iso)}>
                           {timeName(iso)}
                           {isMarked.has(iso) && (
                             <span title={markedLabel} className="ml-1" aria-hidden>
                               ★
                             </span>
                           )}
-                        </Link>
+                        </button>
                       );
                     })}
                   </div>
                 </div>
               ))}
+              {/* The one button that goes on, there once a time is chosen (the founder, 14 December 2026). A link, so it also opens in a new tab. */}
+              <p className="sr-only" role="status">
+                {chosenTime ? `${timeName(chosenTime)} chosen. ${goOn} is under the times.` : ""}
+              </p>
+              {chosenTime && (
+                <p className="mt-4">
+                  <Link href={`${hrefBase}&start=${encodeURIComponent(chosenTime)}`} className={`${warm.button} ${warm.reserve}`} aria-label={`${goOn}: ${chosenName}, ${timeName(chosenTime)}`} data-reserve>
+                    {goOn}
+                  </Link>
+                </p>
+              )}
             </>
           ) : (
             <p className="text-sm opacity-70">No open times in {named(`${shown.month}-15`, { month: "long" })}.</p>
