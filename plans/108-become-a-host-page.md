@@ -739,5 +739,12 @@ tests, the type check and the style check pass. Not checked: the green in the ph
 a phone (two colour values changed; the apps show it with their next build), Safari and
 Firefox. Not read by Astra: words, colours and a picture.
 
+**CodeRabbit's review (one point, not taken).** It asked to put "at the earliest" back into
+step 4, or to add a visible note beside it: a payment under a bank dispute cannot be
+collected at 24 hours, and the answer that says so is closed until pressed. The point is
+true. It is not taken because the sentence is the founder's own, given word for word; the
+question is in the lawyer's file (section 61), and the founder is told. The heading was
+changed after that review; it is a change of words only and was not read again.
+
 **The live site.** The page the founder looked at was older than the code: the live site
 shows a merge only after "Manual Deploy" at Render.
