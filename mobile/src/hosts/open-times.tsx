@@ -50,9 +50,10 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * are shown to read (her own page).
  *
  * With `goOn` ("Reserve"), a touch chooses the time (it turns blue), and a button with those words appears under
- * the times and leads on with it (plans/120-reserve-and-a-shorter-booking-step.md).
+ * the times and leads on with it (plans/120-reserve-and-a-shorter-booking-step.md). `goOnWith` is said after that
+ * word to a screen reader ("with your membership"), where a screen has two calendars.
  */
-export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string }) {
   const colors = useColors();
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
@@ -237,8 +238,11 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
               </View>
             </View>
           ))}
-          {/* "Reserve": there once a time is chosen, under the times, and it leads on with that time. */}
-          {goOn && onChoose && chosenTime ? <Button label={goOn} onPress={() => onChoose(chosenTime)} /> : null}
+          {/* "Reserve": there once a time is chosen, under the times, and it leads on with that time. A screen reader hears
+              the day and the time with it: a member's screen has two calendars, and each can have its own button. */}
+          {goOn && onChoose && chosenTime ? (
+            <Button label={goOn} says={`${goOn}${goOnWith ? ` ${goOnWith}` : ""}: ${chosenName}, ${labelOf.get(chosenTime) ?? ""}${isMarked.has(chosenTime) && markedLabel ? `, ${markedLabel}` : ""}`} onPress={() => onChoose(chosenTime)} />
+          ) : null}
         </View>
       ) : (
         // One rare case: a month with no open day between two that have some. The filled arrow leads on.

@@ -343,6 +343,7 @@ function OneHostPage({ handle }: { handle: string }) {
                     marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
                     markedLabel="A time for members only"
                     goOn={RESERVE}
+                    goOnWith="with your membership"
                     onChoose={(start) => (member.chosen ? router.push({ pathname: "/member-book/[handle]", params: { handle, start, length: String(member.chosen) } }) : undefined)}
                   />
                 )}

@@ -122,9 +122,10 @@ type ButtonKind = "main" | "plain" | "danger";
 
 /**
  * A button. "main" is the one thing to do on a screen; "plain" is everything else; "danger" is
- * for what cannot be undone. While `busy` it cannot be pressed again and says so.
+ * for what cannot be undone. While `busy` it cannot be pressed again and says so. `says` is what a screen reader
+ * reads in place of the label, where two buttons on a screen carry the same word.
  */
-export function Button({ label, onPress, kind = "main", busy = false, disabled = false }: { label: string; onPress: () => void; kind?: ButtonKind; busy?: boolean; disabled?: boolean }) {
+export function Button({ label, onPress, kind = "main", busy = false, disabled = false, says }: { label: string; onPress: () => void; kind?: ButtonKind; busy?: boolean; disabled?: boolean; says?: string }) {
   const colors = useColors();
   const off = busy || disabled;
   const fill = kind === "main" ? colors.accent : colors.surface;
@@ -134,7 +135,7 @@ export function Button({ label, onPress, kind = "main", busy = false, disabled =
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={says ?? label}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={onPress}
