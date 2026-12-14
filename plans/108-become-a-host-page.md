@@ -681,3 +681,58 @@ was open since 9 December (real-looking people instead of the two letters).
   cannot show this kind of picture file (WebP). Not read by Astra: one picture and a few lines.
 - Everything above in this file that says the call is drawn, or that the page has no photo of
   a person, tells of the page as it was before this.
+
+## The founder: new words for the four steps, and a green, shorter calendar (13 December 2026)
+
+The founder looked at the live page and asked for:
+
+- **The calendar picture.** Shorter, "for example from 9 AM to 5 PM". Not all three days
+  open: "just make Thursday and Saturday available, at different times. So maybe Thursday
+  2-4 PM and Saturday 10-1." And: "when someone is available, maybe we use green as the
+  color on the calendar?"
+- **The words of the four steps**, each given by the founder:
+  1. "Set your available hours and rate." "You choose the hours you want to take a call and
+     how much it costs to talk to you."
+  2. "Followers request a call with you." "Your follower can request a chat with you. You
+     can choose to accept it or decline it."
+  3. "Talk with your follower." "A private video call with your computer's browser or your
+     phone."
+  4. "Get paid." "You can collect the money for the call 24 hours after the call ends."
+
+**As built.**
+
+- The four steps read as above. The builder changed two small things in the founder's
+  words: "costs" for "cost" in step 1, and a full stop at the end of each sentence.
+- The calendar picture shows Thursday, Friday and Saturday from 9 AM to 5 PM: Thursday
+  open from 2:00 to 4:00 PM, Saturday from 10:00 AM to 1:00 PM, Friday empty. It is still a
+  real screen. The picture tool gives Maya these hours, presses the arrow until the three
+  days begin on a Thursday, scrolls the hours to 9 AM and cuts the picture at 5 PM. Sam's
+  request in the second picture is now for a Thursday at 3:00 PM, inside her hours.
+- **Green is the real colour now, not only the picture's.** The picture is a real screen, so
+  the colour was changed where it is drawn: on the host's "Available hours" calendar, on the
+  website and in the phone apps, open hours are light green with dark green words (they were
+  light orange). A date's own hours keep their dashed edge, now green.
+
+**The builder's choices, to confirm.**
+
+- Which green: the light green of the home page's box "It is time for your call", one step
+  deeper for the usual week's hours.
+- Only the host's "Available hours" calendar turned green. The month calendar on a host's
+  public page still marks an open day in light orange, and the calendar of calls still
+  draws a call she hosts in light orange. They were not asked about and were left alone.
+- The picture of the request still shows three buttons (Accept, Decline, "Propose another
+  time"), because that is the real screen; the sentence beside it now names two.
+- Step 4 no longer says "at the earliest" and no longer says how the money is collected.
+  When the money can come later than 24 hours is still said under "When do I get the
+  money?" further down the page. A note is in the lawyer's file (section 61).
+- Step 1 names the rate; the picture beside it shows the hours only.
+
+**Checked.** The picture tool ran against a new, empty test database and a test website; the
+new page was looked at in a real browser at a computer's width (1,200) and a phone's (375):
+the four steps read as above, all four pictures load, nothing sticks out sideways. The page's
+tests, the type check and the style check pass. Not checked: the green in the phone apps on
+a phone (two colour values changed; the apps show it with their next build), Safari and
+Firefox. Not read by Astra: words, colours and a picture.
+
+**The live site.** The page the founder looked at was older than the code: the live site
+shows a merge only after "Manual Deploy" at Render.

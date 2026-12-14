@@ -3790,6 +3790,17 @@ pressed. New question: an answer that is closed until pressed is still "said" to
 she applies, is it?
 
 
+**The founder's new words for the four steps (13 December 2026).** The step "Get paid." now
+reads: "You can collect the money for the call 24 hours after the call ends." Before, it
+said "at the earliest". The answer under "When do I get the money?", further down the same
+page, still says "at the earliest" and names when it is later (the follower has not paid
+yet, a refund, a bank dispute, Stripe's own waiting days in some countries). New question:
+is the short sentence in the step acceptable beside that longer answer, or must the step
+itself say "at the earliest"? The step about requests now says "You can choose to accept it
+or decline it." and the step about the call says "A private video call with your computer's
+browser or your phone."
+
+
 ## 62. The Host Agreement says "self-employed", and the lowest price against minimum wages (new, 9 December 2026; decided by the founder; a draft of the Host Agreement, 14 December 2026)
 
 **What it is.** The founder asked whether the lowest price a host may set, $5.00 for 15
