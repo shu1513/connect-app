@@ -17930,10 +17930,10 @@ member's calendar, the phone's dark look, a screen reader.
 **What was built.** The founder, after seeing the pages: a cancelling rule that is not free right
 up to the call is shown, not tucked away. `pointsInView` (src/lib/booking/book-words.ts) now puts
 the cancelling point in view, right after the money line, when the call is paid and her rule is 1,
-12 or 24 hours, or when the call starts sooner than that time. "Free any time before the call
-starts" stays under "Full details". The apps get the same from the server (`inView`), with no
+12 or 24 hours, or when the call starts sooner than that time. For a paid call, "free any time
+before the call starts" stays under "Full details"; a free call has it in view, as before. The apps get the same from the server (`inView`), with no
 change to the apps. The app's grey first line (`whatIsAskedFor`) names the cancelling rule only
-when it is the free one, so no rule is said twice on one screen. And "Nothing is charged now."
+when it is the free one, so a rule that costs something is not said twice on one screen. And "Nothing is charged now."
 replaces "Nothing is held or charged now." on the card page, the card page of a kept time, and in
 the points of a call now. No wording the tick is recorded for has changed, so no new version.
 And the app's booking screen no longer shows the grey line "A live, private one-to-one video call.

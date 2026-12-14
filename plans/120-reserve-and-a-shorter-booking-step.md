@@ -61,8 +61,9 @@ times. He presses it and reads the next page, headed **"Call with Maya"**:
     has a cancelling rule that is not free right before the call, I think we should show it").
     So a host's rule of 1, 12 or 24 hours stands in view as a second line under "Nothing is
     charged now…", and so do the words for a call that starts sooner than her time for free
-    cancelling. "You can cancel for free any time before the call starts." stays under "Full
-    details". (Third pull request, website and server; the apps take it from the server.)
+    cancelling. For a paid call, "You can cancel for free any time before the call starts."
+    stays under "Full details"; a free call has that sentence in view, as before. (Third pull
+    request, website and server; the apps take it from the server.)
 15. "Nothing is charged now." in place of "Nothing is held or charged now." where it fits ("most
     people don't know what is hold"): on the card page, on the card page of a kept time, and in
     the points of a call now. Left as they are: the sentences that look back ("Nothing was held
@@ -71,7 +72,8 @@ times. He presses it and reads the next page, headed **"Call with Maya"**:
     cancel for free any time before the call starts." goes from the booking screen ("remove the
     line", after a picture of it). The server still sends it (`what`), for an app built before;
     for those it names the cancelling rule only when cancelling is free until the call starts,
-    so that a rule in view (decision 14) is not said twice.
+    so that a rule that costs something, which is in view (decision 14), is not said twice. (An
+    app built before still shows "free any time" in that line and among its points.)
     To know: the line was put there in plan 45, part 06, to say on the screen where a card is
     asked for that this is a live call between two people, which is the kind of sale the app
     stores allow outside their own payment. No store rule asks for that sentence on that
