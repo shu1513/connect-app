@@ -699,8 +699,13 @@ The founder looked at the live page and asked for:
      phone."
   4. "Get paid." "You can collect the money for the call 24 hours after the call ends."
 
+- **The heading.** While this was built, the founder: instead of "Become a host. Get paid to
+  talk with your followers.", "how about just 'Get paid to talk with your followers.'"
+
 **As built.**
 
+- The page's large heading reads "Get paid to talk with your followers." The button under
+  it, the browser tab and the card a chat app makes still say "Become a host".
 - The four steps read as above. The builder changed two small things in the founder's
   words: "costs" for "cost" in step 1, and a full stop at the end of each sentence.
 - The calendar picture shows Thursday, Friday and Saturday from 9 AM to 5 PM: Thursday

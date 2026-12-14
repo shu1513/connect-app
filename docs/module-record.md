@@ -17838,11 +17838,12 @@ that are the builder's own, and what is not built: plans/119-kept-feed-on-the-ph
 
 ## "Become a host": the founder's words for the four steps, and green open hours (13 December 2026)
 
-**Why.** The founder looked at the live page and gave new words for all four steps, asked for
+**Why.** The founder looked at the live page and gave new words for the heading and all four steps, asked for
 a shorter calendar picture (9 AM to 5 PM) with only Thursday and Saturday open, at different
 times, and asked that open hours be green.
 
-**What.** The four steps of /become-a-host read: "Set your available hours and rate.",
+**What.** The page's large heading is "Get paid to talk with your followers." (it began
+with "Become a host."). The four steps of /become-a-host read: "Set your available hours and rate.",
 "Followers request a call with you.", "Talk with your follower.", "Get paid.", each with the
 founder's sentence (`src/lib/profiles/become-words.ts`). The calendar picture shows Thursday
 2:00 to 4:00 PM and Saturday 10:00 AM to 1:00 PM, from 9 AM to 5 PM. Open hours on the host's
