@@ -67,9 +67,14 @@ describe("the words", () => {
   });
 
   it("keeps the founder's shorter page: four steps, and nothing of the example, regulars or members", () => {
-    expect(BECOME.steps.map((step) => step.title)).toEqual(["Set your hours.", "Followers ask for a time.", "Talk with your follower.", "Get paid."]);
-    expect(BECOME.steps[1].text).toBe("Your follower can request a live chat with you. You accept it, decline it or propose another time.");
-    expect(BECOME.steps[3].text).toContain("with the click of one button");
+    expect(BECOME.steps.map((step) => step.title)).toEqual(["Set your available hours and rate.", "Followers request a call with you.", "Talk with your follower.", "Get paid."]);
+    // The founder's sentences of 13 December 2026.
+    expect(BECOME.steps.map((step) => step.text)).toEqual([
+      "You choose the hours you want to take a call and how much it costs to talk to you.",
+      "Your follower can request a chat with you. You can choose to accept it or decline it.",
+      "A private video call with your computer's browser or your phone.",
+      "You can collect the money for the call 24 hours after the call ends.",
+    ]);
     expect(JSON.stringify(BECOME)).not.toMatch(/member|Regulars|\$100/);
   });
 });

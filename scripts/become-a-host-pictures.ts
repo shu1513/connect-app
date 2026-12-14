@@ -5,8 +5,9 @@
  * real pages of the running app in a hidden Chrome at a phone's width, and saves the part of each that the page
  * shows into public/become-a-host. Then it removes the people again. The story it plays, in this order:
  *
- *   1. Sam asks Maya for one hour on Tuesday at 3:00 PM: $100.00 at her price of $25.00 for 15 minutes.
- *      Pictures: her week with her open hours, the request.
+ *   1. Maya is open on Thursdays from 2:00 to 4:00 PM and on Saturdays from 10:00 AM to 1:00 PM. Sam asks her for
+ *      one hour on Thursday at 3:00 PM: $100.00 at her price of $25.00 for 15 minutes.
+ *      Pictures: three days of her calendar from a Thursday, 9 AM to 5 PM, with her open hours; the request.
  *   2. The call has happened and is paid. Pictures: her earnings ("Ready to collect").
  *
  * Run it again whenever a pictured screen or a money rule changes, in the same change, and copy the sizes it prints
@@ -49,9 +50,17 @@ const ZONE = "America/New_York";
 /** A phone's width, and two picture dots for each of its dots, so the letters stay sharp. */
 const WIDTH = 375;
 const SCALE = 2;
-/** Maya's open hours, every day: 2:00 PM to 6:00 PM. */
-const OPENS_AT_HOUR = 14;
-const CLOSES_AT_HOUR = 18;
+/**
+ * Maya's open hours (the founder, 13 December 2026): Thursday 2:00 to 4:00 PM and Saturday 10:00 AM to 1:00 PM, and
+ * nothing on the Friday between them. A weekday is 1, Monday, to 7, Sunday, as the database counts it.
+ */
+const THURSDAY = 4;
+const OPEN_HOURS = [
+  { weekday: THURSDAY, fromHour: 14, toHour: 16 },
+  { weekday: 6, fromHour: 10, toHour: 13 },
+] as const;
+/** The hours the picture of her calendar shows: 9 AM to 5 PM, one hour before her first open hour and one after her last. */
+const PICTURE_HOURS = { from: 9, to: 17 } as const;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Jar = Map<string, string>;
@@ -148,9 +157,9 @@ async function main() {
     await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: "mayacooks", nameKey: "mayacooks", url: "https://www.youtube.com/@mayacooks", code: `become-${RUN}`, codeExpiresAt: now, confirmedAt: now, isHeading: true });
     await db.insert(schema.identityChecks).values({ userId: maya.id, stripeSessionId: `vs_become_${RUN}`, status: "verified", adult: true, verifiedName: host, checkedAt: now });
     await db.insert(schema.hostSettings).values({ userId: maya.id, stripeAccountId: `acct_become${RUN}`, payoutsReady: true, payoutsCheckedAt: now }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { stripeAccountId: `acct_become${RUN}`, payoutsReady: true, payoutsCheckedAt: now } });
-    // Her calendar: 2:00 PM to 6:00 PM, every day (1 is Monday, 7 is Sunday), so that the picture of her week shows open hours whatever day this is run on.
+    // Her calendar: open on two days of the week. The picture is taken of the next three days that begin with a Thursday, whatever day this is run on.
     await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: ZONE, lengths: "15,30,45,60", noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
-    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: maya.id, weekday, startMinute: OPENS_AT_HOUR * 60, endMinute: CLOSES_AT_HOUR * 60 })));
+    await db.insert(schema.weeklyHours).values(OPEN_HOURS.map((open) => ({ hostId: maya.id, weekday: open.weekday, startMinute: open.fromHour * 60, endMinute: open.toHour * 60 })));
 
     const request = async (startsAt: Date) => {
       const [row] = await db
@@ -242,19 +251,29 @@ async function main() {
     const requestBox = (id: string) => `document.querySelector('[data-request="${id}"]')?.parentElement?.closest("li")`;
 
     // ---------------------------------------------------------------------- 1. Sam asks for the first time
-    const first = await request(nextWeekdayAt(2, 15, 2));
+    const first = await request(nextWeekdayAt(THURSDAY, 15, 2));
     await signIn(true);
     await open("/host/calendar", "[data-hours-calendar]");
-    // The hours scroll in a window of their own, which opens at 8 in the morning. It is moved to one hour before hers begin (and a little more, so that the hour named on the top line is whole), and the
-    // picture ends just under her hours: the month, the days and her open hours, without the empty morning (the founder, 11 December 2026:
-    // "the calendar can be a bit shorter").
+    // A phone shows three days, beginning today, and "›" moves three days on. It is pressed until the three days are a Thursday, a Friday and a
+    // Saturday: within seven presses one of them begins on a Thursday, and that is inside the four weeks her calendar reaches.
+    const beginsOnThursday = `new Date(document.querySelector("[data-hours-days]").dataset.hoursDays.split(",")[0] + "T12:00:00Z").getUTCDay() === ${THURSDAY}`;
+    for (let presses = 0; !(await inPage<boolean>(beginsOnThursday)); presses++) {
+      if (presses === 7 || !(await inPage<boolean>(`(() => { const after = document.querySelector("[data-hours-after]"); if (!after || after.disabled) return false; after.click(); return true; })()`))) throw new Error("No three days beginning on a Thursday were found on Maya's calendar.");
+      await pause(300);
+    }
+    // The hours scroll in a window of their own, which opens at 8 in the morning. It is moved so that it begins at 9 AM (and a little before, so that the hour named
+    // on the top line is whole), and the picture ends at 5 PM: the month, the three days and her open hours, without the empty early morning and
+    // evening (the founder, 13 December 2026: "from 9 AM to 5 PM").
+    const hourLine = (hour: number) => `(() => { const column = document.querySelector("[data-hours-column]").getBoundingClientRect(); const at = column.top + (column.height / 24) * ${hour}; return { getBoundingClientRect: () => ({ top: at, bottom: at }) }; })()`;
     const moved = await inPage<boolean>(
-      `(() => { const hours = document.querySelector("[data-hours-window]"); const block = document.querySelector("[data-hours-block]"); const column = block?.closest("[data-hours-column]"); if (!hours || !block || !column) return false; const hour = (block.getBoundingClientRect().top - column.getBoundingClientRect().top) / ${OPENS_AT_HOUR}; hours.scrollTop += block.getBoundingClientRect().top - hours.getBoundingClientRect().top - hour - 10; return true; })()`,
+      `(() => { const hours = document.querySelector("[data-hours-window]"); const column = document.querySelector("[data-hours-column]"); if (!hours || !column) return false; hours.scrollTop += column.getBoundingClientRect().top + (column.getBoundingClientRect().height / 24) * ${PICTURE_HOURS.from} - hours.getBoundingClientRect().top - 10; return true; })()`,
     );
-    if (!moved) throw new Error("Maya's open hours were not found on her calendar.");
+    if (!moved) throw new Error("The hours were not found on Maya's calendar.");
     await pause(300);
-    // A little more air below, so that the hour named on the closing line is whole.
-    await shoot("week", `${part("[data-hours-heading]")}?.parentElement`, part("[data-hours-block]"), 12, 18);
+    const blocks = await inPage<number>(`document.querySelectorAll("[data-hours-block]").length`);
+    if (blocks !== OPEN_HOURS.length) throw new Error(`Maya's calendar shows ${blocks} blocks of open hours in these three days, not ${OPEN_HOURS.length}.`);
+    // A little air below, so that the hour named on the last line is whole.
+    await shoot("week", `${part("[data-hours-heading]")}?.parentElement`, hourLine(PICTURE_HOURS.to), 12, 10);
     await open("/host/requests", `[data-request="${first.id}"]`);
     await shoot("request", requestBox(first.id));
 

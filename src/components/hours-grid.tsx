@@ -541,7 +541,8 @@ function Painter({
                     const inBox = box && box.ref && box.day === one && refKey(box.ref) === key ? boxTimes : null;
                     const at = pulled ?? inBox ?? block;
                     const label = `${dayLong(one)}, ${blockWords(at)}, ${own ? GRID_WORDS.onlyMark.toLowerCase() : everyWords(weekdayOfDay(one)).toLowerCase()}${block.membersOnly ? `, ${GRID_WORDS.membersOnly.toLowerCase()}` : ""}`;
-                    const look = `${own ? "border border-dashed border-[#9a3412] bg-[#ffedd5]" : "bg-[#fed7aa]"} ${pulled || inBox ? "opacity-70 ring-2 ring-[#9a3412]" : ""} text-[#7c2d12]`;
+                    // Her open hours are green (the founder, 13 December 2026); they were light orange, the colour the calendar of calls gives a call she hosts.
+                    const look = `${own ? "border border-dashed border-[#166534] bg-[#dcfce7]" : "bg-[#bbf7d0]"} ${pulled || inBox ? "opacity-70 ring-2 ring-[#166534]" : ""} text-[#14532d]`;
                     const inside = (
                       <>
                         {/* Over two lines where the day is narrow: a block is at least a quarter of an hour tall, an hour has room for both. */}
@@ -570,10 +571,10 @@ function Painter({
                             </button>
                             {/* The two edges: a strip to drag, over the block's edge. Under a finger it does not scroll the page. */}
                             <span aria-hidden className="absolute inset-x-0 -top-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-top-2 [@media(pointer:coarse)]:h-4" data-hours-handle="start" onClick={pressed(one, block.ref, block)} {...pull("start", one, block.ref, block)}>
-                              <span className="mx-auto mt-1.5 block h-0.5 w-5 rounded-full bg-[#9a3412]/40 [@media(pointer:coarse)]:mt-2.5" />
+                              <span className="mx-auto mt-1.5 block h-0.5 w-5 rounded-full bg-[#166534]/40 [@media(pointer:coarse)]:mt-2.5" />
                             </span>
                             <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-bottom-2 [@media(pointer:coarse)]:h-4" data-hours-handle="end" onClick={pressed(one, block.ref, block)} {...pull("end", one, block.ref, block)}>
-                              <span className="mx-auto mt-0.5 block h-0.5 w-5 rounded-full bg-[#9a3412]/40 [@media(pointer:coarse)]:mt-1" />
+                              <span className="mx-auto mt-0.5 block h-0.5 w-5 rounded-full bg-[#166534]/40 [@media(pointer:coarse)]:mt-1" />
                             </span>
                           </>
                         ) : (
@@ -584,7 +585,7 @@ function Painter({
                   })}
                   {/* A block that does not exist yet: being painted, or waiting in its box. */}
                   {painting && (
-                    <div className="pointer-events-none absolute right-px left-px rounded-md border border-dashed border-[#9a3412] bg-[#fed7aa]/60 px-1 text-[11px] leading-[13px] text-[#7c2d12]" style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`}>
+                    <div className="pointer-events-none absolute right-px left-px rounded-md border border-dashed border-[#166534] bg-[#bbf7d0]/60 px-1 text-[11px] leading-[13px] text-[#14532d]" style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`}>
                       {clockWords(painting.startMinute)} – {clockWords(painting.endMinute)}
                     </div>
                   )}
@@ -604,8 +605,8 @@ function Painter({
       </div>
 
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-hours-key>
-        <Key look="bg-[#fed7aa]" words={GRID_WORDS.keyUsual} />
-        <Key look="border border-dashed border-[#9a3412] bg-[#ffedd5]" words={GRID_WORDS.keyOwn} />
+        <Key look="bg-[#bbf7d0]" words={GRID_WORDS.keyUsual} />
+        <Key look="border border-dashed border-[#166534] bg-[#dcfce7]" words={GRID_WORDS.keyOwn} />
         {offParts.length > 0 && <Key look="bg-[#d6d3d1]" words={GRID_WORDS.timeOff} />}
       </p>
 

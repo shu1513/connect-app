@@ -58,17 +58,19 @@ export const BECOME = {
   cardLine: "Offer private video calls to your followers. Set your price and choose your hours.",
   cardPicture: "Get paid to talk with your followers",
 
-  heading: "Become a host. Get paid to talk with your followers.",
+  // The founder's (13 December 2026). It began with "Become a host."; the button under it says that.
+  heading: "Get paid to talk with your followers.",
   intro: `Your followers want to talk to you. On ${APP_NAME} they book a private video call with you. You set the price and choose when you are free.`,
   signIn: "Sign in",
 
   how: "How it works",
   steps: [
-    { title: "Set your hours.", text: "You choose the days and times when you are free." },
-    // The founder's sentence, a step of its own since 11 December 2026 ("live chat" is the founder's word here).
-    { title: "Followers ask for a time.", text: "Your follower can request a live chat with you. You accept it, decline it or propose another time." },
-    { title: "Talk with your follower.", text: "A private video call, just the two of you, right in your phone's or computer's browser. Nothing to install." },
-    { title: "Get paid.", text: "The money for a call is ready 24 hours after the call ends, at the earliest. You collect it to your bank with the click of one button." },
+    // All four are the founder's words (13 December 2026). The builder only put "costs" for "cost" in the first and a full stop at the end of each.
+    { title: "Set your available hours and rate.", text: "You choose the hours you want to take a call and how much it costs to talk to you." },
+    { title: "Followers request a call with you.", text: "Your follower can request a chat with you. You can choose to accept it or decline it." },
+    { title: "Talk with your follower.", text: "A private video call with your computer's browser or your phone." },
+    // When the money can come later than 24 hours is said under "When do I get the money?", further down the page.
+    { title: "Get paid.", text: "You can collect the money for the call 24 hours after the call ends." },
   ],
   exampleScreen: "Example screen",
   examplePicture: "Example picture",

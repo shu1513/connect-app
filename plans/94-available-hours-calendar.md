@@ -419,3 +419,11 @@ Left out on purpose, and why:
 - **The back button of the browser does not ask before leaving unsaved changes.** Closing,
   reloading and links inside Connect ask; the browser gives a page no say over its back button
   inside one site without taking over its history, which is more than this page should do.
+
+## Open hours are green (13 December 2026)
+
+The founder, looking at the calendar picture on "Become a host": "when someone is available,
+maybe we use green as the color on the calendar?" Her open hours are now light green with
+dark green words, on the website and in the phone apps; a date's own hours keep the dashed
+edge, in green. They were light orange. The time-off band and everything else are unchanged.
+Which green is the builder's choice (plans/108, the section of 13 December 2026).

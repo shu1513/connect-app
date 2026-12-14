@@ -34,9 +34,9 @@ import { type, useColors } from "@/ui/theme";
 import { WhenField } from "@/ui/when";
 
 const HOUR = CALENDAR.hourPixels;
-/** The look of her hours, the same in light and dark, as on the website: light blocks, dark words. A date's own hours have a dashed edge. */
-const USUAL = { fill: "#fed7aa", ink: "#7c2d12" } as const;
-const OWN = { fill: "#ffedd5", ink: "#7c2d12", line: "#9a3412" } as const;
+/** The look of her hours, the same in light and dark, as on the website: light green blocks, dark green words (green since 13 December 2026, the founder: open hours are green). A date's own hours have a dashed edge. */
+const USUAL = { fill: "#bbf7d0", ink: "#14532d" } as const;
+const OWN = { fill: "#dcfce7", ink: "#14532d", line: "#166534" } as const;
 const OFF = { fill: "rgba(120,113,108,0.35)", ink: "#292524" } as const;
 /** The hours drawn when none of hers are earlier or later: 7 in the morning to 10 at night. "Show the whole day" draws all 24. */
 const DAYTIME = { from: 7, to: 22 } as const;
@@ -509,10 +509,10 @@ const styles = StyleSheet.create({
   closed: { position: "absolute", left: 2, right: 2, top: 12, textAlign: "center", fontSize: 11 },
   block: { position: "absolute", left: 1, right: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
   lifted: { opacity: 0.7 },
-  ghost: { borderWidth: 1, borderStyle: "dashed", backgroundColor: "rgba(254,215,170,0.6)" },
+  ghost: { borderWidth: 1, borderStyle: "dashed", backgroundColor: "rgba(187,247,208,0.6)" },
   blockWords: { fontSize: 11, lineHeight: 13 },
   edge: { position: "absolute", left: 0, right: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
-  grip: { width: 20, height: 3, borderRadius: 2, backgroundColor: "rgba(154,52,18,0.45)" },
+  grip: { width: 20, height: 3, borderRadius: 2, backgroundColor: "rgba(22,101,52,0.45)" },
   off: { position: "absolute", left: 0, right: 0, paddingHorizontal: 3, overflow: "hidden" },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },

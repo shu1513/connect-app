@@ -17835,3 +17835,21 @@ that are the builder's own, and what is not built: plans/119-kept-feed-on-the-ph
 
 **Checked.** See the plan ("How it was checked"). For the lawyer: section 73.
 
+
+## "Become a host": the founder's words for the four steps, and green open hours (13 December 2026)
+
+**Why.** The founder looked at the live page and gave new words for the heading and all four steps, asked for
+a shorter calendar picture (9 AM to 5 PM) with only Thursday and Saturday open, at different
+times, and asked that open hours be green.
+
+**What.** The page's large heading is "Get paid to talk with your followers." (it began
+with "Become a host."). The four steps of /become-a-host read: "Set your available hours and rate.",
+"Followers request a call with you.", "Talk with your follower.", "Get paid.", each with the
+founder's sentence (`src/lib/profiles/become-words.ts`). The calendar picture shows Thursday
+2:00 to 4:00 PM and Saturday 10:00 AM to 1:00 PM, from 9 AM to 5 PM. Open hours on the host's
+"Available hours" calendar are green now, on the website (`src/components/hours-grid.tsx`)
+and in the phone apps (`mobile/src/hosting/hours-grid.tsx`); they were light orange. Nothing
+else changes colour.
+
+**Checked.** See plans/108, "The founder: new words for the four steps, and a green, shorter
+calendar". For the lawyer: a note in section 61.
