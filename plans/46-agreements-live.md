@@ -137,6 +137,12 @@ Not in force yet." until the founder publishes a reviewed version with no blanks
     shows neither until she answers on the Hosting page. The host's page and the booking pages
     say which, also for a hidden page a member can reach. It is the host's own statement;
     Connect does not check it.
+    *Changed on 13 December 2026 (the founder): the host's page no longer says it. The booking
+    pages say it under a closed "Full details", in words that begin "Maya says these calls are
+    offered as…". It is not left to the Terms alone because European law asks a marketplace
+    to say it before the buyer is bound (docs/for-the-lawyer.md, section 74). Not built:
+    the same line on the pages for joining a membership, contributing and tipping; they never
+    had one, and whether they need one is a question in that section.*
 11. **Declining or suspending a host page needs a reason**: the rule, and the facts in a
     sentence. It is saved and emailed in the same database step as the decision, shown on her
     Hosting page, and cleared when the page is approved or sent in again. Giving the same

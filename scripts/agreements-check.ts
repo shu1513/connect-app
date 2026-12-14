@@ -149,7 +149,7 @@ async function main() {
       await P.createHostProfile(cara.id, { ...details, sellerKind: "business", agreements: shownNow("hosting") });
       const lines = await linesOf(cara.id);
       check("with both, the profile is made with her answer, and the Host Agreement's line is written with it", (await profileOf(cara.id))?.sellerKind === "business" && lines.length === 1 && lines[0].document === "host-agreement" && lines[0].occasion === "host_application" && (await A.holdsHostAgreement(cara.id, new Date())));
-      check("her page says how she offers calls", (await P.sellerLine(cara.id, "Cara Check")) === "Cara Check offers calls as a business.");
+      check("her page says how she offers calls", (await P.sellerLine(cara.id, "Cara Check")) === "Cara Check says these calls are offered as a business.");
       await P.updateHostProfile(cara.id, { displayName: "Cara Check", about: "", pricePer15Cents: 2000, languages: ["en"], sellerKind: "private" });
       check("she can change her answer, and a form that does not ask leaves it alone", /private person, not as a business/.test((await P.sellerLine(cara.id, "Cara Check")) ?? "") && (await P.updateHostProfile(cara.id, { displayName: "Cara Check", about: "", pricePer15Cents: 2000, languages: ["en"] }).then(() => profileOf(cara.id)))?.sellerKind === "private");
 

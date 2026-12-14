@@ -7,7 +7,7 @@
  * writes a moment in the browser's time zone, the phone in its own.
  */
 import { formatMoney } from "@/lib/payments/access";
-import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, noticeWords } from "./rules";
+import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, lengthWords, noticeWords } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
@@ -54,7 +54,8 @@ export const BOOK_WORDS = {
   own: "You cannot book a call with yourself.",
   title: (hostName: string) => `Ask ${hostName} for a call`,
   hostTime: (hostName: string, when: string) => `For ${hostName}: ${when}`,
-  price: (totalCents: number, pricePer15Cents: number) => (totalCents > 0 ? `${formatMoney(totalCents)} at most (${formatMoney(pricePer15Cents)} per 15 minutes)` : "Free"),
+  /** The price of the booked length, and nothing else (the founder, 13 December 2026). That less is charged when the host is late or leaves early is said in the points. */
+  price: (totalCents: number, minutes: number) => (totalCents > 0 ? `${formatMoney(totalCents)} for ${lengthWords(minutes)}` : "Free"),
   pointsTitle: (hostName: string) => `Request this time, subject to ${hostName}'s approval`,
   note: (hostName: string) => `What would you like to talk about? (optional, up to ${LIMITS.noteMax} characters; ${hostName} sees it, and ${APP_NAME} only if one of you reports the other)`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,

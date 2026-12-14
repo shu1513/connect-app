@@ -94,14 +94,13 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
         <div>
           <dt className="opacity-70">Price</dt>
           <dd className="font-medium" data-now-price={payAfter ? "by-the-minute" : "total"}>
-            {payAfter ? payAfterPrice(per15, perMinute) : BOOK_WORDS.price(total, offer.pricePer15Cents)}
+            {payAfter ? payAfterPrice(per15, perMinute) : BOOK_WORDS.price(total, minutes)}
           </dd>
         </div>
       </dl>
 
       <section className="mt-6 rounded border border-neutral-400 p-4 text-sm">
         <h2 className="font-semibold">{NOW_WORDS.pointsTitle}</h2>
-        <SellerLine hostId={profile.userId} name={profile.displayName} />
         <ul className="mt-2 list-disc space-y-1 pl-5">
           {(payAfter
             ? payAfterPoints({ hostName: profile.displayName, per15, perMinute, hostToo: page.hostToo, where: "website" })
@@ -112,6 +111,7 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
             </li>
           ))}
         </ul>
+        <SellerLine hostId={profile.userId} name={profile.displayName} />
       </section>
 
       <form action={sendNowRequest} className="mt-6 space-y-4 text-sm">

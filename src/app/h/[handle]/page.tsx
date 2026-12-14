@@ -21,7 +21,6 @@ import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
 import { ASK_WORDS, LENGTH_BUTTONS_MOST, SEE_TIMES, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
-import { sellerLine } from "@/lib/profiles/profiles";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, getUser } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
@@ -123,8 +122,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const query = await props.searchParams;
   const notice = readNotice(`/h/${profile.handle}`, query);
   const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer, videos } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
-  // Whether she offers calls as a business or as a private person, by her own statement (plans/46, decision 10).
-  const seller = await sellerLine(profile.userId, profile.displayName);
   // The account she proved first is the heading, and here it is a link to that account; the typed name sits below it.
   // A page hidden from the public shows none of her accounts, so there the typed name stands alone.
   const firstAccount = profile.socials[0];
@@ -239,11 +236,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       )}
 
       {profile.about && <p className="mt-6 whitespace-pre-line text-[#57534e]" data-about>{profile.about}</p>}
-      {seller && (
-        <p className="mt-3 text-sm text-[#78716c]" data-seller-kind>
-          {seller}
-        </p>
-      )}
 
       {profile.socials.length > 0 && (
         <ul className="mt-4 text-sm" data-socials>

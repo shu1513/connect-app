@@ -4226,3 +4226,58 @@ small notes (that a sign-out is under way; the "yes" to the automatic photo chec
 4. The list shows which hosts a person follows. Someone who holds the unlocked phone could
    already see that in the app; someone who can read the phone's files without the app could
    now see it too, for up to 7 days. Whether that needs anything more.
+
+## 74. "Business or private person" is said under "Full details", not on the host's page (new, 13 December 2026; decided by the founder; built)
+
+**What changed.** Until now two sentences stood in plain view on a host's page and on every
+page where a call with her is asked for: "Maya offers calls as a private person, not as a
+business. Consumer law about buying from a business may then not apply between you and Maya;
+Connect's own terms do." The founder found that this is extra text which confuses a customer,
+and that nobody should have to read it.
+
+Now:
+
+- The host's page no longer says it, on the website and in the phone apps.
+- On the page where Sam asks Maya for a call it is the last line under "Full details", which
+  is closed until Sam presses it. The same on the page of a call now and on a member's booking
+  page, each with a closed "Full details" of its own.
+- The words begin "Maya says these calls are offered as…", for a business and for a private
+  person alike, because Connect does not check her answer and should not claim either.
+- The Terms, section 22.7, said "we show it on their page". The draft of 14 December says:
+  "we show it before you book: under "Full details" on the page where you ask that host for a
+  call."
+
+**The law the builder read** (the texts themselves, on 13 December 2026):
+
+- European Union, Directive 2011/83/EU, Article 6a(1), put in by Directive (EU) 2019/2161:
+  "Before a consumer is bound by a distance contract … on an online marketplace, the provider
+  of the online marketplace shall … provide the consumer with the following information in a
+  clear and comprehensible manner …: (b) whether the third party offering the goods, services
+  or digital content is a trader or not, on the basis of the declaration of that third party
+  to the provider of the online marketplace; (c) where the third party … is not a trader, that
+  the consumer rights stemming from Union consumer protection law do not apply to the
+  contract". Recital 27 of the 2019 directive: "a short statement", and "not merely in the
+  standard terms and conditions or similar contractual documents".
+- The same 2019 directive adds to Directive 2005/29/EC, Article 7(4), a point (f): on an
+  online marketplace, whether the seller is a trader counts as information a buyer needs in an
+  "invitation to purchase".
+- United Kingdom, Digital Markets, Competition and Consumers Act 2024, section 230: its list
+  for an invitation to purchase has no such point. Subsection (9) counts information as left
+  out when it is given "in such a way that the consumer is unlikely to see it".
+
+So the builder kept the sentence on the booking pages and did not leave it to the Terms alone.
+
+**To decide:**
+
+1. Whether a line under a closed "Full details", one press away and above the button, is "in
+   a clear and comprehensible manner" before the customer is bound, or whether it must stand
+   in plain view. If it must, the shortest form that would do (for example five words beside
+   the price).
+2. Whether the host's page, which shows her price and leads to booking, is itself an
+   "invitation to purchase" that must say it (Article 7(4)(f) above).
+3. Whether "may then not apply" is firm enough for point (c), which says "do not apply".
+4. Joining a membership, contributing to a project and giving a tip have no such line on their
+   own pages; until now the host's page said it before all of them. Whether each needs one.
+5. Whether "Maya says…" is right, given that the law asks for her declaration and not for a
+   check by Connect, and whether Connect must do anything when her answer is plainly wrong (a
+   host who earns regularly and says "private person").

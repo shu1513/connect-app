@@ -307,8 +307,6 @@ function OneHostPage({ handle }: { handle: string }) {
         ) : null}
 
         {page.about ? <Words soft>{page.about}</Words> : null}
-        {/* Whether she offers calls as a business or as a private person: after the about text, as on the website. */}
-        {page.seller ? <Words soft>{page.seller}</Words> : null}
 
         {page.socials.length > 0 ? (
           <View style={styles.gap}>

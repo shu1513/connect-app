@@ -21,7 +21,6 @@ import { formatMoney } from "@/lib/payments/access";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
 import { ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
-import { sellerLine } from "@/lib/profiles/profiles";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH, searchTerms } from "@/lib/profiles/search-rules";
 import { videosFor } from "./posts";
@@ -147,7 +146,9 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     tellVisit: visits.counted && profile.openToAll && visits.signedInId !== profile.userId,
     follow: page.follow,
     price: priceWords(profile.pricePer15Cents),
-    seller: await sellerLine(profile.userId, profile.displayName),
+    // Her page no longer says whether she is a business or a private person (the founder, 13 December 2026): it is said where a call is asked
+    // for, under "Full details". The part stays, empty, because an app built before reads the page only when it is there.
+    seller: null,
     callWords: callWords(profile.freeCancelMinutes),
     verifiedOnly: Boolean(offer?.verifiedOnly),
     confirmId: page.offerIdCheck,
