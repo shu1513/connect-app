@@ -173,8 +173,9 @@ export function pointsInView(input: { totalCents: number; hostToo: boolean; kept
  * The words beside the box a customer must tick before a paid request is sent. **This is the
  * wording CARD_CONSENT_VERSION (rules.ts) names:** change the version whenever this changes.
  */
-export function cardTermsWords(totalCents: number): string {
-  return `I allow ${APP_NAME} to save my card for this booking and, if my request is accepted, to charge up to ${formatMoney(totalCents)} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
+export function cardTermsWords(totalCents: number, kept = false): string {
+  // A time the host keeps for the person is booked when the card is saved: nothing waits to be accepted, and the words do not say so.
+  return `I allow ${APP_NAME} to save my card for this booking and${kept ? "" : ", if my request is accepted,"} to charge up to ${formatMoney(totalCents)} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
 }
 
 /**
@@ -182,8 +183,8 @@ export function cardTermsWords(totalCents: number): string {
  * the sentence beside the box was too long to read). Part of the wording CARD_CONSENT_VERSION names. Whether a tick
  * beside the short sentence covers what is folded is asked in docs/for-the-lawyer.md.
  */
-export function cardTermsMore(totalCents: number): string {
-  return `If your request is accepted, up to ${formatMoney(totalCents)} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.`;
+export function cardTermsMore(totalCents: number, kept = false): string {
+  return `${kept ? "Up" : "If your request is accepted, up"} to ${formatMoney(totalCents)} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.`;
 }
 
 /** Shown in place of the summary when the customer must pass the identity check first. */

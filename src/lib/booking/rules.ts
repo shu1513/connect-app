@@ -126,7 +126,8 @@ export const wholeBookingSaid = (version: string | null | undefined): boolean =>
  * word and nothing about the card: the box names the app as it is called now, "I allow Creator Blvd to …" where
  * it said "I allow Connect to …". A new name for the app is a new wording, so it gets a new version each time.
  *
- * "2026-12-g" (14 December 2026, plans/120-reserve-and-a-shorter-booking-step.md): the founder found the sentence beside
+ * "2026-12-g" (14 December 2026, plans/120-reserve-and-a-shorter-booking-step.md): it names two wordings, one for a request and one for a time the host
+ * keeps (booked when the card is saved, so without "if my request is accepted"; `kept` in `cardTermsWords`). The founder found the sentence beside
  * the box too long to read. Two sentences stay beside it (the card is saved and charged up to the price after the
  * call; the 14-day sentence, in fewer words). Three moved under "Card terms" right below the box (`cardTermsMore` in
  * book-words.ts): that the price is held while the customer is not present, that more time asked for during the call

@@ -189,8 +189,8 @@ Payment Terms and the Community Rules, and every host has agreed to them.
 5.5 **Requests are not reservations.** Asking a host for a call does not mean you have one. The
 host may accept, decline or not answer, and may choose between people who asked for the same
 time. Where a host has to accept, the buttons you press may say "Reserve" and then "Request to
-book": the first opens the page on which you ask, the second sends your request, and nothing is
-booked until the host accepts. A request that is not answered in time ends by itself. We may limit how many requests you
+book": "Reserve" opens the page on which you ask. Your request is sent once you have pressed "Request to
+book" and, for a paid call, your card has been saved. Nothing is booked until the host accepts. A request that is not answered in time ends by itself. We may limit how many requests you
 can have open or send in a day.
 
 A host may answer a request by proposing another time. Your request then ends, at no charge,

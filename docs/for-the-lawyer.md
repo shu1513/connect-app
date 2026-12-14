@@ -4296,8 +4296,9 @@ is a request (the sentence "This sends a request. It does not reserve the timeâ€
 Under "Full details" the first point reads "Maya has to accept before the call is booked.
 Other people may ask for the same time, and Maya chooses." The Terms draft of 15 December
 adds to section 5.5: "Where a host has to accept, the buttons you press may say "Reserve" and
-then "Request to book": the first opens the page on which you ask, the second sends your
-request, and nothing is booked until the host accepts."
+then "Request to book": "Reserve" opens the page on which you ask. Your request is sent once
+you have pressed "Request to book" and, for a paid call, your card has been saved. Nothing is
+booked until the host accepts."
 
 **(b) One line of the points is in view.** For a paid call, in the founder's words: "Nothing is
 charged now. If Maya accepts the call, $50.00 is held on your card 48 hours before the call

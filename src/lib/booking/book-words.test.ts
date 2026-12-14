@@ -146,6 +146,12 @@ describe("the tick box about the card (plans/120-reserve-and-a-shorter-booking-s
       `I allow ${APP_NAME} to save my card for this booking and, if my request is accepted, to charge up to $50.00 after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`,
     );
   });
+  it("a time the host keeps is booked when the card is saved: its box says nothing of a request being accepted", () => {
+    expect(cardTermsWords(5000, true)).toBe(
+      `I allow ${APP_NAME} to save my card for this booking and to charge up to $50.00 after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`,
+    );
+    expect(cardTermsMore(5000, true)).toBe("Up to $50.00 is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.");
+  });
   it("the rest is under \"Card terms\": held while not present, more time on the same card, the card removed after the call", () => {
     expect(BOOK_WORDS.cardTermsTitle).toBe("Card terms");
     expect(cardTermsMore(5000)).toBe(

@@ -622,7 +622,7 @@ async function main() {
     check("on a phone the cards stand one under the other, none wider than the screen", phoneCards.every((card, at) => (at === 0 || card.top >= phoneCards[at - 1].bottom) && card.left >= 0 && card.right <= PHONE.width) && (await notWider()));
     check("the 30-letter account name stays inside its card on a phone too, on more than one line if need be", wandaFits(phoneCards), phoneCards.map((card) => `${card.handle} ${card.inside ? "inside" : "RUNS OUT"}`).join(", "));
     check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her rating and her price", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && new RegExp(`(New on ${APP_NAME}|★)`).test(card.words) && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
-    check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:") && !/: @/.test(card.words)));
+    check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:")) && (await count("[data-hosts-to-explore] [data-socials]")) === 0);
     if (phoneCards.length > 0) {
       await press(`[data-explore-host="${phoneCards[0].handle}"] a[data-host-heading]`);
       const led = await until(async () => (await pathNow()) === `/h/${phoneCards[0].handle}` && (await count("[data-host-heading]")) > 0);

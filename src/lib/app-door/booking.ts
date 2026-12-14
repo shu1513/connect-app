@@ -78,9 +78,9 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept }),
     note: { label: BOOK_WORDS.note(name), max: LIMITS.noteMax },
     // The whole wording in one piece, for an app built before the fold: there nothing of what the tick stands for is out of sight.
-    cardTerms: page.paid ? `${cardTermsWords(page.totalCents)} ${cardTermsMore(page.totalCents)}` : null,
+    cardTerms: page.paid ? `${cardTermsWords(page.totalCents, forKept)} ${cardTermsMore(page.totalCents, forKept)}` : null,
     // The same wording as the website shows it since 14 December 2026: two sentences beside the box, the rest folded under "Card terms".
-    cardTermsFold: page.paid ? { beside: cardTermsWords(page.totalCents), title: BOOK_WORDS.cardTermsTitle, more: cardTermsMore(page.totalCents) } : null,
+    cardTermsFold: page.paid ? { beside: cardTermsWords(page.totalCents, forKept), title: BOOK_WORDS.cardTermsTitle, more: cardTermsMore(page.totalCents, forKept) } : null,
     // Which wording the box stands beside. It goes back with the request: a tick for other words is not taken.
     cardTermsVersion: page.paid ? CARD_CONSENT_VERSION : null,
     idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,

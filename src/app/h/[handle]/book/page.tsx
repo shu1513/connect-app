@@ -213,14 +213,14 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
                 <input type="checkbox" name="cardTerms" required className="mt-1.5" />
                 {/* Which wording this box stands beside. If it has been changed by the time the form arrives, nothing is sent. */}
                 <input type="hidden" name="cardTermsVersion" value={CARD_CONSENT_VERSION} />
-                <span>{cardTermsWords(total)}</span>
+                <span>{cardTermsWords(total, forKept)}</span>
               </label>
             )}
             {/* The rest of what that tick stands for, one press away, right under the box (`cardTermsMore`). */}
             {paid && (
               <details data-card-terms>
                 <summary className="cursor-pointer underline underline-offset-2">{BOOK_WORDS.cardTermsTitle}</summary>
-                <p className="mt-2 text-sm opacity-70">{cardTermsMore(total)}</p>
+                <p className="mt-2 text-sm opacity-70">{cardTermsMore(total, forKept)}</p>
               </details>
             )}
             {page.idConfirmed && <p className="text-sm opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}
