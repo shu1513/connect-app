@@ -6,7 +6,8 @@
  * shows into public/become-a-host. Then it removes the people again. The story it plays, in this order:
  *
  *   1. Maya is open on Thursdays from 2:00 to 4:00 PM and on Saturdays from 10:00 AM to 1:00 PM. Sam asks her for
- *      one hour on Thursday at 3:00 PM: $100.00 at her price of $25.00 for 15 minutes.
+ *      one hour on Thursday at 2:00 PM: $100.00 at her price of $25.00 for 15 minutes. (2:00 PM is the one time her
+ *      Thursday offers for an hour: the next would begin after her 5-minute break, at 3:05 PM, and end after 4:00 PM.)
  *      Pictures: three days of her calendar from a Thursday, 9 AM to 5 PM, with her open hours; the request.
  *   2. The call has happened and is paid. Pictures: her earnings ("Ready to collect").
  *
@@ -251,7 +252,8 @@ async function main() {
     const requestBox = (id: string) => `document.querySelector('[data-request="${id}"]')?.parentElement?.closest("li")`;
 
     // ---------------------------------------------------------------------- 1. Sam asks for the first time
-    const first = await request(nextWeekdayAt(THURSDAY, 15, 2));
+    // At 2:00 PM, when her Thursday opens: a time Sam could really choose (see the story at the top of this file).
+    const first = await request(nextWeekdayAt(THURSDAY, OPEN_HOURS[0].fromHour, 2));
     await signIn(true);
     await open("/host/calendar", "[data-hours-calendar]");
     // A phone shows three days, beginning today, and "›" moves three days on. It is pressed until the three days are a Thursday, a Friday and a
