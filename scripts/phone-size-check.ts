@@ -567,7 +567,11 @@ async function main() {
     check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 1 && (await notWider()));
     // The page on which a member books with membership time takes the month's money at that moment: it is not folded.
     await open(`${page(cleo.handle)}?mlength=15`, times("member"));
-    await open(await inPage<string>(`document.querySelector(${JSON.stringify(times("member"))}).getAttribute("data-go")`), 'input[name="wordsVersion"]');
+    // Through "Reserve" itself: a press on a member's time, then the link that appears in the member's box.
+    await press(times("member"));
+    const memberReserve = await inPage<string | null>(`document.querySelector("#member [data-reserve]")?.getAttribute("href") ?? null`);
+    check('a press on a member\'s time brings "Reserve", which leads to the member\'s booking page', memberReserve !== null && memberReserve.includes("as=member") && memberReserve.includes("start="), String(memberReserve));
+    await open(memberReserve ?? "/", 'input[name="wordsVersion"]');
     const memberPoints = await inPage<{ all: number; seen: number }>(`(() => { const points = [...document.querySelectorAll("main section li")]; return { all: points.length, seen: points.filter((li) => li.checkVisibility()).length }; })()`);
     check('the member\'s booking page is not folded: all of its points are in view, and there is no "Full details"', memberPoints.all > 3 && memberPoints.seen === memberPoints.all && (await count("[data-full-details]")) === 0 && !(await said("Full details")), JSON.stringify(memberPoints));
 
@@ -618,7 +622,7 @@ async function main() {
     check("on a phone the cards stand one under the other, none wider than the screen", phoneCards.every((card, at) => (at === 0 || card.top >= phoneCards[at - 1].bottom) && card.left >= 0 && card.right <= PHONE.width) && (await notWider()));
     check("the 30-letter account name stays inside its card on a phone too, on more than one line if need be", wandaFits(phoneCards), phoneCards.map((card) => `${card.handle} ${card.inside ? "inside" : "RUNS OUT"}`).join(", "));
     check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her rating and her price", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && new RegExp(`(New on ${APP_NAME}|★)`).test(card.words) && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
-    check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:") && !card.words.includes("(confirmed)")));
+    check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:") && !/: @/.test(card.words)));
     if (phoneCards.length > 0) {
       await press(`[data-explore-host="${phoneCards[0].handle}"] a[data-host-heading]`);
       const led = await until(async () => (await pathNow()) === `/h/${phoneCards[0].handle}` && (await count("[data-host-heading]")) > 0);

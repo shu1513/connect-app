@@ -17898,4 +17898,10 @@ the calendar box. Which points are mine and what is not built: plans/120.
 the line "For Maya: Tuesday, December 15 at 3:45 PM EST" are gone from it, and the note is
 labelled "Message to Maya". Not built: the card sentence on the card page (plans/120 says why).
 
-**Checked.** See the pull request. For the lawyer: section 75.
+**Checked.** All tests of the website (2,252), type checks and style checks. With the app running
+on a private database: the booking check, the hosts check, the phone-size check (a real browser
+at phone width) and the look-around check pass. Not run: the accounts check (it needs the app on
+its usual port). The pages were looked at in a browser with a made-up host. Astra read the
+change and found four points, all taken: the Terms sentence said "Reserve" sends a request (it
+opens the page that does), and three checks had stopped testing anything. For the lawyer:
+section 75.

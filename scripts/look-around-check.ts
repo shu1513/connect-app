@@ -130,7 +130,7 @@ async function main() {
     check(`the front page has the heading "${EXPLORE_TITLE}" once, under the search box`, page.status === 200 && page.html.split(`>${EXPLORE_TITLE}<`).length === 2 && page.html.indexOf('name="q"') !== -1 && page.html.indexOf('name="q"') < page.html.indexOf("data-hosts-to-explore"));
     check("it draws exactly the hosts the reader gives, in their order", page.handles.join(",") === handlesOf(afterPage) && page.handles.length === SEARCH.explore, `${page.handles.join(",")} / ${handlesOf(afterPage)}`);
     check("each card leads to its host's page", page.handles.every((handle) => page.list.includes(`href="/h/${handle}"`)));
-    check("the cards are short: no languages, no social accounts line, no about text", !page.list.includes("Languages:") && !page.list.includes("(confirmed)") && !page.list.includes("which a short card leaves out"), page.list.includes("Languages:") ? "languages" : "");
+    check("the cards are short: no languages, no social accounts line, no about text", !page.list.includes("Languages:") && !page.list.includes("data-socials") && !page.list.includes("which a short card leaves out"), page.list.includes("Languages:") ? "languages" : "");
 
     // ----------------------------------------------------------------------
     console.log("\n4. Available now comes first");

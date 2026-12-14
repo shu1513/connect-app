@@ -46,7 +46,7 @@ export function HostCard({ host, short = false, available = false }: { host: Sea
       </p>
       {languages.length > 0 && <p className="mt-1">{`Languages: ${languages.join(", ")}`}</p>}
       {!short && host.socials.length > 0 && (
-        <p className="mt-3 text-[#57534e]">
+        <p className="mt-3 text-[#57534e]" data-socials>
           {host.socials.map((s) => `${s.label}: @${s.name}`).join(" · ")}
         </p>
       )}

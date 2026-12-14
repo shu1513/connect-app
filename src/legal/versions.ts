@@ -468,7 +468,7 @@ const RESERVE_TERMS: DocumentVersion = {
   effectiveFrom: "2026-12-15",
   addedOn: "2026-12-14",
   draft: true,
-  summary: "Section 4.5: what a social account on a host's page means holds whether or not the words \"account confirmed\" stand beside it. Section 5.5: where a host has to accept, a button that says \"Reserve\" or \"Request to book\" sends a request, and nothing is booked until the host accepts.",
+  summary: "Section 4.5: what a social account on a host's page means holds whether or not the words \"account confirmed\" stand beside it. Section 5.5: where a host has to accept, \"Reserve\" opens the page on which you ask and \"Request to book\" sends your request; nothing is booked until the host accepts.",
 };
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {

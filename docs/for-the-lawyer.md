@@ -4295,8 +4295,9 @@ button that sends it says "Request to book". The host's page itself no longer sa
 is a request (the sentence "This sends a request. It does not reserve the time…" is gone).
 Under "Full details" the first point reads "Maya has to accept before the call is booked.
 Other people may ask for the same time, and Maya chooses." The Terms draft of 15 December
-adds to section 5.5: "Where a host has to accept, the button you press may say "Reserve" or
-"Request to book": it sends a request, and nothing is booked until the host accepts."
+adds to section 5.5: "Where a host has to accept, the buttons you press may say "Reserve" and
+then "Request to book": the first opens the page on which you ask, the second sends your
+request, and nothing is booked until the host accepts."
 
 **(b) One line of the points is in view.** For a paid call: "Nothing is held or charged now."
 and the cancelling rule (with what cancelling late costs). Everything else is under a closed

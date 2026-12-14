@@ -276,7 +276,7 @@ async function main() {
       // Which points are in view from the start (plans/75-easier-to-use.md, part 6): every point still travels, and three of them are named.
       check("one of the five is in view from the start: the cancelling rule (plans/120)", JSON.stringify(f?.inView) === "[4]" && f?.points[4][0] === "You can cancel for free any time before the call starts.", JSON.stringify(f?.inView));
       check("it says that her ID is seen as confirmed, and nothing more", f?.idLine === `${maya.displayName} can see that your ID is confirmed, never your ID or the name on it.`);
-      check("the note can hold what the website allows", f?.note.max === LIMITS.noteMax && f.note.label.includes(`${maya.displayName} sees it, and ${APP_NAME} only if one of you reports the other`));
+      check("the note can hold what the website allows", f?.note.max === LIMITS.noteMax && f.note.label === `Message to ${maya.displayName}`);
       const again = await summary(maya.handle, slot, cust.jar);
       check("each summary brings a key of its own, the kind the server takes", /^[0-9a-f-]{36}$/.test(f?.requestKey ?? "") && again.body?.kind === "ok" && again.body.requestKey !== f?.requestKey);
       check("it may not be kept by anything on the way", String(free.reply.headers["cache-control"]).includes("no-store"));
