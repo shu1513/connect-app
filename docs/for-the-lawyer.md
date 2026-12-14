@@ -4182,3 +4182,36 @@ a tool made it, whether that tool's terms allow business use, and whether a pict
 who do not exist must be marked as such anywhere the page is shown (the line "Example picture"
 is all it says today); and whether showing two happy "users" who are not users is a problem
 under the rules on misleading advertising.
+
+## 73. The phone app keeps the last feed on the phone (new, plan 119, 13 December 2026; asked for by the founder; built)
+
+**What the app does.** Sam opens the app in the morning and sees new videos of the hosts he
+follows. The app writes the first ten cards of that list into one small file on Sam's phone:
+the hosts' names, their page names, their prices, the titles of their videos, Sam's first name,
+his account's number, and the time. No photo and no video is in the file. When Sam opens the
+app again, it shows that list at once, to look at only, while it asks Connect's server for the
+new one; about a second later the new list replaces it.
+
+The file is in the app's own folder for things that may be thrown away, which the phone does
+not put into its backups. Nothing in it is sent anywhere, and nothing reads it but the app. It
+is deleted when Sam signs out, when the server says someone else or nobody is signed in on the
+phone, when Sam blocks someone in the app, and it is no longer shown once it is 7 days old.
+
+Until now the apps kept only the sign-in on the phone (Privacy Policy, section 12), and two
+small notes (that a sign-out is under way; the "yes" to the automatic photo check).
+
+**To decide:**
+
+1. Whether keeping this list on the phone needs the person's consent in the European Union and
+   the United Kingdom (the rule about storing information on a person's device), or whether it
+   counts as needed for the service the person asked for. It is not used to follow anyone, and
+   nothing of it leaves the phone.
+2. Whether the Privacy Policy must name it. The builder's proposal for section 12: "The apps
+   also keep the list of new videos you last saw on your phone for up to 7 days, so that it is
+   there at once when you open the app. It stays on your phone and is deleted when you sign
+   out." Not put into the policy yet: a new sentence means a new version.
+3. Whether Apple's and Google's privacy forms need a new answer for it. (The list is not
+   collected: it comes from Connect's server and stays on the phone.)
+4. The list shows which hosts a person follows. Someone who holds the unlocked phone could
+   already see that in the app; someone who can read the phone's files without the app could
+   now see it too, for up to 7 days. Whether that needs anything more.

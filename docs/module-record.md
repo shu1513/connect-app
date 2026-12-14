@@ -17815,3 +17815,23 @@ their search screen has its own label.
 passes at 375 pixels wide, and both hints fit at 360 too (231 of words, 246 of room on the home
 page). `scripts/home-check.ts` and the unit tests pass. No Astra and no CodeRabbit look: the
 founder said none is needed for a change of words like this one.
+
+## The phone keeps the last feed and shows it at once (plan 119, 13 December 2026)
+
+**Why.** The founder asked whether the feed is prepared ahead of time, as Facebook and
+Instagram do, so that it is there when a person opens the app. Measured first: the server
+builds a feed in about 8 thousandths of a second (25 for someone who follows 500 hosts, in a
+test database with 5,000 hosts, 75,000 posts and a million follows), while one trip to the
+live site and back takes about a quarter of a second, and the app makes three in a row when it
+opens. So nothing is prepared on the server. The founder said "Yes, build it" to the builder's
+proposal: the phone keeps the last feed.
+
+**What.** In the phone apps only. After every home answer the app writes the feed's first
+cards into one small file on the phone. When the app is opened again it shows them at once, to
+look at only, on the opening screen and on Home, until the new home answer is in. The file
+belongs to one person, is deleted at sign-out, at a change of who is signed in, at a refusal
+and at every block sent from the phone, and is shown for 7 days at most. Details, the points
+that are the builder's own, and what is not built: plans/119-kept-feed-on-the-phone.md.
+
+**Checked.** See the plan ("How it was checked"). For the lawyer: section 73.
+

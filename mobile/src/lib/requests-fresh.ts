@@ -5,11 +5,15 @@
  * reading takes, and not if that reading fails. The request's screen says so here; the list looks
  * here when it comes back in front, and shows nothing it held from before.
  */
+import { forgetKeptFeed } from "./kept-feed";
+
 let blocks = 0;
 
 /** A block was sent from a request's screen (whatever became of it: after it, only a fresh reading counts). */
 export function blockSent(): void {
   blocks++;
+  // The feed kept on the phone for the next opening may hold that person's videos: it is forgotten (plans/119).
+  forgetKeptFeed();
 }
 
 /** How many blocks were sent so far in this run of the app. A list remembers the number it was read under. */

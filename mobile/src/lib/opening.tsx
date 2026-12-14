@@ -9,6 +9,7 @@ import { ask } from "./api";
 import type { Answer } from "./api-rules";
 import { RENEW_LOOK_MS, renewSignIn, signOut, startLeaving } from "./auth";
 import { forFront, keepForFront } from "./delete-rules";
+import { forgetKeptFeed, keptFeedIsFor } from "./kept-feed";
 import { isStart, openingAfter, signedOut, SIGNED_OUT_HERE, withDetails, type Opening } from "./opening-rules";
 import { syncPhone } from "./phone-notices";
 import { forgetPhotos } from "./photos";
@@ -50,6 +51,8 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
       if (answer.ok && isStart(answer.data)) {
         const now = answer.data.me?.id ?? null;
         if (who.current !== undefined && who.current !== now) forgetPhotos();
+        // The feed kept on the phone from last time stays only for the person the server names.
+        keptFeedIsFor(now);
         // Somebody was signed in here, and the server now says nobody is, without "Sign out" having been pressed on this
         // phone (pressing it clears `who` first): the first screen says so, unless it already has a sentence to say
         // (plans/61-walk-findings.md).
@@ -94,6 +97,8 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
     // An answer still on its way was asked as the person who is leaving: it no longer counts.
     newest.current++;
     // From here on the app asks as nobody, and the phone remembers that a sign-out is under way: first, before the screen changes.
+    // The feed kept on the phone goes first of all, so that it is gone whatever becomes of the sign-out (plans/119).
+    forgetKeptFeed();
     const begun = await startLeaving();
     if (!begun) return false;
     forgetPhotos();

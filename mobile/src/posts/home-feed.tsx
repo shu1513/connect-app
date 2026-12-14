@@ -23,7 +23,6 @@ const AHEAD = 800;
  * once). Pulling the page down starts the list afresh: the home page gives this piece a new key then.
  */
 export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: Answer<unknown>) => boolean }) {
-  const colors = useColors();
   const view = usePageView();
   const [list, setList] = useState<{ cards: AppFeedCard[]; rest: string[] }>({ cards: feed.cards, rest: feed.rest });
   const [playing, setPlaying] = useState<string | null>(null);
@@ -75,38 +74,73 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
     <Card>
       <Heading>{feed.title}</Heading>
       <Words soft>{feed.note}</Words>
-      {cards.map((card, index) => {
-        const open = () => router.push({ pathname: "/h/[handle]", params: { handle: card.host.handle } });
-        const now = available.has(card.host.handle);
-        return (
-          <View key={card.video.id} style={[styles.one, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
-            {card.suggested ? <Text style={[styles.small, styles.bold, { color: colors.soft }]}>{card.suggested}</Text> : null}
-            <View style={styles.host}>
-              <Photo photoId={card.host.photoId} name={card.host.name} small />
-              <View style={styles.hostWords}>
-                <Pressable accessibilityRole="link" accessibilityLabel={card.host.name} onPress={open} style={styles.nameLink}>
-                  <Text style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>{card.host.name}</Text>
-                </Pressable>
-                {now ? (
-                  <View style={styles.availableLine}>
-                    <View style={styles.dot} />
-                    <Text style={[styles.small, styles.bold, { color: colors.text }]}>Available now</Text>
-                  </View>
-                ) : null}
-                <Text style={[styles.small, { color: colors.soft }]}>{card.host.price}</Text>
-              </View>
-            </View>
-            <VideoCard video={card.video} playing={playing === card.video.id} onPlay={() => setPlaying(card.video.id)}>
-              <TextLink label={feed.report} onPress={() => router.push({ pathname: "/report", params: { video: card.video.id } })} />
-            </VideoCard>
-            <Button label={now ? feed.callNow : feed.book} kind="plain" onPress={open} />
-          </View>
-        );
-      })}
+      {cards.map((card, index) => (
+        <OneCard
+          key={card.video.id}
+          card={card}
+          first={index === 0}
+          now={available.has(card.host.handle)}
+          playing={playing === card.video.id}
+          onPlay={() => setPlaying(card.video.id)}
+          onOpen={() => router.push({ pathname: "/h/[handle]", params: { handle: card.host.handle } })}
+          onReport={() => router.push({ pathname: "/report", params: { video: card.video.id } })}
+          feed={feed}
+        />
+      ))}
       <View ref={end} collapsable={false} style={styles.end}>
         {asking ? <Words soft>{feed.loading}</Words> : failed && list.rest.length > 0 ? <Button label={feed.more} kind="plain" onPress={() => void more()} /> : list.rest.length === 0 && cards.length > feed.atATime ? <Words soft>{feed.end}</Words> : null}
       </View>
     </Card>
+  );
+}
+
+/** One card of the feed: the host, her video, and the way to her page. `now`: she is available now. */
+function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AppFeedCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: () => void; feed: Pick<AppFeed, "report" | "callNow" | "book"> }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.one, { borderTopColor: colors.line }, first ? styles.first : null]}>
+      {card.suggested ? <Text style={[styles.small, styles.bold, { color: colors.soft }]}>{card.suggested}</Text> : null}
+      <View style={styles.host}>
+        <Photo photoId={card.host.photoId} name={card.host.name} small />
+        <View style={styles.hostWords}>
+          <Pressable accessibilityRole="link" accessibilityLabel={card.host.name} onPress={onOpen} style={styles.nameLink}>
+            <Text style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>{card.host.name}</Text>
+          </Pressable>
+          {now ? (
+            <View style={styles.availableLine}>
+              <View style={styles.dot} />
+              <Text style={[styles.small, styles.bold, { color: colors.text }]}>Available now</Text>
+            </View>
+          ) : null}
+          <Text style={[styles.small, { color: colors.soft }]}>{card.host.price}</Text>
+        </View>
+      </View>
+      <VideoCard video={card.video} playing={playing} onPlay={onPlay}>
+        <TextLink label={feed.report} onPress={onReport} />
+      </VideoCard>
+      <Button label={now ? feed.callNow : feed.book} kind="plain" onPress={onOpen} />
+    </View>
+  );
+}
+
+const nothing = () => {};
+
+/**
+ * The feed the phone kept from last time (plans/119-kept-feed-on-the-phone.md): the same cards, to look at while
+ * the app asks the server for the new feed. It takes no touch and is not read out: until the new feed is in,
+ * nothing on it leads anywhere, no video plays, and nobody is said to be available now.
+ */
+export function KeptFeedCards({ feed }: { feed: AppFeed }) {
+  return (
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Card>
+        <Heading>{feed.title}</Heading>
+        <Words soft>{feed.note}</Words>
+        {feed.cards.map((card, index) => (
+          <OneCard key={card.video.id} card={card} first={index === 0} now={false} playing={false} onPlay={nothing} onOpen={nothing} onReport={nothing} feed={feed} />
+        ))}
+      </Card>
+    </View>
   );
 }
 

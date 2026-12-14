@@ -6,6 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
+import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { isResults, isRated } from "@/lib/results-rules";
@@ -133,6 +134,8 @@ function Results({ id }: { id: string }) {
     acting.current = true;
     setBusy(what);
     setSaid(null);
+    // The feed kept on the phone for the next opening may hold that person's videos: it is forgotten (plans/119).
+    if (what === "block") forgetKeptFeed();
     const answer: Answer<T> = await ask<T>(address, { body });
     const heard = answer.ok ? words(answer.data) : answer.message;
     setSaid({ about, words: heard ?? UNREACHABLE });

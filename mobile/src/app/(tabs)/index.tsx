@@ -9,16 +9,21 @@ import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
-import { HomeFeed } from "@/posts/home-feed";
+import { HomeFeed, KeptFeedCards } from "@/posts/home-feed";
 import { takeHostPage } from "@/lib/after-sign-in";
 import { ask } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
 import { localTime, phoneZone } from "@/lib/home-rules";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
+import { useKeptFeed } from "@/lib/kept-feed";
+import { greetingFor } from "@/lib/kept-feed-rules";
 import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+
+/** Said over the feed the phone kept, while the new one is on its way. */
+const KEPT_WAIT = "One moment…";
 
 /** Said when the press of "Take calls again" got no answer that can be read. */
 const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you are taking calls.";
@@ -93,14 +98,26 @@ export default function HomePlace() {
   }
   useFocusEffect(useCallback(() => () => setLiftSaid(null), []));
 
-  if (!home) return problem ? <Problem words={problem} onRetry={() => void reload()} /> : <Loading />;
+  // While the first answer is on its way, the feed the phone kept from this person's last visit is on the screen, to
+  // look at (plans/119-kept-feed-on-the-phone.md). It goes when the answer is in, and when no answer comes.
+  const kept = useKeptFeed(me?.id ?? null);
+  if (!home) {
+    if (problem) return <Problem words={problem} onRetry={() => void reload()} />;
+    if (!kept) return <Loading />;
+    return (
+      <Page title={greetingFor(kept.firstName)}>
+        <Words soft>{KEPT_WAIT}</Words>
+        <KeptFeedCards feed={kept.feed} />
+      </Page>
+    );
+  }
   // The card of the next call is on the screen only while the server says that call is urgent. Never by the phone's clock.
   const card = home.next?.urgent ? (home.calls.find((call) => call.id === home.next!.id) ?? null) : null;
   // Other days are on their way only while a question is under way and the days asked for are not the days shown.
   // ("Today" and today's own date are the same days.)
   const today = dayOf(new Date(home.serverNow), phoneZone());
   const moving = asking && (day ?? today) !== (home.calendar.day ?? today);
-  const greeting = home.firstName ? `Hello, ${home.firstName}` : "Hello";
+  const greeting = greetingFor(home.firstName);
   // The host's slide for calls right away stands beside the greeting (plans/88-available-now-on-home.md). Not shown while
   // "available now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved.
   // (Pulling the page down asks for it again as well: after a reading that failed, that is her way to try again.)
