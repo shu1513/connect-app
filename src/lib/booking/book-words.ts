@@ -112,7 +112,8 @@ export function bookPoints(input: {
       ]
     : [
         // The button that leads here says "Reserve" (the founder, 14 December 2026), so this no longer says "not a reservation": it says what has to happen first.
-        [{ bold: `${hostName} has to accept before the call is booked.` }, ` Other people may ask for the same time, and ${hostName} chooses.`],
+        // ("Other people may ask for the same time, and Maya chooses." stood after it; the founder took it out the same day. The Terms, section 5.5, say it.)
+        [{ bold: `${hostName} has to accept before the call is booked.` }],
         ["You will have an answer by ", { time: input.answerBy.toISOString() }, ". If there is none by then, the request ends by itself."],
         [`While you wait, this time is kept for this request in your own ${APP_NAME} calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
       ];
