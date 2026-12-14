@@ -17903,9 +17903,11 @@ under "Full details". Not built: the card sentence on the card page (plans/120 s
 
 **Checked.** All tests of the website (2,252), type checks and style checks. With the app running
 on a private database: the booking check, the hosts check, the phone-size check (a real browser
-at phone width) and the look-around check pass. Not run: the accounts check (it needs the app on
-its usual port). The pages were looked at in a browser with a made-up host. Astra read the
-change and found four points, all taken: the Terms sentence said "Reserve" sends a request (it
+at phone width) and the look-around check pass. The accounts check was run later, with the
+app on its usual port: no failure up to its last part (closing an account), which needs an admin
+that the made-up database does not have. The pages were looked at in a browser with a made-up host. Astra read the
+change and found four points, all taken (and on a second read the edge of the "48 hours" sentence; CodeRabbit
+raised three more, also taken): the Terms sentence said "Reserve" sends a request (it
 opens the page that does), and three checks had stopped testing anything. For the lawyer:
 section 75.
 
