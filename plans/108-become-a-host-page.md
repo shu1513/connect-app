@@ -712,7 +712,8 @@ The founder looked at the live page and asked for:
   open from 2:00 to 4:00 PM, Saturday from 10:00 AM to 1:00 PM, Friday empty. It is still a
   real screen. The picture tool gives Maya these hours, presses the arrow until the three
   days begin on a Thursday, scrolls the hours to 9 AM and cuts the picture at 5 PM. Sam's
-  request in the second picture is now for a Thursday at 3:00 PM, inside her hours.
+  request in the second picture is now for a Thursday at 2:00 PM, when her hours open (see
+  "Astra's check" below).
 - **Green is the real colour now, not only the picture's.** The picture is a real screen, so
   the colour was changed where it is drawn: on the host's "Available hours" calendar, on the
   website and in the phone apps, open hours are light green with dark green words (they were
@@ -748,3 +749,19 @@ changed after that review; it is a change of words only and was not read again.
 
 **The live site.** The page the founder looked at was older than the code: the live site
 shows a merge only after "Manual Deploy" at Render.
+
+**Astra's check (13 December 2026, after the merge; asked for by the founder).** The builder
+had skipped Astra for this change and the founder asked. Astra read the merged change and
+found two points; it also tried the search for a Thursday from every day of the week and
+found it right.
+
+- *Taken.* Sam's request was for Thursday at 3:00 PM, for one hour. Sam could not have chosen
+  that time: with Maya open from 2:00 to 4:00 PM and a 5-minute break after each call, the
+  times offered for an hour are 2:00 PM and then 3:05 PM, and the second would end after she
+  closes. The picture tool puts the request straight into the database, so nothing stopped
+  it. The request is now for 2:00 PM, and the picture was taken again. (The earlier picture,
+  a Tuesday at 3:00 PM with hours from 2:00 PM, had the same fault.)
+- *Not taken.* The calendar picture is taller than the one of 11 December (1,078 against 780
+  picture dots). True, but the founder had never seen that one on the live site: the picture
+  the founder looked at was 1,334 dots tall, and the founder asked for 9 AM to 5 PM by name.
+  The new one is that, and shorter than what the founder saw.
