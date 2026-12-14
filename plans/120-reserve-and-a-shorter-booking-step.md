@@ -1,0 +1,135 @@
+# Plan 120: "Reserve", a shorter host page and a shorter booking step
+
+## For the founder: what this is
+
+The founder looked at pictures of a made-up host, Maya, on 13 and 14 December 2026, and said
+what a visitor should not have to read. The rule behind every point: **nobody should have to
+read text they do not need.**
+
+Sam opens Maya's page. He now sees, from the top:
+
+1. Her photo, her YouTube name, her rating and her languages.
+2. Her own words ("I make cooking videos for busy weeknights…").
+3. Her accounts: "YouTube: @mayacooks", "Instagram: @mayacooks".
+4. The "Follow" button.
+5. A box headed **"Maya's availability"**: the lengths with their prices ("30 minutes,
+   $50.00"), one line "Time zone: America/New York", the month, and the times of the chosen day.
+
+Sam presses 3:45 PM. The time turns blue, and an orange **"Reserve"** button appears under the
+times. He presses it and reads the next page, headed **"Call with Maya"**:
+
+- When and the price ("$50.00 for 30 minutes").
+- A box "Request a call with Maya at this time" with **one line** in view: "Nothing is charged
+  now. If Maya accepts the call, $50.00 is held on your card 48 hours before the call starts.
+  You will be charged after the call." Everything else is under "Full details".
+- The tick box, with two sentences. The rest is under "Card terms" right below it.
+- "Continue to card details". The button after the card says **"Request to book"**.
+
+## What the founder decided (13 and 14 December 2026)
+
+1. The price box at the top of a host's page goes ("$25.00 per 15 minutes", "A private
+   one-to-one video call. Free to cancel…", the button "See open times").
+2. "Reserve" is the button, and it belongs to the calendar: it appears after a time is chosen.
+3. "Follow" stands after her accounts.
+4. "(account confirmed)" goes.
+5. The calendar box is headed "Maya's availability". The sentences "This sends a request. It
+   does not reserve the time…" and "You can ask Maya for a time until 10 minutes before it
+   starts" go. The time zone line only names the time zone.
+6. A day with open times is green; what the person has chosen is blue.
+7. The booking step is headed "Call with Maya".
+8. The box of points is shorter, and so is the tick box ("way too long and probably not
+   necessary for the user to read the whole thing").
+9. "Yes, build it", after pictures of all of the above.
+ 10. After the build had begun, about the booking step: the words "When" and "Price" go ("people
+    have eyes"), and so does the line with the same moment in the host's time zone ("For Maya:
+    Tuesday, December 15 at 3:45 PM EST"). The note's label is "Message to Maya".
+11. Also said then, and **not built yet**: the sentence about the card should stand on the page
+    where the card is entered, as short as "keep card for future calls", with the rest tucked
+    away. See "Not built, and why".
+12. Then, about the box: its title is "Request Maya a call at this time" ("request" already
+    says that she has to accept), and its line is "Nothing is charged now. If Maya accepts the
+    call, $50 would be held 48 hours before the call starts. You will be charged after the
+    call", so that holding and charging are kept apart. The cancelling rule left the line and
+    is under "Full details". Mine: the title reads "Request a call with Maya at this time"
+    (the same words in the usual English order), "$50.00 is held on your card", and for a call
+    less than 72 hours away the line ends "48 hours before the call starts, or right away if
+    the call is sooner", because then her yes can come inside the 48 hours.
+13. Under "Full details", the sentence "Other people may ask for the same time, and Maya
+    chooses." goes. (The email that confirms a request and the request's own page still say
+    it; the founder spoke of the booking step.)
+
+## What I decided, and the founder has not confirmed
+
+- **"availability", not "availabilities".** The founder wrote "Maya's availabilities"; I wrote
+  the usual English form and said so.
+- **Which green and which blue.** Green is the one a host's own hours grid already uses
+  (`#dcfce7` with `#166534`). Blue is a plain mid blue (`#2563eb`). The chosen day is blue too,
+  so that one rule holds: green is open, blue is chosen. "Reserve" and the arrow to the next
+  month stay orange.
+- **The lengths say "free" for a free host** ("30 minutes, free"). With the price box gone,
+  nothing else on her page says so.
+- **"Maya only takes calls from people who have confirmed their ID"** moved from the price box
+  into the calendar box. It is something a visitor must know before choosing a time.
+- **Under a member's calendar and under "Available now" the heading keeps its old words** ("Or
+  ask the ordinary way, at the regular price", "Or ask for a call later"). They say what this
+  second calendar is.
+- **A member's calendar has "Reserve" too.** It is the same calendar.
+- **One line in view on the booking step** (that it is one line; its words for a paid call are
+  the founder's, decision 12). For a free call: the cancelling rule. A time the host kept for the
+  person keeps one more line in view, "Your call is booked as soon as your card is saved.":
+  there nobody has to accept, so the press is final.
+- **"This is a request, not a reservation" became "Maya has to accept before the call is
+  booked."**, under "Full details". It cannot stand right after a button that says "Reserve".
+- **The words of the shorter tick box**, and which three sentences moved under "Card terms"
+  (held while the customer is not present; more time on the same card; the card removed after
+  the call). The wording has a new version, "2026-12-g".
+- **"Request to book"** on the button that sends a free request and on the button of the card
+  step. A time kept for the person keeps "Book this call" and "Save card and book the call".
+- **"(confirmed)" left the host cards in search** as well, so the pages agree.
+- **A new Terms draft of 15 December**: section 4.5 no longer depends on the words "account
+  confirmed" standing on the page, and section 5.5 says that a button called "Reserve" or
+  "Request to book" sends a request.
+
+## One more press
+
+Before, a press on a time opened the next page at once. Now Sam presses the time and then
+"Reserve". The founder was told and chose it.
+
+## What an app built before this change shows
+
+The server stopped sending the two sentences of the calendar box, so an older app no longer
+shows them. It still shows its own price box and "See open times", and "(account confirmed)".
+For the tick box it gets the whole wording in one piece, so nothing a tick stands for is out of
+sight there.
+
+## Parts
+
+1. **The website and the server's words** (this pull request).
+2. **The phone apps**: the same page order, "Reserve" under the times, the colours, the one
+   line, "Card terms" (the next pull request).
+
+## Not built, and why
+
+- **The card sentence on the card page (decision 11).** Today a request cannot be made without
+  the tick on the booking step: the tick and its wording's version are recorded when that step
+  is sent, on the website and in the apps, and the card page opens only after it. Moving the
+  agreement to the card page changes that order on the money path, so I explained it to the
+  founder and asked first. Also: a card is kept for one call only and removed after it, so
+  "keep card for future calls" would not be true unless saved cards are built.
+- **"When" and the host's-time line on the request's own page and on the page of a call right
+  now** are unchanged; decision 10 was about the booking step, and the member's booking step
+  follows it.
+- **The pages of a call right now and of a member's booking** keep their own headings and all
+  of their points in view. The founder looked at the ordinary booking step only. A member's
+  booking takes the month's money at that moment, and plans/75 (choice X) left it unfolded for
+  that reason.
+- **The tick box of a call that is paid for after the call** (`payAfterCardTermsWords`) is not
+  shortened. It was not in the pictures.
+- **Hiding the 14-day sentence from customers outside the United Kingdom and Europe.** The app
+  knows a host's country, not a customer's.
+- **A tick (✓) in place of "(account confirmed)".** Offered; the founder asked for the words to
+  go and did not ask for a mark.
+
+## For the lawyer
+
+docs/for-the-lawyer.md, section 75.

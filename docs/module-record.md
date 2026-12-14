@@ -17875,3 +17875,36 @@ they ask you for a call."
 **Checked.** All tests of the website and of the phone apps, type checks and style checks. The
 website's pages were looked at in a browser with a made-up host. Not looked at on a phone: the
 app's three screens. For the lawyer: section 74.
+
+## "Reserve", a shorter host page and a shorter booking step: the website (plan 120, 14 December 2026)
+
+**What the founder asked for.** After pictures of a made-up host: no price box on a host's
+page, "Follow" after her accounts, no "(account confirmed)", the calendar box headed "Maya's
+availability" without its two sentences and with a short time zone line, "Reserve" under the
+times once one is chosen, green for days with open times and blue for what is chosen, "Call
+with Maya" over the booking step, one line of the points in view, and a shorter tick box. The
+founder's words: nobody should have to read text they do not need.
+
+**What was built.** The website's host page and booking step, the shared words (which the
+phone apps read through the server), and the styles. A time is now a button that is chosen,
+and "Reserve" is the link that goes on. The points keep all their sentences: one moved into
+the line in view, the others are under "Full details". The tick box's wording has the version
+"2026-12-g": two sentences beside the box, three under "Card terms". The button that sends a
+request says "Request to book". The Terms have a draft of 15 December for sections 4.5 and
+5.5. An app built before gets the tick box's wording whole, and no longer the two sentences of
+the calendar box. Which points are mine and what is not built: plans/120.
+
+**Added the same day, after the founder saw the booking step.** The words "When" and "Price" and
+the line "For Maya: Tuesday, December 15 at 3:45 PM EST" are gone from it, and the note is
+labelled "Message to Maya". Then the box: its title is "Request a call with Maya at this time",
+and its one line is "Nothing is charged now. If Maya accepts the call, $50.00 is held on your card
+48 hours before the call starts. You will be charged after the call."; the cancelling rule is
+under "Full details". Not built: the card sentence on the card page (plans/120 says why).
+
+**Checked.** All tests of the website (2,252), type checks and style checks. With the app running
+on a private database: the booking check, the hosts check, the phone-size check (a real browser
+at phone width) and the look-around check pass. Not run: the accounts check (it needs the app on
+its usual port). The pages were looked at in a browser with a made-up host. Astra read the
+change and found four points, all taken: the Terms sentence said "Reserve" sends a request (it
+opens the page that does), and three checks had stopped testing anything. For the lawyer:
+section 75.

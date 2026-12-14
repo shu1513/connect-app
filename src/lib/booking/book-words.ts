@@ -7,7 +7,7 @@
  * writes a moment in the browser's time zone, the phone in its own.
  */
 import { formatMoney } from "@/lib/payments/access";
-import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, lengthWords, noticeWords } from "./rules";
+import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, PAY, lengthWords, noticeWords } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
@@ -52,14 +52,20 @@ export const BOOK_WORDS = {
   chooseAnother: "Choose another time",
   ownTitle: "This is your own page",
   own: "You cannot book a call with yourself.",
-  title: (hostName: string) => `Ask ${hostName} for a call`,
+  /** The founder, 14 December 2026: "Call with Maya", in place of "Ask Maya for a call". */
+  title: (hostName: string) => `Call with ${hostName}`,
   hostTime: (hostName: string, when: string) => `For ${hostName}: ${when}`,
   /** The price of the booked length, and nothing else (the founder, 13 December 2026). That less is charged when the host is late or leaves early is said in the points. */
   price: (totalCents: number, minutes: number) => (totalCents > 0 ? `${formatMoney(totalCents)} for ${lengthWords(minutes)}` : "Free"),
-  pointsTitle: (hostName: string) => `Request this time, subject to ${hostName}'s approval`,
-  note: (hostName: string) => `What would you like to talk about? (optional, up to ${LIMITS.noteMax} characters; ${hostName} sees it, and ${APP_NAME} only if one of you reports the other)`,
+  // ("Request" already says that she has to accept: the founder, 14 December 2026. The founder's words were "Request Maya a call at this time".)
+  pointsTitle: (hostName: string) => `Request a call with ${hostName} at this time`,
+  /** The label of the note that goes with the request (the founder, 14 December 2026: "Message to Maya" and no more). The field itself stops at `LIMITS.noteMax` letters; who may read a note is in the Privacy Policy. */
+  note: (hostName: string) => `Message to ${hostName}`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
-  button: (paid: boolean) => (paid ? "Continue to card details" : "Send request"),
+  /** The button that sends it says "Request to book": for a free call this one, for a paid call the one of the card step (`cardButton` in request-words.ts). */
+  button: (paid: boolean) => (paid ? "Continue to card details" : "Request to book"),
+  /** The line that opens the rest of what the tick box about the card stands for (`cardTermsMore`). */
+  cardTermsTitle: "Card terms",
   /** The line that opens the points that are not in view at first (`pointsInView`). */
   fullDetails: "Full details",
   /** For a time the host kept for this person (plans/56-a-time-for-one-person.md): nothing is asked, the call is booked. */
@@ -105,15 +111,31 @@ export function bookPoints(input: {
         ],
       ]
     : [
-        [{ bold: "This is a request, not a reservation." }, ` Other people may ask for the same time, and ${hostName} chooses.`],
+        // The button that leads here says "Reserve" (the founder, 14 December 2026), so this no longer says "not a reservation": it says what has to happen first.
+        // ("Other people may ask for the same time, and Maya chooses." stood after it; the founder took it out the same day. The Terms, section 5.5, say it.)
+        [{ bold: `${hostName} has to accept before the call is booked.` }],
         ["You will have an answer by ", { time: input.answerBy.toISOString() }, ". If there is none by then, the request ends by itself."],
         [`While you wait, this time is kept for this request in your own ${APP_NAME} calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
       ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and requests to you for that time end." : " while this request waits, and during the call, nobody can book you at this time."]);
   if (!input.kept) points.push(["You can take the request back for free at any time before it is accepted."]);
   if (input.totalCents > 0) {
+    // The card is tried 48 hours before the start, or at the host's yes when that comes later (`PAY` in rules.ts). Her 24
+    // hours to answer begin when the card is saved, and that step may take `LIMITS.cardStepMinutes`. So "48 hours" alone is
+    // said only when her last moment to answer, moved by that long, is still 48 hours before the start (the start is
+    // `PAY.fixMs` after `payBy.until`). A time she keeps is booked when the card is saved: there the far kind is enough.
+    const sure =
+      input.payBy.kind === "day_before" &&
+      (Boolean(input.kept) || input.payBy.until.getTime() + PAY.fixMs - input.answerBy.getTime() >= PAY.triedBeforeStartMs + LIMITS.cardStepMinutes * 60_000);
+    const heldWhen = sure ? "48 hours before the call starts" : "48 hours before the call starts, or right away if the call is sooner";
+    const byItself = "You do not need to come back for the hold. ";
     points.push(
-      [{ bold: "Nothing is held or charged now." }, ` ${input.kept ? `${total} is` : `If your request is accepted, ${total} is`} held on your card 2 days before the call (or right away, if the call is sooner). You do not need to come back for that.`],
+      // The one line in view, in the founder's words (14 December 2026): nothing is charged now, the money is held 48 hours
+      // before the call, and the charge comes after it. Holding is not charging, and the line keeps the two apart.
+      [{ bold: "Nothing is charged now." }, ` ${input.kept ? `${total} is` : `If ${hostName} accepts the call, ${total} is`} held on your card ${heldWhen}. You will be charged after the call.`],
+      // What cancelling costs. While no money is held, cancelling costs nothing (`cancellationOutcome` in src/lib/payments/rules.ts):
+      // so a customer who asks after her time for free cancelling is told exactly until when it is free.
+      [input.cancelPassed ? cancelPassedWords(hostName, Boolean(input.kept)) : CANCEL_RULE[input.freeCancelMinutes]],
       [
         `After the call you are charged for the time ${hostName} was in the call during the booked time, never more than ${total}. `,
         { bold: "That includes time they spend waiting if you are late or do not join." },
@@ -121,15 +143,12 @@ export function bookPoints(input: {
       ],
       // What "End call now" costs him (plans/51): part of the wording CARD_CONSENT_VERSION names.
       [END_NOW_RULE],
-      // While no money is held, cancelling costs nothing (`cancellationOutcome` in src/lib/payments/rules.ts): so a
-      // customer who asks after her time for free cancelling is told exactly until when it is free.
-      [input.cancelPassed ? cancelPassedWords(hostName, Boolean(input.kept)) : CANCEL_RULE[input.freeCancelMinutes]],
       input.payBy.kind === "day_before"
-        ? ["If your card cannot be held, we email you and you can fix it until ", { time: input.payBy.until.toISOString() }, ". After that an unpaid call is cancelled at no cost."]
+        ? [`${byItself}If your card cannot be held, we email you and you can fix it until `, { time: input.payBy.until.toISOString() }, ". After that an unpaid call is cancelled at no cost."]
         : [
             input.payBy.kind === "close"
-              ? "If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call."
-              : `If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If ${hostName} says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when.`,
+              ? `${byItself}If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call.`
+              : `${byItself}If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If ${hostName} says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when.`,
             " After that an unpaid call is cancelled at no cost.",
           ],
     );
@@ -138,27 +157,35 @@ export function bookPoints(input: {
 }
 
 /**
- * Which of `bookPoints` are in view from the start; the others are folded under "Full details", one press away
- * (plans/75-easier-to-use.md, choice V). They are given as places in that list, in the list's own order: three of
- * them, which is all of them when the list has only three. No sentence is changed or left out by this.
+ * Which of `bookPoints` are in view from the start; the others are folded under "Full details", one press away. They
+ * are given as places in that list, in the list's own order. Since 14 December 2026 (the founder: nobody should have to
+ * read more than needed) one line is in view: for a paid call "Nothing is charged now." with when the money is held and
+ * that the charge comes after the call, for a free call that cancelling is free. A time kept for the person keeps one more in view, the point that
+ * the call is booked at once: there no host has to accept, so pressing the button is final. No point is left out.
  */
 export function pointsInView(input: { totalCents: number; hostToo: boolean; kept?: boolean }): number[] {
   // Where the points about the money begin (for a free call: where the cancelling rule stands): after the opening
   // points (two for a kept time, three and "You can take the request back" otherwise) and the one for a host.
   const money = (input.kept ? 2 : 4) + (input.hostToo ? 1 : 0);
-  // Paid: what this is (a request; for a kept time, a call booked once the card is saved), "Nothing is held or
-  // charged now", and the cancelling rule, which is the fourth of the points about the money.
-  if (input.totalCents > 0) return [input.kept ? 1 : 0, money, money + 3];
-  // Free: the first two points and the cancelling rule.
-  return [0, 1, money];
+  return input.kept ? [1, money] : [money];
 }
 
 /**
  * The words beside the box a customer must tick before a paid request is sent. **This is the
  * wording CARD_CONSENT_VERSION (rules.ts) names:** change the version whenever this changes.
  */
-export function cardTermsWords(totalCents: number): string {
-  return `I allow ${APP_NAME} to save my card for this booking only and, if my request is accepted, to hold up to ${formatMoney(totalCents)} on it without my being present, and to charge it after the call as described above. If I ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place as booked, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+export function cardTermsWords(totalCents: number, kept = false): string {
+  // A time the host keeps for the person is booked when the card is saved: nothing waits to be accepted, and the words do not say so.
+  return `I allow ${APP_NAME} to save my card for this booking and${kept ? "" : ", if my request is accepted,"} to charge up to ${formatMoney(totalCents)} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
+}
+
+/**
+ * The rest of what that tick stands for, folded under "Card terms" right below the box (the founder, 14 December 2026:
+ * the sentence beside the box was too long to read). Part of the wording CARD_CONSENT_VERSION names. Whether a tick
+ * beside the short sentence covers what is folded is asked in docs/for-the-lawyer.md.
+ */
+export function cardTermsMore(totalCents: number, kept = false): string {
+  return `${kept ? "Up" : "If your request is accepted, up"} to ${formatMoney(totalCents)} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.`;
 }
 
 /** Shown in place of the summary when the customer must pass the identity check first. */

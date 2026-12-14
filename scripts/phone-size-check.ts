@@ -5,9 +5,9 @@
  * leads, and what a press changes.
  *
  * Part 1, a host's page:
- *   - the price and "See open times" come before the about text and the social accounts;
- *   - the button leads to "Ask for a call"; for a member it leads to the member's calendar, also when the length
- *     first shown has no time left and a shorter one has; a host who takes no calls has no button;
+ *   - her own words, her accounts and "Follow" come before her calendar; no price box, no "See open times" (plans/120);
+ *   - a member's calendar stands above the ordinary one, also when the length first shown has no time left and a
+ *     shorter one has; a host who takes no calls has no calendar; a press on a time chooses it, and "Reserve" goes on;
  *   - pressing a length button shows that length's times with no second press; a host with more than six lengths
  *     gets a drop-down, and picking from it changes the times;
  *   - "Report this page" is at the bottom for a signed-in visitor on a public page, and is not there for a member
@@ -24,7 +24,7 @@
  *     in it works;
  *   - "Past calls" is no wider than the screen, each call is a card with its "Details" link; "Details", "Rate" and
  *     "Find a host" are at least 44 pixels tall; the search hint is not cut;
- *   - on a host's page the price and "See open times" are inside the first 667 pixels, for a visitor and for a
+ *   - on a host's page her heading is inside the first 667 pixels, for a visitor and for a
  *     signed-in person;
  *   - at 1280 pixels the top bar and the table are as before.
  *
@@ -103,7 +103,7 @@ async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
-  const { bookPoints, cardTermsWords } = await import("../src/lib/booking/book-words");
+  const { bookPoints, cardTermsMore, cardTermsWords } = await import("../src/lib/booking/book-words");
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   const now = new Date();
   const made: string[] = [];
@@ -267,7 +267,7 @@ async function main() {
      * Opens a page of the app at a phone's size, and waits until it is a new page, fully loaded, with the given thing
      * drawn (the times of a calendar only exist once the page's scripts have run).
      */
-    const open = async (path: string, drawn = "[data-price-box]") => {
+    const open = async (path: string, drawn = "[data-host-heading]") => {
       await inPage("window.__before = true");
       await chromeDo("Page.navigate", { url: `${BASE}${path}` });
       if (!(await until(async () => (await inPage<boolean>(`window.__before !== true && document.readyState === "complete"`)) && (await count(drawn)) > 0))) throw new Error(`${path} was never drawn in the browser (waited for ${drawn}).`);
@@ -281,25 +281,22 @@ async function main() {
 
     const page = (handle: string) => `/h/${handle}`;
     /** The times of a section of the page: the links of its calendar. */
-    const times = (section: "ask" | "member") => `#${section} .warm-slots a[href*="start="]`;
+    // A time is a button since plans/120: a press chooses it, and "Reserve" under the times goes on. "data-go" is where that leads.
+    const times = (section: "ask" | "member") => `#${section} .warm-slots button[data-go*="start="]`;
     const lengthButtons = (section: "ask" | "member") => `[data-lengths="${section}"] a`;
     const chosenLength = (section: "ask" | "member") => textOf(`[data-lengths="${section}"] a[aria-current="true"]`);
 
     // ----------------------------------------------------------------------
-    console.log("\n1. A host's page for someone who is not signed in: the price first, and the way to the calendar");
+    console.log("\n1. A host's page for someone who is not signed in: her own words, her accounts, \"Follow\", then her calendar (plans/120)");
     await open(page(mia.handle), times("ask"));
-    const price = await placeOf("[data-price-box]");
-    const button = await placeOf("[data-see-times]");
     const about = await placeOf("[data-about]");
     const socials = await placeOf("[data-socials]");
     const follow = await placeOf("[data-follow]");
     const ask = await placeOf("#ask");
-    check("the price box says the price and the cancelling rule", (await textOf("[data-price-box]")).includes("$20.00 per 15 minutes") && (await textOf("[data-price-box]")).includes("Free to cancel until 24 hours before the call starts."), (await textOf("[data-price-box]")).replace(/\s+/g, " ").slice(0, 120));
-    check('the price and "See open times" come before the about text and the social accounts', Boolean(price && button && about && socials) && price!.bottom <= about!.top && button!.bottom <= about!.top && about!.bottom <= socials!.top && (await textOf("[data-see-times]")) === "See open times", JSON.stringify({ price, button, about, socials }));
-    check('"Follow" comes after the price box and before the about text; "Ask for a call" comes after the social accounts', Boolean(follow && ask) && price!.bottom <= follow!.top && follow!.bottom <= about!.top && socials!.bottom <= ask!.top, JSON.stringify({ follow, ask }));
-    const startedBelow = !(await inWindow("#ask"));
-    await press("[data-see-times]");
-    check('"See open times" leads to "Ask for a call": that part was below the screen, and after one press it is in view', startedBelow && (await inPage<string>("location.hash")) === "#ask" && (await inWindow("#ask")) && (await textOf("#ask h2")) === "Ask for a call", `${startedBelow ? "was below" : "was already in view"}, ${await inPage<string>("location.hash")}`);
+    check('the price box and "See open times" are gone, and so are the words "account confirmed"', (await count("[data-price-box]")) === 0 && (await count("[data-see-times]")) === 0 && !(await said("See open times")) && !(await said("account confirmed")));
+    check('her own words come first, then her accounts, then "Follow", then her calendar', Boolean(about && socials && follow && ask) && about!.bottom <= socials!.top && socials!.bottom <= follow!.top && follow!.bottom <= ask!.top, JSON.stringify({ about, socials, follow, ask }));
+    const askText = await textOf("#ask");
+    check('the calendar is headed with her name, names the time zone in three words, and says nothing about a request or about 10 minutes', (await textOf("#ask h2")) === `${mia.name}'s availability` && /Time zone: \S/.test(askText) && !askText.includes("Times are shown") && !askText.includes("This sends a request") && !askText.includes("You can ask"), askText.replace(/\s+/g, " ").slice(0, 120));
     check('each link to her accounts, the one in the heading too, is at least 44 pixels tall, and nothing on the page is wider than the screen', (await inPage<boolean>(`(() => { const links = [...document.querySelectorAll("[data-host-heading] a, [data-socials] a")]; return links.length === 3 && links.every((a) => a.getBoundingClientRect().height >= 44); })()`)) && (await notWider()), await inPage<string>(`[...document.querySelectorAll("[data-host-heading] a, [data-socials] a")].map((a) => Math.round(a.getBoundingClientRect().height)).join(", ")`));
     check('someone who is not signed in has no "Report this page"', (await count("[data-report-page]")) === 0 && !(await said("Report this page")));
 
@@ -307,27 +304,27 @@ async function main() {
     console.log("\n2. The lengths are buttons, and pressing one shows its times at once");
     const labels = await inPage<string[]>(`[...document.querySelectorAll(${JSON.stringify(lengthButtons("ask"))})].map((a) => a.innerText.trim())`);
     check('two lengths are two buttons with their prices, 30 minutes is the one chosen, and there is no drop-down and no "Show times"', labels.join(" | ") === "15 minutes, $20.00 | 30 minutes, $40.00" && (await chosenLength("ask")) === "30 minutes, $40.00" && (await count("#ask select")) === 0 && !(await said("Show times")), labels.join(" | "));
-    const thirty = await count(`${times("ask")}[href*="length=30"]`);
+    const thirty = await count(`${times("ask")}[data-go*="length=30"]`);
     check("the times shown at first are those of 30 minutes", thirty > 0 && (await count(times("ask"))) === thirty, `${thirty} of ${await count(times("ask"))}`);
     await press(`${lengthButtons("ask")}[href*="length=15"]`);
-    const changed = await until(async () => (await count(`${times("ask")}[href*="length=15"]`)) > 0 && (await count(`${times("ask")}[href*="length=30"]`)) === 0);
+    const changed = await until(async () => (await count(`${times("ask")}[data-go*="length=15"]`)) > 0 && (await count(`${times("ask")}[data-go*="length=30"]`)) === 0);
     check("one press on \"15 minutes\" shows the times of 15 minutes, with that button now the one chosen, and the calendar still in view", changed && (await chosenLength("ask")) === "15 minutes, $20.00" && (await inPage<string>("location.search")) === "?length=15" && (await inWindow("#ask")), `${await chosenLength("ask")} ${await inPage<string>("location.search")}`);
 
     // ----------------------------------------------------------------------
     console.log("\n3. A host with more than six lengths: a drop-down that acts at once");
     await open(page(lena.handle), times("ask"));
     check('seven lengths are a drop-down of seven, with no length buttons and no "Show times" button', (await count('#ask select[name="length"] option')) === 7 && (await count(lengthButtons("ask"))) === 0 && (await count("#ask form button")) === 0 && !(await said("Show times")), `${await count('#ask select[name="length"] option')} choices`);
-    check("it opens on 30 minutes, with that length's times", (await inPage<string>(`document.querySelector('#ask select[name="length"]').value`)) === "30" && (await count(`${times("ask")}[href*="length=30"]`)) > 0);
+    check("it opens on 30 minutes, with that length's times", (await inPage<string>(`document.querySelector('#ask select[name="length"]').value`)) === "30" && (await count(`${times("ask")}[data-go*="length=30"]`)) > 0);
     await inPage("window.__before = true");
     await inPage(`(() => { const list = document.querySelector('#ask select[name="length"]'); list.value = "60"; list.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-    const picked = await until(async () => (await count(`${times("ask")}[href*="length=60"]`)) > 0 && (await count(`${times("ask")}[href*="length=30"]`)) === 0);
+    const picked = await until(async () => (await count(`${times("ask")}[data-go*="length=60"]`)) > 0 && (await count(`${times("ask")}[data-go*="length=30"]`)) === 0);
     check("picking 1 hour from it changes the times to that length's, with nothing else pressed, and the page is at the calendar", picked && (await inPage<string>(`document.querySelector('#ask select[name="length"]').value`)) === "60" && (await inPage<string>("location.search")) === "?length=60" && (await inPage<string>("location.hash")) === "#ask", `${await inPage<string>("location.search")}${await inPage<string>("location.hash")}`);
     check("nothing on the page is wider than the screen", await notWider());
 
     // ----------------------------------------------------------------------
-    console.log("\n4. A host who takes no calls right now has no button");
+    console.log("\n4. A host who takes no calls right now has no calendar");
     await open(page(quinn.handle));
-    check('the price box is there without "See open times", and the page says she is not taking calls', (await count("[data-price-box]")) === 1 && (await count("[data-see-times]")) === 0 && !(await said("See open times")) && (await said(`${quinn.name} is not taking calls at the moment.`)));
+    check("the page says she is not taking calls, and shows no calendar", (await count("#ask .warm-slots")) === 0 && (await said(`${quinn.name} is not taking calls at the moment.`)));
 
     // ----------------------------------------------------------------------
     console.log('\n5. Signed in: "Report this page" is the last thing on a public page');
@@ -335,26 +332,23 @@ async function main() {
     await open(page(mia.handle), times("ask"));
     const report = await placeOf("[data-report-page]");
     const askNow = await placeOf("#ask");
-    check('"Report this page" is there once, under "Ask for a call", as the last thing of the page, and leads to the report of this page', (await count("[data-report-page]")) === 1 && Boolean(report && askNow) && askNow!.bottom <= report!.top && (await inPage<boolean>(`(() => { const line = document.querySelector("[data-report-page]"); return line.parentElement.lastElementChild === line; })()`)) && (await inPage<string>(`document.querySelector("[data-report-page] a").getAttribute("href")`)) === `/report?profile=${mia.handle}` && (await textOf("[data-report-page]")) === "Report this page", JSON.stringify({ report, askNow }));
-    check("it is at least 44 pixels tall, and the price and the button still come first", (await inPage<boolean>(`document.querySelector("[data-report-page] a").getBoundingClientRect().height >= 44`)) && (await placeOf("[data-see-times]"))!.bottom <= (await placeOf("[data-about]"))!.top);
+    check('"Report this page" is there once, under her calendar, as the last thing of the page, and leads to the report of this page', (await count("[data-report-page]")) === 1 && Boolean(report && askNow) && askNow!.bottom <= report!.top && (await inPage<boolean>(`(() => { const line = document.querySelector("[data-report-page]"); return line.parentElement.lastElementChild === line; })()`)) && (await inPage<string>(`document.querySelector("[data-report-page] a").getAttribute("href")`)) === `/report?profile=${mia.handle}` && (await textOf("[data-report-page]")) === "Report this page", JSON.stringify({ report, askNow }));
+    check("it is at least 44 pixels tall", await inPage<boolean>(`document.querySelector("[data-report-page] a").getBoundingClientRect().height >= 44`));
 
     // ----------------------------------------------------------------------
-    console.log("\n6. A member: the button leads to the member's calendar, also when the length first shown has no time left");
+    console.log("\n6. A member: the member's calendar stands above the ordinary one, also when the length first shown has no time left");
     await open(page(cleo.handle), '[data-lengths="member"]');
     check("the member's box is there with both lengths as buttons, 30 minutes chosen, and no time for it", (await textOf("#member h2")) === "Your membership" && (await count(lengthButtons("member"))) === 2 && (await chosenLength("member")) === "30 minutes" && (await count(times("member"))) === 0 && (await textOf("#member")).includes("There are no open times for this length before your month ends."), `${await chosenLength("member")}, ${await count(times("member"))} times`);
-    const memberBelow = !(await inWindow("#member"));
-    check('"See open times" is there all the same, and points at the member\'s calendar', (await count("[data-see-times]")) === 1 && (await inPage<string>(`document.querySelector("[data-see-times]").getAttribute("href")`)) === "#member");
-    await press("[data-see-times]");
-    check("one press brings the member's box into view", memberBelow && (await inPage<string>("location.hash")) === "#member" && (await inWindow("#member")), memberBelow ? "" : "was already in view");
+    check('there is no "See open times" any more: the member\'s box stands above the ordinary calendar', (await count("[data-see-times]")) === 0 && (await placeOf("#member"))!.bottom <= (await placeOf("#ask"))!.top);
     await press(`${lengthButtons("member")}[href*="mlength=15"]`);
-    const memberTimes = await until(async () => (await count(`${times("member")}[href*="as=member"][href*="length=15"]`)) > 0);
+    const memberTimes = await until(async () => (await count(`${times("member")}[data-go*="as=member"][data-go*="length=15"]`)) > 0);
     check('one press on "15 minutes" there shows the member\'s times for 15 minutes', memberTimes && (await chosenLength("member")) === "15 minutes" && (await inPage<string>("location.search")) === "?mlength=15", `${await chosenLength("member")} ${await inPage<string>("location.search")}`);
     check('"Report this page" is the last thing here too, and nothing is wider than the screen', (await inPage<boolean>(`(() => { const line = document.querySelector("[data-report-page]"); return Boolean(line) && line.parentElement.lastElementChild === line; })()`)) && (await notWider()));
 
     // ----------------------------------------------------------------------
     console.log('\n7. A member on a page that is hidden from the public: no "Report this page"');
     await open(page(hedda.handle));
-    check("the hidden page opens for her member, with the price box", (await textOf("[data-host-heading]")) === hedda.name && (await count("[data-price-box]")) === 1, await textOf("[data-host-heading]"));
+    check("the hidden page opens for her member", (await textOf("[data-host-heading]")) === hedda.name && (await count("[data-price-box]")) === 0, await textOf("[data-host-heading]"));
     check('and it has no "Report this page" (a report about a hidden page would be refused)', (await count("[data-report-page]")) === 0 && !(await said("Report this page")));
 
     // ----------------------------------------------------------------------
@@ -363,14 +357,14 @@ async function main() {
     const pressFullDay = async () => {
       // The first open day is in the month shown first. When a later month has open days, all of them are whole days.
       if ((await inPage<string>(`document.querySelector('#ask button[aria-label="Next month"]').getAttribute("aria-disabled")`)) === "false") await press('#ask button[aria-label="Next month"]');
-      const most = await inPage<number>(`(() => { const days = [...document.querySelectorAll('#ask button[aria-pressed]')]; const count = (day) => Number(day.getAttribute("aria-label").match(/(\\d+) open times?/)[1]); const best = days.reduce((a, b) => (count(b) > count(a) ? b : a)); best.click(); return count(best); })()`);
+      const most = await inPage<number>(`(() => { const days = [...document.querySelectorAll('#ask button.warm-day')]; const count = (day) => Number(day.getAttribute("aria-label").match(/(\\d+) open times?/)[1]); const best = days.reduce((a, b) => (count(b) > count(a) ? b : a)); best.click(); return count(best); })()`);
       await pause(300);
       return most;
     };
     /** The groups the times of the chosen day stand in: each with its heading ("" for none), how many times it has, and whether every one of them belongs under that heading by the browser's own clock. */
     const parts = () =>
       inPage<Array<{ heading: string; count: number; right: boolean }>>(
-        `[...document.querySelectorAll("#ask [data-times-part]")].map((part) => { const heading = part.querySelector("h4")?.innerText ?? ""; const hours = [...part.querySelectorAll('a[href*="start="]')].map((a) => new Date(new URL(a.href).searchParams.get("start")).getHours()); return { heading, count: hours.length, right: hours.every((hour) => heading === "" || heading === (hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening")) }; })`,
+        `[...document.querySelectorAll("#ask [data-times-part]")].map((part) => { const heading = part.querySelector("h4")?.innerText ?? ""; const hours = [...part.querySelectorAll('button[data-go*="start="]')].map((a) => new Date(new URL(a.dataset.go, location.href).searchParams.get("start")).getHours()); return { heading, count: hours.length, right: hours.every((hour) => heading === "" || heading === (hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening")) }; })`,
       );
     /** The widths and heights of the time buttons, and how many stand in the first row. */
     const sizes = () =>
@@ -385,7 +379,7 @@ async function main() {
     check("a day with seven times (9:00 to 12:30, on both sides of noon) has no headings", seven === 7 && few.length === 1 && few[0].heading === "" && few[0].count === 7 && (await count("#ask [data-times-part] h4")) === 0, `${seven} times: ${partsText(few)}`);
     const fewSizes = await sizes();
     await press(`${lengthButtons("ask")}[href*="length=15"]`);
-    await until(async () => (await count(`${times("ask")}[href*="length=15"]`)) > 0);
+    await until(async () => (await count(`${times("ask")}[data-go*="length=15"]`)) > 0);
     const twelve = await pressFullDay();
     const some = await parts();
     check('the same day with twelve times has "Morning" (nine) and "Afternoon" (three), each time under the right one, and no "Evening"', twelve === 12 && partsText(some) === "Morning 9, Afternoon 3" && some.every((part) => part.right), `${twelve} times: ${partsText(some)}`);
@@ -432,7 +426,7 @@ async function main() {
     await open(page(mia.handle), times("ask"));
     const visitorBar = await bar();
     check('the shared bar on a host\'s page is one line with the same three; "Find a host" is left out', named(visitorBar) === `${APP_NAME} | Sign in | Create an account` && oneLine(visitorBar) && (await notWider()), `${named(visitorBar)}; ${Math.round(await barHeight())} pixels tall`);
-    check('the price and "See open times" are inside the first 667 pixels', (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
+    check("her heading is inside the first 667 pixels", (await endOf("[data-host-heading]")) <= PHONE.height, `the heading ends at ${Math.round(await endOf("[data-host-heading]"))}`);
     await open("/search", 'input[name="q"]');
     const searchHint = await hint();
     check('the search page\'s hint is "Search creator by name or @handle", and it is not cut', searchHint?.words === "Search creator by name or @handle" && fits(searchHint), JSON.stringify(searchHint));
@@ -520,15 +514,19 @@ async function main() {
     check("on \"Your account\" the support address is a link that opens the email app, and the sentence reads as before", support.href === `mailto:${support.address}` && support.line === `Email: ${anna.email}. To change your email address, write to ${support.address}.`, support.line);
     await open(page(mia.handle), times("ask"));
     const memberBar = await bar();
-    check('on a host\'s page her bar is one line, and the price and "See open times" are inside the first 667 pixels', oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
+    check("on a host's page her bar is one line, and the heading is inside the first 667 pixels", oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-host-heading]")) <= PHONE.height, `the heading ends at ${Math.round(await endOf("[data-host-heading]"))}`);
 
     // ----------------------------------------------------------------------
-    console.log('\n13. The booking page on a phone: three points in view, the others under "Full details"');
+    console.log('\n13. "Reserve", and the booking page on a phone: one line in view, the others under "Full details" (plans/120)');
     // (Mia's page is open, with her times for 30 minutes: $40.00 at most.)
-    const bookHref = await inPage<string>(`document.querySelector(${JSON.stringify(times("ask"))}).getAttribute("href")`);
+    check('there is no "Reserve" before a time is pressed', (await count("#ask [data-reserve]")) === 0 && (await count(`${times("ask")}[aria-pressed="true"]`)) === 0);
+    await press(times("ask"));
+    const reserve = await inPage<{ words: string; href: string; go: string; pressed: number; under: boolean } | null>(`(() => { const link = document.querySelector("#ask [data-reserve]"); const chosen = [...document.querySelectorAll(${JSON.stringify(`${times("ask")}[aria-pressed="true"]`)})]; const all = [...document.querySelectorAll(${JSON.stringify(times("ask"))})]; return link && chosen.length > 0 ? { words: link.innerText.trim(), href: link.getAttribute("href"), go: chosen[0].getAttribute("data-go"), pressed: chosen.length, under: all.every((time) => time.getBoundingClientRect().bottom <= link.getBoundingClientRect().top) } : null; })()`);
+    check('a press on a time chooses that one time, and "Reserve" appears under the times and leads on with it', reserve !== null && reserve.words === "Reserve" && reserve.pressed === 1 && reserve.href === reserve.go && reserve.under && (await notWider()), JSON.stringify(reserve));
+    const bookHref = reserve?.href ?? "";
     await open(bookHref, "[data-points]");
     /** The points on the page, in the page's order: each with its words, and whether it can be seen as the page stands. */
-    const pointsNow = () => inPage<Array<{ words: string; seen: boolean }>>(`[...document.querySelectorAll("[data-points] li")].map((li) => ({ words: li.textContent.replace(/\\s+/g, " ").trim(), seen: li.checkVisibility() }))`);
+    const pointsNow = () => inPage<Array<{ words: string; seen: boolean }>>(`[...document.querySelectorAll('[data-points="view"] p, [data-points="folded"] li')].map((li) => ({ words: li.textContent.replace(/\\s+/g, " ").trim(), seen: li.checkVisibility() }))`);
     const seenNow = async () => (await pointsNow()).filter((point) => point.seen).map((point) => point.words);
     const detailsOpen = () => inPage<boolean>(`document.querySelector("[data-full-details]")?.open === true`);
     const SEND = 'form:has(input[name="requestKey"]) button[type="submit"]';
@@ -540,14 +538,16 @@ async function main() {
     const closed = await pointsNow();
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);
     check(
-      "three points are in view: that it is a request, that nothing is held or charged now, and the cancelling rule",
-      inViewNow.length === 3 && inViewNow[0].startsWith("This is a request, not a reservation.") && inViewNow[1].startsWith("Nothing is held or charged now. If your request is accepted, $40.00 is held on your card") && inViewNow[2] === CANCEL,
+      "one line is in view, in the founder's words: nothing is charged now, when the money is held, and that the charge comes after the call",
+      inViewNow.length === 1 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or right away if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && closed.some((point) => !point.seen && point.words === CANCEL) && (await textOf("main h1")) === `Call with ${mia.name}`,
       inViewNow.map((words) => words.slice(0, 40)).join(" | "),
     );
     const fold = await inPage<{ words: string; tall: number; seen: boolean } | null>(`(() => { const line = document.querySelector("[data-full-details] > summary"); return line ? { words: line.innerText.trim(), tall: line.getBoundingClientRect().height, seen: line.checkVisibility() } : null; })()`);
-    check('"Full details" stands under them, at least 44 pixels tall, and it is closed: the other six points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 6 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
+    check('"Full details" stands under them, at least 44 pixels tall, and it is closed: the other eight points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 8 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
     const tick = await inPage<{ seen: boolean; words: string; required: boolean; ticked: boolean } | null>(`(() => { const box = document.querySelector('input[name="cardTerms"]'); return box ? { seen: box.checkVisibility() && box.closest("label").querySelector("span").checkVisibility(), words: box.closest("label").innerText.trim(), required: box.required, ticked: box.checked } : null; })()`);
     check("the consent paragraph and its tick are in view with nothing opened, word for word, the tick still empty and still needed", tick !== null && tick.seen && tick.words === cardTermsWords(4000) && tick.required && !tick.ticked && !(await detailsOpen()), tick?.words.slice(0, 60));
+    const cardFold = await inPage<{ line: string; open: boolean; words: string; under: boolean } | null>(`(() => { const fold = document.querySelector("[data-card-terms]"); const label = document.querySelector('input[name="cardTerms"]').closest("label"); return fold ? { line: fold.querySelector("summary").innerText.trim(), open: fold.open, words: fold.querySelector("p").textContent.trim(), under: fold.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1 } : null; })()`);
+    check('"Card terms" stands right under the box, closed, with the rest of the wording word for word', cardFold !== null && cardFold.line === "Card terms" && !cardFold.open && cardFold.under && cardFold.words === cardTermsMore(4000), JSON.stringify(cardFold)?.slice(0, 120));
     const buttonClosed = await placeOf(SEND);
     await inPage("window.__samePage = true");
     await press("[data-full-details] > summary");
@@ -555,19 +555,23 @@ async function main() {
     const once = today.map((point) => opened.filter((drawn) => point.test(drawn.words)).length);
     check('a press on "Full details" opens the other points in place, and no page is loaded', (await detailsOpen()) && opened.length === 9 && opened.every((point) => point.seen) && (await inPage<boolean>("window.__samePage === true")));
     check("every one of today's nine points is then on the page, word for word, each exactly once", today.length === 9 && once.every((times) => times === 1), once.join(","));
-    // The folded ones keep the order they have today: today's list with the three in view taken out.
-    const foldedNow = opened.slice(3).map((point) => point.words);
+    // The folded ones keep the order they have today: today's list with the one in view taken out.
+    const foldedNow = opened.slice(1).map((point) => point.words);
     const foldedToday = today.filter((point) => !inViewNow.some((words) => point.test(words)));
-    check("the six that were folded stand in the order they have today", foldedNow.length === 6 && foldedToday.length === 6 && foldedToday.every((point, at) => point.test(foldedNow[at])), foldedNow.map((words) => words.slice(0, 24)).join(" | "));
+    check("the eight that were folded stand in the order they have today", foldedNow.length === 8 && foldedToday.length === 8 && foldedToday.every((point, at) => point.test(foldedNow[at])), foldedNow.map((words) => words.slice(0, 24)).join(" | "));
     const buttonOpen = await placeOf(SEND);
     // With every point in view, as it was before, the button stood where it stands now, less the line "Full details".
     const before = buttonOpen!.top - fold!.tall;
     check("the button is higher on the page than it was with every point in view", Boolean(buttonClosed && buttonOpen) && buttonClosed!.top < before, `${Math.round(buttonClosed!.top)} pixels from the top, ${Math.round(before)} before`);
     await press("[data-full-details] > summary");
-    check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 3 && (await notWider()));
+    check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 1 && (await notWider()));
     // The page on which a member books with membership time takes the month's money at that moment: it is not folded.
     await open(`${page(cleo.handle)}?mlength=15`, times("member"));
-    await open(await inPage<string>(`document.querySelector(${JSON.stringify(times("member"))}).getAttribute("href")`), 'input[name="wordsVersion"]');
+    // Through "Reserve" itself: a press on a member's time, then the link that appears in the member's box.
+    await press(times("member"));
+    const memberReserve = await inPage<string | null>(`document.querySelector("#member [data-reserve]")?.getAttribute("href") ?? null`);
+    check('a press on a member\'s time brings "Reserve", which leads to the member\'s booking page', memberReserve !== null && memberReserve.includes("as=member") && memberReserve.includes("start="), String(memberReserve));
+    await open(memberReserve ?? "/", 'input[name="wordsVersion"]');
     const memberPoints = await inPage<{ all: number; seen: number }>(`(() => { const points = [...document.querySelectorAll("main section li")]; return { all: points.length, seen: points.filter((li) => li.checkVisibility()).length }; })()`);
     check('the member\'s booking page is not folded: all of its points are in view, and there is no "Full details"', memberPoints.all > 3 && memberPoints.seen === memberPoints.all && (await count("[data-full-details]")) === 0 && !(await said("Full details")), JSON.stringify(memberPoints));
 
@@ -618,10 +622,10 @@ async function main() {
     check("on a phone the cards stand one under the other, none wider than the screen", phoneCards.every((card, at) => (at === 0 || card.top >= phoneCards[at - 1].bottom) && card.left >= 0 && card.right <= PHONE.width) && (await notWider()));
     check("the 30-letter account name stays inside its card on a phone too, on more than one line if need be", wandaFits(phoneCards), phoneCards.map((card) => `${card.handle} ${card.inside ? "inside" : "RUNS OUT"}`).join(", "));
     check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her rating and her price", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && new RegExp(`(New on ${APP_NAME}|★)`).test(card.words) && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
-    check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:") && !card.words.includes("(confirmed)")));
+    check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:")) && (await count("[data-hosts-to-explore] [data-socials]")) === 0);
     if (phoneCards.length > 0) {
       await press(`[data-explore-host="${phoneCards[0].handle}"] a[data-host-heading]`);
-      const led = await until(async () => (await pathNow()) === `/h/${phoneCards[0].handle}` && (await count("[data-price-box]")) > 0);
+      const led = await until(async () => (await pathNow()) === `/h/${phoneCards[0].handle}` && (await count("[data-host-heading]")) > 0);
       check("a press on the first card leads to that host's page", led, await pathNow());
     }
     socket.close();

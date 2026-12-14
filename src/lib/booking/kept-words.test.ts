@@ -21,10 +21,10 @@ describe("the people a host can keep a time for", () => {
 describe("the booking page's sentences for a time the host kept (plans/56, decision 7)", () => {
   it("an ordinary request is told what it always was: a request, an answer later, a free taking back", () => {
     const words = text(bookPoints({ ...input, totalCents: 4000 }));
-    expect(words).toContain("This is a request, not a reservation.");
+    expect(words).toContain("Maria has to accept before the call is booked.");
     expect(words).toContain("You will have an answer by");
     expect(words).toContain("You can take the request back for free");
-    expect(words).toContain("If your request is accepted, $40.00 is held on your card");
+    expect(words).toContain("If Maria accepts the call, $40.00 is held on your card");
   });
 
   it("a paid kept time promises no answer later, no other people and no taking back: it is booked when the card is saved", () => {
@@ -32,8 +32,9 @@ describe("the booking page's sentences for a time the host kept (plans/56, decis
     expect(words).toContain("This time is kept for you. Nobody else can ask Maria for it.");
     expect(words).toContain("Your call is booked as soon as your card is saved.");
     expect(words).toContain("there is no waiting for an answer");
-    expect(words).toContain("Nothing is held or charged now. $40.00 is held on your card 2 days before the call");
-    for (const untrue of ["not a reservation", "Other people may ask", "You will have an answer by", "take the request back", "If your request is accepted", "While you wait"]) expect(words).not.toContain(untrue);
+    expect(words).toContain("Nothing is charged now. $40.00 is held on your card 48 hours before the call starts");
+    expect(words).not.toContain("accepts the call");
+    for (const untrue of ["not a reservation", "Other people may ask", "You will have an answer by", "take the request back", "accepts the call", "While you wait"]) expect(words).not.toContain(untrue);
     // Everything about the money stays as for any paid call.
     expect(words).toContain("End call now");
     expect(words).toContain("You can cancel for free until 24 hours before the call starts.");

@@ -11,7 +11,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { BOOK_WORDS, bookPoints, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
+import { BOOK_WORDS, bookPoints, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
@@ -77,7 +77,10 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     // choice V). An app that does not know it shows them all.
     inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept }),
     note: { label: BOOK_WORDS.note(name), max: LIMITS.noteMax },
-    cardTerms: page.paid ? cardTermsWords(page.totalCents) : null,
+    // The whole wording in one piece, for an app built before the fold: there nothing of what the tick stands for is out of sight.
+    cardTerms: page.paid ? `${cardTermsWords(page.totalCents, forKept)} ${cardTermsMore(page.totalCents, forKept)}` : null,
+    // The same wording as the website shows it since 14 December 2026: two sentences beside the box, the rest folded under "Card terms".
+    cardTermsFold: page.paid ? { beside: cardTermsWords(page.totalCents, forKept), title: BOOK_WORDS.cardTermsTitle, more: cardTermsMore(page.totalCents, forKept) } : null,
     // Which wording the box stands beside. It goes back with the request: a tick for other words is not taken.
     cardTermsVersion: page.paid ? CARD_CONSENT_VERSION : null,
     idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,

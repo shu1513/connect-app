@@ -7,7 +7,6 @@
  * id, which the website's page keeps on the server, never travels; nor does anything of a
  * project, a diary or a contribution, which is not read at all.
  */
-import { BOOK_WORDS } from "@/lib/booking/book-words";
 import "server-only";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { NOW_WORDS, payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
@@ -167,17 +166,18 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
         }
       : null,
     ask: {
-      title: askTitle(Boolean(member), Boolean(now)),
-      titleNotNow: askTitle(Boolean(member), false),
+      title: askTitle(Boolean(member), Boolean(now), profile.displayName),
+      titleNotNow: askTitle(Boolean(member), false, profile.displayName),
       closed,
-      words: closed ? null : ASK_WORDS.notReserved(profile.displayName),
+      // No sentence under the heading any more (the founder, 14 December 2026): that she has to accept is said where the call is asked for.
+      words: null,
       lengths: !closed && offer ? offer.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, offer.pricePer15Cents) })) : [],
       chosen: closed ? null : page.chosen,
       starts: closed ? [] : page.starts.map((start) => start.toISOString()),
       noTimes: !closed && page.starts.length === 0 ? ASK_WORDS.noTimes : null,
-      // How close to its start a time can be asked for (plans/101-booking-on-short-notice.md, rule 9): with her
-      // times, and also when there are none. An app installed before that change does not know the line.
-      askUntil: !closed && offer ? BOOK_WORDS.askUntil(profile.displayName, offer.noticeMinutes) : null,
+      // How close to its start a time can be asked for stood here (plans/101, rule 9). It is no longer said on her page (the founder,
+      // 14 December 2026): a time that is too close is not offered, and one that became too close says so when it is pressed.
+      askUntil: null,
     },
     kept:
       page.keptForViewer.length > 0

@@ -37,6 +37,8 @@ export const warm = {
   secondary: "warm-secondary",
   signup: "warm-signup",
   slots: "warm-slots",
+  time: "warm-time",
+  reserve: "warm-reserve",
   title: "warm-title",
   who: "warm-who",
   greet: "warm-greet",

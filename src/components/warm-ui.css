@@ -204,8 +204,7 @@
 
 .warm-secondary,
 .warm-auth form button[type="button"],
-.warm-auth > div > button[type="button"],
-.warm-slots a {
+.warm-auth > div > button[type="button"] {
   min-height: 44px;
   cursor: pointer;
   border: 1px solid #a8a29e;
@@ -218,8 +217,7 @@
 
 .warm-secondary:hover,
 .warm-auth form button[type="button"]:hover,
-.warm-auth > div > button[type="button"]:hover,
-.warm-slots a:hover {
+.warm-auth > div > button[type="button"]:hover {
   border-color: #c2410c;
   background: #fff7ed;
   color: #9a3412;
@@ -274,16 +272,55 @@
 }
 
 .warm-length:hover {
-  border-color: #c2410c;
-  background: #fff7ed;
+  border-color: #2563eb;
+  background: #eff6ff;
 }
 
 .warm-length[aria-current="true"],
 .warm-length[aria-current="true"]:hover {
-  border-color: #1c1917;
-  background: #1c1917;
+  border-color: #2563eb;
+  background: #2563eb;
   font-weight: 700;
   color: white;
+}
+
+/* A time of the chosen day (src/components/slot-picker.tsx): a pill with narrow sides, so three fit in a row on a phone.
+   A press chooses it, and what is chosen is blue: the day, the length and the time alike (the founder, 14 December 2026).
+   Green is for a day that has open times, as open hours are green in a host's own calendar. */
+.warm-page .warm-time {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a8a29e;
+  border-radius: 9999px;
+  background: white;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #1c1917;
+}
+
+.warm-page .warm-time:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.warm-page .warm-time[aria-pressed="true"],
+.warm-page .warm-time[aria-pressed="true"]:hover {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: white;
+}
+
+/* "Reserve" under the times: the main button, as wide as the times above it. */
+.warm-page .warm-slots a.warm-reserve {
+  display: flex;
+  width: 100%;
+  justify-content: center;
 }
 
 .warm-input,
@@ -416,18 +453,18 @@
 
 .warm-page .warm-day {
   cursor: pointer;
-  background: #ffedd5;
+  background: #dcfce7;
   font-weight: 700;
-  color: #9a3412;
+  color: #166534;
 }
 
 .warm-page .warm-day:hover {
-  background: #fed7aa;
+  background: #bbf7d0;
 }
 
 /* The chosen day. */
 .warm-page .warm-day[aria-pressed="true"] {
-  background: #c2410c;
+  background: #2563eb;
   color: white;
 }
 
