@@ -61,8 +61,8 @@ export const BOOK_WORDS = {
   hostTime: (hostName: string, when: string) => `For ${hostName}: ${when}`,
   /** The price of the booked length, and nothing else (the founder, 13 December 2026). That less is charged when the host is late or leaves early is said in the points. */
   price: (totalCents: number, minutes: number) => (totalCents > 0 ? `${formatMoney(totalCents)} for ${lengthWords(minutes)}` : "Free"),
-  // ("Request" already says that she has to accept: the founder, 14 December 2026. The founder's words were "Request Maya a call at this time".)
-  pointsTitle: (hostName: string) => `Request a call with ${hostName} at this time`,
+  // ("Request" already says that she has to accept: the founder, 14 December 2026. First "Request a call with Maya at this time"; the same day without "at this time".)
+  pointsTitle: (hostName: string) => `Request a call with ${hostName}`,
   /** The label of the note that goes with the request (the founder, 14 December 2026: "Message to Maya" and no more). The field itself stops at `LIMITS.noteMax` letters; who may read a note is in the Privacy Policy. */
   note: (hostName: string) => `Message to ${hostName}`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
@@ -131,7 +131,7 @@ export function bookPoints(input: {
     const sure =
       input.payBy.kind === "day_before" &&
       (Boolean(input.kept) || input.payBy.until.getTime() + PAY.fixMs - input.answerBy.getTime() >= PAY.triedBeforeStartMs + LIMITS.cardStepMinutes * 60_000);
-    const heldWhen = sure ? "48 hours before the call starts" : "48 hours before the call starts, or right away if the call is sooner";
+    const heldWhen = sure ? "48 hours before the call starts" : "48 hours before the call starts, or immediately if the call is sooner";
     const byItself = "You do not need to come back for the hold. ";
     points.push(
       // The one line in view, in the founder's words (14 December 2026): nothing is charged now, the money is held 48 hours

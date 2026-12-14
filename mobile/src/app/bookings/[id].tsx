@@ -16,7 +16,6 @@ import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { IdNeeded } from "@/requests/id-needed";
 import { NoteBox } from "@/requests/note-box";
 import { Propose } from "@/requests/propose";
-import { BookingHeading } from "@/hosts/heading";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -362,14 +361,15 @@ function OneRequest({ id }: { id: string }) {
 
       <Card>
         <View>
-          <Text style={[styles.label, { color: colors.soft }]}>When</Text>
+          {/* A customer sees a date and a price without the words "When" and "Price" (the founder, 14 December 2026; plans/120). */}
+          {page.role === "customer" ? null : <Text style={[styles.label, { color: colors.soft }]}>When</Text>}
           <Words>
             {/* A call now that is paid for after the call has no length: the server's words stand in its place (plans/85-call-now-pay-after.md). */}
             <Text style={styles.bold}>{localTime(page.startsAt)}</Text> ({typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes} minutes`})
           </Words>
         </View>
         <View>
-          <Text style={[styles.label, { color: colors.soft }]}>{page.price.label}</Text>
+          {page.role === "customer" ? null : <Text style={[styles.label, { color: colors.soft }]}>{page.price.label}</Text>}
           <Words>
             <Text style={styles.bold}>{page.price.words}</Text>
           </Words>
@@ -420,8 +420,6 @@ function OneRequest({ id }: { id: string }) {
 
       {host ? null : page.card ? (
         <Card>
-          {/* Saving the card sends the request, or books a kept time at once: her confirmed account is shown here too (plans/62-stand-in-hosts.md, decision 28). */}
-          {page.card.heading ? <BookingHeading heading={page.card.heading} /> : null}
           <Heading>{page.card.title}</Heading>
           <Words soft>{page.card.words}</Words>
           <Sentence parts={page.card.deadline} soft />

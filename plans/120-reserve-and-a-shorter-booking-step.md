@@ -19,7 +19,7 @@ Sam presses 3:45 PM. The time turns blue, and an orange **"Reserve"** button app
 times. He presses it and reads the next page, headed **"Call with Maya"**:
 
 - When and the price ("$50.00 for 30 minutes").
-- A box "Request a call with Maya at this time" with **one line** in view: "Nothing is charged
+- A box "Request a call with Maya" with **one line** in view: "Nothing is charged
   now. If Maya accepts the call, $50.00 is held on your card 48 hours before the call starts.
   You will be charged after the call." Everything else is under "Full details".
 - The tick box, with two sentences. The rest is under "Card terms" right below it.
@@ -74,6 +74,23 @@ times. He presses it and reads the next page, headed **"Call with Maya"**:
     for those it names the cancelling rule only when cancelling is free until the call starts,
     so that a rule that costs something, which is in view (decision 14), is not said twice. (An
     app built before still shows "free any time" in that line and among its points.)
+17. The box is headed "Request a call with Maya", without "at this time".
+18. "…or immediately if the call is sooner", in place of "or right away". The same word in the
+    sentence under a request that waits and in the email that confirms a request (Astra found
+    the first; mine).
+19. The page of a request, as the customer sees it (the card page was the one looked at): its
+    heading is "Call request to Maya" in place of "Your request to Maya"; the words "When" and
+    "Price" go (a screen reader still hears them on the website); and the line with her account
+    ("YouTube @mayacooks") above "Your card" goes ("here we don't need the handle"). Website and
+    apps. Mine: the heading and the missing labels hold at every stage of the request, not only
+    at the card step, since it is one page; a host's view of a request keeps its labels; the
+    emails still say "Your request to Maya was sent".
+    To know: her account stood at the card step since plans/62 (decision 28), so that a
+    customer sees whose confirmed account the request goes to at the moment the card sends it.
+    The booking step right before it still shows it, and so does her page.
+20. Asked, and **not built**: a card kept on file for the next bookings, ticked by default, with
+    a way to switch or remove cards. Connect has no such thing today (a card is kept for one
+    booking and removed after the call). It is a feature of its own and needs a plan first.
     To know: the line was put there in plan 45, part 06, to say on the screen where a card is
     asked for that this is a live call between two people, which is the kind of sale the app
     stores allow outside their own payment. No store rule asks for that sentence on that

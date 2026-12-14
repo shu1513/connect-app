@@ -285,7 +285,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await toCustomer(kept ? `Your call with ${hostShown} is booked` : `${hostShown} accepted your request`, [
         `Your ${length} call with ${hostShown} is booked for ${whenC}.`,
         booking.totalCents > 0
-          ? `The booked price of ${moneyText(booking.totalCents)} will be held on your card 2 days before the call (or right away if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call, for the time that counted.`
+          ? `The booked price of ${moneyText(booking.totalCents)} will be held on your card 2 days before the call (or immediately if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call, for the time that counted.`
           : "This call is free.",
       ]);
       await toHost(kept ? `${customer.name} booked the time you kept for them` : `You accepted a call with ${customer.name}`, [

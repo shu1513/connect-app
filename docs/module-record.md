@@ -17942,3 +17942,18 @@ It is not recorded. …" (the founder, after a picture of it; plans/120, decisio
 **Checked.** The whole test suite, the type check and the style check; against a made-up database:
 the booking check, the phone-size check in a real browser and the hosts check.
 
+## "Request a call with Maya", "or immediately", and the request's page for a customer (plan 120, 14 December 2026)
+
+**What was built.** The founder's words, after sample pictures: the box of the booking step is
+headed "Request a call with Maya"; the line in view says "or immediately if the call is sooner";
+a customer's page of a request is headed "Call request to Maya", shows the time and the price
+without the words "When" and "Price", and no longer shows her account above "Your card" (plans/120,
+decisions 17 to 19). Website and apps; the apps get the heading and the sentences from the server.
+The server sends `card.heading` as null, so an app built before shows no account there either.
+
+**Not built.** A card kept on file for the next bookings (decision 20): asked as a question, and a
+feature of its own.
+
+**Checked.** The whole test suite, the type check and the style check; against a made-up database
+the booking check and the phone-size check in a real browser.
+

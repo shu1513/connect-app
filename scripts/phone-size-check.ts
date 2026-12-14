@@ -535,14 +535,14 @@ async function main() {
     const letters = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // The line in view ends with these words for a call that is close, and without them for one far ahead (the unit tests
     // hold that rule): built here for a close one, and read on the page with or without them.
-    const SOONER = ", or right away if the call is sooner";
+    const SOONER = ", or immediately if the call is sooner";
     const today = bookPoints({ hostName: mia.name, totalCents: 4000, freeCancelMinutes: 1440, answerBy: now, payBy: { kind: "day_before", until: now }, hostToo: false }).map((point) => new RegExp(`^${point.map((part) => (typeof part === "string" ? letters(part) : "bold" in part ? letters(part.bold) : ".+")).join("").replace(letters(SOONER), `(${letters(SOONER)})?`)}$`));
     const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
     const closed = await pointsNow();
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);
     check(
       "two lines are in view: the founder's words (nothing is charged now, when the money is held, the charge comes after the call), and her cancelling rule, which costs something",
-      inViewNow.length === 2 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or right away if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && inViewNow[1] === CANCEL && (await textOf("main h1")) === `Call with ${mia.name}`,
+      inViewNow.length === 2 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or immediately if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && inViewNow[1] === CANCEL && (await textOf("main h1")) === `Call with ${mia.name}`,
       inViewNow.map((words) => words.slice(0, 40)).join(" | "),
     );
     const fold = await inPage<{ words: string; tall: number; seen: boolean } | null>(`(() => { const line = document.querySelector("[data-full-details] > summary"); return line ? { words: line.innerText.trim(), tall: line.getBoundingClientRect().height, seen: line.checkVisibility() } : null; })()`);
