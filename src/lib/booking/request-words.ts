@@ -74,7 +74,8 @@ type Told = {
 /** The heading of the page. */
 export function requestTitle(booking: Told, role: "host" | "customer", otherName: string | undefined): string {
   if (booking.source === "member") return role === "host" ? `Call with ${otherName}` : `Your call with ${otherName}`;
-  return role === "host" ? `Request from ${otherName}` : `Your request to ${otherName}`;
+  // "Call request to Maya" (the founder, 14 December 2026; it stood as "Your request to Maya").
+  return role === "host" ? `Request from ${otherName}` : `Call request to ${otherName}`;
 }
 
 /**
@@ -152,7 +153,7 @@ export const REQUEST_WORDS = {
    * membership. It says what the customer's bank will show later, so that a hold is not taken for a charge.
    */
   waiting: (total: string | null) =>
-    `This is a request, not a reservation. Other people may ask for the same time, and the host chooses.${total ? ` Nothing is held on your card unless you are accepted. If you are, ${total} is held on it 2 days before the call (or right away, if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call.` : ""}`,
+    `This is a request, not a reservation. Other people may ask for the same time, and the host chooses.${total ? ` Nothing is held on your card unless you are accepted. If you are, ${total} is held on it 2 days before the call (or immediately, if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call.` : ""}`,
   takeBack: "Take this request back",
   /** The phone app asks once more before taking a request back. */
   takeBackSure: "The host will no longer be able to accept it. This cannot be undone.",

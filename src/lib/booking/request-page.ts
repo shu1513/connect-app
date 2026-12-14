@@ -17,8 +17,6 @@ import { BOOK_WORDS } from "./book-words";
 import { bookingFor, cardStepOf } from "./bookings";
 import { cardStepOpen, keptBookableUntil, latestRequestAt, LIMITS, SHORTEST_NOTICE_MINUTES } from "./rules";
 import { keptTimeOver } from "./kept-times";
-import { hostHeading, type HostHeading } from "@/lib/profiles/heading";
-import { publicProfile } from "@/lib/profiles/profiles";
 
 type Found = NonNullable<Awaited<ReturnType<typeof bookingFor>>>;
 
@@ -51,12 +49,6 @@ export type RequestPage = Found & {
    * (she removed it, or its start has passed), so saving a card would book nothing.
    */
   keptOver: boolean;
-  /**
-   * For the customer at the card step, where saving the card sends the request or, for a kept time, books the call:
-   * the host's heading, her confirmed account as the big line (plans/62-stand-in-hosts.md, decision 28). Null at
-   * every other stage, for the host, and when her page shows no account (it is hidden from the public).
-   */
-  cardHeading: HostHeading | null;
   /**
    * For the customer at the card step (plans/101-booking-on-short-notice.md): until when the card can be entered,
    * and, when the time has meanwhile become too close to ask for, the sentence that says so. Null otherwise.
@@ -122,7 +114,6 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     // (Since plans/98 a host is also handed the photo of someone who follows her; on a test call it stays out all the same.)
     customerPhotoId: showRating ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
-    cardHeading: role === "customer" && booking.stage === "card" && profile ? headingToShow(profile.displayName, (await publicProfile(profile.handle))?.socials[0]) : null,
     cardClock: role === "customer" && booking.stage === "card" ? await cardClockOf(booking, profile?.displayName ?? other?.name ?? "This host", now) : null,
   };
 }
@@ -149,9 +140,4 @@ export async function cardFormSecret(booking: { id: string; stripeSetupIntentId:
       console.error(`[bookings] could not load the card form for booking ${booking.id}`, error);
       return null;
     });
-}
-
-/** The heading, only when there is a confirmed account to show: the page's own title already carries the typed name. */
-function headingToShow(displayName: string, first: { label: string; name: string } | undefined): HostHeading | null {
-  return first ? hostHeading(displayName, first) : null;
 }

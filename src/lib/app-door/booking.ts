@@ -234,7 +234,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           notSaved: REQUEST_WORDS.cardNotSaved,
           notConfirmed: REQUEST_WORDS.cardNotConfirmed,
           checkAgain: REQUEST_WORDS.cardCheckAgain,
-          heading: found.cardHeading,
+          // Her confirmed account stood at the card step too (plans/62, decision 28); the founder took it off on 14 December 2026
+          // (plans/120, decision 19). An app built before shows nothing for null.
+          heading: null,
         }
       : null,
     countdown: asking

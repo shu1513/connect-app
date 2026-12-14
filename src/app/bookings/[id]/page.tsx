@@ -13,7 +13,6 @@ import { requireUser } from "@/lib/session";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { acceptAction, continueMemberAction, declineAction, takeBackAction } from "./actions";
 import { CardStep } from "./card-step";
-import { BookingHeading } from "@/components/host-heading";
 import { NowWaiting } from "./now-waiting";
 import { BlockButton } from "@/components/block-button";
 import { NoteForm } from "@/components/note-form";
@@ -91,13 +90,14 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
 
       <dl className="mt-6 space-y-2 text-sm">
         <div>
-          <dt className="opacity-70">When</dt>
+          {/* A customer sees a date and a price without the words "When" and "Price" (the founder, 14 December 2026); a screen reader still hears them. */}
+          <dt className={role === "customer" ? "sr-only" : "opacity-70"}>When</dt>
           <dd className="font-medium">
             <LocalTime iso={booking.startsAt.toISOString()} /> ({booking.payAfter ? REQUEST_WORDS.noLength : `${booking.lengthMinutes} minutes`})
           </dd>
         </div>
         <div>
-          <dt className="opacity-70">{price.label}</dt>
+          <dt className={role === "customer" ? "sr-only" : "opacity-70"}>{price.label}</dt>
           <dd className="font-medium">{price.words}</dd>
         </div>
         {showRating && (
@@ -132,8 +132,6 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
 
       {role === "customer" && booking.stage === "card" && clientSecret && (
         <section className="mt-6">
-          {/* Saving the card sends the request, or books a kept time at once: her confirmed account is shown here too (plans/62-stand-in-hosts.md, decision 28). */}
-          {found.cardHeading && <BookingHeading heading={found.cardHeading} />}
           <h2 className="mt-4 text-lg font-semibold">{REQUEST_WORDS.cardTitle}</h2>
           {/* A time the host kept for this customer is booked as soon as the card is saved: the sentence and the button say so (plans/56). */}
           <p className="mt-1 text-sm opacity-70">{booking.keptTimeId ? REQUEST_WORDS.keptCard : REQUEST_WORDS.card}</p>

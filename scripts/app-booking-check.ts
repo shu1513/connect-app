@@ -292,8 +292,8 @@ async function main() {
         const promised = payByAtAsking({ startsAt: new Date(paidSlot), now: new Date() });
         return promised.kind === "day_before" ? p.points[8].some((part) => typeof part === "object" && "time" in part && new Date(part.time).getTime() === new Date(paidSlot).getTime() - 24 * 3_600_000) : JSON.stringify(p.points[8]).includes(promised.kind === "a_day" ? "you have 24 hours to fix it" : "you have 15 minutes to fix it");
       })());
-      check("two of the nine are in view from the start: the founder's words (nothing is charged now, the money is held 48 hours before the call, the charge comes after it), and her cancelling rule, which costs something (plans/120)", JSON.stringify(p?.inView) === "[4,5]" && // ("or right away if the call is sooner" stands there unless the call is far enough ahead; the unit tests hold that rule.)
-        ["", ", or right away if the call is sooner"].some((sooner) => JSON.stringify(p?.points[4]) === JSON.stringify([{ bold: "Nothing is charged now." }, ` If ${noor.displayName} accepts the call, $40.00 is held on your card 48 hours before the call starts${sooner}. You will be charged after the call.`])) && JSON.stringify(p?.points[5]) === JSON.stringify(["You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price."]), JSON.stringify(p?.points[4]));
+      check("two of the nine are in view from the start: the founder's words (nothing is charged now, the money is held 48 hours before the call, the charge comes after it), and her cancelling rule, which costs something (plans/120)", JSON.stringify(p?.inView) === "[4,5]" && // ("or immediately if the call is sooner" stands there unless the call is far enough ahead; the unit tests hold that rule.)
+        ["", ", or immediately if the call is sooner"].some((sooner) => JSON.stringify(p?.points[4]) === JSON.stringify([{ bold: "Nothing is charged now." }, ` If ${noor.displayName} accepts the call, $40.00 is held on your card 48 hours before the call starts${sooner}. You will be charged after the call.`])) && JSON.stringify(p?.points[5]) === JSON.stringify(["You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price."]), JSON.stringify(p?.points[4]));
       // The website's own page for the same time says the same.
       const web = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
       check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(CARD_MORE("$40.00")) && web.text.includes(`Call with ${noor.displayName}`) && web.text.includes("$40.00 for 30 minutes") && web.text.includes(`${noor.displayName} has to accept before the call is booked.`) && !web.text.includes("not a reservation"), `${web.status}`);
@@ -556,7 +556,7 @@ async function main() {
     {
       const { reply, body } = await requestPage(freeId, cust.jar);
       const made1 = await row(freeId);
-      check("the customer reads their request", reply.status === 200 && body?.id === freeId && body.title === `Your request to ${maya.displayName}` && body.stage === "waiting" && body.stageWords === "Sent. Waiting for the host's answer.", reply.text.slice(0, 160));
+      check("the customer reads their request", reply.status === 200 && body?.id === freeId && body.title === `Call request to ${maya.displayName}` && body.stage === "waiting" && body.stageWords === "Sent. Waiting for the host's answer.", reply.text.slice(0, 160));
       check("it has exactly the parts the app knows", keys(body) === "block,call,card,countdown,finish,hearBy,host,hostHandle,id,minutes,notice,price,reason,refreshSeconds,report,role,stage,stageWords,startsAt,takeBack,takeBackSure,title,waitingWords,write" && body?.role === "customer" && body.host === null, keys(body));
       check("once the request was sent, the customer can report the host from it", body?.report === `Report ${maya.displayName}`);
       check("with when, the price, and by when the answer comes", body?.startsAt === made1.startsAt.toISOString() && body.minutes === 30 && body.price.label === "Price" && body.price.words === "Free" && body.hearBy?.at === made1.respondBy?.toISOString() && body.hearBy?.label === "You will hear by");
@@ -600,18 +600,14 @@ async function main() {
       const page = (await requestPage(id, second.jar)).body;
       check("its page shows the card step, with the website's words and by when", page?.stage === "card" && page.stageWords === "Almost there: enter your card to send the request." && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is charged now.") && page.card.button === "Request to book" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
       check("a request that was not sent yet offers no report", page?.report === null);
-      // plans/62-stand-in-hosts.md, decision 28: saving the card is what sends the request (or books a kept time), so the
-      // host's confirmed account is shown at this step too, on the phone and on the website.
+      // Her confirmed account stood at the card step too (plans/62, decision 28). The founder took it off on 14 December 2026
+      // (plans/120, decision 19): with or without a confirmed account the card step carries no heading, in the app and on the website.
       check("with no confirmed account to show, the card step carries no heading", page?.card?.heading === null);
       await db.insert(schema.socialAccounts).values({ userId: noor.id, network: "youtube", nameTyped: `abcard${RUN}`, nameKey: `abcard${RUN}`, url: `https://example.test/youtube/abcard${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: new Date(), confirmedAt: new Date() });
-      const headedCard = (await requestPage(id, second.jar)).body?.card?.heading;
+      const headedCard = (await requestPage(id, second.jar)).body?.card;
       const webCard = (await asBrowser(`/bookings/${id}`, { jar: second.jar })).text;
-      await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, noor.id));
-      const hiddenCard = (await requestPage(id, second.jar)).body?.card;
-      await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, noor.id));
       await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, noor.id));
-      check("with one, the card step shows her confirmed account with the typed name below it, in the app and on the website's page", headedCard?.main === `YouTube @abcard${RUN}` && headedCard.below === noor.displayName && new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @abcard${RUN}</span><span[^>]*>${noor.displayName}</span>`).test(webCard), JSON.stringify(headedCard));
-      check("and none while her page is hidden from the public", hiddenCard !== null && hiddenCard !== undefined && hiddenCard.heading === null, JSON.stringify(hiddenCard?.heading));
+      check("and none with one either: the card step is headed \"Call request to …\" and names no account, in the app and on the website's page", headedCard !== null && headedCard !== undefined && headedCard.heading === null && !webCard.includes(`abcard${RUN}`) && webCard.includes(`Call request to ${noor.displayName}`), JSON.stringify(headedCard?.heading));
       check("the price line says the most it can cost", page?.price.words === "$40.00 at most");
 
       const card = await step(id, "card", second.jar);
@@ -873,7 +869,7 @@ async function main() {
       const own = await requestPage(id, guest.jar);
       check(
         "a customer paused a moment ago still reads their own request, and is offered only what a paused person may do: take it back, report, block",
-        own.body?.stageWords === "Sent. Waiting for the host's answer." && own.body.title === `Your request to ${self.displayName}` && own.body.takeBack !== null && own.body.card === null && own.body.report === `Report ${self.displayName}` && own.body.block?.label === `Block ${self.displayName}`,
+        own.body?.stageWords === "Sent. Waiting for the host's answer." && own.body.title === `Call request to ${self.displayName}` && own.body.takeBack !== null && own.body.card === null && own.body.report === `Report ${self.displayName}` && own.body.block?.label === `Block ${self.displayName}`,
         own.reply.text.slice(0, 200),
       );
       const hostLooks = await requestPage(id, second.jar);
@@ -919,7 +915,7 @@ async function main() {
       check("across a block each of the two is told the request is no longer available, with no name and no step", withheld(blocker.reply, [self.displayName, self.handle]) && withheld(blockedOne.reply, [guest.name]), `${blocker.reply.text.slice(0, 120)} | ${blockedOne.reply.text.slice(0, 120)}`);
       check('"Report" stays for both; "Block" stays for the one who has not blocked, and is not offered a second time to the one who has', blocker.body?.report === "Report this person" && blockedOne.body?.report === "Report this person" && blockedOne.body.block?.label === "Block this person" && blocker.body.block === null);
       await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, guest.id));
-      check("with the block gone the request reads as before, for both", (await requestPage(id, guest.jar)).body?.title === `Your request to ${self.displayName}` && (await requestPage(id, second.jar)).body?.host?.customerName === guest.name);
+      check("with the block gone the request reads as before, for both", (await requestPage(id, guest.jar)).body?.title === `Call request to ${self.displayName}` && (await requestPage(id, second.jar)).body?.host?.customerName === guest.name);
 
       // A paid request at its card step, and its host paused a moment ago: no card is saved for it.
       const paidSummary = await okSummary(noor.handle, nextPaid(), guest.jar);

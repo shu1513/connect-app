@@ -105,7 +105,7 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
     for (const payBy of [{ kind: "a_day" as const }, { kind: "close" as const }, edge]) {
       const points = bookPoints({ ...fixed, payBy, totalCents: 4000, hostToo: false });
       const [at] = pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: false });
-      expect(words(points[at])).toBe("Nothing is charged now. If Mia accepts the call, $40.00 is held on your card 48 hours before the call starts, or right away if the call is sooner. You will be charged after the call.");
+      expect(words(points[at])).toBe("Nothing is charged now. If Mia accepts the call, $40.00 is held on your card 48 hours before the call starts, or immediately if the call is sooner. You will be charged after the call.");
     }
   });
 });
