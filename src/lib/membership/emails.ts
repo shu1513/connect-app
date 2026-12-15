@@ -269,7 +269,7 @@ export async function queueInvitedEmail(tx: Writer, membership: Membership, inpu
     key: `membership-invited:${input.inviteId}`,
     // Never delivered after the invitation itself has run out.
     expiresAt: input.expiresAt,
-    subject: `${hostName} invites you to a membership`,
+    subject: `You are invited to join ${hostName}'s inner circle`,
     text:
       `Hi ${member.name},\n\n${hostName} invites you to become a member: ${timeWords(input.minutes)} of calls each month for ${money(monthly)} a month (${money(input.pricePer15Cents)} per 15 minutes). As a member you book without waiting for an answer, also in times kept for members.\n\n` +
       `The invitation is open until ${whenFor(member, input.expiresAt)}. Nothing is charged unless you join.\n\n${appUrl()}/h/${await handleOf(tx, membership.hostId)}/membership?invite=${input.inviteId}\n`,

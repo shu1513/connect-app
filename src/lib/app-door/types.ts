@@ -2074,7 +2074,7 @@ export type AppContact = {
  * The answer of GET /api/app/contacts, and of the steps "invite" and "take-back" (the list read
  * again, with `said`: what was just done). `none`: said when nobody is on the list.
  */
-export type AppContacts = { title: string; intro: string; none: string | null; said: string | null; people: AppContact[] };
+export type AppContacts = { title: string; intro: string | null; none: string | null; said: string | null; people: AppContact[] };
 
 /**
  * One host on "Hosts you follow". `key`: a mark, as on the list of contacts. `handle`: her page,

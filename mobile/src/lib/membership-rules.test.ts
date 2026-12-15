@@ -36,7 +36,7 @@ const page: AppMembership = {
 };
 
 const agree: AppMembershipAgree = {
-  title: "Maya invites you to a membership",
+  title: "You are invited to join Maya's inner circle",
   lines: [],
   terms: { headline: "$60.00 a month for 2 hours of calls", prices: "Your member price is $7.50 per 15 minutes." },
   sentences: ["You pay $60.00 a month, starting today.", "You can cancel at any time."],

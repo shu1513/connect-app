@@ -17983,3 +17983,26 @@ removed from the app's screen of a request at its card step; the app door sends 
 as an empty sentence (plans/120, decision 24). Looked at on the iPhone simulator, before and
 after. Not looked at on the Android phone.
 
+
+**Inviting to a membership: four wordings (14 December 2026, the founder).** Words only, on the
+website, in the apps and in the invitation's email; no rule changed.
+- Hosting, "Membership": the line under the heading now reads "Offer a membership to anyone you
+  have had a call with. A member pays a fixed amount each month for talk time with you, at a member
+  price you set. You can also open hours that only your members can book." (The founder asked for
+  it to say that she chooses whom to invite and that she can add hours for members only; "anyone you
+  have had a call with" is the rule, and is my wording.)
+- "People you have talked to" has no line under its title any more. The app door still sends the
+  place for it (`intro`), empty, and the app draws no line for it.
+- An open invitation on a person's card: "The invitation is open until …, and a place is kept for
+  them until then." in place of "runs out on …, and holds a place until then."
+- The invited person reads "You are invited to join Maya's inner circle" in place of "Maya invites
+  you to a membership": on the host's page, as the title of the invitation, in the app and as the
+  email's subject. The founder's words were "join her inner circle"; it is written without "her",
+  because the app does not know whether a host is "her" or "his" (my choice). Everything under the
+  title still says "membership", the price and the rules, as before.
+Checked: the whole test suite, the type check and the style check; the app's tests for its two
+changed lists; every changed sentence looked at on the real pages in a browser at a phone's width
+(Hosting, "People you have talked to" before and after an invitation, the host's page and the
+invitation as the invited person sees them, and the email's subject). Not run: the membership
+journey check and the app's people check, whose expected words were changed with them. Not looked
+at: the apps' screens on a phone.

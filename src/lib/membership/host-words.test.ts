@@ -24,7 +24,8 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
   it("the heading, the introduction and the two ways memberships are not open", () => {
     expect(HOST_WORDS.title).toBe("Membership");
     expect(HOST_WORDS.notOpenYet).toBe("Memberships are not open yet.");
-    expect(HOST_WORDS.intro).toBe("A member pays you a fixed amount each month, and that money is their talk time with you at your member price. You invite the people you want as members.");
+    // Reworded on 14 December 2026 (the founder): who can be invited, what a member pays for, and the hours for members only.
+    expect(HOST_WORDS.intro).toBe("Offer a membership to anyone you have had a call with. A member pays a fixed amount each month for talk time with you, at a member price you set. You can also open hours that only your members can book.");
     expect(HOST_WORDS.notOpenNow).toBe("Memberships are not open at the moment. Months that have started go on, and you can still look after your members below. Nothing new can start: no invitations, and nobody can join, resume or renew.");
   });
 

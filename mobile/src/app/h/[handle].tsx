@@ -304,7 +304,7 @@ function OneHostPage({ handle }: { handle: string }) {
 
         {membership?.invitedUntil ? (
           <Card>
-            <Heading>{page.name} invites you to a membership</Heading>
+            <Heading>{`You are invited to join ${page.name}'s inner circle`}</Heading>
             <Words>
               A fixed amount each month, as talk time with {page.name} at a lower price. The invitation is open until {localTime(membership.invitedUntil)}. Nothing is charged unless you join.
             </Words>

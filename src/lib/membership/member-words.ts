@@ -263,7 +263,8 @@ export const MEMBER_WORDS = {
   },
 
   // ---- The invitation's own page.
-  inviteTitle: (hostName: string) => `${hostName} invites you to a membership`,
+  /** "Inner circle" (the founder, 14 December 2026): the person is let in. Written without "her" or "his": the app does not know which a host is. */
+  inviteTitle: (hostName: string) => `You are invited to join ${hostName}'s inner circle`,
   inviteWhat: (hostName: string, until: Date | null): Part[] => [
     `A membership is a fixed amount each month, and that money is your talk time with ${hostName} at a lower price. Calls you book with it are booked at once.`,
     ...(until ? [" This invitation is open until ", time(until), ". Nothing is charged unless you join."] : []),

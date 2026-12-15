@@ -151,7 +151,7 @@ export default function ContactsScreen() {
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
-          <Words soft>{page.intro}</Words>
+          {page.intro ? <Words soft>{page.intro}</Words> : null}
           {problem ? <Notice>{problem}</Notice> : null}
           {page.none ? <Words soft>{page.none}</Words> : null}
           {page.people.map((one) => {
