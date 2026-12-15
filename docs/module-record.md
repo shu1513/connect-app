@@ -18783,3 +18783,18 @@ Account page, as it always has for someone with no host profile, while the page 
 photo" further down; it was left there. The Instagram and TikTok buttons were not pressed for
 real (no such account on the private database; the TikTok sign-in is not open yet). The apps were
 not walked on a phone.
+
+Astra (GPT-6.3 Astra, high effort) read the commit. It found no way to be sent anywhere but the
+two pages, no way to another person's photo, no way round the check, the limit or the lock,
+nothing broken on the Hosting page, and no installed app breaking on the new answer. It named two
+points, and neither was taken:
+
+- The sentence after a step stands at the top of the Account page, out of sight once the page
+  has opened at "Your photo", so a refused picture can look like nothing happened. True, and it
+  is the point under "Not built" above. It is the same on the Hosting page since plan 29 and for
+  someone with no host profile since plan 35, so it is not this change's; it is put to the
+  founder as a change of its own for both pages.
+- An installed app shows a host whose photo came from Instagram the sentence that explains
+  "Update" on the Account's photo screen, without that button (only a newly built app has it
+  there). Only test builds of the apps exist, and each try is made with a fresh build, so nobody
+  meets it.
