@@ -1,5 +1,6 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
-import { isDatabaseError, keepValuesOutOfLog, withoutValues } from "./quiet-log";
+import { FAILED_QUERY, isDatabaseError, keepValuesOutOfLog, withoutValues } from "./quiet-log";
 
 const NOTE = "I want to talk about my divorce";
 
@@ -50,6 +51,45 @@ describe("an error from the database on its way to the log", () => {
     expect(String(withoutValues(refusal()))).not.toContain(NOTE);
   });
 
+  it("is found inside an error of several, in a list, and in a plain record", () => {
+    const several = new AggregateError([new TypeError("fine"), failedQuery()], "two things failed");
+    expect(isDatabaseError(several)).toBe(true);
+    expect(String(withoutValues(several))).not.toContain(NOTE);
+    expect(JSON.stringify(withoutValues([failedQuery()]))).not.toContain(NOTE);
+    expect(JSON.stringify(withoutValues({ error: failedQuery(), id: 7 }))).not.toContain(NOTE);
+  });
+
+  it("is found when the driver gave up without an answer from Postgres (a timeout)", () => {
+    const timeout = Object.assign(new Error("write CONNECT_TIMEOUT"), { code: "CONNECT_TIMEOUT" });
+    // As the driver attaches them: there, but not listed.
+    Object.defineProperties(timeout, { query: { value: "insert into bookings (note) values ($1)", enumerable: false }, parameters: { value: [NOTE], enumerable: false } });
+    expect(isDatabaseError(timeout)).toBe(true);
+    expect(String(withoutValues(timeout))).not.toContain("insert into");
+  });
+
+  it("keeps a typed line that looks like a place in the code out of the places", () => {
+    const sly = `first line\n    at my private address (home:1:2)`;
+    const query = 'insert into "bookings" ("note", "last4") values ($1, $2)';
+    const error = Object.assign(new Error(`Failed query: ${query}\nparams: ${sly},4242`), { query, params: [sly, "4242"], cause: refusal() });
+    const line = String(withoutValues(error));
+    expect(line).not.toContain("my private address");
+    expect(line).not.toContain("4242");
+    expect(line).toMatch(/\n\s+at /);
+  });
+
+  it("is cut out of a sentence that carries its text", () => {
+    const error = failedQuery();
+    const sentence = `[membership] a member's booking failed for the app (${error.message})`;
+    const safe = String(withoutValues(sentence));
+    expect(safe).not.toContain(NOTE);
+    expect(safe.startsWith("[membership] a member's booking failed for the app (Database error")).toBe(true);
+    expect(String(withoutValues(`${error.name}: ${error.message.slice(0, 300)}`))).not.toContain(NOTE);
+  });
+
+  it("begins, in the installed Drizzle, with the words a sentence is cut at", () => {
+    expect(new DrizzleQueryError("select 1", []).message.startsWith(FAILED_QUERY)).toBe(true);
+  });
+
   it("leaves out a name that is not a plain word", () => {
     const odd = Object.assign(refusal(), { constraint_name: `x" ${NOTE}` });
     expect(String(withoutValues(odd))).not.toContain(NOTE);
@@ -70,6 +110,18 @@ describe("everything else on its way to the log", () => {
     expect(withoutValues("[bookings] request failed")).toBe("[bookings] request failed");
     expect(withoutValues(7)).toBe(7);
     expect(withoutValues(null)).toBe(null);
+  });
+
+  it("is the very same list or record when nothing in it came from the database", () => {
+    const list = ["a", new RangeError("b")];
+    const record = { id: 7, error: new RangeError("b") };
+    expect(withoutValues(list)).toBe(list);
+    expect(withoutValues(record)).toBe(record);
+  });
+
+  it("is whole for an error that only carries a query of another kind (a web address's, say)", () => {
+    const web = Object.assign(new Error("the service answered 500"), { query: { page: "2" }, params: { id: "7" } });
+    expect(withoutValues(web)).toBe(web);
   });
 });
 
