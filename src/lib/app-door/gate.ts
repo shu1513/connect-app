@@ -99,7 +99,7 @@ export async function appRequest(request: Request, who: Who, options: { opening?
 
   // The sign-in the app handed over, and only that: whatever cookie came along is not read.
   const signIn = signInFrom(request.headers);
-  const found = signIn ? await signedInFrom(new Headers({ cookie: signIn }), { renew: false }) : null;
+  const found = signIn ? await signedInFrom(new Headers({ cookie: signIn })) : null;
   // A closed account has no login left; should one ever turn up it is nobody. So is a login whose
   // email address is not confirmed, at an address for anyone.
   const person = found && !found.closed && (who !== "anyone" || found.emailVerified) ? found : null;

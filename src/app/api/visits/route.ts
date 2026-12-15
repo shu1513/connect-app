@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const sent: unknown = await request.json().catch(() => null);
     const handle = sent && typeof sent === "object" && "handle" in sent && typeof sent.handle === "string" ? sent.handle.slice(0, 100) : "";
     if (!handle) return nothing();
-    const viewer = await signedInFrom(request.headers, { renew: false });
+    const viewer = await signedInFrom(request.headers);
     await countVisit({
       handle,
       viewerId: viewer?.id ?? null,
