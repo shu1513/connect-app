@@ -26,10 +26,12 @@ function isReceipt(value: unknown): value is AppReceipt {
   return value.rows.every((row) => isThing(row) && said(row.label) && isSentence(row.value));
 }
 
-function isRating(value: unknown): boolean {
+export function isRating(value: unknown): boolean {
   if (value === null) return true;
   if (!isThing(value)) return false;
   // One sentence and nothing to press: rated already, not yet, no longer, or never.
+  // ("Not yet" may say that the stars are seconds away, plans/125; a server from before it says nothing.)
+  if (value.state === "not_yet" && !(value.soon === undefined || typeof value.soon === "boolean")) return false;
   if (value.state === "given" || value.state === "not_yet" || value.state === "too_late" || value.state === "never") return said(value.words);
   if (value.state !== "open" || !said(value.title) || !said(value.hint) || !said(value.send) || !said(value.no) || !Array.isArray(value.choices) || value.choices.length === 0) return false;
   // Each choice is a whole number of stars from 1 to 5, with its own words and its own question.

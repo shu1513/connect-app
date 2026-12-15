@@ -1,13 +1,16 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
-import type { AppBlocked, AppEndedScreen } from "../../../src/lib/app-door/types";
+import type { AppBlocked, AppEndedScreen, AppRated } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
+import { isRated } from "@/lib/results-rules";
 import { isBlocked, isEndedScreen } from "@/lib/room-rules";
+import { useStarsSoon } from "@/lib/stars-soon";
+import { Stars, type OpenStars } from "@/results/stars";
 import { Button, Card, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 
 /**
@@ -34,6 +37,12 @@ function Ended({ id }: { id: string | null }) {
   const [gone, setGone] = useState(id === null);
   const [blocking, setBlocking] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  /** Every reading of the screen counts one up: the next look for the stars is timed from the last answer. */
+  const [reads, setReads] = useState(0);
+  /** The stars chosen and not yet sent, whether they are on their way, and why they were refused. */
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [rating, setRating] = useState(false);
+  const [rateSaid, setRateSaid] = useState<string | null>(null);
   /** What the server said after "Block" went through. */
   const [blocked, setBlocked] = useState<string | null>(null);
   const newest = useRef(0);
@@ -46,6 +55,7 @@ function Ended({ id }: { id: string | null }) {
     if (mine !== newest.current) return;
     if (answer.ok && isEndedScreen(answer.data)) {
       setScreen(answer.data);
+      setReads((count) => count + 1);
       setProblem(null);
     } else if (!answer.ok && answer.code === "not_found") {
       setGone(true);
@@ -66,6 +76,34 @@ function Ended({ id }: { id: string | null }) {
 
   // Back to the results that this screen was opened from, where it was (never a second copy of them over the first).
   const toResults = () => (id ? router.dismissTo({ pathname: "/results", params: { call: id } }) : router.replace("/"));
+
+  // The stars come by themselves the moment the call is over (plans/125): while they are seconds away, the screen reads itself again.
+  useStarsSoon(screen?.stars?.state === "soon", reads, load);
+
+  /** Sends the stars. Saved: on to the call's results, which say so and show what comes next. Refused: said here. */
+  async function rate(stars: number) {
+    if (busy.current || !id) return;
+    busy.current = true;
+    setRating(true);
+    setRateSaid(null);
+    const answer = await ask<AppRated>(`/api/app/calls/${id}/rate`, { body: { stars } });
+    busy.current = false;
+    setRating(false);
+    if (answer.ok && isRated(answer.data)) return toResults();
+    setRateSaid(answer.ok ? UNREACHABLE : answer.message);
+    void load();
+  }
+
+  /** A rating is final: the question is asked once more, in the server's words, and a "yes" only counts while this screen is still the one in front. */
+  function askRate(open: OpenStars) {
+    const choice = open.choices.find((one) => one.stars === chosen);
+    if (!choice) return;
+    const still = watch();
+    Alert.alert(open.title, choice.sure, [
+      { text: open.no, style: "cancel" },
+      { text: open.send, onPress: () => (still() ? void rate(choice.stars) : undefined) },
+    ]);
+  }
 
   async function block() {
     if (busy.current || !id) return;
@@ -118,6 +156,17 @@ function Ended({ id }: { id: string | null }) {
         <Words key={line}>{line}</Words>
       ))}
       {problem ? <Notice>{problem}</Notice> : null}
+      {/* The stars come the moment a call ends (plans/125): here, before the three choices. Nobody has to rate. */}
+      {screen.stars || rateSaid ? (
+        <Card>
+          {rateSaid ? <Notice>{rateSaid}</Notice> : null}
+          {!screen.stars ? null : screen.stars.state === "open" ? (
+            <Stars rating={screen.stars} chosen={chosen} onChoose={setChosen} busy={rating} disabled={rating || blocking} onSend={() => (screen.stars?.state === "open" ? askRate(screen.stars) : undefined)} />
+          ) : (
+            <Words soft>{screen.stars.words}</Words>
+          )}
+        </Card>
+      ) : null}
       <Words soft>{screen.what}</Words>
 
       <Card>
@@ -139,7 +188,7 @@ function Ended({ id }: { id: string | null }) {
         <Words soft>{screen.neither.what}</Words>
       </Card>
 
-      {screen.rate ? <Words>{screen.rate}</Words> : null}
+      {screen.rate && !screen.stars ? <Words>{screen.rate}</Words> : null}
       <TextLink label={screen.results} onPress={toResults} />
     </Page>
   );
