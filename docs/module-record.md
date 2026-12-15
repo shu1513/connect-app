@@ -18798,3 +18798,8 @@ points, and neither was taken:
   "Update" on the Account's photo screen, without that button (only a newly built app has it
   there). Only test builds of the apps exist, and each try is made with a fresh build, so nobody
   meets it.
+
+CodeRabbit answered "Review limit reached" (next review in 51 minutes), so by the standing rule
+the whole change was read line by line by the builder in its place. One thing found and fixed:
+the new function in `src/lib/app-door/hosting.ts` had been put between another function and
+that function's own comment. Nothing else.
