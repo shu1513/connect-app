@@ -554,10 +554,10 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   const sentSince = and(gt(schema.bookings.requestedAt, new Date(now.getTime() - DAY)), ne(schema.bookings.source, "member"), sql`${schema.bookings.endedReason} is distinct from ${PASSED_OVER.proposed}`);
 
   if ((await count(mine, thisHost, waiting)) >= LIMITS.waitingPerHost) {
-    throw new BookingError(`You already have ${LIMITS.waitingPerHost} requests waiting with this host. Wait for an answer, or take one back.`);
+    throw new BookingError(`You already have ${LIMITS.waitingPerHost} requests waiting with this host. Wait for an answer, or cancel one.`);
   }
   if ((await count(mine, waiting)) >= LIMITS.waitingTotal) {
-    throw new BookingError(`You already have ${LIMITS.waitingTotal} requests waiting. Wait for an answer, or take one back.`);
+    throw new BookingError(`You already have ${LIMITS.waitingTotal} requests waiting. Wait for an answer, or cancel one.`);
   }
   if ((await count(mine, thisHost, sentSince)) >= LIMITS.sentPerHostPerDay || (await count(mine, sentSince)) >= LIMITS.sentPerDay) {
     throw new BookingError("You have sent a lot of requests today. Please try again tomorrow.");
@@ -595,7 +595,7 @@ async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; cust
   const instant = eq(schema.bookings.source, "now");
   const notThis = booking.id ? ne(schema.bookings.id, booking.id) : undefined;
   if ((await count(mine, instant, inArray(schema.bookings.stage, ["card", "waiting"]), notThis)) >= NOW.outstandingPerCustomer) {
-    throw new BookingError("You already have a request for a call now. Wait for the answer, or take it back.");
+    throw new BookingError("You already have a request for a call now. Wait for the answer, or cancel it.");
   }
   // Every try counts, including ones that never reached the host.
   if ((await count(mine, instant, gt(schema.bookings.createdAt, new Date(now.getTime() - DAY)), notThis)) >= LIMITS.sentPerDay) {
@@ -1168,7 +1168,7 @@ export async function takeBack(input: { bookingId: string; customerId: string; n
   const ended = await db.transaction((tx) =>
     endWaiting(tx, and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.customerId, input.customerId)), "taken_back", "taken back by the customer", input.now),
   );
-  if (ended.length === 0) throw new BookingError("This request can no longer be taken back.");
+  if (ended.length === 0) throw new BookingError("This request can no longer be cancelled.");
 }
 
 /**

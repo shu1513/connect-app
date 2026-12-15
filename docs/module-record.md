@@ -17983,3 +17983,26 @@ removed from the app's screen of a request at its card step; the app door sends 
 as an empty sentence (plans/120, decision 24). Looked at on the iPhone simulator, before and
 after. Not looked at on the Android phone.
 
+**The card is typed on the app's request screen (plans/120, decision 25, 14 December).** The
+founder, on a picture of the app: "the card screen should be on this screen… just like the
+website". `mobile/src/app/bookings/[id].tsx` shows Stripe's card field (`CardField`) inside
+"Your card"; `saveTypedCard` in `mobile/src/lib/card.ts` saves it with `confirmSetupIntent`
+in place of Stripe's sheet (`enterCard` is gone). The server's steps are unchanged (`/card`
+still gives the secret when the button is pressed, `/card-saved` is still asked afterwards);
+the page's `card` part now carries `publishableKey`, so Stripe is set up before the field is
+shown. Stripe's kit reads the card from the field made last: a screen whose field is no longer
+the newest makes it afresh on coming back in front (`newCardField`, `isNewestCardField`). Tried on
+the iPhone simulator with Stripe's test cards: a good card (request sent), a refused card
+("Your card was declined."), a card whose bank asks for approval, and a first request sent
+after a second one was begun above it. Not tried on the Android phone (to do before an Android
+build goes out). The hold for a call and a membership's month still use Stripe's sheet.
+
+**No paragraph under a sent request (plans/120, decision 26, 14 December).** The founder: the
+grey paragraph "This is a request, not a reservation…" is not to be shown. Removed from
+`src/app/bookings/[id]/page.tsx`; the app door sends `waitingWords: null` (the part stays for
+apps built before); `REQUEST_WORDS.waiting` is gone. For the lawyer: section 75.
+
+**"Cancel request" (plans/120, decision 27, 14 December).** The founder's words for the button
+that was "Take this request back", and the sentences around it (`REQUEST_WORDS`, `BOOK_WORDS`,
+`now-words`, the booking refusals, the request email, the app's paused sentence). The step's
+name on the server (`take-back`) and the stage (`taken_back`) are unchanged.

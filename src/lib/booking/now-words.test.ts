@@ -32,7 +32,7 @@ describe("the website's own sentences about \"available now\"", () => {
     expect(nowPoints({ hostName: "Maya", hostToo: true, where: "website" }).map(plain)).toEqual([
       "Maya has 2 minutes to accept. If they do not, the request ends by itself and nothing is held or charged.",
       "When they accept, the call starts about a minute later. Keep this tab open: it takes you to the call.",
-      "You can take the request back for free until it is accepted, and cancel for free until the call starts.",
+      "You can cancel the request for free until it is accepted, and the call for free until it starts.",
       "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
     ]);
     expect(nowPoints({ hostName: "Maya", hostToo: false, where: "website" })).toHaveLength(3);
@@ -53,7 +53,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     expect(points).toEqual([
       "Maya has 2 minutes to accept. If they do not, the request ends by itself and nothing is charged.",
       "When they accept, the call starts about a minute later. Keep this tab open: it takes you to the call.",
-      "You can take the request back for free until it is accepted, and cancel for free until the call starts.",
+      "You can cancel the request for free until it is accepted, and the call for free until it starts.",
       "There is no length to choose. The call goes on until one of you ends it, for up to 6 hours. If Maya or you have a booked call coming up, this call ends 2 minutes before it, and the call screen says so from the start.",
       "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
       "Nothing is charged now, and nothing when Maya accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.",
