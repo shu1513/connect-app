@@ -1,4 +1,4 @@
-import { cardFold, chosenTime, foldedPoints, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, sameId, tickedFor } from "./book-rules";
+import { bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, plainWords, sameId, tickedFor } from "./book-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -143,6 +143,45 @@ describe('the box about the card in two parts: beside the box, and under "Card t
   it("is not there for a free call, which has no box", () => {
     expect(cardFold({ ...whole, cardTerms: null, cardTermsVersion: null, cardTermsFold: fold } as never)).toBeNull();
     expect(cardFold(null)).toBeNull();
+  });
+});
+
+describe("the card on the same screen as the request, with no box to tick (plans/121, plans/122)", () => {
+  const visa = { id: "3f0e2f8e-7d0a-4c53-9e1c-2f0a8c1d9b11", label: "Visa ending 4242", terms: "…charge your Visa ending 4242 up to $50.00 after the call." };
+  const part = { title: "Your card", publishableKey: "pk_test_abc123", saved: [visa], full: null, change: "Change", useNew: "Use a new card", savedLine: "Your card is saved for your next calls.", termsTitle: "Card terms", termsNew: "…save this card…", notSaved: "Your card could not be saved." };
+  const paid = { ...summary, cardTerms: "I allow…", cardTermsVersion: "2026-12-h" };
+
+  it("is read when it came whole, with the person's cards", () => {
+    expect(bookCard({ ...paid, card: part } as never)?.saved[0].label).toBe("Visa ending 4242");
+    expect(bookCard({ ...paid, card: { ...part, saved: [] } } as never)?.saved).toEqual([]);
+  });
+  it("is not there for a free call, for a server from before, or when a part is missing or of the wrong kind", () => {
+    expect(bookCard({ ...summary, cardTerms: null, cardTermsVersion: null, card: part } as never)).toBeNull();
+    expect(bookCard(paid as never)).toBeNull();
+    expect(bookCard({ ...paid, card: null } as never)).toBeNull();
+    expect(bookCard({ ...paid, card: { ...part, publishableKey: "sk_test_abc123" } } as never)).toBeNull();
+    expect(bookCard({ ...paid, card: { ...part, termsNew: "" } } as never)).toBeNull();
+    expect(bookCard({ ...paid, card: { ...part, saved: [{ ...visa, id: "1" }] } } as never)).toBeNull();
+    // A full list with no card to use would leave nothing to send a request with.
+    expect(bookCard({ ...paid, card: { ...part, saved: [], full: "You have 5 saved cards." } } as never)).toBeNull();
+  });
+  it("the request goes with the card the person chose, else the first saved card, else a card typed now", () => {
+    const other = { ...visa, id: "9b1d7c55-0c1e-4b7e-8a51-6d2f3e4a5b6c", label: "Mastercard ending 4444" };
+    const two = { ...part, saved: [visa, other] } as never;
+    expect(chosenCard(two, null)).toBe(visa.id);
+    expect(chosenCard(two, other.id)).toBe(other.id);
+    expect(chosenCard(two, NEW_CARD)).toBe(NEW_CARD);
+    expect(chosenCard({ ...part, saved: [] } as never, null)).toBe(NEW_CARD);
+    // A card that left the list meanwhile is not sent, and no new card is typed once the list is full.
+    expect(chosenCard(part as never, other.id)).toBe(visa.id);
+    expect(chosenCard({ ...part, full: "You have 5 saved cards." } as never, NEW_CARD)).toBe(visa.id);
+  });
+  it('"Your cards" is taken whole, and not with a card that has a part missing', () => {
+    const cards = { title: "Your cards", intro: "…", none: "…", usedFirst: "used first", useFirst: "Use first", remove: "Remove", cards: [{ id: visa.id, label: visa.label, line: "expires 12/34", expired: false, first: true }] };
+    expect(isCards(cards)).toBe(true);
+    expect(isCards({ ...cards, cards: [], said: "Card removed." })).toBe(true);
+    expect(isCards({ ...cards, cards: [{ ...cards.cards[0], first: undefined }] })).toBe(false);
+    expect(isCards({ ...cards, remove: undefined })).toBe(false);
   });
 });
 

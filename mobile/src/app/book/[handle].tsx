@@ -5,6 +5,7 @@ import type { AppBookSent, AppBookSummary } from "../../../../src/lib/app-door/t
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { BookingHeading } from "@/hosts/heading";
+import { RequestBox } from "@/hosts/request-box";
 import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
@@ -37,7 +38,7 @@ type Sent = { shown: Ready; note: string; ticked: boolean; body: Record<string, 
  * server's summary then says so (`payAfter`), no length is shown and none is sent.
  */
 export default function BookScreen() {
-  const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; now?: string | string[]; kept?: string | string[] }>();
+  const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; now?: string | string[]; kept?: string | string[]; old?: string | string[] }>();
   // Only a handle of plain letters is asked for; anything else leads to no page.
   const handle = typeof params.handle === "string" && /^[A-Za-z0-9_-]+$/.test(params.handle) ? params.handle : "";
   const now = params.now === "1";
@@ -45,8 +46,24 @@ export default function BookScreen() {
   // A time the host keeps for this person (plans/45-phone-apps/15b): its id alone says when it is and how long.
   const kept = params.now === "1" ? null : chosenKept(params.kept);
   const time = params.now === "1" || kept ? null : chosenTime(params.start, params.length);
+  // A time (one the host keeps for this person, or one from a link) is asked for with the box that stands under her
+  // calendar: the card on the same screen, and no box to tick (plans/121-saved-cards.md, plans/122-book-on-the-calendar.md).
+  // A call right now keeps the screen below, and so does `old=1`: what the box leads to when the server's answer
+  // has no card part (a server from before).
+  if (!now && params.old !== "1" && handle && (time || kept)) return <WithBox key={`${handle} ${time?.start} ${time?.length} ${kept}`} handle={handle} time={time} kept={kept} />;
   // A screen of its own for each host and each time: nothing typed or ticked for one is left standing for another.
   return <OneSummary key={`${handle} ${time?.start} ${time?.length} ${now} ${nowLength} ${kept}`} handle={handle} time={time} now={now} nowLength={nowLength} kept={kept} />;
+}
+
+/** A time asked for on a screen of its own: the request box, which here also names the host, the time and the price. */
+function WithBox({ handle, time, kept }: { handle: string; time: { start: string; length: number } | null; kept: string | null }) {
+  const back = () => (router.canGoBack() ? router.back() : router.replace(`/h/${handle}`));
+  return (
+    <Page>
+      <BackLink onBack={back} />
+      <RequestBox handle={handle} time={time} kept={kept} whole onBack={back} />
+    </Page>
+  );
 }
 
 function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; time: { start: string; length: number } | null; now: boolean; nowLength: number | null; kept: string | null }) {

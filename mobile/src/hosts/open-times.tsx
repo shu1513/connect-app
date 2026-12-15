@@ -1,5 +1,5 @@
 import { useCalendars } from "expo-localization";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
@@ -52,8 +52,11 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * With `goOn` ("Reserve"), a touch chooses the time (it turns blue), and a button with those words appears under
  * the times and leads on with it (plans/120-reserve-and-a-shorter-booking-step.md). `goOnWith` is said after that
  * word to a screen reader ("with your membership"), where a screen has two calendars.
+ *
+ * With `under`, a touch chooses the time in the same way, and what `under` gives for it stands under the times in
+ * the button's place: the request itself, with no other screen (plans/122-book-on-the-calendar.md).
  */
-export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode }) {
   const colors = useColors();
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
@@ -84,7 +87,9 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
-  const chosenTime = goOn && picked !== null && times.includes(picked) ? picked : null;
+  // A time is chosen first (and not led on with at once) where a button or the request itself comes under the times.
+  const chooses = Boolean(goOn) || Boolean(under);
+  const chosenTime = chooses && picked !== null && times.includes(picked) ? picked : null;
   // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
   const plainTimes = times.map((iso) => timeName(iso, zone));
   const twice = new Set(plainTimes).size < plainTimes.length;
@@ -218,13 +223,13 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
                       {isMarked.has(iso) ? " ★" : ""}
                     </Text>
                   );
-                  return onChoose ? (
+                  return onChoose || under ? (
                     <Pressable
                       key={iso}
                       accessibilityRole="button"
                       accessibilityLabel={said}
-                      accessibilityState={goOn ? { selected: on } : undefined}
-                      onPress={() => (goOn ? pick(iso, label ?? "") : onChoose(iso))}
+                      accessibilityState={chooses ? { selected: on } : undefined}
+                      onPress={() => (chooses ? pick(iso, label ?? "") : onChoose?.(iso))}
                       style={({ pressed: down }) => [styles.time, styles.touch, oneWidth, on ? { borderColor: CHOSEN.fill, backgroundColor: CHOSEN.fill } : { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface }]}
                     >
                       {words}
@@ -240,7 +245,9 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
           ))}
           {/* "Reserve": there once a time is chosen, under the times, and it leads on with that time. A screen reader hears
               the day and the time with it: a member's screen has two calendars, and each can have its own button. */}
-          {goOn && onChoose && chosenTime ? (
+          {under && chosenTime ? (
+            under(chosenTime)
+          ) : goOn && onChoose && chosenTime ? (
             <Button label={goOn} says={`${goOn}${goOnWith ? ` ${goOnWith}` : ""}: ${chosenName}, ${labelOf.get(chosenTime) ?? ""}${isMarked.has(chosenTime) && markedLabel ? `, ${markedLabel}` : ""}`} onPress={() => onChoose(chosenTime)} />
           ) : null}
         </View>

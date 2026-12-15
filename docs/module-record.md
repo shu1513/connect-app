@@ -18095,3 +18095,30 @@ docs/for-the-lawyer.md, section 76, "What was built" and questions 8 to 14.
 `journey-check` (changed by reading; it runs only against the shared test database). Tried by
 hand in the browser on a private copy of the test database: a first call with a typed card, a
 second with "Visa ending 4242 · Change" and nothing typed, "Remove" on "Your cards".
+
+## Saved cards with no tick box, and asking right on the host's calendar: the phone apps (plans 121 and 122, 14 December 2026)
+
+The second half of the founder's "Yes, build both". In the apps, a touch on a time on a host's
+screen opens the request box under the times, in the place of the old "Reserve" button: the one
+line in view, "Full details", the message, the card and one button, "Request to book". No tick
+box. The member calendar keeps "Reserve"; a call now and a member's booking keep their screen.
+
+**The box** (`mobile/src/hosts/request-box.tsx`). The summary the app door sends carries a new
+part, `card`: the saved cards that can be used, the words, and Stripe's key. With a saved card
+the request is made and sent in one call (`savedCardId` on `/api/app/hosts/[handle]/book`).
+With a typed card: the request is made, its card step asked for, the card saved with Stripe's
+field in the box, and the server asked to send it; a refused card leaves Sam in the box with
+Stripe's sentence. A request begun on one price is not gone on with after the price changed.
+When the server cannot be asked after Stripe took the card, the request's own screen takes over.
+A kept time, and an old link to the booking screen, show the same box on a screen of its own.
+A summary without the card part (an older server) falls back to the old screen.
+
+**"Your cards"** (`mobile/src/app/cards.tsx`, from the Account tab): the list, "Use first" and
+"Remove", over `/api/app/cards` and `/api/app/cards/[id]/[step]`.
+
+**Checks.** `app-booking-check` gained the card part of the summary, "Your cards" over the app
+door, a request in one step with a saved card, somebody else's card refused, and the removal.
+The app's own tests (`book-rules`), its type and style checks, and a whole bundle
+(`npx expo export`). Walked on the iPhone simulator against a private copy of the test database:
+a saved card in one press, a new card typed in the box, a declined card ("Your card was
+declined.", the box stays) and then the saved card, "Your cards". Not walked on the Android phone.

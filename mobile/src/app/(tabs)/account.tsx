@@ -243,6 +243,7 @@ export default function AccountPlace() {
       <Button label="Hosts you follow" kind="plain" onPress={() => router.push("/following")} />
       <Button label="People you have talked to" kind="plain" onPress={() => router.push("/contacts")} />
       <Button label="Your memberships" kind="plain" onPress={() => router.push("/memberships")} />
+      <Button label="Your cards" kind="plain" onPress={() => router.push("/cards")} />
       {/* Hosting, for everyone: a host's profile and rules, and where someone who is not a host applies (plans/45-phone-apps/14-becoming-a-host.md). */}
       <Button label="Hosting" kind="plain" onPress={() => router.push("/hosting")} />
       {/* A host's own membership and her members, for someone with a host profile: there whatever is switched on for the apps, so that she can always see whom she takes payments from, and stop (plans/45-phone-apps/13b-a-hosts-memberships.md). */}

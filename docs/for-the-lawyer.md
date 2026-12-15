@@ -4386,7 +4386,7 @@ when the amount is held and that the charge comes after the call; "Full details"
 the host has to accept; the email on acceptance repeats the hold. Question: is it enough that
 these points are said once, before the request is made, and not again after it?
 
-## 76. Saved cards, with no tick box (new, plan 121, 14 December 2026; asked for by the founder; the website built on 14 December, see "What was built" at the end of this section)
+## 76. Saved cards, with no tick box (new, plan 121, 14 December 2026; asked for by the founder; the website and the phone apps built on 14 December, see "What was built" at the end of this section)
 
 **What is planned.** Today a card is kept for one call and deleted when the call is over. The
 founder wants a card kept in the customer's account for the next calls, with a page "Your
@@ -4481,10 +4481,14 @@ saved, and when it was saved and removed.
 12. Not built, against the plan: no email is sent when a card is saved or removed (question 6
     counted on them). A card is only ever saved while asking for a call, and that request
     sends its own email. Whether that is enough against a stranger in the account.
-13. The phone apps still show a tick box until their own part is built. Its words now read
-    "I allow Creator Blvd to save this card for my future calls and, if my request is
-    accepted, to charge up to $50.00 after the call. …", and a card typed there is saved in
-    the account too.
+13. The phone apps (built on 14 December too, right after the website): the same box under
+    the chosen time, with no tick box. Two differences from the website. Stripe's card field
+    in an app writes no line of its own under the card, so there the only words in view are
+    Connect's: "Your card is saved for your next calls.", with the whole permission under
+    "Card terms". Whether that is enough in view without Stripe's line. And an app installed
+    before this change still shows its tick box; its words now read "I allow Creator Blvd to
+    save this card for my future calls and, if my request is accepted, to charge up to $50.00
+    after the call. …", and a card typed there is saved in the account too.
 14. New drafts: the Payment Terms of 15 December 2026 (sections 2.2 and the new 2.2a) and the
     Privacy Policy of 14 December 2026 (sections 2, 3 and 7). Both are Claude's words and want
     a lawyer's reading.

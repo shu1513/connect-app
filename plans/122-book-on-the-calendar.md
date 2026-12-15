@@ -58,15 +58,6 @@ Mine, not confirmed:
    with that time chosen.
 10. **The identity check** ("One thing first") is shown inside the box when it is needed.
 
-## What gets built
-
-**Part 1, the website.** The time picker opens a box for the chosen time. The server draws the
-box for the time in the page's address, with the rules of today (`gatherBookPage`). A new card
-is typed into Stripe's field inside the box; one press makes the request, saves the card and
-sends the request. `/h/[handle]/book` stays for a kept time and a member's booking.
-
-**Part 2, the phone apps.** The same box under the times on the host's screen.
-
 11. **Stripe's own line stays** under a card that is typed ("By providing your card
     information, you allow … to charge your card for future payments…"). It can be switched
     off. It is left on because the box has no tick box, and a line in view that speaks of
@@ -85,7 +76,38 @@ sends the request. `/h/[handle]/book` stays for a kept time and a member's booki
 Points 13 to 15 came out of Astra's review and the try in a browser (see also the review notes
 in `plans/121-saved-cards.md`).
 
+## What gets built
+
+**Part 1, the website.** The time picker opens a box for the chosen time. The server draws the
+box for the time in the page's address, with the rules of today (`gatherBookPage`). A new card
+is typed into Stripe's field inside the box; one press makes the request, saves the card and
+sends the request. `/h/[handle]/book` stays for a kept time and a member's booking.
+
+**Part 2, the phone apps.** The same box under the times on the host's screen
+(`mobile/src/hosts/request-box.tsx`), with the server's words. What is different on a phone:
+
+- The card is typed into Stripe's own one-line field (number, expiry, security code and postal
+  code side by side), as on a request's screen since plan 120. Stripe's line about future
+  payments is not part of that field; the app shows the grey line and "Card terms".
+- When Sam is not signed in, a button "Log in or sign up to request this call" stands in the
+  box's place and brings him back to Maya's page.
+- When the bank refuses the card, the box stays with Stripe's sentence, and the next press goes
+  on with the same request. Anything else that becomes of a request is said on its own screen.
+- A time Maya keeps for Sam, and a time opened from a link, have a screen of their own with the
+  same box, which there also names Maya, the time and the price. No tick box there either.
+- "Your cards" is a screen of its own, reached from "Account" (`mobile/src/app/cards.tsx`).
+- The saved cards are chosen with the app's square boxes, one at a time. (Mine: the app has no
+  round ones, and the list of hours on "Hosts you follow" works the same way.)
+- The server's answer names the button "Request to book" for every copy of the app. A copy
+  installed before this change still shows its tick box, now with the sentence that the card is
+  saved, and still works.
+
+
 ## Not built, and why
 
+- In the phone apps, an answer of an older server (one without the card part) leads to the old
+  screen with the tick box. That only happens if an app is ever newer than the server.
+- Not walked on the Android phone: the iPhone simulator was walked (a typed card, a saved card,
+  "Your cards"). The code is the same for both.
 - A member's booking and "Call now" on the calendar: each has rules of its own (a member's call
   is booked at once; a call now has no length). They follow once this is in use.

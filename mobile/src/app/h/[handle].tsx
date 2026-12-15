@@ -10,6 +10,7 @@ import { isHostPage, nowPayAfter } from "@/lib/host-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
+import { RequestBox } from "@/hosts/request-box";
 import { HostVideos } from "@/posts/host-videos";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -197,15 +198,25 @@ function OneHostPage({ handle }: { handle: string }) {
     router.push({ pathname: "/book/[handle]", params: minutes === null ? { handle, now: "1" } : { handle, now: "1", length: String(minutes) } });
   }
 
-  /** A time was chosen: on to what is read before asking for it. Someone only looking signs in first, and comes back to this page. */
-  function choose(start: string, minutes: number | null) {
-    if (!minutes) return;
+  /**
+   * A time was chosen on her calendar: the request stands right there, under the times, with no other screen
+   * (plans/122-book-on-the-calendar.md). Someone only looking signs in first, and comes back to this page.
+   */
+  function requestBox(start: string, minutes: number | null) {
+    if (!minutes) return null;
     if (!signedIn) {
-      rememberHostPage(handle);
-      router.push("/sign-in");
-      return;
+      return (
+        <Button
+          label={SIGN_IN_TO_REQUEST}
+          onPress={() => {
+            rememberHostPage(handle);
+            router.push("/sign-in");
+          }}
+        />
+      );
     }
-    router.push({ pathname: "/book/[handle]", params: { handle, start, length: String(minutes) } });
+    // A box of its own for each time: nothing typed for one is left standing for another.
+    return <RequestBox key={`${start} ${minutes}`} handle={handle} time={{ start, length: minutes }} kept={null} />;
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -390,7 +401,7 @@ function OneHostPage({ handle }: { handle: string }) {
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} goOn={RESERVE} onChoose={page.own ? undefined : (start) => choose(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
             </>
           )}
         </Card>
@@ -438,6 +449,8 @@ function QuietButton({ label, busy = false, onPress }: { label: string; busy?: b
 
 /** The button under a chosen time (the website's word: `RESERVE` in src/lib/profiles/host-page-words.ts). It sends nothing: the next screen does. */
 const RESERVE = "Reserve";
+/** For someone only looking, in the request's place (the website's words: `BOOK_WORDS.signIn` in src/lib/booking/book-words.ts). */
+const SIGN_IN_TO_REQUEST = "Log in or sign up to request this call";
 /** What the person has chosen is blue, as on the website (plans/120). */
 const CHOSEN_BLUE = "#2563eb";
 

@@ -1,0 +1,434 @@
+import { CardField } from "@stripe/stripe-react-native";
+import { router, useFocusEffect, useIsFocused } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppBookSent, AppBooking, AppBookSummary, AppCardStep } from "../../../src/lib/app-door/types";
+import { BookingHeading } from "@/hosts/heading";
+import { ask } from "@/lib/api";
+import { UNREACHABLE } from "@/lib/api-rules";
+import { bookCard, chosenCard, foldedPoints, isBooking, isBookSummary, isCardStep, isId, NEW_CARD } from "@/lib/book-rules";
+import { isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
+import { useWatch } from "@/lib/here";
+import { localTime } from "@/lib/home-rules";
+import { useOpening } from "@/lib/opening";
+import { askForNotices } from "@/lib/phone-notices";
+import { Button, Field, Heading, Notice, Tick, Words } from "@/ui/pieces";
+import { Sentence } from "@/ui/sentence";
+import { type, useColors } from "@/ui/theme";
+
+type Ok = Extract<AppBookSummary, { kind: "ok" }>;
+/** A request as it went to the server, kept as it was for a sending whose answer did not come. */
+type Sent = { body: Record<string, unknown>; typed: boolean };
+
+/**
+ * The request, right where the time was chosen (plans/122-book-on-the-calendar.md, the founder: "as the customer
+ * picks the host's availability slot, he can just book right there without going to a different screen"). It
+ * stands under the times on the host's screen: the points, a note, the card, and one button. Every word, price
+ * and deadline is the server's, the same as in the website's box.
+ *
+ * The card has no box to tick (plans/121-saved-cards.md): pressing the button under the card's words is the yes,
+ * and it travels with the version of those words. With a saved card, or for a free call, one press sends the
+ * request. With a card typed now, the same press makes the request, saves the card at Stripe (the card goes to
+ * Stripe, never to the app), and asks the server, which asks Stripe itself, before the request is sent.
+ *
+ * When the card could not be saved, the box stays as it is with Stripe's sentence: the next press goes on with
+ * the same request. Whatever else becomes of a request that was made, its own screen says how it stands.
+ *
+ * `whole`: on a screen without the calendar (a time the host keeps for this person), the box also names the
+ * host, the time and the price.
+ */
+export function RequestBox({ handle, time, kept, whole = false, onBack }: { handle: string; time: { start: string; length: number } | null; kept: string | null; whole?: boolean; onBack?: () => void }) {
+  const colors = useColors();
+  const { refresh: askOpening, opening } = useOpening();
+  const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
+  const watch = useWatch();
+  const focused = useIsFocused();
+  const [summary, setSummary] = useState<AppBookSummary | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
+  const [note, setNote] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  // The card the person chose; null until they choose one (the card a new call uses is then the one).
+  const [choice, setChoice] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  // Whether the card field holds a whole card. Stripe's field says so; the app never sees the card.
+  const [cardWhole, setCardWhole] = useState(false);
+  // The number of the card field this box shows; null while it shows none.
+  const [field, setField] = useState<number | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  /** A request that was sent without an answer coming back: it may have arrived. Trying again sends the very same request. */
+  const [unsure, setUnsure] = useState<Sent | null>(null);
+  /** The request this box made and has led on to: the form is then done with. */
+  const [made, setMade] = useState<string | null>(null);
+  const frozen = useRef(false);
+  const newest = useRef(0);
+  const busy = useRef(false);
+  /** The key that makes a request sent twice count once: the one the newest summary brought. */
+  const key = useRef<string | null>(null);
+  /** A request this box made whose card is not saved yet: the next press goes on with it, so its key is kept. */
+  const draft = useRef<string | null>(null);
+  /** The terms the box showed last (price, cancelling rule, wording, time): a request begun on others is not gone on with. */
+  const shownTerms = useRef<string | null>(null);
+  // Stripe could not be set up for the card field: said, with a way to try again.
+  const [fieldFailed, setFieldFailed] = useState(false);
+  const [fieldTries, setFieldTries] = useState(0);
+  const path = `/api/app/hosts/${handle}/book`;
+
+  const load = useCallback(async () => {
+    // While a sending is unsettled, or done, the summary is not read again: what was sent stays as it is.
+    if (frozen.current) return;
+    const mine = ++newest.current;
+    if (!handle || (!time && !kept)) {
+      setGone(true);
+      return;
+    }
+    const answer = await ask<AppBookSummary>(kept ? `${path}?kept=${kept}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}`);
+    if (mine !== newest.current || frozen.current) return;
+    if (answer.ok && isBookSummary(answer.data) && answer.data.kind !== "now") {
+      if (answer.data.kind === "ok") {
+        const terms = `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.price} ${answer.data.startsAt} ${answer.data.minutes}`;
+        // Her price or her rule changed since a request was begun here: what the box says now is for a new request.
+        if (draft.current && terms !== shownTerms.current) draft.current = null;
+        shownTerms.current = terms;
+        if (!draft.current) key.current = answer.data.requestKey;
+      }
+      setSummary(answer.data);
+      setProblem(null);
+      setGone(false);
+    } else if (!answer.ok && answer.code === "not_found") {
+      setSummary(null);
+      setGone(true);
+    } else if (!answer.ok && answer.code !== "unreachable") {
+      // Not for this person as things stand (paused, signed out, this copy too old): the sentence, and the opening question says where they belong.
+      setSummary(null);
+      setGone(false);
+      setProblem(answer.message);
+      void askOpening();
+    } else {
+      setGone(false);
+      setProblem(answer.ok ? UNREACHABLE : answer.message);
+    }
+  }, [handle, time, kept, path, askOpening]);
+
+  // Read when the screen comes to the front: also on coming back from the ID check, or from a request's own screen.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const card = bookCard(summary);
+  const chosen = card ? chosenCard(card, choice) : NEW_CARD;
+  const typed = card !== null && chosen === NEW_CARD;
+  // The card field, as on a request's own screen (src/app/bookings/[id].tsx says why each step is needed): Stripe
+  // is set up first, a screen that is not in front holds no field, and a field that is no longer the newest one
+  // Stripe's kit knows is made afresh.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setField(null);
+        setCardWhole(false);
+      },
+      [],
+    ),
+  );
+  const cardKey = typed ? card.publishableKey : null;
+  const fieldStale = focused && field !== null && !isNewestCardField(field);
+  useEffect(() => {
+    if (!focused || !cardKey || (field !== null && isNewestCardField(field))) return undefined;
+    let live = true;
+    void readyForCardField(cardKey).then((ready) => {
+      if (!live) return;
+      setFieldFailed(!ready);
+      if (!ready) return;
+      setCardWhole(false);
+      setField(newCardField());
+    });
+    return () => {
+      live = false;
+    };
+  }, [focused, field, cardKey, fieldTries]);
+
+  /** Another card is another try: a request begun with a card typed now is not gone on with for a saved one. */
+  function choose(next: string) {
+    setChoice(next);
+    setCardWhole(false);
+    setField(null);
+    setSaid(null);
+    if (draft.current) {
+      draft.current = null;
+      key.current = null;
+      void load();
+    }
+  }
+
+  /** The request's own screen takes over: it says how the request stands, and "back" from it leads here. */
+  function open(id: string, still: () => boolean) {
+    draft.current = null;
+    key.current = null;
+    setMade(id);
+    if (!still()) return;
+    router.push(`/bookings/${id}`);
+    // A request was sent: one of the two moments the app asks whether it may send notifications (once).
+    if (me) void askForNotices("customer", me);
+  }
+
+  /** A request was made with a card typed now: the card is saved at Stripe, and the server is asked whether it was. */
+  async function saveCard(id: string, notSaved: string, still: () => boolean) {
+    draft.current = id;
+    const step = await ask<AppCardStep>(`/api/app/bookings/${id}/card`, { body: {} });
+    if (!step.ok && step.code !== "unreachable") return open(id, still); // No card is asked for after all (sent already, or ended).
+    if (!step.ok || !isCardStep(step.data)) {
+      frozen.current = false;
+      setSaid(step.ok ? UNREACHABLE : step.message);
+      return;
+    }
+    const { outcome, says } = await saveTypedCard(step.data, still);
+    // Whatever Stripe's kit said: the server asks Stripe for the truth, and only then sends the request.
+    const after = await ask<AppBooking>(`/api/app/bookings/${id}/card-saved`, { body: {} });
+    // The box only stays, for another try, when the server itself said that the request still waits for its card
+    // and Stripe's kit said the card was not taken. In every other case (sent; taken by Stripe but not confirmed
+    // yet; or the server could not be asked, so the card may be saved all the same) the request's own screen takes
+    // over: it asks again, and no second card is typed for a request that may already have one.
+    const waitsForCard = after.ok && isBooking(after.data) && after.data.card !== null;
+    if (!waitsForCard || outcome === "finished") return open(id, still);
+    frozen.current = false;
+    if (outcome === "failed") setSaid(says ?? notSaved);
+  }
+
+  /** Sends a request, or (`again`) sends an unsettled one once more exactly as it was. */
+  async function send(what: Sent, notSaved: string, again: boolean) {
+    if (busy.current) return;
+    busy.current = true;
+    const still = watch();
+    // From here until the server has answered, the summary is not read again.
+    frozen.current = true;
+    setSending(true);
+    setSaid(null);
+    const answer = await ask<AppBookSent>(path, { body: what.body });
+    if (answer.ok && isId(answer.data.id)) {
+      setUnsure(null);
+      if (what.typed) await saveCard(answer.data.id, notSaved, still);
+      else open(answer.data.id, still);
+    } else if (!answer.ok && again && answer.code !== "not_valid" && answer.code !== "not_found") {
+      // Turned away at the door before the server looked whether the first sending had arrived: still not known.
+      setSaid(answer.message);
+      void askOpening();
+    } else if (!answer.ok && answer.code !== "unreachable") {
+      // The server's own sentence, and with it the certainty that no request was made. Its "no" used the key up.
+      frozen.current = false;
+      setUnsure(null);
+      setSaid(answer.message);
+      key.current = null;
+      draft.current = null;
+      if (answer.code === "not_found") {
+        newest.current++;
+        setSummary(null);
+        setGone(true);
+      } else if (answer.code === "not_valid") {
+        // What the box shows is read again: the price or the time may have changed.
+        await load();
+      } else {
+        newest.current++;
+        setSummary(null);
+        setSaid(null);
+        setProblem(answer.message);
+        void askOpening();
+      }
+    } else {
+      // It may or may not have arrived.
+      setUnsure(what);
+      setSaid(answer.ok ? UNREACHABLE : answer.message);
+    }
+    busy.current = false;
+    setSending(false);
+  }
+
+  /** The request as the box stands now. What the summary showed goes back as it is. */
+  function fromForm(ok: Ok): Sent | null {
+    if (!key.current) return null;
+    const paid = ok.cardTerms !== null;
+    // Pressing the button under the card's words is the yes, for exactly these words.
+    const yes = paid ? { cardTerms: true, cardTermsVersion: ok.cardTermsVersion, ...(typed ? {} : { savedCardId: chosen }) } : {};
+    return { body: { start: ok.startsAt, length: ok.minutes, note, requestKey: key.current, ...yes, seen: ok.seen, ...(ok.kept ? { kept: ok.kept } : {}) }, typed: paid && typed };
+  }
+
+  if (made) {
+    return (
+      <View style={styles.all}>
+        <Words>Your request was made.</Words>
+        <Button label="Open your request" kind="plain" onPress={() => router.push(`/bookings/${made}`)} />
+      </View>
+    );
+  }
+  if (gone) return <Words soft>There is no page here, or it is not open at the moment.</Words>;
+  if (!summary) {
+    return problem ? (
+      <View style={styles.all}>
+        <Notice>{problem}</Notice>
+        <Button label="Try again" kind="plain" onPress={() => void load()} />
+      </View>
+    ) : (
+      <Words soft>One moment…</Words>
+    );
+  }
+  if (summary.kind !== "ok") {
+    return (
+      <View style={styles.all}>
+        {summary.kind === "confirm_id" || whole ? <Heading>{summary.title}</Heading> : <Words>{summary.title}</Words>}
+        {problem ? <Notice>{problem}</Notice> : null}
+        {summary.kind === "gone" && whole && onBack ? <Button label={summary.button} onPress={onBack} /> : null}
+        {summary.kind === "own" ? <Words>{summary.words}</Words> : null}
+        {summary.kind === "taken" ? (
+          <>
+            <Words>{summary.words}</Words>
+            <Button label={summary.button} kind="plain" onPress={() => router.replace("/")} />
+          </>
+        ) : null}
+        {summary.kind === "confirm_id" ? (
+          <>
+            <Words>{summary.words}</Words>
+            <Words soft>{summary.small}</Words>
+            <Button label={summary.button} onPress={() => router.push("/identity")} />
+          </>
+        ) : null}
+      </View>
+    );
+  }
+
+  const points = foldedPoints(summary);
+  const lead = points.folded.length > 0 ? "" : "• ";
+  const paid = summary.cardTerms !== null;
+  // A paid call whose card part did not come whole (a server from before): the screen with the box to tick still asks for it.
+  const older = paid && card === null;
+  const fixed = sending || unsure !== null;
+  const terms = card ? (typed ? card.termsNew : (card.saved.find((one) => one.id === chosen)?.terms ?? card.termsNew)) : null;
+  const notSaved = card?.notSaved ?? UNREACHABLE;
+  return (
+    <View style={styles.all}>
+      {whole ? (
+        <>
+          <BookingHeading heading={summary.heading} />
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
+            {summary.title}
+          </Text>
+          <Words>
+            <Text style={styles.bold}>{localTime(summary.startsAt)}</Text> ({summary.minutes} minutes)
+          </Words>
+          <Words>
+            <Text style={styles.bold}>{summary.price}</Text>
+          </Words>
+        </>
+      ) : null}
+      {problem ? <Notice>{problem}</Notice> : null}
+      <Heading>{summary.pointsTitle}</Heading>
+      {points.view.map((point, index) => (
+        <Sentence key={index} parts={point} lead={lead} />
+      ))}
+      {points.folded.length > 0 || summary.seller ? (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+          <Words>
+            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+          </Words>
+        </Pressable>
+      ) : null}
+      {detailsOpen ? points.folded.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
+      {detailsOpen && summary.seller ? <Words soft>{summary.seller}</Words> : null}
+
+      <Field label={summary.note.label} value={note} onChangeText={setNote} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />
+
+      {card ? (
+        <>
+          <Heading>{card.title}</Heading>
+          {card.saved.length > 0 && !listOpen ? (
+            <View style={styles.chosen}>
+              <Words>{card.saved.find((one) => one.id === chosen)?.label ?? card.useNew}</Words>
+              {fixed ? null : (
+                <Pressable accessibilityRole="button" accessibilityLabel={`${card.change}: ${card.title}`} onPress={() => setListOpen(true)} style={styles.fold}>
+                  <Text style={[styles.change, { color: colors.text }]}>{card.change}</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : null}
+          {card.saved.length > 0 && listOpen ? (
+            <>
+              {card.saved.map((one) => (
+                <Tick key={one.id} label={one.label} checked={chosen === one.id} onChange={() => (fixed ? undefined : choose(one.id))} />
+              ))}
+              {card.full === null ? <Tick label={card.useNew} checked={typed} onChange={() => (fixed ? undefined : choose(NEW_CARD))} /> : <Words soft>{card.full}</Words>}
+            </>
+          ) : null}
+          {typed ? (
+            <>
+              {/* The field is Stripe's: number, expiry date, security code and postal code in one line. The card goes to Stripe, never to the app. */}
+              {focused && field !== null && !fieldStale ? (
+                <CardField
+                  key={field}
+                  accessibilityLabel={card.title}
+                  disabled={fixed}
+                  onCardChange={(now) => setCardWhole(now.complete)}
+                  cardStyle={{ backgroundColor: colors.surface, textColor: colors.text, placeholderColor: colors.soft, borderColor: colors.edge, borderWidth: 1, borderRadius: 10, fontSize: 16 }}
+                  style={styles.cardField}
+                />
+              ) : null}
+              {fieldFailed ? (
+                <>
+                  <Notice>The card field could not be shown.</Notice>
+                  <Button label="Try again" kind="plain" onPress={() => setFieldTries((n) => n + 1)} />
+                </>
+              ) : null}
+              <Words soft>{card.savedLine}</Words>
+            </>
+          ) : null}
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: termsOpen }} accessibilityLabel={card.termsTitle} onPress={() => setTermsOpen(!termsOpen)} style={styles.fold}>
+            <Words>
+              {termsOpen ? "▾" : "▸"} <Text style={styles.link}>{card.termsTitle}</Text>
+            </Words>
+          </Pressable>
+          {termsOpen && terms ? <Words soft>{terms}</Words> : null}
+        </>
+      ) : null}
+      {summary.idLine ? <Words soft>{summary.idLine}</Words> : null}
+      {unsure ? (
+        <Notice>
+          {said ?? UNREACHABLE}
+          {"\n\n"}
+          Your request may or may not have arrived. Try again to find out: it is never sent twice.
+        </Notice>
+      ) : said ? (
+        <Notice>{said}</Notice>
+      ) : null}
+      {older ? (
+        <Button label={summary.button} onPress={() => router.push({ pathname: "/book/[handle]", params: { handle, old: "1", ...(kept ? { kept } : time ? { start: time.start, length: String(time.length) } : {}) } })} />
+      ) : unsure ? (
+        <Button label="Try again" busy={sending} onPress={() => void send(unsure, notSaved, true)} />
+      ) : (
+        <Button
+          label={summary.button}
+          busy={sending}
+          disabled={typed && (!cardWhole || field === null || fieldStale)}
+          onPress={() => {
+            const what = fromForm(summary);
+            if (what) void send(what, notSaved, false);
+            // No key at hand (the last one was used up, and the summary could not be read since): read it now.
+            else void load();
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { gap: 12 },
+  title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
+  bold: { fontWeight: "700" },
+  fold: { minHeight: 44, justifyContent: "center" },
+  link: { textDecorationLine: "underline" },
+  chosen: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  change: { fontSize: type.body, textDecorationLine: "underline" },
+  // Stripe's card field draws itself inside this box; it needs a height of its own.
+  cardField: { width: "100%", height: 52 },
+});

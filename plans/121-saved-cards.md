@@ -48,6 +48,44 @@ leaves Stripe through Connect's own steps, which write it down first. If one eve
 missing, the hold would fail and the customer would be asked for a card on the call's page,
 as for any card a bank refuses.
 
+**CodeRabbit's review of round 1 (14 December):** eleven small points, none about money going
+wrong. Taken:
+
+- A newer copy of a card only takes the older copy's place when it finds a place itself.
+- A card leaves the list for its date only while it still carries the date Stripe was asked
+  about (a renewal written down in the same moment stands).
+- A card is marked as deleted only after Stripe has deleted it. Trying this showed that Stripe
+  names no code when a card is deleted a second time; the step now asks Stripe whether the card
+  still hangs on a customer, and a card that is gone already is fine.
+- The helper's pass over the cards works in no fixed order and stops after 20 seconds, so a
+  few cards that cannot be dealt with never keep the others, or the helper's other work, waiting.
+- "Use first" is not said for a card that has expired meanwhile.
+- When a request ends because Sam is already taken at that time, the card he typed is in his
+  cards all the same.
+- The box shows the server's "no" for the time pressed last, also when that time has just
+  left the list.
+- The lawyer file named the wrong section of the Privacy Policy.
+
+Not taken, and why:
+
+- Telling Sam "sent, but your card was not saved" when his list filled up in another window
+  between opening the box and pressing the button. The box does not offer to type a card when
+  the list is full; the case needs two windows at once, and the card is then simply typed again
+  next time.
+- Counting a card that looks expired as taking a place, so the list can never reach six. It
+  can only reach six if a bank renews an old card right after a new one was added. Six cards
+  harm nobody.
+
+**Astra's review of round 2, the phone apps (14 December):** three points, all about what the
+box does after a card fails. All taken:
+
+- A request that was begun on one price is not gone on with after Maya changed her price or
+  her rule: what the box shows then is for a new request. (The website's box got the same guard.)
+- The box only stays for another try when the server itself said that the request still waits
+  for its card. When the server could not be asked, the card may be saved all the same, so the
+  request's own screen takes over and no second card is typed.
+- When Stripe cannot be set up for the card field, the box says so and offers "Try again".
+
 **Left for the next rounds, and why:**
 
 - **A call now with a saved card** (decisions 13 and 14). It needs the bank check in the
@@ -55,7 +93,12 @@ as for any card a bank refuses.
   and the card typed there is kept for that call only, as its words say.
 - **A card that could not be held** (point 8): the call's page still asks for a card to be
   typed. That card is kept for that call only, as its words say.
-- **The phone apps** (part 2).
+
+**Round 2, the phone apps (14 December).** Built: the box on the host's screen with the saved
+cards or Stripe's card field and no tick box, one press for a saved card, the screen "Your
+cards" under "Account", and three addresses for the apps (`GET /api/app/cards`,
+`POST /api/app/cards/[id]/first` and `…/remove`). The app's request carries `savedCardId`.
+The details are in `plans/122-book-on-the-calendar.md`, part 2.
 
 ## For the founder: what this is
 

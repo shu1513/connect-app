@@ -26,7 +26,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBooking, AppBookSent, AppBookSummary, AppCardStep, AppHome, AppHostPage, AppIdentity, AppIdentityStart, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
+import type { AppBooking, AppBookSent, AppBookSummary, AppCards, AppCardStep, AppHome, AppHostPage, AppIdentity, AppIdentityStart, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
 import { answerDeadline, CARD_CONSENT_VERSION, LIMITS, newRequestKey, payByAtAsking, REQUEST_KEY_LIFE_MS, requestKeyMadeAt } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -249,7 +249,7 @@ async function main() {
       const free = await summary(maya.handle, slot, cust.jar);
       const f = free.body?.kind === "ok" ? free.body : null;
       check("with a confirmed ID, the summary of a free call", free.reply.status === 200 && f !== null && f.title === `Call with ${maya.displayName}` && f.price === "Free" && f.startsAt === slot && f.minutes === 30, JSON.stringify(free.body).slice(0, 200));
-      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsFold,cardTermsVersion,heading,hostTime,idLine,inView,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
+      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,card,cardTerms,cardTermsFold,cardTermsVersion,heading,hostTime,idLine,inView,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
       // Whether she offers calls as a business or as a private person: her own statement, and nothing until she has made it (plans/46, decision 10).
       const sellerOf = async () => {
         const again = await summary(maya.handle, slot, cust.jar);
@@ -285,7 +285,10 @@ async function main() {
       const paid = await summary(noor.handle, paidSlot, cust.jar);
       const p = paid.body?.kind === "ok" ? paid.body : null;
       check("a paid call: its price for the booked length, and the price it is worked out from", p?.price === "$40.00 for 30 minutes" && p.seen.price === 2000 && p.seen.freeCancel === 60, p?.price);
-      check("the box about the card carries the website's wording, word for word: whole for an app from before, and in the two parts the website shows", p?.cardTerms === `${CARD_TERMS("$40.00")} ${CARD_MORE("$40.00")}` && p.cardTermsFold?.beside === CARD_TERMS("$40.00") && p.cardTermsFold.title === "Card terms" && p.cardTermsFold.more === CARD_MORE("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Continue to card details");
+      check("the box about the card carries the website's wording, word for word: whole for an app from before, and in the two parts the website shows", p?.cardTerms === `${CARD_TERMS("$40.00")} ${CARD_MORE("$40.00")}` && p.cardTermsFold?.beside === CARD_TERMS("$40.00") && p.cardTermsFold.title === "Card terms" && p.cardTermsFold.more === CARD_MORE("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Request to book");
+      // The card on the same screen, with no box to tick (plans/121-saved-cards.md, plans/122-book-on-the-calendar.md).
+      check("the card part of a paid call: Stripe's public key, no saved card yet, and the words the button stands under", p?.card?.title === "Your card" && /^pk_test_/.test(p.card.publishableKey) && p.card.saved.length === 0 && p.card.full === null && p.card.termsNew.startsWith(`By pressing "Request to book" you allow ${APP_NAME} to save this card for your future calls`) && p.card.termsNew.includes("$40.00") && p.card.savedLine === "Your card is saved for your next calls.", JSON.stringify(p?.card).slice(0, 300));
+      check("a free call has no card part", f?.card === null);
       check("a paid call says the same, without her cancelling rule when it costs something: that rule is in view among the points, and not said twice", p?.what === "A live, private one-to-one video call. It is not recorded.", p?.what);
       check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && (() => {
         // The card point says what can be said before the host's yes (plans/101, rule 3): the moment itself for a time more than 3 days ahead, "24 hours" closer in.
@@ -649,6 +652,26 @@ async function main() {
       check("said again, nothing changes and nothing is sent twice", (repeat.json as AppBooking).stage === "waiting" && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 1);
       check("a request that is sent needs no card any more", sentence(await step(id, "card", second.jar)) === "This request does not need a card any more.");
 
+      // The card he typed is now one of his cards (plans/121-saved-cards.md): the next request goes with it in one step.
+      {
+        const cards = (await asApp("/api/app/cards", { jar: second.jar })).json as AppCards;
+        const mine = cards.cards[0];
+        check('"Your cards" over the app door: the card he typed, by Stripe\'s own words for it, used first', cards.title === "Your cards" && cards.cards.length === 1 && mine.label === "Visa ending 4242" && mine.first && !mine.expired && /^expires \d\d\/\d\d$/.test(mine.line), JSON.stringify(cards).slice(0, 300));
+        check("nobody else reads them, and somebody else has none", ((await asApp("/api/app/cards", { jar: cust.jar })).json as AppCards).cards.every((card) => card.id !== mine.id) && (await asApp("/api/app/cards", {})).status !== 200);
+        const nextS = await okSummary(noor.handle, nextPaid(), second.jar);
+        check("the next summary offers that card, with the words for it", nextS.card?.saved.length === 1 && nextS.card.saved[0].id === mine.id && nextS.card.saved[0].label === "Visa ending 4242" && nextS.card.saved[0].terms.includes("to charge your Visa ending 4242 up to $40.00"), JSON.stringify(nextS.card?.saved).slice(0, 300));
+        const notHis = await send(noor.handle, await okSummary(noor.handle, nextS.startsAt, cust.jar), cust.jar, { savedCardId: mine.id });
+        check("somebody else cannot ask with his card: nothing is made", sentence(notHis) === "That card is no longer in your account. Choose another.", `${notHis.status} ${sentence(notHis)}`);
+        const oneStep = await send(noor.handle, nextS, second.jar, { savedCardId: mine.id });
+        const oneId = (oneStep.json as AppBookSent | null)?.id ?? "";
+        const oneRow = oneId ? await row(oneId) : null;
+        check("with his saved card the request is sent in the one step: no card step, and the card on it", oneStep.status === 200 && oneRow?.stage === "waiting" && oneRow.requestedAt !== null && oneRow.stripePaymentMethodId === made1.stripePaymentMethodId && oneRow.stripeSetupIntentId === null, `${oneStep.status} ${oneRow?.stage}`);
+        const foreign = await asApp(`/api/app/cards/${mine.id}/remove`, { jar: cust.jar, body: {} });
+        check("somebody else cannot remove it", (foreign.json as AppCards | null)?.said === "That card is no longer in your account." && ((await asApp("/api/app/cards", { jar: second.jar })).json as AppCards).cards.length === 1);
+        await db.update(schema.bookings).set({ stage: "taken_back", endedAt: new Date() }).where(eq(schema.bookings.id, oneId));
+        await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, oneId));
+      }
+
       // The card step lasts as long as the customer was told. Past it nothing can be entered or sent on, also in
       // the moments before the helper has ended the request.
       {
@@ -713,6 +736,14 @@ async function main() {
       // The card was typed under the wording that keeps it (plans/121-saved-cards.md): the request forgets it, and it stays in the person's cards.
       const [keptCard] = await db.select().from(schema.savedCards).where(eq(schema.savedCards.stripePaymentMethodId, method.id));
       check("after the helper's clean-up the request has forgotten the card, which stays in the person's cards and at Stripe", made1.stripeSetupIntentId === null && made1.stripePaymentMethodId === null && method.customer !== null && keptCard?.userId === second.id && keptCard.removedAt === null, `${made1.stripeSetupIntentId} ${method.customer}`);
+      // He removes it himself, from the phone app. No request of his names it any more, so it is deleted at Stripe too.
+      const gone = (await asApp(`/api/app/cards/${keptCard.id}/remove`, { jar: second.jar, body: {} })).json as AppCards;
+      check("he removes the card in the app: the list is empty, and he is told", gone.cards.length === 0 && gone.said === "Card removed.", gone.said);
+      const afterGone = await send(noor.handle, await okSummary(noor.handle, nextPaid(), second.jar), second.jar, { savedCardId: keptCard.id });
+      check("a removed card sends nothing new", sentence(afterGone) === "That card is no longer in your account. Choose another.", sentence(afterGone));
+      await runBookingJobs(new Date());
+      const [left] = await db.select().from(schema.savedCards).where(eq(schema.savedCards.id, keptCard.id));
+      check("and the helper deletes it at Stripe", left?.deletedAt !== null && (await stripe().paymentMethods.retrieve(method.id)).customer === null, String(left?.deletedAt));
     }
 
     // ----------------------------------------------------------------------
@@ -1098,7 +1129,7 @@ async function main() {
       const paidSent = await send(noor.handle, ps, kira.jar, { kept: paid.id });
       const paidId = (paidSent.json as AppBookSent | null)?.id ?? "";
       const atCard = (await requestPage(paidId, kira.jar)).body;
-      check("a paid kept time: the summary leads to the card, and the card step's button says that the card BOOKS the call", ps.kind === "ok" && ps.button === "Continue to card details" && paidSent.status === 200 && atCard?.stage === "card" && atCard.stageWords === "" && atCard.card?.words === "" && atCard.card.button === REQUEST_WORDS.keptCardButton, `${paidSent.status} ${atCard?.stageWords}`);
+      check("a paid kept time: the summary leads to the card, and the card step's button says that the card BOOKS the call", ps.kind === "ok" && ps.button === "Book this call" && paidSent.status === 200 && atCard?.stage === "card" && atCard.stageWords === "" && atCard.card?.words === "" && atCard.card.button === REQUEST_WORDS.keptCardButton, `${paidSent.status} ${atCard?.stageWords}`);
       // Home's calendar holds a person's own requests while they are alive (plans/69-home-page-in-order.md, choice F, and part 5).
       const homeWords = async (id: string, jar: Jar) => ((await asApp("/api/app/home", { jar })).json as { calendar: { own: Array<{ id: string; words: string }> } }).calendar.own.find((one) => one.id === id)?.words;
       check("on Home's calendar it says that a card books it (not \"to send it\")", (await homeWords(paidId, kira.jar)) === "card details needed to book it");
