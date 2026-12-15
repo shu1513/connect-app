@@ -235,6 +235,18 @@ function OneRequest({ id }: { id: string }) {
   // The card field. Stripe is set up first, with the key the page carries, and only then is the field shown. Stripe's
   // kit reads the card from the field made last, whichever screen asks: a screen that comes back in front after
   // another request showed a field drops its own and makes a new one (what was typed in the old one is gone).
+  // And a screen that is not in front holds no field at all: on Android the kit forgets the newest field when ANY
+  // field is taken away, so a field left on a screen behind could, on leaving late, empty the one in front. The
+  // field goes when this screen loses its place in front, which is always before another screen can make one.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setField(null);
+        setCardWhole(false);
+      },
+      [],
+    ),
+  );
   const cardKey = page?.card?.publishableKey ?? null;
   const fieldStale = focused && field !== null && !isNewestCardField(field);
   useEffect(() => {
@@ -453,7 +465,7 @@ function OneRequest({ id }: { id: string }) {
           <Heading>{page.card.title}</Heading>
           {page.card.words ? <Words soft>{page.card.words}</Words> : null}
           {/* The card is typed here, on the request's own screen, as on the website (plans/120, decision 25). The field is Stripe's: the card goes to Stripe, never to the app. */}
-          {field !== null && !fieldStale ? <CardField
+          {focused && field !== null && !fieldStale ? <CardField
             key={field}
             accessibilityLabel={page.card.title}
             disabled={busy !== null}

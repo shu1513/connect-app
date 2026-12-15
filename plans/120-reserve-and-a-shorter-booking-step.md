@@ -247,6 +247,9 @@ sight there.
     on the iPhone simulator. Not tried on the Android phone, which was not plugged in: this
     must be tried there, both the plain case and the second one, before an Android build
     goes to anyone.
+    CodeRabbit's point, taken: a request's screen that is not in front holds no card field
+    (on Android the kit forgets the newest field when any field is taken away). Sam's typed
+    card is therefore gone when he leaves the screen and comes back.
 26. The grey paragraph under a request that was sent is gone, on the website and in the apps
     (the founder, 14 December, on a picture of the app: "remember we said to not include these
     text"). It read: "This is a request, not a reservation. Other people may ask for the same
