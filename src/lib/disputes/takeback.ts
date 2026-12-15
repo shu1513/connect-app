@@ -1694,7 +1694,8 @@ export async function refundChangedAtStripe(stripeRefundId: string, now: Date = 
  * nothing, so the app's record of it is undone, with the contribution's locks and the share held, and only once: the
  * contribution's payment counts as refunded by that much less, what went back is written back, the share is made
  * whole again (or Connect's cost is taken off its books), and the line is over ("failed"). It is not sent again by
- * itself: a new refund is a new decision, and the founder is told. While money is moving on the payment or its share
+ * itself, and no new refund of that payment is written (contributions/refund.ts, NO_MORE_REFUNDS): the customer is on
+ * the list "Owed by hand", and the founder is told. While money is moving on the payment or its share
  * it throws, so that Stripe delivers its message again later.
  */
 export async function undoFailedContributionRefund(lineId: string, stripeRefundId: string, reason: string, now: Date = new Date()): Promise<boolean> {
@@ -1921,7 +1922,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     if (parentId && source) {
       // What went back to the card stands once, under the contribution's payment: it is written back there, that
       // payment counts as refunded by that much less, and the contribution's own line is over ("failed"). It is not
-      // tried again by itself: a new refund is a new decision, as for a call. (That it is the very line was judged
+      // tried again by itself, and no new refund of that payment is written (NO_MORE_REFUNDS). (That it is the very line was judged
       // above, before anything was changed.)
       await tx.update(schema.contributionRefunds).set({ status: "failed", failedAt: now }).where(eq(schema.contributionRefunds.id, source.id));
       await tx.update(schema.contributionPayments).set({ refundedCents: sql`greatest(0, ${schema.contributionPayments.refundedCents} - ${source.amountCents})`, updatedAt: now }).where(eq(schema.contributionPayments.id, parentId));

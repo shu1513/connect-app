@@ -2179,7 +2179,10 @@ async function main() {
             const triesOfSecond = await db.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(like(schema.moneyOperations.label, `contributionrefund:${second.id}:%`));
             check("it is not sent again by itself (no second request to Stripe is even written down), and a late answer about the old refund changes nothing", triesOfSecond.length === 1 && (await lineOf(second.id)).status === "failed" && (await PM(m.paymentId)).refundedCents === 1900 && (await shareOf(m.paymentId)).refundedCents === 1800 && (await db.select().from(schema.refunds).where(eq(schema.refunds.contributionRefundId, second.id))).length === 1, triesOfSecond.length);
             const room = await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 601, by: "founder", deciderId: boss.id, reason: "Too much", requestKey: randomUUID(), shownSent: true }));
-            check("what the failed refund had taken up can be refunded again by a new press: $6.00 is left", /Only \$6\.00/.test(room ?? ""), room);
+            check("what the failed refund had taken up counts as not refunded again: $6.00 is left of the payment", /Only \$6\.00/.test(room ?? ""), room);
+            // (Since 15 December 2026: Stripe takes no other refund of a payment after one failed, so no new one is written.)
+            const none = await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 100, by: "founder", deciderId: boss.id, reason: "One more", requestKey: randomUUID(), shownSent: true }));
+            check("but no new refund of that payment is written: Stripe takes none after one has failed", /Stripe takes no other refund/.test(none ?? ""), none);
             check("and the first take-back, already taken, stands as it was", (await debtOf(own.id)).status === "taken" && (await debtOf(own.id)).amountCents === 1878 - shareAfter);
 
             // Stripe really paid that second refund (only this script said it failed). So Stripe's total of refunds is now

@@ -30,6 +30,13 @@ import { ContributionError } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
+/**
+ * What the host or the founder is told when a refund of this payment has failed before. Stripe takes no other refund
+ * of such a payment, so a new one would only be refused, and would put the same money on the founder's list "Owed
+ * by hand" a second time (docs/module-record.md, "A refund that can never be paid").
+ */
+export const NO_MORE_REFUNDS = `A refund of this payment failed at the bank before, and Stripe takes no other refund of such a payment. Nothing was refunded now. ${APP_NAME} pays back what is owed another way.`;
+
 /** What a host is told about a tip or a contribution she has collected. */
 export const COLLECTED_FOR_HOST = `This contribution has already been collected, so only ${APP_NAME} can refund it now. If ${APP_NAME} does, you owe your share of it back.`;
 
@@ -47,7 +54,8 @@ const frozen = (payment: { dispute: string }) => payment.dispute === "open" || p
  * a collection of the same share never meet:
  *   - while a sending of the share is written down and not finished, nothing is refunded from it;
  *   - once the share was sent, only the founder can refund, and the host then owes her share of it back;
- *   - what is already owed counts against what can still be refunded.
+ *   - what is already owed counts against what can still be refunded;
+ *   - once a refund of the payment has failed for good, no new one is written (NO_MORE_REFUNDS).
  * `shownSent` is what the founder's form said when it was drawn: whether the share had been sent. If that has
  * changed, nothing is refunded (the form explained another outcome than the one the press would have).
  * Returns the line. The helper sends it (sendRefund).
@@ -81,6 +89,8 @@ export async function refundContribution(input: { paymentId: string; amountCents
       .where(and(eq(lines.contributionPaymentId, payment.id), notInArray(lines.status, ["done", "failed"])));
     const left = (payment.takenCents ?? 0) - payment.refundedCents - owed;
     if (input.amountCents > left) throw new ContributionError(left > 0 ? `Only ${moneyText(left)} of this payment can still be refunded.` : "All of this payment has been refunded already.");
+    const [failedBefore] = await tx.select({ id: lines.id }).from(lines).where(and(eq(lines.contributionPaymentId, payment.id), eq(lines.status, "failed"))).limit(1);
+    if (failedBefore) throw new ContributionError(NO_MORE_REFUNDS);
     const [line] = await tx
       .insert(lines)
       .values({ contributionPaymentId: payment.id, sourceKey: `refund:${input.requestKey}`, amountCents: input.amountCents, decidedBy: input.by, deciderId: input.deciderId, reason: input.reason.replace(/\s+/g, " ").trim().slice(0, 500) || "Refunded.", afterCollection: sent })

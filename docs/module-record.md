@@ -18779,10 +18779,6 @@ sends the refund back.
   (a member's time given back after she collected) is never taken. Before this change both
   were the same, with the hourly tries on top. How a payment by hand enters the month's books
   is the founder's to decide.
-- A new refund can still be decided on a payment whose refund failed. Stripe refuses it, the
-  line ends at once and the founder is told again; the person is then on the list twice, once
-  for each refund. Refusing the decision itself would need the app to know that a charge takes
-  no more refunds before asking Stripe.
 - The rule knows Stripe's refusal by its words. Should Stripe word it differently, such a line
   is tried again every hour, as before this change. A test holds the words.
 - A call's refund is not touched: it already ended at its first failure.
@@ -18835,4 +18831,31 @@ month; the locks; the migration. Its points:
 After these edits the real try against Stripe's test mode was run once more, with one case
 added (pretended: a refund that failed because of a bank dispute stays owed, nobody is told to
 pay, nothing is on the list): all 25 checks passed.
+
+CodeRabbit then read it (at its hourly limit at first; asked again once the limit had reset).
+Two points, both marked major:
+
+- **Taken.** After a refund of a tip or a contribution had failed, a new refund of the same
+  payment could still be decided. Stripe refused it, its line ended at once, and the giver was
+  then on the list twice for the same money: $20.00 for one payment of $10.00. Now no new
+  refund is written for a payment one of whose refunds has failed for good
+  (`NO_MORE_REFUNDS`, `refundContribution`): the host or the founder reads "A refund of this
+  payment failed at the bank before, and Stripe takes no other refund of such a payment.
+  Nothing was refunded now. Creator Blvd pays back what is owed another way.", and the pages
+  no longer offer the refund form for it. The older email for a refund that failed after it
+  was confirmed said "refund it again: that is a new refund"; it now says to pay by hand. A
+  refund that was already decided when the other one failed still ends with Stripe's "no" and
+  its own line: that is other money, counted against what could be refunded when it was
+  decided.
+- Not taken: to put on the list what Stripe took out of the own account of a host for a
+  member's pay-back that failed. That money is not hers to get back. A pay-back is the
+  member's unused time, which is not the host's earning; it stays owed to the member, and
+  Connect pays the member by hand with exactly the money that came back from the failed
+  refund. (A tip is different: when its refund fails the tip stands, her share is whole
+  again, and what was taken from her account is missing. That is on the list.)
+
+After these edits the real try against Stripe's test mode was run a third time, changed so
+that the second refund is decided before the first one fails, and with one more check (a new
+refund of that payment is refused with the sentence above, the pages offer none, and the giver
+is on the list for $12.00 in all): all 26 checks passed.
 

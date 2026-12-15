@@ -592,7 +592,7 @@ export function contributionRefundFailedWordsForFounder(input: { what: string; c
     subject: "A refund failed at Stripe after it was confirmed",
     text:
       `The refund of ${input.refunded} for ${input.what} did not go through after all. Stripe first confirmed it and then reported that it failed (${input.reason}): the customer's bank sent the money back. ${input.customerName} did not get the money.\n\n` +
-      `The app has undone its record of it: the payment counts as refunded by that much less, and ${input.connectsOwn ? `${APP_NAME}'s cost for it is off the books` : `${input.hostName}'s share of the payment is whole again`}. It is not sent again by itself. If the customer should still have the money, refund it again: that is a new refund.` +
+      `The app has undone its record of it: the payment counts as refunded by that much less, and ${input.connectsOwn ? `${APP_NAME}'s cost for it is off the books` : `${input.hostName}'s share of the payment is whole again`}. It is not sent again: after a refund has failed, Stripe says to pay the customer another way. This one needs you: ask ${input.customerName} how they want the money, and pay it by hand. It is on the list "Owed by hand".` +
       (input.underpaid ? `\n\n${input.hostName} collected their share while it was smaller: ${input.underpaid} more is theirs now. The app does not send it by itself. Send it to them in Stripe.` : "") +
       (input.fromOwnAccount ? fromOwnAccountWords(input.hostName, input.fromOwnAccount) : ""),
   };
