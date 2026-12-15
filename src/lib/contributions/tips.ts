@@ -84,7 +84,8 @@ export async function tipFacts(reader: Reader, viewerId: string, call: Call, now
   return {
     role,
     // A call ended with the call's button is never asked about money, though it can be rated (plans/51, decisions 20 and 27).
-    rating: call.safetyEndedAt ? "never" : await ratingStateOf(call, now, reader),
+    // (With the final record only, as before the stars came at once, plans/125: what the call cost is not known earlier.)
+    rating: call.safetyEndedAt ? "never" : await ratingStateOf(call, now, reader, { finalOnly: true }),
     reported: Boolean(report),
     blocked: await isBlockedEitherWay(call.customerId, call.hostId, reader),
     refundAsked: Boolean(refund),

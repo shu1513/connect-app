@@ -11,7 +11,7 @@ import { roomClosesAt } from "@/lib/calls";
 import { hasBlocked } from "@/lib/follows/follows";
 import { callForParticipant } from "@/lib/payments/access";
 import { ordinaryPayments } from "@/lib/payments/take";
-import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
+import { myRating, ratingViewOf } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { mayReportStandIn } from "@/lib/safety/stand-in";
@@ -36,8 +36,14 @@ export type EndedScreen = {
   /** `done`: the block stands; `doneWords` says so, and nothing more (whether every call still to come was cancelled is said when the block is made). */
   block: { label: string; what: string; done: boolean; doneWords: string };
   neither: { label: string; what: string };
-  /** That the call can be rated on its page, now or a few minutes after its booked end (decision 27). Null when it cannot, or this person has rated it. */
+  /** That the call can be rated on its page (decision 27). Null when it cannot, or this person has rated it. */
   rate: string | null;
+  /**
+   * The stars, on this screen itself (plans/125-stars-at-once.md; the founder, 14 December 2026: they come the
+   * moment a call ends). "open": to be given now. "soon": they only wait for both to have disconnected, and the
+   * screen asks again by itself. Null when this person has rated the call, or it cannot be rated (yet).
+   */
+  stars: "open" | "soon" | null;
 };
 
 /**
@@ -102,8 +108,11 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
     reportMoney = END_WORDS.reportNoMoneyBut;
   }
   const blockDone = await hasBlocked(userId, otherId);
-  const rating = await ratingStateOf(call, now);
-  const rate = (rating === "open" || rating === "not_yet") && (await myRating(call.id, userId)) === null ? END_WORDS.rate(otherName, rating === "open") : null;
+  const view = await ratingViewOf(call, now);
+  const rating = view.state;
+  const unrated = (await myRating(call.id, userId)) === null;
+  const rate = (rating === "open" || rating === "not_yet") && unrated ? END_WORDS.rate(otherName, rating === "open") : null;
+  const stars = !unrated ? null : rating === "open" ? ("open" as const) : view.soon ? ("soon" as const) : null;
 
   return {
     callId: call.id,
@@ -119,5 +128,6 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
     block: { label: blockDone ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName), what: blockDone ? END_WORDS.blockAgainWhat(otherName) : END_WORDS.blockWhat(otherName, forApp, role === "host" ? "customer" : "host"), done: blockDone, doneWords: END_WORDS.blocked(otherName) },
     neither: { label: END_WORDS.neither, what: END_WORDS.neitherWhat(otherName) },
     rate,
+    stars,
   };
 }

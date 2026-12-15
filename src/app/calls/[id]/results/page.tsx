@@ -31,7 +31,8 @@ import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-word
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
-import { inviteAfterCallAction, rateCallAction, refundAction } from "../actions";
+import { RateBox } from "@/components/rate-box";
+import { inviteAfterCallAction, refundAction } from "../actions";
 import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
 import { TipAsk, TipLine } from "./tip";
@@ -119,26 +120,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         <section className="mt-4 rounded border border-blue-600 p-4 text-sm">
           {rating.mine !== null ? (
             <p>{RESULTS_WORDS.rated(otherName, rating.mine)}</p>
-          ) : rating.state === "open" ? (
-            <form action={rateCallAction}>
-              <input type="hidden" name="callId" value={call.id} />
-              <fieldset>
-                <legend className="text-base font-semibold">{RESULTS_WORDS.rateTitle(otherName)}</legend>
-                <p className="mt-1 opacity-70">{RESULTS_WORDS.rateHint(otherName)}</p>
-                <div className="mt-3 flex flex-wrap gap-4">
-                  {[1, 2, 3, 4, 5].map((stars) => (
-                    <label key={stars} className="flex items-center gap-1">
-                      <input type="radio" name="stars" value={stars} required /> {RESULTS_WORDS.stars(stars)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                {RESULTS_WORDS.rateSend}
-              </button>
-            </form>
+          ) : rating.state === "open" || rating.soon ? (
+            <RateBox callId={call.id} otherName={otherName} soon={rating.state !== "open"} />
           ) : (
-            <p className="opacity-80">{RESULTS_WORDS.rateNotYet()}</p>
+            <p className="opacity-80">{RESULTS_WORDS.rateNotYet(rating.why)}</p>
           )}
         </section>
       )}

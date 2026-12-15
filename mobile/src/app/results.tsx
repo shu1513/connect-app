@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
@@ -10,6 +10,8 @@ import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { isInvitedAfterCall, isResults, isRated } from "@/lib/results-rules";
+import { useStarsSoon } from "@/lib/stars-soon";
+import { Stars, type OpenStars } from "@/results/stars";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
 import { DatedNotes } from "@/requests/dated-notes";
@@ -19,7 +21,7 @@ import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLi
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
-type Open = Extract<NonNullable<AppResults["rating"]>, { state: "open" }>;
+type Open = OpenStars;
 
 /**
  * The screen after a call (plans/45-phone-apps/10-after-a-call.md): how long the two talked, a
@@ -102,6 +104,9 @@ function Results({ id }: { id: string }) {
       };
     }, [load]),
   );
+
+  // The stars come by themselves the moment the call is over (plans/125): while they are seconds away, the screen reads itself again.
+  useStarsSoon(page?.rating?.state === "not_yet" && page.rating.soon === true, load);
 
   async function pull() {
     setPulling(true);
@@ -211,22 +216,7 @@ function Results({ id }: { id: string }) {
         <Card>
           {saying("rate")}
           {rating?.state === "open" ? (
-            <>
-              <Heading>{rating.title}</Heading>
-              <Words soft>{rating.hint}</Words>
-              <View accessibilityRole="radiogroup" accessibilityLabel={rating.title}>
-                {rating.choices.map((choice) => {
-                  const chosen = stars === choice.stars;
-                  return (
-                    <Pressable key={choice.stars} accessibilityRole="radio" accessibilityState={{ selected: chosen, checked: chosen }} accessibilityLabel={choice.label} onPress={() => setStars(choice.stars)} style={styles.row}>
-                      <View style={[styles.dot, { borderColor: chosen ? colors.accent : colors.edge }]}>{chosen ? <View style={[styles.dotIn, { backgroundColor: colors.accent }]} /> : null}</View>
-                      <Text style={[styles.words, { color: colors.text }]}>{choice.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Button label={rating.send} busy={busy === "rate"} disabled={busy !== null || stars === null} onPress={() => askRate(rating)} />
-            </>
+            <Stars rating={rating} chosen={stars} onChoose={setStars} busy={busy === "rate"} disabled={busy !== null} onSend={() => askRate(rating)} />
           ) : rating ? (
             <Words soft={rating.state !== "given"}>{rating.words}</Words>
           ) : null}

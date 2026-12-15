@@ -518,6 +518,21 @@ function OneRoom({ id }: { id: string }) {
     if (toEnded && inFront) router.replace({ pathname: "/ended", params: { call: id } });
     else if (notNow && inFront && ending === "no") toCall();
   }, [toEnded, notNow, inFront, ending, toCall, id]);
+  // A call whose time has run out: on to its results by itself, where the stars are (plans/125-stars-at-once.md;
+  // the founder, 14 December 2026: "as the call ends ... the rating box thing comes out automatically"). Only for
+  // someone who was in the call on this screen; the button stays as a way on. (A call ended with "End call now"
+  // goes to its own screen, above.)
+  // (A call paid for afterwards stays here, as on the website: what it cost is still being worked out. Which kind of
+  // call it is, is only known while the room's own answer is here.)
+  const ranOut = now !== null && endsAt !== null && now >= endsAt && checkedEnd === endsAt && !live?.cancelled && !live?.safetyEnded && room !== null && payAfter === null;
+  const wasIn = useRef(false);
+  useEffect(() => {
+    if (pass !== null) wasIn.current = true;
+  }, [pass]);
+  useEffect(() => {
+    // (Never while "End call now" is on its way or has failed: that press has its own screen and its own "Try again".)
+    if (ranOut && inFront && wasIn.current && !toEnded && ending === "no") router.replace({ pathname: "/results", params: { call: id } });
+  }, [ranOut, inFront, toEnded, ending, id]);
 
   if (gone) {
     return (

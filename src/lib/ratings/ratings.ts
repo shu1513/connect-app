@@ -11,7 +11,7 @@ import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roleOnCall } from "@/lib/calls";
-import { RATING, countedUpTo, rateState, shownAverage, validStars, type CountedRating, type RateState, type ShownAverage } from "./rules";
+import { RATING, callIsOver, countedUpTo, rateState, shownAverage, validStars, type CountedRating, type RateState, type ShownAverage } from "./rules";
 
 /** A problem the person can understand. Its message is safe to show them. */
 export class RatingError extends Error {}
@@ -23,10 +23,20 @@ type Reader = Pick<typeof db, "select">;
  * Where a call stands for rating right now, worked out from the same record the charge uses.
  * Code inside a database step of its own passes that step as the reader (a tip's start does).
  */
-export async function ratingStateOf(call: Call, now: Date, reader: Reader = db): Promise<RateState> {
+export async function ratingStateOf(call: Call, now: Date, reader: Reader = db, options: { finalOnly?: boolean } = {}): Promise<RateState> {
+  return (await ratingViewOf(call, now, reader, options)).state;
+}
+
+/**
+ * Where a call stands for rating, and `soon`: the call is over and the stars only wait for the video service to
+ * say that both have disconnected, a matter of seconds. A page that shows this asks again by itself
+ * (plans/125-stars-at-once.md). `finalOnly`: the rule as it was before, the final record only (a tip goes by it).
+ */
+export async function ratingViewOf(call: Call, now: Date, reader: Reader = db, options: { finalOnly?: boolean } = {}): Promise<{ state: RateState; soon: boolean }> {
   const [booking] = await reader.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
   const attendance = await loadAttendance(call, now, undefined, reader);
-  return rateState({
+  const over = !options.finalOnly && callIsOver(call, now);
+  const state = rateState({
     source: booking?.source ?? null,
     cancelled: Boolean(call.cancelledAt),
     // Only the earlier button's mark keeps a call from being rated; "End call now" does not (plans/51, decision 27).
@@ -34,9 +44,11 @@ export async function ratingStateOf(call: Call, now: Date, reader: Reader = db):
     roomClosed: Boolean(call.closedAt),
     record: attendance.result.status,
     togetherSeconds: attendance.result.totals?.togetherSeconds ?? null,
+    over,
     endsAt: call.endsAt,
     now,
   });
+  return { state, soon: state === "not_yet" && over && attendance.result.status === "in_progress" && attendance.result.totals === null };
 }
 
 /** The stars this person gave for this call, or null. Only ever their own. */
@@ -79,7 +91,7 @@ export async function rateCall(input: { callId: string; raterId: string; stars: 
   // Someone who was not on the call gets the same answer whether or not it exists.
   if (!call || !role) throw new RatingError("Call not found.");
   const state = await ratingStateOf(call, input.now);
-  if (state === "not_yet") throw new RatingError("This call can be rated a few minutes after its booked end, once its record is final.");
+  if (state === "not_yet") throw new RatingError("This call can be rated as soon as it is over.");
   if (state === "too_late") throw new RatingError(`The ${RATING.windowDays} days to rate this call are over.`);
   if (state === "never") throw new RatingError("This call cannot be rated.");
   const saved = await db

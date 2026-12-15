@@ -28,7 +28,7 @@ export function ratingDeadline(endsAt: Date): Date {
 
 /**
  * open      it can be rated now
- * not_yet   it is not over, or its record is not final yet
+ * not_yet   it is not over, or it is not yet known how long the two were in it together
  * too_late  the time to rate it has passed
  * never     this call cannot be rated at all
  */
@@ -47,8 +47,14 @@ export function rateState(input: {
   roomClosed: boolean;
   /** The call's attendance record, as the charge sees it. */
   record: "complete" | "in_progress" | "needs_review";
-  /** Time both people were in the call together; null when the record has no totals. */
+  /** Time both people were in the call together; null when the record has no totals (someone is still connected). */
   togetherSeconds: number | null;
+  /**
+   * The call is over for both: ended with "End call now", or its booked end has passed. The stars come the moment
+   * a call ends, as after an Uber ride (the founder, 14 December 2026; plans/125-stars-at-once.md). Left out: the
+   * rule as it was, the stars only with the final record. A tip still goes by that one.
+   */
+  over?: boolean;
   endsAt: Date;
   now: Date;
 }): RateState {
@@ -57,9 +63,17 @@ export function rateState(input: {
   if (input.now >= ratingDeadline(input.endsAt)) return "too_late";
   // A record that contradicts itself is never guessed at.
   if (input.record === "needs_review") return "never";
-  if (!input.roomClosed || input.record !== "complete") return "not_yet";
-  if ((input.togetherSeconds ?? 0) < RATING.minTogetherSeconds) return "never";
-  return "open";
+  if (input.roomClosed && input.record === "complete") return (input.togetherSeconds ?? 0) < RATING.minTogetherSeconds ? "never" : "open";
+  // Not final yet. The stars do not wait for that: once the call is over and both have disconnected, how long the
+  // two were in it together is known as far as the video service has said. (Too short so far stays "not yet": the
+  // final record says "never".)
+  if (input.over && input.togetherSeconds !== null && input.togetherSeconds >= RATING.minTogetherSeconds) return "open";
+  return "not_yet";
+}
+
+/** Whether a call is over for both: ended with "End call now", or its booked end has passed. */
+export function callIsOver(call: { safetyEndedAt: Date | null; endsAt: Date }, now: Date): boolean {
+  return call.safetyEndedAt !== null || now >= call.endsAt;
 }
 
 /** A call that ended at or before this moment has had its time to rate, so its ratings count. Later ones can still be rated. */

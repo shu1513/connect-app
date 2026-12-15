@@ -101,6 +101,14 @@ describe("where a call stands, and the end of a call", () => {
     expect(isEndedScreen(screen)).toBe(true);
     expect(isEndedScreen({ ...screen, report: { ...screen.report, money: "A report does not change what this call is charged." } })).toBe(true);
     expect(isEndedScreen({ ...screen, lines: [] })).toBe(true);
+    // The stars on this screen (plans/125): to be given, or seconds away; a server from before it sends none.
+    const open = { state: "open", title: "How was your call with Maya?", hint: "Maya never sees what you gave.", choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: `${stars} stars`, sure: `Give Maya ${stars} stars?` })), send: "Send rating", no: "Not now" };
+    expect(isEndedScreen({ ...screen, stars: open })).toBe(true);
+    expect(isEndedScreen({ ...screen, stars: { state: "soon", words: "One moment. The stars are on their way." } })).toBe(true);
+    expect(isEndedScreen({ ...screen, stars: null })).toBe(true);
+    expect(isEndedScreen({ ...screen, stars: { state: "soon", words: "" } })).toBe(false);
+    expect(isEndedScreen({ ...screen, stars: { ...open, choices: [] } })).toBe(false);
+    expect(isEndedScreen({ ...screen, stars: { state: "given", words: "You gave Maya 5 stars." } })).toBe(false);
     expect(isEndedScreen({ ...screen, lines: [""] })).toBe(false);
     expect(isEndedScreen({ ...screen, report: { ...screen.report, money: "" } })).toBe(false);
     expect(isEndedScreen({ ...screen, block: { ...screen.block, done: "no" } })).toBe(false);
