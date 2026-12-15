@@ -18272,3 +18272,11 @@ the customer's screen and his "Call results" show them too, and no tip box; her 
 still has the stars when he comes back; a call that is still running says "You can rate this
 call as soon as it is over." **Not walked:** the call screen going on by itself when the time
 runs out (it needs a real video call), and the apps on a phone or a simulator.
+
+Astra (GPT-6.3 Astra) read the change and named five points, all taken: in the app, "Report" and
+"Block" wait while the stars are being sent; the call screen does not go on by itself while a
+press of "End call now" is on its way or has failed (the website's call screen got the same
+guard), nor when it no longer knows whether the call is paid for afterwards; the looks for the
+stars go by the clock, so one that does not get through does not end them; and
+scripts/app-room-check.ts names the new field `stars`. The walk was run again after these
+changes, with the same result.

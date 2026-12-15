@@ -37,8 +37,6 @@ function Ended({ id }: { id: string | null }) {
   const [gone, setGone] = useState(id === null);
   const [blocking, setBlocking] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  /** Every reading of the screen counts one up: the next look for the stars is timed from the last answer. */
-  const [reads, setReads] = useState(0);
   /** The stars chosen and not yet sent, whether they are on their way, and why they were refused. */
   const [chosen, setChosen] = useState<number | null>(null);
   const [rating, setRating] = useState(false);
@@ -55,7 +53,6 @@ function Ended({ id }: { id: string | null }) {
     if (mine !== newest.current) return;
     if (answer.ok && isEndedScreen(answer.data)) {
       setScreen(answer.data);
-      setReads((count) => count + 1);
       setProblem(null);
     } else if (!answer.ok && answer.code === "not_found") {
       setGone(true);
@@ -78,7 +75,7 @@ function Ended({ id }: { id: string | null }) {
   const toResults = () => (id ? router.dismissTo({ pathname: "/results", params: { call: id } }) : router.replace("/"));
 
   // The stars come by themselves the moment the call is over (plans/125): while they are seconds away, the screen reads itself again.
-  useStarsSoon(screen?.stars?.state === "soon", reads, load);
+  useStarsSoon(screen?.stars?.state === "soon", load);
 
   /** Sends the stars. Saved: on to the call's results, which say so and show what comes next. Refused: said here. */
   async function rate(stars: number) {
@@ -170,7 +167,8 @@ function Ended({ id }: { id: string | null }) {
       <Words soft>{screen.what}</Words>
 
       <Card>
-        <Button label={screen.report.label} onPress={() => (id ? router.push({ pathname: "/report", params: { call: id } }) : undefined)} />
+        {/* (While the stars are being sent, nothing else is started: their answer leads on to the results.) */}
+        <Button label={screen.report.label} disabled={rating} onPress={() => (id ? router.push({ pathname: "/report", params: { call: id } }) : undefined)} />
         <Words soft>{screen.report.what}</Words>
         {screen.report.money ? <Words soft>{screen.report.money}</Words> : null}
       </Card>
@@ -178,7 +176,7 @@ function Ended({ id }: { id: string | null }) {
       <Card>
         {blocked || screen.block.done ? <Notice>{blocked ?? screen.block.doneWords}</Notice> : null}
         {/* The button stays after a block: blocking again is safe, and tries once more to cancel the calls still to come. */}
-        <Button label={screen.block.label} kind="danger" busy={blocking} onPress={askBlock} />
+        <Button label={screen.block.label} kind="danger" busy={blocking} disabled={rating} onPress={askBlock} />
         {said ? <Notice>{said}</Notice> : null}
         <Words soft>{screen.block.what}</Words>
       </Card>

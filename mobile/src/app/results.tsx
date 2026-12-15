@@ -106,7 +106,7 @@ function Results({ id }: { id: string }) {
   );
 
   // The stars come by themselves the moment the call is over (plans/125): while they are seconds away, the screen reads itself again.
-  useStarsSoon(page?.rating?.state === "not_yet" && page.rating.soon === true, reads, load);
+  useStarsSoon(page?.rating?.state === "not_yet" && page.rating.soon === true, load);
 
   async function pull() {
     setPulling(true);

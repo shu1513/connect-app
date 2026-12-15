@@ -451,10 +451,10 @@ export function CallRoom(props: Props) {
   // now" goes to its own screen, above; a call paid for afterwards stays here, where the step to pay it comes.)
   const sentToResults = useRef(false);
   useEffect(() => {
-    if (!over || endedForBoth || live?.cancelled || isPayAfter || !entered.current || sentToResults.current) return;
+    if (!over || endedForBoth || live?.cancelled || isPayAfter || ending !== "no" || !entered.current || sentToResults.current) return;
     sentToResults.current = true;
     router.push(`/calls/${props.callId}/results`);
-  }, [over, endedForBoth, live?.cancelled, isPayAfter, props.callId, router]);
+  }, [over, endedForBoth, live?.cancelled, isPayAfter, ending, props.callId, router]);
 
   if (now === null) return <p className="mt-10 opacity-70">Loading…</p>;
 

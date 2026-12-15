@@ -93,6 +93,15 @@ Nothing checks ratings again against the final record.
   the screen after "End call now" (`stars`); `useStarsSoon` reads again; the call screen goes
   on to the results.
 
+## What Astra found (GPT-6.3 Astra)
+
+Five points, all taken. In the app: while the stars are being sent, "Report" and "Block" wait
+(the answer leads on to the results); the call screen does not go on by itself while a press of
+"End call now" is on its way or has failed (the website's call screen got the same guard), nor
+when it no longer knows whether the call is one that is paid for afterwards; the looks for the
+stars go by the clock, so one look that does not get through does not end them. And the check
+script for the call screen (scripts/app-room-check.ts) names the new field `stars`.
+
 ## Not built, and why
 
 - **Stars for two people who both stepped out early.** See above: the call is not over.
