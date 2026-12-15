@@ -24,8 +24,10 @@ only, and nobody was taken there. Most people never saw them.
    that page is "Invite Sam to your membership" (plan 124), unless she gave 3 stars or fewer.
 
 The stars need one thing first: the video service must have said that both have left the call.
-That takes a second or two. Until then the box says "One moment. The stars are on their way." and
-the page looks again every two seconds by itself.
+That takes a second or two. For that moment nothing is shown and nothing is said; the page looks
+again every two seconds by itself, and the stars appear. (At first a line stood there: "One
+moment. The stars are on their way." The founder, 14 December 2026: "a stupid saying". It was
+taken out.)
 
 All of this is on the website and in the phone apps.
 

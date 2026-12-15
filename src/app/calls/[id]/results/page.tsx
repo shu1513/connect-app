@@ -116,14 +116,16 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      {rating && (rating.mine !== null || rating.state === "open" || rating.state === "not_yet") && (
+      {/* (The second or two in which the stars only wait for both to have left: no box and no words, they simply appear.) */}
+      {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} soon />}
+      {rating && (rating.mine !== null || rating.state === "open" || (rating.state === "not_yet" && !rating.soon)) && (
         <section className="mt-4 rounded border border-blue-600 p-4 text-sm">
           {rating.mine !== null ? (
             <p>{RESULTS_WORDS.rated(otherName, rating.mine)}</p>
-          ) : rating.state === "open" || rating.soon ? (
-            <RateBox callId={call.id} otherName={otherName} soon={rating.state !== "open"} />
+          ) : rating.state === "open" ? (
+            <RateBox callId={call.id} otherName={otherName} />
           ) : (
-            <p className="opacity-80">{RESULTS_WORDS.rateNotYet(rating.why)}</p>
+            <p className="opacity-80">{RESULTS_WORDS.rateNotYet(rating.why === "running" ? "running" : "record")}</p>
           )}
         </section>
       )}

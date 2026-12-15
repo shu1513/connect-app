@@ -36,9 +36,11 @@ export default async function EndedPage(props: PageProps<"/calls/[id]/ended">) {
       </div>
 
       {/* The stars come the moment a call ends (plans/125): here, before the three choices. Nobody has to rate. */}
-      {screen.stars && (
-        <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-ended-stars={screen.stars}>
-          <RateBox callId={screen.callId} otherName={screen.otherName} soon={screen.stars === "soon"} />
+      {/* (For the second or two before they are there: no box and no words, they simply appear.) */}
+      {screen.stars === "soon" && <RateBox callId={screen.callId} otherName={screen.otherName} soon />}
+      {screen.stars === "open" && (
+        <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-ended-stars="open">
+          <RateBox callId={screen.callId} otherName={screen.otherName} />
         </section>
       )}
 

@@ -154,14 +154,13 @@ function Ended({ id }: { id: string | null }) {
       ))}
       {problem ? <Notice>{problem}</Notice> : null}
       {/* The stars come the moment a call ends (plans/125): here, before the three choices. Nobody has to rate. */}
-      {screen.stars || rateSaid ? (
+      {/* (For the second or two before they are there, "soon": no box and no words. They simply appear.) */}
+      {screen.stars?.state === "open" || rateSaid ? (
         <Card>
           {rateSaid ? <Notice>{rateSaid}</Notice> : null}
-          {!screen.stars ? null : screen.stars.state === "open" ? (
+          {screen.stars?.state === "open" ? (
             <Stars rating={screen.stars} chosen={chosen} onChoose={setChosen} busy={rating} disabled={rating || blocking} onSend={() => (screen.stars?.state === "open" ? askRate(screen.stars) : undefined)} />
-          ) : (
-            <Words soft>{screen.stars.words}</Words>
-          )}
+          ) : null}
         </Card>
       ) : null}
       <Words soft>{screen.what}</Words>

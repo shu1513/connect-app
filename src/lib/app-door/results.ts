@@ -90,7 +90,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
                 no: RESULTS_WORDS.rateNo,
               }
             : rating.state === "not_yet"
-              ? { state: "not_yet", words: RESULTS_WORDS.rateNotYet(rating.why), ...(rating.soon ? { soon: true } : {}) }
+              ? // (`soon`: the app shows nothing for that second or two and asks again; the words are for a copy of the app from before that.)
+                { state: "not_yet", words: RESULTS_WORDS.rateNotYet(rating.why === "running" ? "running" : "record"), ...(rating.soon ? { soon: true } : {}) }
               : // Not for a cancelled call or one ended with the earlier button: nothing was ever promised there.
                 call.cancelledAt || results.oldStop
                 ? null
