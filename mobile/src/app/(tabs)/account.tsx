@@ -204,7 +204,7 @@ export default function AccountPlace() {
 
           <Card>
             <Heading>{account.photo.title}</Heading>
-            {/* A host's photo is on the Hosting screens: the sentence leads there. */}
+            {/* What a host was sent in place of her photo part until 15 December 2026: a sentence that leads to her Hosting screens. She has her photo part here now. */}
             {account.photo.onHosting ? <TextLink label={account.photo.onHosting} onPress={() => router.push("/hosting/photo")} /> : null}
             {own?.locked ? <Words>{own.locked}</Words> : null}
             {own && !own.locked ? (

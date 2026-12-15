@@ -18733,3 +18733,73 @@ database change, not only this one. `render.yaml` and step 4 of
 After the merge with main and these edits, the real try against Stripe's test mode was run once
 more, with the same result.
 
+
+## A host's photo on her Account page too (15 December 2026)
+
+The founder (15 December 2026), after asking where a profile picture is uploaded: "I think hosts
+should be able to also upload their pictures from their account page right? since most hosts are
+users and we should give them that flexibility", then "Yes, build it". Until now a host's Account
+page said only "Your photo is on your Hosting page." with a link. No plan of its own: a small
+change on top of plans 29, 33 and 35.
+
+**The website.** The photo part of the Hosting page (her photo, "Use my Instagram photo", "Use my
+TikTok photo", "Remove", the upload form and its sentences) is now one piece,
+`src/components/host-photo-part.tsx`, and both pages show it: the Hosting page as before, and the
+Account page for anyone with a host profile. Someone with no host profile sees on the Account
+page what they saw before. Every button brings her back to the page she pressed it on: the forms
+carry `back`, the upload form of the Account page posts to `/photo?from=account`, and for TikTok
+a small cookie beside the sign-in's note says "account" (`TIKTOK_BACK_COOKIE`). Each of these only
+ever chooses between two pages of our own, `/host` and `/account`; someone with no host profile
+is sent to `/account` whatever the address says. Nothing about the upload itself changed: the
+same function, the same limit of tries, the same automatic check before anyone sees a picture.
+
+**The phone apps.** The app's Account screen said the same sentence to a host, as a link to her
+Hosting photo screen. The Account answer now gives a host the photo part of her Hosting screens
+(`hostPhotoOf` in `src/lib/app-door/account.ts`), so the Account screen shows her photo and the
+button "Add, change or remove your photo", and the two Account addresses
+(`/api/app/account/photo` and `.../remove`) take a host's steps too. This is the server's doing,
+so an app that is already installed has it without a new build. One line in the app itself: the
+Account's photo screen now sends "Use my Instagram photo" to the host's own address, so a newly
+built app shows that button there as well. `onHosting` stays in the answer, always null, because
+installed apps look for it.
+
+**My choices (the founder asked only for the upload on the Account page).** The whole part and
+not the upload alone, so that the two pages cannot differ; she comes back to the page she pressed
+on; the Hosting page keeps its part; the sentence about TikTok names "your Hosting page" when it
+stands on the Account page.
+
+**Checked:** unit tests (2,298) and the apps' own (438); `scripts/photo-check.ts` (294 checks, two
+new: a host's Account page has the part with a form that brings her back there; a person with no
+host profile is never sent to the Hosting page) and `scripts/app-account-check.ts` (a host gets
+her photo part, and both addresses take her steps), on a private database. Tried for real in a
+hidden browser at a phone's width: a made-up host uploaded a picture on her Account page, it was
+checked by OpenAI's service, came back to "Your photo" on the Account page with "Your photo
+passed the check and is saved", was shown on her Hosting page and her public page, "Remove" on
+the Account page took it away, and an upload on the Hosting page still comes back to the Hosting
+page.
+
+**Not built, not tried.** The sentence that says what became of a step stands at the top of the
+Account page, as it always has for someone with no host profile, while the page opens at "Your
+photo" further down; it was left there. The Instagram and TikTok buttons were not pressed for
+real (no such account on the private database; the TikTok sign-in is not open yet). The apps were
+not walked on a phone.
+
+Astra (GPT-6.3 Astra, high effort) read the commit. It found no way to be sent anywhere but the
+two pages, no way to another person's photo, no way round the check, the limit or the lock,
+nothing broken on the Hosting page, and no installed app breaking on the new answer. It named two
+points, and neither was taken:
+
+- The sentence after a step stands at the top of the Account page, out of sight once the page
+  has opened at "Your photo", so a refused picture can look like nothing happened. True, and it
+  is the point under "Not built" above. It is the same on the Hosting page since plan 29 and for
+  someone with no host profile since plan 35, so it is not this change's; it is put to the
+  founder as a change of its own for both pages.
+- An installed app shows a host whose photo came from Instagram the sentence that explains
+  "Update" on the Account's photo screen, without that button (only a newly built app has it
+  there). Only test builds of the apps exist, and each try is made with a fresh build, so nobody
+  meets it.
+
+CodeRabbit answered "Review limit reached" (next review in 51 minutes), so by the standing rule
+the whole change was read line by line by the builder in its place. One thing found and fixed:
+the new function in `src/lib/app-door/hosting.ts` had been put between another function and
+that function's own comment. Nothing else.

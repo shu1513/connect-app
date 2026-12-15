@@ -30,10 +30,11 @@ export async function POST(request: Request) {
   const user = await getUser();
   if (!user) return goTo(`/login?next=${encodeURIComponent("/account")}`);
   if (user.paused) return goTo("/paused");
-  // Where the person is sent back to: a host's photo is on the Hosting page, anyone else's on the Account page.
-  // Decided here, from the login: never from anything the request says.
+  // Where the person is sent back to: someone with no host profile to the Account page, always. A host's photo
+  // stands on the Hosting page and on the Account page, and she comes back to the one she pressed the button on:
+  // the Account page's form says so in its address. Only ever one of these two pages of our own.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  const page = hostProfile ? "/host" : "/account";
+  const page = hostProfile && new URL(request.url).searchParams.get("from") !== "account" ? "/host" : "/account";
 
   // 3. A file form, and not one that says it is too large.
   const kind = request.headers.get("content-type") ?? "";

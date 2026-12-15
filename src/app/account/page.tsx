@@ -25,6 +25,7 @@ import { ownPhotoState } from "@/lib/profiles/photo";
 import { ownPhotoIntro, PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
 import { HostPhoto } from "@/components/host-photo";
+import { HostPhotoPart } from "@/components/host-photo-part";
 import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
@@ -107,8 +108,8 @@ export default async function AccountPage(props: PageProps<"/account">) {
       ? (await db.select({ id: schema.hostProfiles.userId, name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, memberships.map((membership) => membership.hostId)))).map((row) => [row.id, row.name])
       : [],
   );
-  // "Your photo" (plans/35). A host's photo is on the Hosting page; anyone else's is here.
-  const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  // "Your photo" (plans/35). A host has here what her Hosting page has, to the letter (the founder, 15 December 2026).
+  const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   const photoState = await ownPhotoState(user.id);
   const deletion = (await switches()).accountDeletion;
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -146,13 +147,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
       <section id="photo" className="mt-10 scroll-mt-4" data-account-photo>
         <h2 className="text-lg font-semibold">Your photo</h2>
         {hostProfile ? (
-          <p className="mt-2 text-sm">
-            Your photo is on your{" "}
-            <Link href="/host#photo" className="underline underline-offset-2">
-              Hosting page
-            </Link>
-            .
-          </p>
+          <HostPhotoPart userId={user.id} name={hostProfile.displayName} back="account" />
         ) : photoState.locked ? (
           <p className="mt-2 text-sm">{PHOTO_WORDS.locked}</p>
         ) : (

@@ -92,7 +92,6 @@ export const PHOTO_WORDS = {
   notNow: "Not now",
   // The photo of someone with no host profile, on the Account page (plans/35) and the app's Account screen
   // (plans/45-phone-apps/18-the-account-page.md).
-  onHosting: "Your photo is on your Hosting page.",
   staysUntilCheck: "Your photo stays as it is until a new one has passed the check.",
   // Said by the phone app only (the website writes "Hosts see this letter." beside its own preview).
   noneForHosts: "You have no photo yet. Hosts see the first letter of your name.",

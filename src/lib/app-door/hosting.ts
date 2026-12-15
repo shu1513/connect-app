@@ -199,6 +199,11 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
   };
 }
 
+/** A host's photo part for the app's Account screen, which shows it too: her accounts are read here. */
+export async function hostPhotoFor(userId: string): Promise<AppHostingPhoto> {
+  return photoOf(userId, await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)));
+}
+
 /**
  * A host's photo as the app shows it: the website's photo section, with its sentences and the
  * buttons there are. Taking the picture from TikTok needs a sign-in at TikTok each time, which the

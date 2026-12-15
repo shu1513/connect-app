@@ -10,6 +10,11 @@ export const TIKTOK_RETURN_PATH = "/api/social/tiktok/return";
 /** The cookie that remembers who started a sign-in. Sent only to the return address. */
 export const TIKTOK_COOKIE = "connect_tiktok_login";
 export const TIKTOK_COOKIE_PATH = "/api/social/tiktok";
+/**
+ * Beside the note of a sign-in for a photo, when "Use my TikTok photo" was pressed on the Account page: the host
+ * comes back there and not to the Hosting page. It only chooses between those two pages of our own.
+ */
+export const TIKTOK_BACK_COOKIE = "connect_tiktok_photo_back";
 /** How long a host has to finish at TikTok. */
 export const TIKTOK_LOGIN_MINUTES = 10;
 
