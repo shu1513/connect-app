@@ -10,7 +10,7 @@
  * The one rule that hangs on it: while a line that names a person is not closed, that person's
  * details are not removed (part 19c asks `openOwedByHandOf`).
  */
-import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, like } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { OwedByHand } from "@/db/schema";
 import type { Tx } from "@/lib/payments/operations";
@@ -103,8 +103,31 @@ export async function closeOwedByHand(input: { itemId: string; adminId: string; 
   });
 }
 
-/** A line as the founder's list shows it: with the person's name, and Stripe's number of the refund it is about, where it has one. */
-export type OwedLine = OwedByHand & { personName: string; /** Stripe's number of the refund ("re_…"), which tells two refunds of the same amount to the same person apart. */ refundRef: string | null };
+/**
+ * A bank dispute that was lost had ended a month for good, and the founder closed the line of a stopped pay-back of
+ * that month, which changed nothing in the month (closeStoppedByHand). Now the bank has decided the other way: the
+ * month counts again, the pay-back is owed again, and its line is opened again so that somebody sees it. In the step
+ * that records the bank's new decision (membership/ending.ts, recordMonthDispute), with the month locked.
+ */
+export async function reopenForStoppedPayBacks(tx: Tx, monthId: string): Promise<void> {
+  const still = await tx
+    .select({ id: schema.membershipRefunds.id })
+    .from(schema.membershipRefunds)
+    .where(and(eq(schema.membershipRefunds.monthId, monthId), eq(schema.membershipRefunds.status, "owed"), isNotNull(schema.membershipRefunds.stoppedAt)));
+  for (const line of still) {
+    await tx
+      .update(owed)
+      .set({ closedAt: null, closedBy: null, closedNote: null })
+      .where(and(eq(owed.reason, "refund_failed"), like(owed.key, `refund_failed:pay-back:${line.id}:%`), isNotNull(owed.closedAt)));
+  }
+}
+
+/**
+ * A line as the founder's list shows it: with the person's name, and Stripe's number of the refund it is about, where it has one.
+ * `about`: for a member's stopped pay-back, which membership and month it is, so that two lines of the same amount
+ * to the same member are told apart before one is closed (closing it settles that very month).
+ */
+export type OwedLine = OwedByHand & { personName: string; /** Stripe's number of the refund ("re_…"), which tells two refunds of the same amount to the same person apart. */ refundRef: string | null; about: string | null };
 
 /** For the founder's list: every open line, the oldest first, and the latest that were closed. */
 export async function owedByHandForFounder(closedShown = 20): Promise<{ open: OwedLine[]; closed: OwedLine[] }> {
@@ -120,7 +143,22 @@ export async function owedByHandForFounder(closedShown = 20): Promise<{ open: Ow
     async (tx) => [await read(tx, isNull(owed.closedAt)).orderBy(asc(owed.createdAt)), await read(tx, isNotNull(owed.closedAt)).orderBy(desc(owed.closedAt)).limit(closedShown)] as const,
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
-  const flat = (row: { item: OwedByHand; personName: string; refundRef: string | null }): OwedLine => ({ ...row.item, personName: row.personName, refundRef: row.refundRef });
+  const payBackIds = [...open, ...closed].map((row) => stoppedPayBackOf(row.item)).filter((id): id is string => id !== null);
+  const months =
+    payBackIds.length > 0
+      ? await db
+          .select({ id: schema.membershipRefunds.id, number: schema.membershipMonths.number, hostName: schema.user.name })
+          .from(schema.membershipRefunds)
+          .innerJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.membershipRefunds.monthId))
+          .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+          .innerJoin(schema.user, eq(schema.user.id, schema.memberships.hostId))
+          .where(inArray(schema.membershipRefunds.id, payBackIds))
+      : [];
+  const aboutOf = (item: OwedByHand): string | null => {
+    const month = months.find((one) => one.id === stoppedPayBackOf(item));
+    return month ? `Membership with ${month.hostName}, month ${month.number}.` : null;
+  };
+  const flat = (row: { item: OwedByHand; personName: string; refundRef: string | null }): OwedLine => ({ ...row.item, personName: row.personName, refundRef: row.refundRef, about: aboutOf(row.item) });
   return { open: open.map(flat), closed: closed.map(flat) };
 }
 

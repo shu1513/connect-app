@@ -231,10 +231,10 @@ describe("a pay-back that could not go to the card and was closed by the founder
 
   it("says of one closed as not owed that nothing was paid, and where to write if that is wrong", () => {
     const notOwed = plain(MEMBER_WORDS.payBack({ ...line, byHand: "not_owed" }, "paid"));
-    expect(notOwed.startsWith("$5.00 was to be paid back to you.")).toBe(true);
-    expect(notOwed).toContain(`${APP_NAME} closed this on ${T} with nothing paid: it is not owed any more.`);
-    expect(notOwed).toContain("If that is wrong, write to ");
+    expect(notOwed.startsWith(`$5.00 was to be paid back to you. ${APP_NAME} closed this on ${T} with nothing paid: it is not owed any more. If that is wrong, write to `)).toBe(true);
     expect(notOwed).not.toContain("$5.00 paid back");
+    // The line's own reason promises a payment ("... is paid back."), so it is not said here.
+    expect(notOwed).not.toContain("is paid back");
   });
 
   it("leaves a pay-back that Stripe paid as it was", () => {

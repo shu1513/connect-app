@@ -17,7 +17,7 @@
  * are (recover.ts; plans/20, "The pay-back's follow-up, hardened"), so that a pay-back is never
  * paid to the member twice.
  */
-import { and, eq, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, lte, notInArray, or, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { MembershipRefund } from "@/db/schema";
@@ -122,11 +122,12 @@ export class ByHandError extends Error {}
  * is finished. So everything that waited for this pay-back can go on: a host's take-back that rests on it, the
  * collecting of a month charged in the host's own name, the deleting of the member's account.
  *
- * Returns "booked" when the month's books were changed. "left" when they need nothing: the line is not an owed,
- * stopped one any more, or the bank took the whole month back (a lost dispute ended that month for good, and its
- * money is not moved). Refuses, with a sentence for the founder:
- *   - while the month's charge is disputed at the member's bank: the dispute decides who gets this money;
- *   - a payment by hand after the bank took the whole month back: the member has that money already;
+ * Returns "booked" when the month's books were changed. "left" when they are left alone: the line is not an owed,
+ * stopped one any more, or the month's payment was lost to a bank dispute (that month is over for good and nothing
+ * moves its money, so the founder's line is closed with the note and no more; should the bank decide the other way
+ * later, that line is opened again: membership/ending.ts, recordMonthDispute). Refuses, with a sentence for the founder:
+ *   - while the month's charge is disputed at the member's bank, or a message from Stripe about a bank dispute is
+ *     still waiting to be handled (it may be about this very charge): the dispute decides who gets this money;
  *   - in a month charged in the host's own name, a pay-back that Stripe refused outright: nothing was taken out of
  *     the host's own Stripe account for it, so its money is still with the host and the month's own payment does
  *     not know of it. Finishing the month would let the host collect that money too. Taking it out of the host's
@@ -140,10 +141,10 @@ export async function closeStoppedByHand(tx: Tx, lineId: string, input: { how: "
   if (!line || line.status !== "owed" || !line.stoppedAt) return "left";
   const { month } = locked;
   if (month.dispute === "open") throw new ByHandError("This month's payment is disputed at the member's bank right now, and the bank decides who gets this money. Nothing was changed. Close this line once the dispute is over.");
-  if (month.dispute === "lost") {
-    if (input.how === "paid") throw new ByHandError("The member's bank took this whole month's payment back after a dispute, so the member has this money already. Nothing was changed. If nothing is owed, choose that.");
-    return "left";
-  }
+  if (month.dispute === "lost") return "left";
+  // (As before a collection: payments/collect.ts, disputeMessageWaiting. The helper handles such a message within minutes.)
+  const [waiting] = await tx.select({ id: schema.stripeEvents.id }).from(schema.stripeEvents).where(and(isNull(schema.stripeEvents.processedAt), like(schema.stripeEvents.type, "charge.dispute.%"))).limit(1);
+  if (waiting) throw new ByHandError("A message from Stripe about a bank dispute is being handled right now, and it may be about this payment. Nothing was changed. Please try again in a few minutes.");
   if (month.sellerCountry !== null && !line.hostSideTaken) {
     const own = await ownPaymentOf(tx, month.id);
     if (own && own.transferStatus !== "sent") throw new ByHandError("This month was paid in the host's own name, and Stripe refused this refund before it took anything out of the host's own Stripe account: the money for it is still with the host. The app cannot close this one in the membership's books yet. Nothing was changed.");

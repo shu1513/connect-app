@@ -20,7 +20,7 @@ month.
   ("$10.00 paid back to you ... It could not go to your card, so Creator Blvd paid it another
   way"), and her page and receipt say the same. The month is finished if nothing else is open.
 - **Nothing is owed.** The membership closes the $10.00 with nothing paid. Mia gets no email.
-  Her page says "$10.00 was to be paid back to you ... Creator Blvd closed this ... with nothing
+  Her page says "$10.00 was to be paid back to you. Creator Blvd closed this on ... with nothing
   paid: it is not owed any more. If that is wrong, write to ...", and her receipt lists it as
   "Closed with nothing paid: $10.00", not as paid back. The month is finished the same way.
 
@@ -47,16 +47,19 @@ the records differ.** Reasons:
   books (no money moved; your note is in the record of your actions).
 
 One consequence to know: a take-back from the host that waited for this pay-back (time given
-back after the host had collected) is then taken, as after a payment. If you think the host
-should not pay in such a case, the take-back's own page lets you settle it by hand.
+back after the host had collected) is then taken, as after a payment, and its notice to the
+host says that Creator Blvd gave the member the money back. If that is not so and you think
+the host should not pay, settle that take-back by hand on its own page.
 
-## Three cases where the button says no (my choices)
+## Bank disputes, and one case where the button says no (my choices)
 
-- **The month's payment is disputed at Mia's bank right now.** Neither choice is taken: the
-  bank decides who gets the money. Close the line when the dispute is over.
-- **The bank took the whole month back (a lost dispute).** "I paid it by hand" is refused: Mia
-  has that money already. "Nothing is owed" closes your to-do and leaves the month alone, as
-  everything else does for such a month.
+- **The month's payment is disputed at Mia's bank right now**, or a message from Stripe about
+  a dispute has arrived and is not handled yet. Neither choice is taken: the bank decides who
+  gets the money. Close the line when the dispute is over.
+- **The dispute was lost.** That month is over for good and nothing moves its money any more
+  (the rule every other step keeps for such a month). Either choice then closes your to-do
+  with your note and changes nothing in the month. Should the bank decide the other way
+  later, the pay-back is owed again and the app opens your line again by itself.
 - **Ana is paid in her own name, and Stripe refused this refund outright** (it can only happen
   to a second pay-back of the same month, after the first one failed). Then nothing was taken
   out of Ana's own Stripe account for it: the money is still with Ana. Booking it would finish
@@ -75,8 +78,14 @@ should not pay in such a case, the take-back's own page lets you settle it by ha
 - `closeOwedByHand` (`src/lib/disputes/owed-by-hand.ts`): for a line whose key is
   "refund_failed:pay-back:<line id>:<person id>" it needs the choice and runs the step above
   in the same database step as closing the line. Once only: a closed line changes nothing.
-- The founder's list shows the two choices on such a line; the founder's email about a stopped
-  pay-back says how to close it.
+- The founder's list shows the two choices on such a line, and which membership and month the
+  line is about ("Membership with Ana, month 2."), so that two lines of the same amount to the
+  same member are not mixed up; the founder's email about a stopped pay-back says how to close
+  it.
+- `reopenForStoppedPayBacks`: a line closed while its month was lost to a dispute is opened
+  again when the bank decides the other way (`recordMonthDispute`).
+- What a bank is told in a dispute counts as "refunded to the card" only what Stripe paid to
+  the card.
 - The member's sentences (`MEMBER_WORDS.payBack`, `receiptPlaces`), the email, and the call's
   page ("paid back to you another way", never "to your card").
 - The phone apps need no change: they are sent these sentences by the server, and the line's
@@ -104,7 +113,8 @@ The founder's (the request): the button, that it books the pay-back with the mon
 finishes the month, the clear choice between the two, that the member's page and receipt do
 not say "to your card", that tips and contributions stay as they are.
 
-Mine: what "Nothing is owed" does to the books; the three refusals; that the member gets an
+Mine: what "Nothing is owed" does to the books; what happens with a bank dispute, and the
+refusal for a host paid in her own name; that the member gets an
 email for a payment by hand and none for "nothing is owed"; the member's sentences; that the
 receipt shows "Closed with nothing paid" apart; that a payment by hand is written into the
 month's books as a refund line without a Stripe number.

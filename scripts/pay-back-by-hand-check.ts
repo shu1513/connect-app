@@ -14,8 +14,9 @@
  *   5. "I paid it by hand" for the $10.00: the month is finished. Pressed again, Stripe's message again, the
  *      helper hours later: nothing more happens.
  *   6. What Mia reads on the website and what the phone apps are sent; what kept her account from being deleted.
- *   7. Noa's month, with a bank dispute: open (both choices refused), then lost ("paid by hand" refused, "nothing
- *      is owed" closes the line and leaves the month alone).
+ *   7. Noa's month, with a bank dispute: open, or a message about one not handled yet (nothing is booked); lost
+ *      (the line closes with the note and the month is left alone); won after all (the line is open again, and
+ *      "I paid it by hand" then books it).
  *   8. A tip's or contribution's line on the list closes with a note as before, whatever choice is sent with it.
  *
  * What is real and what is pretended:
@@ -56,6 +57,7 @@ async function main() {
   const Mo = await import("../src/lib/membership/months");
   const Owed = await import("../src/lib/disputes/owed-by-hand");
   const { membershipHealthProblems } = await import("../src/lib/membership/health");
+  const { recordMonthDispute } = await import("../src/lib/membership/ending");
   const { MEMBER_WORDS, payBackState } = await import("../src/lib/membership/member-words");
   const { membershipPageFor } = await import("../src/lib/app-door/membership");
   const { stillOpenFor } = await import("../src/lib/profiles/wiping");
@@ -173,6 +175,7 @@ async function main() {
     const list = await Owed.owedByHandForFounder();
     const miasLines = list.open.filter((item) => item.personId === mia.member.id);
     check('Mia is on the list "Owed by hand" three times, and each line is known as a member\'s pay-back', miasLines.length === 3 && [ten, five, four].every((line) => miasLines.some((item) => Owed.stoppedPayBackOf(item) === line.id && item.amountCents === line.amountCents)), miasLines.map((item) => [item.key, item.amountCents]));
+    check("each line says which membership and month it is about", miasLines.every((item) => item.about === "Membership with Ana Host, month 1."), miasLines.map((item) => item.about));
     const openBefore = (await stillOpenFor(mia.member.id, later)).map((one) => one.why);
     check("Mia's account could not be deleted: money is still to be paid back, the month is not finished, lines are open", openBefore.some((why) => why.includes("still to be paid back")) && openBefore.some((why) => why.includes("month is not finished")) && openBefore.some((why) => why.includes("Owed by hand")), openBefore);
     const [itemTen, itemFive, itemFour, itemThree] = await Promise.all([ten, five, four, three].map((line) => owedFor(line.id)));
@@ -257,20 +260,28 @@ async function main() {
     await db.update(months).set({ dispute: "open" }).where(eq(months.id, noa.monthId));
     const whileOpen = [await close(itemThree.id, "paid", "Bank transfer."), await close(itemThree.id, "not_owed", "The bank decides.")];
     check("while the bank looks at the dispute, neither choice is taken and the line stays open", whileOpen.every((one) => String(one).startsWith("refused: This month's payment is disputed")) && (await owedFor(three.id)).closedAt === null && (await lineOf(three.id)).status === "owed", whileOpen);
+    // A message from Stripe about a bank dispute that the app has not handled yet: it may be about this very payment.
+    await db.update(months).set({ dispute: "none" }).where(eq(months.id, noa.monthId));
+    const messageId = `evt_bh_${RUN}`;
+    await db.insert(schema.stripeEvents).values({ id: messageId, type: "charge.dispute.created", payload: "{}" });
+    const whileWaiting = await close(itemThree.id, "paid", "Bank transfer.");
+    await db.delete(schema.stripeEvents).where(eq(schema.stripeEvents.id, messageId));
+    check("while a message from Stripe about a bank dispute waits to be handled, nothing is booked either", String(whileWaiting).startsWith("refused: A message from Stripe about a bank dispute is being handled") && (await owedFor(three.id)).closedAt === null && (await lineOf(three.id)).status === "owed", whileWaiting);
     await db.update(months).set({ dispute: "lost" }).where(eq(months.id, noa.monthId));
-    const paidAfterLost = await close(itemThree.id, "paid", "Bank transfer.");
     const noaBefore = await M(noa.monthId);
-    const notOwedAfterLost = await close(itemThree.id, "not_owed", "The bank gave her the whole month back.");
+    const afterLost = await close(itemThree.id, "paid", "Sent by bank transfer before the bank decided.");
     const noaAfter = await M(noa.monthId);
     const threeAfter = await lineOf(three.id);
-    check('after the bank took the whole month back, "I paid it by hand" is refused: she has that money already', String(paidAfterLost).startsWith("refused: The member's bank took this whole month's payment back") && (await actionsOn(itemThree.id)).length === 1, paidAfterLost);
-    check('"Nothing is owed" then closes the line on the list and leaves the month alone', notOwedAfterLost === true && (await owedFor(three.id)).closedAt !== null && threeAfter.status === "owed" && threeAfter.byHand === null && noaAfter.toPayBackCents === noaBefore.toPayBackCents && noaAfter.paidBackCents === noaBefore.paidBackCents && noaAfter.status === noaBefore.status, { notOwedAfterLost, line: threeAfter.status, toPayBack: noaAfter.toPayBackCents });
-
-    // PRETENDED: the bank then decides the dispute the other way. The line on the list is closed, its pay-back is
-    // still owed in the membership: a press on the closed line must not book it.
-    await db.update(months).set({ dispute: "won" }).where(eq(months.id, noa.monthId));
+    check("after a lost dispute the month is over for good: the line on the list closes with the note, and the month is left alone", afterLost === true && (await owedFor(three.id)).closedAt !== null && (await owedFor(three.id)).closedNote === "Paid by hand: Sent by bank transfer before the bank decided." && threeAfter.status === "owed" && threeAfter.byHand === null && noaAfter.toPayBackCents === noaBefore.toPayBackCents && noaAfter.paidBackCents === noaBefore.paidBackCents && noaAfter.status === noaBefore.status && (await emailsFor(three.id)).length === 0, { afterLost, line: threeAfter.status, toPayBack: noaAfter.toPayBackCents });
     const onClosed = await close(itemThree.id, "paid", "Pressed on a closed line.");
-    check("a press on a line that is already closed changes nothing in the membership either", onClosed === false && (await lineOf(three.id)).status === "owed" && (await lineOf(three.id)).byHand === null && (await M(noa.monthId)).toPayBackCents === noaAfter.toPayBackCents && (await emailsFor(three.id)).length === 0, { onClosed, line: (await lineOf(three.id)).status });
+    check("a press on a line that is already closed changes nothing", onClosed === false && (await lineOf(three.id)).status === "owed" && (await actionsOn(itemThree.id)).length === 1, { onClosed });
+    // The bank decides the other way after all (the app's own step for that; the month's state before it is PRETENDED).
+    await recordMonthDispute(noa.monthId, "won", new Date());
+    const reopened = await owedFor(three.id);
+    check("when the bank then decides the other way, the pay-back is owed again and its line on the list is open again", reopened.closedAt === null && reopened.closedBy === null && reopened.closedNote === null && (await lineOf(three.id)).status === "owed" && (await Owed.openOwedByHandOf(noa.member.id)).some((item) => item.id === itemThree.id), { closedAt: reopened.closedAt });
+    const afterWon = await close(itemThree.id, "paid", "Sent by bank transfer.");
+    const threeDone = await lineOf(three.id);
+    check("and now \"I paid it by hand\" books it", afterWon === "booked" && threeDone.status === "done" && threeDone.byHand === "paid" && (await emailsFor(three.id)).length === 1 && (await M(noa.monthId)).paidBackCents === noaAfter.paidBackCents + 300, { afterWon, status: threeDone.status });
 
     // -----------------------------------------------------------------------------------------------------------
     console.log("\n8. Every other line on the list closes with a note, as before");
@@ -290,7 +301,8 @@ async function main() {
     const [tipAfter2] = await db.select().from(schema.owedByHand).where(eq(schema.owedByHand.id, tipItem2.id));
     check("a choice sent with such a line is not used", tipWithChoice === true && tipAfter2.closedNote === "Sent by bank transfer." && (await actionsOn(tipItem2.id))[0]?.action === "owed by hand: closed", { tipWithChoice, note: tipAfter2.closedNote });
     // (The database itself: a line cannot be marked "by hand" unless it is done, was stopped and has no Stripe number.)
-    const wrongMark = await db.update(lines).set({ byHand: "paid" }).where(eq(lines.id, three.id)).then(() => "taken", () => "refused");
+    const [notDone] = await db.select({ id: lines.id }).from(lines).where(and(eq(lines.monthId, noa.monthId), eq(lines.status, "owed"))).limit(1);
+    const wrongMark = notDone ? await db.update(lines).set({ byHand: "paid" }).where(eq(lines.id, notDone.id)).then(() => "taken", () => "refused") : "no owed line to try it on";
     check("the database refuses the mark on a line that is not done", wrongMark === "refused", wrongMark);
   } finally {
     await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the memberships switch back", error));

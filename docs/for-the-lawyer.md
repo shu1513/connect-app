@@ -4565,7 +4565,7 @@ list "Owed by hand" with one of two choices and a note:
   so Creator Blvd paid it another way. ... If you have not received it, write to [support
   address]." Their page says the same.
 - "Nothing is owed." The membership closes the amount with nothing paid. The member gets no
-  email. Their page says: "$10.00 was to be paid back to you. ... Creator Blvd closed this on
+  email. Their page says: "$10.00 was to be paid back to you. Creator Blvd closed this on
   [date] with nothing paid: it is not owed any more. If that is wrong, write to [support
   address]." Their receipt lists it as "Closed with nothing paid: $10.00".
 
@@ -4587,8 +4587,14 @@ Questions:
 5. When a host had already collected her share and the time was given back afterwards, the
    host owes that share back once the member has really been paid (section 21 and the Host
    Agreement). After "I paid it by hand" that take-back goes ahead. After "Nothing is owed" it
-   goes ahead too, although Connect paid nothing; the founder can settle it by hand. May Connect
-   take the share back in that case, or must it leave it with the host?
-6. A payment by hand counts in the month's figures as "paid back". Those figures are also what
-   Connect sends a bank as "refunded" when the member disputes the month's charge. May a payment
-   made outside the card be stated there, and how?
+   goes ahead too, although Connect paid nothing, and the host's notice still says that Connect
+   gave the member the money back; the founder can settle it by hand. May Connect take the
+   share back in that case, or must it leave it with the host?
+6. When the member disputes the month's charge at their bank, Connect tells the bank how much
+   "has been refunded to the card". A payment by hand is left out of that figure, because it did
+   not go to the card. Should Connect tell the bank of it all the same, and how (it would need
+   proof of the payment)?
+7. While the month's charge is disputed, the app does not let the founder book a payment by
+   hand: the bank decides who gets the money. If the founder has paid the member by hand and the
+   member then also wins the dispute, the member has the money twice. How does Connect get the
+   second payment back?

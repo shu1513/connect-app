@@ -276,9 +276,10 @@ export const MEMBER_WORDS = {
   payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null; byHand?: string | null }, state: PayBackState): Part[] => {
     const amount = formatMoney(line.amountCents);
     // Closed by the founder, because it could not go to the card (plans/127-paid-by-hand.md): paid another way, or
-    // not owed after all. Neither is said to have gone to the card.
+    // not owed after all. Neither is said to have gone to the card. (One that is not owed is said without the line's
+    // reason: those sentences promise a payment, "... is paid back.")
     if (state === "paid" && line.byHand === "paid") return [`${amount} paid back to you`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. It could not go to your card, so ${APP_NAME} paid it another way. ${line.reason}`];
-    if (state === "paid" && line.byHand === "not_owed") return [`${amount} was to be paid back to you. ${line.reason} ${APP_NAME} closed this`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), ` with nothing paid: it is not owed any more. If that is wrong, write to ${SUPPORT_EMAIL}.`];
+    if (state === "paid" && line.byHand === "not_owed") return [`${amount} was to be paid back to you. ${APP_NAME} closed this`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), ` with nothing paid: it is not owed any more. If that is wrong, write to ${SUPPORT_EMAIL}.`];
     if (state === "waiting" && line.stoppedAt) return [`${amount} is to be paid back to you, and it could not be paid to your card. ${APP_NAME} will write to you about another way to pay it. ${line.reason}`];
     if (state === "waiting") return [`${amount} is to be paid back to your card, and could not be sent yet. We keep trying and are looking into it; you do not need to do anything. ${line.reason}`];
     if (state === "paid") return [`${amount} paid back to your card`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. ${line.reason}`];

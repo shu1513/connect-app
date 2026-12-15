@@ -19197,10 +19197,11 @@ bank sent the refund back.
   use. But nothing says it was paid: Mia gets no email, her page says "closed ... with nothing
   paid: it is not owed any more. If that is wrong, write to ...", her receipt lists it apart as
   "Closed with nothing paid", and the books get no line for it.
-- The button says no in three cases (mine): while the month's payment is disputed at the bank;
-  "I paid it by hand" after the bank took the whole month back ("Nothing is owed" then closes
-  the to-do and leaves the month alone); and, for a host paid in her own name, a pay-back that
-  Stripe refused before it took anything out of her own Stripe account.
+- Bank disputes (mine): while the month's payment is disputed, or a message from Stripe about
+  a dispute is not handled yet, neither choice is taken. After a lost dispute the month is over
+  for good, so either choice closes the to-do with its note and leaves the month alone. And for
+  a host paid in her own name, a pay-back that Stripe refused before it took anything out of
+  her own Stripe account cannot be closed by hand.
 - What a bank is told in a dispute ("... has been refunded to the card") counts only what
   Stripe paid to the card, not what was closed by hand (`src/lib/disputes/evidence.ts`).
 - The call's page says "paid back to you another way" for such a line. The founder's email
@@ -19228,3 +19229,39 @@ no note closes nothing; "Nothing is owed"; "I paid it by hand" pressed twice at 
 books once; the last one finishes the month; pressed again, Stripe's message again and the
 helper hours later change nothing; what Mia reads on the website and what the apps are sent;
 her account can be deleted; a disputed month; a tip's line closes as before.
+
+**Astra's read (gpt-6.3-astra, effort high, read only, 15 December 2026).** It found sound: the
+movement between the month's places, the one-time booking also with two presses at once, that
+no retry or message of Stripe's can undo or send again a line closed by hand, the locks against
+a give-back and a collection, `refundStands` and `reductionsOn`, the migration's rule, the
+unchanged tip and contribution lines, and no other state in which a host paid in her own name
+could collect what was paid back by hand. Six points:
+
+- **Taken: a lost dispute.** I had refused "I paid it by hand" after a lost dispute with the
+  words "the member has this money already", which is not always so, and let "Nothing is owed"
+  close the to-do. If the bank later decided the other way, the pay-back was owed again with no
+  line on the list. Now either choice closes the to-do on a lost month and leaves the month
+  alone, nothing is claimed about what the member has, and when the bank decides the other way
+  the line is opened again (`reopenForStoppedPayBacks`, called by `recordMonthDispute`). Not
+  taken from the same point: telling a part loss from a whole loss; the app treats every lost
+  dispute over a month as the end of that month, everywhere.
+- **Taken: a press that beats a dispute message.** Stripe's message about a new dispute is
+  saved first and handled minutes later. A press in between found the month not disputed and
+  booked. Now nothing is booked while such a message waits, the same rule a collection keeps.
+- **Taken: which pay-back a line is.** Two lines of the same amount to the same member looked
+  alike, and closing the wrong one settles the wrong month. Each such line now says
+  "Membership with Ana, month 2."
+- **Taken in part: sentences after "Nothing is owed".** A line's reason ("Your membership
+  ended, so the time you had not used is paid back.") stood right before "closed with nothing
+  paid". The reason is left out there. Not taken: new wording for the host's take-back notice
+  after "Nothing is owed" (it says Connect gave the member the money back). The usual reason
+  nothing is owed is that the member has the money; where that is not so the founder settles
+  that take-back by hand. It is in the plan and in the lawyer file (section 79).
+- **Taken: what a bank is told.** With only a payment by hand, the evidence said "Nothing of it
+  has been refunded." It says "... refunded to the card."
+- Not taken: the member's page reads the month and its lines in two steps, so for a moment in
+  which a line is being closed the receipt's figures can be one step apart. The next look is
+  right.
+
+After these edits the real tests were run again: `pay-back-by-hand-check.ts`, 32 of 32 (with
+the waiting dispute message, the lost month, and the bank deciding the other way).

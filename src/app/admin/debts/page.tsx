@@ -46,6 +46,8 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
       <LocalTime iso={item.createdAt.toISOString()} />.
       {/* Which refund: two failed refunds of the same amount to the same person are told apart by this. */}
       {item.refundId && <span data-owed-refund> Refund {item.refundRef ?? item.refundId}.</span>}
+      {/* Which membership and month: closing such a line settles that very month (plans/127-paid-by-hand.md). */}
+      {item.about && <span data-owed-about> {item.about}</span>}
       {item.debtId && (
         <>
           {" "}
