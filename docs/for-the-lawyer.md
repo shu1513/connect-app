@@ -4375,3 +4375,46 @@ sees the note of a request made to her.
    needs that, or could be a notice.
 7. Whether the Privacy Policy says clearly enough that our staff may read a note when one of the
    two reports the other, now that the form does not say it.
+
+## 76. Saved cards, with no tick box (new, plan 121, 14 December 2026; asked for by the founder; a plan, not built)
+
+**What is planned.** Today a card is kept for one call and deleted when the call is over. The
+founder wants a card kept in the customer's account for the next calls, with a page "Your
+cards" on which the customer can add, remove and choose cards
+(plans/121-saved-cards.md). There is to be **no tick box**, as at Amazon. The founder asked
+whether Stripe allows that. Stripe's own pages say that a tick box is one way and that an
+agreement collected on our own page is another; they ask for clear words on how the card is
+saved and used, the customer's agreement, and a record of it. Stripe leaves the law to us.
+
+**The words.** On the page where a first card is typed, right above the button: 'By pressing
+"Request to book" you allow Creator Blvd to save this card for your future calls and to charge
+up to $50.00 after the call. You can remove the card at any time in Your cards.' With a saved
+card, on the booking step: 'By pressing "Request to book" you allow Creator Blvd to charge your
+Visa ending 4242 up to $50.00 after the call.' A closed "Card terms" under each holds the rest
+(the hold while he is not present, more time on the same card, the 14-day right to cancel).
+
+**Questions.**
+
+1. Whether pressing a button under such a sentence is a valid agreement to keep a card on
+   file and to charge it later, in the United States, and in the United Kingdom and the
+   European countries Connect serves; or whether a tick box is needed there, and whether it
+   may start ticked (the founder's first wish was a box "checked automatically").
+2. On which ground of the privacy law the card's details are kept (brand, last 4 digits,
+   expiry, kind, Stripe's mark): the contract, or the customer's consent; and what the privacy
+   notice must say.
+3. For how long a card may be kept. The plan: until the customer removes it, it expires, or
+   the account is closed, with no other limit.
+4. The sentence for the 14-day right to cancel (United Kingdom and Europe) is today part of
+   the tick box ("I ask for the call as booked and know that the right ends once the call has
+   taken place"). In the plan it stands under "Card terms" with no tick. Whether an "express
+   request" can be given that way (section 75 asks a like question about the shorter tick box).
+5. A call now has no fixed length, so the amount is open. Its tick box of today is long for
+   that reason. In the plan it becomes: 'By pressing "Call now" you allow Creator Blvd to
+   charge your Visa ending 4242 $1.33 a minute for the time you are both in the call.', with
+   the rest under "Card terms". Whether that is enough for a charge with no upper amount named.
+6. A person who gets into a customer's account could ask for a call on the saved card. The
+   plan answers with emails (a card added, a card removed, a request sent) and no second
+   password. Whether Connect should do more, and who carries a charge the bank later reverses.
+7. The Payment Terms (section 2.2) say today that the card is removed once the call is over
+   and is used for nothing else. They need a new draft; so does the privacy notice.
+
