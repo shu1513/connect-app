@@ -210,6 +210,14 @@ sight there.
     a refund that is too large says "Only $6.00 of this payment can still be refunded."
     **Not changed:** the Host Agreement, which says "at most" three times: a legal text gets
     new words only in a new draft that every host accepts again.
+24. The app's line "Enter your card by 5:10 PM. After that this unsent request ends by itself."
+    is gone too (the founder, 14 December, after seeing it on the iPhone: "remove the 'Enter
+    your card by' line in the apps too"). The app's card step is now "Your card" and the
+    button. Nothing changes in what happens: an unsent request still ends by itself after 30
+    minutes, and a person who comes back too late reads "The time to enter a card for this
+    request has passed. Nothing was sent." The server sends an empty sentence, so an app
+    built before shows no words there either, only an empty line's space until it is updated
+    (seen on the iPhone simulator, and Astra's one point).
 
 ## For the lawyer
 

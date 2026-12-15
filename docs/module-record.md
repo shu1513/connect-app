@@ -17978,3 +17978,8 @@ people and phone-size checks; the card page looked at in a real browser. Not run
 scripts whose expected sentences were changed with them (accounts, hosting, host membership,
 refunds, contributions, tips, dated notes, follow, member calls, top price).
 
+**The app's card step without "Enter your card by…" (14 December 2026, the founder).** The line is
+removed from the app's screen of a request at its card step; the app door sends `card.deadline`
+as an empty sentence (plans/120, decision 24). Looked at on the iPhone simulator, before and
+after. Not looked at on the Android phone.
+

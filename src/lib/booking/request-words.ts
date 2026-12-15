@@ -3,7 +3,6 @@
  * page and the phone app say the same (plans/45-phone-apps/06-asking-for-a-call.md).
  */
 import { formatMoney } from "@/lib/payments/access";
-import type { Part } from "./book-words";
 import { perMinuteCents } from "./now-rules";
 import { payAfterPrice } from "./now-words";
 import { PASSED_OVER } from "./rules";
@@ -113,11 +112,6 @@ export function requestPrice(booking: Told, role: "host" | "customer"): { label:
     label: byMember ? "Paid from the membership" : "Price",
     words: byMember ? `${booking.lengthMinutes} minutes of membership time (${formatMoney(booking.totalCents)})` : booking.totalCents > 0 ? formatMoney(booking.totalCents) : "Free",
   };
-}
-
-/** By when the card must be entered: an unfinished request is dropped after that. */
-export function cardDeadlineWords(until: Date): Part[] {
-  return ["Enter your card by ", { time: until.toISOString() }, ". After that this unsent request ends by itself."];
 }
 
 /**
