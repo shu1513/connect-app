@@ -21,8 +21,10 @@ allows.
 **1. His first paid call.** The booking step ("Call with Maya") has no tick box any more. He
 presses "Continue to card details" and comes to the card page:
 
+> Almost there: enter your card for request reservation.
+>
 > **Your card**
-> Nothing is charged now. The request is sent as soon as the card is saved.
+> Nothing is charged now.
 >
 > [ the card field ]
 >
@@ -102,6 +104,13 @@ The founder's:
 1. A card is kept on file for the next calls.
 2. Sam can switch and remove cards.
 3. No tick box.
+
+3a. **The card page says little (the founder, 14 December, on seeing the sample).** Its first
+    line is "Almost there: enter your card for request reservation." in place of "…enter your
+    card to send the request." The grey line under "Your card" is only "Nothing is charged
+    now.": the sentence "If Maya accepts the call, $50.00 is held…" stood on the page before,
+    and the founder does not want it said twice. (I offered a shorter first line, "Almost
+    there: enter your card to reserve."; the founder has not chosen between the two.)
 
 Mine, and the founder has not confirmed them:
 
