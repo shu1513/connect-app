@@ -11,6 +11,7 @@ const call: CallFacts = {
   pricePer15Cents: 2000,
   bookedCents: 1333,
   addedTime: false,
+  laterPart: false,
   billing: "host",
   chargeReason: "attendance",
   endedByCustomerAt: null,
@@ -128,6 +129,12 @@ describe("the proof for a call", () => {
     const added = proofFrom({ ...facts, about: { ...call, addedTime: true, startsAt: at("2027-01-10T20:10:00Z"), endsAt: at("2027-01-10T20:20:00Z") } });
     expect(added.product_description).toContain("for 2027-01-10 20:10 UTC to 2027-01-10 20:20 UTC");
     expect(added.product_description).toContain("time the customer asked to add during the call");
+  });
+
+  it("never says the customer asked for a later part of a call that is paid for afterwards", () => {
+    const later = proofFrom({ ...facts, about: { ...call, laterPart: true, startsAt: at("2027-01-10T20:15:00Z"), endsAt: at("2027-01-10T21:15:00Z") } });
+    expect(later.product_description).toContain("a later part of the same call");
+    expect(text(later)).not.toContain("asked to add");
   });
 });
 

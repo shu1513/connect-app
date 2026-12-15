@@ -308,7 +308,16 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
         if (!refund || refund.status === "failed" || refund.status === "canceled") {
           // The refund's line and its action end in one step, with the payment held: never one without the other.
           const why = refund ? (refund.failure_reason ?? `Stripe says: ${refund.status}`) : (refusal ?? "Stripe shows this refund did not happen.");
-          await failOwnedOperation(operation.id, { column: "paymentId", id: payment.id, lock: (tx) => lockPayment(tx, payment.id) }, why, (_payment, tx) => markRefundFailed(params.refundId, tx, why));
+          await failOwnedOperation(operation.id, { column: "paymentId", id: payment.id, lock: (tx) => lockPayment(tx, payment.id) }, why, async (_payment, tx) => {
+            const [line] = await tx.select().from(schema.refunds).where(eq(schema.refunds.id, params.refundId));
+            await markRefundFailed(params.refundId, tx, why);
+            // A refund Stripe had accepted and that failed since: the founders are told, as when Stripe's own message
+            // says so (whichever comes first; the email has one key). Not for a request Stripe never took: nothing was on its way.
+            if (refund && line?.status === "in_progress") {
+              const { tellFoundersRefundNeverArrived } = await import("@/lib/disputes/takeback");
+              await tellFoundersRefundNeverArrived(tx, line, why);
+            }
+          });
         } else if (refund.status === "succeeded") {
           const found = refund;
           await finishOperation(operation.id, payment.id, found.id, (p, tx) => applyRefundDone(p, params.refundId, found.id, tx));

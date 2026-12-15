@@ -207,7 +207,9 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
           : `Used ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} set aside from the membership.`
     : payment.status === "awaiting_payment"
       ? part
-        ? payment.unpaidAt
+        ? payment.needsReview && standIn !== null
+          ? STAND_IN_WORDS.waiting(role, standIn)
+          : payment.unpaidAt
           ? input.role === "customer"
             ? `You owe ${formatMoney(payment.bookedCents)} for this part of the call: the card payment did not go through. You can pay it on the call's page.`
             : `The customer's payment of ${formatMoney(payment.bookedCents)} for this part of the call did not go through. You are paid for it when they pay.`

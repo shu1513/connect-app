@@ -76,6 +76,7 @@ import {
   refundCancelledWords,
   refundFellAwayWords,
   refundFellAwayWordsForFounder,
+  refundNeverArrivedWordsForFounder,
   refundOwedWords,
   refundOwedWordsForFounder,
   refundRefusedWords,
@@ -1753,11 +1754,28 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
 /**
  * Stripe says, for good, that a refund failed. Applied with the payment held, by what the refund's line says at that
  * very moment, so that an answer somebody read a moment earlier can never be written over it afterwards:
- *   - on its way: marked failed, for good, with Stripe's number (also when the app had not recorded that number yet:
+ *   - on its way: marked failed, for good, and the founders are emailed; with Stripe's number (also when the app had not recorded that number yet:
  *     the action that is still finding out what Stripe answered then ends as it will, and a "paid" it read earlier is
  *     ignored, because only a refund that is on its way is ever confirmed);
  *   - confirmed: undone (undoFailedRefund), now or, while money is moving on the payment, on the helper's next pass.
  */
+/**
+ * The founders are told, once for a refund (the email's key), that a refund Stripe had accepted failed before it was
+ * confirmed: whoever asked for it was told "on its way" (staff, and often the customer by email), and nothing else
+ * says that it never arrived. Called in the step that marks the refund's line failed, by whoever learns it first:
+ * Stripe's message (below) or the helper that looks at an unfinished refund (payments/jobs.ts).
+ */
+export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: string; paymentId: string; amountCents: number }, reason: string): Promise<void> {
+  const about = await aboutOwner(tx, await ownerOfShare(tx, refund.paymentId));
+  const people = about ? await peopleFor(tx, about) : null;
+  if (!about || !people) return;
+  const names = { host: people.hostName, customer: people.customer.name };
+  for (const founder of people.founders) {
+    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason });
+    await queueEmail(tx, { to: founder.email, key: `refund-never-arrived:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe refund page (admin login):\n${appUrl()}/admin/refund\n` });
+  }
+}
+
 export async function refundFailedAtStripe(refundId: string, reason: string, now: Date = new Date(), stripeRefundId: string | null = null): Promise<void> {
   const [seen] = await db.select({ paymentId: schema.refunds.paymentId }).from(schema.refunds).where(eq(schema.refunds.id, refundId));
   if (!seen) return;
@@ -1769,6 +1787,7 @@ export async function refundFailedAtStripe(refundId: string, reason: string, now
     if (stripeRefundId !== null && refund.stripeRefundId !== null && refund.stripeRefundId !== stripeRefundId) return null;
     if (refund.status !== "in_progress") return refund.status;
     await tx.update(schema.refunds).set({ status: "failed", finishedAt: now, failure: reason.slice(0, 500), stripeRefundId: refund.stripeRefundId ?? stripeRefundId }).where(eq(schema.refunds.id, refund.id));
+    await tellFoundersRefundNeverArrived(tx, refund, reason);
     return "in_progress";
   });
   if (state === "done") await undoFailedRefund(refundId, reason, now);

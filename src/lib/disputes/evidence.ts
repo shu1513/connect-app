@@ -111,7 +111,10 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
         endsAt: payment.coversUntil,
         pricePer15Cents: payment.pricePer15Cents,
         bookedCents: payment.bookedCents,
-        addedTime: payment.extensionId !== null,
+        // (A later part of a call that is paid for afterwards has a line among the added times too, but nobody asked
+        // for it: the call went on by itself, plans/85-call-now-pay-after.md, decision 6. A bank is never told he did.)
+        addedTime: payment.extensionId !== null && !payment.payAfter,
+        laterPart: payment.extensionId !== null && payment.payAfter,
         billing: call.billing,
         chargeReason: payment.chargeReason,
         endedByCustomerAt: call.endedNowBy === "customer" ? call.safetyEndedAt : null,

@@ -46,7 +46,7 @@ export const MEMBERSHIP = {
 } as const;
 
 /** What is wrong with a member price and a time included, in words for the host, or null. */
-export function offerProblem(input: { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number }): string | null {
+export function offerProblem(input: { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number; /** The shortest call she offers, when the time included is being set or changed. */ shortestCallMinutes?: number | null }): string | null {
   const { pricePer15Cents, includedMinutes, regularPricePer15Cents } = input;
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < MEMBERSHIP.minPricePer15Cents) {
     return `The member price must be at least ${moneyText(MEMBERSHIP.minPricePer15Cents)} per 15 minutes.`;
@@ -59,6 +59,11 @@ export function offerProblem(input: { pricePer15Cents: number; includedMinutes: 
   // Only a host with a top price of her own can get here: at $1,000 or less, 100 hours cost at most this.
   if ((pricePer15Cents * includedMinutes) / 15 > MEMBERSHIP.maxMonthCents) {
     return `A month can cost up to ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time, or a lower member price.`;
+  }
+  // A member books whole calls from the time included: with less of it than her shortest call, a member would pay
+  // every month and could book nothing.
+  if (input.shortestCallMinutes && includedMinutes < input.shortestCallMinutes) {
+    return `Your shortest call is ${input.shortestCallMinutes} minutes, so a membership needs at least ${input.shortestCallMinutes} minutes included.`;
   }
   return null;
 }
@@ -309,9 +314,11 @@ export const INVITATIONS_WINDOW_MS = 30 * DAY_MS;
 // ---------------------------------------------------------------------------
 
 /** What is wrong with a smaller time offered to a member, or null: at least 30 minutes, in half hours, and less than their time now. */
-export function lessTimeProblem(input: { offeredMinutes: number; minutesNow: number }): string | null {
+export function lessTimeProblem(input: { offeredMinutes: number; minutesNow: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null }): string | null {
   const { offeredMinutes, minutesNow } = input;
   if (!Number.isInteger(offeredMinutes) || offeredMinutes < MEMBERSHIP.minMinutes || offeredMinutes % MEMBERSHIP.stepMinutes !== 0) return "Offer at least 30 minutes, in steps of 30 minutes.";
   if (offeredMinutes >= minutesNow) return "The time you offer must be less than the member has now.";
+  // As for the membership itself (offerProblem): with less time than her shortest call, the member could book nothing.
+  if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return `Your shortest call is ${input.shortestCallMinutes} minutes, so offer at least ${input.shortestCallMinutes} minutes.`;
   return null;
 }

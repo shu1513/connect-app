@@ -9,12 +9,17 @@ import type { AppCalendarCut } from "@/lib/app-door/types";
 import type { Cut } from "@/lib/membership/room";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
 import { CUT_WORDS, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, cutSetChange } from "./calendar-words";
+import { readLengths } from "./rules";
 
 /** `change` is the line that says what changes in her hours (`cutChange`, or `cutSetChange` for a whole set). The names are looked up as this host's own members and invitations. */
 export async function cutAnswer(hostId: string, change: string, cut: Cut): Promise<AppCalendarCut> {
   const invited = cut.invitationsTakenBack.length > 0 ? await db.select({ customerId: schema.memberships.customerId }).from(schema.memberships).where(and(inArray(schema.memberships.id, cut.invitationsTakenBack), eq(schema.memberships.hostId, hostId))) : [];
   const ids = [...cut.members.map((member) => member.customerId), ...invited.map((row) => row.customerId)];
   const names = new Map(ids.length > 0 ? (await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))).map((row) => [row.id, row.name]) : []);
+  // Less time is never offered under her shortest call: the member could book nothing with it, and saving it is refused (calendar.ts, saveCut).
+  const [lengthsRow] = cut.members.length > 0 ? await db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)) : [];
+  const offered = readLengths(lengthsRow?.lengths ?? "");
+  const shortest = offered.length > 0 ? Math.min(...offered) : 0;
   const lines = [cutNeeded(cut.needed, cut.hoursAfter), cutOwed(cut.owedThisMonth)];
   if (cut.invitationsTakenBack.length > 0) lines.push(cutInvitations(cut.invitationsTakenBack.length, invited.map((row) => names.get(row.customerId) ?? "someone").join(", ")));
   if (cut.leaving.length > 0) lines.push(cutLeaving(cut.leaving.length));
@@ -26,7 +31,7 @@ export async function cutAnswer(hostId: string, change: string, cut: Cut): Promi
     intro: cut.needed <= cut.hoursAfter ? CUT_WORDS.allFit : CUT_WORDS.notAllFit,
     none: cut.members.length === 0 ? CUT_WORDS.noMembers : null,
     members: cut.members.map((member) => {
-      const smaller = Array.from({ length: Math.max(0, member.minutes / MEMBERSHIP.stepMinutes - 1) }, (_, i) => (i + 1) * MEMBERSHIP.stepMinutes);
+      const smaller = Array.from({ length: Math.max(0, member.minutes / MEMBERSHIP.stepMinutes - 1) }, (_, i) => (i + 1) * MEMBERSHIP.stepMinutes).filter((minutes) => minutes >= shortest);
       const canOfferLess = member.monthStarted && member.openOfferMinutes === null && smaller.length > 0;
       return {
         membershipId: member.membershipId,

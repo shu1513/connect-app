@@ -8,7 +8,7 @@ import { db, schema } from "@/db";
 import type { DayBlock, HostCalendar } from "@/db/schema";
 import { CALENDAR_WORDS, dayOverlap, dayTooMany, hoursOverlap, hoursTooMany } from "./calendar-words";
 import { ownDaysOf } from "./own-days";
-import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_MINUTES } from "./rules";
+import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_MINUTES, readLengths } from "./rules";
 import { hasBlockFrom, isCalendarZone, todayIn } from "./slots";
 import { randomUUID } from "node:crypto";
 import type { Membership } from "@/db/schema";
@@ -204,6 +204,9 @@ async function takeBackInvitations(tx: Tx, cut: Cut, now: Date): Promise<string[
 async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string; members: MemberChoice[] }, now: Date): Promise<string[]> {
   if (choices.mark !== cut.mark) throw new CalendarError(LOOK_AGAIN.members);
   const chosen = new Map(choices.members.map((choice) => [choice.membershipId, choice]));
+  const [lengthsRow] = await tx.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, userId));
+  const offered = readLengths(lengthsRow?.lengths ?? "");
+  const shortestCallMinutes = offered.length > 0 ? Math.min(...offered) : null;
   let kept = 0;
   for (const member of cut.members) {
     const choice = chosen.get(member.membershipId);
@@ -211,7 +214,7 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
     if (choice.choice === "less") {
       // Only a member whose month has started, and who has no open offer already: one offer at a time.
       if (!member.monthStarted || member.openOfferMinutes !== null) throw new CalendarError("Less time can only be offered to a member whose month has started and who has no open offer.");
-      const problem = lessTimeProblem({ offeredMinutes: choice.minutes ?? 0, minutesNow: member.minutes });
+      const problem = lessTimeProblem({ offeredMinutes: choice.minutes ?? 0, minutesNow: member.minutes, shortestCallMinutes });
       if (problem) throw new CalendarError(problem);
       kept += choice.minutes!;
     } else if (choice.choice === "keep") {

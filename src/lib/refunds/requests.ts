@@ -157,7 +157,10 @@ export async function requestHolds(reader: Reader, callIds: string[]): Promise<M
   const requests = await reader.select().from(schema.refundRequests).where(inArray(schema.refundRequests.callId, callIds));
   for (const request of requests) {
     if (request.status === "asked") {
-      if (!(await refundedSince(reader, request.callId, request.askedAt))) holds.set(request.callId, "request");
+      // Only while money of the call is on hold or was taken. A request with nothing at stake can send nothing back,
+      // and nobody is shown it to answer (`needsAnAnswer`): it would hold for ever, and with a member's call the
+      // whole month of a host who is paid in her own name (collect.ts).
+      if (!(await refundedSince(reader, request.callId, request.askedAt)) && (await moneyAtStake(reader, request.callId))) holds.set(request.callId, "request");
     } else if (isDecided(request) && (await anyOnHold(reader, request.callId))) {
       // Also when a charge of the call has come under the founder's review meanwhile: the answer is not finished.
       holds.set(request.callId, "answer_applying");
