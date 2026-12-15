@@ -93,6 +93,16 @@ export const MEMBER_WORDS = {
   // ---- An invitation, on the membership's own page.
   invitedOpen: (hostName: string, until: Date): Part[] => [`${hostName} has invited you. The invitation is open until `, time(until), "."],
   seeInvitation: "See the invitation",
+  /**
+   * The box that shows an invitation once, in the middle of the screen, on the website and in the app
+   * (plans/124-invite-after-a-call.md): its title is `inviteTitle`, its button `seeInvitation`.
+   */
+  popWhat: (hostName: string, monthlyCents: number, minutes: number, until: Date): Part[] => [
+    `${formatMoney(monthlyCents)} a month for ${timeWords(minutes)} of talk time with ${hostName}. The invitation is open until `,
+    time(until),
+    ". Nothing is charged unless you join.",
+  ],
+  popNotNow: "Not now",
   invitationOver: "The invitation has run out. You are not a member, and nothing was charged.",
 
   // ---- At the card step.

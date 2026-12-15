@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppBlocked, AppFollowDone, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
+import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
@@ -9,7 +9,7 @@ import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
-import { isResults, isRated } from "@/lib/results-rules";
+import { isInvitedAfterCall, isResults, isRated } from "@/lib/results-rules";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
 import { DatedNotes } from "@/requests/dated-notes";
@@ -53,9 +53,9 @@ function Results({ id }: { id: string }) {
   const [pulling, setPulling] = useState(false);
   /** The stars chosen and not yet sent. */
   const [stars, setStars] = useState<number | null>(null);
-  const [busy, setBusy] = useState<"rate" | "follow" | "online" | "block" | null>(null);
+  const [busy, setBusy] = useState<"rate" | "invite" | "follow" | "online" | "block" | null>(null);
   /** What the server said about the last step, shown beside the part of the screen it belongs to. */
-  const [said, setSaid] = useState<{ about: "rate" | "follow" | "block"; words: string } | null>(null);
+  const [said, setSaid] = useState<{ about: "rate" | "invite" | "follow" | "block"; words: string } | null>(null);
   /** Every reading gets a number when it is asked for; only the answer to the newest is used. */
   const newest = useRef(0);
   const acting = useRef(false);
@@ -129,7 +129,7 @@ function Results({ id }: { id: string }) {
    * One step on this screen: sent, what the server said about it is shown beside its part, and the page is read
    * again, so that the screen shows what really is (a rating that was saved, a following that began or ended).
    */
-  async function step<T>(what: "rate" | "follow" | "online" | "block", about: "rate" | "follow" | "block", address: string, body: unknown, words: (data: T) => string | null) {
+  async function step<T>(what: "rate" | "invite" | "follow" | "online" | "block", about: "rate" | "invite" | "follow" | "block", address: string, body: unknown, words: (data: T) => string | null) {
     if (acting.current) return;
     acting.current = true;
     setBusy(what);
@@ -191,7 +191,7 @@ function Results({ id }: { id: string }) {
   const { rating, follow, block } = page;
   // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
   const payOwed = page.payOwed && typeof page.payOwed.label === "string" && page.payOwed.label !== "" ? page.payOwed.label : null;
-  const saying = (about: "rate" | "follow" | "block") => (said?.about === about ? <Notice>{said.words}</Notice> : null);
+  const saying = (about: "rate" | "invite" | "follow" | "block") => (said?.about === about ? <Notice>{said.words}</Notice> : null);
   const followWords = (data: AppFollowDone) => (typeof data.words === "string" ? data.words : null);
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
@@ -229,6 +229,23 @@ function Results({ id }: { id: string }) {
             </>
           ) : rating ? (
             <Words soft={rating.state !== "given"}>{rating.words}</Words>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
+      {page.invite || said?.about === "invite" ? (
+        <Card>
+          {saying("invite")}
+          {page.invite?.kind === "invite" ? (
+            <Button
+              label={page.invite.button}
+              busy={busy === "invite"}
+              disabled={busy !== null}
+              onPress={() => void step<AppInvitedAfterCall>("invite", "invite", `${path}/invite`, {}, (data) => (isInvitedAfterCall(data) ? data.notice : null))}
+            />
+          ) : page.invite ? (
+            <Sentence parts={page.invite.words} />
           ) : null}
         </Card>
       ) : null}

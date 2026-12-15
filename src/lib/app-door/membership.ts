@@ -20,6 +20,7 @@ import { BOOK_WORDS, CONFIRM_ID_FIRST } from "@/lib/booking/book-words";
 import { whenFor } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION } from "@/lib/booking/rules";
 import { invitationFor, membershipsOf } from "@/lib/membership/access";
+import { invitationToShow } from "@/lib/membership/after-call";
 import { openTimesForInvited } from "@/lib/membership/book";
 import { cardStepOver, gatherMembership, gatherMemberBook, lastFreeMoment, monthToPay, pausingAfterMonth, payingIsOver, resumeView, type MembershipPage } from "@/lib/membership/member-page";
 import { MEMBER_BOOK_WORDS, MEMBER_WORDS, payBackState, standingWords } from "@/lib/membership/member-words";
@@ -29,7 +30,7 @@ import { hostHeading } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { shownName } from "./host-membership";
 import { mayInApp, type MembershipStep } from "./rules";
-import type { AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
+import type { AppInvitationPop, AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
 
 /** How often the app asks again while a membership is between two states and moves on by itself. */
 const MOVING_REFRESH_SECONDS = 20;
@@ -45,7 +46,20 @@ export function shownInApp(membership: Pick<Membership, "since">, position: AppM
 }
 
 /** A person's own memberships as a member, the newest first: the app's way to each of them in every position of the switch. */
-export async function membershipListFor(person: { id: string }, position: AppMemberships): Promise<AppMembershipList> {
+/**
+ * The newest open invitation of this person, for the box the app shows once over whatever screen is in front
+ * (plans/124-invite-after-a-call.md). Only where the apps may show an invitation at all.
+ */
+export async function invitationPopFor(person: { id: string }, position: AppMemberships, now: Date): Promise<AppInvitationPop | null> {
+  if (!mayInApp(position, "invitation")) return null;
+  const open = await invitationToShow(person.id, now);
+  if (!open) return null;
+  // (A name that is an email address is never shown in the app: plain words stand in for it.)
+  const name = shownName(open.hostName) ?? MEMBER_WORDS.yourHost;
+  return { inviteId: open.inviteId, membershipId: open.membershipId, title: MEMBER_WORDS.inviteTitle(name), words: MEMBER_WORDS.popWhat(name, open.monthlyCents, open.minutes, open.until), see: MEMBER_WORDS.seeInvitation, notNow: MEMBER_WORDS.popNotNow };
+}
+
+export async function membershipListFor(person: { id: string }, position: AppMemberships, now: Date = new Date()): Promise<AppMembershipList> {
   const mine = (await membershipsOf(person.id)).filter((membership) => shownInApp(membership, position));
   const names = new Map(
     mine.length > 0 ? (await db.select({ id: schema.hostProfiles.userId, name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, mine.map((membership) => membership.hostId)))).map((row) => [row.id, row.name]) : [],
@@ -55,6 +69,8 @@ export async function membershipListFor(person: { id: string }, position: AppMem
     empty: mine.length === 0 ? MEMBER_WORDS.listEmpty : null,
     // (A name that is an email address is never shown in the app: plain words stand in for it.)
     memberships: mine.map((membership) => ({ id: membership.id, title: MEMBER_WORDS.appName(shownName(names.get(membership.hostId) ?? null) ?? MEMBER_WORDS.yourHost), standing: standingWords(membership) })),
+    // The invitation the app shows once in a box over whatever screen is in front (plans/124).
+    invitation: await invitationPopFor(person, position, now),
   };
 }
 

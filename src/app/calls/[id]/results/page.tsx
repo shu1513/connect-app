@@ -30,7 +30,8 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { rateCallAction, refundAction } from "../actions";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
+import { inviteAfterCallAction, rateCallAction, refundAction } from "../actions";
 import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
 import { TipAsk, TipLine } from "./tip";
@@ -62,7 +63,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const now = new Date();
   const results = await gatherResults(user.id, id, now, { founder });
   if (!results) notFound();
-  const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, bookAgain, follow, rating, note, oldStop, endedBy, endMoney } = results;
+  const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, bookAgain, follow, rating, note, invite, oldStop, endedBy, endMoney } = results;
   // The refund box, and what the host can still give back of each payment: one reading for this page and for the
   // phone app (src/lib/call-page/refund.ts).
   const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
@@ -138,6 +139,25 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
             </form>
           ) : (
             <p className="opacity-80">{RESULTS_WORDS.rateNotYet()}</p>
+          )}
+        </section>
+      )}
+
+      {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
+      {invite && (
+        <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
+          {invite.kind === "invite" ? (
+            <form action={inviteAfterCallAction}>
+              <input type="hidden" name="callId" value={call.id} />
+              <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+                {CONTACTS_WORDS.invite(otherName)}
+              </button>
+            </form>
+          ) : (
+            <p>
+              {CONTACTS_WORDS.invitedBefore} <LocalTime iso={invite.expiresAt.toISOString()} />
+              {CONTACTS_WORDS.invitedAfter}
+            </p>
           )}
         </section>
       )}

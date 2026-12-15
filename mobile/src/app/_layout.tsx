@@ -9,6 +9,7 @@ import { deletionOn } from "@/lib/delete-rules";
 import { useKeptFeed } from "@/lib/kept-feed";
 import { greetingFor } from "@/lib/kept-feed-rules";
 import { NowProvider } from "@/lib/now";
+import { InvitationBox } from "@/memberships/invitation-box";
 import { KeptFeedCards } from "@/posts/home-feed";
 import { NowBox } from "@/requests/now-box";
 import { OpeningProvider, useOpening } from "@/lib/opening";
@@ -129,6 +130,8 @@ function Opened() {
       </Stack>
       {/* Someone asking a host for a call right now: a box over whatever screen is in front (plans/89-available-now-everywhere.md). */}
       <NowBox />
+      {/* An invitation to a host's membership comes up once, over whatever screen is in front, for someone who is signed in (plans/124). */}
+      {where === "home" && me ? <InvitationBox key={me.id} /> : null}
       </NowProvider>
     );
   }

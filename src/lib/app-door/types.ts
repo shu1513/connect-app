@@ -1401,6 +1401,12 @@ export type AppResults = {
   /** For the host, beside the notepad: her notes with a date about the customer. Null wherever `note` is null. */
   datedNotes: AppDatedNotes | null;
   /**
+   * For the host, right after a call (plans/124-invite-after-a-call.md): inviting this customer to her membership.
+   * "invite": `button` is sent to POST /api/app/calls/[id]/invite. "invited": `words` say until when the invitation
+   * is open. Null, or left out by a server from before it, where nothing is shown. Never in a customer's answer.
+   */
+  invite?: { kind: "invite"; button: string } | { kind: "invited"; words: AppPart[] } | null;
+  /**
    * For the customer: the follow box. `handle` names the host at the addresses for following
    * (/api/app/hosts/[handle]/follow, unfollow, choices). "following": `standing` says so and `button` unfollows;
    * "to-come": the follow that comes by itself after a call is still to come, and `button` says "don't follow";
@@ -1436,6 +1442,17 @@ export type AppResults = {
 
 /** The answer of POST /api/app/calls/[id]/rate: the rating was saved. */
 export type AppRated = { notice: string };
+
+/** The answer of POST /api/app/calls/[id]/invite: the customer of the call was invited to the host's membership. */
+export type AppInvitedAfterCall = { notice: string };
+
+/**
+ * The newest open invitation to a host's membership (plans/124-invite-after-a-call.md), which the app shows once in
+ * a box over whatever screen is in front. It comes with the list of memberships (GET /api/app/memberships), which
+ * the app asks while it is at the front. `inviteId` is what the phone remembers having shown; `membershipId` is
+ * what "See the invitation" opens (the screen memberships/[id]).
+ */
+export type AppInvitationPop = { inviteId: string; membershipId: string; title: string; words: AppPart[]; see: string; notNow: string };
 
 /**
  * The record of a call's connection, as the website's results page shows it with a refund request
@@ -1558,6 +1575,8 @@ export type AppMembershipList = {
   /** What to say when there is none; null when there is one. */
   empty: string | null;
   memberships: Array<{ id: string; /** "Membership: monthly talk time with Maya" */ title: string; /** Where it stands, in a few words. */ standing: string }>;
+  /** An open invitation to show once in a box (plans/124). Null for none; left out by a server from before it. */
+  invitation?: AppInvitationPop | null;
 };
 
 /**
