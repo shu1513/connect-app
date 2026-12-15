@@ -57,7 +57,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -872,6 +872,8 @@ async function main() {
         await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
         await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
         await tx.delete(schema.emailOutbox).where(inArray(schema.emailOutbox.to, people.map((one) => one.email)));
+        // (11b: the founder's presses on "Owed by hand" are in the record of the founder's actions, about this run's own people.)
+        await tx.delete(schema.adminActions).where(or(inArray(schema.adminActions.adminId, ids), inArray(schema.adminActions.targetUserId, ids)));
         await tx.delete(schema.user).where(inArray(schema.user.id, ids));
       });
     }
