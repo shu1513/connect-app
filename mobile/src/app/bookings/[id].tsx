@@ -17,7 +17,6 @@ import { IdNeeded } from "@/requests/id-needed";
 import { NoteBox } from "@/requests/note-box";
 import { Propose } from "@/requests/propose";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
-import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -428,7 +427,6 @@ function OneRequest({ id }: { id: string }) {
         <Card>
           <Heading>{page.card.title}</Heading>
           {page.card.words ? <Words soft>{page.card.words}</Words> : null}
-          <Sentence parts={page.card.deadline} soft />
           {saying ? <Notice>{saying}</Notice> : null}
           {mayCheck ? <Button label={page.card.checkAgain} busy={busy === "check"} disabled={busy !== null} onPress={() => void checkAgain(page.card!)} /> : null}
           <Button label={page.card.button} kind={mayCheck ? "plain" : "main"} busy={busy === "card"} disabled={busy !== null} onPress={() => void card(page.card!)} />

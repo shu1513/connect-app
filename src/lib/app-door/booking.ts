@@ -15,7 +15,7 @@ import { BOOK_WORDS, bookPoints, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
-import { cardDeadlineWords, endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
+import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
@@ -230,8 +230,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           words: "",
           // For a time the host kept, saving the card books the call: nothing is sent for an answer.
           button: booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton,
-          // The earlier of the 30 minutes and the last moment the time can be asked for (plans/101).
-          deadline: cardDeadlineWords(found.cardClock?.until ?? new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000)),
+          // The app said "Enter your card by 5:10 PM. After that this unsent request ends by itself."; the founder took the
+          // line off on 14 December 2026 (plans/120, decision 24). The field stays, empty, for an app built before.
+          deadline: [],
           givenUp: REQUEST_WORDS.cardGivenUp,
           notSaved: REQUEST_WORDS.cardNotSaved,
           notConfirmed: REQUEST_WORDS.cardNotConfirmed,
