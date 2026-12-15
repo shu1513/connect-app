@@ -1,11 +1,12 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, StyleSheet, Text, View } from "react-native";
+import { CardField } from "@stripe/stripe-react-native";
+import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBooking, AppCardStep } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isBooking, isCardStep, sameId } from "@/lib/book-rules";
-import { enterCard, type CardOutcome } from "@/lib/card";
+import { isNewestCardField, newCardField, readyForCardField, saveTypedCard, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { clockWords, localTime } from "@/lib/home-rules";
 import { movesToCall, secondsLeft } from "@/lib/now-rules";
@@ -17,6 +18,7 @@ import { IdNeeded } from "@/requests/id-needed";
 import { NoteBox } from "@/requests/note-box";
 import { Propose } from "@/requests/propose";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -61,18 +63,23 @@ function OneRequest({ id }: { id: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   /**
-   * What the app has to say about what was just tried (the card sheet, taking the request back), with the stage
+   * What the app has to say about what was just tried (the card, taking the request back), with the stage
    * the request was at. It is shown only while the request is still at that stage: "your card could not be
    * confirmed yet" never stands under a request that has since been sent.
    */
   const [said, setSaid] = useState<{ words: string; stage: string | null } | null>(null);
   const [busy, setBusy] = useState<"card" | "check" | "back" | "accept" | "decline" | "propose" | "block" | "finish" | null>(null);
   /**
-   * Stripe's sheet finished, and the server has not yet said that the card is saved (it could not be asked, or
+   * Stripe took the card, and the server has not yet said that the card is saved (it could not be asked, or
    * could not tell yet). The card may well be saved: the screen then offers to ask the server again, without the
    * card being entered a second time.
    */
   const [unchecked, setUnchecked] = useState(false);
+  // Whether the card field holds a whole card (number, expiry date, security code, postal code). Stripe's field says so; the app never sees the card.
+  const [cardWhole, setCardWhole] = useState(false);
+  // The number of the card field this screen shows; null while it shows none (Stripe is not set up yet, or the field is being made afresh).
+  const [field, setField] = useState<number | null>(null);
+  const focused = useIsFocused();
   const [pulling, setPulling] = useState(false);
   /**
    * Every question to the server gets a number when it is asked, and only the answer to the newest question is
@@ -226,6 +233,35 @@ function OneRequest({ id }: { id: string }) {
       return () => listener.remove();
     }, [look, watch]),
   );
+  // The card field. Stripe is set up first, with the key the page carries, and only then is the field shown. Stripe's
+  // kit reads the card from the field made last, whichever screen asks: a screen that comes back in front after
+  // another request showed a field drops its own and makes a new one (what was typed in the old one is gone).
+  // And a screen that is not in front holds no field at all: on Android the kit forgets the newest field when ANY
+  // field is taken away, so a field left on a screen behind could, on leaving late, empty the one in front. The
+  // field goes when this screen loses its place in front, which is always before another screen can make one.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setField(null);
+        setCardWhole(false);
+      },
+      [],
+    ),
+  );
+  const cardKey = page?.card?.publishableKey ?? null;
+  const fieldStale = focused && field !== null && !isNewestCardField(field);
+  useEffect(() => {
+    if (!focused || !cardKey || (field !== null && isNewestCardField(field))) return undefined;
+    let live = true;
+    void readyForCardField(cardKey).then((ready) => {
+      if (!live || !ready) return;
+      setCardWhole(false);
+      setField(newCardField());
+    });
+    return () => {
+      live = false;
+    };
+  }, [focused, field, cardKey]);
   // The countdown of a call asked for "now" moves once a second. (The phone only counts how long ago the server answered.)
   const counting = page?.countdown != null;
   useEffect(() => {
@@ -249,12 +285,12 @@ function OneRequest({ id }: { id: string }) {
     setPulling(false);
   }
 
-  /** The card step: Stripe's sheet, and then the server's word on whether the card was saved. */
+  /** The card step: the card typed into Stripe's field on this screen is saved by Stripe, and then the server's word on whether it was. */
   async function card(words: NonNullable<AppBooking["card"]>) {
     if (acting.current) return;
     acting.current = true;
-    // The sheet is shown only on the screen it was asked for, to the person who asked: not after they have left
-    // it (even if they have come back since), and not to somebody who has signed in meanwhile.
+    // The card is sent only from the screen it was typed on, for the person who typed it: not after they have left
+    // it (even if they have come back since), and not for somebody who has signed in meanwhile.
     const still = watch();
     // From here on, a reading that was still on its way no longer counts.
     newest.current++;
@@ -263,15 +299,17 @@ function OneRequest({ id }: { id: string }) {
     setUnchecked(false);
     const step = await ask<AppCardStep>(`${path}/card`, { body: {} });
     let outcome: CardOutcome | null = null;
+    // Stripe's own sentence for a card it refused, as the website shows it.
+    let stripeSays: string | null = null;
     const usable = step.ok && isCardStep(step.data);
-    if (step.ok && isCardStep(step.data)) outcome = await enterCard(step.data, id, words.button, still);
+    if (step.ok && isCardStep(step.data)) ({ outcome, says: stripeSays } = await saveTypedCard(step.data, still));
     if (outcome === "not_shown") outcome = null;
     // Whatever the sheet said, and also when it was not shown: the server is asked where the request stands.
     const after = await asked("/card-saved");
     if (after?.card) {
       // No sheet: refused in the server's sentence, an answer that could not be used, or the person had left (nothing to say).
       if (outcome === null) setSaid(!step.ok ? { words: step.message, stage: after.stage } : !usable ? { words: UNREACHABLE, stage: after.stage } : null);
-      else setSaid({ words: outcome === "given_up" ? words.givenUp : outcome === "failed" ? words.notSaved : words.notConfirmed, stage: after.stage });
+      else setSaid({ words: outcome === "given_up" ? words.givenUp : outcome === "failed" ? (stripeSays ?? words.notSaved) : words.notConfirmed, stage: after.stage });
     }
     // The sheet finished, and the request is not sent as far as the app knows: the card may be saved all the same.
     if (outcome === "finished" && (!after || after.card)) setUnchecked(true);
@@ -283,7 +321,7 @@ function OneRequest({ id }: { id: string }) {
     if (!after) void look(false);
   }
 
-  /** Asks the server once more whether the card that was entered has been saved. Stripe's sheet is not opened again. */
+  /** Asks the server once more whether the card that was entered has been saved. The card is not sent to Stripe again. */
   async function checkAgain(words: NonNullable<AppBooking["card"]>) {
     if (acting.current) return;
     acting.current = true;
@@ -349,6 +387,15 @@ function OneRequest({ id }: { id: string }) {
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {page.title}
       </Text>
+      {/* The host, as the way to her page: her picture and name under the title (plans/120, decision 28, the founder). */}
+      {hostHandle && page.hostCard ? (
+        <Pressable accessibilityRole="link" accessibilityLabel={`${page.hostCard.name}: open their page`} onPress={() => router.push(`/h/${hostHandle}`)} style={styles.hostRow}>
+          <Photo photoId={page.hostCard.photoId} name={page.hostCard.name} small />
+          <Text maxFontSizeMultiplier={1.5} style={[styles.hostName, { color: colors.text }]}>
+            {page.hostCard.name}
+          </Text>
+        </Pressable>
+      ) : null}
       {problem ? <Notice>{problem}</Notice> : null}
 
       {/* The card step has no sentence of its own: the server sends none, and no empty line is drawn. */}
@@ -427,9 +474,18 @@ function OneRequest({ id }: { id: string }) {
         <Card>
           <Heading>{page.card.title}</Heading>
           {page.card.words ? <Words soft>{page.card.words}</Words> : null}
+          {/* The card is typed here, on the request's own screen, as on the website (plans/120, decision 25). The field is Stripe's: the card goes to Stripe, never to the app. */}
+          {focused && field !== null && !fieldStale ? <CardField
+            key={field}
+            accessibilityLabel={page.card.title}
+            disabled={busy !== null}
+            onCardChange={(typed) => setCardWhole(typed.complete)}
+            cardStyle={{ backgroundColor: colors.surface, textColor: colors.text, placeholderColor: colors.soft, borderColor: colors.edge, borderWidth: 1, borderRadius: 10, fontSize: 16 }}
+            style={styles.cardField}
+          /> : null}
           {saying ? <Notice>{saying}</Notice> : null}
           {mayCheck ? <Button label={page.card.checkAgain} busy={busy === "check"} disabled={busy !== null} onPress={() => void checkAgain(page.card!)} /> : null}
-          <Button label={page.card.button} kind={mayCheck ? "plain" : "main"} busy={busy === "card"} disabled={busy !== null} onPress={() => void card(page.card!)} />
+          <Button label={page.card.button} kind={mayCheck ? "plain" : "main"} busy={busy === "card"} disabled={busy !== null || !cardWhole || field === null || fieldStale} onPress={() => void card(page.card!)} />
         </Card>
       ) : saying ? (
         <Notice>{saying}</Notice>
@@ -483,7 +539,7 @@ function OneRequest({ id }: { id: string }) {
       ) : null}
       {/* "Write to …": only where the server offers it (an accepted request that became a call, while messages are in the app). */}
       {typeof page.write === "string" && page.write !== "" && page.call ? <WriteTo label={page.write} callId={page.call.id} /> : null}
-      {hostHandle && page.role === "customer" ? <TextLink label="Open the host's page" onPress={() => router.push(`/h/${hostHandle}`)} /> : null}
+      {hostHandle && page.role === "customer" && !page.hostCard ? <TextLink label="Open the host's page" onPress={() => router.push(`/h/${hostHandle}`)} /> : null}
       {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { booking: page.id } })} /> : null}
       {block ? (
         <Button
@@ -517,4 +573,8 @@ const styles = StyleSheet.create({
   label: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   asking: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },
+  // Stripe's card field draws itself inside this box; it needs a height of its own.
+  cardField: { width: "100%", height: 52 },
+  hostRow: { flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "flex-start", minHeight: 44 },
+  hostName: { fontSize: type.body, fontWeight: "600", textDecorationLine: "underline" },
 });

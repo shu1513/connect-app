@@ -275,7 +275,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await toCustomer(`Your request to ${hostShown} was sent`, [
         `You asked ${hostShown} for a ${length} call on ${whenC}.`,
         `This is a request: the call is not agreed yet. Other people may ask for the same time, and ${hostShown} chooses. You will hear by ${whenFor(customer, booking.respondBy ?? booking.startsAt)}.`,
-        "Nothing is held on your card unless your request is accepted. You can take the request back for free until then.",
+        "Nothing is held on your card unless your request is accepted. You can cancel the request for free until then.",
       ]);
       break;
     case "accepted": {

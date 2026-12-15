@@ -77,7 +77,7 @@ export const BOOK_WORDS = {
   keptPointsTitle: "What happens when you book this time",
   keptButton: (paid: boolean) => (paid ? "Continue to card details" : "Book this call"),
   /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
-  keptOwnTaken: `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it. You can book this time once that one is taken back or cancelled.`,
+  keptOwnTaken: `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it. You can book this time once that one is cancelled.`,
   keptOwnTakenLink: "See your calls and requests",
 } as const;
 
@@ -122,7 +122,7 @@ export function bookPoints(input: {
         [`While you wait, this time is kept for this request in your own ${APP_NAME} calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
       ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and requests to you for that time end." : " while this request waits, and during the call, nobody can book you at this time."]);
-  if (!input.kept) points.push(["You can take the request back for free at any time before it is accepted."]);
+  if (!input.kept) points.push(["You can cancel the request for free at any time before it is accepted."]);
   if (input.totalCents > 0) {
     // The card is tried 48 hours before the start, or at the host's yes when that comes later (`PAY` in rules.ts). Her 24
     // hours to answer begin when the card is saved, and that step may take `LIMITS.cardStepMinutes`. So "48 hours" alone is

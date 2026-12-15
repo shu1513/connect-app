@@ -318,7 +318,7 @@ async function main() {
       check("no account id and no email address travels", !reply.text.includes(ann.id) && !reply.text.includes(hana.id) && !reply.text.includes("@example.test"));
       // The customer of the same kind of request sees nothing of the host's part.
       const mine = await requestPage(custAsk.id, cust.jar);
-      check("the customer's page of a request has no host's part, and nothing about ratings or notes", mine.body?.role === "customer" && mine.body.host === null && !mine.reply.text.includes("ratingWords") && mine.body.block?.label === `Block ${hana.displayName}` && mine.body.takeBack !== null);
+      check("the customer's page of a request has no host's part, and nothing about ratings or notes", mine.body?.role === "customer" && mine.body.host === null && !mine.reply.text.includes("ratingWords") && mine.body.block === null && mine.body.report === null && mine.body.takeBack !== null);
       check("another host, and a stranger, do not find it", refusal((await requestPage(annAsk.id, other.jar)).reply) === "not_found" && refusal((await requestPage(annAsk.id, cust.jar)).reply) === "not_found" && refusal((await requestPage(annAsk.id)).reply) === "not_signed_in");
       // What does not exist for the host: a request still at its card step, and a member's booking that never became a call.
       const base = { hostId: hana.id, customerId: dee.id, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 2000, totalCents: 4000, freeCancelMinutes: 0, note: "" };

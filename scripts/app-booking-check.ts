@@ -548,7 +548,7 @@ async function main() {
       const more = [await okSummary(maya.handle, nextFree(), cust.jar), await okSummary(maya.handle, nextFree(), cust.jar)];
       for (const one of more) await send(maya.handle, one, cust.jar);
       const over = await send(maya.handle, await okSummary(maya.handle, nextFree(), cust.jar), cust.jar);
-      check("more waiting requests with one host than allowed", sentence(over) === `You already have ${LIMITS.waitingPerHost} requests waiting with this host. Wait for an answer, or take one back.`, sentence(over));
+      check("more waiting requests with one host than allowed", sentence(over) === `You already have ${LIMITS.waitingPerHost} requests waiting with this host. Wait for an answer, or cancel one.`, sentence(over));
     }
 
     // ----------------------------------------------------------------------
@@ -557,11 +557,11 @@ async function main() {
       const { reply, body } = await requestPage(freeId, cust.jar);
       const made1 = await row(freeId);
       check("the customer reads their request", reply.status === 200 && body?.id === freeId && body.title === `Call request to ${maya.displayName}` && body.stage === "waiting" && body.stageWords === "Sent. Waiting for the host's answer.", reply.text.slice(0, 160));
-      check("it has exactly the parts the app knows", keys(body) === "block,call,card,countdown,finish,hearBy,host,hostHandle,id,minutes,notice,price,reason,refreshSeconds,report,role,stage,stageWords,startsAt,takeBack,takeBackSure,title,waitingWords,write" && body?.role === "customer" && body.host === null, keys(body));
-      check("once the request was sent, the customer can report the host from it", body?.report === `Report ${maya.displayName}`);
+      check("it has exactly the parts the app knows", keys(body) === "block,call,card,countdown,finish,hearBy,host,hostCard,hostHandle,id,minutes,notice,price,reason,refreshSeconds,report,role,stage,stageWords,startsAt,takeBack,takeBackSure,title,waitingWords,write" && body?.role === "customer" && body.host === null, keys(body));
+      check("a customer whose request waits reads neither \"Report\" nor \"Block\" on it: both are on the host's page", body?.report === null && body.block === null, JSON.stringify([body?.report, body?.block]));
       check("with when, the price, and by when the answer comes", body?.startsAt === made1.startsAt.toISOString() && body.minutes === 30 && body.price.label === "Price" && body.price.words === "Free" && body.hearBy?.at === made1.respondBy?.toISOString() && body.hearBy?.label === "You will hear by");
-      check("taking it back is asked about once more, in words that promise only what is true", body?.takeBackSure?.words === "The host will no longer be able to accept it. This cannot be undone." && body.takeBackSure.yes === "Take it back" && body.takeBackSure.no === "Keep it");
-      check("it can be taken back, asks again by itself, and has no card step", body?.takeBack === "Take this request back" && body.refreshSeconds === 20 && body.card === null && body.call === null && body.notice === null && body.waitingWords === "This is a request, not a reservation. Other people may ask for the same time, and the host chooses.");
+      check("taking it back is asked about once more, in words that promise only what is true", body?.takeBackSure?.words === "The host will no longer be able to accept it. This cannot be undone." && body.takeBackSure.yes === "Cancel request" && body.takeBackSure.no === "Keep it");
+      check("it can be taken back, asks again by itself, and has no card step", body?.takeBack === "Cancel request" && body.refreshSeconds === 20 && body.card === null && body.call === null && body.notice === null && body.waitingWords === null);
       check("no account id, no email address and no note travels", !reply.text.includes(maya.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test") && !reply.text.includes("garden") && body?.hostHandle === maya.handle);
       check("it may not be kept by anything on the way", String(reply.headers["cache-control"]).includes("no-store"));
       check("nobody signed in, somebody else, and a browser get nothing", refusal((await requestPage(freeId)).reply) === "not_signed_in" && refusal((await requestPage(freeId, second.jar)).reply) === "not_found" && refusal(await asBrowser(`/api/app/bookings/${freeId}`, { jar: cust.jar })) === "not_the_app");
@@ -598,7 +598,7 @@ async function main() {
       check("the tick is recorded with the wording's version, and Stripe's step is made", made1?.cardConsentVersion === CARD_CONSENT_VERSION && made1.cardConsentAt !== null && Boolean(made1.stripeSetupIntentId));
       check("nobody's time is taken yet, and no email has gone", !(await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       const page = (await requestPage(id, second.jar)).body;
-      check("its page shows the card step with no sentence at all: none above it, none under \"Your card\", no \"enter your card by\"", page?.stage === "card" && page.stageWords === "" && page.card?.title === "Your card" && page.card.words === "" && page.card.button === "Request to book" && page.card.deadline.length === 0 && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
+      check("its page shows the card step with no sentence at all: none above it, none under \"Your card\", no \"enter your card by\"", page?.stage === "card" && page.stageWords === "" && typeof page.card?.publishableKey === "string" && page.card.publishableKey.startsWith("pk_") && page.card?.title === "Your card" && page.card.words === "" && page.card.button === "Request to book" && page.card.deadline.length === 0 && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,publishableKey,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
       check("a request that was not sent yet offers no report", page?.report === null);
       // Her confirmed account stood at the card step too (plans/62, decision 28). The founder took it off on 14 December 2026
       // (plans/120, decision 19): with or without a confirmed account the card step carries no heading, in the app and on the website.
@@ -640,7 +640,7 @@ async function main() {
       const after = saved.json as AppBooking;
       made1 = await row(id);
       check("once Stripe says the card is saved, the request goes to the host", saved.status === 200 && after.stage === "waiting" && made1.stage === "waiting" && made1.requestedAt !== null && Boolean(made1.stripePaymentMethodId), `${saved.status} ${after.stage}`);
-      check("the answer is the request's page as it stands now", keys(after) === keys(page) && after.card === null && after.takeBack === "Take this request back" && after.hearBy?.at === made1.respondBy?.toISOString() && after.waitingWords?.includes("Nothing is held on your card unless you are accepted.") === true && after.waitingWords.includes("that is a hold, not a charge") && after.waitingWords.endsWith("You are charged after the call."));
+      check("the answer is the request's page as it stands now", keys(after) === keys(page) && after.card === null && after.takeBack === "Cancel request" && after.hearBy?.at === made1.respondBy?.toISOString() && after.waitingWords === null);
       check("with the website's deadline for the answer, and no time to pay by before the host's yes (plans/101, rule 3)", made1.payBy === null && Math.abs((made1.respondBy?.getTime() ?? 0) - answerDeadline({ startsAt: new Date(slot), requestedAt: made1.requestedAt! }).getTime()) < 1000);
       check("the customer's time is kept and the email has gone", (await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 1);
       const repeat = await step(id, "card-saved", second.jar);
@@ -702,9 +702,9 @@ async function main() {
       const back = await step(id, "take-back", second.jar);
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, second.id));
       const b = back.json as AppBooking;
-      check("the customer takes it back (a paused person too), and is told nothing was held", back.status === 200 && b.stage === "taken_back" && b.stageWords === "You took this request back." && b.notice === "Your request was taken back. Nothing was held or charged." && b.takeBack === null && b.refreshSeconds === null, back.text.slice(0, 160));
+      check("the customer takes it back (a paused person too), and is told nothing was held", back.status === 200 && b.stage === "taken_back" && b.stageWords === "You cancelled this request." && b.notice === "Your request was cancelled. Nothing was held or charged." && b.takeBack === null && b.refreshSeconds === null, back.text.slice(0, 160));
       check("their time is free again", (await row(id)).stage === "taken_back" && !(await busyOf(second.id)).some((entry) => entry.bookingId === id));
-      check("it cannot be taken back twice", sentence(await step(id, "take-back", second.jar)) === "This request can no longer be taken back.");
+      check("it cannot be taken back twice", sentence(await step(id, "take-back", second.jar)) === "This request can no longer be cancelled.");
       await runBookingJobs(new Date());
       made1 = await row(id);
       const method = await stripe().paymentMethods.retrieve((saved.json ? (await stripe().setupIntents.retrieve(stepId!)).payment_method : null) as string);
@@ -868,10 +868,12 @@ async function main() {
       await setPaused(guest.id, true);
       const own = await requestPage(id, guest.jar);
       check(
-        "a customer paused a moment ago still reads their own request, and is offered only what a paused person may do: take it back, report, block",
-        own.body?.stageWords === "Sent. Waiting for the host's answer." && own.body.title === `Call request to ${self.displayName}` && own.body.takeBack !== null && own.body.card === null && own.body.report === `Report ${self.displayName}` && own.body.block?.label === `Block ${self.displayName}`,
+        "a customer paused a moment ago still reads their own request, and is offered only what a paused person may do there: cancel it (\"Report\" and \"Block\" are on the host's page)",
+        own.body?.stageWords === "Sent. Waiting for the host's answer." && own.body.title === `Call request to ${self.displayName}` && own.body.takeBack !== null && own.body.card === null && own.body.report === null && own.body.block === null,
         own.reply.text.slice(0, 200),
       );
+      const herPage = await asApp(`/api/app/hosts/${self.handle}`, { jar: guest.jar });
+      check("and the host's page offers the paused customer to report it and to block her", herPage.status === 200 && (herPage.json as { report?: string | null; block?: { label?: string } | null }).block?.label === `Block ${self.displayName}` && (herPage.json as { report?: string | null }).report === "Report this page", herPage.text.slice(0, 160));
       const hostLooks = await requestPage(id, second.jar);
       check("the host, asking for that request directly, is told it is no longer available: no name in any field, and no step", withheld(hostLooks.reply, [guest.name]) && hostLooks.body?.role === "host", hostLooks.reply.text.slice(0, 240));
       check('"Report" and "Block" are still there for her, under labels that name nobody', hostLooks.body?.report === "Report this person" && hostLooks.body.block?.label === "Block this person" && hostLooks.body.block.sure.startsWith("This person and you will have no more calls with each other"), JSON.stringify([hostLooks.body?.report, hostLooks.body?.block]));

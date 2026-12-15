@@ -218,6 +218,82 @@ sight there.
     request has passed. Nothing was sent." The server sends an empty sentence, so an app
     built before shows no words there either, only an empty line's space until it is updated
     (seen on the iPhone simulator, and Astra's one point).
+25. In the phone apps the card is typed on the request's own screen, inside the "Your card"
+    box, as on the website (the founder, 14 December, on a picture of the app's screen: "I think
+    the card screen should be on this screen in the picture. just like the website"). Before,
+    the box held only the button, and Stripe's own sheet slid up after it was pressed. Now Sam
+    sees one line in the box (card number, expiry date, security code, postal code) and the
+    button "Request to book" under it. The button can be pressed once the line is filled in.
+    The line is Stripe's own field: the card goes from it to Stripe, and the app never sees
+    the number. Stripe's sheet, with its own sentence "By providing your card information, you
+    allow Creator Blvd to charge your card for future payments…", is no longer shown for a
+    request (the tick box on the page before says what Sam allows). A card that is refused says what Stripe says ("Your card was declined."), as the
+    website does, and Sam can type another. A bank that wants its customer to approve still
+    shows its own page, and Sam comes back to the request. Nothing changes on the server.
+    My choices, not asked: one line with a postal code (Stripe's sheet asked for country and
+    ZIP; the website asks what Stripe decides per country); the field keeps Stripe's look in
+    the app's colours. Not changed, because the founder spoke of this screen: the hold for a
+    call ("Confirm your card") and a membership's month still open Stripe's sheet.
+    The one change on the server: the page of an unsent request now carries Stripe's public
+    key, so the app can set Stripe up before the field appears (the app's website part must
+    be deployed before an app with this change is given to anyone).
+    Not built: Apple Pay and Google Pay on this screen (the sheet did not offer them either).
+    Astra's two points, both taken. First, on Android the field reads Stripe's key when it
+    appears and would fail on a phone where Stripe was never set up: hence the key above.
+    Second, Stripe's kit remembers only the card field made last. Say Sam leaves a request
+    unsent, opens Maya's page from it, starts a second request, and goes back to the first:
+    the first screen's field would no longer be the one Stripe reads. That screen now makes
+    its field afresh when it comes back in front (what was typed in it before is gone). Tried
+    on the iPhone simulator. Not tried on the Android phone, which was not plugged in: this
+    must be tried there, both the plain case and the second one, before an Android build
+    goes to anyone.
+    CodeRabbit's point, taken: a request's screen that is not in front holds no card field
+    (on Android the kit forgets the newest field when any field is taken away). Sam's typed
+    card is therefore gone when he leaves the screen and comes back.
+26. The grey paragraph under a request that was sent is gone, on the website and in the apps
+    (the founder, 14 December, on a picture of the app: "remember we said to not include these
+    text"). It read: "This is a request, not a reservation. Other people may ask for the same
+    time, and the host chooses. Nothing is held on your card unless you are accepted. If you
+    are, $50.00 is held on it 2 days before the call (or immediately, if the call is sooner).
+    Your bank shows a held amount as pending: that is a hold, not a charge. You are charged
+    after the call." The page before already says how the card is held and charged. Sam now
+    reads "Sent. Waiting for the host's answer.", the time, the price, "You will hear by…" and
+    the button "Take this request back". The same words stay in the email Sam gets when Maya
+    accepts. docs/for-the-lawyer.md, section 75.
+27. The button "Take this request back" reads "Cancel request" (the founder, 14 December: "'Take
+    this request back' sounds so childish"). The question before it keeps its sentence, with
+    the answers "Cancel request" and "Keep it". The sentences that go with it follow: "You
+    cancelled this request.", "The customer cancelled this request.", "Your request was
+    cancelled. Nothing was held or charged.", "You can cancel the request for free at any time
+    before it is accepted.", "This request can no longer be cancelled." Nothing changes in
+    what happens: cancelling a request that was not accepted yet is free. Not changed: the
+    Payment Terms still say "take the request back" (their next draft), and "take back" where
+    it means something else (a bank taking money back, a host taking an offer back).
+28. On Sam's page of a request, Maya's picture and name stand under the title "Call request
+    to Maya" and lead to her page (the founder, 14 December: "maybe just Maya's profile is
+    linked there with her icon? (should be on top instead of bottom…)"). The line "Open the
+    host's page" at the bottom of the app's screen is gone. The website's page gets the same
+    line under its title. The picture is shown only while her page is open to everyone;
+    otherwise the first letter of her name. My choice: the name is underlined, as links are.
+29. "Report Maya" and "Block Maya" are no longer on Sam's page of a request that waits (the
+    founder, 14 December: "it is strange to have those on that page. maybe 'Block Maya' on
+    Maya's profile page?"). Maya's page, which already had "Report this page" at its end, now
+    has "Block Maya" beside it, on the website and in the apps, for anyone signed in who is
+    not Maya and has not blocked her yet; the app asks "Maya and you will have no more calls
+    with each other…" first, as before. My choices, not asked: (a) both stay on the request's
+    page once Maya has accepted and there is a call, because a report made from there names
+    that call; (b) both stay there while Maya's page cannot be opened by everyone (she hid
+    it, was paused, or closed her account), because the request is then the only place left
+    to report or block her; (c) Maya's own view of Sam's request keeps both, since Sam has no
+    page; (d) blocking from her page needs no request first (the website already allowed
+    blocking anyone by its form). Not changed: the call's own pages.
+    Astra's points, taken: only a host whose page anyone may open can be blocked from her
+    page (a guessed or hidden name makes no block); someone blocked from her page stands in
+    the list of blocked people under her host name, never her account name; with a block
+    between the two, the request keeps its own "Report" and "Block" and shows no picture;
+    the app forgets the feed it kept. Not taken: an app from before this change shows no
+    "Block" for a waiting request and has none on her page. No app has gone to a store yet,
+    so there is no such app in anyone's hands; the server and the apps go out together.
 
 ## For the lawyer
 

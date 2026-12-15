@@ -167,6 +167,8 @@ export function plainWords(parts: readonly AppPart[], when: (iso: string) => str
 export function isBooking(data: unknown): data is AppBooking {
   if (!isThing(data) || !isId(data.id) || !(data.role === "customer" || data.role === "host") || !isText(data.title) || !isTextOrNull(data.hostHandle) || !isText(data.stage) || !isText(data.stageWords) || !isTextOrNull(data.reason)) return false;
   if (!isMoment(data.startsAt) || !isWhole(data.minutes) || !isThing(data.price) || !isText(data.price.label) || !isText(data.price.words)) return false;
+  // The host's name and picture under the title: absent from a server that does not send it yet.
+  if (!(data.hostCard === undefined || data.hostCard === null || (isThing(data.hostCard) && isText(data.hostCard.name) && isTextOrNull(data.hostCard.photoId)))) return false;
   if (!(data.hearBy === null || (isThing(data.hearBy) && isText(data.hearBy.label) && isMoment(data.hearBy.at))) || !isTextOrNull(data.waitingWords) || !isTextOrNull(data.takeBack) || !isTextOrNull(data.notice)) return false;
   // The countdown of a call asked for "now": both of its moments, and every one of its sentences.
   const countdown = data.countdown;
@@ -188,11 +190,11 @@ export function isBooking(data: unknown): data is AppBooking {
   if (block !== null && !(isThing(block) && isText(block.label) && isText(block.sure) && isText(block.yes) && isText(block.no))) return false;
   const card = data.card;
   if (card === null) return true;
-  return isThing(card) && isText(card.title) && isText(card.words) && isText(card.button) && isSentence(card.deadline) && isText(card.givenUp) && isText(card.notSaved) && isText(card.notConfirmed) && isText(card.checkAgain) && (card.heading === null || isHeading(card.heading));
+  return isThing(card) && isText(card.title) && isText(card.words) && isText(card.button) && isSentence(card.deadline) && isText(card.givenUp) && isText(card.notSaved) && isText(card.notConfirmed) && isText(card.checkAgain) && (card.publishableKey === undefined || isText(card.publishableKey)) && (card.heading === null || isHeading(card.heading));
 }
 
 /**
- * Whether an answer really is what Stripe's card sheet needs: a secret for saving a card (never one
+ * Whether an answer really is what saving a card with Stripe needs: a secret for saving a card (never one
  * for a payment), and one of Stripe's keys that may be shown (never a secret key).
  */
 export function isCardStep(data: unknown): data is AppCardStep {
@@ -224,11 +226,6 @@ export function isStripeCheckPage(address: unknown): address is string {
   } catch {
     return false;
   }
-}
-
-/** The address of the app's own screen for a request: where the card sheet comes back to after a bank's approval. */
-export function requestScreen(scheme: string, bookingId: string): string | null {
-  return isId(bookingId) && /^[a-z][a-z0-9+.-]*$/.test(scheme) ? `${scheme}://bookings/${bookingId}` : null;
 }
 
 /** The id of a time a host keeps for this person, as the summary's address carries it; null when it is no id. */

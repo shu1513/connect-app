@@ -16,7 +16,7 @@ const STAGE_FOR_CUSTOMER: Record<string, string> = {
   declined: "The host could not take this request.",
   passed_over: "The host accepted another request for that time.",
   ran_out: "This request ended without an answer.",
-  taken_back: "You took this request back.",
+  taken_back: "You cancelled this request.",
   cancelled: "This call was cancelled.",
 };
 /** A booking a member made with their membership time: no request, no answer, no card step. */
@@ -36,7 +36,7 @@ const STAGE_FOR_HOST: Record<string, string> = {
   declined: "You declined this request.",
   passed_over: "You accepted another request for that time.",
   ran_out: "This request ended because it was not answered in time.",
-  taken_back: "The customer took this request back.",
+  taken_back: "The customer cancelled this request.",
   cancelled: "This call was cancelled.",
 };
 
@@ -144,21 +144,16 @@ export const REQUEST_WORDS = {
   cardNotConfirmed: "Your card could not be confirmed yet. Please try again in a moment.",
   /** The button that asks once more whether a card that was entered has been saved, without opening the card form again. */
   cardCheckAgain: "Check again",
-  /** Under a request that waits for the host's answer. */
-  /**
-   * `total`: the booked price of a call paid by card, "$120.00", and null for a free call or one paid from a
-   * membership. It says what the customer's bank will show later, so that a hold is not taken for a charge.
-   */
-  waiting: (total: string | null) =>
-    `This is a request, not a reservation. Other people may ask for the same time, and the host chooses.${total ? ` Nothing is held on your card unless you are accepted. If you are, ${total} is held on it 2 days before the call (or immediately, if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call.` : ""}`,
-  takeBack: "Take this request back",
+  // Nothing is written under a request that waits for the host's answer (plans/120, decision 26, the founder,
+  // 14 December 2026): the page before said how the card is held and charged, and the heading says it was sent.
+  takeBack: "Cancel request",
   /** The phone app asks once more before taking a request back. */
   takeBackSure: "The host will no longer be able to accept it. This cannot be undone.",
-  takeBackYes: "Take it back",
+  takeBackYes: "Cancel request",
   takeBackNo: "Keep it",
   cardTooLate: "The time to enter a card for this request has passed. Nothing was sent.",
   cardNotNeeded: "This request does not need a card any more.",
-  takenBack: "Your request was taken back. Nothing was held or charged.",
+  takenBack: "Your request was cancelled. Nothing was held or charged.",
   /**
    * For the phone app, when the request's two people may no longer act (an account closed or paused, or a block
    * between them) and the one reading is not told anything about the other: the page's one sentence, and a heading

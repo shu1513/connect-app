@@ -4376,6 +4376,16 @@ sees the note of a request made to her.
 7. Whether the Privacy Policy says clearly enough that our staff may read a note when one of the
    two reports the other, now that the form does not say it.
 
+**Added the same day (plan 120, decision 26, decided by the founder).** The paragraph a customer
+read under a request that had been sent is removed, on the website and in the apps: "This is a
+request, not a reservation. Other people may ask for the same time, and the host chooses. Nothing
+is held on your card unless you are accepted. If you are, $50.00 is held on it 2 days before the
+call (or immediately, if the call is sooner). Your bank shows a held amount as pending: that is a
+hold, not a charge. You are charged after the call." What stays: the page before the request says
+when the amount is held and that the charge comes after the call; "Full details" there says that
+the host has to accept; the email on acceptance repeats the hold. Question: is it enough that
+these points are said once, before the request is made, and not again after it?
+
 ## 76. Saved cards, with no tick box (new, plan 121, 14 December 2026; asked for by the founder; a plan, not built)
 
 **What is planned.** Today a card is kept for one call and deleted when the call is over. The

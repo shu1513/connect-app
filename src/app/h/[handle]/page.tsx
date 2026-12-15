@@ -11,6 +11,8 @@ import { timeWords } from "@/lib/membership/rules";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { BlockButton } from "@/components/block-button";
+import { hasBlocked } from "@/lib/follows/follows";
 import { firstLength, lengthWords } from "@/lib/booking/rules";
 import { keptTimePath } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
@@ -121,6 +123,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const query = await props.searchParams;
   const notice = readNotice(`/h/${profile.handle}`, query);
   const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer, videos } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
+  const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
   // The account she proved first is the heading, and here it is a link to that account; the typed name sits below it.
   // A page hidden from the public shows none of her accounts, so there the typed name stands alone.
   const firstAccount = profile.socials[0];
@@ -414,11 +418,19 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* Last on the page, one tap as before (plans/75, choice B). Only on a page that is open to everyone, as in the apps: a report
           about a page is looked up as such a page, so from a hidden page the link would lead to a form that cannot be sent. */}
       {viewer && viewer.id !== profile.userId && profile.openToAll && (
-        <p className="mt-6 text-sm" data-report-page>
+        <div className="mt-6 text-sm" data-report-page>
           <Link href={`/report?profile=${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
             {REPORT_WORDS.reportPage}
           </Link>
-        </p>
+          {/* Blocking her, from her own page (plans/120, decision 29, the founder). Not once the viewer has blocked her.
+              (The line is a div: the button is a form, which a paragraph may not hold.) */}
+          {!viewerBlocks && (
+            <span className="opacity-70" data-block-host>
+              <span className="mx-2">·</span>
+              <BlockButton userId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} />
+            </span>
+          )}
+        </div>
       )}
     </SitePage>
   );

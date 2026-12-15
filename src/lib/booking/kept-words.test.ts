@@ -23,7 +23,7 @@ describe("the booking page's sentences for a time the host kept (plans/56, decis
     const words = text(bookPoints({ ...input, totalCents: 4000 }));
     expect(words).toContain("Maria has to accept before the call is booked.");
     expect(words).toContain("You will have an answer by");
-    expect(words).toContain("You can take the request back for free");
+    expect(words).toContain("You can cancel the request for free");
     expect(words).toContain("If Maria accepts the call, $40.00 is held on your card");
   });
 
@@ -34,7 +34,7 @@ describe("the booking page's sentences for a time the host kept (plans/56, decis
     expect(words).toContain("there is no waiting for an answer");
     expect(words).toContain("Nothing is charged now. $40.00 is held on your card 48 hours before the call starts");
     expect(words).not.toContain("accepts the call");
-    for (const untrue of ["not a reservation", "Other people may ask", "You will have an answer by", "take the request back", "accepts the call", "While you wait"]) expect(words).not.toContain(untrue);
+    for (const untrue of ["not a reservation", "Other people may ask", "You will have an answer by", "cancel the request", "accepts the call", "While you wait"]) expect(words).not.toContain(untrue);
     // Everything about the money stays as for any paid call.
     expect(words).toContain("End call now");
     expect(words).toContain("You can cancel for free until 24 hours before the call starts.");
@@ -100,7 +100,7 @@ describe("the messages about a kept time", () => {
   });
 
   it("a person who is taken at the kept time themselves is told so, and what frees it", () => {
-    expect(BOOK_WORDS.keptOwnTaken).toBe("You already have a request or a call at that time, or within 2 minutes of it. You can book this time once that one is taken back or cancelled.");
+    expect(BOOK_WORDS.keptOwnTaken).toBe("You already have a request or a call at that time, or within 2 minutes of it. You can book this time once that one is cancelled.");
   });
 });
 

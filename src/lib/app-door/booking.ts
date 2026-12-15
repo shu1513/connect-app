@@ -25,7 +25,7 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
-import { formatMoney } from "@/lib/payments/access";
+import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { named } from "./people";
@@ -177,7 +177,7 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
 export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}): Promise<AppBooking | null> {
   const found = await gatherRequest(person.id, bookingId, now);
   if (!found) return null;
-  const { booking, role, paid } = found;
+  const { booking, role } = found;
   const mine = role === "customer";
   // The two may no longer act, and this reader is told nothing about the other person: one sentence, no step, and
   // "Report" and "Block" (for a request that was sent) under labels that name nobody.
@@ -205,11 +205,13 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   // "Write to …", on the website's own condition (an accepted request that became a call, while messages are on),
   // and only while messages are on for the apps. Not while the details are withheld: there is no name to say.
   const mayWriteTo = !withheld && otherName !== "" && booking.stage === "accepted" && booking.callId !== null && switches.messages && (await conversationsOn());
+  const onHerPage = mine && booking.callId === null && !withheld && found.hostPageOpen;
   return {
     id: booking.id,
     role,
     title: withheld ? REQUEST_WORDS.titleNoName : requestTitle(booking, role, found.otherName),
     hostHandle: withheld ? null : found.hostHandle,
+    hostCard: mine && !withheld && found.hostHandle && otherName ? { name: otherName, photoId: found.hostPhotoId } : null,
     stage: booking.stage,
     // Past the card step's time: said as it is. The card step itself has no sentence (plans/120, decision 21), unless
     // the app may not take the card: then the one line says that the request was never sent.
@@ -233,6 +235,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           // The app said "Enter your card by 5:10 PM. After that this unsent request ends by itself."; the founder took the
           // line off on 14 December 2026 (plans/120, decision 24). The field stays, empty, for an app built before.
           deadline: [],
+          publishableKey: stripePublishableKey(),
           givenUp: REQUEST_WORDS.cardGivenUp,
           notSaved: REQUEST_WORDS.cardNotSaved,
           notConfirmed: REQUEST_WORDS.cardNotConfirmed,
@@ -246,17 +249,22 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
       ? { now: now.toISOString(), by: booking.respondBy!.toISOString(), title: NOW_WORDS.asking(found.otherName ?? "the host"), before: NOW_WORDS.theyHaveBefore, after: NOW_WORDS.theyHaveAfter, up: NOW_WORDS.theirTimeUp, words: NOW_WORDS.whileWaiting("app") }
       : null,
     // (A call asked for "now" is not one of several requests for a time: its wait says its own words, above.)
-    waitingWords: mine && waiting && !asking ? REQUEST_WORDS.waiting(paid && !found.byMember ? formatMoney(booking.totalCents) : null) : null,
+    // No paragraph under a request that waits (plans/120, decision 26, the founder): the page before said it. The part stays for apps built before.
+    waitingWords: null,
     takeBack: mine && waiting ? REQUEST_WORDS.takeBack : null,
     takeBackSure: mine && waiting ? { words: REQUEST_WORDS.takeBackSure, yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
     host: mine ? null : withheld ? NOBODY : await hostPart(found, person.paused),
     // Either of the two can report the other once the request was sent, or became a call: the test of "Block"
     // below, since a report also blocks. Not from a request that ran out at its card step: it never reached the host.
-    report: mayBlockThrough(booking) ? REPORT_WORDS.reportPerson(otherName || REQUEST_WORDS.nobody) : null,
+    // A customer whose request has not become a call reads neither "Report" nor "Block" here (plans/120, decision 29,
+    // the founder): both are on the host's own page. Only while that page can be opened by everyone: with her page
+    // hidden or her details withheld, the request stays the one place to report or block her. The host keeps both, and
+    // so does a customer once there is a call. (The block step itself still answers, for an app built before.)
+    report: mayBlockThrough(booking) && !onHerPage ? REPORT_WORDS.reportPerson(otherName || REQUEST_WORDS.nobody) : null,
     // As on the website's page: either of the two can block the other once the request was sent. (Also while the
     // details are withheld: the step itself works whoever the other person is, and the label then names nobody.)
     block:
-      mayBlockThrough(booking) && (otherName || withheld) && (!blockedByMe || stillBooked || options.blockAgain)
+      mayBlockThrough(booking) && !onHerPage && (otherName || withheld) && (!blockedByMe || stillBooked || options.blockAgain)
         ? { label: BLOCK_WORDS.label(otherName || REQUEST_WORDS.nobody), sure: BLOCK_WORDS.sure(otherName || REQUEST_WORDS.nobodyFirst), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
         : null,
     // What else the call's own page is for is said once the app has that page (part 08).

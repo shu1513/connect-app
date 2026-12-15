@@ -1,8 +1,12 @@
 /**
- * Stripe's own card sheet (plans/45-phone-apps/06-asking-for-a-call.md, decisions 3 and 4, and
- * 08-the-calls-page.md, decision 2). The card is typed into Stripe's sheet and goes to Stripe; the
- * app never sees its number. It is used for two steps, each made by the server: saving a card for
- * a request (nothing is held), and placing the hold for a call (the money is held, not taken).
+ * Taking a card, with Stripe's own kit (plans/45-phone-apps/06-asking-for-a-call.md, decisions 3 and 4, and
+ * 08-the-calls-page.md, decision 2). The card goes to Stripe; the app never sees its number. Two steps, each made
+ * by the server: saving a card for a request (nothing is held), and placing the hold for a call (the money is
+ * held, not taken).
+ *
+ * A request's card is typed into Stripe's card field on the request's own screen, as on the website
+ * (plans/120, decision 25, the founder: "the card screen should be on this screen"): `saveTypedCard`. The hold
+ * for a call and a membership's month still use Stripe's sheet.
  *
  * Cards only, as on the website: Stripe's own wallet ("Link") is off, payment methods that settle
  * later are off, and no list of earlier cards is offered, since no customer is handed to the sheet
@@ -11,11 +15,10 @@
  * What the sheet reports is only ever a hint for what to say. Whether the card really was saved
  * is asked of the server afterwards, which asks Stripe.
  */
-import { confirmPayment, ConfirmPaymentError, handleURLCallback, initPaymentSheet, initStripe, PaymentSheet, PaymentSheetError, presentPaymentSheet } from "@stripe/stripe-react-native";
+import { confirmPayment, ConfirmPaymentError, confirmSetupIntent, ConfirmSetupIntentError, handleURLCallback, initPaymentSheet, initStripe, PaymentSheet, PaymentSheetError, presentPaymentSheet } from "@stripe/stripe-react-native";
 import { useEffect } from "react";
 import { AppState, Linking } from "react-native";
 import type { AppCardStep, AppMembershipPay, AppPayStep } from "../../../src/lib/app-door/types";
-import { requestScreen } from "./book-rules";
 import { callScreen, isBankReturn } from "./call-rules";
 import { APP_SCHEME } from "./config";
 import { membershipScreen } from "./membership-rules";
@@ -26,15 +29,62 @@ export type CardOutcome = "finished" | "given_up" | "failed" | "not_shown";
 let open = false;
 
 /**
- * Shows the card sheet for a request and waits until it is gone. `bookingId` names the request's
- * own screen, which is where a bank's approval page hands the person back to the app.
- *
- * `still` says whether the screen that asked is still the one in front. Getting the sheet ready
- * takes a moment; it is asked again at the very last step before the sheet is shown, so a sheet for
- * one request never comes up after the person has left that request, or for somebody else.
+ * Sets Stripe's kit up for a card field, with the public key the request's page carries. It must be done before
+ * the field is shown: on Android the field reads the key when it appears, and fails on a phone where Stripe was
+ * never set up. False when it could not be done: the field is then not shown.
  */
-export async function enterCard(step: AppCardStep, bookingId: string, button: string, still: () => boolean): Promise<CardOutcome> {
-  return sheet({ setupIntentClientSecret: step.clientSecret }, step, requestScreen(APP_SCHEME, bookingId), button, still);
+export async function readyForCardField(publishableKey: string): Promise<boolean> {
+  try {
+    await initStripe({ publishableKey, urlScheme: APP_SCHEME });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Stripe's kit keeps one card field in mind, the one made last, and reads the card from it whichever screen
+ * asks. Each field a screen shows takes a number here; a screen whose number is no longer the newest (another
+ * request's screen showed a field meanwhile) must make its field afresh before the card can be sent.
+ */
+let fields = 0;
+export function newCardField(): number {
+  return ++fields;
+}
+export function isNewestCardField(field: number): boolean {
+  return field === fields;
+}
+
+/**
+ * Saves the card that was typed into Stripe's card field on the request's own screen, and waits for Stripe's
+ * answer. The kit takes the card from the field itself: its number never passes through this code. Nothing is
+ * held or charged by it.
+ *
+ * `still` says whether the screen that asked is still the one in front: it is asked again right before the card
+ * is sent, so a card typed for one request is never saved after the person has left that request, or for
+ * somebody else. A bank that wants its customer to approve shows its own step; on an iPhone the kit needs the
+ * app's scheme for the way back, as `approveHold` does.
+ *
+ * `says` is Stripe's own sentence for a card it refused ("Your card number is incorrect."), as the website shows
+ * it. It is only what to say: whether the card really was saved is asked of the server afterwards.
+ */
+export async function saveTypedCard(step: AppCardStep, still: () => boolean): Promise<{ outcome: CardOutcome; says: string | null }> {
+  // One of Stripe's steps at a time, whatever was tapped twice.
+  if (open) return { outcome: "given_up", says: null };
+  open = true;
+  try {
+    if (!inFront(still)) return { outcome: "not_shown", says: null };
+    await initStripe({ publishableKey: step.publishableKey, urlScheme: APP_SCHEME });
+    if (!inFront(still)) return { outcome: "not_shown", says: null };
+    const done = await confirmSetupIntent(step.clientSecret, { paymentMethodType: "Card" });
+    if (!done.error) return { outcome: "finished", says: null };
+    if (done.error.code === ConfirmSetupIntentError.Canceled) return { outcome: "given_up", says: null };
+    return { outcome: "failed", says: done.error.localizedMessage?.trim() || null };
+  } catch {
+    return { outcome: "failed", says: null };
+  } finally {
+    open = false;
+  }
 }
 
 /**
@@ -92,8 +142,8 @@ export async function approveHold(step: Pick<AppPayStep, "clientSecret" | "publi
 /** The screen that asked is still the one in front, and the app itself is on the phone's screen (not behind another app, not locked). */
 const inFront = (still: () => boolean): boolean => still() && AppState.currentState === "active";
 
-/** The sheet itself, for either step: cards only, nothing of Stripe's extras, no list of earlier cards. */
-async function sheet(secret: { setupIntentClientSecret: string } | { paymentIntentClientSecret: string }, step: { publishableKey: string; merchant: string }, back: string | null, button: string, still: () => boolean): Promise<CardOutcome> {
+/** The sheet itself, for a call's hold or a membership's month: cards only, nothing of Stripe's extras, no list of earlier cards. */
+async function sheet(secret: { paymentIntentClientSecret: string }, step: { publishableKey: string; merchant: string }, back: string | null, button: string, still: () => boolean): Promise<CardOutcome> {
   // One sheet at a time, whatever was tapped twice.
   if (open) return "given_up";
   open = true;
