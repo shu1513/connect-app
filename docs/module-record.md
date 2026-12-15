@@ -18015,3 +18015,34 @@ that has no call while the host's page is open to everyone; her page offers `blo
 `POST /api/app/hosts/[handle]/block`; website: the existing `BlockButton`). Checks:
 `app-hosts-check`, `app-booking-check`, `app-requests-check`. Looked at on the iPhone
 simulator; not on the Android phone.
+
+
+**Inviting to a membership: four wordings (14 December 2026, the founder).** Words only, on the
+website, in the apps and in the invitation's email; no rule changed.
+- Hosting, "Membership": the line under the heading now reads "You can offer a membership to people
+  of your choice that you have had a call with. A member pays a fixed amount each month for a set
+  amount of talk time, at a price you set. Members book their calls at once, without waiting for your
+  approval. You can also open time slots just for your members." (The founder's words, in four
+  messages, after a first wording of mine that the founder did not like; "also", "just for", "a set
+  amount of talk time" for "a set talk time amount", and the sentence about approval, asked for as
+  "the member can skip the approval process", are mine.)
+- Hosting, "Membership": "You do not offer a membership yet." is gone, on the website and in the
+  app's answer where the apps offer memberships (the founder: "I don't understand what [it]
+  meant"). A host who has never offered one reads the line above and the form. Left as it is: "Your
+  membership is switched off…", and the app's own "You do not offer a membership.", the only line
+  of its screen where the apps offer nothing (my choice).
+- "People you have talked to" has no line under its title any more. The app door still sends the
+  place for it (`intro`), empty, and the app draws no line for it.
+- An open invitation on a person's card: "The invitation is open until …, and a place is kept for
+  them until then." in place of "runs out on …, and holds a place until then."
+- The invited person reads "You are invited to join Maya's inner circle" in place of "Maya invites
+  you to a membership": on the host's page, as the title of the invitation, in the app and as the
+  email's subject. The founder's words were "join her inner circle"; it is written without "her",
+  because the app does not know whether a host is "her" or "his" (my choice). Everything under the
+  title still says "membership", the price and the rules, as before.
+Checked: the whole test suite, the type check and the style check; the app's tests for its two
+changed lists; every changed sentence looked at on the real pages in a browser at a phone's width
+(Hosting, "People you have talked to" before and after an invitation, the host's page and the
+invitation as the invited person sees them, and the email's subject); against a made-up database the
+app's people check and the membership journey check (its own payments in Stripe's test mode). Not
+looked at: the apps' screens on a phone.

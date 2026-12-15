@@ -84,7 +84,7 @@ describe("a host's membership for the phone app, in 'on'", () => {
 
   it("says a payout account that is not ready as what was last known", () => {
     const notReady = answerIn("on", page([], { offer: null, monthlyCents: null, regularMonthCents: null, room: null, cannotOffer: "payouts", form: null, invitations: 0, members: null }));
-    expect(linesOf(notReady)).toEqual([HOST_WORDS.intro, "You do not offer a membership yet.", HOST_APP_WORDS.payoutsLastKnown]);
+    expect(linesOf(notReady)).toEqual([HOST_WORDS.intro, HOST_APP_WORDS.payoutsLastKnown]);
     expect(notReady.change).toBeNull();
     expect(notReady.members).toBeNull();
   });

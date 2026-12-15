@@ -24,17 +24,19 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
   it("the heading, the introduction and the two ways memberships are not open", () => {
     expect(HOST_WORDS.title).toBe("Membership");
     expect(HOST_WORDS.notOpenYet).toBe("Memberships are not open yet.");
-    expect(HOST_WORDS.intro).toBe("A member pays you a fixed amount each month, and that money is their talk time with you at your member price. You invite the people you want as members.");
+    // Reworded on 14 December 2026 (the founder, twice): who can be invited, what a member pays, and the time slots for members only.
+    expect(HOST_WORDS.intro).toBe("You can offer a membership to people of your choice that you have had a call with. A member pays a fixed amount each month for a set amount of talk time, at a price you set. Members book their calls at once, without waiting for your approval. You can also open time slots just for your members.");
     expect(HOST_WORDS.notOpenNow).toBe("Memberships are not open at the moment. Months that have started go on, and you can still look after your members below. Nothing new can start: no invitations, and nobody can join, resume or renew.");
   });
 
-  it("the three ways her offer stands", () => {
+  it("the two ways her offer stands", () => {
     expect(plain(HOST_WORDS.offerOn(6000, 120, 750, 8000))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.");
     expect(plain(HOST_WORDS.offerOn(6000, 120, 750, null))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes).");
     // (Left out only where she has no regular price: the page judged that by her price, never by the amount it comes to.)
     expect(plain(HOST_WORDS.offerOn(0, 0, 500, 0))).toBe("*Your membership is on.* Members pay $0.00 a month for 0 minutes ($5.00 per 15 minutes). Your regular price for 0 minutes is $0.00.");
     expect(HOST_WORDS.offerOff).toBe("Your membership is switched off. Nobody can be invited, join or resume.");
-    expect(HOST_WORDS.noOffer).toBe("You do not offer a membership yet.");
+    // A host who has never offered one reads no line for it any more (the founder, 14 December 2026).
+    expect("noOffer" in HOST_WORDS).toBe(false);
   });
 
   it("the room line, with places only while her offer is on", () => {

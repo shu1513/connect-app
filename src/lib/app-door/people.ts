@@ -78,7 +78,8 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
   return {
     title: CONTACTS_WORDS.title,
-    intro: CONTACTS_WORDS.intro,
+    // No line under the title any more (the founder, 14 December 2026). The place for one stays, empty.
+    intro: null,
     none: contacts.length === 0 ? CONTACTS_WORDS.none : null,
     said,
     people: contacts.map((contact): AppContact => {

@@ -5,11 +5,12 @@ import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipSt
 describe("the two lists of people, as the website and the app both say them", () => {
   it("the sentences the website's Contacts page has always shown, to the letter", () => {
     expect(CONTACTS_WORDS.title).toBe("People you have talked to");
-    expect(CONTACTS_WORDS.intro).toBe("Everyone you have had a call with. Someone you have blocked, or who has blocked you, is not listed.");
+    // No line under the title any more (the founder, 14 December 2026).
+    expect("intro" in CONTACTS_WORDS).toBe(false);
     expect(CONTACTS_WORDS.none).toBe("Nobody yet. People appear here after a call you were both in.");
     expect([CONTACTS_WORDS.calls(1), CONTACTS_WORDS.calls(2), CONTACTS_WORDS.calls(11)]).toEqual(["1 call, the last on", "2 calls, the last on", "11 calls, the last on"]);
     expect(CONTACTS_WORDS.theirPage).toBe("Their page: book another call");
-    expect(`${CONTACTS_WORDS.invitedBefore} [the moment]${CONTACTS_WORDS.invitedAfter}`).toBe("Invited to your membership. The invitation runs out on [the moment], and holds a place until then.");
+    expect(`${CONTACTS_WORDS.invitedBefore} [the moment]${CONTACTS_WORDS.invitedAfter}`).toBe("Invited to your membership. The invitation is open until [the moment], and a place is kept for them until then.");
     expect(CONTACTS_WORDS.takeBack).toBe("Take the invitation back");
     expect(CONTACTS_WORDS.joining).toBe("Is joining your membership right now.");
     expect(CONTACTS_WORDS.member).toBe("A member of yours.");
@@ -82,7 +83,7 @@ describe("the two lists of people, as the website and the app both say them", ()
 
   it("the website's own files read these sentences from here", () => {
     const contacts = readFileSync("src/app/contacts/page.tsx", "utf8");
-    for (const key of ["title", "intro", "none", "calls(", "theirPage", "invitedBefore", "invitedAfter", "takeBack", "joining", "member", "pausedMember", "invite("]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
+    for (const key of ["title", "none", "calls(", "theirPage", "invitedBefore", "invitedAfter", "takeBack", "joining", "member", "pausedMember", "invite("]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
     expect(contacts).toContain("membershipStanding(props.link, props.canInvite, props.now)");
     const contactActions = readFileSync("src/app/contacts/actions.ts", "utf8");
     for (const key of ["invited", "takenBack", "wentWrong"]) expect(contactActions, key).toContain(`CONTACTS_WORDS.${key}`);
