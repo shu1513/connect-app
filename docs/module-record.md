@@ -18944,3 +18944,49 @@ this heading brought up to date, all pass. Real pictures of a made-up host with 
 phone and computer width, shown to the founder. Not tried: the apps on a phone. No Astra and no
 CodeRabbit: the founder left it to the builder, and this is a change of layout on one page with
 no rule, money or access in it; the builder read the whole change.
+
+## A host is told before she cancels a member's call (15 December 2026)
+
+Plan: `plans/127-host-warned-before-cancelling-a-members-call.md`.
+
+**What the founder said.** "so does the host know about this? maybe before the host cancel's a
+member's reservation we tell the host with a pop up?", then "Yes, the warning", and while it was
+being built: "instead of marked 'came back because of the host', maybe marked 'refunded because
+Maya canceled the booking'".
+
+**What was built, website and phone apps.**
+
+- A host who presses "Cancel this call" on a member's call gets a box first: "Sam gets this time
+  back. If Sam has time left when the month ends on Friday, January 15, up to $15.00 goes back
+  to Sam's card, and you are not paid for it.", with "Cancel the call" and "Keep it". Nothing is
+  cancelled before "Cancel the call" (`src/app/calls/[id]/cancel-button.tsx`,
+  `hostCancelMemberWords` in `src/lib/call-page/words.ts`, `hostMemberCancel` in
+  `src/lib/call-page/gather.ts`).
+- The phone apps are handed the same sentence as the words of their cancel button and of the
+  question they already ask (`src/lib/app-door/calls.ts`). No new app build is needed.
+- The amount that goes back to the member's card at the month's end now reads "Refunded because
+  Maya cancelled the booking." on his membership page and in his email, when all of it came from
+  calls she cancelled herself (`onlyHostCancels`, `monthEndReason` in
+  `src/lib/membership/rules.ts`; `closeAtEnd` in `months.ts`). Otherwise the older sentence
+  stays.
+- No money rule changed.
+
+**Choices that are Claude's.** The sentence; "up to" and "has time left" (the member's other time
+is used first, so he can book again and still have this amount left over); the box only for a
+host on a member's call; on the website the line above the button is left out for her, since the
+box says it; the day in her own time zone; the straight-to-card sentence when he can no longer
+book from the month; the plain refund sentence only when the app is sure; "cancelled" with two
+l's, as everywhere in the app.
+
+**Not built.** "Propose another time" for a booked call (put to the founder, a plan of its own).
+The apps show the sentence above the button and again in their question, as they do for every
+call. Stripe keeps its card fee on a refund (about 2.9%); Connect carries it, as before.
+
+**Checks.** Unit tests for the three sentences, the day in the host's zone, and when the plain
+refund sentence may be said. `scripts/member-calls-check.ts` journeys 4 and 5 on a private
+database, each with a new line: after a real cancellation by the host the month-end line says
+she cancelled the booking; where she was only absent from a call it does not. A real look in a
+hidden Chrome on the same database, at computer and phone width: the box opens, says the
+sentence, "Keep it" and the Escape key keep the call, "Cancel the call" cancels it as the host
+and the $15.00 is free again in the member's month; the phone app's door hands out the same
+sentence. Not tried: the apps on a phone.

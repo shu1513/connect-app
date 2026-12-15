@@ -501,7 +501,7 @@ lost; a month whose dispute was won is not frozen.
 | A paused member wants to book | They book like any customer. To book as a member they resume first. |
 | The member cancels a booking in time (by the host's cancelling rule) | The time comes back. It can be booked again before the month ends. |
 | The member cancels late, or does not show up | The time is used, as for a regular booking. Until the host has collected, the host may still give it back with the refund form. |
-| The host cancels a member's booking | Always free. The time comes back, and if the member does not use it again that month, its price is paid back to the card. |
+| The host cancels a member's booking | Always free. The time comes back, and if the member does not use it again that month, its price is paid back to the card. Since plans/127 the host is told so in a box before she cancels, and a pay-back that came only from calls she cancelled reads "Refunded because Maya cancelled the booking." |
 | The host does not show up, or comes late | Only the host's time in the room counts, so the rest comes back in the same way. |
 | A call in the last hours of a month | It is settled a day later, as always. What it uses goes to the host; what comes back goes to the card. |
 | Someone else has asked for the same time and is waiting for the host's answer | The member's booking takes the time. The other request ends with the usual "the host accepted another request" email. A call that is already accepted is never touched. |

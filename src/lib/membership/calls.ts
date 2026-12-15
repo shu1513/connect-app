@@ -155,6 +155,16 @@ export async function monthIsFrozen(monthId: string, reader: Pick<Tx, "select"> 
   return !month || isFrozen(month);
 }
 
+/**
+ * For the page of a member's call, a first look without a lock: the end of this month while its member can still
+ * book from it, or null when they no longer can (what comes back from a cancelled call then goes to the card at
+ * once). The same question the step that cancels asks under its lock (`canBookFrom`).
+ */
+export async function bookableUntil(monthId: string, now: Date, reader: Pick<Tx, "select"> = db): Promise<Date | null> {
+  const [row] = await reader.select({ membership: schema.memberships, month: months }).from(months).innerJoin(schema.memberships, eq(schema.memberships.id, months.membershipId)).where(eq(months.id, monthId));
+  return row && canBookFrom(row, now) ? row.month.endsAt : null;
+}
+
 /** The last moment a member's call can wait for the founder's decision or for its record: 3 days after the call. There is no hold that could end sooner. */
 export const memberDecisionDeadline = (call: Pick<Call, "endsAt">): Date => new Date(call.endsAt.getTime() + REVIEW_WINDOW_MS);
 

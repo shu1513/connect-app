@@ -109,6 +109,24 @@ export function cancelWords(input: { member: boolean; outcome: "free" | "late_ch
   return input.outcome === "free" ? "Cancelling now is free. Nothing is charged." : `Cancelling now is past the free period: the full ${input.bookedPrice} is charged. The host may choose to refund you.`;
 }
 
+/** "Wednesday, January 14": a day in one person's own time zone, for a sentence that is sent as plain words. */
+export function dayWords(moment: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", month: "long", day: "numeric" }).format(moment);
+}
+
+/**
+ * For the HOST of a member's call, before she cancels it: what that means for her pay
+ * (plans/127-host-warned-before-cancelling-a-members-call.md). The time is the member's again, and whatever of it he
+ * has left at the month's end goes back to his card instead of to her. "Up to" and "has time left", because his
+ * other time is used first (the rulebook's step 1): he can book again and still have this amount left over.
+ * `monthEnds` is null when he can no longer book from that month: the money then goes to his card at once.
+ */
+export function hostCancelMemberWords(input: { name: string | null; amount: string; monthEnds: string | null }): string {
+  const who = input.name ?? "the member";
+  if (input.monthEnds === null) return `${input.amount} goes back to ${who}'s card, and you are not paid for it.`;
+  return `${input.name ?? "The member"} gets this time back. If ${who} has time left when the month ends on ${input.monthEnds}, up to ${input.amount} goes back to ${who}'s card, and you are not paid for it.`;
+}
+
 /** What is said after a call was cancelled. */
 export function cancelledWords(input: { member: boolean; outcome: "free" | "late_charge"; memberMoney?: "free" | "card" | "used" | "kept" | null; holdLetGo?: boolean }): string {
   const cancelled = input.outcome === "late_charge" ? "The call was cancelled after the free period" : "The call was cancelled";

@@ -745,6 +745,15 @@ async function main() {
     check("after five bookings a member cancelled themselves in one day, booking as a member waits until tomorrow", /cancelled several bookings today/.test(loop ?? "") && (await M(m.monthId)).setAsideCents === 3000, loop);
     check("the booking the host cancelled is not counted against the member", (await db.select().from(schema.bookings).where(and(eq(schema.bookings.customerId, m.member.id), eq(schema.bookings.stage, "cancelled")))).length === 6);
     await audit("after cancelling", m);
+
+    // The month ends with the $15.00 that came back because of the host still free. All of that kind in this month
+    // came from the call she cancelled herself, so the member reads exactly that
+    // (plans/127-host-warned-before-cancelling-a-members-call.md).
+    const end = (await M(m.monthId)).endsAt!;
+    await closeMonth(m.monthId, end);
+    const [shown] = await db.select({ name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
+    const [line] = await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.sourceKey, `monthend:${m.monthId}`));
+    check("at the month's end the $15.00 goes back to the card, and the line says she cancelled the booking", line?.amountCents === 1500 && line.reason === `Refunded because ${shown.name} cancelled the booking.`, line?.reason);
   });
 
   // ========================================================================
@@ -775,6 +784,9 @@ async function main() {
     const closed = await M(m.monthId);
     // Free at the end: 4 + 166 (host-caused) + 4 × 166 = 834; the host-caused 166 is paid back, 668 expires.
     check("at the month's end the small leftovers expire with the rest, and the host-caused part is paid back", closed.expiredCents === 668 && closed.paidBackCents === 166 && closed.usedCents === 166 && closed.status === "finished", `${placesOf(closed).join("/")} ${closed.status}`);
+    // Here the host-caused part came from a call she was not there for, not from one she cancelled: the older sentence stays (plans/127).
+    const [line] = await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.sourceKey, `monthend:${m.monthId}`));
+    check("and its line does not say she cancelled a booking", line?.reason === "Time the host cancelled or was not there for, and that was not used again by the end of the month.", line?.reason);
     await audit("after the month", m);
   });
 

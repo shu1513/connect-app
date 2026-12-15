@@ -13,7 +13,7 @@ import { db, schema } from "@/db";
 import { gatherCallPage, type CallPage } from "@/lib/call-page/gather";
 import { APP_ROOM_WORDS } from "@/lib/call-page/room-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
-import { CALL_WORDS, cancelRuleSentence, cancelWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
+import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { payOpensAt } from "@/lib/payments/rules";
@@ -134,7 +134,14 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     about: role === "host" && !callOver && page.about?.text ? { title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
     cancel:
       !callOver && page.cancel !== "not_allowed"
-        ? { words: cancelWords({ member: payment?.kind === "member_call", outcome: page.cancel, bookedPrice: page.bookedPrice, frozen: page.memberFrozen }), button: CALL_WORDS.cancelButton, shown: page.cancel, yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo }
+        ? {
+            // A host cancelling a member's call is told what it means for her pay (plans/127). The app shows these words above the button and in its question.
+            words: page.hostMemberCancel ? hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }) : cancelWords({ member: payment?.kind === "member_call", outcome: page.cancel, bookedPrice: page.bookedPrice, frozen: page.memberFrozen }),
+            button: CALL_WORDS.cancelButton,
+            shown: page.cancel,
+            yes: CALL_WORDS.cancelYes,
+            no: CALL_WORDS.cancelNo,
+          }
         : null,
     // A call that is over, or was cancelled, leads to its results, as the website's page does.
     details: over ? { label: CALL_WORDS.details } : null,
