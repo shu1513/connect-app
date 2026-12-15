@@ -118,6 +118,9 @@ Deploy", "Deploy latest commit"), as in step 4. Only then do they use the new se
    because new versions are started by hand: in Render, for the website and for the helper,
    "Manual Deploy", "Deploy latest commit". (A plain restart keeps the old settings.) Until
    then the helper does no payment work and `/api/health` says "not healthy".
+   **Always the website first, then the helper** (added 15 December 2026): only the website's
+   start brings the database up to date, and a helper started before it runs new code on the
+   old database.
 5. **The builder checks it:** the website answers, the helper finishes its rounds
    (`/api/health` says "healthy"), the call-quality part asks the website without an error, and
    Render's memory graph of each part stays under 512 MB.

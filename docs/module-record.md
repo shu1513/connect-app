@@ -18719,3 +18719,17 @@ Both need a rare order of events on top of a rare failure, both are about cents,
 exact in them would need a new helper step that asks Stripe after every failed refund. The line
 is read by the founder, who sends the money by hand in Stripe and sees her account there.
 
+CodeRabbit then read it (its hourly limit was used up at first; it was asked again once the
+limit had reset). Three comments, all marked minor. Two are the same two orders of events Astra
+had named, and were not taken for the same reason. For the second one it proposed to make the
+undo wait while another refund of the payment is still at Stripe; that would also hold back the
+notice that the customer's refund failed, for the sake of cents on the host's line. The third
+was taken: only the website's start brings the database up to date, so a helper put online
+before the website would run new code on the old database, and its first failed refund of this
+kind would be refused by the database until the website has gone online. That is true of every
+database change, not only this one. `render.yaml` and step 4 of
+`plans/111-going-online-on-render.md` now say: always the website first, then the helper.
+
+After the merge with main and these edits, the real try against Stripe's test mode was run once
+more, with the same result.
+
