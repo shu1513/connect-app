@@ -352,12 +352,17 @@ function OneRequest({ id }: { id: string }) {
       </Text>
       {problem ? <Notice>{problem}</Notice> : null}
 
-      <View>
-        <Words>
-          <Text style={styles.bold}>{page.stageWords}</Text>
-        </Words>
-        {page.reason ? <Words soft>{page.reason}</Words> : null}
-      </View>
+      {/* The card step has no sentence of its own: the server sends none, and no empty line is drawn. */}
+      {page.stageWords || page.reason ? (
+        <View>
+          {page.stageWords ? (
+            <Words>
+              <Text style={styles.bold}>{page.stageWords}</Text>
+            </Words>
+          ) : null}
+          {page.reason ? <Words soft>{page.reason}</Words> : null}
+        </View>
+      ) : null}
 
       <Card>
         {/* A customer sees a date and a price without the words "When" and "Price" (the founder, 14 December 2026; plans/120).

@@ -33,7 +33,7 @@ const booking = {
   title: "Call request to Maya",
   hostHandle: "maya",
   stage: "card",
-  stageWords: "Almost there: enter your card to send the request.",
+  stageWords: "",
   reason: null,
   startsAt: "2026-11-21T17:00:00.000Z",
   minutes: 30,

@@ -211,10 +211,11 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     title: withheld ? REQUEST_WORDS.titleNoName : requestTitle(booking, role, found.otherName),
     hostHandle: withheld ? null : found.hostHandle,
     stage: booking.stage,
-    // Past the card step's time: said as it is, in place of "enter your card".
+    // Past the card step's time: said as it is. The card step itself has no sentence (plans/120, decision 21), unless
+    // the app may not take the card: then the one line says that the request was never sent.
     // A booking of a kept time that ended at its card step was not left unanswered (the host had said yes by keeping
     // the time): it "was not booked", with the reason under it.
-    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : tooSoon ? tooSoon : mine && booking.keptTimeId && booking.stage === "ran_out" ? REQUEST_WORDS.keptNotBooked : stageWords({ ...booking, keptOver: found.keptOver }, role),
+    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : tooSoon ? tooSoon : mine && booking.keptTimeId && booking.stage === "ran_out" ? REQUEST_WORDS.keptNotBooked : mine && booking.stage === "card" && !atCard && !found.keptOver ? REQUEST_WORDS.cardStillNeeded : stageWords({ ...booking, keptOver: found.keptOver }, role),
     reason: withheld ? null : endedWords(booking, role),
     startsAt: booking.startsAt.toISOString(),
     minutes: booking.lengthMinutes,

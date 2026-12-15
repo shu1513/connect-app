@@ -21,8 +21,6 @@ allows.
 **1. His first paid call.** The booking step ("Call with Maya") has no tick box any more. He
 presses "Continue to card details" and comes to the card page:
 
-> Almost there: enter your card for request reservation.
->
 > **Your card**
 > Nothing is charged now.
 >
@@ -105,12 +103,17 @@ The founder's:
 2. Sam can switch and remove cards.
 3. No tick box.
 
-3a. **The card page says little (the founder, 14 December, on seeing the sample).** Its first
-    line is "Almost there: enter your card for request reservation." in place of "…enter your
-    card to send the request." The grey line under "Your card" is only "Nothing is charged
-    now.": the sentence "If Maya accepts the call, $50.00 is held…" stood on the page before,
-    and the founder does not want it said twice. (I offered a shorter first line, "Almost
-    there: enter your card to reserve."; the founder has not chosen between the two.)
+3a. **The card page says little (the founder, 14 December, on seeing the samples).** Its
+    first line, "Almost there: enter your card to send the request.", is removed altogether
+    (built at once, plans/120, decision 21). The sentence "If Maya accepts the call, $50.00 is
+    held…" is not said again there: it stood on the page before.
+3b. **Open, asked by the founder the same day:** whether the long sentence 'By pressing
+    "Request to book" you allow…' can move under "Card terms", and whether "Nothing is charged
+    now." can go as well. My answer: the long sentence can move, and one short grey line
+    should stay in view, "Nothing is charged now. Your card is saved for your next calls.",
+    because pressing "Request to book" does not tell a person that his card is kept, and with
+    no tick box that line is what shows he was told. The founder has not chosen. Until then
+    the picture of point 1 above is the older one.
 
 Mine, and the founder has not confirmed them:
 

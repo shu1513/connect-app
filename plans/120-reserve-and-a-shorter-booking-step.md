@@ -180,6 +180,17 @@ sight there.
   knows a host's country, not a customer's.
 - **A tick (✓) in place of "(account confirmed)".** Offered; the founder asked for the words to
   go and did not ask for a mark.
+21. The card page has no first sentence any more (the founder, 14 December: "we can just remove
+    that sentence all together"). "Almost there: enter your card to send the request." is gone;
+    the page goes from its heading to the time, the price and "Your card". Mine: the same
+    sentence of a time the host kept ("…enter your card to book the call.") is gone too; there
+    the grey line and the button still say that the card books the call. I had said that the
+    sentence tells a person who comes back later that nothing was sent; the founder decided.
+    The server sends the apps an empty sentence, and neither the page nor the app draws an
+    empty line (an app built before shows a small gap). One case keeps a sentence (Astra's
+    point): a call now begun on the website while such calls are switched off for the apps has
+    no card form in the app, so the app says "This request has not been sent yet. It still
+    needs your card."
 
 ## For the lawyer
 

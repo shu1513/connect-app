@@ -53,6 +53,9 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   const cardTooSoon = cardTooLate || keptOver ? null : (found.cardClock?.tooSoon ?? null);
   const clientSecret = role === "customer" && booking.stage === "card" && !cardTooLate && !cardTooSoon && !keptOver ? await cardFormSecret(booking, user, new Date()) : null;
 
+  // Where the request stands, in one sentence. The card step has none (the founder, 14 December 2026), so no line is drawn there.
+  const standing = cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver }, role));
+
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
       <p className="text-sm">
@@ -74,9 +77,11 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       )}
 
       {/* Past the card step's time, in the moments before the helper ends the request: said in place of "enter your card". */}
-      <p className="mt-4 font-medium" role={cardTooLate || cardTooSoon ? "alert" : undefined}>
-        {cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver }, role))}
-      </p>
+      {standing && (
+        <p className="mt-4 font-medium" role={cardTooLate || cardTooSoon ? "alert" : undefined}>
+          {standing}
+        </p>
+      )}
       {ended && <p className="mt-1 text-sm opacity-70">{ended}</p>}
       {role === "customer" && byMember && booking.stage === "paying" && (
         <form action={continueMemberAction} className="mt-4 text-sm">
