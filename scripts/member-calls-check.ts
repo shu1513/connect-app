@@ -2010,19 +2010,25 @@ async function main() {
             debt = await debtNow();
             await TB.takeBackPass(new Date(debt.dueAt!.getTime() - 1000), mine);
             const early = (await debtNow()).status;
-            // Stripe says the pay-back failed after all (the script says so in its place): it is owed again, as its next
-            // try, and her take-back is not taken while the member is without the money, although its day has come.
-            const wrongOne = await payBackFailedLate(paid.id, "re_not_this_one", "made up by the check script");
-            const reopened = await payBackFailedLate(paid.id, paid.stripeRefundId!, "made up by the check script");
-            const twice = await payBackFailedLate(paid.id, paid.stripeRefundId!, "made up by the check script");
+            // Stripe says the pay-back failed after all, because of a bank dispute (the script says so in its place): it
+            // is owed again, as its next try, and her take-back is not taken while the member is without the money,
+            // although its day has come. With this reason it is not stopped and nobody is told to pay by hand: the
+            // dispute decides who gets the money. (For every other reason it is stopped for good and paid by hand:
+            // membership-check.ts and host-way-member-check.ts play that.)
+            const byDispute = "charge_for_pending_refund_disputed";
+            const wrongOne = await payBackFailedLate(paid.id, "re_not_this_one", byDispute);
+            const reopened = await payBackFailedLate(paid.id, paid.stripeRefundId!, byDispute);
+            const twice = await payBackFailedLate(paid.id, paid.stripeRefundId!, byDispute);
             const [again2] = await owedLine();
             const monthOpen = await M(m.monthId);
             await TB.takeBackPass(new Date(debt.dueAt!.getTime() + 1000), mine);
-            check("a pay-back that fails after it was confirmed is owed again, once and only for that very refund; and the host's share is not taken while the member is without the money", !wrongOne && reopened && !twice && again2.status === "owed" && again2.attempt === paid.attempt + 1 && again2.stripeRefundId === null && monthOpen.toPayBackCents === monthWas.toPayBackCents + 300 && monthOpen.paidBackCents === monthWas.paidBackCents && (await debtNow()).status === "told" && (await stripe().transfers.retrieve(pa.stripeTransferId!)).amount_reversed === 0, { wrongOne, reopened, twice, status: again2.status });
-            // Its next try, an hour later at the earliest, pays it; then the take-back is taken. (A refund that really
-            // failed is passed over and the next try is sent. Here Stripe really paid the first one and only this script
-            // said it failed, so the next try finds it alive on Stripe's list and books it instead of paying a second
-            // time: plans/20-memberships-part-1-the-money.md, "The pay-back's follow-up, hardened".)
+            const onList = await db.select({ id: schema.owedByHand.id }).from(schema.owedByHand).where(like(schema.owedByHand.key, `%:pay-back:${paid.id}:%`));
+            const toldToPay = await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `refund-stopped:pay-back:${paid.id}:%`));
+            check("a pay-back that fails after it was confirmed is owed again, once and only for that very refund; when Stripe's reason is a bank dispute it is not stopped, the member is not on the list \"Owed by hand\" and the founders get no email to pay by hand; and the host's share is not taken while the member is without the money", !wrongOne && reopened && !twice && again2.status === "owed" && again2.attempt === paid.attempt + 1 && again2.stripeRefundId === null && again2.stoppedAt === null && onList.length === 0 && toldToPay.length === 0 && monthOpen.toPayBackCents === monthWas.toPayBackCents + 300 && monthOpen.paidBackCents === monthWas.paidBackCents && (await debtNow()).status === "told" && (await stripe().transfers.retrieve(pa.stripeTransferId!)).amount_reversed === 0, { wrongOne, reopened, twice, status: again2.status, stoppedAt: again2.stoppedAt, onList: onList.length, toldToPay: toldToPay.length });
+            // Its next try, an hour later at the earliest, pays it; then the take-back is taken. (Here Stripe really paid
+            // the first one and only this script said it failed, so the next try finds it alive on Stripe's list and books
+            // it instead of paying a second time: plans/20-memberships-part-1-the-money.md, "The pay-back's follow-up,
+            // hardened". In real life a month under a bank dispute sends nothing until the dispute is over.)
             await sendPayBack(again2.id, new Date(Date.now() + 2 * HOUR));
             const paidAgain = (await owedLine())[0];
             const chargeNow = monthPaid.stripeChargeId ? await stripe().charges.retrieve(monthPaid.stripeChargeId) : null;

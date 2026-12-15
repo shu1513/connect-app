@@ -323,6 +323,8 @@ async function main() {
         }
         await db.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.monthId, monthIds));
         await db.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.monthId, monthIds));
+        // (The founders' emails about a pay-back that was stopped are addressed to the founders: found by the pay-back's line, before it goes.)
+        for (const line of await db.select({ id: schema.membershipRefunds.id }).from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds))) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `refund-stopped:pay-back:${line.id}:%`));
         await db.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds));
         if (payments.length > 0) await db.delete(schema.payments).where(inArray(schema.payments.id, payments));
       }

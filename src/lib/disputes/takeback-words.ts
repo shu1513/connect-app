@@ -440,13 +440,23 @@ export function refundStoppedWordsForFounder(input: { what: string; customerName
   };
 }
 
-export function refundNeverArrivedWordsForFounder(input: { what: string; customerName: string; refunded: string; reason: string; hostName?: string; fromOwnAccount?: string | null }): Told {
+/**
+ * In place of "pay it by hand", in the founders' emails about a failed refund, when Stripe says it failed because the
+ * customer disputed the payment at their bank (its reason `charge_for_pending_refund_disputed`; the caller says so
+ * with `byDispute`). The dispute then decides who gets the money, and Stripe's guide says not to pay the customer
+ * another way as well (docs/module-record.md, "A refund that can never be paid").
+ */
+const disputeDecidesWords = (customerName: string) =>
+  `Stripe says this refund failed because ${customerName} disputed the payment at their bank. The dispute now decides who gets the money. Do not pay ${customerName} another way as well: they could get the money twice.`;
+
+export function refundNeverArrivedWordsForFounder(input: { what: string; customerName: string; refunded: string; reason: string; hostName?: string; fromOwnAccount?: string | null; byDispute?: boolean }): Told {
   return {
     subject: `A refund did not go through: ${input.customerName}, ${input.refunded}`,
     text:
       `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was accepted by Stripe and then failed before it was finished. What Stripe says: ${input.reason}\n\n` +
       `The customer did not get the money. The app never counted this refund as given, so nothing else changed: the payment, the host's share and ${APP_NAME}'s fee are as they were. ` +
-      `The customer may have been told by email that the money was on its way back. If they should still get it, ask them how they want it and pay it by hand: after a refund has failed, Stripe says to pay the customer another way.` +
+      `The customer may have been told by email that the money was on its way back. ` +
+      (input.byDispute ? disputeDecidesWords(input.customerName) : `If they should still get it, ask them how they want it and pay it by hand: after a refund has failed, Stripe says to pay the customer another way.`) +
       (input.fromOwnAccount ? fromOwnAccountWords(input.hostName ?? "The host", input.fromOwnAccount) : ""),
   };
 }
@@ -464,12 +474,15 @@ export function refundFellAwayWordsForFounder(input: {
   excess?: string | null;
   /** A host paid in her own name: what this refund took out of her own Stripe account and Stripe did not put back. */
   fromOwnAccount?: string | null;
+  /** Stripe says it failed because of a bank dispute: the founders are not told to pay by hand (`disputeDecidesWords`). */
+  byDispute?: boolean;
 }): Told {
   return {
     subject: `A refund failed after Stripe had confirmed it: ${input.customerName}, ${input.refunded}`,
     text:
       `The refund of ${input.refunded} to ${input.customerName} for ${input.what} first went through at Stripe and then failed. What Stripe says: ${input.reason}\n\n` +
-      `The customer did not get the money; it is back in ${APP_NAME}'s Stripe balance. The app has undone its record of the refund: that payment counts as refunded by ${input.refunded} less, and the host's share and ${APP_NAME}'s fee are as they were before it. The customer had been told by email that the refund was on its way. If they should still get the money, ask them how they want it and pay it by hand: after a refund has failed, Stripe says to pay the customer another way.` +
+      `The customer did not get the money; it is back in ${APP_NAME}'s Stripe balance. The app has undone its record of the refund: that payment counts as refunded by ${input.refunded} less, and the host's share and ${APP_NAME}'s fee are as they were before it. The customer had been told by email that the refund was on its way. ` +
+      (input.byDispute ? disputeDecidesWords(input.customerName) : `If they should still get the money, ask them how they want it and pay it by hand: after a refund has failed, Stripe says to pay the customer another way.`) +
       (input.debt === null
         ? ""
         : input.debt.paidBack === null
@@ -587,12 +600,15 @@ export function refundTotalsWordsForFounder(input: { what: string; hostName: str
  * To the founder: a refund of a contribution or a tip failed at Stripe after it had been confirmed, and it had no
  * take-back (it was given before the host collected, or in the old way from Connect's own money).
  */
-export function contributionRefundFailedWordsForFounder(input: { what: string; customerName: string; hostName: string; refunded: string; reason: string; connectsOwn: boolean; underpaid: string | null; fromOwnAccount?: string | null }): Told {
+export function contributionRefundFailedWordsForFounder(input: { what: string; customerName: string; hostName: string; refunded: string; reason: string; connectsOwn: boolean; underpaid: string | null; fromOwnAccount?: string | null; byDispute?: boolean }): Told {
   return {
     subject: "A refund failed at Stripe after it was confirmed",
     text:
       `The refund of ${input.refunded} for ${input.what} did not go through after all. Stripe first confirmed it and then reported that it failed (${input.reason}): the customer's bank sent the money back. ${input.customerName} did not get the money.\n\n` +
-      `The app has undone its record of it: the payment counts as refunded by that much less, and ${input.connectsOwn ? `${APP_NAME}'s cost for it is off the books` : `${input.hostName}'s share of the payment is whole again`}. It is not sent again: after a refund has failed, Stripe says to pay the customer another way. This one needs you: ask ${input.customerName} how they want the money, and pay it by hand. It is on the list "Owed by hand".` +
+      `The app has undone its record of it: the payment counts as refunded by that much less, and ${input.connectsOwn ? `${APP_NAME}'s cost for it is off the books` : `${input.hostName}'s share of the payment is whole again`}. ` +
+      (input.byDispute
+        ? `It is not sent again. ${disputeDecidesWords(input.customerName)}`
+        : `It is not sent again: after a refund has failed, Stripe says to pay the customer another way. This one needs you: ask ${input.customerName} how they want the money, and pay it by hand. It is on the list "Owed by hand".`) +
       (input.underpaid ? `\n\n${input.hostName} collected their share while it was smaller: ${input.underpaid} more is theirs now. The app does not send it by itself. Send it to them in Stripe.` : "") +
       (input.fromOwnAccount ? fromOwnAccountWords(input.hostName, input.fromOwnAccount) : ""),
   };

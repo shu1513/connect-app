@@ -19119,3 +19119,45 @@ fail on main as well, because the script was not kept up with earlier changes: i
 old lowest price of $5.00, the old words of an invitation, and two lists of files that have
 since grown by the phone apps' addresses and the invitation after a call. They are left for a
 change of their own.
+
+CodeRabbit read the change a third time. Three points, all taken:
+
+- **A pay-back that fails late because of a bank dispute.** The rule above (a refund that failed
+  because of a bank dispute is not ended and nobody is told to pay by hand) held for a try that
+  fails at once, but not for a pay-back that Stripe had confirmed and that failed later: that
+  one was stopped for every reason (`payBackFailedLate`). Example: Sam is owed $15.00, Stripe
+  confirms the pay-back and then says it failed because Sam disputed the charge. The founders
+  would have been told to pay Sam $15.00 by hand, and the bank could have given Sam the same
+  $15.00. Now `payBackFailedLate` asks the same rule (`failedForGood`): for this reason the
+  line is owed again and not stopped, nobody goes onto the list, and no email is sent.
+- **The founders' emails.** The email about a call's refund that failed before it was confirmed
+  said "ask them how they want it and pay it by hand" for every reason. When Stripe's reason is
+  the bank dispute it now says: "Stripe says this refund failed because Ben disputed the
+  payment at their bank. The dispute now decides who gets the money. Do not pay Ben another
+  way as well: they could get the money twice." CodeRabbit named that one email. The two
+  sister emails (a call's refund, and a tip's or contribution's refund, that failed after it
+  was confirmed) carried the same sentence and are changed the same way, and for this reason
+  those two steps no longer put the customer onto the list "Owed by hand" (`undoFailedRefund`,
+  `undoFailedContributionRefund`). What is owed to the host in those steps is as before.
+- **The check scripts' clean-up.** `membership-check.ts` and `host-way-member-check.ts` left
+  the founders' email "A refund could not be paid" in the test database after each run: it is
+  addressed to the founders, and the clean-up only removed emails to the run's own people.
+  They now remove it by the pay-back's line, as `contribution-check.ts` already did.
+
+Found on the way: `member-calls-check.ts` (journey 19, with `--payouts`) had not been brought
+up to date with this change either. It said in Stripe's place that a confirmed pay-back had
+failed, and then expected the next try to pay it; since this change that pay-back is stopped,
+so three of its checks failed. The journey now gives the bank dispute as the reason, which is
+the one case in which a late failure is owed again, and checks that the line is not stopped,
+that nobody is on the list and that no email tells the founders to pay by hand.
+
+Checked after these edits: the tests (one new: the three emails for a bank dispute), the type
+check and the style check. Run for real against Stripe's test mode, each on a private
+database: the try of this change once more, with two cases added (pretended, on refunds that
+Stripe had really confirmed: a contribution's refund and a member's pay-back that then fail
+because of a bank dispute), 28 of 28; journey 19 of `member-calls-check.ts --payouts` passes,
+and with the old `payBackFailedLate` put back for one run its new check fails, as it should.
+`host-way-member-check.ts` (78 of 78) and `membership-check.ts` (564 pass, the same 4 fail as
+before and on main) were run on a private copy of the test data that has a founder: the
+founders' emails "A refund could not be paid" in it numbered 3 before the two runs and 3 after,
+all three from runs made before this fix.

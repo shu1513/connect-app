@@ -79,8 +79,10 @@ export async function earlierTakingAtStripe(params: PayBackParams): Promise<Stri
 /**
  * Stripe says that a pay-back it had confirmed failed after all (plans/50-part-2-member-time-owed-back.md). With the
  * month locked, and once: it is owed again. It is not sent again: Stripe takes no other refund of a charge after one
- * failed, so it is stopped for good and the founders pay it by hand (`stopForGood`). Until it is really paid, a
- * host's take-back that rests on it is not taken (disputes/takeback.ts, refundStands).
+ * failed, so it is stopped for good and the founders pay it by hand (`stopForGood`). Not when Stripe says it failed
+ * because of a bank dispute: then the dispute decides who gets the money, so the line is owed again and not stopped,
+ * and nobody is told to pay by hand (the same rule as for a try that fails at once: `failedForGood`). Until it is
+ * really paid, a host's take-back that rests on it is not taken (disputes/takeback.ts, refundStands).
  */
 export async function payBackFailedLate(refundId: string, stripeRefundId: string, reason: string, now: Date = new Date()): Promise<boolean> {
   const [seen] = await db.select({ monthId: lines.monthId }).from(lines).where(eq(lines.id, refundId));
@@ -88,8 +90,11 @@ export async function payBackFailedLate(refundId: string, stripeRefundId: string
   return db.transaction(async (tx) => {
     await lockForMonth(tx, seen.monthId);
     if (!(await payBackUndone(tx, refundId, stripeRefundId, reason, now))) return false;
-    const [line] = await tx.select().from(lines).where(eq(lines.id, refundId));
-    await stopForGood(tx, line, "failed", reason, now);
+    const forGood = failedForGood({ stripeRefundId, why: reason });
+    if (forGood) {
+      const [line] = await tx.select().from(lines).where(eq(lines.id, refundId));
+      await stopForGood(tx, line, forGood, reason, now);
+    }
     return true;
   });
 }

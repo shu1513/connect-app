@@ -48,6 +48,7 @@ import { inOwnMoney, ownMoneyText } from "@/lib/payments/own-money";
 import { inTime } from "@/lib/payments/disputes";
 import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
 import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
+import { FAILED_BY_DISPUTE } from "@/lib/payments/refund-tries";
 import { stripe } from "@/lib/payments/stripe";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { lockForPayment, lockShare } from "@/lib/contributions/locks";
@@ -1741,9 +1742,11 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
       short = shortInOwnAccountCents({ madeInHostsName: share.sellerCountry !== null, shareSent: share.transferStatus === "sent", refundAfterCollection: line.afterCollection, refundCents: share.refundedCents - refundedCents, chargeCents: share.chargedCents, originalHostShareCents: share.originalHostShareCents, refundedCents, hostSideRefundedCents: share.hostSideRefundedCents ?? 0 });
     }
     const about = await aboutOwner(tx, { kind: "contribution", id: seen.parentId });
-    // The two amounts the founder is told to pay by hand below, each once on the list "Owed by hand".
+    // The two amounts the founder is told to pay by hand below, each once on the list "Owed by hand". (Not the
+    // customer's when Stripe says the refund failed because of a bank dispute: the dispute decides who gets that.)
+    const byDispute = reason === FAILED_BY_DISPUTE;
     if (about) {
-      await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: line.amountCents, event: `contribution-refund:${line.id}`, paymentId: share?.id });
+      await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : line.amountCents, event: `contribution-refund:${line.id}`, paymentId: share?.id });
       await writeOwedByHand(tx, { personId: about.hostId, reason: "share_not_sent", amountCents: underpaid, event: `contribution-refund:${line.id}`, paymentId: share?.id });
       await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event: `contribution-refund:${line.id}`, paymentId: share?.id });
     }
@@ -1751,7 +1754,7 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
     if (about && people) {
       const names = { host: people.hostName, customer: people.customer.name };
       for (const founder of people.founders) {
-        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid) : null, fromOwnAccount: short > 0 ? formatMoney(short) : null });
+        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid) : null, fromOwnAccount: short > 0 ? formatMoney(short) : null, byDispute });
         await queueEmail(tx, { to: founder.email, key: `contribution-refund-failed-late:${line.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe projects page (admin login):\n${appUrl()}/admin/projects\n` });
       }
     }
@@ -1787,7 +1790,7 @@ export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: strin
   if (!about || !people) return;
   const names = { host: people.hostName, customer: people.customer.name };
   for (const founder of people.founders) {
-    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short) : null });
+    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short) : null, byDispute: reason === FAILED_BY_DISPUTE });
     await queueEmail(tx, { to: founder.email, key: `refund-never-arrived:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe refund page (admin login):\n${appUrl()}/admin/refund\n` });
   }
 }
@@ -1958,9 +1961,11 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     const about = await aboutOwner(tx, await ownerOfShare(tx, payment.id));
     // The amounts the founder is told to pay by hand below, each once on the list "Owed by hand": the customer's
     // refund, which did not arrive; her share that was never sent; and what was taken too much for a later refund.
+    // (Not the customer's when Stripe says the refund failed because of a bank dispute: the dispute decides who gets that.)
+    const byDispute = reason === FAILED_BY_DISPUTE;
     if (about) {
       const line = { event: `refund:${refund.id}`, paymentId: payment.id, refundId: refund.id };
-      await writeOwedByHand(tx, { ...line, personId: about.customerId, reason: "refund_failed", amountCents: refund.amountCents });
+      await writeOwedByHand(tx, { ...line, personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : refund.amountCents });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "share_not_sent", amountCents: underpaid });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "taken_too_much", amountCents: excess });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "taken_from_own_account", amountCents: short });
@@ -1983,6 +1988,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
           underpaid: underpaid > 0 ? formatMoney(underpaid) : null,
           excess: excess > 0 ? formatMoney(excess) : null,
           fromOwnAccount: short > 0 ? formatMoney(short) : null,
+          byDispute,
         });
         await queueEmail(tx, { to: founder.email, key: `refund-failed-late:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\n${debt ? `The take-back's page (admin login):\n${appUrl()}${debtPath(debt.id)}?as=founder` : parentId ? `The projects page (admin login):\n${appUrl()}/admin/projects` : `The refund page (admin login):\n${appUrl()}/admin/refund`}\n` });
       }
