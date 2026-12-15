@@ -17,7 +17,7 @@ export const CONTACTS_WORDS = {
   theirPage: "Their page: book another call",
   /** An open invitation: the moment it runs out stands between the two. ("Open until", as the invited person reads it too.) */
   invitedBefore: "Invited to your membership. The invitation is open until",
-  invitedAfter: ", and a place is kept for them until then.",
+  invitedAfter: ".",
   takeBack: "Take the invitation back",
   joining: "Is joining your membership right now.",
   member: "A member of yours.",

@@ -10,7 +10,7 @@ describe("the two lists of people, as the website and the app both say them", ()
     expect(CONTACTS_WORDS.none).toBe("Nobody yet. People appear here after a call you were both in.");
     expect([CONTACTS_WORDS.calls(1), CONTACTS_WORDS.calls(2), CONTACTS_WORDS.calls(11)]).toEqual(["1 call, the last on", "2 calls, the last on", "11 calls, the last on"]);
     expect(CONTACTS_WORDS.theirPage).toBe("Their page: book another call");
-    expect(`${CONTACTS_WORDS.invitedBefore} [the moment]${CONTACTS_WORDS.invitedAfter}`).toBe("Invited to your membership. The invitation is open until [the moment], and a place is kept for them until then.");
+    expect(`${CONTACTS_WORDS.invitedBefore} [the moment]${CONTACTS_WORDS.invitedAfter}`).toBe("Invited to your membership. The invitation is open until [the moment].");
     expect(CONTACTS_WORDS.takeBack).toBe("Take the invitation back");
     expect(CONTACTS_WORDS.joining).toBe("Is joining your membership right now.");
     expect(CONTACTS_WORDS.member).toBe("A member of yours.");
