@@ -109,7 +109,8 @@ function checkedDetails(input: { displayName: string; about: string; pricePer15C
   }
   // Her name is the big line wherever she is shown, with her confirmed account under it ("YouTube @mayacooks"). A name
   // typed as "@mayacooks" would read like an account that nobody confirmed (15 December 2026).
-  if (displayName.includes("@")) throw new ProfileError(NAME_NO_AT);
+  // (Read in its plain form too: a wide "＠" from a phone keyboard, or a small "﹫", looks the same.)
+  if (displayName.normalize("NFKC").includes("@")) throw new ProfileError(NAME_NO_AT);
   if (about.length > ABOUT_MAX) throw new ProfileError(`The "about" text can be up to ${ABOUT_MAX} characters.`);
   const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents);
   if (problem) throw new ProfileError(problem);

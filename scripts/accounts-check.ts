@@ -319,7 +319,7 @@ async function main() {
       check("a blocked handle is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "admin" })));
       check("a blocked handle with underscores is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "sup_port" })));
       check("a handle with other alphabets is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "jаne_doe" })));
-      check("a display name with \"@\" in it is refused in the form's own sentence: it would read like an account nobody confirmed", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, displayName: "@famousperson" }), 'cannot contain "@"'));
+      check("a display name with \"@\" in it is refused in the form's own sentence: it would read like an account nobody confirmed", (await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, displayName: "@famousperson" }), 'cannot contain "@"')) && (await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, displayName: "＠famousperson" }), 'cannot contain "@"')));
       check("a price under $1 is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 99 })));
       check("so is a price of zero: a host cannot offer free calls", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 0 }), "at least $1.00"));
       // Where a host can be based: only the countries Connect can pay in (plans/27-hosts-abroad.md). Never guessed.

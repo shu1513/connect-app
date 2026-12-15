@@ -19045,3 +19045,10 @@ where it needs a seeded admin account, which that private database does not have
 at phone width of made-up hosts, shown to the founder: the list after "@mayacooks" and after
 "Maya", a card of each kind, the link picture, and the top of "Call Maya now". Not tried: the
 phone apps on a phone or simulator.
+
+**After the pull request (shu1513/connect-app#414).** The automatic security check on the
+commit found one gap in the new rule about "@": a wide "＠", as some phone keyboards type it,
+was not refused. The name is now read in its plain form first, so "＠" and "﹫" are refused too;
+`accounts-check` tries both. CodeRabbit answered that its review limit was reached, so the
+builder read the whole change line by line in its place, as the standing rule says, and found
+nothing further to change.
