@@ -353,7 +353,7 @@ async function main() {
     const contacts = await page("/contacts", host);
     check("\"People you have talked to\" offers to invite the person she talked to, and nobody else", contacts.words.includes(`Invite ${alice.name} to your membership`) && !contacts.words.includes(stranger.name));
     const invitedReply = await press(host, "/contacts", `Invite ${alice.name} to your membership`);
-    const invitation = await emailTo(alice.email, "invites you to a membership");
+    const invitation = await emailTo(alice.email, "inner circle");
     const invitedRow = await membershipOf(alice, host);
     check("the invitation is sent, with a link to the invitation's own page", invitedReply.found && invitedRow?.status === "invited" && Boolean(invitation?.link.startsWith(`/h/${handle}/membership?invite=${invitedRow.inviteId}`)), `${noticeOf(invitedReply)} ${invitation?.link}`);
     const inviteLink = invitation?.link ?? "";
@@ -632,7 +632,7 @@ async function main() {
     const frank = await signUp("Frank");
     await talked(host, frank);
     await press(host, "/contacts", `Invite ${frank.name} to your membership`);
-    const frankOld = (await emailTo(frank.email, "invites you to a membership"))?.link ?? "";
+    const frankOld = (await emailTo(frank.email, "inner circle"))?.link ?? "";
     check("a sixth person has an open invitation", (await page(frankOld, frank)).status === 200 && (await membershipOf(frank, host))?.status === "invited");
     const mondayThere = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1;
     const removal = await hoursSave(host.id, { remove: [monday.id] });

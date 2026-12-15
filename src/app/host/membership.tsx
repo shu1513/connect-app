@@ -57,9 +57,9 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
         <p className="mt-3 text-sm">
           <Parts parts={HOST_WORDS.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents)} />
         </p>
-      ) : (
-        <p className="mt-3 text-sm">{offer ? HOST_WORDS.offerOff : HOST_WORDS.noOffer}</p>
-      )}
+      ) : offer ? (
+        <p className="mt-3 text-sm">{HOST_WORDS.offerOff}</p>
+      ) : null}
 
       {room && <p className="mt-2 text-sm">{HOST_WORDS.room(room.hoursMinutes, room.promisedMinutes, room.placesLeft)}</p>}
 

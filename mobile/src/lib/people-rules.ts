@@ -24,7 +24,7 @@ const isHourOrNull = (value: unknown): value is number | null => value === null 
 
 /** Whether the server's answer really is the list "People you have talked to", with the parts the screen reads. Anything else is treated as not reached. */
 export function isContacts(value: unknown): value is AppContacts {
-  if (!isThing(value) || !isLabel(value.title) || !isText(value.intro) || !isTextOrNull(value.none) || !isTextOrNull(value.said) || !Array.isArray(value.people)) return false;
+  if (!isThing(value) || !isLabel(value.title) || !isTextOrNull(value.intro) || !isTextOrNull(value.none) || !isTextOrNull(value.said) || !Array.isArray(value.people)) return false;
   // An empty list says so: a screen with nothing on it would look like one that did not load.
   if (value.people.length === 0 && !isLabel(value.none)) return false;
   return value.people.every((one) => {

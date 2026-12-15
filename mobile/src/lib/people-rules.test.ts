@@ -15,7 +15,7 @@ const person = (over: Partial<AppContact> = {}): AppContact => ({
   datedNotes,
   ...over,
 });
-const contacts = (over: Partial<AppContacts> = {}): AppContacts => ({ title: "People you have talked to", intro: "Everyone you have had a call with.", none: null, said: null, people: [person()], ...over });
+const contacts = (over: Partial<AppContacts> = {}): AppContacts => ({ title: "People you have talked to", intro: null, none: null, said: null, people: [person()], ...over });
 
 const hours = Array.from({ length: 24 }, (_, hour) => ({ value: hour * 60, words: `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}` }));
 const form = { note: "You can get an availability email from a host no more than once every 20 hours.", accountOff: null, online: "When they are available now", between: "only between", and: "and", anyTime: "any time", save: "Save", hours };
@@ -37,7 +37,7 @@ describe("people you have talked to, in the app", () => {
     expect(isContacts(contacts())).toBe(true);
     expect(isContacts(contacts({ people: [person({ name: "Maya Hours", page: { handle: "maya", label: "Their page: book another call" }, invite: null, note: null, datedNotes: null })] }))).toBe(true);
     expect(isContacts(contacts({ people: [], none: "Nobody yet. People appear here after a call you were both in." }))).toBe(true);
-    expect(isContacts(contacts({ said: "Invited. They have 24 hours to join.", people: [person({ invite: null, membership: { words: ["Invited to your membership. The invitation runs out on ", { time: "2026-12-01T18:00:00.000Z" }, ", and holds a place until then."], takeBack: { label: "Take the invitation back", invitation: "mark-of-that-invitation" } } })] }))).toBe(true);
+    expect(isContacts(contacts({ said: "Invited. They have 24 hours to join.", people: [person({ invite: null, membership: { words: ["Invited to your membership. The invitation is open until ", { time: "2026-12-01T18:00:00.000Z" }, "."], takeBack: { label: "Take the invitation back", invitation: "mark-of-that-invitation" } } })] }))).toBe(true);
     expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["A member of yours."], takeBack: null }, note: { ...note, text: null } })] }))).toBe(true);
   });
 

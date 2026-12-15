@@ -253,7 +253,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       {own && invitedUntil && (
         <section className={`${warm.card} mt-6`}>
-          <h2 className="text-lg font-semibold">{profile.displayName} invites you to a membership</h2>
+          <h2 className="text-lg font-semibold">{`You are invited to join ${profile.displayName}'s inner circle`}</h2>
           <p className="mt-1">
             A fixed amount each month, as talk time with {profile.displayName} at a lower price. The invitation is open until <LocalTime iso={invitedUntil.toISOString()} />. Nothing is charged unless you join.
           </p>

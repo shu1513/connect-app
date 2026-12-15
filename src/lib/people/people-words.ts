@@ -11,14 +11,13 @@ import { EMAILS } from "@/lib/follows/rules";
 
 export const CONTACTS_WORDS = {
   title: "People you have talked to",
-  intro: "Everyone you have had a call with. Someone you have blocked, or who has blocked you, is not listed.",
   none: "Nobody yet. People appear here after a call you were both in.",
   /** "2 calls, the last on": the moment of the last call follows. */
   calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"}, the last on`,
   theirPage: "Their page: book another call",
-  /** An open invitation: the moment it runs out stands between the two. */
-  invitedBefore: "Invited to your membership. The invitation runs out on",
-  invitedAfter: ", and holds a place until then.",
+  /** An open invitation: the moment it runs out stands between the two. ("Open until", as the invited person reads it too.) */
+  invitedBefore: "Invited to your membership. The invitation is open until",
+  invitedAfter: ".",
   takeBack: "Take the invitation back",
   joining: "Is joining your membership right now.",
   member: "A member of yours.",

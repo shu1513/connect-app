@@ -124,7 +124,8 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
   // The founder's switch is off while she has a membership or members: said in every position, since her list and its buttons stay.
   if (!open) lines.push({ words: [HOST_WORDS.notOpenNow], alert: true });
   if (sells) {
-    lines.push({ words: offer?.on ? HOST_WORDS.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents) : [offer ? HOST_WORDS.offerOff : HOST_WORDS.noOffer] });
+    // A host who has never offered one is told nothing here: the form says it (the founder, 14 December 2026).
+    if (offer) lines.push({ words: offer.on ? HOST_WORDS.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents) : [HOST_WORDS.offerOff] });
     if (room) lines.push({ words: [HOST_WORDS.room(room.hoursMinutes, room.promisedMinutes, room.placesLeft)] });
     // Whether her payout account is ready was read from what is stored, with Stripe not asked: said as what was last known.
     if (page.cannotOffer) lines.push({ words: [page.cannotOffer === "payouts" ? HOST_APP_WORDS.payoutsLastKnown : HOST_WORDS.cannotOffer[page.cannotOffer]], soft: true });
