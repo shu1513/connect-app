@@ -11,7 +11,9 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { BOOK_WORDS, bookPoints, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
+import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
+import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
+import { savedCardsOf } from "@/lib/booking/saved-cards";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
@@ -60,6 +62,10 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   const forKept = page.keptTimeId !== null;
   // The person is taken at that time by something of their own: said plainly, with nothing to send.
   if (page.ownTaken) return { kind: "taken", title: BOOK_WORDS.keptTitle(name), words: BOOK_WORDS.keptOwnTaken, button: BOOK_WORDS.keptOwnTakenLink };
+  // The one button, as on the website (plans/122): pressing it under the card's words is the yes.
+  const button = forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
+  // The person's cards that can be used, the one a new call uses on top (plans/121-saved-cards.md).
+  const usable = page.paid ? (await savedCardsOf(person.id, now)).filter((card) => !card.expired) : [];
   return {
     kind: "ok",
     kept: page.keptTimeId,
@@ -83,8 +89,22 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     cardTermsFold: page.paid ? { beside: cardTermsWords(page.totalCents, forKept), title: BOOK_WORDS.cardTermsTitle, more: cardTermsMore(page.totalCents, forKept) } : null,
     // Which wording the box stands beside. It goes back with the request: a tick for other words is not taken.
     cardTermsVersion: page.paid ? CARD_CONSENT_VERSION : null,
+    card: page.paid
+      ? {
+          title: CARD_WORDS.title,
+          publishableKey: stripePublishableKey(),
+          saved: usable.map((card) => ({ id: card.id, label: card.label, terms: cardTermsMore(page.totalCents, forKept, { button, card: { label: card.label } }) })),
+          full: usable.length >= MAX_SAVED_CARDS ? CARD_WORDS.full : null,
+          change: CARD_WORDS.change,
+          useNew: CARD_WORDS.useNew,
+          savedLine: CARD_WORDS.savedLine,
+          termsTitle: BOOK_WORDS.cardTermsTitle,
+          termsNew: cardTermsMore(page.totalCents, forKept, { button, card: "new" }),
+          notSaved: REQUEST_WORDS.cardNotSaved,
+        }
+      : null,
     idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
-    button: forKept ? BOOK_WORDS.keptButton(page.paid) : BOOK_WORDS.button(page.paid),
+    button,
     // Made here, as the website's page makes it when it is shown: sent twice with it, a request counts once.
     // (A key for the app carries the moment it was made, and makes a request for half a day and no longer.)
     requestKey: newRequestKey(now),
