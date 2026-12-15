@@ -4,7 +4,7 @@
  * reads them, and deciding which addresses the app may open or hand to Stripe's kit. Plain logic
  * with no phone in it, so it can be tested on its own.
  */
-import type { AppBooking, AppBookSummary, AppCardStep, AppDatedNoteDone, AppDatedNotes, AppIdentity, AppNoteSaved, AppPart, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
+import type { AppBookCard, AppBooking, AppBookSummary, AppCards, AppCardStep, AppDatedNoteDone, AppDatedNotes, AppIdentity, AppNoteSaved, AppPart, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
 import { isHeading } from "./host-rules";
 import { isIdentityNotice } from "./legal-rules";
 
@@ -63,6 +63,45 @@ export function cardFold(summary: AppBookSummary | null): { beside: string; titl
   const { beside, title, more } = fold as Record<string, unknown>;
   if (!isText(beside) || !isText(title) || !isText(more) || beside === "" || title === "" || more === "") return null;
   return summary.cardTerms === `${beside} ${more}` ? { beside, title, more } : null;
+}
+
+/**
+ * The card part of a summary (plans/121-saved-cards.md, plans/122-book-on-the-calendar.md): the person's saved
+ * cards, or the field for a new one, on the same screen as the request and with no box to tick. Null for a free
+ * call, for an answer of a server from before, and for a part that cannot be read whole: the screen then does
+ * not send a paid request from here.
+ */
+export function bookCard(summary: AppBookSummary | null): AppBookCard | null {
+  if (!summary || summary.kind !== "ok" || summary.cardTerms === null) return null;
+  const card: unknown = summary.card;
+  if (!isThing(card)) return null;
+  const words = [card.title, card.change, card.useNew, card.savedLine, card.termsTitle, card.termsNew, card.notSaved];
+  if (!words.every((one) => isText(one) && one !== "")) return null;
+  if (!isText(card.publishableKey) || !/^pk_(test|live)_[A-Za-z0-9]+$/.test(card.publishableKey)) return null;
+  if (!Array.isArray(card.saved) || !card.saved.every((one) => isThing(one) && isId(one.id) && isText(one.label) && one.label !== "" && isText(one.terms) && one.terms !== "")) return null;
+  if (!(card.full === null || (isText(card.full) && card.full !== ""))) return null;
+  // A full list always has a card to use: without one there would be nothing to send a request with.
+  if (card.full !== null && card.saved.length === 0) return null;
+  return card as AppBookCard;
+}
+
+/**
+ * Which card a request goes with: the one the person chose while it can still be chosen, else the card a new
+ * call uses (the first), else a card typed now. `NEW_CARD` stands for a card typed now.
+ */
+export const NEW_CARD = "new";
+export function chosenCard(card: AppBookCard, choice: string | null): string {
+  const fallback = card.saved[0]?.id ?? NEW_CARD;
+  if (choice === null) return fallback;
+  if (choice === NEW_CARD) return card.full === null ? NEW_CARD : fallback;
+  return card.saved.some((one) => one.id === choice) ? choice : fallback;
+}
+
+/** Whether an answer really is "Your cards", with the parts the screen reads. */
+export function isCards(data: unknown): data is AppCards {
+  if (!isThing(data) || ![data.title, data.intro, data.none, data.usedFirst, data.useFirst, data.remove].every(isText)) return false;
+  if (data.said !== undefined && !isText(data.said)) return false;
+  return Array.isArray(data.cards) && data.cards.every((one) => isThing(one) && isId(one.id) && isText(one.label) && isText(one.line) && typeof one.expired === "boolean" && typeof one.first === "boolean");
 }
 
 export function foldedPoints(summary: Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>): { view: AppPart[][]; folded: AppPart[][] } {

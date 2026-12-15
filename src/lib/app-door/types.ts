@@ -693,6 +693,13 @@ export type AppBookSummary =
       cardTermsFold?: { beside: string; title: string; more: string } | null;
       /** Which wording that is; handed back with the request. Null for a free call. */
       cardTermsVersion: string | null;
+      /**
+       * The card on the same screen as the request, with no box to tick (plans/121-saved-cards.md,
+       * plans/122-book-on-the-calendar.md). An app that knows it shows no box: pressing the button under these words
+       * is the yes, and it sends `cardTerms: true` with the wording's version. Null for a free call; not sent by a
+       * server from before.
+       */
+      card?: AppBookCard | null;
       /** That the host sees the person's ID is confirmed; null when it is not. */
       idLine: string | null;
       button: string;
@@ -726,6 +733,43 @@ export type AppBookSummary =
       /** The price this summary showed, handed back as it is when the request is sent. */
       seen: { price: number };
     };
+
+/** The card part of a request (see `AppBookSummary`, kind "ok"): the person's saved cards, or the field for a new one. */
+export type AppBookCard = {
+  title: string;
+  /** Stripe's public key: the app sets Stripe up with it before it shows the card field. */
+  publishableKey: string;
+  /** The cards that can be used, the one a new call uses on top. `terms` is what stands under "Card terms" when this card is chosen. */
+  saved: Array<{ id: string; label: string; terms: string }>;
+  /** Said in place of the card field when the person's list is full: no new card is typed then. Null otherwise. */
+  full: string | null;
+  change: string;
+  useNew: string;
+  /** The one grey line under a card typed now. */
+  savedLine: string;
+  termsTitle: string;
+  /** What stands under "Card terms" for a card typed now. */
+  termsNew: string;
+  /** What to say when the card could not be saved, and the request is still not sent. */
+  notSaved: string;
+};
+
+/**
+ * The answer of GET /api/app/cards, and of POST /api/app/cards/[id]/first and …/remove (then with `said`):
+ * "Your cards" (plans/121-saved-cards.md). Never more of a card than Stripe's own words for it.
+ */
+export type AppCards = {
+  title: string;
+  /** One line above the list; the other when there is no card. */
+  intro: string;
+  none: string;
+  cards: Array<{ id: string; label: string; /** "expires 08/29", or "expired 08/25". */ line: string; expired: boolean; /** The card a new call uses: it carries `usedFirst`, and no button "Use first". */ first: boolean }>;
+  usedFirst: string;
+  useFirst: string;
+  remove: string;
+  /** What a press was answered with. */
+  said?: string;
+};
 
 /** The answer of POST /api/app/hosts/[handle]/book: the request that was made, to open its screen. */
 export type AppBookSent = { id: string };
