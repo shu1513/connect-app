@@ -78,6 +78,12 @@ describe("what the card paid for a call, for the tip box (plans/118, decision 3)
   it("is, while a payment is only held, what the record says will be taken, not the hold", () => {
     expect(cardPaidCents([card("held", null, 4000)])).toBe(4000);
     expect(cardPaidCents([card("held", null, null)])).toBe(0);
+    // Right after a call, before its record is final: what the charge will most likely come to (plans/126).
+    expect(cardPaidCents([{ ...card("held", null, null), likelyCents: 8000 }])).toBe(8000);
+    // A sum by the final record goes before it, and a charge that was taken before both.
+    expect(cardPaidCents([{ ...card("held", null, 4000), likelyCents: 8000 }])).toBe(4000);
+    expect(cardPaidCents([{ ...card("charged", 6000), likelyCents: 8000 }])).toBe(6000);
+    expect(cardPaidCents([{ payment: { kind: "member_call", status: "held", chargedCents: null }, waiting: { cents: null }, likelyCents: 8000 }])).toBe(0);
   });
   it("counts nothing for time out of a member's month, for a payment not held yet and for one closed without a charge", () => {
     expect(cardPaidCents([{ payment: { kind: "member_call", status: "charged", chargedCents: 3000 }, waiting: null }, card("awaiting_payment", null), card("closed_uncharged", null)])).toBe(0);
