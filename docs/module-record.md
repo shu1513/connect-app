@@ -18186,6 +18186,29 @@ where the field comes with the box), a typed test card is sent, a declined one k
 tap on the field brings it above the keyboard. The iPhone never jumped and is untouched by this.
 Nothing on the server or the website changed.
 
+## A call's time is written with its end (14 December 2026)
+
+The founder: instead of "Dec 15, 1:55 PM PST (30 minutes)", write the start and the end, so a
+person sees at once when the call is over. It now reads "Dec 15, 1:55 PM – 2:25 PM PST
+(30 minutes)". The time zone stands once, after the end (my choice; the founder was not sure
+where to put it).
+
+Where: a request's own page, the page where a kept time or a member's call is booked, and the
+list of times kept for you on a host's page; the same five places in the phone apps. On a narrow
+phone "(30 minutes)" goes to the next line as one piece. A call now that is paid for afterwards
+has no length, so it keeps its start alone.
+
+Not changed, each my choice: the short card "your next call" on the home page, the rows of the
+call lists and the calendars (they show a start and a length, and were made short on purpose),
+and the emails.
+
+For the apps the server now also sends a kept time's length in minutes (`minutes` beside
+`length`); an app with an older server shows the start alone.
+
+In passing: the box that shows a membership invitation (plan 124) carried the same key as the
+app's screens beside it, and the test build warned "two children with the same key". It has a
+key of its own now.
+
 ## Invite to a membership right after a call (plan 124, 14 December 2026)
 
 The founder (14 December 2026): "after a call with a customer who is not a member yet, and the host

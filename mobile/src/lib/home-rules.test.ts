@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { byTimeAsked, calendarView, clockAlone, clockWords, datesOf, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { byTimeAsked, calendarView, clockAlone, clockWords, datesOf, isHome, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
@@ -289,6 +289,16 @@ describe("the requests to answer, under one heading for each time asked for", ()
 });
 
 describe("small words", () => {
+  it("writes a call's start and end, with the zone once, after the end", () => {
+    const span = localSpan("2026-12-15T21:55:00Z", 30);
+    // "Dec 15, 1:55 PM – 2:25 PM PST" on a phone in California; the test only knows the shape.
+    expect(span).toMatch(/^\S+ \d{1,2}, \d{1,2}:\d{2}\s?[AP]M – \d{1,2}:\d{2}\s?[AP]M \S+$/);
+    expect(span.startsWith(localTime("2026-12-15T21:55:00Z").split(":")[0])).toBe(true);
+  });
+  it("writes the start alone when there is no length", () => {
+    expect(localSpan("2026-12-15T21:55:00Z", null)).toBe(localTime("2026-12-15T21:55:00Z"));
+    expect(localSpan("2026-12-15T21:55:00Z", 0)).toBe(localTime("2026-12-15T21:55:00Z"));
+  });
   it("writes a running clock", () => {
     expect(clockWords(272)).toBe("4:32");
     expect(clockWords(3872)).toBe("1:04:32");

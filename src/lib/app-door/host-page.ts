@@ -193,7 +193,7 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
             words: KEPT_WORDS.boxWords(profile.displayName),
             book: KEPT_WORDS.book,
             // A proposed time says until when it is kept (plans/69, decision 4); an ordinary kept time has no such moment.
-            list: page.keptForViewer.map((kept) => ({ id: kept.id, startsAt: kept.startsAt.toISOString(), length: lengthWords(kept.lengthMinutes), until: kept.expiresAt ? [KEPT_WORDS.boxUntil, { time: kept.expiresAt.toISOString() }, "."] : null })),
+            list: page.keptForViewer.map((kept) => ({ id: kept.id, startsAt: kept.startsAt.toISOString(), length: lengthWords(kept.lengthMinutes), minutes: kept.lengthMinutes, until: kept.expiresAt ? [KEPT_WORDS.boxUntil, { time: kept.expiresAt.toISOString() }, "."] : null })),
           }
         : null,
     membership:

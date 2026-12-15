@@ -185,7 +185,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             {keptForViewer.map((kept) => (
               <li key={kept.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span>
-                  <LocalTime iso={kept.startsAt.toISOString()} /> ({lengthWords(kept.lengthMinutes)})
+                  <LocalTime iso={kept.startsAt.toISOString()} minutes={kept.lengthMinutes} /> <span className="whitespace-nowrap">({lengthWords(kept.lengthMinutes)})</span>
                 </span>
                 <Link href={keptTimePath(profile.handle, kept.id)} className={warm.button}>
                   {KEPT_WORDS.book}
