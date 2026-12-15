@@ -26,6 +26,9 @@
  *      was before the taking;
  * Piece 5c, the month is over and the host collects (listed after 10 below):
  *  11. a finished month's own payment can be collected from one day after the month's end;
+ *  11b. (once per run) the pay-back of 10 that failed at the bank is paid by hand by the founder
+ *      (plans/127-paid-by-hand.md): the month is finished and the host can collect it; a pay-back whose money
+ *      was never taken out of the host's account cannot be closed by hand (pretended: its mark is taken away);
  *  12. a month paid with Stripe's test card whose money is available at once is collected for real:
  *      one payment to the host's bank, less the collection charge; time given back just before
  *      opens the month again and makes the collection wait; after collecting, nothing is given back.
@@ -88,7 +91,8 @@ async function main() {
   const { closeMemberPayment } = await import("../src/lib/membership/calls");
   const L = await import("../src/lib/membership/locks");
   const Mo = await import("../src/lib/membership/months");
-  const { takeBackPass } = await import("../src/lib/disputes/takeback");
+  const { refundStands, takeBackPass } = await import("../src/lib/disputes/takeback");
+  const { closeOwedByHand, OwedError } = await import("../src/lib/disputes/owed-by-hand");
   const { ownAmountToTake } = await import("../src/lib/disputes/takeback-rules");
   const { handleStripeEvent } = await import("../src/lib/payments/stripe-events");
   const { lookAtOpenDisputes } = await import("../src/lib/disputes/record");
@@ -435,6 +439,8 @@ async function main() {
       // --- 10. A pay-back that fails at the member's bank (once per run: it is Stripe's own behaviour, and takes minutes).
       /** The own payment of that month, whose pay-back stays owed: piece 5c shows that it cannot be collected. */
       let unsettledOwnId: string | null = null;
+      /** That month's stopped pay-back, for piece 5c: the founder pays it by hand, and the month can be collected. */
+      let stopped10: { monthId: string; memberId: string; lineId: string } | null = null;
       if (country === countries[0]) {
         const fourth = await atCardStep(host, "Maria Bank Refuses");
         await pay(fourth.monthId, fourth.member.id, "pm_card_refundFail");
@@ -506,6 +512,7 @@ async function main() {
           found.stoppedAt !== null && tries3.length === 2 && tries3[0].fromHostsAccount === true && after10.reversed === stripe10.reversed && (await inAccount()) === account10 && ownAfter10.refundedCents === 1500 && ownAfter10.hostNetAmount === own10.hostNetAmount,
           { tries: tries3, reversedBefore: stripe10.reversed, reversedAfter: after10.reversed, account: [account10, await inAccount()] },
         );
+        stopped10 = { monthId: fourth.monthId, memberId: fourth.member.id, lineId: found.id };
       }
 
       // =====================================================================================================
@@ -523,6 +530,46 @@ async function main() {
         { month: month11.status, due: own11.transferDueAt, end: month11.endsAt, early: (await shareOf(own11.id, end1))?.heldBack, late: (await shareOf(own11.id, farOn))?.heldBack },
       );
       if (unsettledOwnId) check(`${country}: 5c: a month with a pay-back that is still owed cannot be collected, however long it waits`, (await shareOf(unsettledOwnId, farOn))?.heldBack === "not_yet", (await shareOf(unsettledOwnId, farOn))?.heldBack);
+
+      // --- 11b. The founder pays that pay-back by hand (plans/127-paid-by-hand.md): the month is finished and can be collected.
+      if (unsettledOwnId && stopped10) {
+        const founder10 = await person("founder", `${APP_NAME} Founder`);
+        const line10 = (await linesOf(stopped10.monthId)).find((line) => line.id === stopped10!.lineId)!;
+        const refund10 = line10.sourceKey.slice("giveback:".length);
+        const [item10] = await db.select().from(schema.owedByHand).where(sql`${schema.owedByHand.key} like ${`refund_failed:pay-back:${line10.id}:%`}`);
+        const press = (how: "paid" | "not_owed") => closeOwedByHand({ itemId: item10.id, adminId: founder10.id, note: "Sent by bank transfer (check)." , how }).then((result) => String(result), (error: Error) => (error instanceof OwedError ? `refused: ${error.message}` : Promise.reject(error)));
+        const stripeBefore = await atStripeFor((await M(stopped10.monthId)).stripeChargeId!);
+        const accountBefore = await inAccount();
+        // PRETENDED: Stripe had refused this refund outright, so nothing was taken out of the host's own account for
+        // it (in real life that happens to a second pay-back of a month whose first one failed). The money would
+        // still be with the host: neither choice is taken.
+        await db.update(schema.membershipRefunds).set({ hostSideTaken: false }).where(eq(schema.membershipRefunds.id, line10.id));
+        const notTaken = [await press("paid"), await press("not_owed")];
+        await db.update(schema.membershipRefunds).set({ hostSideTaken: true }).where(eq(schema.membershipRefunds.id, line10.id));
+        check(
+          `${country}: 5c: a stopped pay-back whose money was never taken out of the host's own account cannot be closed by hand: the line stays open, the month stays closed`,
+          notTaken.every((one) => one.startsWith("refused: This month was paid in the host's own name")) && (await linesOf(stopped10.monthId)).find((line) => line.id === line10.id)?.status === "owed" && (await M(stopped10.monthId)).status === "closed",
+          notTaken,
+        );
+        const stoodBefore = await refundStands(refund10);
+        const pressed = await press("paid");
+        const month10 = await M(stopped10.monthId);
+        const own10 = await ownPayment(stopped10.monthId);
+        const after = (await linesOf(stopped10.monthId)).find((line) => line.id === line10.id)!;
+        const share10 = await shareOf(unsettledOwnId, farOn);
+        const expected10 = splitAfterRefunds({ chargeCents: TOTAL, refundedCents: 1500, originalHostShareCents: own10.originalHostShareCents! }).hostShareCents;
+        check(
+          `${country}: 5c: "I paid it by hand" books that pay-back as paid back and finishes the month: its own payment has its day, and the host can collect the rest of the month, less the $15.00 that went back`,
+          pressed === "booked" && after.status === "done" && after.byHand === "paid" && after.stripeRefundId === null && month10.status === "finished" && month10.toPayBackCents === 0 && month10.paidBackCents === 1500 && own10.transferDueAt !== null && (await shareOf(unsettledOwnId, new Date()))?.heldBack === "not_yet" && share10?.heldBack === null && share10.shareCents === expected10 && own10.refundedCents === 1500,
+          { pressed, line: [after.status, after.byHand], month: [month10.status, month10.toPayBackCents, month10.paidBackCents], due: own10.transferDueAt, held: share10?.heldBack, share: [share10?.shareCents, expected10] },
+        );
+        const stripeAfter = await atStripeFor((await M(stopped10.monthId)).stripeChargeId!);
+        check(
+          `${country}: 5c: the press moved no money at Stripe, a second press changes nothing, and the time given back now counts as really paid (a take-back that waited for it can go on)`,
+          stripeAfter.reversed === stripeBefore.reversed && stripeAfter.refunded === stripeBefore.refunded && (await inAccount()) === accountBefore && (await press("paid")) === "false" && stoodBefore === false && (await refundStands(refund10)) === true,
+          { before: stripeBefore, after: stripeAfter, stoodBefore },
+        );
+      }
 
       // --- 12. A month paid with Stripe's test card whose money is available at once, collected for real.
       const fifth = await atCardStep(host, "Maria Quick");

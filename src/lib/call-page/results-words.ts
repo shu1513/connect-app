@@ -123,10 +123,23 @@ export const RESULTS_WORDS = {
 export const paidCents = (payment: Pick<Payment, "chargedCents" | "refundedCents">) => (payment.chargedCents ?? 0) - payment.refundedCents;
 
 /** Where time given back after a member's call went: into the membership again, or (as money) to the member's card. */
-function givenBackWhere(toCard: Array<{ sourceKey: string; status: string }>, refundId: string, whose: string): string {
+function givenBackWhere(toCard: ToCard[], refundId: string, whose: string): string {
   const line = toCard.find((entry) => entry.sourceKey === `giveback:${refundId}`);
   if (!line) return "returned to the membership as time";
-  return line.status === "done" ? `paid back to ${whose} card` : `being paid back to ${whose} card`;
+  return line.status === "done" ? paidBackHow(line, whose) : `being paid back to ${whose} card`;
+}
+
+/** One amount a month owes back to the member's card, as the call's page needs it. */
+type ToCard = { sourceKey: string; amountCents: number; status: string; byHand?: string | null };
+
+/**
+ * How a finished pay-back ended: to the card, or, when it could not go there, closed by the founder
+ * (plans/127-paid-by-hand.md): paid another way, or not owed after all. `whose` is "your" or "the member's".
+ */
+function paidBackHow(line: Pick<ToCard, "byHand">, whose: string): string {
+  if (line.byHand === "paid") return `paid back to ${whose === "your" ? "you" : "the member"} another way, because it could not go to ${whose} card`;
+  if (line.byHand === "not_owed") return "closed with nothing paid, because it is not owed any more";
+  return `paid back to ${whose} card`;
 }
 
 export type ReceiptInput = {
@@ -135,7 +148,7 @@ export type ReceiptInput = {
   /** What is given back of this payment, each with who decided it and where it stands. */
   refunds: Array<{ id: string; amountCents: number; status: string; decidedAs: string }>;
   /** For a payment from a membership: what of it is owed back to the member's card. */
-  toCard: Array<{ sourceKey: string; amountCents: number; status: string }>;
+  toCard: ToCard[];
   /** The payment's month is frozen by a bank dispute: nothing of it moves, so nothing is promised here. */
   monthFrozen: boolean;
   /** The call was booked with a membership. Time added to it is then paid from the membership or by card, and the heading says which. */
@@ -194,7 +207,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
   // The money waits because the customer reported that someone else took the call (plans/62-stand-in-hosts.md, part 1,
   // decision 10): each of the two is told so in their own words, and the host never who reported or why.
   const standIn = standInReferenceOf(payment.reviewReason);
-  const whereBack = returned ? (returned.status === "done" ? `was paid back to ${whose} card` : `is being paid back to ${whose} card`) : "was returned to the membership as time";
+  const whereBack = returned ? (returned.status === "done" ? `was ${paidBackHow(returned, whose)}` : `is being paid back to ${whose} card`) : "was returned to the membership as time";
   const headline = fromMembership
     ? payment.status === "held"
       ? payment.needsReview

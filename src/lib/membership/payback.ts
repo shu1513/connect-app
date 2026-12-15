@@ -27,7 +27,7 @@ import { earlierTryAtStripe, failedForGood, refundOnStripesList } from "@/lib/pa
 import { stripe } from "@/lib/payments/stripe";
 import { queuePayBackEmail } from "./emails";
 import { lockForMonth, monthOwner, type LockedMonth } from "./locks";
-import { finishIfSettled, noteTakenFromHost, ownPaymentOf, payBackDone, payBackUndone } from "./months";
+import { finishIfSettled, noteTakenFromHost, ownPaymentOf, payBackClosedByHand, payBackDone, payBackUndone } from "./months";
 import { isFrozen } from "./rules";
 
 // Owing a pay-back once under a source key (the rulebook's "How the parts connect" hands it over from this file).
@@ -105,6 +105,49 @@ async function stopForGood(tx: Tx, line: Pick<MembershipRefund, "id" | "monthId"
   if (marked.length === 0) return;
   const { tellFoundersRefundStopped } = await import("@/lib/disputes/takeback");
   await tellFoundersRefundStopped(tx, { owner: { kind: "month", id: line.monthId }, lineId: line.id, amountCents: line.amountCents, how, reason });
+}
+
+/** A refusal the founder reads when a stopped pay-back cannot be closed by hand right now. Nothing was changed. */
+export class ByHandError extends Error {}
+
+/**
+ * The founder closes a stopped pay-back by hand (plans/127-paid-by-hand.md), in the caller's database step: Connect
+ * paid the member another way ("paid"), or nothing is owed after all ("not_owed"). With the month locked, and once:
+ * the line is done, the money is "paid back", the member is told of a payment, and a month with nothing else open
+ * is finished. So everything that waited for this pay-back can go on: a host's take-back that rests on it, the
+ * collecting of a month charged in the host's own name, the deleting of the member's account.
+ *
+ * Returns "booked" when the month's books were changed. "left" when they need nothing: the line is not an owed,
+ * stopped one any more, or the bank took the whole month back (a lost dispute ended that month for good, and its
+ * money is not moved). Refuses, with a sentence for the founder:
+ *   - while the month's charge is disputed at the member's bank: the dispute decides who gets this money;
+ *   - a payment by hand after the bank took the whole month back: the member has that money already;
+ *   - in a month charged in the host's own name, a pay-back that Stripe refused outright: nothing was taken out of
+ *     the host's own Stripe account for it, so its money is still with the host and the month's own payment does
+ *     not know of it. Finishing the month would let the host collect that money too. Taking it out of the host's
+ *     account is a step this app does not have (the plan, "Not built").
+ */
+export async function closeStoppedByHand(tx: Tx, lineId: string, input: { how: "paid" | "not_owed"; note: string; now: Date }): Promise<"booked" | "left"> {
+  const [seen] = await tx.select({ monthId: lines.monthId }).from(lines).where(eq(lines.id, lineId));
+  if (!seen) return "left";
+  const locked = await lockForMonth(tx, seen.monthId);
+  const [line] = await tx.select().from(lines).where(eq(lines.id, lineId)).for("update");
+  if (!line || line.status !== "owed" || !line.stoppedAt) return "left";
+  const { month } = locked;
+  if (month.dispute === "open") throw new ByHandError("This month's payment is disputed at the member's bank right now, and the bank decides who gets this money. Nothing was changed. Close this line once the dispute is over.");
+  if (month.dispute === "lost") {
+    if (input.how === "paid") throw new ByHandError("The member's bank took this whole month's payment back after a dispute, so the member has this money already. Nothing was changed. If nothing is owed, choose that.");
+    return "left";
+  }
+  if (month.sellerCountry !== null && !line.hostSideTaken) {
+    const own = await ownPaymentOf(tx, month.id);
+    if (own && own.transferStatus !== "sent") throw new ByHandError("This month was paid in the host's own name, and Stripe refused this refund before it took anything out of the host's own Stripe account: the money for it is still with the host. The app cannot close this one in the membership's books yet. Nothing was changed.");
+  }
+  if (!(await payBackClosedByHand(tx, line, input.how, input.note, input.now))) return "left";
+  if (input.how === "paid") await queuePayBackEmail(tx, locked.membership, line, "by_hand");
+  const [fresh] = await tx.select().from(schema.membershipMonths).where(eq(schema.membershipMonths.id, line.monthId));
+  await finishIfSettled(tx, fresh, input.now);
+  return "booked";
 }
 
 /**

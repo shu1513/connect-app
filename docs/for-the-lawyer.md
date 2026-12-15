@@ -4552,3 +4552,43 @@ Questions:
 5. When a host decided the refund (she gives a tip back) and it fails, her share of that
    payment is whole again in the books, and Connect pays the person by hand. Whether Connect may
    then take that money from the host's share, and what the Host Agreement must say for it.
+
+## 79. The founder closes a member's refund that could not reach the card: "I paid it by hand" or "Nothing is owed" (new, plan 127, 15 December 2026; asked for by the founder; built)
+
+What happens. Section 78 says what the app does when a member's unused time cannot be paid back
+to the card: it stops trying, and a person at Connect pays the member another way. Until now
+the membership itself never learned of that payment. Now the founder closes the line on the
+list "Owed by hand" with one of two choices and a note:
+
+- "I paid it by hand." The membership shows the amount as paid back. The member gets an email:
+  "$10.00 of your membership with Ana has been paid back to you. It could not go to your card,
+  so Creator Blvd paid it another way. ... If you have not received it, write to [support
+  address]." Their page says the same.
+- "Nothing is owed." The membership closes the amount with nothing paid. The member gets no
+  email. Their page says: "$10.00 was to be paid back to you. ... Creator Blvd closed this on
+  [date] with nothing paid: it is not owed any more. If that is wrong, write to [support
+  address]." Their receipt lists it as "Closed with nothing paid: $10.00".
+
+Either way the month is then finished, the member can delete their account, and the host can
+collect what is theirs of that month. The app moves no money for either choice. The founder's
+note (free text, for example "bank transfer on 16 December, reference 4471") is kept with who
+pressed and when.
+
+Questions:
+1. What must Connect keep as proof of a payment made outside Stripe (date, way, reference, the
+   member's own confirmation), and for how long? Today it is one free note.
+2. Is the email above enough as a receipt for the member, or must it name the way and the day
+   of the payment?
+3. "Nothing is owed": in which cases may Connect close money it owed a member without paying it
+   (the member says to keep it; the member got it another way; the member cannot be found)? What
+   must be on record for each? (See also section 78, question 3, on money nobody claims.)
+4. The member gets no email when a line is closed as "Nothing is owed", only the sentence on
+   their page. Must they be told at once?
+5. When a host had already collected her share and the time was given back afterwards, the
+   host owes that share back once the member has really been paid (section 21 and the Host
+   Agreement). After "I paid it by hand" that take-back goes ahead. After "Nothing is owed" it
+   goes ahead too, although Connect paid nothing; the founder can settle it by hand. May Connect
+   take the share back in that case, or must it leave it with the host?
+6. A payment by hand counts in the month's figures as "paid back". Those figures are also what
+   Connect sends a bank as "refunded" when the member disputes the month's charge. May a payment
+   made outside the card be stated there, and how?

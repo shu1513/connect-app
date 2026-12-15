@@ -5,6 +5,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import type { MembershipMonth } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
+import { APP_NAME } from "@/lib/home/app-name";
 import { MEMBER_BOOK_WORDS, MEMBER_WORDS, PAUSED_WHY, payBackState, standingWords } from "./member-words";
 
 /** A sentence in parts as plain words: a moment as <its ISO time>, stressed words between stars. */
@@ -211,6 +212,42 @@ describe("money on its way back to a member's card, line by line", () => {
     expect(stopped).not.toContain("keep trying");
     // One that only waits (a refusal for another reason, a disputed month) still says that it is tried again.
     expect(plain(MEMBER_WORDS.payBack({ ...line, stoppedAt: null }, "waiting"))).toContain("We keep trying");
+  });
+});
+
+describe("a pay-back that could not go to the card and was closed by the founder (plan 127)", () => {
+  const line = { amountCents: 500, reason: "Your membership ended, so the time you had not used is paid back.", finishedAt: at, stoppedAt: at };
+
+  it("counts as paid in the list of states the phone apps know, whichever way it was closed", () => {
+    expect(payBackState({ status: "done", lastFailedAt: at }, { dispute: "none" })).toBe("paid");
+  });
+
+  it("says that it was paid another way, and never that it went to the card", () => {
+    const paid = plain(MEMBER_WORDS.payBack({ ...line, byHand: "paid" }, "paid"));
+    expect(paid).toBe(`$5.00 paid back to you on ${T}. It could not go to your card, so ${APP_NAME} paid it another way. Your membership ended, so the time you had not used is paid back.`);
+    expect(paid).not.toContain("to your card on");
+    expect(paid).not.toContain("will write to you");
+  });
+
+  it("says of one closed as not owed that nothing was paid, and where to write if that is wrong", () => {
+    const notOwed = plain(MEMBER_WORDS.payBack({ ...line, byHand: "not_owed" }, "paid"));
+    expect(notOwed.startsWith("$5.00 was to be paid back to you.")).toBe(true);
+    expect(notOwed).toContain(`${APP_NAME} closed this on ${T} with nothing paid: it is not owed any more.`);
+    expect(notOwed).toContain("If that is wrong, write to ");
+    expect(notOwed).not.toContain("$5.00 paid back");
+  });
+
+  it("leaves a pay-back that Stripe paid as it was", () => {
+    expect(plain(MEMBER_WORDS.payBack({ ...line, stoppedAt: null, byHand: null }, "paid"))).toBe(`$5.00 paid back to your card on ${T}. Your membership ended, so the time you had not used is paid back.`);
+  });
+
+  it("the month's receipt does not count as paid back what was closed with nothing paid", () => {
+    const settled = month({ usedCents: 1500, setAsideCents: 0, freeCents: 0, expiredCents: 3000, paidBackCents: 1500, toPayBackCents: 0 });
+    const byCard = { amountCents: 500, byHand: null };
+    expect(MEMBER_WORDS.receiptPlaces(settled, [byCard, { amountCents: 1000, byHand: "paid" }])).toBe("Used on calls: $15.00. Set aside for booked calls: $0.00. Not used yet: $0.00. Expired: $30.00. Paid back: $15.00.");
+    expect(MEMBER_WORDS.receiptPlaces(settled, [byCard, { amountCents: 1000, byHand: "not_owed" }])).toBe("Used on calls: $15.00. Set aside for booked calls: $0.00. Not used yet: $0.00. Expired: $30.00. Paid back: $5.00. Closed with nothing paid: $10.00.");
+    // Without the lines (as before this plan) the figures are the month's own.
+    expect(MEMBER_WORDS.receiptPlaces(settled)).toContain("Paid back: $15.00.");
   });
 });
 

@@ -436,6 +436,8 @@ export function refundStoppedWordsForFounder(input: { what: string; customerName
         ? `It still counts as owed to the member, and their page says that ${APP_NAME} will write to them. `
         : `The app never counted this refund as given: the payment and ${input.hostName}'s share are as they were. `) +
       `This one needs you: ask ${input.customerName} how they want the money, and pay it by hand. It is on the list "Owed by hand".` +
+      // (plans/127-paid-by-hand.md: closing that line is what tells the membership that the member was paid.)
+      (input.of === "membership" ? ` When it is paid, close the line there with "I paid it by hand": the membership then shows it as paid back, and the month can be finished.` : "") +
       (input.fromOwnAccount ? fromOwnAccountWords(input.hostName, input.fromOwnAccount) : ""),
   };
 }

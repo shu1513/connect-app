@@ -2638,7 +2638,7 @@ export const membershipMonths = pgTable(
  * One line per pay-back OWED to a member's card from a month. Owing happens once (sourceKey names
  * the one event that owes it); the tries to send it are money actions of the month, numbered by
  * attempt. owed: not at Stripe (never tried, or the last try failed). at_stripe: Stripe accepted
- * it and has not finished. done: the money has gone back.
+ * it and has not finished. done: the money has gone back, or the founder closed it by hand (`byHand`).
  */
 export const membershipRefunds = pgTable(
   "membership_refunds",
@@ -2668,6 +2668,12 @@ export const membershipRefunds = pgTable(
      * it is on the founder's list "Owed by hand", and it is never sent again.
      */
     stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+    /**
+     * How the founder closed a line whose tries had ended for good (plans/127-paid-by-hand.md), on the list "Owed by
+     * hand". paid: Connect paid the member another way. not_owed: nothing is owed after all, and nothing was paid.
+     * Either way the line is "done" with no refund number of Stripe's. Empty for every line Stripe paid.
+     */
+    byHand: text("by_hand"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
@@ -2675,6 +2681,7 @@ export const membershipRefunds = pgTable(
     index("membership_refunds_status_idx").on(t.status),
     index("membership_refunds_month_idx").on(t.monthId),
     check("membership_refunds_status", sql`${t.status} in ('owed', 'at_stripe', 'done')`),
+    check("membership_refunds_by_hand", sql`${t.byHand} is null or (${t.byHand} in ('paid', 'not_owed') and ${t.status} = 'done' and ${t.stoppedAt} is not null and ${t.stripeRefundId} is null)`),
     check("membership_refunds_amount", sql`${t.amountCents} > 0`),
   ],
 );

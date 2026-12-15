@@ -447,6 +447,13 @@ describe("a refund of a tip, a contribution or a member's time that can never be
     expect(told).toContain("The app never counted this refund as given: the payment and Ana's share are as they were.");
     expect(told).toContain('ask Ben how they want the money, and pay it by hand. It is on the list "Owed by hand".');
     expect(told).not.toContain("is missing in their account");
+    // Closing a tip's or a contribution's line stays a note: only a member's pay-back is closed in books of its own.
+    expect(told).not.toContain("I paid it by hand");
+  });
+
+  it("tells the founder of a member's pay-back how to close it, so that the membership learns of the payment (plan 127)", () => {
+    const told = all(refundStoppedWordsForFounder({ ...facts, what: "Ben's membership with Ana", how: "failed", of: "membership" }));
+    expect(told).toContain('When it is paid, close the line there with "I paid it by hand": the membership then shows it as paid back, and the month can be finished.');
   });
 
   it("says so when Stripe refused it because an earlier refund of the payment had failed", () => {

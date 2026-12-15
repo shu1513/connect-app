@@ -19119,3 +19119,70 @@ fail on main as well, because the script was not kept up with earlier changes: i
 old lowest price of $5.00, the old words of an invitation, and two lists of files that have
 since grown by the phone apps' addresses and the invitation after a call. They are left for a
 change of their own.
+
+## "I paid it by hand" for a member's pay-back that was stopped (plan 127, 15 December 2026)
+
+The founder asked for it (the open point at the end of the entry above): when a member's unused
+time cannot be paid back to the card, somebody at Connect pays it another way, and the
+membership has to learn of that. The plan is `plans/127-paid-by-hand.md`.
+
+**What was wrong.** Closing the member's line on "Owed by hand" only closed the to-do. The
+pay-back stayed "owed" and stopped, so for ever: the member's page said money was owed to them,
+the month stayed "closed", the member could not delete their account, a host's take-back that
+waited for that pay-back was never taken, and a host paid in her own name could never collect
+that month.
+
+**What is built.** Example: Mia is a member of Ana, $10.00 of her month is owed back, and her
+bank sent the refund back.
+
+- Mia's line on "Owed by hand" now has two choices, and one must be picked: "I paid it by
+  hand" or "Nothing is owed" (`src/app/admin/debts/page.tsx`). Which lines these are is read
+  from the line's key, "refund_failed:pay-back:<line id>:<person id>" (`stoppedPayBackOf`,
+  `src/lib/disputes/owed-by-hand-rules.ts`). Every other line closes with a note as before.
+- `closeOwedByHand` then closes the pay-back in the membership in the same database step
+  (`closeStoppedByHand`, `src/lib/membership/payback.ts`): the month is locked, the line is
+  "done" with the new mark `by_hand` ("paid" or "not_owed", migration 0124), the $10.00 moves
+  from "to be paid back" to "paid back" (`payBackClosedByHand`, `src/lib/membership/months.ts`)
+  and `finishIfSettled` finishes the month if nothing else is open. A payment by hand gets a
+  line in the month's books with no Stripe number and the founder's note.
+- Once only: the line on the list is looked at under the month's lock, and a closed one changes
+  nothing; the pay-back is only taken while it is owed and stopped. It carries no Stripe refund
+  number, so no message of Stripe's can undo it.
+- "I paid it by hand": Mia gets an email, "$10.00 paid back to you ... It could not go to your
+  card, so Creator Blvd paid it another way", and her page and receipt say the same.
+- "Nothing is owed" (my choice, the plan says why): the same movement in the books, because a
+  month has no other place for money that is neither the host's nor time the member can still
+  use. But nothing says it was paid: Mia gets no email, her page says "closed ... with nothing
+  paid: it is not owed any more. If that is wrong, write to ...", her receipt lists it apart as
+  "Closed with nothing paid", and the books get no line for it.
+- The button says no in three cases (mine): while the month's payment is disputed at the bank;
+  "I paid it by hand" after the bank took the whole month back ("Nothing is owed" then closes
+  the to-do and leaves the month alone); and, for a host paid in her own name, a pay-back that
+  Stripe refused before it took anything out of her own Stripe account.
+- What a bank is told in a dispute ("... has been refunded to the card") counts only what
+  Stripe paid to the card, not what was closed by hand (`src/lib/disputes/evidence.ts`).
+- The call's page says "paid back to you another way" for such a line. The founder's email
+  about a stopped pay-back now says how to close it.
+- The phone apps need no change: the server sends them these sentences, and the line's state
+  stays "paid", one of the four the apps know. The real test runs the apps' own check of the
+  page over it.
+
+**Not built, and why.**
+
+- For a host paid in her own name: taking the money out of her own Stripe account for a
+  pay-back that Stripe refused outright (it only happens to a second pay-back of a month whose
+  first one failed). That needs a new step that moves money at Stripe, and a rule about a
+  host's money, which is the founder's to decide. Such a line stays open, as before.
+- A way to open a closed line again. A wrong press is put right by hand.
+
+**Found by the real test.** A pay-back that Stripe first confirms has already sent Mia the
+email "paid back to your card" before it fails. The email for a payment by hand had the same
+key, so it was never written. It has a key of its own now.
+
+Checked: the tests (12 new ones), the type check, the style check. Tried for real against
+Stripe's test mode on a private database, with Stripe's card whose refunds fail
+(`scripts/pay-back-by-hand-check.ts`, new): three stopped pay-backs of one month; no choice or
+no note closes nothing; "Nothing is owed"; "I paid it by hand" pressed twice at the same moment
+books once; the last one finishes the month; pressed again, Stripe's message again and the
+helper hours later change nothing; what Mia reads on the website and what the apps are sent;
+her account can be deleted; a disputed month; a tip's line closes as before.
