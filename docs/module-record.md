@@ -18643,3 +18643,63 @@ error the driver gives up on without an answer from Postgres, a timeout say (now
 query it carries); and an error of another kind that happens to carry something called a query
 (now left whole unless it is a query's text with a list of values).
 
+## A host paid in her own name, and a refund that fails at the bank (15 December 2026)
+
+The read of the whole code (14 December) left two money points open. Both are only about a host
+who is paid in her own name (outside the United States), and only when a refund fails at the
+customer's bank. The founder approved fixing them. Before anything was built, Stripe's test mode
+was asked what really happens, with a test host in Australia and Stripe's card whose refunds
+fail:
+
+- A refund given before she collects takes her part of the refunded money out of her own Stripe
+  account at once.
+- When that refund then fails at the customer's bank, Stripe gives the money to Connect's
+  balance. It does **not** put her part back into her account.
+- After a refund has failed, Stripe refuses every later refund of that payment, whether it asks
+  for her account or not ("A previous attempt to refund charge ... failed").
+
+**The first point, fixed.** Example: Ben pays $13.33 for a call with Ana, who is in Australia.
+Ana gives $10.00 back. Stripe confirms the refund, takes Ana's part out of her account, and the
+helper gives the fee on it back to her. Minutes later Stripe says the refund failed. The app
+undid its record, so the books said Ana's share was whole again, but her own Stripe account
+still held less, and nothing said so. Now the amount that is missing in her account goes onto the
+founder's list "Owed by hand" (a new reason, `taken_from_own_account`, migration 0122), and the
+founder's email about the failed refund says it, with the amount and "send it to the host in
+Stripe". The amount is the refund, less the fee on it that had already come back to her account
+and that she keeps (`shortInOwnAccountCents`, `src/lib/payments/pricing.ts`). It is written in
+the three places where such a refund ends as failed (`src/lib/disputes/takeback.ts`): a call's
+refund that failed after it was confirmed (`undoFailedRefund`), a call's refund that failed
+while still on its way (`tellFoundersRefundNeverArrived`), and a tip's or a contribution's
+refund that failed after it was confirmed (`undoFailedContributionRefund`). The mark that says
+how far her account was set right for refunds comes down together with the undone refund.
+Nothing is written for a host paid the usual way, for a refund Connect pays alone after she
+collected, or once her share has left for her bank (what she then collected too little is
+worked out at the collection, as before).
+
+**The second point, as recorded, cannot happen.** It said that a refund of a tip or a
+contribution that fails and is tried again takes her part a second time. Stripe refuses the
+second try before it takes anything, so nothing is taken twice, and no guard was built for it.
+
+**Found while trying, not built, reported to the founder.** A refund of a tip, a contribution or
+a member's time that fails at the bank before it is confirmed is owed again and tried every hour.
+Stripe refuses each of these tries, for ever. The customer does not get the money, and nobody is
+told. This is so for every host, not only one paid in her own name. For a host paid in her own
+name, her part stays taken on this path too, and no line is written for it yet, because the line
+is still "owed" and not over. Ending such a line and telling the founders is a change of its own
+that the founder has not asked for.
+
+Also not built: Ana herself is not written to (she has not collected, and her earnings show the
+smaller amount in her own money, which is what her account holds).
+
+Checked: the tests (six new ones for the rule, one for the three emails), the type check and the
+style check. Tried for real against Stripe's test mode and a private copy of the test database,
+with a test host in Australia and the card whose refunds fail: the call is paid in her name; the
+$10.00 refund is confirmed and her account set right; Stripe says it failed; the app undoes its
+record; her account still holds what it held after the refund; the list has one line for her,
+$9.10 ($10.00 less the 90 cents of fee Stripe had given back to her), and that is to the unit
+what is missing in her account at her payment's rate (1412 Australian cents); the customer's
+line is there as before; the founder's email names the amount; Stripe's message a second time
+changes nothing. Pretended on that same payment, with rows made for it: a refund that failed
+while still on its way (one line, the whole amount, and the email), and one Connect pays alone
+after she collected (no line). Read only, not tried: the tip's and contribution's place.
+
