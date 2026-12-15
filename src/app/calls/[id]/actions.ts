@@ -9,10 +9,13 @@ import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS, cancelledWords } from "@/lib/call-page/words";
 import { cancelCallWith, CancelChangedError } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
+import { invite } from "@/lib/membership/join";
+import { MembershipError } from "@/lib/membership/rules";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
 import { answerRequest, askForRefund, closeRequest, declineRequest, RequestError, typedCents } from "@/lib/refunds/requests";
-import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
+import { getSignedIn, isAdminSession, requireActiveUser, requireUser } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 
 function message(error: unknown): string {
@@ -41,6 +44,26 @@ export async function cancelCallAction(formData: FormData) {
     // Back to the call's own page, which says what cancelling means now, to be confirmed again.
     if (error instanceof CancelChangedError) redirect(withNotice(`/calls/${callId}`, error.message));
     notice = message(error);
+  }
+  redirect(withNotice(`/calls/${callId}/results`, notice));
+}
+
+/**
+ * The host of a call invites its customer to her membership, from the page after the call
+ * (plans/124-invite-after-a-call.md). Only the call comes from the browser: who the customer is, is
+ * read from the call, and only for its host. Whether they may be invited is decided in `invite`.
+ */
+export async function inviteAfterCallAction(formData: FormData) {
+  const user = await requireActiveUser();
+  const callId = String(formData.get("callId") ?? "");
+  const access = await callForParticipant(callId, user.id);
+  if (!access || access.role !== "host") redirect("/");
+  let notice: string = CONTACTS_WORDS.invited;
+  try {
+    await invite({ hostId: user.id, customerId: access.call.customerId, now: new Date() });
+  } catch (error) {
+    if (!(error instanceof MembershipError)) console.error("[membership] could not invite after a call", error);
+    notice = error instanceof MembershipError ? error.message : CONTACTS_WORDS.wentWrong;
   }
   redirect(withNotice(`/calls/${callId}/results`, notice));
 }

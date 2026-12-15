@@ -18,6 +18,7 @@ import { loadAttendance } from "@/lib/attendance/load";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { asksForOnline, followingOf, followStillToCome, hasBlocked } from "@/lib/follows/follows";
 import { followEmailsOn } from "@/lib/follows/rules";
+import { inviteAfterCall } from "@/lib/membership/after-call";
 import { isFrozen } from "@/lib/membership/rules";
 import { callForViewer } from "@/lib/payments/access";
 import { owedFor } from "@/lib/payments/owed";
@@ -164,6 +165,21 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   // after a cancelled or missed call too. Fetched only for the host of this call, with the logged-in person as the
   // host, and never loaded for anyone else: a founder looking at someone else's call is "admin" here and gets nothing.
   const note = role === "host" ? await hostNoteAbout(userId, call.customerId) : null;
+  // For the host, right after a call (plans/124): the button that invites this customer to her membership, or the
+  // line that says they are invited. Asked of its own function; only read.
+  const invite =
+    role === "host"
+      ? await inviteAfterCall({
+          hostId: userId,
+          customerId: call.customerId,
+          startsAt: call.startsAt,
+          cancelled: call.cancelledAt !== null,
+          joined: new Set(attendance.events.flatMap((event) => (event.type === "participant_joined" && event.participantIdentity ? [event.participantIdentity] : []))),
+          oldStop,
+          myStars: rating?.mine ?? null,
+          now,
+        })
+      : null;
 
   return {
     call,
@@ -190,6 +206,8 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     follow,
     rating,
     note,
+    /** For the host: inviting this customer to her membership, right after the call (plans/124). Null where nothing is shown. */
+    invite,
     oldStop,
     /** For a call ended with "End call now": who ended it ("You", or their name), and the rule the charge follows, by role. */
     endedBy,
