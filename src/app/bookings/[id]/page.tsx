@@ -104,7 +104,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
           {/* A customer sees a date and a price without the words "When" and "Price" (the founder, 14 December 2026); a screen reader still hears them. */}
           <dt className={role === "customer" ? "sr-only" : "opacity-70"}>When</dt>
           <dd className="font-medium">
-            <LocalTime iso={booking.startsAt.toISOString()} /> ({booking.payAfter ? REQUEST_WORDS.noLength : `${booking.lengthMinutes} minutes`})
+            <LocalTime iso={booking.startsAt.toISOString()} minutes={booking.payAfter ? undefined : booking.lengthMinutes} /> <span className={booking.payAfter ? undefined : "whitespace-nowrap"}>({booking.payAfter ? REQUEST_WORDS.noLength : `${booking.lengthMinutes} minutes`})</span>
           </dd>
         </div>
         <div>

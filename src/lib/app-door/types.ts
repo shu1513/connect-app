@@ -550,7 +550,7 @@ export type AppHostPage = {
    * on the booking screen, opened with its id. `until`: for a time she proposed in place of a request
    * (plans/69-home-page-in-order.md, decision 4), the sentence that says until when it is kept; null for any other.
    */
-  kept: { title: string; words: string; book: string; list: Array<{ id: string; startsAt: string; length: string; until: AppPart[] | null }> } | null;
+  kept: { title: string; words: string; book: string; list: Array<{ id: string; startsAt: string; length: string; /** The length in minutes, for the end time. A server from before sends none. */ minutes?: number; until: AppPart[] | null }> } | null;
   /**
    * Everything about a membership with her, for this viewer. Null when there is nothing to show, or
    * when memberships are switched off for the apps (the page then reads as to someone who is no member).

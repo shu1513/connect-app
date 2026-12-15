@@ -92,7 +92,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           <div>
             <dt className="sr-only">When</dt>
             <dd className="font-medium">
-              <LocalTime iso={page.startsAt.toISOString()} /> ({page.minutes} minutes)
+              <LocalTime iso={page.startsAt.toISOString()} minutes={page.minutes} /> <span className="whitespace-nowrap">({page.minutes} minutes)</span>
             </dd>
           </div>
           <div>
@@ -154,7 +154,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         <div>
           <dt className="sr-only">When</dt>
           <dd className="font-medium">
-            <LocalTime iso={startsAt.toISOString()} /> ({minutes} minutes){page.membersOnly ? ` · ${MEMBER_BOOK_WORDS.membersOnly}` : ""}
+            <LocalTime iso={startsAt.toISOString()} minutes={minutes} /> <span className="whitespace-nowrap">({minutes} minutes)</span>{page.membersOnly ? ` · ${MEMBER_BOOK_WORDS.membersOnly}` : ""}
           </dd>
         </div>
         <div>

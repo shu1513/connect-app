@@ -5,7 +5,7 @@ import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/ty
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { rememberHostPage } from "@/lib/after-sign-in";
-import { localTime, phoneZone, ratingWords } from "@/lib/home-rules";
+import { localSpan, localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { isHostPage, nowPayAfter } from "@/lib/host-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
@@ -277,7 +277,7 @@ function OneHostPage({ handle }: { handle: string }) {
             {page.kept.list.map((kept) => (
               <View key={kept.id} style={styles.gap}>
                 <Words>
-                  {localTime(kept.startsAt)} ({kept.length})
+                  {localSpan(kept.startsAt, kept.minutes)} ({kept.length.replace(/ /g, "\u00a0")})
                 </Words>
                 {/* A time she proposed in place of a request expires: the server's sentence about until when it is kept. */}
                 {kept.until ? <Sentence parts={kept.until} soft /> : null}

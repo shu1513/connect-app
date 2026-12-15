@@ -8,7 +8,7 @@ import { BookingHeading } from "@/hosts/heading";
 import { RequestBox } from "@/hosts/request-box";
 import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
-import { localTime } from "@/lib/home-rules";
+import { localSpan } from "@/lib/home-rules";
 import { chosenLength } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
@@ -439,7 +439,7 @@ function When({ summary }: { summary: Ready }) {
   }
   return (
     <Words>
-      <Text style={styles.bold}>{localTime(summary.startsAt)}</Text> ({summary.minutes} minutes)
+      <Text style={styles.bold}>{localSpan(summary.startsAt, summary.minutes)}</Text> ({summary.minutes}{"\u00a0"}minutes)
     </Words>
   );
 }
