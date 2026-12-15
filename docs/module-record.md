@@ -18138,3 +18138,52 @@ back what she typed); and the address loses its "members=1" once the page is dra
 the page again starts as always. Not taken: that a price typed and not yet confirmed is gone
 when she presses "Add hours just for members" and comes back by a link. Nothing was saved at that
 point, and the browser's own Back keeps it.
+
+## Invite to a membership right after a call (plan 124, 14 December 2026)
+
+The founder (14 December 2026): "after a call with a customer who is not a member yet, and the host
+offers membership in general, the host should see an option to offer this customer to become a
+member", and "the customer should see a pop up right away in their app (web or mobile doesn't
+matter) ... it should jump in the middle of their screen ... while it is still fresh just from the
+call." The plan is plans/124-invite-after-a-call.md, which also says which points are the
+founder's and which are mine.
+
+**The host.** On the page after a call ("Call results", and the same screen in the apps) a box
+with one button, "Invite Sam to your membership". It is there the moment the call is over, and
+does not wait for the stars. It is shown only while her membership is on, the customer is neither
+a member nor invited, her hours have room for one more member, no block stands between the two,
+and she has not given the customer 3 stars or fewer for this call. Once invited, the box says
+"Invited to your membership. The invitation is open until …". The reading is
+`inviteAfterCall` (src/lib/membership/after-call.ts); the press is `inviteAfterCallAction` on the
+website and `POST /api/app/calls/[id]/invite` for the apps, and both call `invite` (join.ts),
+which decides everything again.
+
+**"A call she has had with this person"** (`hadACall`, join.ts) now counts a call from the moment
+both have joined it. Before, the call's booked end had to have passed, so a host could not invite
+after a call that ended early. The Host Agreement's sentence ("You may invite only people you have
+already had a call with") is unchanged and still true.
+
+**The invited person.** A box in the middle of the screen, over whatever page is in front: "You
+are invited to join Maya's inner circle", the month's price and time, until when it is open,
+"See the invitation" and "Not now". On the website it is `InvitationPop`
+(src/components/invitation-pop.tsx), drawn with the top bar of every page of someone who is
+signed in (the page of a live call has no bar, so it never comes up during a call); it asks
+`GET /api/membership/invitation` when the page is drawn and every 15 seconds while the page is in
+view. In the apps it is `InvitationBox` (mobile/src/memberships/invitation-box.tsx) in the app's
+frame; the open invitation comes with the list of memberships (`GET /api/app/memberships`), and
+the box waits while a call's screen is in front. It is shown once: the browser or the phone
+remembers which invitations it has shown (no change to the database). The email and the
+invitation on the host's page are as before.
+
+**Not built:** a notification on the phone's lock screen for an invitation (the apps have none for
+invitations today), and "shown once" across all of a person's browsers and phones.
+
+**Checked:** unit tests for the rule of the host's box and for the app's reading of both answers;
+the website's and the app's tests, types and style checks. Walked in a hidden browser on a
+private copy of the database: a 30-minute call ended by the host after 20 minutes; her page shows
+the button while the stars still say "a few minutes after its booked end"; 3 stars take the
+button away and 5 keep it; the press invites and the email goes out; the customer's box comes up
+on his home page; "Not now" closes it and it does not come back on the next page, while the
+invitation is still on the host's page; a second invitation made while his page was open brought
+the box by itself after 13 seconds; "See the invitation" opens the invitation's page. The apps'
+screens were not looked at on a phone or a simulator.

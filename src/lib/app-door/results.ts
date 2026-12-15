@@ -19,6 +19,7 @@ import { CALL_WORDS } from "@/lib/call-page/words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -28,6 +29,7 @@ import { conversationsOn } from "@/lib/safety/switches";
 import { detailsRemoved } from "./calls";
 import { datedNotesPart } from "./dated-notes";
 import { named } from "./people";
+import { mayInApp } from "./rules";
 import type { AppReceipt, AppResults, AppSwitches } from "./types";
 
 /**
@@ -35,7 +37,7 @@ import type { AppReceipt, AppResults, AppSwitches } from "./types";
  * call exists. It only reads. `switches`: what is on for the apps, for the one sentence that
  * names a membership only while memberships are (what blocking ends).
  */
-export async function resultsFor(person: { id: string }, callId: string, now: Date, switches: AppSwitches): Promise<AppResults | null> {
+export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches): Promise<AppResults | null> {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.
   const results = await gatherResults(person.id, callId, now, { founder: false });
   if (!results || results.role === "admin") return null;
@@ -100,6 +102,16 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
     note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
     // Her notes with a date about this customer, where the website's page has its small form: under the notepad, and only with it (plans/69, part 6).
     datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? []) : null,
+    // Inviting this customer right after the call (plans/124): only where a host may sell her membership in the apps,
+    // and never offered to a paused host (the step would be refused).
+    invite:
+      results.invite && mayInApp(switches.memberships, "host_sell")
+        ? results.invite.kind === "invited"
+          ? { kind: "invited", words: [`${CONTACTS_WORDS.invitedBefore} `, { time: results.invite.expiresAt.toISOString() }, CONTACTS_WORDS.invitedAfter] }
+          : person.paused
+            ? null
+            : { kind: "invite", button: CONTACTS_WORDS.invite(named(otherName, "customer").inWords) }
+        : null,
     follow:
       follow && hostProfile
         ? {

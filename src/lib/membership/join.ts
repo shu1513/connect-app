@@ -84,14 +84,18 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
   return offer;
 }
 
-/** Whether the two have had a call with this host as the host: one that is over, was not cancelled, and that both joined. */
+/**
+ * Whether the two have had a call with this host as the host: one that has started, was not cancelled, and that both
+ * joined. (Until 14 December 2026 its booked end had to have passed. The founder asked for inviting right after a
+ * call, and a call the two leave early is over for them before its booked end: plans/124-invite-after-a-call.md.)
+ */
 async function hadACall(tx: Tx, hostId: string, customerId: string, now: Date): Promise<boolean> {
   const joined = (who: string) => sql`exists (select 1 from ${schema.attendanceEvents} a where a.call_id = ${schema.calls.id} and a.type = 'participant_joined' and a.participant_identity = ${who})`;
   const [call] = await tx
     .select({ id: schema.calls.id })
     .from(schema.calls)
     .innerJoin(schema.bookings, eq(schema.bookings.callId, schema.calls.id))
-    .where(and(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, customerId), ne(schema.bookings.source, "admin"), isNull(schema.calls.cancelledAt), lte(schema.calls.endsAt, now), joined(hostId), joined(customerId)))
+    .where(and(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, customerId), ne(schema.bookings.source, "admin"), isNull(schema.calls.cancelledAt), lte(schema.calls.startsAt, now), joined(hostId), joined(customerId)))
     .limit(1);
   return Boolean(call);
 }
