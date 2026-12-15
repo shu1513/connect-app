@@ -894,7 +894,11 @@ async function main() {
           const [passed] = await db.insert(schema.identityChecks).values({ userId: guest.id, stripeSessionId: `vs_homecheck_${randomUUID()}`, status: "verified", adult: true, checkedAt: now }).returning({ id: schema.identityChecks.id });
           const [{ handle }] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, firstTimer.id));
           const link = `/h/${handle}/book?kept=${keptTime.id}`;
+          // For these two lines she has a confirmed account: it stands right under the page's title, which says her name (15 December 2026).
+          await db.insert(schema.socialAccounts).values({ userId: firstTimer.id, network: "youtube", nameTyped: `hckept${RUN}`, nameKey: `hckept${RUN}`, url: `https://example.test/youtube/hckept${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: now });
           const openLink = await page(link, guest.jar);
+          await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, firstTimer.id));
+          check("the page that books a kept time shows her confirmed account right under its title, and does not write her name a second time", new RegExp(`</h1><p[^>]*data-host-account[^>]*>YouTube @hckept${RUN}</p>`).test(openLink.html) && !openLink.html.includes("data-host-heading"), openLink.html.match(/<h1[\s\S]{0,300}/)?.[0] ?? "");
           check("while the proposal is open, its link offers the customer the booking of that very time", openLink.html.includes('data-request-box="ok"') && words(openLink.html).includes("Book this call") && words(openLink.html).includes("kept for you") && !words(openLink.html).includes("That time is no longer open"), words(openLink.html).slice(0, 200));
           // The box on her page says until when a proposed time is kept (plans/69, part 6: the same sentence the phone apps are sent).
           const hostPage = await page(`/h/${handle}`, guest.jar);

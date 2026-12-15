@@ -18958,8 +18958,9 @@ big line) and choice A of `plans/71-link-preview.md`; both plans carry a note.
 **What was built, website and phone apps.**
 
 - **One helper, turned round.** `hostHeading` (`src/lib/profiles/heading.ts`) now gives her typed
-  name as the big line and the account she proved first below it: "Maya", then
-  "YouTube @mayacooks". Everything that used it follows: the cards of "Hosts to explore", of the
+  name as the big line and her first account below it: "Maya", then "YouTube @mayacooks". Her
+  first account is the one she picked as her heading on the Hosting page, otherwise the one she
+  proved first, as before. Everything that used it follows: the cards of "Hosts to explore", of the
   search's results and of "Suggested hosts", and the phone apps' cards, which draw whatever the
   server sends.
 - **The shared link.** The picture shows her name large and the account under it. The title of
@@ -19009,3 +19010,38 @@ as its big line, on purpose, because that old screen makes the big line a link t
 **Not changed.** The full card on the search's results page still lists all her accounts lower
 down ("YouTube: @mayacooks · Instagram: @maya.at.home"), so her first account is on that card
 twice, as it was before. Which hosts a search finds, and their order, are untouched.
+
+**Astra's check (GPT-6.3 Astra, high effort, 15 December 2026; one round).** It found no
+regression: who a search finds and in which order are unchanged, and installed apps stay
+compatible. Five points; the builder took four.
+
+- *Taken: a display name typed as "@mayacooks".* A host could type a handle as her name, and
+  with her name now the big line it would stand there without a network, like an account
+  nobody confirmed. A display name with "@" in it is now refused when a host saves her profile,
+  on the website and in the apps (`NAME_NO_AT` in `profiles.ts`): 'Your display name cannot
+  contain "@". Your social media accounts are shown with it once you connect them.' This is a
+  new small rule, and Claude's; hosts who already have such a name keep it until they next save.
+- *Taken: two hosts of one name were the same link to a screen reader.* The link on a card now
+  reads out her name with her account ("Maya (YouTube @mayacooks)").
+- *Taken: words that were no longer true.* A host with two accounts read "This account is your
+  heading: the big line people see…". It now reads "This account is your heading: it stands
+  under your name wherever people find or book you, and first on your page." The comments say
+  "her first account: the one she picked, otherwise the one she proved first".
+- *Taken: no check looked at the page that books a kept time.* `scripts/home-check.ts` now does.
+- *Not taken: a new app talking to an older server would show her name twice on a booking
+  screen.* The server is always updated before the apps, and the two lines cannot be told apart
+  safely by their look.
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; 2,309 unit tests (11 new ones for the search
+list's rule and the two lines; one old test of picture squeezing ran out of its 5 seconds while
+this Mac was busy with the check scripts, and passes when run alone); the apps' lint, types and 439 tests. On a private database
+(`influencer_app_namefirst_check`) with the app running, each with its lines about the heading
+brought up to date: `home-check` (with new lines for the list under the search box and for the
+kept-time page), `suggestions-check`, `app-hosts-check`, `app-home-check`, `app-now-check`,
+`app-membership-check`, `app-booking-check`, `app-hosting-check`, `link-preview-check` and
+`phone-size-check` all pass; the ones the review edits touch were run again after them.
+`accounts-check` passed its first 199 checks, the changed ones among them, and then stopped
+where it needs a seeded admin account, which that private database does not have. Real pictures
+at phone width of made-up hosts, shown to the founder: the list after "@mayacooks" and after
+"Maya", a card of each kind, the link picture, and the top of "Call Maya now". Not tried: the
+phone apps on a phone or simulator.

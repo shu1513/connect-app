@@ -92,6 +92,9 @@ function isTaken(error: unknown): boolean {
   return e?.code === "23505" || e?.cause?.code === "23505";
 }
 
+/** Said to a host who typed "@" into her display name. */
+export const NAME_NO_AT = 'Your display name cannot contain "@". Your social media accounts are shown with it once you connect them.';
+
 function cleanText(typed: string): string {
   // No control, invisible or line-breaking characters; single spaces.
   return typed.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
@@ -104,6 +107,9 @@ function checkedDetails(input: { displayName: string; about: string; pricePer15C
   if (displayName.length < NAME_MIN || displayName.length > NAME_MAX) {
     throw new ProfileError(`Your display name must be ${NAME_MIN} to ${NAME_MAX} characters long.`);
   }
+  // Her name is the big line wherever she is shown, with her confirmed account under it ("YouTube @mayacooks"). A name
+  // typed as "@mayacooks" would read like an account that nobody confirmed (15 December 2026).
+  if (displayName.includes("@")) throw new ProfileError(NAME_NO_AT);
   if (about.length > ABOUT_MAX) throw new ProfileError(`The "about" text can be up to ${ABOUT_MAX} characters.`);
   const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents);
   if (problem) throw new ProfileError(problem);

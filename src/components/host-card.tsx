@@ -3,7 +3,7 @@ import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { warm } from "@/components/warm-ui";
 import { formatMoney } from "@/lib/payments/access";
-import { hostHeading } from "@/lib/profiles/host-page-words";
+import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import type { SearchResult } from "@/lib/profiles/search";
 
@@ -24,7 +24,8 @@ export function HostCard({ host, short = false, available = false }: { host: Sea
         <HostPhoto photoId={host.photoId} name={host.displayName} small />
         {/* A long name or account name breaks onto a second line. (The search page has this from its page's style; the front page has not.) */}
         <p className="min-w-0 text-lg font-bold [overflow-wrap:anywhere]">
-          <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-host-heading>
+          {/* Read out with her account, so that two hosts who typed the same name are two different links for a screen reader. */}
+          <Link href={`/h/${host.handle}`} aria-label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-host-heading>
             {heading.main}
           </Link>
           {heading.below && (

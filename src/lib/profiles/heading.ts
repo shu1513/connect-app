@@ -1,11 +1,12 @@
 /**
  * The heading of a host wherever a customer chooses or books: the name she typed as the big line ("Mia"), and
- * below it the network and the name of the account she proved first ("YouTube @miacooks"). (The founder, 15
+ * below it the network and the name of her first account ("YouTube @miacooks"): the one she picked as her heading
+ * on the Hosting page, otherwise the one she proved first (`FIRST_PROVEN` in profiles.ts). (The founder, 15
  * December 2026: "name first for host cards and shared-link preview". Until then the account was the big line:
  * plans/62-stand-in-hosts.md, decision 28.) Nobody compares the typed name with anything, so the account always
  * stands with it, and always with its network: two hosts who typed the same name are told apart by that line.
  *
- * `first`: the account proven first, or nothing when no account may be shown: a page that is hidden from the
+ * `first`: that first account, or nothing when no account may be shown: a page that is hidden from the
  * public, opened by a member or an invited person, shows none of her accounts (host-page.ts). The typed name
  * then stands alone.
  */

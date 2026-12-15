@@ -5,7 +5,7 @@ import { Rating } from "@/components/rating";
 import { SeenSuggestions, SuggestedLink } from "@/components/suggestions-watch";
 import { warm } from "@/components/warm-ui";
 import { formatMoney } from "@/lib/payments/access";
-import { hostHeading } from "@/lib/profiles/host-page-words";
+import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import type { SuggestedHost } from "@/lib/suggestions/suggestions";
@@ -20,7 +20,7 @@ function Card({ day, host }: { day: string; host: SuggestedHost }) {
       <div className="min-w-0 flex-1 text-sm">
         <p>
           {/* Opening a host's page from here is remembered: it keeps a host the person is interested in coming back (plans/41). */}
-          <SuggestedLink key={`${day}:${host.place}`} day={day} place={host.place} href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center text-base font-bold underline decoration-[#c2410c] underline-offset-4">
+          <SuggestedLink key={`${day}:${host.place}`} day={day} place={host.place} href={`/h/${host.handle}`} label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center text-base font-bold underline decoration-[#c2410c] underline-offset-4">
             <span data-host-heading>{heading.main}</span>
           </SuggestedLink>
           {heading.below && (
