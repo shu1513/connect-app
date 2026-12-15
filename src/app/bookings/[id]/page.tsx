@@ -35,7 +35,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // What this page shows is gathered in one place, for this page and for the phone app (request-page.ts).
   const found = await gatherRequest(user.id, id, new Date());
   if (!found) notFound();
-  const { booking, role, byMember, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, keptOver } = found;
+  const { booking, role, byMember, hostPhotoId, hostPageOpen, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, keptOver } = found;
   const notice = readNotice(`/bookings/${id}`, await props.searchParams);
   const price = requestPrice(booking, role);
   const ended = endedWords(booking, role);
@@ -68,6 +68,13 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
           {requestTitle(booking, role, otherName)}
         </h1>
       </div>
+      {/* The host, as the way to her page: her picture and name under the title (plans/120, decision 28, the founder). */}
+      {role === "customer" && hostHandle && otherName && hostPageOpen && (
+        <Link href={`/h/${hostHandle}`} data-host-link className="mt-3 inline-flex min-h-11 items-center gap-3 font-medium underline underline-offset-2">
+          <HostPhoto photoId={hostPhotoId} name={otherName} small />
+          {otherName}
+        </Link>
+      )}
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -210,7 +217,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         </div>
       )}
 
-      {booking.stage !== "card" && (
+      {/* A customer whose request has not become a call reads neither here while the host's page is open (plans/120, decision 29): that page has both. */}
+      {booking.stage !== "card" && (role === "host" || booking.callId !== null || !hostPageOpen) && (
         <div className="mt-8 text-sm opacity-70">
           <Link href={`/report?booking=${booking.id}`} className="underline underline-offset-2">
             {REPORT_WORDS.reportPerson(otherName ?? "this person")}

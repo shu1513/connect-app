@@ -167,6 +167,8 @@ export function plainWords(parts: readonly AppPart[], when: (iso: string) => str
 export function isBooking(data: unknown): data is AppBooking {
   if (!isThing(data) || !isId(data.id) || !(data.role === "customer" || data.role === "host") || !isText(data.title) || !isTextOrNull(data.hostHandle) || !isText(data.stage) || !isText(data.stageWords) || !isTextOrNull(data.reason)) return false;
   if (!isMoment(data.startsAt) || !isWhole(data.minutes) || !isThing(data.price) || !isText(data.price.label) || !isText(data.price.words)) return false;
+  // The host's name and picture under the title: absent from a server that does not send it yet.
+  if (!(data.hostCard === undefined || data.hostCard === null || (isThing(data.hostCard) && isText(data.hostCard.name) && isTextOrNull(data.hostCard.photoId)))) return false;
   if (!(data.hearBy === null || (isThing(data.hearBy) && isText(data.hearBy.label) && isMoment(data.hearBy.at))) || !isTextOrNull(data.waitingWords) || !isTextOrNull(data.takeBack) || !isTextOrNull(data.notice)) return false;
   // The countdown of a call asked for "now": both of its moments, and every one of its sentences.
   const countdown = data.countdown;

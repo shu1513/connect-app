@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CardField } from "@stripe/stripe-react-native";
-import { Alert, AppState, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBooking, AppCardStep } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -18,6 +18,7 @@ import { IdNeeded } from "@/requests/id-needed";
 import { NoteBox } from "@/requests/note-box";
 import { Propose } from "@/requests/propose";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -386,6 +387,15 @@ function OneRequest({ id }: { id: string }) {
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {page.title}
       </Text>
+      {/* The host, as the way to her page: her picture and name under the title (plans/120, decision 28, the founder). */}
+      {hostHandle && page.hostCard ? (
+        <Pressable accessibilityRole="link" accessibilityLabel={`${page.hostCard.name}: open their page`} onPress={() => router.push(`/h/${hostHandle}`)} style={styles.hostRow}>
+          <Photo photoId={page.hostCard.photoId} name={page.hostCard.name} small />
+          <Text maxFontSizeMultiplier={1.5} style={[styles.hostName, { color: colors.text }]}>
+            {page.hostCard.name}
+          </Text>
+        </Pressable>
+      ) : null}
       {problem ? <Notice>{problem}</Notice> : null}
 
       {/* The card step has no sentence of its own: the server sends none, and no empty line is drawn. */}
@@ -529,7 +539,7 @@ function OneRequest({ id }: { id: string }) {
       ) : null}
       {/* "Write to …": only where the server offers it (an accepted request that became a call, while messages are in the app). */}
       {typeof page.write === "string" && page.write !== "" && page.call ? <WriteTo label={page.write} callId={page.call.id} /> : null}
-      {hostHandle && page.role === "customer" ? <TextLink label="Open the host's page" onPress={() => router.push(`/h/${hostHandle}`)} /> : null}
+      {hostHandle && page.role === "customer" && !page.hostCard ? <TextLink label="Open the host's page" onPress={() => router.push(`/h/${hostHandle}`)} /> : null}
       {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { booking: page.id } })} /> : null}
       {block ? (
         <Button
@@ -565,4 +575,6 @@ const styles = StyleSheet.create({
   asking: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },
   // Stripe's card field draws itself inside this box; it needs a height of its own.
   cardField: { width: "100%", height: 52 },
+  hostRow: { flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "flex-start", minHeight: 44 },
+  hostName: { fontSize: type.body, fontWeight: "600", textDecorationLine: "underline" },
 });

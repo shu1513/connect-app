@@ -18006,3 +18006,12 @@ apps built before); `REQUEST_WORDS.waiting` is gone. For the lawyer: section 75.
 that was "Take this request back", and the sentences around it (`REQUEST_WORDS`, `BOOK_WORDS`,
 `now-words`, the booking refusals, the request email, the app's paused sentence). The step's
 name on the server (`take-back`) and the stage (`taken_back`) are unchanged.
+
+**The host on top of a request, and Block on her page (plans/120, decisions 28 and 29, 14
+December).** The founder's two points on the request's page. `hostCard` (name and picture) in
+the app door and a linked line under the title on the website's page; `gatherRequest` gives
+`hostPhotoId` and `hostPageOpen`. "Report" and "Block" are not sent for a customer's request
+that has no call while the host's page is open to everyone; her page offers `block` (apps:
+`POST /api/app/hosts/[handle]/block`; website: the existing `BlockButton`). Checks:
+`app-hosts-check`, `app-booking-check`, `app-requests-check`. Looked at on the iPhone
+simulator; not on the Android phone.

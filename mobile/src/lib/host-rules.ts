@@ -38,6 +38,7 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (!isThing(data) || !isText(data.handle) || !isText(data.name) || !isText(data.about) || !isTextOrNull(data.photoId) || !isRating(data.rating)) return false;
   if (!isHeading(data.heading) || !isTextOrNull((data.heading as Record<string, unknown>).url)) return false;
   if (!Array.isArray(data.languages) || !data.languages.every(isText) || !isListOf(data.socials, (social) => isText(social.label) && isText(social.name) && isText(social.url))) return false;
+  if (!(data.block === undefined || data.block === null || (isThing(data.block) && isText(data.block.label) && isText(data.block.sure) && isText(data.block.yes) && isText(data.block.no)))) return false;
   if (typeof data.own !== "boolean" || !isTextOrNull(data.report) || !isTextOrNull(data.shareUrl) || !isText(data.price) || !isTextOrNull(data.seller) || !isText(data.callWords) || typeof data.verifiedOnly !== "boolean" || typeof data.confirmId !== "boolean") return false;
   if (data.follow !== null && data.follow !== "following" && data.follow !== "ended" && data.follow !== "none" && data.follow !== "visitor") return false;
   // (`tellVisit` came with counting visits, plans/72: a server from before it sends none, and its answer is still taken. The screen then sends no signal.)

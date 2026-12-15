@@ -93,12 +93,18 @@ export async function unblock(blockerId: string, blockedId: string): Promise<voi
 /**
  * The people this person has blocked, for their account page. Each under the name this person knew
  * them by: someone they asked for a call, or whose host page they reported, by their host display
- * name (never the host's account name); anyone else by their own name.
+ * name (never the host's account name); so is someone they never had a request or a conversation
+ * with, since such a person can only have been blocked from her host page (plans/120, decision 29).
+ * Anyone else by their own name.
  */
 export async function blockedBy(blockerId: string) {
   const knownAsHost = sql<boolean>`(
     exists (select 1 from ${schema.bookings} b where b.host_id = ${schema.blocks.blockedId} and b.customer_id = ${blockerId})
     or exists (select 1 from ${schema.reports} r where r.reporter_id = ${blockerId} and r.reported_id = ${schema.blocks.blockedId} and r.context = 'profile')
+    or (
+      not exists (select 1 from ${schema.bookings} b where (b.host_id = ${blockerId} and b.customer_id = ${schema.blocks.blockedId}) or (b.host_id = ${schema.blocks.blockedId} and b.customer_id = ${blockerId}))
+      and not exists (select 1 from ${schema.conversations} c where (c.host_id = ${blockerId} and c.customer_id = ${schema.blocks.blockedId}) or (c.host_id = ${schema.blocks.blockedId} and c.customer_id = ${blockerId}))
+    )
   )`;
   const rows = await db
     .select({ id: schema.user.id, name: schema.user.name, displayName: schema.hostProfiles.displayName, knownAsHost, since: schema.blocks.createdAt })

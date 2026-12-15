@@ -509,6 +509,11 @@ export type AppHostPage = {
   videos?: AppVideos | null;
   /** The link to the report form ("Report this page"), for someone signed in looking at another person's page; null otherwise. */
   report: string | null;
+  /**
+   * Blocking her from her page (plans/120, decision 29): the link's words and the question to ask first. For someone
+   * signed in looking at another person's page who has not blocked her; null otherwise. A server from before sends none.
+   */
+  block?: { label: string; sure: string; yes: string; no: string } | null;
   /** Her page's address on the web, for sharing: only for a page anyone may open. */
   shareUrl: string | null;
   /**
@@ -736,6 +741,11 @@ export type AppBooking = {
   title: string;
   /** The host's page, to look for another time. */
   hostHandle: string | null;
+  /**
+   * For the customer: the host's name and picture, shown under the title as the way to her page (plans/120,
+   * decision 28). Null for the host, and when there is no page or name to show.
+   */
+  hostCard: { name: string; photoId: string | null } | null;
   stage: string;
   /** Where the request stands, in one sentence; and, for one that ended unsent, why. */
   stageWords: string;
@@ -812,6 +822,9 @@ export type AppBooking = {
 
 /** The answer of POST /api/app/bookings/[id]/note: the host's note as it is now stored (null: there is none), and "Saved." */
 export type AppNoteSaved = { text: string | null; words: string };
+
+/** The answer of POST /api/app/hosts/[handle]/block: what to say. */
+export type AppBlockDone = { words: string };
 
 /** The answer of POST /api/app/bookings/[id]/card: what Stripe's card sheet needs. Nothing is held or charged by it. */
 export type AppCardStep = { clientSecret: string; publishableKey: string; merchant: string };

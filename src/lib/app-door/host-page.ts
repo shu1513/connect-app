@@ -7,6 +7,8 @@
  * id, which the website's page keeps on the server, never travels; nor does anything of a
  * project, a diary or a contribution, which is not read at all.
  */
+import { hasBlocked } from "@/lib/follows/follows";
+import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import "server-only";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { NOW_WORDS, payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
@@ -138,6 +140,11 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.
     report: viewer && viewer.id !== profile.userId && profile.openToAll ? REPORT_WORDS.reportPage : null,
+    // Blocking her from her page, beside the report link (plans/120, decision 29); not once the viewer has blocked her.
+    block:
+      viewer && viewer.id !== profile.userId && profile.openToAll && !(await hasBlocked(viewer.id, profile.userId))
+        ? { label: BLOCK_WORDS.label(profile.displayName), sure: BLOCK_WORDS.sure(profile.displayName), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
+        : null,
     // A shared link leads to her page on the web: the same address the website's "Share your link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,
     // The app sends its signal "this page was opened" only for a page anyone can open, and never from her own page.
