@@ -17957,3 +17957,11 @@ feature of its own.
 **Checked.** The whole test suite, the type check and the style check; against a made-up database
 the booking check and the phone-size check in a real browser.
 
+**The card page without its first sentence (14 December 2026, the founder).** "Almost there:
+enter your card to send the request." is removed from the page of a request at its card step, on
+the website and in the apps, and with it the same sentence of a kept time (plans/120, decision
+21). `stageWords` gives an empty sentence there, and the page and the app draw no line for it.
+Checked: the whole test suite, the type check and the style check; against a made-up database the
+booking check and the phone-size check; the page looked at in a real browser at a phone's width.
+Not looked at: the app's screen on a phone.
+

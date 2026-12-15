@@ -9,7 +9,9 @@ import { payAfterPrice } from "./now-words";
 import { PASSED_OVER } from "./rules";
 
 const STAGE_FOR_CUSTOMER: Record<string, string> = {
-  card: "Almost there: enter your card to send the request.",
+  // The card step has no sentence of its own (the founder, 14 December 2026): "Your card" and the button say it. The
+  // page and the app show no line for an empty sentence.
+  card: "",
   waiting: "Sent. Waiting for the host's answer.",
   accepted: "Accepted. Your call is booked.",
   declined: "The host could not take this request.",
@@ -52,7 +54,6 @@ const PROPOSED_FOR_HOST = "You proposed another time.";
  * as it is sent, so it never waits for an answer: where the usual sentence speaks of sending or accepting, these say
  * what really happens.
  */
-const KEPT_CARD_FOR_CUSTOMER = "Almost there: enter your card to book the call.";
 const KEPT_BOOKED_FOR_HOST = "They booked the time you kept for them. The call is booked.";
 /** At the card step of such a request whose kept time is over (the host removed it, or its start has passed): no card is asked for. */
 const KEPT_OVER_FOR_CUSTOMER = "The host is no longer keeping this time, so this request cannot be completed. Nothing was held or charged.";
@@ -86,12 +87,12 @@ export function requestTitle(booking: Told, role: "host" | "customer", otherName
 export const COULD_NOT_GO_AHEAD = "the request could not go ahead";
 const ENDED_FOR_HOST = "This request has ended.";
 
-/** Where the request stands, in one sentence, for the one of its two people who is looking. */
+/** Where the request stands, in one sentence, for the one of its two people who is looking. Empty at the card step, which has no sentence. */
 export function stageWords(booking: Told, role: "host" | "customer"): string {
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? OWN_CALL_FOR_HOST : OWN_CALL_FOR_CUSTOMER;
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.proposed) return role === "host" ? PROPOSED_FOR_HOST : PROPOSED_FOR_CUSTOMER;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return ENDED_FOR_HOST;
-  if (booking.keptTimeId && role === "customer" && booking.stage === "card") return booking.keptOver ? KEPT_OVER_FOR_CUSTOMER : KEPT_CARD_FOR_CUSTOMER;
+  if (booking.keptTimeId && role === "customer" && booking.stage === "card") return booking.keptOver ? KEPT_OVER_FOR_CUSTOMER : "";
   if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return KEPT_BOOKED_FOR_HOST;
   const byMember = booking.source === "member";
   return (byMember ? (role === "host" ? MEMBER_STAGE_FOR_HOST : MEMBER_STAGE_FOR_CUSTOMER) : role === "host" ? STAGE_FOR_HOST : STAGE_FOR_CUSTOMER)[booking.stage] ?? booking.stage;
@@ -139,6 +140,8 @@ export const REQUEST_WORDS = {
   /** The same two for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */
   keptCard: "Nothing is charged now. Your card is kept by Stripe for this booking only. The call is booked as soon as the card is saved.",
   keptCardButton: "Save card and book the call",
+  /** In the app, for a request that waits for its card where the app may not take one (a call now begun on the website while such calls are switched off for the apps): with no card form and no sentence, nothing would say that it was never sent. */
+  cardStillNeeded: "This request has not been sent yet. It still needs your card.",
   /** For the phone app: such a booking that ended at its card step. The host had said yes already, so nobody left it "without an answer". */
   keptNotBooked: "This call was not booked.",
   /** For the phone app, whose card form is a sheet that can be closed: what it says after the sheet, when the request is still not sent. */

@@ -58,9 +58,9 @@ describe("the booking page's sentences for a time the host kept (plans/56, decis
 describe("the request page's sentences for a time the host kept", () => {
   const booking = { source: "customer", endedReason: null, totalCents: 4000, lengthMinutes: 30 };
 
-  it("at the card step the customer is told the card books the call, not that it sends a request", () => {
-    expect(stageWords({ ...booking, stage: "card", keptTimeId: "k" }, "customer")).toBe("Almost there: enter your card to book the call.");
-    expect(stageWords({ ...booking, stage: "card" }, "customer")).toBe("Almost there: enter your card to send the request.");
+  it("the card step has no sentence above it; the grey line and the button say that the card books the call", () => {
+    expect(stageWords({ ...booking, stage: "card", keptTimeId: "k" }, "customer")).toBe("");
+    expect(stageWords({ ...booking, stage: "card" }, "customer")).toBe("");
     expect(REQUEST_WORDS.keptCard).toContain("The call is booked as soon as the card is saved.");
     expect(REQUEST_WORDS.keptCardButton).toBe("Save card and book the call");
   });
@@ -70,7 +70,7 @@ describe("the request page's sentences for a time the host kept", () => {
     expect(words).toBe("The host is no longer keeping this time, so this request cannot be completed. Nothing was held or charged.");
     expect(words).not.toContain("enter your card");
     // An ordinary request is never touched by that mark.
-    expect(stageWords({ ...booking, stage: "card", keptOver: true }, "customer")).toBe("Almost there: enter your card to send the request.");
+    expect(stageWords({ ...booking, stage: "card", keptOver: true }, "customer")).toBe("");
   });
 
   it("the host is not told she accepted something: the person booked the time she kept", () => {
