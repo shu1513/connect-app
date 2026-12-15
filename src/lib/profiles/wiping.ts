@@ -628,14 +628,20 @@ async function askStripe(userId: string, keepCustomer: boolean, outside: Outside
     if (answer === "removed") await db.delete(schema.identityChecks).where(eq(schema.identityChecks.id, check.id));
     else if (answer === "not_asked") left.push(ID_NOT_ASKED);
   }
+  // The cards the person kept in their account (plans/121-saved-cards.md) leave their list: none is used again,
+  // and each is deleted at Stripe once nothing names it (or right here, with the customer record).
+  await db.update(schema.savedCards).set({ removedAt: new Date() }).where(and(eq(schema.savedCards.userId, userId), isNull(schema.savedCards.removedAt)));
   const [customer] = await db.select().from(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, userId));
   if (customer && !keepCustomer) {
     const removed = await outside.customerRemoved(customer.stripeCustomerId).catch((error) => {
       console.error(`[wiping] Stripe could not be asked to delete the customer record of ${userId} (${errorSummary(error)}); will retry`);
       return false;
     });
-    if (removed) await db.delete(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, userId));
-    else left.push(CARDS_NOT_CONFIRMED);
+    if (removed) {
+      await db.delete(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, userId));
+      // Deleting the customer record at Stripe deleted every card with it.
+      await db.update(schema.savedCards).set({ deletedAt: new Date() }).where(and(eq(schema.savedCards.userId, userId), isNull(schema.savedCards.deletedAt)));
+    } else left.push(CARDS_NOT_CONFIRMED);
   }
   return left;
 }

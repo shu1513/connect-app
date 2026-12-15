@@ -9,7 +9,7 @@ import type { Booking } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { HOLD_NOT_CHARGE } from "./request-words";
-import { PASSED_OVER } from "./rules";
+import { cardStaysInAccount, PASSED_OVER } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -134,6 +134,9 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const customer = found.get(booking.customerId);
   if (!host || !customer) return;
   const hostShown = await hostName(tx, host.id, host.name);
+  // A card typed for one call was removed when the request ended, and the email said so. A card that stays in the
+  // person's account (plans/121-saved-cards.md, decision 12) is not removed, so nothing is said of it.
+  const nothingKept = cardStaysInAccount(booking.cardConsentVersion) ? "Nothing was held or charged." : "Nothing was held or charged, and your card details have been removed.";
   const length = `${booking.lengthMinutes}-minute`;
   const page = `${appUrl()}/bookings/${booking.id}`;
   const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
@@ -247,10 +250,10 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       case "ran_out":
         await toCustomer(`${hostShown} could not take your call now`, [
           event === "declined"
-            ? `${hostShown} could not take your call right now. Nothing was held or charged, and your card details have been removed.`
+            ? `${hostShown} could not take your call right now. ${nothingKept}`
             : booking.endedReason === "the host is no longer available"
-              ? `${hostShown} is no longer available, so your request has ended. Nothing was held or charged, and your card details have been removed.`
-              : `${hostShown} did not answer in time, so your request has ended. Nothing was held or charged, and your card details have been removed.`,
+              ? `${hostShown} is no longer available, so your request has ended. ${nothingKept}`
+              : `${hostShown} did not answer in time, so your request has ended. ${nothingKept}`,
         ]);
         break;
       case "cancelled_by_host":
@@ -296,7 +299,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     }
     case "declined":
       await toCustomer(`${hostShown} could not take your request`, [
-        `Your request for a ${length} call on ${whenC} was declined. Nothing was held or charged, and your card details have been removed.`,
+        `Your request for a ${length} call on ${whenC} was declined. ${nothingKept}`,
         // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
         "You are welcome to ask for another time.",
       ]);
@@ -305,19 +308,19 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       // The host took another request, or (plans/42) a call she booked for herself took the time. Of the second the customer is told only that she is no longer free.
       if (booking.endedReason === PASSED_OVER.ownCall) {
         await toCustomer(`${hostShown} is no longer free at that time`, [
-          `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} is no longer free at that time. Nothing was held or charged, and your card details have been removed.`,
+          `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} is no longer free at that time. ${nothingKept}`,
           "You are welcome to ask for a different time.",
         ]);
         break;
       }
       await toCustomer(`${hostShown} accepted another request for that time`, [
-        `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} accepted another request that takes that time. Nothing was held or charged, and your card details have been removed.`,
+        `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} accepted another request that takes that time. ${nothingKept}`,
         "You are welcome to ask for a different time.",
       ]);
       break;
     case "ran_out":
       await toCustomer(`Your request to ${hostShown} was not answered in time`, [
-        `${hostShown} did not answer your request for a ${length} call on ${whenC} in time, so it has ended. Nothing was held or charged, and your card details have been removed.`,
+        `${hostShown} did not answer your request for a ${length} call on ${whenC} in time, so it has ended. ${nothingKept}`,
         "You are welcome to ask again.",
       ]);
       break;

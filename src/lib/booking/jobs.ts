@@ -11,6 +11,7 @@
  *
  * Each job is safe to run again and again, and on two helpers at once.
  */
+import { deleteLeftCards, detachCard } from "./saved-cards";
 import { queueNotice } from "@/lib/notifications/phone-notices";
 import { and, eq, gt, inArray, isNotNull, isNull, like, lte, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -436,12 +437,8 @@ export async function removeSavedCards(now: Date, /** For the check scripts: onl
         // Under the card's lock: a card a membership has is never removed here, nor one that another booking still names
         // (that booking's own clean-up removes it), and a card removed here is remembered as a booking's for good.
         if (!(await db.transaction((tx) => bookingMayRemoveCard(tx, booking.id, card, now)))) continue;
-        await stripe()
-          .paymentMethods.detach(card)
-          .catch((error: { code?: string }) => {
-            // Already removed is fine.
-            if (error?.code !== "resource_missing" && error?.code !== "payment_method_unexpected_state") throw error;
-          });
+        // Already removed is fine (the pass over the saved cards may have come by first).
+        await detachCard(card);
       }
       // Only if the booking still names the card that was read: a card typed in by hand that was written down
       // meanwhile (a hold that landed in this very moment) stays on the booking, and is removed at the next pass.
@@ -473,6 +470,7 @@ export async function runBookingJobs(now: Date): Promise<void> {
       ["reminding about cards", () => remindAboutCards(now)],
       ["unpaid at the cut-off", () => cancelUnpaidAtCutoff(now)],
       ["removing saved cards", () => removeSavedCards(now)],
+      ["deleting cards that left an account", () => deleteLeftCards(now)],
     );
   }
   for (const [name, job] of jobs) {

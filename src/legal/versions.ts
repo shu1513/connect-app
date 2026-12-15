@@ -420,6 +420,27 @@ const TIP_FEE_PAYMENT_TERMS: DocumentVersion = {
   summary:
     "Sections 1.2 and 11.5: you pay the tip you choose and nothing is added on top. The payment fee now comes out of the tip, and the page shows what the host receives before you pay. At 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip; for a host whose payments are made in the host's own name, the fee of the host's country applies.",
 };
+/**
+ * A card typed for a call stays in the account (plans/121-saved-cards.md, the founder's yes of 14 December 2026).
+ * The drafts before said the card is removed once the call is over. A draft follows a draft: nothing was in force.
+ * The Payment Terms' is named for, and takes effect on, 15 December: the day the Terms of Service's next draft
+ * takes effect, so people are asked to accept once for both and not on two days running.
+ */
+const SAVED_CARDS_PAYMENT_TERMS: DocumentVersion = {
+  version: "2026-12-15",
+  effectiveFrom: "2026-12-15",
+  addedOn: "2026-12-14",
+  draft: true,
+  summary:
+    'Sections 2.2 and 2.2a: a card you type when you ask for a paid call is now saved in your account for your later calls, and pressing the button that sends the request is your agreement. You can remove a card at any time under "Your cards". The draft before said the card is removed once the call is over.',
+};
+const SAVED_CARDS_PRIVACY: DocumentVersion = {
+  version: "2026-12-14",
+  effectiveFrom: "2026-12-14",
+  addedOn: "2026-12-14",
+  draft: true,
+  summary: "Sections 2 to 5: a card you type for a call is saved in your account. Stripe keeps the card; we keep its brand, last four digits, expiry month, kind and mark, and say for how long.",
+};
 const TIP_FEE_HOST_AGREEMENT: DocumentVersion = {
   version: "2026-12-15",
   effectiveFrom: "2026-12-15",
@@ -486,10 +507,10 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       RESERVE_TERMS,
     ],
   },
-  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS] },
+  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */

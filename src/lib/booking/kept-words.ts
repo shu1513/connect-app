@@ -76,8 +76,9 @@ export const KEPT_WORDS = {
   proposeLengthGone: (minutes: number) => `You no longer offer calls of ${lengthWords(minutes)}, so a time cannot be proposed for this request.`,
   /** `oldWhen`, `when` and `until` are in the person's own time zone. */
   proposedSubject: (hostName: string) => `${hostName} has proposed another time`,
-  proposedText: (hostName: string, oldWhen: string, when: string, minutes: number, until: string) =>
-    `${hostName} cannot do ${oldWhen}, and has kept another time for you instead: ${when}, for ${lengthWords(minutes)}. It is kept for you until ${until}.\n\nYour request for ${oldWhen} has ended. Nothing was held or charged for it, and any card details saved for it are removed. When you book the new time, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it. If the new time does not suit you, you can ask ${hostName} for a different one.`,
+  // `cardStays`: the old request's card is one the person keeps in their account (plans/121-saved-cards.md), so nothing is said to be removed.
+  proposedText: (hostName: string, oldWhen: string, when: string, minutes: number, until: string, cardStays = false) =>
+    `${hostName} cannot do ${oldWhen}, and has kept another time for you instead: ${when}, for ${lengthWords(minutes)}. It is kept for you until ${until}.\n\nYour request for ${oldWhen} has ended. Nothing was held or charged for it${cardStays ? "" : ", and any card details saved for it are removed"}. When you book the new time, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it. If the new time does not suit you, you can ask ${hostName} for a different one.`,
   /** Said to the host in the small form, before she proposes. */
   proposeHint: `Their request for this time ends at once, and they are told. The time you choose is kept for them for up to ${PROPOSAL_HOURS} hours: if they book it, the call is fixed without another step from you.`,
 

@@ -117,5 +117,10 @@ describe("a request that ended because the host proposed another time (plans/69,
     const text = KEPT_WORDS.proposedText("Maria", "Friday 6:30 PM", "Saturday 5:00 PM", 30, "Friday 5:00 PM");
     expect(text).toContain("Maria cannot do Friday 6:30 PM, and has kept another time for you instead: Saturday 5:00 PM, for 30 minutes. It is kept for you until Friday 5:00 PM.");
     expect(text).toContain("the call is fixed at once");
+    // A card typed for one call was removed with its request; a card kept in the account (plans/121) is not, and nothing is said of it.
+    expect(text).toContain("Nothing was held or charged for it, and any card details saved for it are removed.");
+    const stays = KEPT_WORDS.proposedText("Maria", "Friday 6:30 PM", "Saturday 5:00 PM", 30, "Friday 5:00 PM", true);
+    expect(stays).toContain("Nothing was held or charged for it. When you book the new time");
+    expect(stays).not.toContain("removed");
   });
 });

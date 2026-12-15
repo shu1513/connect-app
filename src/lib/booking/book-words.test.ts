@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import { APP_NAME } from "@/lib/home/app-name";
-import { BOOK_WORDS, bookPoints, cardTermsMore, cardTermsWords, pointsInView, type Part, whatIsAskedFor } from "./book-words";
+import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, cardTermsWords, pointsInView, type Part, whatIsAskedFor } from "./book-words";
 
 const words = (point: Part[]) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("");
 // Asked on 1 December at noon for a call on 5 December at noon: she answers by 2 December, the card is tried on 3 December.
@@ -157,26 +157,40 @@ describe("booking on short notice (plans/101-booking-on-short-notice.md)", () =>
 });
 
 describe("the tick box about the card (plans/120-reserve-and-a-shorter-booking-step.md)", () => {
-  it("two sentences stand beside the box, and they name the price", () => {
+  it("the phone app's tick box, until its own part of plan 121: the card is saved for future calls, and the price is named", () => {
     expect(cardTermsWords(5000)).toBe(
-      `I allow ${APP_NAME} to save my card for this booking and, if my request is accepted, to charge up to $50.00 after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`,
+      `I allow ${APP_NAME} to save this card for my future calls and, if my request is accepted, to charge up to $50.00 after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`,
     );
-  });
-  it("a time the host keeps is booked when the card is saved: its box says nothing of a request being accepted", () => {
-    expect(cardTermsWords(5000, true)).toBe(
-      `I allow ${APP_NAME} to save my card for this booking and to charge up to $50.00 after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`,
-    );
-    expect(cardTermsMore(5000, true)).toBe("Up to $50.00 is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.");
-  });
-  it("the rest is under \"Card terms\": held while not present, more time on the same card, the card removed after the call", () => {
-    expect(BOOK_WORDS.cardTermsTitle).toBe("Card terms");
+    // A time the host keeps is booked when the card is saved: nothing of a request being accepted.
+    expect(cardTermsWords(5000, true)).toContain("to save this card for my future calls and to charge up to $50.00 after the call.");
     expect(cardTermsMore(5000)).toBe(
-      "If your request is accepted, up to $50.00 is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.",
+      'If your request is accepted, up to $50.00 is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. You can remove the card at any time under "Your cards" in your account.',
     );
+  });
+  it("no tick box on the website (plans/121-saved-cards.md): \"Card terms\" names the button, the card and the price", () => {
+    expect(BOOK_WORDS.cardTermsTitle).toBe("Card terms");
+    const typed = cardTermsMore(5000, false, { button: "Request to book", card: "new" });
+    expect(typed.startsWith(`By pressing "Request to book" you allow ${APP_NAME} to save this card for your future calls and, if your request is accepted, to charge up to $50.00 after the call.`)).toBe(true);
+    expect(typed).toContain('You can remove the card at any time under "Your cards" in your account.');
+    expect(typed).toContain("14-day right to cancel");
+    const saved = cardTermsMore(5000, false, { button: "Request to book", card: { label: "Visa ending 4242" } });
+    expect(saved.startsWith(`By pressing "Request to book" you allow ${APP_NAME}, if your request is accepted, to charge your Visa ending 4242 up to $50.00 after the call.`)).toBe(true);
+    // A kept time is booked at the press: no "if your request is accepted" anywhere.
+    const kept = cardTermsMore(5000, true, { button: "Book this call", card: { label: "Visa ending 4242" } });
+    expect(kept.startsWith(`By pressing "Book this call" you allow ${APP_NAME} to charge your Visa ending 4242 up to $50.00 after the call. Up to $50.00 is held`)).toBe(true);
+    expect(kept).not.toContain("accepted");
+    // Nothing the founder ruled out: never "at most", and no card said to be removed after the call.
+    for (const words of [typed, saved, kept]) {
+      expect(words).not.toContain("at most");
+      expect(words).not.toContain("removed once the call is over");
+    }
+    expect(CARD_WORDS.savedLine).toBe("Your card is saved for your next calls.");
   });
   it("the heading and the buttons: \"Call with Mia\", \"Request to book\"", () => {
     expect(BOOK_WORDS.title("Mia")).toBe("Call with Mia");
     expect(BOOK_WORDS.button(false)).toBe("Request to book");
     expect(BOOK_WORDS.button(true)).toBe("Continue to card details");
+    expect(BOOK_WORDS.send).toBe("Request to book");
+    expect(BOOK_WORDS.keptSend).toBe("Book this call");
   });
 });
