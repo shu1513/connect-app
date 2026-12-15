@@ -107,7 +107,12 @@ sends the request. `/h/[handle]/book` stays for a kept time and a member's booki
 
 - In the phone apps, an answer of an older server (one without the card part) leads to the old
   screen with the tick box. That only happens if an app is ever newer than the server.
-- Not walked on the Android phone: the iPhone simulator was walked (a typed card, a saved card,
-  "Your cards"). The code is the same for both.
+- Walked on the Android test phone after the merge (14 December, once the disk had room): a time
+  touched, the box under it, a saved card, a new card typed and sent, a declined card (the box
+  stays), the request's own screen with its card field, "Your cards". One fault found and mended:
+  choosing "Use a new card" threw the screen to the very top of Maya's page, because Stripe's card
+  field on Android takes the focus the moment it appears. A page now keeps its place while such a
+  piece appears (`KeepsPlace` in `mobile/src/ui/pieces.tsx`, around both card fields). The iPhone
+  never jumped.
 - A member's booking and "Call now" on the calendar: each has rules of its own (a member's call
   is booked at once; a call now has no length). They follow once this is in use.

@@ -18166,6 +18166,26 @@ The app's own tests (`book-rules`), its type and style checks, and a whole bundl
 a saved card in one press, a new card typed in the box, a declined card ("Your card was
 declined.", the box stays) and then the saved card, "Your cards". Not walked on the Android phone.
 
+## The Android card field no longer throws the screen to the top (14 December 2026)
+
+Found on the Android walk of plans 121 and 122, after both were merged. Sam touches a time on
+Maya's screen, presses "Change" and chooses "Use a new card": on Android the screen jumped to the
+very top of Maya's page and he had to scroll all the way back down to type the card. Stripe's card
+field on Android takes the focus the moment it is put on the screen, before it has a place on the
+page. A page now keeps its place for a moment while such a piece appears (`KeepsPlace` in
+`mobile/src/ui/pieces.tsx`, put around the card field in the request box and on the request's own
+screen). Only a jump towards the top is taken back, for 0.8 seconds, and only on Android.
+
+Astra's look gave two points, both taken. A page the person is scrolling or that still glides is
+left alone. And a tap on the card field right after it appears must still bring the field above
+the keyboard: with the hold stretched to 10 seconds for the try, the field stayed hidden under
+the keyboard, so a move further down now ends the hold.
+
+Tried on the Android test phone: the screen stays (with saved cards, and for someone with none,
+where the field comes with the box), a typed test card is sent, a declined one keeps the box, a
+tap on the field brings it above the keyboard. The iPhone never jumped and is untouched by this.
+Nothing on the server or the website changed.
+
 ## Invite to a membership right after a call (plan 124, 14 December 2026)
 
 The founder (14 December 2026): "after a call with a customer who is not a member yet, and the host
