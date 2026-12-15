@@ -1742,7 +1742,12 @@ async function main() {
     const photoPart = account.html.slice(account.html.indexOf("data-account-photo"));
     check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo"') && photoPart.includes("Hosts you ask for a call see it"), account.status);
     const hostAccount = await page2("/account", who.jar);
-    check("the Account page of a host points to the Hosting page, and has no second upload form", hostAccount.status === 200 && hostAccount.html.includes("Your photo is on your") && hostAccount.html.includes('href="/host#photo"') && !hostAccount.html.includes("data-photo-upload"), hostAccount.status);
+    const hostPhotoPart = hostAccount.html.slice(hostAccount.html.indexOf("data-account-photo"));
+    check("the Account page of a host has her photo part as the Hosting page has it, with an upload form that brings her back to the Account page", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo?from=account"') && hostPhotoPart.includes("Your page and the search results can show a photo") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);
+    const fromAccount = await fetch(`${address}?from=account`, { method: "POST", headers: { origin: BASE, cookie: cookieOf(who.jar), "content-type": "text/plain" }, body: "just words", redirect: "manual" });
+    const hostBack = new URL(fromAccount.headers.get("location") ?? "/", BASE);
+    const customerSaysHost = await fetch(`${address}?from=host`, { method: "POST", headers: { origin: BASE, cookie: cookieOf(visitor.jar), "content-type": "text/plain" }, body: "just words", redirect: "manual" });
+    check("a host who uploads from the Account page is sent back to its photo part, and a person who is not a host never to the Hosting page", fromAccount.status === 303 && hostBack.pathname === "/account" && hostBack.hash === "#photo" && new URL(customerSaysHost.headers.get("location") ?? "/", BASE).pathname === "/account", `${fromAccount.status} ${hostBack.pathname}`);
     const plainCustomer = await send("just words", { jar: visitor.jar, headers: { "content-type": "text/plain" } });
     check("a person who is not a host is sent back to the photo part of the Account page", plainCustomer.status === 303 && plainCustomer.to === "/account" && plainCustomer.mark === "#photo" && /choose a picture/.test(plainCustomer.says), plainCustomer);
     const hostPageNow = await page2("/host", who.jar);

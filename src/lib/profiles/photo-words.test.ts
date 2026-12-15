@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ownPhotoIntro, PHOTO_WORDS, photoIntro } from "./photo-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
-// The page writes the app's name as {APP_NAME}; its sentences are compared with the name written out.
-const page = readFileSync("src/app/host/page.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME).replaceAll("{APP_NAME}", APP_NAME);
+// A host's photo part, which the Hosting page and the Account page both show. It writes the app's name as {APP_NAME}; its sentences are compared with the name written out.
+const page = readFileSync("src/components/host-photo-part.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME).replaceAll("{APP_NAME}", APP_NAME);
 
 describe("a host's photo, as the website and the app both say it", () => {
   it("the sentences are the ones the website's page, its upload address and its buttons use", () => {
@@ -38,11 +38,12 @@ describe("a host's photo, as the website and the app both say it", () => {
       `You can add a photo. Hosts you ask for a call see it beside your name, and so do hosts you follow. ${APP_NAME}'s own staff can see it too, to keep the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. We make our own copy and have it checked automatically before anyone sees it; for the check, our copy is sent to a checking service, without your name. We keep our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and 5 tries in 24 hours.`,
     );
     expect(PHOTO_WORDS.staysUntilCheck).toBe("Your photo stays as it is until a new one has passed the check.");
-    expect(PHOTO_WORDS.onHosting).toBe("Your photo is on your Hosting page.");
     const account = readFileSync("src/app/account/page.tsx", "utf8");
     for (const piece of ["{ownPhotoIntro()}", "{PHOTO_WORDS.staysUntilCheck}", "{PHOTO_WORDS.locked}"]) expect(account).toContain(piece);
-    // The sentence about a host's photo is written around a link there; its pieces are looked for in the page's source.
-    for (const piece of ["Your photo is on your{\" \"}", "Hosting page", PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds, PHOTO_WORDS.remove]) expect(account).toContain(piece);
+    // A host has there what her Hosting page has: the one part both pages show, each saying which page it stands on.
+    expect(account).toContain('<HostPhotoPart userId={user.id} name={hostProfile.displayName} back="account" />');
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain('<HostPhotoPart userId={user.id} name={profile.displayName} back="host" />');
+    for (const piece of [PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds, PHOTO_WORDS.remove]) expect(account).toContain(piece);
     const actions = readFileSync("src/app/account/actions.ts", "utf8");
     for (const piece of [PHOTO_WORDS.removed, PHOTO_WORDS.noneToRemove, PHOTO_WORDS.wentWrong]) expect(actions).toContain(piece);
     // What only the app says, where the website shows a letter beside its own sentence.

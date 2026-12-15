@@ -349,10 +349,10 @@ async function main() {
     check("an upload is then answered with \"removed by Connect\", and \"Remove\" takes nothing away", lockedTry === photoNotice({ outcome: "locked" }, "upload", true) && said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await photosOf(hana)).length === 1, lockedTry);
     await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));
     await db.delete(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, hana.id));
-    // A host's photo is on the Hosting screens.
+    // A host has here what her Hosting screens have (the founder, 15 December 2026).
     const hosts = (await read(maya)).photo;
-    check("a host gets only the sentence that her photo is on her Hosting page", hosts.onHosting === "Your photo is on your Hosting page." && hosts.own === null && hosts.open === null);
-    check("and both of the Account screen's photo addresses refuse her with that sentence", said(await upload(maya, { raw: form("picture") })) === `refused: ${PHOTO_WORDS.onHosting}` && said(await post(maya, "photo/remove")) === `refused: ${PHOTO_WORDS.onHosting}` && (await triesOf(maya)).length === 0);
+    check("a host gets the photo part of her Hosting screens, in a host's words, and the way to its screen", keys(hosts) === "onHosting,open,own,title" && hosts.onHosting === null && hosts.open === PHOTO_WORDS.openOwn && hosts.own !== null && hosts.own.intro.startsWith("Your page and the search results can show a photo in place of the first letter of your name.") && hosts.own.from.length === 1 && hosts.own.from[0] === PHOTO_WORDS.none && hosts.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && hosts.own.remove === null, JSON.stringify(hosts));
+    check("and both of the Account screen's photo addresses take her steps as anyone's", said(await upload(maya, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && said(await post(maya, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await triesOf(maya)).length === 0);
 
     // ----------------------------------------------------------------------
     console.log("\n7. Her ratings and her ID");
