@@ -18205,6 +18205,11 @@ and the emails.
 For the apps the server now also sends a kept time's length in minutes (`minutes` beside
 `length`); an app with an older server shows the start alone.
 
+Astra's look gave two points. Taken: on the night the clocks change, the start and the end have
+different zone names ("Nov 1, 1:30 AM PDT – 1:00 AM PST"), so each then carries its own. Not
+taken: the apps do not check that the new `minutes` is a number, because anything that is not a
+number simply shows the start alone.
+
 In passing: the box that shows a membership invitation (plan 124) carried the same key as the
 app's screens beside it, and the test build warned "two children with the same key". It has a
 key of its own now.

@@ -11,6 +11,7 @@ const subscribe = () => () => {};
  *
  * With `minutes`, a call's start and end: "Dec 15, 1:55 PM – 2:25 PM PST" (the founder, 14 December 2026:
  * a person sees at once when the call is over). The zone stands once, after the end.
+ * `mobile/src/lib/home-rules.ts` (`localSpan`) writes the same for the phone apps.
  */
 export function LocalTime({ iso, seconds = false, year = false, dateOnly = false, minutes }: { iso: string; seconds?: boolean; year?: boolean; dateOnly?: boolean; minutes?: number }) {
   const inBrowser = useSyncExternalStore(
@@ -27,7 +28,9 @@ export function LocalTime({ iso, seconds = false, year = false, dateOnly = false
   if (minutes && minutes > 0) {
     const start = new Date(iso);
     const end = new Date(start.getTime() + minutes * 60_000);
-    const from = start.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    // On the night the clocks change, the start and the end carry different zone names: then each has its own.
+    const zoneOf = (moment: Date) => new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
+    const from = start.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: zoneOf(start) === zoneOf(end) ? undefined : "short" });
     const to = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
     return <time dateTime={iso}>{inBrowser ? `${from} – ${to}` : iso.replace("T", " ").replace(/(\.\d+)?Z$/, " UTC")}</time>;
   }

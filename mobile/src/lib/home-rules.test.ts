@@ -295,6 +295,12 @@ describe("small words", () => {
     expect(span).toMatch(/^\S+ \d{1,2}, \d{1,2}:\d{2}\s?[AP]M – \d{1,2}:\d{2}\s?[AP]M \S+$/);
     expect(span.startsWith(localTime("2026-12-15T21:55:00Z").split(":")[0])).toBe(true);
   });
+  it("gives the start its own zone on the night the clocks change", () => {
+    // Only a phone in California can show this; anywhere else the two names are the same and the test says nothing.
+    if (Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles") return;
+    expect(localSpan("2026-11-01T08:30:00Z", 30).replace(/\s/g, " ")).toBe("Nov 1, 1:30 AM PDT – 1:00 AM PST");
+    expect(localSpan("2026-12-15T21:55:00Z", 30).replace(/\s/g, " ")).toBe("Dec 15, 1:55 PM – 2:25 PM PST");
+  });
   it("writes the start alone when there is no length", () => {
     expect(localSpan("2026-12-15T21:55:00Z", null)).toBe(localTime("2026-12-15T21:55:00Z"));
     expect(localSpan("2026-12-15T21:55:00Z", 0)).toBe(localTime("2026-12-15T21:55:00Z"));

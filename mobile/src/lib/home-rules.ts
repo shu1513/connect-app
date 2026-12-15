@@ -257,7 +257,9 @@ export function localSpan(iso: string, minutes: number | null | undefined): stri
   const start = new Date(iso);
   const end = new Date(start.getTime() + minutes * 60_000);
   const day = start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const from = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  // On the night the clocks change, the start and the end carry different zone names: then each has its own.
+  const zoneOf = (moment: Date) => new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
+  const from = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(zoneOf(start) === zoneOf(end) ? {} : { timeZoneName: "short" as const }) });
   const to = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   return `${day}, ${from} – ${to}`;
 }
