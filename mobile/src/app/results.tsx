@@ -106,7 +106,8 @@ function Results({ id }: { id: string }) {
   );
 
   // The stars come by themselves the moment the call is over (plans/125): while they are seconds away, the screen reads itself again.
-  useStarsSoon(page?.rating?.state === "not_yet" && page.rating.soon === true, load);
+  const starsSoon = page?.rating?.state === "not_yet" && page.rating.soon === true;
+  useStarsSoon(starsSoon, load);
 
   async function pull() {
     setPulling(true);
@@ -212,12 +213,13 @@ function Results({ id }: { id: string }) {
       <Sentence parts={page.booked} soft seconds />
       {problem ? <Notice>{problem}</Notice> : null}
 
-      {rating || said?.about === "rate" ? (
+      {/* (For the second or two before the stars are there, "soon": no box and no words. They simply appear.) */}
+      {(rating && !starsSoon) || said?.about === "rate" ? (
         <Card>
           {saying("rate")}
           {rating?.state === "open" ? (
             <Stars rating={rating} chosen={stars} onChoose={setStars} busy={busy === "rate"} disabled={busy !== null} onSend={() => askRate(rating)} />
-          ) : rating ? (
+          ) : rating && !starsSoon ? (
             <Words soft={rating.state !== "given"}>{rating.words}</Words>
           ) : null}
         </Card>

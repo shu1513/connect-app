@@ -18406,3 +18406,10 @@ the app's call page sound, and named two points about the login. Neither was tak
   the fraction of a second in which the browser's question is on its way, the two answers could
   arrive in the wrong order and log them out. The question goes out when a tab opens or comes
   into view, and a password cannot be typed in that time.
+
+**The waiting sentence is gone (14 December 2026).** For the second or two before the stars are
+there, the page said "One moment. The stars are on their way." The founder: "a stupid saying".
+Now nothing is shown and nothing is said for that moment, on the website and in the apps: no box,
+no words, and the stars appear. The app's answer for the screen after "End call now" is
+`stars: { state: "soon" }` without words; the after-call answer keeps `soon: true` and the app
+shows nothing while it is set.

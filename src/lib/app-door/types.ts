@@ -1259,7 +1259,7 @@ export type AppEndedScreen = {
    * to POST /api/app/calls/[id]/rate. `soon`: they are seconds away, `words` say so, and the app reads the screen
    * again by itself. Null, or left out by a server from before it, when there are none to show.
    */
-  stars?: { state: "open"; title: string; hint: string; choices: Array<{ stars: number; label: string; sure: string }>; send: string; no: string } | { state: "soon"; words: string } | null;
+  stars?: { state: "open"; title: string; hint: string; choices: Array<{ stars: number; label: string; sure: string }>; send: string; no: string } | { state: "soon" } | null;
   /** The words of the way to the call's results, where "Neither" also leads. */
   results: string;
 };

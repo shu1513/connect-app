@@ -46,7 +46,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
             no: RESULTS_WORDS.rateNo,
           }
         : screen.stars === "soon"
-          ? { state: "soon", words: RESULTS_WORDS.rateNotYet("soon") }
+          ? { state: "soon" }
           : null,
     results: END_WORDS.toResults,
   };
