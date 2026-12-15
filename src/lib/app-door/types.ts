@@ -1252,8 +1252,14 @@ export type AppEndedScreen = {
    */
   block: { label: string; what: string; done: boolean; doneWords: string; sure: string; yes: string; no: string };
   neither: { label: string; what: string };
-  /** That this person can rate the call on its results screen, now or a few minutes after its booked end. Null when they cannot, or have rated it. */
+  /** That this person can rate the call on its results screen. Null when they cannot, or have rated it. */
   rate: string | null;
+  /**
+   * The stars on this screen itself (plans/125-stars-at-once.md): the same choices as on the results screen, sent
+   * to POST /api/app/calls/[id]/rate. `soon`: they are seconds away, `words` say so, and the app reads the screen
+   * again by itself. Null, or left out by a server from before it, when there are none to show.
+   */
+  stars?: { state: "open"; title: string; hint: string; choices: Array<{ stars: number; label: string; sure: string }>; send: string; no: string } | { state: "soon"; words: string } | null;
   /** The words of the way to the call's results, where "Neither" also leads. */
   results: string;
 };
@@ -1384,15 +1390,15 @@ export type AppResults = {
   booked: AppPart[];
   /**
    * The rating, private and final. "given": this person has rated. "open": the stars to choose from, each with the
-   * question the app asks once more before it sends it (`send` is the yes, `no` the no). "not_yet": a few minutes
-   * after the booked end. "too_late": the days to rate it are over. "never": it cannot be rated (the two were not in
+   * question the app asks once more before it sends it (`send` is the yes, `no` the no). "not_yet": the call is not
+   * over, or it is not yet known how long the two were in it together. "too_late": the days to rate it are over. "never": it cannot be rated (the two were not in
    * it together for long enough, or its record is not clear). Null for a call that was never to be rated: a
    * cancelled one, or one ended with the earlier button.
    */
   rating:
     | { state: "given"; words: string }
     | { state: "open"; title: string; hint: string; choices: Array<{ stars: number; label: string; sure: string }>; send: string; no: string }
-    | { state: "not_yet"; words: string }
+    | { state: "not_yet"; words: string; /** The stars are seconds away (plans/125): the app reads the screen again by itself. Left out otherwise, and by a server from before it. */ soon?: boolean }
     | { state: "too_late"; words: string }
     | { state: "never"; words: string }
     | null;
