@@ -18406,9 +18406,9 @@ here; two are named at the end and are not fixed.
   counts for or against a host, but it was only written down as looked at after the end it was
   booked with, and her later calls waited behind it: for a call booked for six hours, six hours.
   It is written down at once.
-- **No new month is charged while the host's page is not approved.** After staff take a host's
-  last confirmed account off her page, the page goes back to waiting, and her members cannot
-  book. They were still renewed and charged. Now the renewal pauses, as it does while she is
+- **No new month is charged while the host's page is not approved.** When a host's last
+  confirmed account comes off her page (staff take it off, or she disconnects it herself), the
+  page goes back to waiting, and her members cannot book. They were still renewed and charged. Now the renewal pauses, as it does while she is
   paused for missed calls, and the member reads the same words: she is not taking calls at the
   moment. Not built: the letter "she takes calls again" is sent when a pause for missed calls
   is lifted, and no letter is sent when such a page is approved again. The member can resume on
@@ -18444,3 +18444,30 @@ before); the founders' email for a refund that fails on its way (one email, also
 message); and the refund request with and without money at stake. Read only, not tried: the
 refund form's check, the missed-call change, the renewal pause, the evidence words beyond their
 unit test.
+
+Astra (GPT-6.3 Astra, effort high) then read this change. It found the month check, the evidence
+words, the missed-call change and the refund request sound, and named eight points on the
+others. Seven were taken, each a few lines:
+
+- *A running call with a part that waits for a report* gets no further part, and the bank is
+  not asked for the waiting part while the call runs (`src/lib/booking/pay-after.ts`). A further
+  part would have carried no mark.
+- *The refund form.* The look at "has she collected" was made before the refund's own step,
+  which holds the payment. The form's answer is now handed on to that step, which refuses a
+  refund after collection that the form did not show.
+- *A month's payment that was still open when the page went back to waiting* is not accepted
+  when it arrives (`whyNotAccept` in `src/lib/membership/charge.ts`), for a new member too.
+- *Less time offered to a member* is held to the host's shortest call as well, as the
+  membership itself is.
+- *A refund the helper itself finds failed* (Stripe's answer had been lost) sends the founders
+  the same email, under the same key, so it is sent once whoever learns it first.
+- *Staff's card* no longer says "Your decision now only closes the report" while a part that is
+  paid for afterwards still waits.
+- *Resuming is only offered while the host can be booked.* A membership paused because her page
+  is not approved was shown "Resume", which was then refused.
+
+Not taken: that a customer can still pay a debt by hand, and that the helper can finish a try at
+the bank that had begun, while the part waits for a report. Either only places a hold, the hold
+keeps the report's mark, and held money already waits for staff's decision.
+
+The three proofs on the private copy were run again after these changes, and pass.

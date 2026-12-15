@@ -191,6 +191,9 @@ async function checkOne(callId: string, now: Date, clock: () => Date): Promise<v
   if ((await nextEnd(db, call, booking.id, now)).endsAt.getTime() - call.endsAt.getTime() < SHORTEST_STRETCH_MS) return;
   if (!(await mayGoOn(db, call))) return;
 
+  // A part that waits for staff because the customer reported that someone else took this call (stand-in.ts): the
+  // bank is not asked for it while the call runs either, and no stop for a bank's "no" is written.
+  if (stretch.needsReview) return;
   if (stretch.status === "awaiting_payment") {
     const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, stretch.id), eq(schema.moneyOperations.kind, "hold")));
     // A try is under way (another helper's, or one whose answer is being found out): it is left alone. The one
@@ -252,7 +255,8 @@ async function giveNextStretch(callId: string, clock: () => Date): Promise<boole
       const now = clock();
       if (!call || !booking || call.cancelledAt || call.safetyEndedAt || call.closedAt || call.payAfterStop || now >= call.endsAt) return false;
       const stretch = await latestStretch(tx, callId);
-      if (!stretch || stretch.status !== "held" || stretch.coversUntil.getTime() !== call.endsAt.getTime()) return false;
+      // (Nor after a part that waits for staff's decision on a report: the call gets no further part, which nothing would mark.)
+      if (!stretch || stretch.status !== "held" || stretch.needsReview || stretch.coversUntil.getTime() !== call.endsAt.getTime()) return false;
       const next = await nextEnd(tx, call, booking.id, now);
       const added = next.endsAt.getTime() - call.endsAt.getTime();
       if (added < SHORTEST_STRETCH_MS) return false;

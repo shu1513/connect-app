@@ -137,7 +137,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
         {membership.status === "paused" && (
           <>
             <p>
-              <Parts parts={MEMBER_WORDS.paused(membership.pausedReason, hostName, Boolean(host && !host.notTakingCalls))} />
+              <Parts parts={MEMBER_WORDS.paused(membership.pausedReason, hostName, Boolean(host?.canBook))} />
             </p>
             <p className="mt-2 opacity-80">{MEMBER_WORDS.pausedResuming(membership.pausedReason, hostName)}</p>
             {host ? (

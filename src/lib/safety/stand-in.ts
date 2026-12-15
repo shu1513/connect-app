@@ -239,7 +239,8 @@ export async function standInCard(callId: string, now: Date): Promise<{ together
   const cutOffs = waiting.map((payment) => (payment.kind === "member_call" ? memberDecisionDeadline(call) : decisionDeadline({ callEndsAt: call.endsAt, holdExpiresAt: payment.holdExpiresAt ?? call.endsAt })).getTime());
   const takenCents = payments.reduce((sum, payment) => sum + (payment.status === "charged" ? (payment.chargedCents ?? 0) - payment.refundedCents : 0), 0);
   const letGo = payments.filter((payment) => payment.status === "closed_uncharged").map((payment) => payment.updatedAt.getTime());
-  const nothingLeft = takenCents === 0 && !payments.some((payment) => payment.status === "held") && letGo.length > 0;
+  // (A part that is paid for afterwards and still waits is something left: the decision still decides whether it is charged.)
+  const nothingLeft = takenCents === 0 && !payments.some((payment) => payment.status === "held" || (payment.status === "awaiting_payment" && payment.payAfter)) && letGo.length > 0;
   return {
     togetherSeconds: total(attendance.result.togetherIntervals),
     final: attendance.final,

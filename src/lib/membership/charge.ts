@@ -334,6 +334,10 @@ async function whyNotAccept(tx: Tx, locked: LockedMonth, intent: Stripe.PaymentI
   // The host's own switch too: a payment that was still open when she switched her membership off is cancelled then; this is the net behind that.
   const [offer] = await tx.select({ on: schema.membershipOffers.on }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
   if (!offer?.on) return "offer_off";
+  // Nor while her page is not approved: nobody can book her then, so no month's money is taken, also not by a
+  // payment that was still open when the page went back to waiting (close.ts, whyNoRenewal, is the same rule).
+  const [page] = await tx.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  if (page?.status !== "approved") return "switch";
   if (kind === "renewal") {
     // The same one calculation that allowed the renewal to be written down, so the answer cannot
     // depend on whose renewal came first. (Months of other members that have started go on beside it.)

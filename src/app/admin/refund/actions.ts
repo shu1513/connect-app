@@ -67,7 +67,9 @@ export async function refundAsFounderAction(formData: FormData) {
             : "This form is no longer up to date. Nothing was refunded. Look at it again before you refund.",
         );
       }
-      await refundPayment({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, afterCollection: true, requestId });
+      // (Handed on as the form showed it: if she collects between the look above and the refund's own step, that
+      // step, which holds the payment, refuses a refund after collection that the form did not show.)
+      await refundPayment({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, afterCollection: shown === "yes", requestId });
     }
   } catch (error) {
     if (error instanceof MoneyError) said = error.message;
