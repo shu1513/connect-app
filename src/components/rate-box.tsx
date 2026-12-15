@@ -10,15 +10,15 @@ import { StarsSoon } from "./stars-soon";
  * the call's page, which says that the rating was saved.
  *
  * `soon`: the call is over and the stars only wait for the video service to say that both have
- * left it, a matter of seconds. The box says so and the page reads itself again until they are there.
+ * left it, a second or two. Nothing is shown and nothing is said for that moment; the page reads
+ * itself again, and the stars appear. (The page that draws this puts no box round it then.)
  */
 export function RateBox({ callId, otherName, soon = false }: { callId: string; otherName: string; soon?: boolean }) {
   if (soon) {
     return (
-      <p className="opacity-80" data-stars="soon">
-        {RESULTS_WORDS.rateNotYet("soon")}
+      <span hidden data-stars="soon">
         <StarsSoon />
-      </p>
+      </span>
     );
   }
   return (
