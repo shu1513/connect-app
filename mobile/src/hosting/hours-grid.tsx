@@ -120,7 +120,6 @@ export function HoursGrid({
   onDraft,
   tick,
   startMembers = false,
-  onStarted,
   saving,
   disabled,
   onSave,
@@ -132,9 +131,8 @@ export function HoursGrid({
   onDraft: (draft: Draft) => void;
   /** The "Members only" tick, where the server offers it. */
   tick: { label: string; hint: string } | null;
-  /** She came to add hours for her members: the box for new hours is open from the start, with "Members only" chosen. `onStarted` says it was opened, so it opens once. */
+  /** She came by "Add hours just for members": what she adds on the calendar now is for members only, and a line over it says so. No box is opened for her (the founder: hours are set on the calendar itself). */
   startMembers?: boolean;
-  onStarted?: () => void;
   /** Save is on its way. */
   saving: boolean;
   /** Nothing can be changed now: a paused account, or a step on its way. */
@@ -145,16 +143,9 @@ export function HoursGrid({
 }) {
   const colors = useColors();
   const [shown, setShown] = useState(grid.today);
-  const [box, setBox] = useState<BoxState | null>(() =>
-    startMembers && tick && !disabled
-      ? { day: grid.today, ref: null, from: clockField(540), to: clockField(600), membersOnly: true, scope: ownOn(saved, draft, grid.today) !== null ? "date" : "usual", weekdays: [weekdayOfDay(grid.today)], pickDay: true, problem: null, locked: false }
-      : null,
-  );
-  useEffect(() => {
-    if (startMembers) onStarted?.();
-    // Once, when the calendar is first drawn.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [box, setBox] = useState<BoxState | null>(null);
+  /** New hours start as hers for members only: she came for that, and the server offers the choice. */
+  const membersNow = startMembers && tick !== null;
   const [dayBox, setDayBox] = useState<string | null>(null);
   /** An edge that is being dragged: the block it belongs to, and where its times are now. */
   const [pull, setPull] = useState<{ key: string; startMinute: number; endMinute: number } | null>(null);
@@ -242,6 +233,11 @@ export function HoursGrid({
     <View style={styles.all}>
       <Words soft>{GRID_WORDS.zone(timeZone)}</Words>
       <Words soft>{GRID_WORDS.howPhone}</Words>
+      {membersNow ? (
+        <View accessibilityLiveRegion="polite" style={[styles.membersNow, { backgroundColor: MEMBERS.ownFill }]}>
+          <Text style={[styles.small, styles.bold, { color: MEMBERS.ink }]}>{GRID_WORDS.membersNow}</Text>
+        </View>
+      ) : null}
       <View style={styles.top}>
         <Text accessibilityLiveRegion="polite" style={[styles.months, { color: colors.text }]}>
           {monthsOf(days)}
@@ -308,7 +304,7 @@ export function HoursGrid({
                   importantForAccessibility="no"
                   disabled={disabled}
                   style={StyleSheet.absoluteFill}
-                  onPress={(event) => openBox(one, null, { ...tappedBlock(fromHour * 60 + (event.nativeEvent.locationY / HOUR) * 60), membersOnly: false })}
+                  onPress={(event) => openBox(one, null, { ...tappedBlock(fromHour * 60 + (event.nativeEvent.locationY / HOUR) * 60), membersOnly: membersNow })}
                 />
                 {Array.from({ length: toHour - fromHour }, (_, index) => (
                   <View key={index} pointerEvents="none" style={[styles.hourLine, { top: index * HOUR, backgroundColor: colors.line }]} />
@@ -383,7 +379,7 @@ export function HoursGrid({
         {offParts.length > 0 ? <Key fill={OFF.fill} words={GRID_WORDS.timeOff} /> : null}
       </View>
 
-      <Button label={GRID_WORDS.add} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: false }, true)} />
+      <Button label={GRID_WORDS.add} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow }, true)} />
       {changed ? (
         <>
           <Text accessibilityLiveRegion="polite" style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
@@ -467,7 +463,7 @@ export function HoursGrid({
                 {block.membersOnly ? ` (${GRID_WORDS.membersOnly.toLowerCase()})` : ""}
               </Words>
             ))}
-            <Button label={GRID_WORDS.add} kind="plain" onPress={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: false })} />
+            <Button label={GRID_WORDS.add} kind="plain" onPress={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow })} />
             {dayShown.own && !noUsual ? (
               <Button
                 label={GRID_WORDS.backToUsual}
@@ -531,6 +527,7 @@ const styles = StyleSheet.create({
   closed: { position: "absolute", left: 2, right: 2, top: 12, textAlign: "center", fontSize: 11 },
   block: { position: "absolute", left: 1, right: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
   lifted: { opacity: 0.7 },
+  membersNow: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
   ghost: { borderWidth: 1, borderStyle: "dashed", backgroundColor: "rgba(187,247,208,0.6)" },
   blockWords: { fontSize: 11, lineHeight: 13 },
   edge: { position: "absolute", left: 0, right: 0, height: EDGE, alignItems: "center", justifyContent: "center" },

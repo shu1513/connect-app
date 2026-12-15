@@ -107,12 +107,16 @@ export function HoursGrid({
   off: Array<{ startsAt: string; endsAt: string }>;
   /** Whether the "Members only" tick is offered: the rule is the server's (`mayKeepMemberHours`). */
   forMembers: boolean;
-  /** She came by "Add hours just for members" on her Hosting page: the box for new hours is open, with "Members only" chosen. */
+  /**
+   * She came by "Add hours just for members" on her Hosting page: what she paints now is for members only, and a line
+   * over the calendar says so. Hours are set on the calendar itself, by dragging and clicking (the founder, 7 and 14
+   * December 2026): no box is opened for her.
+   */
   startMembers?: boolean;
 }) {
-  // Once only: after a save the calendar is drawn anew, and the box must not open a second time.
+  // Until she saves: after that, what she adds is for everyone again, as always.
   const [openForMembers, setOpenForMembers] = useState(startMembers && forMembers);
-  // The address loses its "members=1" as soon as the page is drawn: loading the page again must not open the box again.
+  // The address loses its "members=1" as soon as the page is drawn: loading the page again starts as always.
   useEffect(() => {
     if (startMembers && new URLSearchParams(window.location.search).has("members")) window.history.replaceState(null, "", window.location.pathname);
   }, [startMembers]);
@@ -252,12 +256,7 @@ function Painter({
     () => null,
   );
   const [draft, setDraft] = useState(() => startDraft(saved));
-  // Open from the start for someone who came to add hours for her members: today, 9 to 10, as "Add hours" opens it, with "Members only" chosen.
-  const [box, setBox] = useState<BoxState | null>(() =>
-    startMembers
-      ? { day: today, ref: null, from: clockField(540), to: clockField(600), membersOnly: true, scope: ownOn(saved, startDraft(saved), today) !== null ? "date" : "usual", weekdays: [weekdayOfDay(today)], pickDay: true, problem: null }
-      : null,
-  );
+  const [box, setBox] = useState<BoxState | null>(null);
   const [dayBox, setDayBox] = useState<string | null>(null);
   const [drag, setDrag] = useState<Paint | Pull | null>(null);
   const hoursWindow = useRef<HTMLDivElement>(null);
@@ -460,13 +459,13 @@ function Painter({
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
       if (drag?.kind !== "paint" || drag.pointer !== event.pointerId) return;
       setDrag(null);
-      openBox(day, null, { ...paintedBlock(paintedTo(drag, event)), membersOnly: false });
+      openBox(day, null, { ...paintedBlock(paintedTo(drag, event)), membersOnly: startMembers });
     },
     onPointerCancel: dragCancelled,
     // A finger (or a pen) taps: one hour where it tapped. A mouse has painted already.
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
       if (lastPointer.current === "mouse" || event.target !== event.currentTarget) return;
-      openBox(day, null, { ...tappedBlock(minuteAt(event)), membersOnly: false });
+      openBox(day, null, { ...tappedBlock(minuteAt(event)), membersOnly: startMembers });
     },
   });
 
@@ -480,6 +479,12 @@ function Painter({
     <div data-hours-days={days.join(",")} data-hours-columns={columns}>
       <p className="mt-2 text-sm text-[#57534e]">{GRID_WORDS.zone(timeZone)}</p>
       <p className="mt-1 text-sm text-[#57534e]">{GRID_WORDS.how}</p>
+      {/* She came to add hours for her members: what she paints now is theirs, in their colour. */}
+      {startMembers && (
+        <p className="mt-2 rounded-md bg-[#dbeafe] px-3 py-2 text-sm font-semibold text-[#1e3a8a]" role="status" data-hours-members-now>
+          {GRID_WORDS.membersNow}
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold" aria-live="polite" data-hours-heading>
           {months}
@@ -614,7 +619,7 @@ function Painter({
                   })}
                   {/* A block that does not exist yet: being painted, or waiting in its box. */}
                   {painting && (
-                    <div className={`pointer-events-none absolute right-px left-px rounded-md px-1 text-[11px] leading-[13px] ${drag?.kind !== "paint" && box?.membersOnly ? LOOK.members.fresh : LOOK.open.fresh}`} style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`} data-hours-members={drag?.kind !== "paint" && box?.membersOnly ? "" : undefined}>
+                    <div className={`pointer-events-none absolute right-px left-px rounded-md px-1 text-[11px] leading-[13px] ${(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? LOOK.members.fresh : LOOK.open.fresh}`} style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`} data-hours-members={(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? "" : undefined}>
                       {clockWords(painting.startMinute)} – {clockWords(painting.endMinute)}
                     </div>
                   )}
@@ -641,7 +646,7 @@ function Painter({
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" className={plainButton} onClick={() => openBox(firstToChange, null, { startMinute: 540, endMinute: 600, membersOnly: false }, true)} data-hours-add>
+        <button type="button" className={plainButton} onClick={() => openBox(firstToChange, null, { startMinute: 540, endMinute: 600, membersOnly: startMembers }, true)} data-hours-add>
           {GRID_WORDS.add}
         </button>
         {changed && (
@@ -779,7 +784,7 @@ function Painter({
               </ul>
             )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button type="button" className={plainButton} onClick={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: false })} data-hours-day-add>
+              <button type="button" className={plainButton} onClick={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: startMembers })} data-hours-day-add>
                 {GRID_WORDS.add}
               </button>
               {dayShown.own && (

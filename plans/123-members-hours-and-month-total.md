@@ -13,9 +13,10 @@ Maya is a host. She offers a membership: $20.00 for 15 minutes, 2 hours a month.
    under the two choices once she chooses it.
 
 3. **A button in the Membership box.** On her Hosting page, under "Time included each month",
-   there is a button "Add hours just for members". It opens her calendar with the box for new
-   hours already open and "Members only" already chosen. Beside the button: "You have 1 hour a
-   week just for members."
+   there is a button "Add hours just for members". It opens her calendar. Over the calendar a
+   blue line says "Hours you add now are for your members only, shown in blue." She drags or
+   clicks on the calendar as always, and what she adds is for members, until she saves. Beside
+   the button on Hosting: "You have 1 hour a week just for members."
 
 4. **The month's total while she types.** Under the two fields: "Members pay $160.00 a month.
    Your regular price for 2 hours is $200.00." It changes as she types the price or chooses the
@@ -33,6 +34,11 @@ All four are on the website and in the phone apps.
 - "when hosts select to add their time slots, they can select normal time slots or member only
   time slots. should we use radio button? what do you think?"
 - To the builder's proposal for the first three: "Yes, build all three".
+- When the builder's first version opened the box with "Day", "From" and "To" from that button:
+  "I thought that we agree not to use this way to set the time slots and just use drag and
+  click way on the actual calendar. remember?" (Plan 94, 7 December 2026: a real calendar to
+  click and drag on replaces the form.) So the button now opens the calendar itself, and no
+  box.
 
 ## The builder's choices (not asked, say if you want them otherwise)
 
@@ -63,8 +69,8 @@ All four are on the website and in the phone apps.
 ## How it is built
 
 - `src/components/hours-grid.tsx` (website) and `mobile/src/hosting/hours-grid.tsx` (apps):
-  the two looks, the colour key, the two radio buttons, and `startMembers`: the box for new
-  hours open from the start, once.
+  the two looks, the colour key, the two radio buttons, and `startMembers`: a line over the
+  calendar, and new hours start as "Members only", until she saves.
 - `/host/calendar?members=1` and, in the apps, `/hosting/calendar` with `members=1`.
 - `src/lib/home/membership-total.ts`: the total's sentence, one function for the website's
   form (`src/components/month-total.tsx`) and the app's screen. It is only shown. The page
@@ -77,6 +83,10 @@ All four are on the website and in the phone apps.
 ## Not built
 
 - Nothing asked for was left out.
+- **Open for the founder:** the small box that opens after every drag or click still has the
+  two time fields "From" and "To", and the button "Add hours" under the calendar still opens
+  that box with a "Day" list (both from plan 94, the builder's choices then: a way for someone
+  who cannot drag, such as a person who uses only a keyboard). Whether these stay is asked.
 - A price she typed and has not confirmed is not carried along when she presses "Add hours just
   for members" and later comes back by a link. Nothing was saved at that point; the browser's
   Back button keeps it. Carrying it along would need the form to remember a draft, which nobody

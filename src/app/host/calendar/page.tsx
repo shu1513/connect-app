@@ -77,7 +77,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         dates={ownDays.filter((date) => date.day >= addDays(today, -7))}
         off={off.map((t) => ({ startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString() }))}
         forMembers={forMembers}
-        // From "Add hours just for members" on her Hosting page: the box for new hours opens with "Members only" chosen.
+        // From "Add hours just for members" on her Hosting page: what she paints on the calendar now is for members only.
         startMembers={params.members === "1"}
       />
 

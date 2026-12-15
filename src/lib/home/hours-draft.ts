@@ -87,6 +87,8 @@ export const GRID_WORDS = {
   everyWeek: "Every week",
   alsoOn: "On these days",
   /** Who can book a block: one of two, chosen with radio buttons (the founder, 14 December 2026). The second choice is `membersOnly`. */
+  /** Above the calendar for a host who came by "Add hours just for members": what she adds now is for members, until she saves. */
+  membersNow: "Hours you add now are for your members only, shown in blue.",
   whoTitle: "Who can book",
   everyone: "Everyone",
   membersOnly: "Members only",
