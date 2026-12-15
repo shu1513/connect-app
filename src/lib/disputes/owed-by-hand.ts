@@ -18,7 +18,7 @@ import { recordAdminAction } from "@/lib/safety/audit";
 
 const owed = schema.owedByHand;
 
-export type OwedReason = "taken_on_top" | "fell_away" | "share_not_sent" | "taken_too_much" | "refund_failed" | "objection_in_time";
+export type OwedReason = "taken_on_top" | "fell_away" | "share_not_sent" | "taken_too_much" | "refund_failed" | "objection_in_time" | "taken_from_own_account";
 
 /** Why each line is on the list, as the founder reads it. */
 export const OWED_REASONS: Record<OwedReason, string> = {
@@ -28,6 +28,7 @@ export const OWED_REASONS: Record<OwedReason, string> = {
   taken_too_much: "too much was taken from the host for a later refund: to give back to the host",
   refund_failed: "a refund that failed at Stripe after it had been counted as paid: the customer did not get it",
   objection_in_time: "taken after an objection made in time: to look at, and to give back by hand if she is right",
+  taken_from_own_account: "a refund that failed had taken this out of the host's own Stripe account, and Stripe did not put it back: to send to the host",
 };
 
 export class OwedError extends Error {}

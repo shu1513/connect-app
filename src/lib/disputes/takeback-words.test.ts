@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, refundNeverArrivedWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
+import { answeredWords, cancelledWords, contributionRefundFailedWordsForFounder, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, refundNeverArrivedWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const facts: DebtFacts = {
@@ -273,6 +273,28 @@ describe("a refund that failed after Stripe had confirmed it", () => {
     expect(none).not.toContain("owed back");
     expect(all(refundFellAwayWordsForFounder({ ...base, debt: { amount: "$40.00", paidBack: null } }))).toContain("That is called off, and nothing was taken.");
     expect(all(refundFellAwayWordsForFounder({ ...base, debt: { amount: "$40.00", paidBack: "$40.00" } }))).toContain("send $40.00 to the host in Stripe");
+  });
+
+  it("tells the founder what is missing in the own Stripe account of a host paid in her own name, in each of the three emails, and only then", () => {
+    const base = { what: "the call of Ana (host) and Ben (customer) on Monday", customerName: "Ben", hostName: "Ana", refunded: "$10.00", reason: "expired_or_canceled_card" };
+    for (const told of [
+      all(refundFellAwayWordsForFounder({ ...base, debt: null, fromOwnAccount: "$8.00" })),
+      all(refundNeverArrivedWordsForFounder({ ...base, fromOwnAccount: "$8.00" })),
+      all(contributionRefundFailedWordsForFounder({ ...base, connectsOwn: false, underpaid: null, fromOwnAccount: "$8.00" })),
+    ]) {
+      expect(told).toContain("Ana is paid in their own name.");
+      expect(told).toContain("Stripe did not put it back when the refund failed");
+      expect(told).toContain("$8.00 is missing in their account.");
+      expect(told).toContain("send $8.00 to the host in Stripe");
+      expect(told).toContain('It is on the list "Owed by hand".');
+    }
+    for (const told of [
+      all(refundFellAwayWordsForFounder({ ...base, debt: null })),
+      all(refundNeverArrivedWordsForFounder(base)),
+      all(contributionRefundFailedWordsForFounder({ ...base, connectsOwn: false, underpaid: null })),
+    ]) {
+      expect(told).not.toContain("own name");
+    }
   });
 
   it("tells the founder about a refund that failed before it was ever confirmed, and that nothing else changed", () => {

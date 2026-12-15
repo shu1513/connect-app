@@ -1,0 +1,2 @@
+ALTER TABLE "owed_by_hand" DROP CONSTRAINT "owed_by_hand_reason";--> statement-breakpoint
+ALTER TABLE "owed_by_hand" ADD CONSTRAINT "owed_by_hand_reason" CHECK ("owed_by_hand"."reason" in ('taken_on_top', 'fell_away', 'share_not_sent', 'taken_too_much', 'refund_failed', 'objection_in_time', 'taken_from_own_account'));

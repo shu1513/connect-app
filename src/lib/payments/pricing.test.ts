@@ -14,6 +14,7 @@ import {
   MIN_CHARGE_CENTS,
   MIN_PRICE_PER_15_CENTS,
   reviewChargeLimitCents,
+  shortInOwnAccountCents,
   splitAfterRefunds,
   splitCharge,
   STRIPE_MAX_CHARGE_CENTS,
@@ -326,3 +327,38 @@ describe("a top price of a host's own (plans/48)", () => {
     expect(split).toEqual({ feeCents: 384_030, hostShareCents: 5_615_970 });
   });
 });
+
+describe("what a host paid in her own name is short of after a refund that failed", () => {
+  // A $30.00 payment: $6.00 fee, $24.00 hers. A refund of $10.00 that failed at the customer's bank.
+  const base = { madeInHostsName: true, shareSent: false, refundAfterCollection: false, refundCents: 1000, chargeCents: 3000, originalHostShareCents: 2400, refundedCents: 0, hostSideRefundedCents: 0 };
+
+  it("is the whole refund when no fee had come back to her for it", () => {
+    // Stripe took $10.00 out of her account, and the $6.00 fee is where it was.
+    expect(shortInOwnAccountCents(base)).toBe(1000);
+  });
+
+  it("is the refund less the fee that had already come back to her account for it", () => {
+    // Her account had been set right for the $10.00: $2.00 of the fee came back to her, and she keeps it. $24.00 is hers again, and she holds $16.00.
+    expect(shortInOwnAccountCents({ ...base, hostSideRefundedCents: 1000 })).toBe(800);
+  });
+
+  it("counts only the fee of the failed refund when an earlier refund stands", () => {
+    // An earlier refund of $5.00 stands and was set right. The failed one was the next $10.00: its part of the fee that came back is $2.00.
+    expect(shortInOwnAccountCents({ ...base, refundedCents: 500, hostSideRefundedCents: 1500 })).toBe(800);
+    // The helper had only got as far as the earlier refund: nothing came back for the failed one.
+    expect(shortInOwnAccountCents({ ...base, refundedCents: 500, hostSideRefundedCents: 500 })).toBe(1000);
+  });
+
+  it("is nothing for a payment in Connect's name, a refund Connect paid alone after she collected, or a share that has left for her bank", () => {
+    expect(shortInOwnAccountCents({ ...base, madeInHostsName: false })).toBe(0);
+    expect(shortInOwnAccountCents({ ...base, refundAfterCollection: true })).toBe(0);
+    expect(shortInOwnAccountCents({ ...base, shareSent: true })).toBe(0);
+    expect(shortInOwnAccountCents({ ...base, refundCents: 0 })).toBe(0);
+  });
+
+  it("is everything she had for a whole refund that failed after her account was set right", () => {
+    // All $30.00 refunded: the whole fee came back to her, and all of it was taken. $24.00 is hers again.
+    expect(shortInOwnAccountCents({ ...base, refundCents: 3000, hostSideRefundedCents: 3000 })).toBe(2400);
+  });
+});
+

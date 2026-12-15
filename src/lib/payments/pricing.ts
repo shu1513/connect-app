@@ -172,6 +172,39 @@ export function splitAfterRefunds(input: {
 }
 
 /**
+ * What a host who is paid in her own name is short of, in her own Stripe account, after a refund that failed at
+ * the customer's bank. In cents of the charge.
+ *
+ * A refund given before she collected takes her part of the refunded money out of her own Stripe account at once
+ * (plans/78; payments/host-side.ts). When the refund then fails at the customer's bank, Stripe gives the money to
+ * Connect and does NOT put her part back, and it refuses every later refund of that charge. (Tried in Stripe's test
+ * mode on 15 December 2026, with the card whose refunds fail.) The books say her share is whole; her account holds
+ * less. What is missing there is the refund's amount, less the fee on it that the helper had already given back to
+ * her account for this refund, which she keeps.
+ *
+ * `refundedCents` is what the payment counts as refunded WITHOUT the failed refund; `hostSideRefundedCents` is how
+ * much refunded money her account was last set right for. Nothing for a payment in Connect's name, for a refund
+ * given after she collected (Connect paid that one alone), or once her share has left for her bank (what she
+ * collected too little is worked out at the collection instead).
+ */
+export function shortInOwnAccountCents(input: {
+  madeInHostsName: boolean;
+  shareSent: boolean;
+  refundAfterCollection: boolean;
+  refundCents: number;
+  chargeCents: number;
+  originalHostShareCents: number;
+  refundedCents: number;
+  hostSideRefundedCents: number;
+}): number {
+  if (!input.madeInHostsName || input.shareSent || input.refundAfterCollection || input.refundCents <= 0) return 0;
+  const feeAt = (refundedCents: number) => splitAfterRefunds({ chargeCents: input.chargeCents, refundedCents: Math.min(input.chargeCents, refundedCents), originalHostShareCents: input.originalHostShareCents }).feeCents;
+  // The fee that is right now, less the fee as it was when her account was last set right: what came back to her too much.
+  const feeKept = Math.max(0, feeAt(input.refundedCents) - feeAt(Math.max(input.refundedCents, input.hostSideRefundedCents)));
+  return Math.max(0, input.refundCents - feeKept);
+}
+
+/**
  * What one collection sends for each share in it. The 25-cent collection
  * charge is taken once, from the largest share, and is never more than that
  * share: it is never spread over several. Null when 25 cents or less is ready
