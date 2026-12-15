@@ -693,6 +693,13 @@ export type AppBookSummary =
       cardTermsFold?: { beside: string; title: string; more: string } | null;
       /** Which wording that is; handed back with the request. Null for a free call. */
       cardTermsVersion: string | null;
+      /**
+       * The card on the same screen as the request, with no box to tick (plans/121-saved-cards.md,
+       * plans/122-book-on-the-calendar.md). An app that knows it shows no box: pressing the button under these words
+       * is the yes, and it sends `cardTerms: true` with the wording's version. Null for a free call; not sent by a
+       * server from before.
+       */
+      card?: AppBookCard | null;
       /** That the host sees the person's ID is confirmed; null when it is not. */
       idLine: string | null;
       button: string;
@@ -726,6 +733,43 @@ export type AppBookSummary =
       /** The price this summary showed, handed back as it is when the request is sent. */
       seen: { price: number };
     };
+
+/** The card part of a request (see `AppBookSummary`, kind "ok"): the person's saved cards, or the field for a new one. */
+export type AppBookCard = {
+  title: string;
+  /** Stripe's public key: the app sets Stripe up with it before it shows the card field. */
+  publishableKey: string;
+  /** The cards that can be used, the one a new call uses on top. `terms` is what stands under "Card terms" when this card is chosen. */
+  saved: Array<{ id: string; label: string; terms: string }>;
+  /** Said in place of the card field when the person's list is full: no new card is typed then. Null otherwise. */
+  full: string | null;
+  change: string;
+  useNew: string;
+  /** The one grey line under a card typed now. */
+  savedLine: string;
+  termsTitle: string;
+  /** What stands under "Card terms" for a card typed now. */
+  termsNew: string;
+  /** What to say when the card could not be saved, and the request is still not sent. */
+  notSaved: string;
+};
+
+/**
+ * The answer of GET /api/app/cards, and of POST /api/app/cards/[id]/first and …/remove (then with `said`):
+ * "Your cards" (plans/121-saved-cards.md). Never more of a card than Stripe's own words for it.
+ */
+export type AppCards = {
+  title: string;
+  /** One line above the list; the other when there is no card. */
+  intro: string;
+  none: string;
+  cards: Array<{ id: string; label: string; /** "expires 08/29", or "expired 08/25". */ line: string; expired: boolean; /** The card a new call uses: it carries `usedFirst`, and no button "Use first". */ first: boolean }>;
+  usedFirst: string;
+  useFirst: string;
+  remove: string;
+  /** What a press was answered with. */
+  said?: string;
+};
 
 /** The answer of POST /api/app/hosts/[handle]/book: the request that was made, to open its screen. */
 export type AppBookSent = { id: string };
@@ -1357,6 +1401,12 @@ export type AppResults = {
   /** For the host, beside the notepad: her notes with a date about the customer. Null wherever `note` is null. */
   datedNotes: AppDatedNotes | null;
   /**
+   * For the host, right after a call (plans/124-invite-after-a-call.md): inviting this customer to her membership.
+   * "invite": `button` is sent to POST /api/app/calls/[id]/invite. "invited": `words` say until when the invitation
+   * is open. Null, or left out by a server from before it, where nothing is shown. Never in a customer's answer.
+   */
+  invite?: { kind: "invite"; button: string } | { kind: "invited"; words: AppPart[] } | null;
+  /**
    * For the customer: the follow box. `handle` names the host at the addresses for following
    * (/api/app/hosts/[handle]/follow, unfollow, choices). "following": `standing` says so and `button` unfollows;
    * "to-come": the follow that comes by itself after a call is still to come, and `button` says "don't follow";
@@ -1392,6 +1442,17 @@ export type AppResults = {
 
 /** The answer of POST /api/app/calls/[id]/rate: the rating was saved. */
 export type AppRated = { notice: string };
+
+/** The answer of POST /api/app/calls/[id]/invite: the customer of the call was invited to the host's membership. */
+export type AppInvitedAfterCall = { notice: string };
+
+/**
+ * The newest open invitation to a host's membership (plans/124-invite-after-a-call.md), which the app shows once in
+ * a box over whatever screen is in front. It comes with the list of memberships (GET /api/app/memberships), which
+ * the app asks while it is at the front. `inviteId` is what the phone remembers having shown; `membershipId` is
+ * what "See the invitation" opens (the screen memberships/[id]).
+ */
+export type AppInvitationPop = { inviteId: string; membershipId: string; title: string; words: AppPart[]; see: string; notNow: string };
 
 /**
  * The record of a call's connection, as the website's results page shows it with a refund request
@@ -1514,6 +1575,8 @@ export type AppMembershipList = {
   /** What to say when there is none; null when there is one. */
   empty: string | null;
   memberships: Array<{ id: string; /** "Membership: monthly talk time with Maya" */ title: string; /** Where it stands, in a few words. */ standing: string }>;
+  /** An open invitation to show once in a box (plans/124). Null for none; left out by a server from before it. */
+  invitation?: AppInvitationPop | null;
 };
 
 /**

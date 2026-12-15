@@ -13,7 +13,9 @@ import { publicProfile } from "@/lib/profiles/profiles";
  *        (plans/45-phone-apps/15b-a-time-kept-for-one-person.md): the id decides the time and the length,
  *        and goes back with the request as `kept`; everything else goes back as for any request
  *   POST /api/app/hosts/[handle]/book                      send the request
- *        { start, length, note?, requestKey, cardTerms?, cardTermsVersion?, seen: { price, freeCancel } }
+ *        { start, length, note?, requestKey, cardTerms?, cardTermsVersion?, savedCardId?, seen: { price, freeCancel } }
+ *        With `savedCardId` (one of the person's saved cards, plans/121-saved-cards.md) a paid request is sent
+ *        in this one step; without it, it stands at its card step until a card is typed.
  *
  * For someone who may act (not a paused person). Who asks comes from the sign-in, never from what
  * is sent. Sending holds every rule again, whatever the summary said: the time, the limits, a
@@ -44,7 +46,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const me = asked.person!;
   const { handle } = await ctx.params;
   const sent: unknown = await request.json().catch(() => null);
-  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { start?: unknown; length?: unknown; note?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; seen?: unknown; kept?: unknown };
+  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { start?: unknown; length?: unknown; note?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; seen?: unknown; kept?: unknown; savedCardId?: unknown };
   const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown; freeCancel?: unknown };
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (typeof given.start !== "string" || !whole(given.length) || typeof given.requestKey !== "string" || !whole(seen.price) || !whole(seen.freeCancel)) return refuse("not_valid");
@@ -52,10 +54,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   if (given.kept !== undefined && given.kept !== null && typeof given.kept !== "string") return refuse("not_valid");
   if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid");
   if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
+  if (given.savedCardId !== undefined && given.savedCardId !== null && typeof given.savedCardId !== "string") return refuse("not_valid");
   // A tick always says which words it was given for: a tick without them is no tick.
   if (given.cardTerms === true && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
 
-  return send(me, handle, { kept: typeof given.kept === "string" ? given.kept : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel } });
+  return send(me, handle, { savedCardId: typeof given.savedCardId === "string" ? given.savedCardId : null, kept: typeof given.kept === "string" ? given.kept : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel } });
 }
 
 /**
@@ -71,7 +74,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
 async function send(
   me: { id: string; name: string; email: string },
   handle: string,
-  given: { kept: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number } },
+  given: { savedCardId: string | null; kept: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number } },
 ): Promise<Response> {
   // A request this person already made with this key is answered as it was made, before anything is looked at as it
   // stands now: the answer to the first sending may have been lost on the way, and since then the host may have
@@ -107,6 +110,8 @@ async function send(
       // Only the box itself, ticked: nothing else counts as a yes.
       agreedToCardTerms: given.cardTerms,
       seen: { pricePer15Cents: given.seen.price, freeCancelMinutes: given.seen.freeCancel, cardTermsVersion: given.cardTermsVersion },
+      // One of the person's saved cards (plans/121-saved-cards.md): the request is then sent in this one step.
+      ...(given.savedCardId !== null ? { savedCardId: given.savedCardId } : {}),
       fromApp: true,
       now: new Date(),
     });

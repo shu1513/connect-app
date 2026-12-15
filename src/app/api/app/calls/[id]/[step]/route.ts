@@ -3,7 +3,8 @@ import { callPageFor } from "@/lib/app-door/calls";
 import { removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
 import { switchesForApps } from "@/lib/app-door/start";
 import { refusalForApp } from "@/lib/app-door/more-time";
-import type { AppBlocked, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
+import { mayInApp } from "@/lib/app-door/rules";
+import type { AppBlocked, AppEnded, AppInvitedAfterCall, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { cancelledWords } from "@/lib/call-page/words";
@@ -13,7 +14,10 @@ import { callForParticipant } from "@/lib/payments/access";
 import { cancelCallWith } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { startPaymentFor, syncPaymentFor, type StepRefused } from "@/lib/payments/steps";
+import { invite } from "@/lib/membership/join";
+import { MembershipError } from "@/lib/membership/rules";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block } from "@/lib/safety/blocks";
@@ -71,6 +75,8 @@ function refusalOf(step: StepRefused): Response {
  * results page uses:
  *
  *   POST /api/app/calls/[id]/rate    { stars }: one person rates the other, once and for good
+ *   POST /api/app/calls/[id]/invite  the host invites the call's customer to her membership, right after the
+ *                                    call (plans/124-invite-after-a-call.md). Only the call is named
  *   POST /api/app/calls/[id]/note    { text, shown }: the host saves her private note about the customer
  *   POST /api/app/calls/[id]/dated-note         { day, text }: the host writes a note with a date about the customer
  *   POST /api/app/calls/[id]/dated-note-remove  { id }: she removes one of her dated notes about the customer
@@ -85,7 +91,7 @@ function refusalOf(step: StepRefused): Response {
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[id]/[step]">) {
   const { id, step } = await ctx.params;
-  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer" && step !== "rate" && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") {
+  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer" && step !== "rate" && step !== "invite" && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") {
     const anyone = await appRequest(request, "anyone");
     return anyone instanceof Response ? anyone : refuse("not_found");
   }
@@ -192,6 +198,25 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       if (error instanceof RatingError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", error.message);
       console.error("[ratings] could not save a rating for the app", error);
       return refuse("not_valid", RESULTS_WORDS.rateNotSaved);
+    }
+  }
+
+  if (step === "invite") {
+    // The apps' switch as the founder's own memberships switch leaves it, before anyone is looked up (as for the list of people).
+    if (!mayInApp(switchesForApps(asked.switches).memberships, "host_sell")) return refuse("switched_off");
+    const access = await callForParticipant(id, me.id);
+    // Only the call's host invites its customer; for anyone else there is no such step.
+    if (!access || access.role !== "host") return refuse("not_found");
+    // Inviting starts something: not for a paused host, as on the website and in the list of people.
+    if (me.paused) return refuse("paused");
+    try {
+      // Whether this person may be invited (a call the two were in, room in her hours, no block) is decided there.
+      await invite({ hostId: me.id, customerId: access.call.customerId, now: new Date() });
+      const body: AppInvitedAfterCall = { notice: CONTACTS_WORDS.invited };
+      return answer(body);
+    } catch (error) {
+      if (!(error instanceof MembershipError)) console.error("[membership] could not invite after a call, for the app", error);
+      return refuse("not_valid", error instanceof MembershipError ? error.message : CONTACTS_WORDS.wentWrong);
     }
   }
 

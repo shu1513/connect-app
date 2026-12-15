@@ -5,7 +5,7 @@
  * only when it is whole: a receipt with a figure missing is not drawn. Plain logic with no phone
  * in it, so it can be tested on its own.
  */
-import type { AppPart, AppRated, AppReceipt, AppResults } from "../../../src/lib/app-door/types";
+import type { AppInvitedAfterCall, AppPart, AppRated, AppReceipt, AppResults } from "../../../src/lib/app-door/types";
 import { isDatedNotes, isId } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -51,6 +51,10 @@ export function isResults(data: unknown): data is AppResults {
   if (note !== null && !(isThing(note) && said(note.title) && said(note.hint) && (note.text === null || isText(note.text)) && typeof note.max === "number" && note.max > 0 && said(note.save) && said(note.notSaved))) return false;
   // Her notes with a date stand beside the notepad: with it, or not at all.
   if (note === null ? data.datedNotes !== null : !isDatedNotes(data.datedNotes)) return false;
+  // Inviting the customer to her membership (plans/124): the host's only. A server from before it sends none.
+  const { invite } = data;
+  if (!(invite === undefined || invite === null || (isThing(invite) && ((invite.kind === "invite" && said(invite.button)) || (invite.kind === "invited" && isSentence(invite.words)))))) return false;
+  if (invite && data.role !== "host") return false;
   // The host's note is the host's, and the follow box and "Book another call" the customer's: never the other way round.
   if ((note !== null && data.role !== "host") || ((data.follow !== null || bookAgain !== null) && data.role !== "customer")) return false;
   if (!(data.ended === null || isSentence(data.ended)) || !(data.cancelled === null || isSentence(data.cancelled))) return false;
@@ -68,6 +72,10 @@ export function isResults(data: unknown): data is AppResults {
 }
 
 /** Whether an answer really says that a rating was saved. */
+/** The answer to "invite this customer to your membership": what the server said was done. */
+export function isInvitedAfterCall(data: unknown): data is AppInvitedAfterCall {
+  return isThing(data) && said(data.notice);
+}
 export function isRated(data: unknown): data is AppRated {
   return isThing(data) && said(data.notice);
 }

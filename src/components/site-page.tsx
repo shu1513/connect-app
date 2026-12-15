@@ -5,6 +5,7 @@ import { isAdmin } from "@/lib/payments/access";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { getUser } from "@/lib/session";
 import { HostIdNeeded } from "./host-id-needed";
+import { InvitationPop } from "./invitation-pop";
 import { MenuFold } from "./menu-fold";
 import { NowNobody, NowSlide } from "./now-slide";
 import { SignOutButton } from "./sign-out-button";
@@ -73,6 +74,8 @@ async function SiteHeader({ bare }: { bare: boolean }) {
   const slide = user ? await nowSlideOf(user.id, user.paused) : null;
   return (
     <header data-site-header={bare ? "bare" : user ? "member" : "visitor"} className={warm.header}>
+      {/* An invitation to a host's membership pops out once, over whatever page is in front (plans/124). */}
+      {user && <InvitationPop userId={user.id} />}
       <div className={warm.headerInner}>
         <Link href="/" className={warm.brand}>
           {APP_NAME}
