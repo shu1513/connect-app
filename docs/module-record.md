@@ -18195,3 +18195,19 @@ and then with the new:
 
 Not tried: the app's call page on a phone or a simulator with a slow connection. That fix was
 read and type-checked only.
+
+Astra (GPT-6.3 Astra, effort high) then read this change. It found the calendar, the price and
+the app's call page sound, and named two points about the login. Neither was taken:
+
+- *A host's visit can go unrecorded.* A host's last visit is written down when her login is
+  extended (at most once a day), and the rule that sends earnings by themselves counts from it
+  (plan 79). That writing now happens with the browser's own question. If that one question
+  fails while the page itself loaded, the visit is not written down. The browser asks again
+  every time the tab comes back into view until one question succeeds, so it takes a host who
+  opens one page on a bad connection and does not come back. What follows is a reminder email,
+  or her own earnings sent to her own bank earlier. Writing her visit down on every page instead
+  would be one more database step on every page of the website.
+- *A renewed cookie that arrives after a new password.* If someone changed their password in
+  the fraction of a second in which the browser's question is on its way, the two answers could
+  arrive in the wrong order and log them out. The question goes out when a tab opens or comes
+  into view, and a password cannot be typed in that time.
