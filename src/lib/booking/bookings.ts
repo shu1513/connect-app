@@ -1103,6 +1103,11 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
       const [still] = await tx.select({ stage: schema.bookings.stage }).from(schema.bookings).where(eq(schema.bookings.id, before.id)).for("update");
       if (still?.stage !== "card") return undefined;
       const mine = await bookingCardSeen(tx, before.id, paymentMethodId);
+      // The card they typed joins their cards all the same, as they were told when they pressed the button
+      // (plans/121-saved-cards.md): the step above, which had written it down, was undone as a whole.
+      if (mine && before.source === "customer" && cardStaysInAccount(before.cardConsentVersion) && !(await bookingCardRemoved(tx, paymentMethodId)) && !(await leftACardList(tx, paymentMethodId))) {
+        await keepCard(tx, { userId: before.customerId, paymentMethodId, card: savedCard, version: before.cardConsentVersion!, now: new Date() });
+      }
       const [row] = await tx
         .update(schema.bookings)
         .set({ stage: "ran_out", endedReason: before.keptTimeId ? KEPT_TAKEN_REASON : `you already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it`, endedAt: input.live ? new Date() : input.now, stripePaymentMethodId: mine ? paymentMethodId : null })

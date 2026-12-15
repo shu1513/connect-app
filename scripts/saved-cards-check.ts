@@ -175,8 +175,11 @@ async function main() {
     console.log("   …the request ends");
     await B.takeBack({ bookingId: waiting.id, customerId: sam.id, now });
     await removeSavedCards(new Date(), waiting.id);
+    check("then it is deleted at Stripe, and the request has forgotten it", (await atStripe(card)) === null && (await booking(waiting.id)).stripePaymentMethodId === null);
+    // Marked as deleted by the pass over the cards, which finds Stripe has none: never before Stripe was asked.
+    await S.deleteLeftCards(new Date(), sam.id);
     const [row] = await rows(sam.id);
-    check("then it is deleted at Stripe, and marked as deleted", (await atStripe(card)) === null && (await booking(waiting.id)).stripePaymentMethodId === null && row.deletedAt !== null);
+    check("and the pass over the cards marks it as deleted", row.deletedAt !== null);
 
     console.log("   …a card removed when nothing uses it");
     const again = await typeCard((await ask(sam, maya.id, { startsAt: at(7, 9) })).booking.id, sam);
@@ -206,7 +209,8 @@ async function main() {
     check("a card that looks expired is asked about at Stripe, and offered with its new date", renewed.length === 1 && !renewed[0].expired && renewed[0].first, JSON.stringify(renewed));
 
     console.log("   …five cards in the list");
-    const stamp = new Date();
+    // Older than the Visa by the Visa's own stamp, however long Stripe took meanwhile.
+    const stamp = (await rows(sam.id)).find((card) => card.stripePaymentMethodId === two.stripePaymentMethodId)!.usedFirstAt!;
     for (let n = 0; n < MAX_SAVED_CARDS - 1; n++) {
       await db.insert(schema.savedCards).values({ userId: sam.id, stripePaymentMethodId: `pm_cardscheck_${RUN}_${n}`, brand: "mastercard", last4: `000${n}`, expMonth: 12, expYear: 2040, fingerprint: `fp_cardscheck_${RUN}_${n}`, consentVersion: CARD_CONSENT_VERSION, savedAt: stamp, usedFirstAt: new Date(stamp.getTime() - 1000 * (n + 1)) });
     }

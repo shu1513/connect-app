@@ -19,9 +19,24 @@ import { cardExpired, cardsShown, MAX_SAVED_CARDS, type CardShown } from "./save
 const inList = (userId: string) => and(eq(schema.savedCards.userId, userId), isNull(schema.savedCards.removedAt));
 
 /** Already gone at Stripe is what a delete wanted. */
-const goneAlready = (error: { code?: string }) => {
-  if (error?.code !== "resource_missing" && error?.code !== "payment_method_unexpected_state") throw error;
-};
+/**
+ * Deletes a card at Stripe. A card that is gone there already is fine: a booking's clean-up and the pass over the
+ * saved cards can both come by the same card. Stripe names no code for "not attached to a customer", so after any
+ * other refusal it is asked whether the card still hangs on a customer; only if it does is the refusal passed on.
+ */
+export async function detachCard(paymentMethodId: string): Promise<void> {
+  try {
+    await stripe().paymentMethods.detach(paymentMethodId);
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === "resource_missing" || code === "payment_method_unexpected_state") return;
+    const now = await stripe()
+      .paymentMethods.retrieve(paymentMethodId)
+      .catch(() => null);
+    if (now && now.customer === null) return;
+    throw error;
+  }
+}
 
 /**
  * A card that looks expired: Stripe is asked whether the bank has renewed it (a bank can give a card a new date,
@@ -44,6 +59,9 @@ async function renewedOrSame(card: SavedCard): Promise<{ card: SavedCard; asked:
     return { card, asked: false };
   }
 }
+
+/** How long one pass over the saved cards may take (`deleteLeftCards`). */
+const SWEEP_MS = 20_000;
 
 /** The person's cards as a page shows them, the one used first on top. */
 export async function savedCardsOf(userId: string, now: Date): Promise<CardShown[]> {
@@ -68,15 +86,18 @@ export async function keepCard(tx: Tx, input: { userId: string; paymentMethodId:
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`saved-cards:${input.userId}`}))`);
   const [known] = await tx.select({ id: schema.savedCards.id }).from(schema.savedCards).where(eq(schema.savedCards.stripePaymentMethodId, input.paymentMethodId));
   if (known) return;
-  if (input.card.fingerprint) {
+  const mark = input.card.fingerprint;
+  // The copy typed now takes the place of an older copy of the same card; beside the OTHER cards it needs a free
+  // place. (A card that looks expired takes none: it is not offered, and the helper takes it off the list once
+  // Stripe has said so.) Looked at before the older copy is touched: without a place, that copy stays as it is.
+  const listed = await tx.select().from(schema.savedCards).where(inList(input.userId));
+  if (listed.filter((card) => !(mark && card.fingerprint === mark) && !cardExpired(card, input.now)).length >= MAX_SAVED_CARDS) return;
+  if (mark) {
     await tx
       .update(schema.savedCards)
       .set({ removedAt: input.now })
-      .where(and(inList(input.userId), eq(schema.savedCards.fingerprint, input.card.fingerprint)));
+      .where(and(inList(input.userId), eq(schema.savedCards.fingerprint, mark)));
   }
-  // A card that looks expired takes no place: it is not offered, and the helper takes it off the list once Stripe has said so.
-  const listed = await tx.select().from(schema.savedCards).where(inList(input.userId));
-  if (listed.filter((card) => !cardExpired(card, input.now)).length >= MAX_SAVED_CARDS) return;
   await tx.insert(schema.savedCards).values({
     userId: input.userId,
     stripePaymentMethodId: input.paymentMethodId,
@@ -113,9 +134,12 @@ export async function leftACardList(tx: Tx, paymentMethodId: string): Promise<bo
   return Boolean(card?.removedAt);
 }
 
-/** "Use first": this card is the one a new call uses. False when it is not this person's card, or no longer in the list. */
+/** "Use first": this card is the one a new call uses. False when it is not this person's card, no longer in the list, or expired. */
 export async function putCardFirst(userId: string, savedCardId: string, now: Date): Promise<boolean> {
   if (!isUuid(savedCardId)) return false;
+  // Not a card that has expired since the page was drawn (the month changed, say): it would not be the one used.
+  const [card] = await db.select().from(schema.savedCards).where(and(inList(userId), eq(schema.savedCards.id, savedCardId)));
+  if (!card || cardExpired(card, now)) return false;
   const changed = await db.update(schema.savedCards).set({ usedFirstAt: now }).where(and(inList(userId), eq(schema.savedCards.id, savedCardId))).returning({ id: schema.savedCards.id });
   return changed.length > 0;
 }
@@ -149,17 +173,30 @@ export async function removeCard(userId: string, savedCardId: string, now: Date)
  */
 export async function deleteLeftCards(now: Date, /** For the check scripts: only this person's cards. */ onlyUserId?: string): Promise<number> {
   const whose = onlyUserId ? eq(schema.savedCards.userId, onlyUserId) : undefined;
+  // The helper has other work in the same round (a call that is paid for afterwards is looked at every few
+  // minutes): when Stripe is slow, this pass stops and goes on in the next round.
+  const began = Date.now();
+  const inTime = () => Date.now() - began < SWEEP_MS;
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth() + 1;
   const expired = await db
     .select()
     .from(schema.savedCards)
     .where(and(whose, isNull(schema.savedCards.removedAt), or(lt(schema.savedCards.expYear, year), and(eq(schema.savedCards.expYear, year), lt(schema.savedCards.expMonth, month)))))
+    // In no fixed order: cards that cannot be dealt with (Stripe refuses, say) never keep the others waiting for ever.
+    .orderBy(sql`random()`)
     .limit(25);
   for (const card of expired) {
+    if (!inTime()) break;
     // Only on Stripe's own word: if Stripe could not be asked just now, the card waits for the next round.
     const { card: fresh, asked } = await renewedOrSame(card);
-    if (asked && cardExpired(fresh, now)) await db.update(schema.savedCards).set({ removedAt: now }).where(and(eq(schema.savedCards.id, card.id), isNull(schema.savedCards.removedAt)));
+    // And only while the row still carries the date Stripe was asked about: a renewal written down meanwhile stands.
+    if (asked && cardExpired(fresh, now)) {
+      await db
+        .update(schema.savedCards)
+        .set({ removedAt: now })
+        .where(and(eq(schema.savedCards.id, card.id), isNull(schema.savedCards.removedAt), eq(schema.savedCards.expMonth, fresh.expMonth), eq(schema.savedCards.expYear, fresh.expYear)));
+    }
   }
 
   const left = await db
@@ -174,9 +211,11 @@ export async function deleteLeftCards(now: Date, /** For the check scripts: only
         sql`not exists (select 1 from ${schema.bookings} where ${schema.bookings.stripePaymentMethodId} = ${schema.savedCards.stripePaymentMethodId})`,
       ),
     )
+    .orderBy(sql`random()`)
     .limit(25);
   let deleted = 0;
   for (const card of left) {
+    if (!inTime()) break;
     try {
       const free = await db.transaction(async (tx) => {
         await lockCard(tx, card.stripePaymentMethodId);
@@ -189,7 +228,7 @@ export async function deleteLeftCards(now: Date, /** For the check scripts: only
         return true;
       });
       if (!free) continue;
-      if (stripeConfigured()) await stripe().paymentMethods.detach(card.stripePaymentMethodId).catch(goneAlready);
+      if (stripeConfigured()) await detachCard(card.stripePaymentMethodId);
       await db.update(schema.savedCards).set({ deletedAt: new Date() }).where(eq(schema.savedCards.id, card.id));
       deleted++;
     } catch (error) {

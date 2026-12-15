@@ -123,9 +123,9 @@ export async function bookingMayRemoveCard(tx: Tx, bookingId: string, paymentMet
   if (kept) return false;
   const [other] = await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(and(eq(schema.bookings.stripePaymentMethodId, paymentMethodId), ne(schema.bookings.id, bookingId))).limit(1);
   if (other) return false;
+  // (A card that left someone's list is marked as deleted there by the pass over the saved cards, `deleteLeftCards`,
+  // once Stripe has really deleted it: not here, before Stripe was asked.)
   await tx.update(schema.bookingCards).set({ removedAt: now }).where(eq(schema.bookingCards.stripePaymentMethodId, paymentMethodId));
-  // A card that left someone's list and is deleted here is marked as gone there too.
-  await tx.update(schema.savedCards).set({ deletedAt: now }).where(and(eq(schema.savedCards.stripePaymentMethodId, paymentMethodId), isNull(schema.savedCards.deletedAt)));
   return true;
 }
 

@@ -124,8 +124,10 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
         </details>
       )}
       <RequestForm
-        // Another time is another form: nothing typed for one time is sent for the next.
-        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}`}
+        // Another time is another form: nothing typed for one time is sent for the next. So are other terms (her
+        // price or her cancelling rule changed while the box stood open): a request that was begun on the old ones,
+        // and whose card the bank refused, is not gone on with under words that now say something else.
+        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}:${offer.pricePer15Cents}:${offer.freeCancelMinutes}:${total}`}
         asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, seenPrice: offer.pricePer15Cents, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
         paid={paid}
         cards={cards}

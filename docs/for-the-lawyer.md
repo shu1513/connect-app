@@ -4477,7 +4477,7 @@ saved, and when it was saved and removed.
     month, kind, Stripe's mark, when saved and removed) is kept after the card is deleted at
     Stripe, as part of the record of what the customer agreed to. For how long it may be kept,
     and whether the mark must be deleted sooner (the Privacy Policy draft of 14 December,
-    section 5, says "kept with what you agreed to").
+    section 7, says "kept with what you agreed to").
 12. Not built, against the plan: no email is sent when a card is saved or removed (question 6
     counted on them). A card is only ever saved while asking for a call, and that request
     sends its own email. Whether that is enough against a stranger in the account.
@@ -4486,6 +4486,6 @@ saved, and when it was saved and removed.
     accepted, to charge up to $50.00 after the call. …", and a card typed there is saved in
     the account too.
 14. New drafts: the Payment Terms of 15 December 2026 (sections 2.2 and the new 2.2a) and the
-    Privacy Policy of 14 December 2026 (sections 2, 3 and 5). Both are Claude's words and want
+    Privacy Policy of 14 December 2026 (sections 2, 3 and 7). Both are Claude's words and want
     a lawyer's reading.
 
