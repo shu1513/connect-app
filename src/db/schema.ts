@@ -2466,6 +2466,38 @@ export const membershipCards = pgTable(
 );
 
 /**
+ * The cards a person keeps in their account for calls (plans/121-saved-cards.md): typed once at a call's card
+ * step, used again for the next calls with nothing typed. The card's number never reaches Connect: only what
+ * Stripe says of it. A card the person removed (`removedAt`) is used for nothing new, and is deleted at Stripe
+ * (`deletedAt`) once no request or call names it. The card used first is the one with the latest `usedFirstAt`.
+ */
+export const savedCards = pgTable(
+  "saved_cards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Nothing in the app ever deletes a person; the check scripts delete their own, and these lines go with them.
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    stripePaymentMethodId: text("stripe_payment_method_id").notNull().unique(),
+    brand: text("brand").notNull(),
+    last4: text("last4").notNull(),
+    expMonth: integer("exp_month").notNull(),
+    expYear: integer("exp_year").notNull(),
+    /** Credit, debit or prepaid, as Stripe says; and Stripe's mark of the card number (the same for that card everywhere). */
+    funding: text("funding"),
+    fingerprint: text("fingerprint"),
+    /** The wording the person saw when the card was saved (`CARD_CONSENT_VERSION`). */
+    consentVersion: text("consent_version").notNull(),
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+    usedFirstAt: timestamp("used_first_at", { withTimezone: true }).notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [index("saved_cards_user_idx").on(t.userId)],
+);
+
+/**
  * Every card a booking ever saved, kept after the card itself is removed. A booking forgets its
  * card when it is removed; this line stays, so a membership can always tell that a card was a
  * booking's and never take it as its own.
@@ -3795,4 +3827,5 @@ export type Membership = typeof memberships.$inferSelect;
 export type MembershipMonth = typeof membershipMonths.$inferSelect;
 export type MembershipRefund = typeof membershipRefunds.$inferSelect;
 export type MembershipCard = typeof membershipCards.$inferSelect;
+export type SavedCard = typeof savedCards.$inferSelect;
 export type AttendanceEvent = typeof attendanceEvents.$inferSelect;

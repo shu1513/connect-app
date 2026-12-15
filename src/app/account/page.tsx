@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { ChangePasswordForm } from "@/components/auth-forms";
 import { FacebookSwitchOn } from "@/components/facebook-switch";
@@ -14,6 +14,7 @@ import { readNotice } from "@/lib/notice";
 import { Rating } from "@/components/rating";
 import { averageFor } from "@/lib/ratings/ratings";
 import { blockedBy } from "@/lib/safety/blocks";
+import { YOUR_CARDS } from "@/lib/booking/saved-card-rules";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { unblockAction } from "../report/actions";
@@ -89,6 +90,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // The switch came back from Facebook without joining it: a fixed sentence for the reason, never the address bar's own words.
   const facebookProblem = query.via === FACEBOOK && typeof query.error === "string" ? facebookSwitchProblem(query.error) : null;
   const blocked = await blockedBy(user.id);
+  const [hasCards] = await db.select({ id: schema.savedCards.id }).from(schema.savedCards).where(and(eq(schema.savedCards.userId, user.id), isNull(schema.savedCards.removedAt))).limit(1);
   const [{ reminders }] = await db.select({ reminders: schema.user.reminderEmails }).from(schema.user).where(eq(schema.user.id, user.id));
   // The switch for emails about hosts they follow, only while those emails exist at all (plans/31).
   const followEmails = followEmailsOn() ? await followEmailsOf(user.id) : null;
@@ -396,6 +398,18 @@ export default async function AccountPage(props: PageProps<"/account">) {
           </form>
         )}
       </section>
+
+      {/* The cards kept for calls (plans/121-saved-cards.md): a line here once there is one. A card is added by asking for a call. */}
+      {hasCards && (
+        <section id="cards" className="mt-10 scroll-mt-4" data-account-cards>
+          <h2 className="text-lg font-semibold">{YOUR_CARDS.title}</h2>
+          <p className="mt-2 text-sm">
+            <Link href="/account/cards" className="inline-flex min-h-11 items-center underline underline-offset-2">
+              See or remove your saved cards
+            </Link>
+          </p>
+        </section>
+      )}
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.blockedTitle}</h2>

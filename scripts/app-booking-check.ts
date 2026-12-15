@@ -207,10 +207,10 @@ async function main() {
   const busyOf = async (userId: string) => db.select().from(schema.busyEntries).where(eq(schema.busyEntries.userId, userId));
   const emailsTo = async (to: string, subjectPart: string) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%${subjectPart}%`)))).length;
   const CARD_TERMS = (total: string) =>
-    `I allow ${APP_NAME} to save my card for this booking and, if my request is accepted, to charge up to ${total} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
+    `I allow ${APP_NAME} to save this card for my future calls and, if my request is accepted, to charge up to ${total} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
   // What is folded under "Card terms" right below the box (plans/120).
   const CARD_MORE = (total: string) =>
-    `If your request is accepted, up to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.`;
+    `If your request is accepted, up to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. You can remove the card at any time under "Your cards" in your account.`;
 
   try {
     const cust = await newPerson("cust");
@@ -294,9 +294,12 @@ async function main() {
       })());
       check("two of the nine are in view from the start: the founder's words (nothing is charged now, the money is held 48 hours before the call, the charge comes after it), and her cancelling rule, which costs something (plans/120)", JSON.stringify(p?.inView) === "[4,5]" && // ("or immediately if the call is sooner" stands there unless the call is far enough ahead; the unit tests hold that rule.)
         ["", ", or immediately if the call is sooner"].some((sooner) => JSON.stringify(p?.points[4]) === JSON.stringify([{ bold: "Nothing is charged now." }, ` If ${noor.displayName} accepts the call, $40.00 is held on your card 48 hours before the call starts${sooner}. You will be charged after the call.`])) && JSON.stringify(p?.points[5]) === JSON.stringify(["You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price."]), JSON.stringify(p?.points[4]));
-      // The website's own page for the same time says the same.
-      const web = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
-      check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(CARD_MORE("$40.00")) && web.text.includes(`Call with ${noor.displayName}`) && web.text.includes("$40.00 for 30 minutes") && web.text.includes(`${noor.displayName} has to accept before the call is booked.`) && !web.text.includes("not a reservation"), `${web.status}`);
+      // The website asks right on her page, in a box under the chosen time (plans/122-book-on-the-calendar.md), with no tick box
+      // (plans/121-saved-cards.md): the same points, and the card's wording as a press on the button, under "Card terms".
+      const web = await asBrowser(`/h/${noor.handle}?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
+      check("the website's box for the same time says the same points, with no tick box and the card's wording under \"Card terms\"", web.status === 200 && web.text.includes('data-request-box="ok"') && !web.text.includes('name="cardTerms"') && web.text.includes(`you allow ${APP_NAME} to save this card for your future calls and, if your request is accepted, to charge up to $40.00 after the call.`) && web.text.includes("If your request is accepted, up to $40.00 is held on your card while you are not present.") && web.text.includes(`Request a call with ${noor.displayName}`) && web.text.includes(`${noor.displayName} has to accept before the call is booked.`) && !web.text.includes("not a reservation") && !web.text.includes("at most"), `${web.status}`);
+      const old = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
+      check("an address of the old booking page leads to her page with that time chosen", [307, 308].includes(old.status) && String(old.headers.location ?? "").endsWith(`/h/${noor.handle}?length=30&start=${encodeURIComponent(paidSlot)}#ask`), `${old.status} ${old.headers.location}`);
 
       // plans/62-stand-in-hosts.md, decision 28: the host's heading at the top of the summary, so that two hosts who typed
       // the very same name can still be told apart at the last step. The sentences keep the typed name.
@@ -311,8 +314,7 @@ async function main() {
         const a = one.body?.kind === "ok" ? one.body : null;
         const b = other.body?.kind === "ok" ? other.body : null;
         check("two hosts who typed the same name: the same title, and told apart by the heading, each her own confirmed account (the one proven first) with the typed name below", a !== null && b !== null && a.title === b.title && a.heading.main === `YouTube @abnoor${RUN}` && b.heading.main === `Instagram @abtwin${RUN}` && a.heading.below === noor.displayName && b.heading.below === noor.displayName, JSON.stringify([a?.heading, b?.heading]));
-        const webAgain = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
-        check("the website's page for the same time shows the same heading at its top, above the title, which keeps the typed name", new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @abnoor${RUN}</span><span[^>]*>${noor.displayName}</span>[\\s\\S]*<h1[^>]*>Call with ${noor.displayName}`).test(webAgain.text) && !webAgain.text.includes(`@${noor.handle}`), String(webAgain.status));
+        // (The website has no page of its own for an ordinary time any more: the request's box stands on her page, under its heading.)
         await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, twin.id));
         await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, [noor.id, twin.id]));
       }
@@ -708,7 +710,9 @@ async function main() {
       await runBookingJobs(new Date());
       made1 = await row(id);
       const method = await stripe().paymentMethods.retrieve((saved.json ? (await stripe().setupIntents.retrieve(stepId!)).payment_method : null) as string);
-      check("after the helper's clean-up the card is gone, here and at Stripe", made1.stripeSetupIntentId === null && made1.stripePaymentMethodId === null && method.customer === null, `${made1.stripeSetupIntentId} ${method.customer}`);
+      // The card was typed under the wording that keeps it (plans/121-saved-cards.md): the request forgets it, and it stays in the person's cards.
+      const [keptCard] = await db.select().from(schema.savedCards).where(eq(schema.savedCards.stripePaymentMethodId, method.id));
+      check("after the helper's clean-up the request has forgotten the card, which stays in the person's cards and at Stripe", made1.stripeSetupIntentId === null && made1.stripePaymentMethodId === null && method.customer !== null && keptCard?.userId === second.id && keptCard.removedAt === null, `${made1.stripeSetupIntentId} ${method.customer}`);
     }
 
     // ----------------------------------------------------------------------

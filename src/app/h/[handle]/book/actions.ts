@@ -5,58 +5,77 @@ import { askForCall, BookingError, requestWithKey } from "@/lib/booking/bookings
 import { bookAsMember } from "@/lib/membership/book";
 import { hostToBookAsMember } from "@/lib/membership/member-steps";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
-import { isUuid } from "@/lib/booking/rules";
 import { withNotice } from "@/lib/notice";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
 
-/** A customer sends a request from the summary page. */
-export async function sendRequest(formData: FormData) {
-  const user = await requireUser();
-  const handle = String(formData.get("handle") ?? "");
-  const start = String(formData.get("start") ?? "");
-  const length = Number(formData.get("length"));
-  const profile = await publicProfile(handle);
-  if (!profile) redirect("/");
+/** What the request box sends (request-form.tsx). Every part comes from the browser, and is read as such. */
+export type RequestAsked = {
+  handle: string;
+  start: string;
+  length: number;
+  /** A time this host keeps for the person (plans/56): its id. The start and the length are then read from the kept time itself. */
+  kept: string | null;
+  note: string;
+  requestKey: string;
+  /** What the box showed. If the host has changed either since, nothing is sent. */
+  seenPrice: number;
+  seenFreeCancel: number;
+  /** Which wording about the card the box showed (a paid call). If it has been changed since, nothing is sent. */
+  cardTermsVersion: string | null;
+  /** The saved card the box showed as chosen (plans/121-saved-cards.md); null for a card typed now, and for a free call. */
+  savedCardId: string | null;
+};
+export type RequestAnswer =
+  /** The request is made. With `clientSecret` it waits for its card: the box saves the card typed in it. Without, its own page says how it stands. */
+  | { ok: true; bookingId: string; clientSecret: string | null }
+  /** `unsure`: it could not be told whether a request was made. The same press may then be tried again, and makes nothing twice. */
+  | { ok: false; message: string; unsure: boolean };
 
-  const requestKey = String(formData.get("requestKey") ?? "");
-  // A time this host keeps for the person (plans/56): the form carries its id. `askForCall` then reads the start and
-  // the length from the kept time itself, and the page to come back to with a problem is the kept time's own.
-  const kept = typeof formData.get("kept") === "string" ? String(formData.get("kept")) : undefined;
-  let bookingId: string;
+/**
+ * A customer asks for a call, from the box under the chosen time (plans/122-book-on-the-calendar.md). It answers
+ * the box, and leads nowhere by itself: a refusal is shown where the person is. Pressing the box's button is the
+ * agreement about the card (there is no tick box: plans/121-saved-cards.md), so every paid request that arrives
+ * here carries it, with the version of the wording the box showed.
+ */
+export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
+  const user = await requireUser();
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const profile = await publicProfile(text(asked?.handle));
+  if (!profile) return { ok: false, message: "This page is no longer available.", unsure: false };
+
+  const requestKey = text(asked.requestKey);
+  const kept = typeof asked.kept === "string" ? asked.kept : undefined;
   try {
-    const { booking } = await askForCall({
+    const { booking, clientSecret } = await askForCall({
       customer: user,
       hostId: profile.userId,
-      startsAt: new Date(start),
-      lengthMinutes: length,
-      note: String(formData.get("note") ?? ""),
+      startsAt: new Date(text(asked.start)),
+      lengthMinutes: Number(asked.length),
+      note: text(asked.note),
       requestKey,
-      agreedToCardTerms: formData.get("cardTerms") === "on",
-      seen: { pricePer15Cents: Number(formData.get("seenPrice")), freeCancelMinutes: Number(formData.get("seenFreeCancel")), cardTermsVersion: typeof formData.get("cardTermsVersion") === "string" ? String(formData.get("cardTermsVersion")) : null },
+      agreedToCardTerms: true,
+      seen: { pricePer15Cents: Number(asked.seenPrice), freeCancelMinutes: Number(asked.seenFreeCancel), cardTermsVersion: typeof asked.cardTermsVersion === "string" ? asked.cardTermsVersion : null },
       ...(kept !== undefined ? { keptTimeId: kept } : {}),
+      savedCardId: typeof asked.savedCardId === "string" ? asked.savedCardId : null,
       now: new Date(),
     });
-    bookingId = booking.id;
+    return { ok: true, bookingId: booking.id, clientSecret: booking.stage === "card" ? clientSecret : null };
   } catch (error) {
     if (!(error instanceof BookingError)) console.error("[bookings] request failed", error);
     // The request may have been written down before the failure (a paid one's card step is made at Stripe after
-    // it, and that can fail with a sentence of its own): then it is opened, not denied.
+    // it, and that can fail with a sentence of its own): then it is opened, not denied. Its page has the card field.
     const looked = await requestWithKey(user.id, requestKey).then(
       (made) => ({ made }),
       () => "could not look" as const,
     );
-    if (looked !== "could not look" && looked.made) redirect(`/bookings/${looked.made.id}`);
+    if (looked !== "could not look" && looked.made) return { ok: true, bookingId: looked.made.id, clientSecret: null };
     // One of the booking's own refusals, with no request found, says why nothing was sent. After anything else, and
     // whenever it could not even be looked up, it cannot be told from here whether the request was written down
-    // (another sending of this same form may be finishing at this moment), so the page does not say that it was not.
-    const message =
-      error instanceof BookingError && looked !== "could not look"
-        ? error.message
-        : "Something went wrong, and we could not tell whether your request was sent. Please look at your home page for it before you try again.";
-    redirect(withNotice(kept !== undefined && isUuid(kept) ? `/h/${profile.handle}/book?kept=${kept}` : `/h/${profile.handle}/book?length=${length}&start=${encodeURIComponent(start)}`, message));
+    // (another sending of this same form may be finishing at this moment), so the box does not say that it was not.
+    if (error instanceof BookingError && looked !== "could not look") return { ok: false, message: error.message, unsure: false };
+    return { ok: false, message: "Something went wrong, and we could not tell whether your request was sent. Please look at your home page for it before you try again.", unsure: true };
   }
-  redirect(`/bookings/${bookingId}`);
 }
 
 /** A member books with their membership time, from the summary page. The call is booked at once (or, at the first booking of a month, as soon as the month's payment is taken). */

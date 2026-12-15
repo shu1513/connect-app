@@ -10,8 +10,9 @@
  * set three hours back: a kept time can only be made hours ahead.
  *
  * "Propose another time" (plans/69-home-page-in-order.md, part 4) is played here too: a proposal is
- * a kept time that expires. For one check, that the card saved for a replaced request is removed,
- * the helper's card clean-up is run for that one request (`removeSavedCards`), and for no other.
+ * a kept time that expires. For one check, that a replaced request forgets its card (which stays
+ * with the person: plans/121-saved-cards.md), the helper's card clean-up is run for that one request
+ * (`removeSavedCards`), and for no other.
  *
  * Usage: npx tsx scripts/kept-time-check.ts
  */
@@ -794,7 +795,9 @@ async function main() {
     await removeSavedCards(new Date(), waiting.id);
     const cleaned = await booking(waiting.id);
     const atStripe = await stripe().paymentMethods.retrieve(card!);
-    check("the card saved for the old request is removed by the usual clean-up: from the request, and from the customer at Stripe", cleaned.stripePaymentMethodId === null && cleaned.stripeSetupIntentId === null && atStripe.customer === null, `${cleaned.stripePaymentMethodId} ${atStripe.customer}`);
+    // The card joined her cards when she typed it (plans/121-saved-cards.md): the request forgets it, and it stays hers at Stripe.
+    const [inList] = await db.select().from(schema.savedCards).where(eq(schema.savedCards.stripePaymentMethodId, card!));
+    check("the card typed for the old request is hers to keep: the usual clean-up takes it from the request, and leaves it in her cards and at Stripe", cleaned.stripePaymentMethodId === null && cleaned.stripeSetupIntentId === null && atStripe.customer !== null && inList?.userId === zoe.id && inList.removedAt === null, `${cleaned.stripePaymentMethodId} ${atStripe.customer}`);
 
     const next = await ask(zoe, paula.id, { kept: kept.id });
     check("booking the proposal first needs a card: $20.00 for the 30 minutes she asked for, at the host's usual price", next.booking.stage === "card" && Boolean(next.clientSecret) && next.booking.totalCents === 2000 && next.booking.lengthMinutes === 30 && next.booking.startsAt.getTime() === P.getTime());

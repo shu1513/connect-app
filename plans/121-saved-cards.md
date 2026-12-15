@@ -1,8 +1,61 @@
 # Plan 121: saved cards
 
-**Status:** a plan only, written on 14 December 2026. Nothing is built. It waits for the
-founder's yes. Astra checked the plan against the code the same day (see the end); every point
-it found is answered in the plan.
+**Status:** the founder said "Yes, build both" on 14 December 2026 (this plan and plan 122,
+booking on the calendar). It is built in rounds; "What is built, round by round" below says
+what each round holds and what is left out. Astra checked the plan against the code on 14
+December (see the end); every point it found is answered in the plan.
+
+## What is built, round by round
+
+**Round 1 (the server and the website, booked calls and kept times).** The record of saved
+cards; a card typed for a call is saved; the next call uses it with nothing typed; "Change";
+the page "Your cards" (list, "Use first", "Remove"); a removed or expired card is deleted at
+Stripe once nothing needs it; the new wording with no tick box; new drafts of the Payment
+Terms and the Privacy Policy.
+
+Decided in this round, by me:
+
+- **Decision 3b:** the long sentence stands under "Card terms". In view, under a new card,
+  one grey line: "Your card is saved for your next calls." With a saved card there is no
+  extra line. (The founder's rule: nothing is repeated, and what costs money stays in view.
+  The money line above the card says what is held and charged.)
+- **No "Add a card" on "Your cards".** A card is added by asking for a call ("Change", then
+  "Use a new card"). A button there would need limits of its own against trying out stolen
+  numbers, and nobody asked for it. So every saved card has gone through a booking's card
+  step, and the rule "a call's card never becomes a membership's" holds without new code.
+- **No email when a card is added or removed** (decision 8 is dropped). A card is only added
+  while Sam asks for a call, and that request already emails him.
+- **A bank that renews a card.** No message from Stripe is waited for. When a saved card
+  looks expired, Stripe is asked once; if the bank renewed it, the new date is written down
+  and the card is offered.
+
+**Astra's review of round 1 (14 December).** No way was found to ask with a card that is not
+the customer's, to delete a card a request or call still needs, or to break a hold. Taken:
+
+- A card that has left the list is used for nothing new, also when someone hands its id to
+  Stripe by hand in place of typing a card (`leftACardList`, at the card step).
+- A card leaves the list for its date only on Stripe's own word. If Stripe cannot be asked
+  just then, the card waits for the helper's next round.
+- A paid request that names no wording version is refused, not let through.
+- The message about a proposed time no longer says "card details … are removed" for a card
+  that stays in the account.
+- In the box: choosing another card starts a new try (a request begun with a typed card is
+  not gone on with for a saved one); a failure on the way to Stripe gives the button back;
+  pressing times quickly always ends with the box of the time pressed last.
+
+Not taken: asking Stripe, at every request, whether a saved card is still there. A card only
+leaves Stripe through Connect's own steps, which write it down first. If one ever did go
+missing, the hold would fail and the customer would be asked for a card on the call's page,
+as for any card a bank refuses.
+
+**Left for the next rounds, and why:**
+
+- **A call now with a saved card** (decisions 13 and 14). It needs the bank check in the
+  background and wording of its own. Until then "Call now" keeps its page and its tick box,
+  and the card typed there is kept for that call only, as its words say.
+- **A card that could not be held** (point 8): the call's page still asks for a card to be
+  typed. That card is kept for that call only, as its words say.
+- **The phone apps** (part 2).
 
 ## For the founder: what this is
 

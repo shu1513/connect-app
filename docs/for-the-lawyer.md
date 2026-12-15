@@ -4386,7 +4386,7 @@ when the amount is held and that the charge comes after the call; "Full details"
 the host has to accept; the email on acceptance repeats the hold. Question: is it enough that
 these points are said once, before the request is made, and not again after it?
 
-## 76. Saved cards, with no tick box (new, plan 121, 14 December 2026; asked for by the founder; a plan, not built)
+## 76. Saved cards, with no tick box (new, plan 121, 14 December 2026; asked for by the founder; the website built on 14 December, see "What was built" at the end of this section)
 
 **What is planned.** Today a card is kept for one call and deleted when the call is over. The
 founder wants a card kept in the customer's account for the next calls, with a page "Your
@@ -4427,4 +4427,65 @@ Visa ending 4242 up to $50.00 after the call.' A closed "Card terms" under each 
    password. Whether Connect should do more, and who carries a charge the bank later reverses.
 7. The Payment Terms (section 2.2) say today that the card is removed once the call is over
    and is used for nothing else. They need a new draft; so does the privacy notice.
+
+**What was built (14 December 2026, the founder's "Yes, build both"; plans 121 and 122).** The
+website only, for booked calls and for a time a host keeps for a person. The phone apps follow.
+A call now is unchanged: its own page, its own tick box, and its card kept for that call only.
+
+A customer no longer goes to a booking page. He picks a time on the host's calendar and a box
+opens under it, on the same page. The box holds, from top to bottom: the heading "Request a
+call with Maya"; one line in view ("**Nothing is charged now.** If Maya accepts the call,
+$50.00 is held on your card 48 hours before the call starts. You will be charged after the
+call."), and her cancelling rule when cancelling can cost something; a closed "Full details"
+with the other points; a field for a message; the card; and the one button, "Request to book".
+There is no tick box anywhere in it.
+
+*A card typed for the first time.* Stripe's own card field stands in the box, and Stripe writes
+its own line under it ("By providing your card information, you allow [the business] to charge
+your card for future payments in accordance with their terms."). Under that, in grey, ours:
+"Your card is saved for your next calls." Then a closed "Card terms", right above the button,
+which reads in full: 'By pressing "Request to book" you allow Creator Blvd to save this card
+for your future calls and, if your request is accepted, to charge up to $50.00 after the call.
+If your request is accepted, up to $50.00 is held on your card while you are not present. If
+you ask for more time during the call, the price of that extra time is held on the same card
+and charged in the same way. You can remove the card at any time under "Your cards" in your
+account. Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for the
+call as booked and know that the right ends once the call has taken place.'
+
+*A saved card.* The box shows "Visa ending 4242 · Change" and no card field. "Card terms" then
+begins: 'By pressing "Request to book" you allow Creator Blvd, if your request is accepted, to
+charge your Visa ending 4242 up to $50.00 after the call.', and goes on as above.
+
+What is written down with each request: the version of this wording ("2026-12-h"), the moment
+of the press, and which card. With each saved card: the wording version under which it was
+saved, and when it was saved and removed.
+
+**More questions, from what was built.**
+
+8. The sentence that gives the permission (the first one under "Card terms") is **folded**: a
+   customer sees it only if he opens "Card terms". In view are the money line, Stripe's own
+   line (for a typed card) and "Your card is saved for your next calls." This was Claude's
+   choice, following the founder's rule that a page carries as little text as possible; the
+   founder has not confirmed it. Whether a permission that is one press away, right above the
+   button, is enough, or whether its first sentence must stand in view. (Question 4 asks the
+   same of the 14-day sentence, which is folded with it.)
+9. With a saved card nothing but the money line and "Visa ending 4242" is in view. Whether
+   that is enough each time, given that the card was saved under the wording above.
+10. Stripe's own line can be switched off. It is left on. Whether to keep it (it names the
+    business as Stripe knows it, which may differ from "Creator Blvd").
+11. A removed card: the line that says which card it was (brand, last four digits, expiry
+    month, kind, Stripe's mark, when saved and removed) is kept after the card is deleted at
+    Stripe, as part of the record of what the customer agreed to. For how long it may be kept,
+    and whether the mark must be deleted sooner (the Privacy Policy draft of 14 December,
+    section 7, says "kept with what you agreed to").
+12. Not built, against the plan: no email is sent when a card is saved or removed (question 6
+    counted on them). A card is only ever saved while asking for a call, and that request
+    sends its own email. Whether that is enough against a stranger in the account.
+13. The phone apps still show a tick box until their own part is built. Its words now read
+    "I allow Creator Blvd to save this card for my future calls and, if my request is
+    accepted, to charge up to $50.00 after the call. …", and a card typed there is saved in
+    the account too.
+14. New drafts: the Payment Terms of 15 December 2026 (sections 2.2 and the new 2.2a) and the
+    Privacy Policy of 14 December 2026 (sections 2, 3 and 7). Both are Claude's words and want
+    a lawyer's reading.
 

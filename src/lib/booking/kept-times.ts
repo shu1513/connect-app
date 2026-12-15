@@ -22,7 +22,7 @@ import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, ope
 import { CalendarError, dayInZone, momentIn } from "./calendar";
 import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
-import { isUuid, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, proposalExpiresAt, touches } from "./rules";
+import { cardStaysInAccount, isUuid, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, proposalExpiresAt, touches } from "./rules";
 import { WAITING_WORDS } from "./waiting-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -211,7 +211,7 @@ export async function proposeAsTyped(input: { hostId: string; bookingId: string;
  * `inPlaceOf`: the waiting request this time is proposed in place of. That request is ended here, after every
  * refusal and before anything is written, and the kept time gets its expiry and the proposal's own words.
  */
-async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; startsAt: Date; lengthMinutes: number; now: Date; inPlaceOf?: { id: string; startsAt: Date } }): Promise<KeptTime> {
+async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; startsAt: Date; lengthMinutes: number; now: Date; inPlaceOf?: { id: string; startsAt: Date; cardConsentVersion: string | null } }): Promise<KeptTime> {
   const { offer, customerId, startsAt, lengthMinutes, now, inPlaceOf } = input;
   const hostId = offer.hostId;
   // The person books a kept or proposed time with no second yes from her: only a host who has passed the identity
@@ -242,7 +242,7 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
     key: `kept-time:${kept.id}:kept`,
     subject: inPlaceOf ? KEPT_WORDS.proposedSubject(offer.displayName) : KEPT_WORDS.keptSubject(offer.displayName),
     text: inPlaceOf
-      ? KEPT_WORDS.proposedText(offer.displayName, whenFor(to, inPlaceOf.startsAt), whenFor(to, startsAt), lengthMinutes, whenFor(to, worthUntil))
+      ? KEPT_WORDS.proposedText(offer.displayName, whenFor(to, inPlaceOf.startsAt), whenFor(to, startsAt), lengthMinutes, whenFor(to, worthUntil), cardStaysInAccount(inPlaceOf.cardConsentVersion))
       : KEPT_WORDS.keptText(offer.displayName, whenFor(to, startsAt), lengthMinutes),
     path: keptTimePath(offer.handle, kept.id),
     emailExpiresAt: worthUntil,
