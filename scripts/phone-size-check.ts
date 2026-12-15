@@ -510,9 +510,8 @@ async function main() {
     console.log("\n12. Signed in on a phone: the small links, and the price on the first screen");
     await open("/following", 'main a[href="/search"]');
     check('"Find a host" on the Following page is at least 44 pixels tall', (await inPage<boolean>(`(() => { const a = document.querySelector('main a[href="/search"]'); return a.innerText.trim() === "Find a host" && a.getBoundingClientRect().height >= 44; })()`)) && (await notWider()));
-    await open("/account", 'main a[href^="mailto:"]');
-    const support = await inPage<{ line: string; address: string; href: string }>(`(() => { const a = document.querySelector('main a[href^="mailto:"]'); return { line: a.parentElement.innerText.replace(/\\s+/g, " ").trim(), address: a.innerText, href: a.getAttribute("href") }; })()`);
-    check("on \"Your account\" the support address is a link that opens the email app, and the sentence reads as before", support.href === `mailto:${support.address}` && support.line === `Email: ${anna.email}. To change your email address, write to ${support.address}.`, support.line);
+    await open("/account", "[data-account-photo]");
+    check('"Your account" no longer says the line about the email address (the founder, 15 December 2026), and is not wider than the phone', !(await said("To change your email address")) && !(await said(anna.email)) && (await notWider()));
     await open(page(mia.handle), times("ask"));
     const memberBar = await bar();
     check("on a host's page her bar is one line, and the heading is inside the first 667 pixels", oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-host-heading]")) <= PHONE.height, `the heading ends at ${Math.round(await endOf("[data-host-heading]"))}`);

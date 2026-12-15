@@ -3,6 +3,7 @@
 import { signInOnFor } from "@/lib/profiles/sign-ins";
 import { and, eq } from "drizzle-orm";
 import { readShown } from "@/legal/accept";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -339,6 +340,9 @@ export async function usePhoto(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
+  // A photo that passed has no sentence, so the address she is sent to can be the one she is on already (only
+  // "#photo" is new). Next then keeps what it has drawn, old photo and all, unless it is told the page changed.
+  if (!notice) revalidatePath(page);
   redirect(photoAddress(page, notice));
 }
 

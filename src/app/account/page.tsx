@@ -150,7 +150,10 @@ export default async function AccountPage(props: PageProps<"/account">) {
         {hostProfile ? (
           <HostPhotoPart userId={user.id} name={hostProfile.displayName} back="account" said={photoSaid} />
         ) : photoState.locked ? (
-          <p className="mt-2 text-sm">{PHOTO_WORDS.locked}</p>
+          <>
+            <PhotoSaid said={photoSaid} />
+            <p className="mt-2 text-sm">{PHOTO_WORDS.locked}</p>
+          </>
         ) : (
           <>
             <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.whoSees}</p>

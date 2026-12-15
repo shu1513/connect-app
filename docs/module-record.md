@@ -18874,3 +18874,20 @@ removed."; her public page shows no "New on Creator Blvd". Not tried: a picture 
 really refuses (the check script plays that with a stand-in service), the Instagram and TikTok
 buttons, the apps on a phone, `scripts/suggestions-check.ts` and `scripts/phone-size-check.ts`
 (their one line each about "New on" was changed and reads against the same pages).
+
+**Astra's read (gpt-6.3-astra, effort high, 15 December 2026).** Three points, all taken.
+
+1. After "Use my Instagram photo" passed, the page could keep the old photo in view. With no
+   sentence, the address she is sent to is the one she is on, with only "#photo" new, and Next
+   keeps what it has drawn. Seen in a real try (a button changed for the try to say nothing: the
+   removed photo stayed on the page). Fixed: `usePhoto` calls `revalidatePath` when it has
+   nothing to say; the same try then drew the new state. (An upload and a return from TikTok
+   load the page afresh, so they never had this.)
+2. `at=photo` hid a sentence where no photo part could show it: the Hosting page of someone with
+   no host profile, and a locked photo. Fixed: the Hosting page moves the sentence only when
+   there is a profile, and the locked sentence has the step's sentence above it on both pages.
+3. `scripts/phone-size-check.ts` still looked for the email sentence. Changed to look that it is
+   gone; the script was then run and passes (80 checks).
+
+After these: types, ESLint and the 2,298 tests again; `scripts/photo-check.ts` (295) and the real
+try in the hidden browser again, both as before.

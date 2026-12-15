@@ -46,7 +46,13 @@ export async function HostPhotoPart({ userId, name, back, said }: { userId: stri
   const fromTikTok = tiktokSignInOn() && confirmed("tiktok");
   const { photo } = state;
 
-  if (state.locked) return <p className="mt-2 text-sm">{`Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`}</p>;
+  if (state.locked)
+    return (
+      <>
+        <PhotoSaid said={said} />
+        <p className="mt-2 text-sm">{`Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`}</p>
+      </>
+    );
   return (
     <>
       <PhotoSaid said={said} />
