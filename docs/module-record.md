@@ -18046,3 +18046,12 @@ changed lists; every changed sentence looked at on the real pages in a browser a
 invitation as the invited person sees them, and the email's subject); against a made-up database the
 app's people check and the membership journey check (its own payments in Stripe's test mode). Not
 looked at: the apps' screens on a phone.
+
+**Inviting to a membership: two sentences shorter (14 December 2026, the founder).** Words only,
+after shu1513/connect-app#395. In the line under "Membership" on Hosting, "Members book their calls
+without needing approval." replaces "Members book their calls at once, without waiting for your
+approval." An open invitation on a person's card reads "Invited to your membership. The invitation
+is open until …." and no longer adds "and a place is kept for them until then". Both are the
+founder's words. The sentence shown right after inviting ("Invited. They have 24 hours to join,
+and a place is kept for them until then…") was not asked about and is unchanged. Checked: the whole
+test suite, the type check and the style check. Not looked at in a browser or on a phone.
