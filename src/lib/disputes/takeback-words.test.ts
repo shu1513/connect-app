@@ -306,6 +306,20 @@ describe("a refund that failed after Stripe had confirmed it", () => {
     expect(told).not.toContain("refund them again");
     expect(told).not.toContain("undone");
   });
+
+  it("does not tell the founder to pay by hand when the refund failed because of a bank dispute, in each of the three emails", () => {
+    const base = { what: "the call of Ana (host) and Ben (customer) on Monday", customerName: "Ben", hostName: "Ana", refunded: "$50.00", reason: "charge_for_pending_refund_disputed", byDispute: true };
+    for (const told of [
+      all(refundNeverArrivedWordsForFounder(base)),
+      all(refundFellAwayWordsForFounder({ ...base, debt: null })),
+      all(contributionRefundFailedWordsForFounder({ ...base, connectsOwn: false, underpaid: null })),
+    ]) {
+      expect(told).toContain("charge_for_pending_refund_disputed");
+      expect(told).toContain("Stripe says this refund failed because Ben disputed the payment at their bank. The dispute now decides who gets the money. Do not pay Ben another way as well: they could get the money twice.");
+      expect(told).not.toContain("pay it by hand");
+      expect(told).not.toContain("Owed by hand");
+    }
+  });
 });
 
 describe("settled outside the app, and a dispute won afterwards", () => {

@@ -57,7 +57,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -848,6 +848,8 @@ async function main() {
           }
           await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.monthId, monthIds));
           await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.monthId, monthIds));
+          // (The founders' emails about a pay-back that was stopped are addressed to the founders: found by the pay-back's line, before it goes.)
+          for (const line of await tx.select({ id: schema.membershipRefunds.id }).from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds))) await tx.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `refund-stopped:pay-back:${line.id}:%`));
           await tx.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds));
           if (payments.length > 0) await tx.delete(schema.payments).where(inArray(schema.payments.id, payments));
           await tx.delete(months).where(inArray(months.id, monthIds));
