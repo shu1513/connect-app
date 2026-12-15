@@ -158,9 +158,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               {heading.below}
             </p>
           )}
-          <p className="text-sm">
-            <Rating shown={rating} newText={`New on ${APP_NAME}`} />
-          </p>
+          {/* A host nobody has rated yet has no line here (the founder, 15 December 2026). */}
+          {rating && (
+            <p className="text-sm">
+              <Rating shown={rating} />
+            </p>
+          )}
           {/* Only for a host who has chosen: nothing is guessed for the others (plans/34-host-languages.md). */}
           {languages.length > 0 && (
             <p className="text-sm" data-host-languages>

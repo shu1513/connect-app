@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import * as steps from "@/lib/account/account-steps";
 import { setFollowEmails } from "@/lib/follows/emails";
-import { withNotice } from "@/lib/notice";
+import { photoAddress } from "@/lib/profiles/photo-address";
 import { googleSignInConfigured } from "@/lib/auth";
 import { stopFacebookFor } from "@/lib/facebook-sign-in-store";
 import { removePhoto } from "@/lib/profiles/photo";
@@ -46,5 +46,5 @@ export async function removeOwnPhoto() {
   } catch {
     notice = "Something went wrong. Your photo was not changed. Please try again.";
   }
-  redirect(`${withNotice("/account", notice)}#photo`);
+  redirect(photoAddress("/account", notice));
 }

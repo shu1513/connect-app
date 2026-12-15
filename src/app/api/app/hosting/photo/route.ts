@@ -19,5 +19,5 @@ export async function POST(request: Request) {
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   if (!(await hasProfile(me.id))) return refuse("not_valid", PHOTO_WORDS.needsProfile);
-  return uploadFromApp(request, me.id, false);
+  return uploadFromApp(request, me.id);
 }

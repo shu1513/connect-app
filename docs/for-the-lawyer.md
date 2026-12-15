@@ -4493,3 +4493,37 @@ saved, and when it was saved and removed.
     Privacy Policy of 14 December 2026 (sections 2, 3 and 7). Both are Claude's words and want
     a lawyer's reading.
 
+
+## 77. Fewer words at the photo, and no email line on the Account page (new, 15 December 2026; asked for by the founder; built)
+
+**What changed.** The founder asked for less text. Four things went, on the website and in the
+phone apps:
+
+- The paragraph under "Your photo" on a host's Hosting and Account pages. It said that Connect
+  makes its own copy of the picture, that the copy is sent to a checking service before anyone
+  sees it, how many tries a day there are, and who sees the photo.
+- The sentence under the upload button: "Your photo stays as it is until a new one has passed
+  the check."
+- The sentence after a successful upload ("Your photo passed the check and is saved. …"). A
+  refused picture now reads only "That photo did not pass the check. Please use another photo.";
+  it no longer names the reasons (nudity, violence or self-harm).
+- The line on the Account page "Email: … To change your email address, write to …".
+
+Someone with no host profile keeps one line: "Hosts you ask for a call see your photo beside
+your name, and so do hosts you follow." The phone apps still ask for a yes, in a box, before a
+person's first upload; the website never did.
+
+**Questions.**
+
+1. On the website nothing at the upload button now says that the picture is copied and sent to
+   another company for a check. The Privacy Policy (draft of 14 December 2026, the table of
+   companies and "A picture that a checking service flags is refused") says it. Whether the
+   Privacy Policy alone is enough, or whether one short sentence or a link must stand at the
+   button.
+2. A refused picture is no longer told why. The Community Rules name what is not allowed.
+   Whether a person must be told the reason at the moment of refusal.
+3. The Account page no longer shows the person's email address nor how to change it. A person
+   can still write to the support address named in the Privacy Policy. Whether the right to
+   correct one's data needs the way to do it on the Account page itself.
+4. A host nobody has rated no longer reads "New on Creator Blvd"; her page simply has no rating
+   line. Whether a missing rating could mislead anyone (we think not).

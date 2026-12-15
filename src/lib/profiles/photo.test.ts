@@ -285,8 +285,8 @@ describe("readInstagramPhoto: how Meta's answer is read", () => {
 describe("photoNotice: the sentence a host is told", () => {
   const outcomes = ["shown", "not_accepted", "refused_before", "no_picture", "not_fetched", "unusable", "not_checked", "stopped", "cannot", "locked", "no_account", "running", "limit", "busy", "no_checker", "place_taken", "failed", "other_account", "taken_account", "already_returned"] as const;
 
-  it("has a sentence for every outcome, for both networks, and never names the wrong network", () => {
-    for (const outcome of outcomes) {
+  it("has a sentence for every outcome but a photo that passed, for both networks, and never names the wrong network", () => {
+    for (const outcome of outcomes.filter((one) => one !== "shown")) {
       const instagram = photoNotice({ outcome }, "instagram");
       const tiktok = photoNotice({ outcome }, "tiktok");
       expect(instagram.length, outcome).toBeGreaterThan(20);
@@ -298,29 +298,28 @@ describe("photoNotice: the sentence a host is told", () => {
   });
 
   it("says so when a refusal took down the photo the host had, and gives the reason a picture cannot be used", () => {
-    expect(photoNotice({ outcome: "not_accepted" }, "tiktok")).toContain("Nothing was changed");
-    expect(photoNotice({ outcome: "not_accepted", tookDown: true }, "tiktok")).toContain("that photo was taken down");
+    expect(photoNotice({ outcome: "not_accepted" }, "tiktok")).toBe("That photo did not pass the check. Please use another photo.");
+    expect(photoNotice({ outcome: "not_accepted", tookDown: true }, "tiktok")).toContain("so it was taken down");
     expect(photoNotice({ outcome: "unusable", detail: "That picture is too small." }, "instagram")).toBe("Your profile picture cannot be used. That picture is too small.");
     expect(photoNotice({ outcome: "limit" }, "instagram")).toContain(String(PHOTO.triesPerDay));
   });
 
   it("after an upload, names no network and no profile picture in anything an upload can come to (plans/35)", () => {
     // What "Upload a photo" can end with. ("running" is left out: the try under way may be one at TikTok, and the sentence says so.)
-    for (const outcome of ["shown", "not_accepted", "refused_before", "not_fetched", "unusable", "not_checked", "stopped", "cannot", "locked", "limit", "no_checker", "place_taken", "failed"] as const) {
+    for (const outcome of ["not_accepted", "refused_before", "not_fetched", "unusable", "not_checked", "stopped", "cannot", "locked", "limit", "no_checker", "place_taken", "failed"] as const) {
       const said = photoNotice({ outcome, detail: "A picture can be up to 10 MB." }, "upload");
       expect(said.length, outcome).toBeGreaterThan(20);
       for (const word of ["Instagram", "TikTok", "profile picture", "fetch"]) expect(said, outcome).not.toContain(word);
     }
     expect(photoNotice({ outcome: "unusable", detail: "A picture can be up to 10 MB." }, "upload")).toBe("That picture cannot be used. A picture can be up to 10 MB.");
-    expect(photoNotice({ outcome: "not_accepted", tookDown: true }, "upload")).toContain("that photo was taken down");
+    expect(photoNotice({ outcome: "not_accepted", tookDown: true }, "upload")).toContain("so it was taken down");
   });
 
-  it("tells a person who is not a host who sees their photo, and never speaks of a page or the search (plans/35)", () => {
-    const said = photoNotice({ outcome: "shown" }, "upload", true);
-    expect(said).toContain("Hosts you ask for a call see it");
-    expect(said).not.toContain("your page");
-    expect(said).not.toContain("search");
-    expect(photoNotice({ outcome: "shown" }, "upload")).toContain("your page");
+  it("says nothing about a photo that passed its check, and asks for another photo when one did not (the founder, 15 December 2026)", () => {
+    for (const network of ["upload", "instagram", "tiktok"] as const) {
+      expect(photoNotice({ outcome: "shown" }, network)).toBe("");
+      for (const result of [{ outcome: "not_accepted" }, { outcome: "not_accepted", tookDown: true }, { outcome: "refused_before" }] as const) expect(photoNotice(result, network).endsWith("Please use another photo.")).toBe(true);
+    }
   });
 });
 

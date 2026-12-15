@@ -163,7 +163,6 @@ export default function AccountPlace() {
         <>
           <Card>
             <Heading>{details.title}</Heading>
-            <Words soft>{details.email}</Words>
             <Field
               label={details.name.label}
               value={name ?? details.name.value}

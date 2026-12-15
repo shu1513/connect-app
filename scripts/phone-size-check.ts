@@ -510,9 +510,8 @@ async function main() {
     console.log("\n12. Signed in on a phone: the small links, and the price on the first screen");
     await open("/following", 'main a[href="/search"]');
     check('"Find a host" on the Following page is at least 44 pixels tall', (await inPage<boolean>(`(() => { const a = document.querySelector('main a[href="/search"]'); return a.innerText.trim() === "Find a host" && a.getBoundingClientRect().height >= 44; })()`)) && (await notWider()));
-    await open("/account", 'main a[href^="mailto:"]');
-    const support = await inPage<{ line: string; address: string; href: string }>(`(() => { const a = document.querySelector('main a[href^="mailto:"]'); return { line: a.parentElement.innerText.replace(/\\s+/g, " ").trim(), address: a.innerText, href: a.getAttribute("href") }; })()`);
-    check("on \"Your account\" the support address is a link that opens the email app, and the sentence reads as before", support.href === `mailto:${support.address}` && support.line === `Email: ${anna.email}. To change your email address, write to ${support.address}.`, support.line);
+    await open("/account", "[data-account-photo]");
+    check('"Your account" no longer says the line about the email address (the founder, 15 December 2026), and is not wider than the phone', !(await said("To change your email address")) && !(await said(anna.email)) && (await notWider()));
     await open(page(mia.handle), times("ask"));
     const memberBar = await bar();
     check("on a host's page her bar is one line, and the heading is inside the first 667 pixels", oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-host-heading]")) <= PHONE.height, `the heading ends at ${Math.round(await endOf("[data-host-heading]"))}`);
@@ -626,7 +625,7 @@ async function main() {
     check('"Hosts to explore" stands under the search box and its hint, with one to six cards under it', Boolean(searchPlace && hintPlace && titlePlace) && (await textOf("[data-hosts-to-explore] h2")) === "Hosts to explore" && searchPlace!.bottom <= hintPlace!.top && hintPlace!.bottom <= titlePlace!.top && phoneCards.length >= 1 && phoneCards.length <= 6 && titlePlace!.bottom <= phoneCards[0].top, `${phoneCards.length} cards; ${JSON.stringify({ searchPlace, hintPlace, titlePlace })}`);
     check("on a phone the cards stand one under the other, none wider than the screen", phoneCards.every((card, at) => (at === 0 || card.top >= phoneCards[at - 1].bottom) && card.left >= 0 && card.right <= PHONE.width) && (await notWider()));
     check("the 30-letter account name stays inside its card on a phone too, on more than one line if need be", wandaFits(phoneCards), phoneCards.map((card) => `${card.handle} ${card.inside ? "inside" : "RUNS OUT"}`).join(", "));
-    check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her rating and her price", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && new RegExp(`(New on ${APP_NAME}|★)`).test(card.words) && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
+    check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her price, with no \"New on\" for a host nobody has rated", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && !card.words.includes("New on") && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
     check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:")) && (await count("[data-hosts-to-explore] [data-socials]")) === 0);
     if (phoneCards.length > 0) {
       await press(`[data-explore-host="${phoneCards[0].handle}"] a[data-host-heading]`);

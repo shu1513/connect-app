@@ -926,7 +926,8 @@ async function main() {
       const e = await entryOf(host, network);
       return e ? JSON.stringify([e.id, e.nameKey, e.nameTyped, e.url, e.code, e.codeExpiresAt, e.claimedAt, e.confirmedAt, e.confirmedBy, e.providerAccountId]) : "none";
     };
-    const SAVED = "Your photo passed the check and is saved.";
+    // A photo that passed its check is not spoken of (the founder, 15 December 2026): the sentence is then empty.
+    const SAVED = "";
     const USED = "This sign-in was already used";
 
     // The press.
@@ -947,7 +948,7 @@ async function main() {
     const back = await tikReturn(host, started);
     const photo = await photoOf(host);
     const done = await tryOf(started);
-    check("the return: TikTok is asked once, the picture fetched once, the first service asked once, and the photo is the host's, from TikTok, with TikTok's number and the entry's name", back.startsWith(SAVED) && tikAsked === 1 && fetched === 1 && asked.join() === "openai" && photo?.network === "tiktok" && photo.sourceNameKey === host.ttName && photo.sourceAccountId === host.ttNumber && done.result === "shown" && done.returnedAt !== null, { back, tikAsked, fetched, asked });
+    check("the return: TikTok is asked once, the picture fetched once, the first service asked once, and the photo is the host's, from TikTok, with TikTok's number and the entry's name", back === SAVED && tikAsked === 1 && fetched === 1 && asked.join() === "openai" && photo?.network === "tiktok" && photo.sourceNameKey === host.ttName && photo.sourceAccountId === host.ttNumber && done.result === "shown" && done.returnedAt !== null, { back, tikAsked, fetched, asked });
     check("the host's TikTok entry is exactly as it was: a sign-in for the photo writes nothing to it", (await proofOf(host)) === before);
     check("the photo's facts for the Hosting page and the search say where it came from", (await Photo.ownPhotoState(host.id)).photo?.network === "tiktok" && (await searchHosts(host.handle, null, new Date())).find((found) => found.handle === host.handle)?.photoId === photo.id);
 
@@ -986,7 +987,7 @@ async function main() {
     };
     later(3);
     const doubled = await overlapping(await pressed(host), { kind: "account", openId: host.ttNumber, username: host.ttName, pictureAddress: TT_GOOD }, await picture());
-    check("the same return twice at the same moment: the one that took the try up does the work; the other does nothing, asks TikTok nothing, and leaves the try running for the first", doubled.loser.startsWith(USED) && doubled.during?.result === null && doubled.during.returnedAt !== null && doubled.winner.startsWith(SAVED) && doubled.asked === 1 && doubled.after.result === "shown", doubled);
+    check("the same return twice at the same moment: the one that took the try up does the work; the other does nothing, asks TikTok nothing, and leaves the try running for the first", doubled.loser.startsWith(USED) && doubled.during?.result === null && doubled.during.returnedAt !== null && doubled.winner === SAVED && doubled.asked === 1 && doubled.after.result === "shown", doubled);
     later(3);
     const lost = await overlapping(await pressed(host), { kind: "failed", reason: "the code was not accepted" }, await picture());
     check("and when TikTok will not take the code: still only one of the two asks, the other ends nothing, and the try is ended once, by its owner", lost.loser.startsWith(USED) && lost.during?.result === null && lost.asked === 1 && lost.winner.includes("could not fetch") && lost.after.result === "not_fetched", lost);
@@ -1018,7 +1019,7 @@ async function main() {
     check("that try was ended there and then (as \"no picture\"), so the host can press again at once", (await tryOf(strictPress)).result === "no_picture");
     // (No waiting here: the press right after a refusal must go through.)
     const renamed = await tikReturn(strict, await pressed(strict), { account: { kind: "account", openId: strict.ttNumber, username: "Another.Name", pictureAddress: TT_GOOD } });
-    check("the same number under another name is the same account: the photo is taken, and the entry's name is not touched", renamed.startsWith(SAVED) && (await photoOf(strict))?.sourceAccountId === strict.ttNumber && (await proofOf(strict)) === strictBefore, renamed);
+    check("the same number under another name is the same account: the photo is taken, and the entry's name is not touched", renamed === SAVED && (await photoOf(strict))?.sourceAccountId === strict.ttNumber && (await proofOf(strict)) === strictBefore, renamed);
 
     const byName = await tikHost({ numbered: false, spare: true });
     const byNameBefore = await proofOf(byName);
@@ -1027,7 +1028,7 @@ async function main() {
     later(3);
     const rightName = await tikReturn(byName, await pressed(byName), { account: { kind: "account", openId: byName.ttNumber, username: byName.ttName.toUpperCase(), pictureAddress: TT_GOOD } });
     const byNamePhoto = await photoOf(byName);
-    check("the account of that name (in whatever capitals) gives the photo; the photo remembers TikTok's number, and the entry still has none", rightName.startsWith(SAVED) && byNamePhoto?.sourceAccountId === byName.ttNumber && (await proofOf(byName)) === byNameBefore && (await entryOf(byName, "tiktok")).providerAccountId === null, rightName);
+    check("the account of that name (in whatever capitals) gives the photo; the photo remembers TikTok's number, and the entry still has none", rightName === SAVED && byNamePhoto?.sourceAccountId === byName.ttNumber && (await proofOf(byName)) === byNameBefore && (await entryOf(byName, "tiktok")).providerAccountId === null, rightName);
     await profiles.confirmSocialByLogin({ userId: byName.id, network: "tiktok", accountId: byName.ttNumber, username: byName.ttName, now: now() });
     check("when that entry later gains the same number through \"Connect your TikTok\", the photo stays", (await photoOf(byName))?.id === byNamePhoto.id && (await entryOf(byName, "tiktok")).providerAccountId === byName.ttNumber);
     await profiles.confirmSocialByLogin({ userId: byName.id, network: "tiktok", accountId: "tt-quite-another", username: byName.ttName, now: now() });
@@ -1092,10 +1093,10 @@ async function main() {
     for (const [label, change] of wrong) {
       const said = await tikReturn(careful, open, { change });
       const now_ = await tryOf(open);
-      if (said.startsWith(SAVED) || tikAsked !== 0 || now_.result !== null || now_.returnedAt !== null || (await photoOf(careful)) || (await photoOf(stranger))) slipped.push(label);
+      if (said === SAVED || tikAsked !== 0 || now_.result !== null || now_.returnedAt !== null || (await photoOf(careful)) || (await photoOf(stranger))) slipped.push(label);
     }
     check(`a return that does not fit (${wrong.length} cases) is stopped before anything is asked of TikTok, and the try is not touched: it is still running and not taken up`, slipped.length === 0, slipped.join("; "));
-    check("and that try's own return still goes through afterwards", (await tikReturn(careful, open)).startsWith(SAVED));
+    check("and that try's own return still goes through afterwards", (await tikReturn(careful, open)) === SAVED);
 
     // Two tabs: an ordinary sign-in and a photo's, sharing the one cookie.
     const tabs = await tikHost();
@@ -1104,7 +1105,7 @@ async function main() {
     const photoTab = await pressed(tabs);
     // The ordinary tab returns: the browser now holds the photo's note, the address carries the ordinary value.
     const ordinaryBack = await tikReturn(tabs, photoTab, { change: (r) => (r.state = new URL(ordinary.url).searchParams.get("state")) });
-    check("an ordinary sign-in was started first, then a photo's: the ordinary tab's return is not accepted and does not stop the photo's try", !ordinaryBack.startsWith(SAVED) && (await tryOf(photoTab)).result === null && (await tryOf(photoTab)).returnedAt === null && (await proofOf(tabs)) === tabsBefore, ordinaryBack);
+    check("an ordinary sign-in was started first, then a photo's: the ordinary tab's return is not accepted and does not stop the photo's try", ordinaryBack !== SAVED && (await tryOf(photoTab)).result === null && (await tryOf(photoTab)).returnedAt === null && (await proofOf(tabs)) === tabsBefore, ordinaryBack);
     later(3);
     const photoFirst = await pressed(tabs);
     const ordinaryLater = TikLogin.startTikTokLogin({ userId: tabs.id, now: now(), settings: ON });
@@ -1120,7 +1121,7 @@ async function main() {
     check("a second press within two minutes is told that one is under way", "refused" in second && second.refused === "running");
     later(3);
     const afterThree = await tikReturn(slow, first);
-    check("coming back after three minutes, with no other press in between, is fine", afterThree.startsWith(SAVED), afterThree);
+    check("coming back after three minutes, with no other press in between, is fine", afterThree === SAVED, afterThree);
     later(3);
     const old = await pressed(slow);
     later(3);
@@ -1166,11 +1167,11 @@ async function main() {
     says.openai = "flagged";
     const flagged = await tikReturn(two, await pressed(two), { picture: await picture() });
     says.openai = "clean";
-    check("a TikTok picture that a service refuses does not replace the Instagram photo", flagged.includes("was not accepted") && (await photoOf(two))?.id === fromInstagram.id, flagged);
+    check("a TikTok picture that a service refuses does not replace the Instagram photo", flagged === "That photo did not pass the check. Please use another photo." && (await photoOf(two))?.id === fromInstagram.id, flagged);
     later(3);
     const tikPicture = await picture();
     const replacedIt = await tikReturn(two, await pressed(two), { picture: tikPicture });
-    check("a TikTok picture that passes replaces it: one photo at a time, the last one chosen", replacedIt.startsWith(SAVED) && (await photoOf(two))?.network === "tiktok" && !(await sees(null, fromInstagram.id)), replacedIt);
+    check("a TikTok picture that passes replaces it: one photo at a time, the last one chosen", replacedIt === SAVED && (await photoOf(two))?.network === "tiktok" && !(await sees(null, fromInstagram.id)), replacedIt);
     later(3);
     const tikTry = await pressed(two);
     later(3);
@@ -1186,7 +1187,7 @@ async function main() {
     later(3);
     forget();
     const sameBad = await tikReturn(strictAgain, await pressed(strictAgain), { picture: bad });
-    check("a TikTok picture a service refused is refused at once the next time, without asking a service", sameBad.includes("not accepted before") && asked.length === 0 && !(await photoOf(strictAgain)), sameBad);
+    check("a TikTok picture a service refused is refused at once the next time, without asking a service", sameBad === "That photo did not pass the check before. Please use another photo." && asked.length === 0 && !(await photoOf(strictAgain)), sameBad);
     // Something of ours breaks in the middle of a return.
     later(3);
     const breaking = await pressed(strictAgain);
@@ -1740,18 +1741,22 @@ async function main() {
     };
     const account = await page2("/account", visitor.jar);
     const photoPart = account.html.slice(account.html.indexOf("data-account-photo"));
-    check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo"') && photoPart.includes("Hosts you ask for a call see it"), account.status);
+    check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo"') && photoPart.includes("Hosts you ask for a call see your photo beside your name") && !photoPart.includes("We make our own copy"), account.status);
     const hostAccount = await page2("/account", who.jar);
     const hostPhotoPart = hostAccount.html.slice(hostAccount.html.indexOf("data-account-photo"));
-    check("the Account page of a host has her photo part as the Hosting page has it, with an upload form that brings her back to the Account page", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo?from=account"') && hostPhotoPart.includes("Your page and the search results can show a photo") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);
+    check("the Account page of a host has her photo part as the Hosting page has it, with an upload form that brings her back to the Account page", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo?from=account"') && !hostPhotoPart.includes("We make our own copy") && !hostPhotoPart.includes("Your photo stays as it is") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);
     const fromAccount = await fetch(`${address}?from=account`, { method: "POST", headers: { origin: BASE, cookie: cookieOf(who.jar), "content-type": "text/plain" }, body: "just words", redirect: "manual" });
     const hostBack = new URL(fromAccount.headers.get("location") ?? "/", BASE);
     const customerSaysHost = await fetch(`${address}?from=host`, { method: "POST", headers: { origin: BASE, cookie: cookieOf(visitor.jar), "content-type": "text/plain" }, body: "just words", redirect: "manual" });
     check("a host who uploads from the Account page is sent back to its photo part, and a person who is not a host never to the Hosting page", fromAccount.status === 303 && hostBack.pathname === "/account" && hostBack.hash === "#photo" && new URL(customerSaysHost.headers.get("location") ?? "/", BASE).pathname === "/account", `${fromAccount.status} ${hostBack.pathname}`);
+    // What a step has to say stands in the photo part, where the page opens, and not at the top of the page.
+    const saidPage = await page2(`${hostBack.pathname}${hostBack.search}`, who.jar);
+    const partAt = saidPage.html.indexOf("data-account-photo");
+    check("what the step has to say stands in the photo part of the Account page and not at its top", hostBack.searchParams.get("at") === "photo" && partAt > 0 && !saidPage.html.slice(0, partAt).includes("Please choose a picture.") && saidPage.html.slice(partAt).includes("data-photo-said") && saidPage.html.slice(partAt).includes("Please choose a picture."), hostBack.search);
     const plainCustomer = await send("just words", { jar: visitor.jar, headers: { "content-type": "text/plain" } });
     check("a person who is not a host is sent back to the photo part of the Account page", plainCustomer.status === 303 && plainCustomer.to === "/account" && plainCustomer.mark === "#photo" && /choose a picture/.test(plainCustomer.says), plainCustomer);
     const hostPageNow = await page2("/host", who.jar);
-    check("the Hosting page says that a host they ask for a call sees this photo", hostPageNow.html.includes("When you ask another host for a call, they see this photo beside your name."));
+    check("the Hosting page's photo part has no words of explanation", hostPageNow.status === 200 && hostPageNow.html.includes("data-photo-upload") && !hostPageNow.html.includes("We make our own copy") && !hostPageNow.html.includes("Your photo stays as it is"));
     // A customer with a photo asks the host on the web for a call.
     const asker = await person("customer");
     await upload(asker);

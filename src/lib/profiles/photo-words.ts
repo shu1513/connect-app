@@ -10,21 +10,22 @@ import { APP_NAME } from "@/lib/home/app-name";
 /** An upload has no network to name: the sentences that name one are never said after an upload. */
 const LABEL: Record<PhotoSource, string> = { instagram: "Instagram", tiktok: "TikTok", upload: "social media" };
 
-/** `asCustomer`: the person has no host profile, so their photo is only for hosts they ask (plans/35). */
-export function photoNotice(result: PhotoResult, network: PhotoSource, asCustomer = false): string {
+/**
+ * Nothing is said about a photo that passed its check (the founder, 15 December 2026): the answer is then empty,
+ * and the person sees their new photo. Only a photo that did not pass, or a step that could not be done, is spoken of.
+ */
+export function photoNotice(result: PhotoResult, network: PhotoSource): string {
   const label = LABEL[network];
   const upload = network === "upload";
   const later = "Please try again in a few minutes.";
   // A service refused the very picture that was the host's photo: that photo is no longer shown.
   if (result.outcome === "not_accepted" && result.tookDown) {
-    return "That photo was not accepted. It looks like it breaks the rules on nudity, violence or self-harm. It is the same picture as the photo you had, so that photo was taken down.";
+    return "That photo did not pass the check. It is the photo you had, so it was taken down. Please use another photo.";
   }
   const said: Record<PhotoOutcome, string> = {
-    shown: asCustomer
-      ? "Your photo passed the check and is saved. Hosts you ask for a call see it beside your name."
-      : "Your photo passed the check and is saved. It is shown on your page whenever your page is open to everyone, and beside you wherever you appear in the search results.",
-    not_accepted: "That photo was not accepted. It looks like it breaks the rules on nudity, violence or self-harm. Nothing was changed.",
-    refused_before: "That photo was not accepted before, so it was not taken again. Nothing was changed.",
+    shown: "",
+    not_accepted: "That photo did not pass the check. Please use another photo.",
+    refused_before: "That photo did not pass the check before. Please use another photo.",
     no_picture: upload
       ? `We could not read your picture. Nothing was changed. ${later}`
       : network === "instagram"
@@ -73,8 +74,6 @@ export const PHOTO_WORDS = {
   remove: "Remove",
   removed: "Your photo was removed.",
   noneToRemove: "You have no photo to remove.",
-  updateFetches: "\"Update\" fetches your profile picture again, for when you have changed it. ",
-  staysUntil: "Your photo stays as it is until a new one has passed the check. (One exception: if the check refuses the very picture you already have, that photo is taken down.)",
   tooLarge: "A picture can be up to 10 MB.",
   choosePicture: "Please choose a picture.",
   unreadable: "The upload could not be read. Please try again.",
@@ -92,30 +91,10 @@ export const PHOTO_WORDS = {
   notNow: "Not now",
   // The photo of someone with no host profile, on the Account page (plans/35) and the app's Account screen
   // (plans/45-phone-apps/18-the-account-page.md).
-  staysUntilCheck: "Your photo stays as it is until a new one has passed the check.",
+  // The one thing said under "Your photo" to someone with no host profile: who sees it. (A host's photo is on her public page.)
+  whoSees: "Hosts you ask for a call see your photo beside your name, and so do hosts you follow.",
   // Said by the phone app only (the website writes "Hosts see this letter." beside its own preview).
   noneForHosts: "You have no photo yet. Hosts see the first letter of your name.",
   openOwn: "Add, change or remove your photo",
 } as const;
 
-/**
- * What the Account page says first about the photo of someone with no host profile (plans/35): who
- * sees it, what is done with it, and the limits. The website's page and the app's Account screen
- * both read it from here.
- */
-export function ownPhotoIntro(): string {
-  return (
-    `You can add a photo. Hosts you ask for a call see it beside your name, and so do hosts you follow. ${APP_NAME}'s own staff can see it too, to keep the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. ` +
-    "We make our own copy and have it checked automatically before anyone sees it; for the check, our copy is sent to a checking service, without your name. " +
-    `We keep our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and ${PHOTO.triesPerDay} tries in 24 hours.`
-  );
-}
-
-/** What the photo section says first, as the website says it; the app has no TikTok part yet. */
-export function photoIntro(can: { instagram: boolean }): string {
-  return (
-    `Your page and the search results can show a photo in place of the first letter of your name. You can upload a picture${can.instagram ? ", or use the profile picture of your confirmed Instagram account" : ""}. ` +
-    `We make our own copy and have it checked automatically before anyone sees it. For the check, our copy is sent to a checking service, without your name. We keep our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and ${PHOTO.triesPerDay} tries in 24 hours. Of a picture you upload, the middle is shown, in a circle. When you ask another host for a call, they see this photo beside your name.` +
-    (can.instagram ? " On Instagram it works for Creator and Business accounts." : "")
-  );
-}
