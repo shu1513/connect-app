@@ -19,7 +19,7 @@ const record = {
     },
   ],
 };
-const charge = { legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: at most", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" };
+const charge = { legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" };
 const giveBack = { label: "Refund to the customer (US dollars, up to $40.00)", messageLabel: "Message to the customer (optional)", messageMax: 300, button: "Refund", hint: "You can refund until your share is sent to you.", requestId: FORM };
 const payment = { paymentId: PAYMENT, title: "Payment", moment: "after", charge: null, giveBack, collected: null };
 const request = {

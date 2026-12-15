@@ -57,7 +57,7 @@ export const STRIPE_MAX_CHARGE_CENTS = 99_999_999;
 export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents: number = MAX_PRICE_PER_15_CENTS): string | null {
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < 0) return "The price must be a whole number of cents.";
   if (pricePer15Cents < MIN_PRICE_PER_15_CENTS) return `Your price must be at least ${moneyText(MIN_PRICE_PER_15_CENTS)} per 15 minutes.`;
-  if (pricePer15Cents > topPricePer15Cents) return `Your price can be at most ${moneyText(topPricePer15Cents)} per 15 minutes.`;
+  if (pricePer15Cents > topPricePer15Cents) return `Your price can be up to ${moneyText(topPricePer15Cents)} per 15 minutes.`;
   return null;
 }
 

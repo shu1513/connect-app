@@ -226,8 +226,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     card: atCard
       ? {
           title: REQUEST_WORDS.cardTitle,
+          // No sentence under "Your card" (plans/120, decision 22). The field stays, empty, for an app built before.
+          words: "",
           // For a time the host kept, saving the card books the call: nothing is sent for an answer.
-          words: booking.keptTimeId ? REQUEST_WORDS.keptCard : REQUEST_WORDS.card,
           button: booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton,
           // The earlier of the 30 minutes and the last moment the time can be asked for (plans/101).
           deadline: cardDeadlineWords(found.cardClock?.until ?? new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000)),

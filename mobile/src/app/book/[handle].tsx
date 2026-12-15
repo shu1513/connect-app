@@ -243,7 +243,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           <Notice>
             {said ?? UNREACHABLE}
             {"\n\n"}
-            Your request may or may not have arrived. Try again to find out: it is sent once at most, exactly as shown here.
+            Your request may or may not have arrived. Try again to find out: it is never sent twice, and it goes exactly as shown here.
           </Notice>
         ) : null}
         <Card>

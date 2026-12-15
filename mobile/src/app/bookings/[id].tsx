@@ -427,7 +427,7 @@ function OneRequest({ id }: { id: string }) {
       {host ? null : page.card ? (
         <Card>
           <Heading>{page.card.title}</Heading>
-          <Words soft>{page.card.words}</Words>
+          {page.card.words ? <Words soft>{page.card.words}</Words> : null}
           <Sentence parts={page.card.deadline} soft />
           {saying ? <Notice>{saying}</Notice> : null}
           {mayCheck ? <Button label={page.card.checkAgain} busy={busy === "check"} disabled={busy !== null} onPress={() => void checkAgain(page.card!)} /> : null}

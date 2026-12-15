@@ -130,7 +130,7 @@ export const ownZoneWords = (timeZone: string | null) => `The hours are in your 
  * speaks of "each kind" of email, and the apps have one kind only. Both numbers are the website's.
  */
 export const appEmailNote = (timeZone: string | null) =>
-  `You can get an availability email from a host at most once in ${EMAILS.perHostHours} hours, and at most ${EMAILS.perDay} emails about hosts you follow in any 24 hours. ${ownZoneWords(timeZone)}`;
+  `You can get an availability email from a host no more than once every ${EMAILS.perHostHours} hours, and no more than ${EMAILS.perDay} emails about hosts you follow in any 24 hours. ${ownZoneWords(timeZone)}`;
 
 /** Anything that reads as an email address, wherever it stands in a name. */
 const LIKE_AN_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;

@@ -84,8 +84,8 @@ async function main() {
 
     console.log("\nEvery host: at most $1,000 per 15 minutes, as before");
     check("a host saves exactly $1,000", (await save(ids.hana, "hana", 100_000)) === null);
-    check("a host is refused one cent more, in words", (await save(ids.hana, "hana", 100_001)) === "Your price can be at most $1,000.00 per 15 minutes.");
-    check("a host is refused $2,500", /at most \$1,000\.00/.test((await save(ids.hana, "hana", 250_000)) ?? ""));
+    check("a host is refused one cent more, in words", (await save(ids.hana, "hana", 100_001)) === "Your price can be up to $1,000.00 per 15 minutes.");
+    check("a host is refused $2,500", /up to \$1,000\.00/.test((await save(ids.hana, "hana", 250_000)) ?? ""));
     check("the refused price was not saved", (await profileOf(ids.hana)).pricePer15Cents === 100_000);
     let applied = "";
     try {
@@ -93,7 +93,7 @@ async function main() {
     } catch (error) {
       applied = error instanceof Error ? error.message : String(error);
     }
-    check("someone who applies is refused above $1,000 too", applied === "Your price can be at most $1,000.00 per 15 minutes.", applied);
+    check("someone who applies is refused above $1,000 too", applied === "Your price can be up to $1,000.00 per 15 minutes.", applied);
     check("a host cannot give herself a top price: what her form sends is not taken", (await save(ids.hana, "hana", 100_000, { topPricePer15Cents: 250_000 })) === null && (await profileOf(ids.hana)).topPricePer15Cents === null);
 
     console.log("\nThe founder gives one host a higher top price");
@@ -110,8 +110,8 @@ async function main() {
     check("no email for a raise", (await emailsTo("hana")).length === 0);
     check("the same top price again: refused, nothing written", /already \$2,000\.00/.test(String(await setTop(ids.hana, 200_000))) && (await recordOf(ids.hana)).length === 1);
     check("that host now saves $2,000", (await save(ids.hana, "hana", 200_000)) === null && (await profileOf(ids.hana)).pricePer15Cents === 200_000);
-    check("and is refused one cent more", (await save(ids.hana, "hana", 200_001)) === "Your price can be at most $2,000.00 per 15 minutes.");
-    check("the other host is still refused above $1,000", (await save(ids.ben, "ben", 100_001)) === "Your price can be at most $1,000.00 per 15 minutes." && (await profileOf(ids.ben)).topPricePer15Cents === null);
+    check("and is refused one cent more", (await save(ids.hana, "hana", 200_001)) === "Your price can be up to $2,000.00 per 15 minutes.");
+    check("the other host is still refused above $1,000", (await save(ids.ben, "ben", 100_001)) === "Your price can be up to $1,000.00 per 15 minutes." && (await profileOf(ids.ben)).topPricePer15Cents === null);
 
     console.log("\nThe founder lowers it: the host's price comes down at once");
     const lowered = await setTop(ids.hana, 150_000);
@@ -143,7 +143,7 @@ async function main() {
     const last = (await recordOf(ids.hana)).at(-1);
     check("the founder's record says it was removed", last?.action === "top price removed" && last.detail === "Top price per 15 minutes: from $2,200.00 to $1,000.00. The host's price came down from $2,200.00 to $1,000.00.", last);
     check("she is told by email each time her price came down", (await emailsTo("hana")).length === 3);
-    check("she is refused above $1,000 again", (await save(ids.hana, "hana", 100_001)) === "Your price can be at most $1,000.00 per 15 minutes.");
+    check("she is refused above $1,000 again", (await save(ids.hana, "hana", 100_001)) === "Your price can be up to $1,000.00 per 15 minutes.");
     check("taking it away twice: refused", /already \$1,000\.00/.test(String(await setTop(ids.hana, null))));
 
     console.log("\nThe database's own word");

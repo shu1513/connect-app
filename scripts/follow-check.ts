@@ -179,7 +179,7 @@ async function main() {
       await db.insert(schema.follows).values(ids.slice(0, FOLLOW.limit - 1).map((hostId) => ({ followerId: many.id, hostId, how: "self" })));
       await F.follow({ followerId: many.id, handle: `fw${RUN}bulk${FOLLOW.limit - 1}`, now });
       check(`the ${FOLLOW.limit}th host can be followed`, (await list(many.id)).length === FOLLOW.limit);
-      check("one more is refused, and says why", await refused(F.follow({ followerId: many.id, handle: anna.handle, now }), `at most ${FOLLOW.limit}`));
+      check("one more is refused, and says why", await refused(F.follow({ followerId: many.id, handle: anna.handle, now }), `up to ${FOLLOW.limit}`));
       const full = await after("full", {}, async ({ customerId }) => {
         await db.insert(schema.follows).values(ids.map((hostId) => ({ followerId: customerId, hostId, how: "self" })));
       });

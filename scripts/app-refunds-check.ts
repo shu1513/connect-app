@@ -368,9 +368,9 @@ async function main() {
       const hers = await box(a.call.id, host.jar);
       const paid = hers.body?.payments[0];
       const intro = said(hers.body?.request?.answer?.intro);
-      check("the host is asked what to charge, never what to give back, and sees the record that came with the request", hers.body?.request?.decline === null && intro.startsWith("The money has not been taken yet. An answer before ") && intro.endsWith("You cannot collect the money for this call until you have answered.") && paid?.moment === "before" && paid.charge?.legend === "The call itself: $13.33 by the call's record" && paid.charge.full === "Charge in full" && paid.charge.less === "Charge less: at most" && paid.charge.nothing === "Charge nothing" && paid.giveBack === null && hers.body.request.record?.people.length === 2 && said(hers.body.request.asked).startsWith(`${cust.name} asked for a refund on `), `${intro} / ${paid?.charge?.legend}`);
+      check("the host is asked what to charge, never what to give back, and sees the record that came with the request", hers.body?.request?.decline === null && intro.startsWith("The money has not been taken yet. An answer before ") && intro.endsWith("You cannot collect the money for this call until you have answered.") && paid?.moment === "before" && paid.charge?.legend === "The call itself: $13.33 by the call's record" && paid.charge.full === "Charge in full" && paid.charge.less === "Charge less: no more than" && paid.charge.nothing === "Charge nothing" && paid.giveBack === null && hers.body.request.record?.people.length === 2 && said(hers.body.request.asked).startsWith(`${cust.name} asked for a refund on `), `${intro} / ${paid?.charge?.legend}`);
       const site = await page(a.call.id, host.jar);
-      check("the website's page asks her the same, sentence for sentence", site.includes(paid?.charge?.legend ?? "no legend") && site.includes("Charge less: at most") && site.includes(hers.body?.request?.answer?.small ?? "no small print") && site.includes("You cannot collect the money for this call until you have answered.") && (await page(a.call.id, cust.jar)).includes(`Waiting for ${hostName}'s answer.`));
+      check("the website's page asks her the same, sentence for sentence", site.includes(paid?.charge?.legend ?? "no legend") && site.includes("Charge less: no more than") && site.includes(hers.body?.request?.answer?.small ?? "no small print") && site.includes("You cannot collect the money for this call until you have answered.") && (await page(a.call.id, cust.jar)).includes(`Waiting for ${hostName}'s answer.`));
 
       const message = `Everything worked on my side ${RUN}.`;
       const first = await to(a.call.id, "answer", host.jar, { ...full, message });
@@ -394,7 +394,7 @@ async function main() {
       const lessAsked = await less("7");
       const lessDone = await less("7", true);
       const lowered = await reload(b.payment.id);
-      check('"less": asked once more with the amount as the server read it, then at most that is taken', question(lessAsked)?.words.startsWith("The call itself: charge at most $7.00.") === true && notice(lessDone) === REFUND_WORDS.answerSaved && (await answersOf(b.call.id))[0]?.maxCents === 700 && lowered.status === "charged" && lowered.chargedCents === 700 && lowered.loweredBy === "host", `${told(lessDone)} / ${lowered.status} ${lowered.chargedCents}`);
+      check('"less": asked once more with the amount as the server read it, then at most that is taken', question(lessAsked)?.words.startsWith("The call itself: charge no more than $7.00.") === true && notice(lessDone) === REFUND_WORDS.answerSaved && (await answersOf(b.call.id))[0]?.maxCents === 700 && lowered.status === "charged" && lowered.chargedCents === 700 && lowered.loweredBy === "host", `${told(lessDone)} / ${lowered.status} ${lowered.chargedCents}`);
 
       // "Nothing", on a third call.
       const c = await pastCall(host, cust, { real: true });
@@ -544,7 +544,7 @@ async function main() {
       const lessAsked = await to(call.id, "answer", host.jar, less);
       const lessDone = await to(call.id, "answer", host.jar, { ...less, sure: true });
       const used = await reload(payment.id);
-      check('"less" on a member\'s call: asked once more, then at most that much of the membership time is used', question(lessAsked)?.words.startsWith("The call itself: charge at most $5.00.") === true && notice(lessDone) === REFUND_WORDS.answerSaved && used.status === "charged" && used.chargedCents === 500, `${told(lessDone)} / ${used.status} ${used.chargedCents}`);
+      check('"less" on a member\'s call: asked once more, then at most that much of the membership time is used', question(lessAsked)?.words.startsWith("The call itself: charge no more than $5.00.") === true && notice(lessDone) === REFUND_WORDS.answerSaved && used.status === "charged" && used.chargedCents === 500, `${told(lessDone)} / ${used.status} ${used.chargedCents}`);
 
       const form = (await box(call.id, host.jar)).body?.payments[0].giveBack;
       const requestId = form?.requestId ?? randomUUID();

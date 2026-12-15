@@ -53,7 +53,7 @@ describe("a refund request", () => {
   it("BEFORE the money is taken the host is asked what to charge, and never offered a refund's words", () => {
     const words = requestWords(input());
     expect(said(words.answer?.intro)).toBe(`The money has not been taken yet. An answer before <${BY.toISOString()}> costs nothing: charging less or nothing loses no card fee. After that the full amount is taken, and a refund is still possible. You cannot collect the money for this call until you have answered.`);
-    expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: at most", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" }]);
+    expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" }]);
     expect(words.decline).toBeNull();
     expect(requestWords(input({ charges: [{ paymentId: "p1", label: "The call itself", recordCents: null }] })).answer?.charges[0].legend).toBe("The call itself (the record is not final yet)");
   });
@@ -97,7 +97,7 @@ describe("a refund request", () => {
     const words = requestWords(input({ answered: true, charges: [], answers: [{ choice: "full", maxCents: null }, { choice: "less", maxCents: 700 }] }, { status: "answered", decidedAt: answeredAt, decidedAs: "host", message: "Sorry." }));
     // (Read by the host who answered: "You", not her own name.)
     expect(said(words.decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>:`);
-    expect(words.decided?.lines).toEqual(["Charge 1: the charge stays as the call's record gives it", "Charge 2: charge at most $7.00"]);
+    expect(words.decided?.lines).toEqual(["Charge 1: the charge stays as the call's record gives it", "Charge 2: charge no more than $7.00"]);
     expect(words.message).toBe('Your message: "Sorry."');
     expect(words.standing).toBeNull();
     expect(said(requestWords(input({ answered: true }, { status: "declined", decidedAt: answeredAt, decidedAs: "host" })).decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>: no refund.`);
@@ -153,7 +153,7 @@ describe("giving money back", () => {
     expect(REFUND_WORDS.sureGiveBack(1250, true)).toBe("Give $12.50 back to the member? It cannot be taken back afterwards.");
     expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, 2000)).toBe("The call itself: charge in full ($20.00 by the call's record now).");
     expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, null)).toBe("The call itself: charge in full.");
-    expect(REFUND_WORDS.sureAnswerLine("The call itself", "less", 700, 2000)).toBe("The call itself: charge at most $7.00.");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "less", 700, 2000)).toBe("The call itself: charge no more than $7.00.");
     expect(REFUND_WORDS.sureAnswerLine("The call itself", "nothing", null, 2000)).toBe("The call itself: charge nothing.");
   });
 });

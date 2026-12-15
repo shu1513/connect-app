@@ -101,7 +101,7 @@ export async function follow(input: { followerId: string; handle: string; now: D
     if (await isBlockedEitherWay(followerId, profile.userId, tx)) throw new FollowError(FOLLOW_REFUSED);
     const [line] = await tx.select().from(schema.follows).where(pair(followerId, profile.userId));
     if (line && !line.unfollowedAt) return;
-    if ((await listed(tx, followerId)) >= FOLLOW.limit) throw new FollowError(`You can follow at most ${FOLLOW.limit} hosts. Unfollow one first.`);
+    if ((await listed(tx, followerId)) >= FOLLOW.limit) throw new FollowError(`You can follow up to ${FOLLOW.limit} hosts. Unfollow one first.`);
     await tx
       .insert(schema.follows)
       .values({ followerId, hostId: profile.userId, how: "self", createdAt: now })

@@ -180,7 +180,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
         <Notice>
           {said ?? UNREACHABLE}
           {"\n\n"}
-          Your booking may or may not have been made. Try again to find out: it is made once at most, exactly as shown here.
+          Your booking may or may not have been made. Try again to find out: it is never made twice, and it is made exactly as shown here.
         </Notice>
       ) : said ? (
         <Notice>{said}</Notice>

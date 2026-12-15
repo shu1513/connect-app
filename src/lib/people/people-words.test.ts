@@ -69,8 +69,8 @@ describe("the two lists of people, as the website and the app both say them", ()
   });
 
   it("the app's own sentence about emails, with the website's two numbers and the person's time zone", () => {
-    expect(appEmailNote("America/New_York")).toBe("You can get an availability email from a host at most once in 20 hours, and at most 5 emails about hosts you follow in any 24 hours. The hours are in your own time zone (America/New York).");
-    expect(appEmailNote(null)).toBe("You can get an availability email from a host at most once in 20 hours, and at most 5 emails about hosts you follow in any 24 hours. The hours are in your own time zone.");
+    expect(appEmailNote("America/New_York")).toBe("You can get an availability email from a host no more than once every 20 hours, and no more than 5 emails about hosts you follow in any 24 hours. The hours are in your own time zone (America/New York).");
+    expect(appEmailNote(null)).toBe("You can get an availability email from a host no more than once every 20 hours, and no more than 5 emails about hosts you follow in any 24 hours. The hours are in your own time zone.");
     expect(ownZoneWords("America/Los_Angeles")).toBe("The hours are in your own time zone (America/Los Angeles).");
   });
 
@@ -105,7 +105,7 @@ describe("the two lists of people, as the website and the app both say them", ()
   it("what the apps do not have stays in the website's own page: the diary tick, and the sentence about each kind of email", () => {
     const following = readFileSync("src/app/following/page.tsx", "utf8");
     expect(following).toContain("When they write in their diary");
-    expect(following).toContain("at most one of each kind per host in {EMAILS.perHostHours} hours, and {EMAILS.perDay} a day in all");
+    expect(following).toContain("no more than one of each kind per host every {EMAILS.perHostHours} hours, and {EMAILS.perDay} a day in all");
     // The shared file itself holds nothing of a project, a contribution, a diary or a tip: not in a sentence, and not as a name.
     const source = readFileSync("src/lib/people/people-words.ts", "utf8").replace(/\/\*\*[\s\S]*?\*\//g, "");
     for (const word of ["project", "contribut", "diary", "post", "donat"]) expect(source.toLowerCase(), word).not.toContain(word);

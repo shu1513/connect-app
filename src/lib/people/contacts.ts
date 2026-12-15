@@ -261,7 +261,7 @@ export async function saveHostNote(input: { hostId: string; customerId: string; 
   const text = tidyNote(input.text);
   // Tidied like a stored note, so a note nobody changed always compares equal, whatever a browser did to its line breaks.
   const shown = tidyNote(input.shown ?? "") || null;
-  if (text.length > NOTE_MAX) throw new NoteError(`A note can be at most ${NOTE_MAX.toLocaleString("en-US")} characters.`);
+  if (text.length > NOTE_MAX) throw new NoteError(`A note can be up to ${NOTE_MAX.toLocaleString("en-US")} characters.`);
   // Whether she may keep a note about this person, and the writing of it, are one step.
   return db.transaction(async (tx) => {
     await holdForNote(tx, input.hostId, input.customerId);

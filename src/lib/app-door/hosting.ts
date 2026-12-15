@@ -280,7 +280,7 @@ export function profileFieldsFrom(sent: Record<string, unknown>, applying: boole
   if ((sent.about !== undefined && typeof sent.about !== "string") || !Array.isArray(sent.languages) || !sent.languages.every((one) => typeof one === "string")) return { problem: HOSTING_WORDS.needsYesOrNo };
   const about = text(sent.about) ?? "";
   if (displayName === null || displayName.length < NAME_MIN || displayName.length > NAME_MAX) return { problem: `Your display name must be ${NAME_MIN} to ${NAME_MAX} characters long.` };
-  if (about.length > ABOUT_MAX) return { problem: `The "about" text can be at most ${ABOUT_MAX} characters.` };
+  if (about.length > ABOUT_MAX) return { problem: `The "about" text can be up to ${ABOUT_MAX} characters.` };
   const handle = text(sent.handle) ?? "";
   if (applying && !new RegExp(`^[A-Za-z0-9_]{${HANDLE_MIN},${HANDLE_MAX}}$`).test(handle)) return { problem: HOSTING_WORDS.handleAsTyped };
   const languages = sent.languages as string[];

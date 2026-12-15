@@ -102,7 +102,7 @@ function checkedDetails(input: { displayName: string; about: string; pricePer15C
   if (displayName.length < NAME_MIN || displayName.length > NAME_MAX) {
     throw new ProfileError(`Your display name must be ${NAME_MIN} to ${NAME_MAX} characters long.`);
   }
-  if (about.length > ABOUT_MAX) throw new ProfileError(`The "about" text can be at most ${ABOUT_MAX} characters.`);
+  if (about.length > ABOUT_MAX) throw new ProfileError(`The "about" text can be up to ${ABOUT_MAX} characters.`);
   const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents);
   if (problem) throw new ProfileError(problem);
   return { displayName, about, pricePer15Cents: input.pricePer15Cents };

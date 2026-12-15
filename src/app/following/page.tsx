@@ -44,7 +44,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
 
       {emails && hosts.length > 0 && (
         <p className="mt-4 text-sm opacity-70" data-email-note>
-          You can get an email about a host, if you tick it below: at most one of each kind per host in {EMAILS.perHostHours} hours, and {EMAILS.perDay} a day in all. The hours are in
+          You can get an email about a host, if you tick it below: no more than one of each kind per host every {EMAILS.perHostHours} hours, and {EMAILS.perDay} a day in all. The hours are in
           your own time zone{user.timeZone ? ` (${user.timeZone.replace(/_/g, " ")})` : ""}.
           {!emails.accountOn && (
             <>

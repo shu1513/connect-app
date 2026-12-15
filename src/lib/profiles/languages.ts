@@ -67,7 +67,7 @@ export const HOST_LANGUAGES = [
 export const MAX_LANGUAGES = 5;
 
 export const NO_LANGUAGE = "Choose at least one language you can hold a call in.";
-export const TOO_MANY_LANGUAGES = `Choose at most ${MAX_LANGUAGES} languages.`;
+export const TOO_MANY_LANGUAGES = `Choose up to ${MAX_LANGUAGES} languages.`;
 export const UNKNOWN_LANGUAGE = "Choose your languages from the list.";
 
 /**

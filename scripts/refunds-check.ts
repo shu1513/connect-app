@@ -499,7 +499,7 @@ async function main() {
     check("the answer cannot override the review: the charge waits for the founder", (await reload(capped.payment.id)).needsReview === true && (await reload(capped.payment.id)).status === "held");
     check("the call stays held from collection while that answer is not finished", (await holdOn(capped)) === "answer_applying");
     const over = await decide(capped, 1333);
-    check("and the review cannot undo the answer: the founder cannot charge more than the host's \"at most $7\"", over instanceof MoneyError && /at most \$7\.00/.test(over.message) && (await reload(capped.payment.id)).status === "held", over?.message);
+    check("and the review cannot undo the answer: the founder cannot charge more than the host's \"at most $7\"", over instanceof MoneyError && /no more than \$7\.00/.test(over.message) && (await reload(capped.payment.id)).status === "held", over?.message);
     const within = await decide(capped, 700);
     check("the founder can charge up to it", within === null && (await reload(capped.payment.id)).chargedCents === 700 && (await holdOn(capped)) === null, within?.message);
 

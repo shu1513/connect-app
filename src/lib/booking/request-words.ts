@@ -111,7 +111,7 @@ export function requestPrice(booking: Told, role: "host" | "customer"): { label:
   if (booking.payAfter && booking.pricePer15Cents) return { label: "Price", words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role) };
   return {
     label: byMember ? "Paid from the membership" : "Price",
-    words: byMember ? `${booking.lengthMinutes} minutes of membership time (${formatMoney(booking.totalCents)} at most)` : booking.totalCents > 0 ? `${formatMoney(booking.totalCents)} at most` : "Free",
+    words: byMember ? `${booking.lengthMinutes} minutes of membership time (${formatMoney(booking.totalCents)})` : booking.totalCents > 0 ? formatMoney(booking.totalCents) : "Free",
   };
 }
 
@@ -130,15 +130,15 @@ export const HOLD_NOT_CHARGE = "Your bank shows a held amount as pending: that i
 export const REQUEST_WORDS = {
   hearBy: (role: "host" | "customer") => (role === "host" ? "Answer by" : "You will hear by"),
   cardTitle: "Your card",
-  // "Nothing is charged now." (the founder, 14 December 2026: most people do not know what a hold is; it stood as "Nothing is held or charged now.").
-  card: "Nothing is charged now. Your card is kept by Stripe for this booking only. The request is sent as soon as the card is saved.",
+  // No sentence stands under "Your card" (the founder, 14 December 2026: what the page before said is not said again). It read
+  // "Nothing is charged now. Your card is kept by Stripe for this booking only. The request is sent as soon as the card is saved.":
+  // the first two are on the booking step and in its tick box, the third is the button. The apps are sent an empty sentence.
   cardNotLoaded: "The card form could not be loaded just now. Nothing was sent and nothing is held.",
   cardNotLoadedAfter: "An unfinished request disappears by itself.",
   cardButton: "Request to book",
   /** In place of the length beside the time of a call now that is paid for afterwards. */
   noLength: "no fixed length",
-  /** The same two for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */
-  keptCard: "Nothing is charged now. Your card is kept by Stripe for this booking only. The call is booked as soon as the card is saved.",
+  /** The button for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */
   keptCardButton: "Save card and book the call",
   /** In the app, for a request that waits for its card where the app may not take one (a call now begun on the website while such calls are switched off for the apps): with no card form and no sentence, nothing would say that it was never sent. */
   cardStillNeeded: "This request has not been sent yet. It still needs your card.",

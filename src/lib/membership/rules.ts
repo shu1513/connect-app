@@ -58,7 +58,7 @@ export function offerProblem(input: { pricePer15Cents: number; includedMinutes: 
   }
   // Only a host with a top price of her own can get here: at $1,000 or less, 100 hours cost at most this.
   if ((pricePer15Cents * includedMinutes) / 15 > MEMBERSHIP.maxMonthCents) {
-    return `A month can cost at most ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time, or a lower member price.`;
+    return `A month can cost up to ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time, or a lower member price.`;
   }
   return null;
 }

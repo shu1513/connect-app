@@ -71,7 +71,7 @@ export async function writeDatedNote(input: { hostId: string; customerId: string
   if (!day) throw new NoteError("Choose the day for this note.");
   if (day < today) throw new NoteError("The day of a note must be today or later.");
   if (text === "") throw new NoteError("Write what the note should say.");
-  if (text.length > DATED_NOTE.max) throw new NoteError(`A note with a date can be at most ${DATED_NOTE.max} characters.`);
+  if (text.length > DATED_NOTE.max) throw new NoteError(`A note with a date can be up to ${DATED_NOTE.max} characters.`);
   await db.transaction(async (tx) => {
     // The notepad's own check, held until the note is written. It takes her calendar's lock, so two notes of hers
     // written at one moment are counted one after the other.

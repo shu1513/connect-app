@@ -328,7 +328,7 @@ async function main() {
       // The languages a host can hold a call in (plans/34-host-languages.md): one to five, from the list. Never guessed, never trimmed.
       const six = ["en", "es", "fr", "de", "it", "pt"];
       check("a host who ticks no language is refused", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, languages: [] }), "at least one language"));
-      check("so is one who ticks six", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, languages: six }), "at most 5 languages"));
+      check("so is one who ticks six", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, languages: six }), "up to 5 languages"));
       check("and one who sends a language that is not in the list, also beside a good one", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, languages: ["en", "klingon"] }), "from the list"));
       check("none of the three wrote a profile", (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id))).length === 0);
 
@@ -379,7 +379,7 @@ async function main() {
       // Each refusal is its own check, in its own words, and each is followed by a look at what is saved.
       for (const [label, languages, words] of [
         ["saving with no language is refused, and what was saved stays", [], "at least one language"],
-        ["so is saving with six", six, "at most 5 languages"],
+        ["so is saving with six", six, "up to 5 languages"],
         ["and saving with one that is not in the list", ["es", "klingon"], "from the list"],
       ] as const) {
         const refusedInItsWords = await refusedWith(edit([...languages]), words);

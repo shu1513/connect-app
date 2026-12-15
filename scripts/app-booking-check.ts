@@ -390,7 +390,7 @@ async function main() {
       check("a time that is no time at all", refusal(await send(maya.handle, s, cust.jar, { ...fresh(), start: "soon" })) === "not_valid");
       check("a length she does not offer", sentence(await send(maya.handle, s, cust.jar, { ...fresh(), length: 45 })) === "This host cannot be booked right now.");
       check("a key that is no key", sentence(await send(maya.handle, s, cust.jar, { requestKey: "again" })) === "This form is out of date. Please reload the page.");
-      check("a note that is too long", sentence(await send(maya.handle, s, cust.jar, { ...fresh(), note: "x".repeat(LIMITS.noteMax + 1) })) === `The note can be at most ${LIMITS.noteMax} characters.`);
+      check("a note that is too long", sentence(await send(maya.handle, s, cust.jar, { ...fresh(), note: "x".repeat(LIMITS.noteMax + 1) })) === `The note can be up to ${LIMITS.noteMax} characters.`);
       check("a host that does not exist", refusal(await send(`nobody${RUN}`, s, cust.jar, fresh())) === "not_found");
 
       // A "no" for good uses its key up. A sending with the same key that was held up on its way, and only arrives
@@ -598,7 +598,7 @@ async function main() {
       check("the tick is recorded with the wording's version, and Stripe's step is made", made1?.cardConsentVersion === CARD_CONSENT_VERSION && made1.cardConsentAt !== null && Boolean(made1.stripeSetupIntentId));
       check("nobody's time is taken yet, and no email has gone", !(await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       const page = (await requestPage(id, second.jar)).body;
-      check("its page shows the card step, with no sentence above it, the website's words and by when", page?.stage === "card" && page.stageWords === "" && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is charged now.") && page.card.button === "Request to book" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
+      check("its page shows the card step, with no sentence above it, the website's words and by when", page?.stage === "card" && page.stageWords === "" && page.card?.title === "Your card" && page.card.words === "" && page.card.button === "Request to book" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
       check("a request that was not sent yet offers no report", page?.report === null);
       // Her confirmed account stood at the card step too (plans/62, decision 28). The founder took it off on 14 December 2026
       // (plans/120, decision 19): with or without a confirmed account the card step carries no heading, in the app and on the website.
@@ -608,7 +608,7 @@ async function main() {
       const webCard = (await asBrowser(`/bookings/${id}`, { jar: second.jar })).text;
       await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, noor.id));
       check("and none with one either: the card step is headed \"Call request to …\" and names no account, in the app and on the website's page", headedCard !== null && headedCard !== undefined && headedCard.heading === null && !webCard.includes(`abcard${RUN}`) && webCard.includes(`Call request to ${noor.displayName}`), JSON.stringify(headedCard?.heading));
-      check("the price line says the most it can cost", page?.price.words === "$40.00 at most");
+      check("the price line says the most it can cost", page?.price.words === "$40.00");
 
       const card = await step(id, "card", second.jar);
       const c = card.json as AppCardStep;
@@ -1092,7 +1092,7 @@ async function main() {
       const paidSent = await send(noor.handle, ps, kira.jar, { kept: paid.id });
       const paidId = (paidSent.json as AppBookSent | null)?.id ?? "";
       const atCard = (await requestPage(paidId, kira.jar)).body;
-      check("a paid kept time: the summary leads to the card, and the card step says that the card BOOKS the call", ps.kind === "ok" && ps.button === "Continue to card details" && paidSent.status === 200 && atCard?.stage === "card" && atCard.stageWords === "" && atCard.card?.words === REQUEST_WORDS.keptCard && atCard.card.button === REQUEST_WORDS.keptCardButton, `${paidSent.status} ${atCard?.stageWords}`);
+      check("a paid kept time: the summary leads to the card, and the card step's button says that the card BOOKS the call", ps.kind === "ok" && ps.button === "Continue to card details" && paidSent.status === 200 && atCard?.stage === "card" && atCard.stageWords === "" && atCard.card?.words === "" && atCard.card.button === REQUEST_WORDS.keptCardButton, `${paidSent.status} ${atCard?.stageWords}`);
       // Home's calendar holds a person's own requests while they are alive (plans/69-home-page-in-order.md, choice F, and part 5).
       const homeWords = async (id: string, jar: Jar) => ((await asApp("/api/app/home", { jar })).json as { calendar: { own: Array<{ id: string; words: string }> } }).calendar.own.find((one) => one.id === id)?.words;
       check("on Home's calendar it says that a card books it (not \"to send it\")", (await homeWords(paidId, kira.jar)) === "card details needed to book it");

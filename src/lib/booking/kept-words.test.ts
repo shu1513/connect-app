@@ -58,10 +58,9 @@ describe("the booking page's sentences for a time the host kept (plans/56, decis
 describe("the request page's sentences for a time the host kept", () => {
   const booking = { source: "customer", endedReason: null, totalCents: 4000, lengthMinutes: 30 };
 
-  it("the card step has no sentence above it; the grey line and the button say that the card books the call", () => {
+  it("the card step has no sentence above it; the button says that the card books the call", () => {
     expect(stageWords({ ...booking, stage: "card", keptTimeId: "k" }, "customer")).toBe("");
     expect(stageWords({ ...booking, stage: "card" }, "customer")).toBe("");
-    expect(REQUEST_WORDS.keptCard).toContain("The call is booked as soon as the card is saved.");
     expect(REQUEST_WORDS.keptCardButton).toBe("Save card and book the call");
   });
 

@@ -564,7 +564,7 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   }
   if (booking.totalCents === 0) {
     const upcomingFree = await count(mine, inArray(schema.bookings.stage, ["waiting", "accepted"]), eq(schema.bookings.totalCents, 0), gt(schema.bookings.startsAt, now));
-    if (upcomingFree >= LIMITS.upcomingFree) throw new BookingError(`You can have at most ${LIMITS.upcomingFree} free calls coming up at a time.`);
+    if (upcomingFree >= LIMITS.upcomingFree) throw new BookingError(`You can have up to ${LIMITS.upcomingFree} free calls coming up at a time.`);
   }
   // A "no" from her is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10): there is
   // no wait after a decline. What keeps a person from asking too often are the limits above, and her block.
@@ -698,7 +698,7 @@ export async function askForCall(input: {
   if (!isUuid(input.requestKey)) throw new BookingError("This form is out of date. Please reload the page.");
   if (customer.id === input.hostId) throw new BookingError("You cannot book a call with yourself.");
   const note = input.note.replace(/\s+/g, " ").trim();
-  if (note.length > LIMITS.noteMax) throw new BookingError(`The note can be at most ${LIMITS.noteMax} characters.`);
+  if (note.length > LIMITS.noteMax) throw new BookingError(`The note can be up to ${LIMITS.noteMax} characters.`);
   let booking: Booking;
   try {
     booking = await db.transaction(async (tx) => {

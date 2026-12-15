@@ -53,7 +53,7 @@ export const KEPT_WORDS = {
   tooSoon: (minutes: number) => `That is too soon for the time to be booked. A time you keep must start at least ${minutes} minutes from now.`,
   /** The same rule, said under the section's words before anything is pressed (plans/61-walk-findings.md). */
   soonest: (minutes: number) => `A time you keep must start at least ${minutes} minutes from now.`,
-  tooFar: `A time can be kept at most ${KEPT.daysAhead} days ahead.`,
+  tooFar: `A time can be kept up to ${KEPT.daysAhead} days ahead.`,
   taken: "You are already taken at that time: by a call, your break after one, a request of your own, or another time you are keeping.",
   tooMany: `You are already keeping ${KEPT.perHost} times. Remove one first.`,
   tooManyForOne: (name: string) => `You are already keeping ${KEPT.perPerson} times for ${name}. Remove one first.`,
