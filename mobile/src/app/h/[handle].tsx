@@ -237,29 +237,25 @@ function OneHostPage({ handle }: { handle: string }) {
   const payAfter = availableNow ? nowPayAfter(availableNow) : null;
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
-  const headingUrl = page.heading.url;
   return (
       <Page refreshing={pulling} onRefresh={() => void pull()}>
         <BackLink onBack={back} />
         <View style={styles.head}>
           <Photo photoId={page.photoId} name={page.name} big />
           <View style={styles.headWords}>
-            {/* Her confirmed account is the big line, and leads to that account; the name she typed sits below it. Never the
-                Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
-            {headingUrl ? (
-              <Pressable accessibilityRole="link" accessibilityLabel={page.heading.main} onPress={() => void Linking.openURL(headingUrl).catch(() => {})} style={styles.social}>
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
-                  {page.heading.main}
+            {/* Her name is the big line, and all her accounts stand right under it, one under the other, each leading to that account (the
+                founder, 15 December 2026). Never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text }]}>
+              {page.name}
+            </Text>
+            {page.socials.map((social) => (
+              <Pressable key={`${social.label}:${social.name}`} accessibilityRole="link" accessibilityLabel={`${social.label} @${social.name}`} onPress={() => void Linking.openURL(social.url).catch(() => {})} style={styles.social}>
+                <Text style={[styles.small, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
+                  {social.label} @{social.name}
                 </Text>
               </Pressable>
-            ) : (
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text }]}>
-                {page.heading.main}
-              </Text>
-            )}
-            {page.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{page.heading.below}</Text> : null}
+            ))}
             {page.rating ? <Text style={[styles.small, { color: colors.text }]}>{ratingWords(page.rating, "")}</Text> : null}
-            {page.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {page.languages.join(", ")}</Text> : null}
           </View>
         </View>
 
@@ -288,17 +284,6 @@ function OneHostPage({ handle }: { handle: string }) {
 
         {page.about ? <Words soft>{page.about}</Words> : null}
 
-        {page.socials.length > 0 ? (
-          <View style={styles.gap}>
-            {page.socials.map((social) => (
-              <Pressable key={`${social.label}:${social.name}`} accessibilityRole="link" accessibilityLabel={`${social.label}: @${social.name}`} onPress={() => void Linking.openURL(social.url).catch(() => {})} style={styles.social}>
-                <Text style={[styles.small, { color: colors.text }]}>
-                  {social.label}: <Text style={{ color: colors.accent, textDecorationLine: "underline" }}>@{social.name}</Text>
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
 
         {/* Her own words first, then her accounts, then "Follow" (the founder, 14 December 2026; plans/120). The price is
             beside each length in her calendar; there is no price box and no "See open times". */}
@@ -491,7 +476,8 @@ const styles = StyleSheet.create({
   quiet: { minHeight: shape.touch, minWidth: shape.touch, alignSelf: "flex-start", borderWidth: 1, borderRadius: shape.pill, paddingVertical: 10, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
   quietLabel: { fontSize: type.body, fontWeight: "600" },
   gap: { gap: 6 },
-  social: { minHeight: 44, justifyContent: "center" },
+  // 28 points tall, not the 44 of other things to press: the founder wants little space between her accounts.
+  social: { minHeight: 28, justifyContent: "center", alignSelf: "flex-start" },
   available: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },
   availableHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },

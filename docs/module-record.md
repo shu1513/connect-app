@@ -18900,6 +18900,51 @@ load the page afresh); the " · " between a rating and a price on the cards and 
 an installed app does with `said: ""`, `intro: ""` and `after: null` (it shows nothing there);
 and that nothing left behind is unused. Nothing further found.
 
+## A host's page: her name first, her accounts right under it (15 December 2026)
+
+The founder (15 December 2026), about the top of the page a host shares (`/h/<handle>`): "the
+bigger text instead of 'YouTube@mayacooks', have Maya's name there instead. on the second line we
+can put the 'YouTube@mayacooks' and all her other handles. remove 'Languages' for now." Then, on
+seeing the first picture: "the handles can stack on top of each other right below the name yes.
+but in between each handle and the name, vertically we don't need that much space". No plan of
+its own.
+
+**What was built, website and phone apps** (`src/app/h/[handle]/page.tsx`,
+`mobile/src/app/h/[handle].tsx`):
+
+- Her name is the large heading, and no longer a link.
+- All her confirmed accounts stand right under it, beside the photo, one under the other and
+  close together, each a link to that account ("YouTube @mayacooks"). The account she chose as
+  her heading on the Hosting page comes first. The separate list of accounts further down the
+  page is gone, so nothing is shown twice.
+- The line "Languages: …" is no longer shown. The setting on the Hosting page and what hosts
+  have saved stay as they are.
+- A page hidden from the public shows her name alone, as before.
+
+**Choices that are Claude's.**
+
+- Each account link is 28 pixels tall and the rows stand 28 apart. Every other link on the page
+  is at least 44 pixels tall to press (the page's own rule so far); 44 gave the wide gaps the
+  founder did not want. 28 is still above the 24 pixels the web's accessibility standard asks.
+  `scripts/phone-size-check.ts` now looks for 28 here.
+- Only this page changed. Cards on the home page and in the search, the booking pages, the
+  browser tab's title and the picture a shared link shows (plans 71) still lead with the account
+  ("YouTube @mayacooks", with the name after it); `hostHeading` is unchanged. Put to the founder.
+- The order on the page is now accounts, her own words, "Follow" (on 14 December the founder
+  had her own words first; the new instruction puts the accounts on the second line).
+
+**Not built.** An app installed before this change keeps the old top until it is updated: the
+server's answer is unchanged, the new app simply draws it differently. The introduction video
+the founder spoke of in the same message is a plan of its own, not started here.
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; 2,298 unit tests; the apps' lint, types and 438
+tests. On a private database with the app running: `scripts/phone-size-check.ts`,
+`scripts/home-check.ts` and `scripts/accounts-check.ts` (211 checks), each with its lines about
+this heading brought up to date, all pass. Real pictures of a made-up host with three accounts at
+phone and computer width, shown to the founder. Not tried: the apps on a phone. No Astra and no
+CodeRabbit: the founder left it to the builder, and this is a change of layout on one page with
+no rule, money or access in it; the builder read the whole change.
+
 ## A refund that can never be paid (15 December 2026)
 
 Found while fixing the point above, reported to the founder, who said to fix it.
