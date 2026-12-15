@@ -18166,6 +18166,26 @@ The app's own tests (`book-rules`), its type and style checks, and a whole bundl
 a saved card in one press, a new card typed in the box, a declined card ("Your card was
 declined.", the box stays) and then the saved card, "Your cards". Not walked on the Android phone.
 
+## The Android card field no longer throws the screen to the top (14 December 2026)
+
+Found on the Android walk of plans 121 and 122, after both were merged. Sam touches a time on
+Maya's screen, presses "Change" and chooses "Use a new card": on Android the screen jumped to the
+very top of Maya's page and he had to scroll all the way back down to type the card. Stripe's card
+field on Android takes the focus the moment it is put on the screen, before it has a place on the
+page. A page now keeps its place for a moment while such a piece appears (`KeepsPlace` in
+`mobile/src/ui/pieces.tsx`, put around the card field in the request box and on the request's own
+screen). Only a jump towards the top is taken back, for 0.8 seconds, and only on Android.
+
+Astra's look gave two points, both taken. A page the person is scrolling or that still glides is
+left alone. And a tap on the card field right after it appears must still bring the field above
+the keyboard: with the hold stretched to 10 seconds for the try, the field stayed hidden under
+the keyboard, so a move further down now ends the hold.
+
+Tried on the Android test phone: the screen stays (with saved cards, and for someone with none,
+where the field comes with the box), a typed test card is sent, a declined one keeps the box, a
+tap on the field brings it above the keyboard. The iPhone never jumped and is untouched by this.
+Nothing on the server or the website changed.
+
 ## Invite to a membership right after a call (plan 124, 14 December 2026)
 
 The founder (14 December 2026): "after a call with a customer who is not a member yet, and the host
@@ -18286,22 +18306,75 @@ Stripe's test key: scripts/app-room-check.ts passes; scripts/app-results-check.t
 in seven places, all for one reason, which was plan 124's and not this plan's: its list of the
 parts an after-call answer has did not yet name `invite`. With that part named it passes.
 
-## The Android card field no longer throws the screen to the top (14 December 2026)
+## Four everyday bugs found by a read of the whole code with Astra 6.3 (14 December 2026)
 
-Found on the Android walk of plans 121 and 122, after both were merged. Sam touches a time on
-Maya's screen, presses "Change" and chooses "Use a new card": on Android the screen jumped to the
-very top of Maya's page and he had to scroll all the way back down to type the card. Stripe's card
-field on Android takes the focus the moment it is put on the screen, before it has a place on the
-page. A page now keeps its place for a moment while such a piece appears (`KeepsPlace` in
-`mobile/src/ui/pieces.tsx`, put around the card field in the request box and on the request's own
-screen). Only a jump towards the top is taken back, for 0.8 seconds, and only on Android.
+The founder asked for the whole code to be read by the newest Astra model (GPT-6.3 Astra, effort
+high). It was read in ten runs, one per area, each read-only, at commit 0081001a: paying for a
+call, money going back, memberships and projects, booking and the calendar, the call itself,
+sign-in and identity, safety with messages and the admin pages, public pages, the server side of
+the phone apps, and the phone apps themselves. Astra named 74 points. The builder read the code
+behind each serious one before counting it.
 
-Astra's look gave two points, both taken. A page the person is scrolling or that still glides is
-left alone. And a tap on the card field right after it appears must still bring the field above
-the keyboard: with the hold stretched to 10 seconds for the try, the field stayed hidden under
-the keyboard, so a move further down now ends the hold.
+What the read did not find: a way for one person to see or change another person's data, a page
+or address without its sign-in or admin check, or a double charge in a normal booking. What it
+did find are four bugs an everyday person can meet, fixed here, and a list of money points in
+rarer corners, fixed in a change of their own.
 
-Tried on the Android test phone: the screen stays (with saved cards, and for someone with none,
-where the field comes with the box), a typed test card is sent, a declined one keeps the box, a
-tap on the field brings it above the keyboard. The iPhone never jumped and is untouched by this.
-Nothing on the server or the website changed.
+- **The request box under the wrong day.** Sam chose Monday 3 PM on a host's calendar and then
+  pressed Tuesday to compare. Monday's request box stayed under Tuesday's times, and its button
+  asked for Monday. The box that stays for "this time was taken meanwhile" also stayed for a time
+  that is simply on another day. Now it stays only for a time that is no longer open
+  (`src/components/slot-picker.tsx`). Going back to Monday shows the box again. The phone apps
+  never had this: their button belongs to the chosen day's times.
+- **A new host could not type a price under $5.** The form that makes a host page still had the
+  old lowest price in its field; only the form that changes a price had been moved to $1.00
+  (the lowest price of 11 December 2026, for the trial). Both now read the one number
+  (`MIN_PRICE_PER_15_CENTS`, `src/app/host/page.tsx`). The server already took $1.00.
+- **The app's call page could stay on "waiting for payment".** While a call waits for its hold
+  the page asks the server every few seconds, and only the answer to the newest question is
+  used. On a connection slower than that, each new question made the answer before it count as
+  out of date, so no answer was ever used. The timer now asks nothing while a question is still
+  on its way (`mobile/src/app/calls/[id].tsx`).
+- **Logged out of the website 30 days after logging in, however often it was used.** The rule is
+  30 days from the last visit (plans/03-accounts.md). The pages read the login on the server, and
+  the login tool extended it there, but a renewed cookie cannot reach the browser from a page
+  that is being drawn. So the database said "30 more days" while the browser's cookie still ran
+  out 30 days after logging in. Now the server reads a login without ever extending it
+  (`src/lib/session.ts`, as the phone apps' addresses already did), and the browser asks the
+  login tool itself when a tab opens or comes back into view, at most every six hours for a tab
+  (`src/components/keep-signed-in.tsx`, in the layout of every page). That answer carries the
+  renewed cookie. The time of the last question is kept for the tab (the browser's
+  `sessionStorage`, which the connection check and "Available now" use already): nothing about
+  the person, and nothing new of its kind.
+
+Checked: the tests, the type check and the style check of the website and of the app. Tried for
+real on a private copy of the test database, each one first with the old code, to see the bug,
+and then with the new:
+
+- In a browser: a time chosen on Tuesday, then Wednesday pressed. Old code: Tuesday's box stays
+  under Wednesday's times. New code: no box under Wednesday, and the box is back on Tuesday.
+- The form that makes a host page, opened as the test customer: the price field's lowest value
+  reads 1.
+- A login set by hand to "20 days left". Old code: after one page the database says 30 days and
+  no renewed cookie was handed over, nor by the login tool afterwards. New code: after the page
+  still 20 days; the login tool's own answer then carries a cookie for 30 days and the database
+  says 30. In the browser, opening a page sends that one question.
+
+Not tried: the app's call page on a phone or a simulator with a slow connection. That fix was
+read and type-checked only.
+
+Astra (GPT-6.3 Astra, effort high) then read this change. It found the calendar, the price and
+the app's call page sound, and named two points about the login. Neither was taken:
+
+- *A host's visit can go unrecorded.* A host's last visit is written down when her login is
+  extended (at most once a day), and the rule that sends earnings by themselves counts from it
+  (plan 79). That writing now happens with the browser's own question. If that one question
+  fails while the page itself loaded, the visit is not written down. The browser asks again
+  every time the tab comes back into view until one question succeeds, so it takes a host who
+  opens one page on a bad connection and does not come back. What follows is a reminder email,
+  or her own earnings sent to her own bank earlier. Writing her visit down on every page instead
+  would be one more database step on every page of the website.
+- *A renewed cookie that arrives after a new password.* If someone changed their password in
+  the fraction of a second in which the browser's question is on its way, the two answers could
+  arrive in the wrong order and log them out. The question goes out when a tab opens or comes
+  into view, and a password cannot be typed in that time.

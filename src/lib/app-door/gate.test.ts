@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 const switches = vi.fn();
 const signedInFrom = vi.fn();
 vi.mock("@/lib/safety/switches", () => ({ switches: () => switches() }));
-vi.mock("@/lib/session", () => ({ signedInFrom: (headers: Headers, options: unknown) => signedInFrom(headers, options) }));
+vi.mock("@/lib/session", () => ({ signedInFrom: (headers: Headers) => signedInFrom(headers) }));
 
 import { appRequest } from "./gate";
 import { APP_HEADER, SIGN_IN_HEADER } from "./rules";
@@ -76,11 +76,10 @@ describe("the gate for the app's addresses", () => {
     const result = await appRequest(app({ cookie: "better-auth.session_token=ambient", [SIGN_IN_HEADER]: "better-auth.session_token=mine" }), "member");
     expect(result instanceof Response).toBe(false);
     expect(!(result instanceof Response) && result.person?.id).toBe("u1");
-    const [handed, options] = signedInFrom.mock.calls[0] as [Headers, { renew?: boolean }];
+    const [handed] = signedInFrom.mock.calls[0] as [Headers];
     expect(handed.get("cookie")).toBe("better-auth.session_token=mine");
     expect([...handed.keys()]).toEqual(["cookie"]);
-    // And it never extends the login: only the phone's own request to the login tool does.
-    expect(options).toEqual({ renew: false });
+    // (Reading a login never extends it, here or anywhere: src/lib/session.ts. Only the phone's own request to the login tool does.)
   });
 
   it("does not read a sign-in that could not be one", async () => {

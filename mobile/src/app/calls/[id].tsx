@@ -129,15 +129,18 @@ function OneCall({ id }: { id: string }) {
         return;
       }
       const still = watch();
+      // The timer's own look waits while any look is still on its way, another of the timer's too: on a connection
+      // slower than the timer, each new question would make the answer to the one before it count as out of date,
+      // and the page would never change.
       if (!andHold && !now && checking.current > 0) return;
-      if (andHold) checking.current++;
+      checking.current++;
       try {
         const got = await asked("");
         // The customer's hold is still open: a card may have been approved while the app was away.
         // (Only while this page is still the one in front: after the person has left it, nothing more is asked for them.)
         if (got?.pay && andHold && !acting.current && still()) await asked("/pay-check");
       } finally {
-        if (andHold) checking.current--;
+        checking.current--;
       }
     },
     [id, asked, watch],
