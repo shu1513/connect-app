@@ -375,7 +375,7 @@ async function main() {
       await edit(["es", "en"]);
       const withLanguages = await page(handle);
       check("changing the languages saves them, and the approved page stays public", (await savedLanguages(host.id)) === "en,es" && withLanguages.status === 200, await savedLanguages(host.id));
-      check("the page names them", withLanguages.text.includes("Languages: English, Spanish"));
+      check("the page does not name them for now (the founder, 15 December 2026)", !withLanguages.text.includes("Languages:"));
       // Each refusal is its own check, in its own words, and each is followed by a look at what is saved.
       for (const [label, languages, words] of [
         ["saving with no language is refused, and what was saved stays", [], "at least one language"],
@@ -406,8 +406,8 @@ async function main() {
       const [afterRename] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
       check("a new display name changes nothing: the page stays approved and public", renamed.status === 200 && afterRename.status === "approved", `${renamed.status} ${afterRename.status}`);
       check(
-        "its heading is the confirmed account, with the new name below it, and the Connect handle is nowhere shown as \"@handle\"",
-        new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && /data-host-typed-name[^>]*>A Famous Person</.test(renamed.text) && renamed.text.includes(`<title>YouTube @chk-yt-${RUN} (A Famous Person)`) && !renamed.text.includes(`@${handle}`),
+        "its heading is the new name, with the confirmed account right below it as a link, and the Connect handle is nowhere shown as \"@handle\"",
+        /data-host-heading[^>]*>A Famous Person</.test(renamed.text) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && renamed.text.includes(`<title>YouTube @chk-yt-${RUN} (A Famous Person)`) && !renamed.text.includes(`@${handle}`),
       );
       const stale = profiles.decideProfile({ userId: host.id, decision: "approved", by: host.id, seen: { displayName: "Check Host", about: "A new about text." } });
       check("an approval that names the old name (an admin page left open) is still refused", await refused(stale));
@@ -1095,7 +1095,7 @@ async function main() {
       check("an account staff had confirmed, proven by signing in afterwards, counts from the sign-in: the account proven automatically before it keeps the heading", liaTikTok.confirmedBy === null && liaTikTok.confirmedAt!.getTime() > byHandDay && liaShown?.socials.map((one) => one.label).join() === "YouTube,TikTok", `${liaShown?.socials.map((one) => one.label).join()}`);
       check("a different account on that network gets a new day, and the heading goes to the account that is now the first", (await tiktokDay()) > firstDay.getTime() && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
       const miaPage = await page(mia.handle);
-      check("her page lists the others below the heading", miaPage.text.includes(`@other.${RUN}`) && !miaPage.text.includes("account confirmed") && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));
+      check("her page lists them all under her name, the first one first", miaPage.text.includes(`@other.${RUN}`) && !miaPage.text.includes("account confirmed") && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));
 
       // "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): with two or more accounts that count, she picks.
       const { searchHosts } = await import("../src/lib/profiles/search");
@@ -1124,8 +1124,8 @@ async function main() {
       const pickedPage = await page(mia.handle);
       const pickedFound = (await searchHosts(mia.handle, null, new Date())).find((h) => h.handle === mia.handle);
       check(
-        "she picks her TikTok account: it is the heading on her page, in the page's title and in the search, and the account proven first is listed below it",
-        (await headingOf()) === `TikTok @other.${RUN}` && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>TikTok @other\\.${RUN}</a>`).test(pickedPage.text) && new RegExp(`<title>[^<]*TikTok @other\\.${RUN}`).test(pickedPage.text) && pickedPage.text.includes(`href="https://example.test/youtube/mia-yt-${RUN}"`) && pickedFound?.socials[0]?.name === `other.${RUN}` && pickedFound.socials.length === 3 && pickedFound.socials[2].network === "instagram",
+        "she picks her TikTok account: it stands first under her name on her page, and is the heading in the page's title and in the search; the account proven first is listed after it",
+        (await headingOf()) === `TikTok @other.${RUN}` && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*>TikTok @other\\.${RUN}</a>`).test(pickedPage.text) && new RegExp(`<title>[^<]*TikTok @other\\.${RUN}`).test(pickedPage.text) && pickedPage.text.includes(`href="https://example.test/youtube/mia-yt-${RUN}"`) && pickedFound?.socials[0]?.name === `other.${RUN}` && pickedFound.socials.length === 3 && pickedFound.socials[2].network === "instagram",
         `${await headingOf()} / ${pickedFound?.socials.map((one) => `${one.network}:${one.name}`).join()} / ${pickedPage.text.match(/<title>([^<]*)/)?.[1]}`,
       );
       check("her Hosting page then has the button beside the other account, still one", (await hostingPage(mia)) === "1 button(s), 1 line(s)" && (await marked(mia.id)) === "tiktok", `${await hostingPage(mia)} ${await marked(mia.id)}`);

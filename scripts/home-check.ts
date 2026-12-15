@@ -334,9 +334,9 @@ async function main() {
       const noAccount = await page(`/search?q=${encodeURIComponent(anna.displayName)}`);
       const annaCard = noAccount.html.match(new RegExp(`<li[^>]*data-found-host="${anna.handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
       check("a host with no confirmed account keeps the name she typed as the big line, with nothing below it", annaCard.match(/data-host-heading[^>]*>([^<]*)</)?.[1] === anna.displayName && !annaCard.includes("data-host-typed-name"));
-      // Her own page: the heading is a link to the account itself, and the typed name sits below it.
+      // Her own page: her name is the heading, and the account stands right below it, as a link to the account itself.
       const own = await page(`/h/${online.handle}`);
-      check("on her own page the heading leads to the account itself, with the typed name below and in the page's title", new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && new RegExp(`data-host-typed-name[^>]*>${online.displayName}<`).test(own.html) && own.html.includes(`<title>YouTube @hcolga${RUN} (${online.displayName})`) && !own.html.includes(`@${online.handle}`));
+      check("on her own page her name is the heading, the account right below it leads to the account itself, and the page's title is as before", new RegExp(`data-host-heading[^>]*>${online.displayName}<`).test(own.html) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && !own.html.includes("data-host-typed-name") && own.html.includes(`<title>YouTube @hcolga${RUN} (${online.displayName})`) && !own.html.includes(`@${online.handle}`));
       // The lists of hosts a person already follows keep the typed name (the plan's open point 2a).
       const followedNow = (await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
       check("the list of hosts a person already follows keeps the typed name", followedNow.includes(online.displayName) && !followedNow.includes(`hcolga${RUN}`));

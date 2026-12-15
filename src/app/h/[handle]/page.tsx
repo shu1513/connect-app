@@ -21,7 +21,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, LENGTH_BUTTONS_MOST, RESERVE, askTitle, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, LENGTH_BUTTONS_MOST, RESERVE, askTitle, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, getUser } from "@/lib/session";
@@ -126,13 +126,9 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer, videos } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
-  // The account she proved first is the heading, and here it is a link to that account; the typed name sits below it.
-  // A page hidden from the public shows none of her accounts, so there the typed name stands alone.
-  const firstAccount = profile.socials[0];
-  const heading = hostHeading(profile.displayName, firstAccount);
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
   // the person looking is not the host. Drawing the page still only reads; the signal is the browser's own request.
   // (The login itself is asked, as the counting does: a host who must accept new terms first is still the host.)
@@ -144,30 +140,29 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       <div className="flex items-center gap-4">
         <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
         <div className="min-w-0">
+          {/* Her name is the big line, and all her accounts stand right under it, one under the other and close
+              together, each a link to that account (the founder, 15 December 2026). The accounts are what is proven
+              (she signed in there); the name is only typed, so the two stay together. Each link is 28 pixels tall:
+              less than the 44 of the page's other links, because the founder wants little space between them. A
+              page hidden from the public shows none of her accounts. */}
           <h1 className={warm.title} data-host-heading>
-            {firstAccount ? (
-              <a href={firstAccount.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4">
-                {heading.main}
-              </a>
-            ) : (
-              heading.main
-            )}
+            {profile.displayName}
           </h1>
-          {heading.below && (
-            <p className="text-sm opacity-70" data-host-typed-name>
-              {heading.below}
-            </p>
+          {profile.socials.length > 0 && (
+            <ul className="mt-0.5 text-sm" data-socials>
+              {profile.socials.map((social) => (
+                <li key={social.network}>
+                  <a href={social.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-7 items-center underline decoration-[#c2410c] underline-offset-4">
+                    {`${social.label} @${social.name}`}
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
           {/* A host nobody has rated yet has no line here (the founder, 15 December 2026). */}
           {rating && (
             <p className="text-sm">
               <Rating shown={rating} />
-            </p>
-          )}
-          {/* Only for a host who has chosen: nothing is guessed for the others (plans/34-host-languages.md). */}
-          {languages.length > 0 && (
-            <p className="text-sm" data-host-languages>
-              {`Languages: ${languages.join(", ")}`}
             </p>
           )}
         </div>
@@ -208,18 +203,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       {profile.about && <p className="mt-6 whitespace-pre-line text-[#57534e]" data-about>{profile.about}</p>}
 
-      {profile.socials.length > 0 && (
-        <ul className="mt-4 text-sm" data-socials>
-          {profile.socials.map((social) => (
-            <li key={social.network}>
-              {social.label}:{" "}
-              <a href={social.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center underline underline-offset-2">
-                @{social.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
 
       {/* "Follow" after her own words and her accounts (the founder, 14 December 2026). */}
       {follow && (
