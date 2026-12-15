@@ -49,7 +49,7 @@ export const HOST_WORDS = {
   title: "Membership",
   /** Memberships were never opened for this host: this, and nothing else. */
   notOpenYet: "Memberships are not open yet.",
-  intro: "You can offer a membership to people of your choice that you have had a call with. A member pays a fixed amount each month for a set amount of talk time, at a price you set. You can also open time slots just for your members.",
+  intro: "You can offer a membership to people of your choice that you have had a call with. A member pays a fixed amount each month for a set amount of talk time, at a price you set. Members book their calls at once, without waiting for your approval. You can also open time slots just for your members.",
   /** The founder's switch is off while she has a membership or members. */
   notOpenNow: "Memberships are not open at the moment. Months that have started go on, and you can still look after your members below. Nothing new can start: no invitations, and nobody can join, resume or renew.",
 

@@ -18021,9 +18021,11 @@ simulator; not on the Android phone.
 website, in the apps and in the invitation's email; no rule changed.
 - Hosting, "Membership": the line under the heading now reads "You can offer a membership to people
   of your choice that you have had a call with. A member pays a fixed amount each month for a set
-  amount of talk time, at a price you set. You can also open time slots just for your members." (The
-  founder's words, in three messages, after a first wording of mine that the founder did not like;
-  "also", "just for" and "a set amount of talk time" for "a set talk time amount" are mine.)
+  amount of talk time, at a price you set. Members book their calls at once, without waiting for your
+  approval. You can also open time slots just for your members." (The founder's words, in four
+  messages, after a first wording of mine that the founder did not like; "also", "just for", "a set
+  amount of talk time" for "a set talk time amount", and the sentence about approval, asked for as
+  "the member can skip the approval process", are mine.)
 - Hosting, "Membership": "You do not offer a membership yet." is gone, on the website and in the
   app's answer where the apps offer memberships (the founder: "I don't understand what [it]
   meant"). A host who has never offered one reads the line above and the form. Left as it is: "Your
