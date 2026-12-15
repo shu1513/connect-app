@@ -18019,11 +18019,15 @@ simulator; not on the Android phone.
 
 **Inviting to a membership: four wordings (14 December 2026, the founder).** Words only, on the
 website, in the apps and in the invitation's email; no rule changed.
-- Hosting, "Membership": the line under the heading now reads "Offer a membership to anyone you
-  have had a call with. A member pays a fixed amount each month for talk time with you, at a member
-  price you set. You can also open hours that only your members can book." (The founder asked for
-  it to say that she chooses whom to invite and that she can add hours for members only; "anyone you
-  have had a call with" is the rule, and is my wording.)
+- Hosting, "Membership": the line under the heading now reads "You can offer a membership to people
+  of your choice that you have had a call with. A member pays a fixed amount each month, at a price
+  you set. You can also open time slots just for your members." (The founder's words, after a first
+  wording of mine that the founder did not like; "also" and "just for" are mine.)
+- Hosting, "Membership": "You do not offer a membership yet." is gone, on the website and in the
+  app's answer where the apps offer memberships (the founder: "I don't understand what [it]
+  meant"). A host who has never offered one reads the line above and the form. Left as it is: "Your
+  membership is switched off…", and the app's own "You do not offer a membership.", the only line
+  of its screen where the apps offer nothing (my choice).
 - "People you have talked to" has no line under its title any more. The app door still sends the
   place for it (`intro`), empty, and the app draws no line for it.
 - An open invitation on a person's card: "The invitation is open until …, and a place is kept for
@@ -18036,6 +18040,6 @@ website, in the apps and in the invitation's email; no rule changed.
 Checked: the whole test suite, the type check and the style check; the app's tests for its two
 changed lists; every changed sentence looked at on the real pages in a browser at a phone's width
 (Hosting, "People you have talked to" before and after an invitation, the host's page and the
-invitation as the invited person sees them, and the email's subject). Not run: the membership
-journey check and the app's people check, whose expected words were changed with them. Not looked
-at: the apps' screens on a phone.
+invitation as the invited person sees them, and the email's subject); against a made-up database the
+app's people check. Not run: the membership journey check, whose expected words were changed with
+them. Not looked at: the apps' screens on a phone.
