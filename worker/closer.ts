@@ -14,6 +14,10 @@
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
+// Before any work: an error from the database is logged without the query and its values (src/lib/quiet-log.ts).
+import { keepValuesOutOfLog } from "../src/lib/quiet-log";
+keepValuesOutOfLog();
+
 import { and, gt, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { CLOSE_LATE_SECONDS } from "../src/lib/calls";
 

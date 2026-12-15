@@ -18584,3 +18584,62 @@ ends the hold: the bug fixed here was the request nobody was shown.
 
 Read only, not tried: these three, the refused month's payment, and the letter at approval.
 The three proofs on the private copy were run once more after them, and pass.
+
+## Three privacy points found by the read of the whole code with Astra 6.3 (15 December 2026)
+
+The read of the whole code (14 December) left three small privacy points. The founder approved
+fixing them. Each is small, and each was tried for real.
+
+- **The blocked list showed a host's account name.** The list on a person's account page shows
+  each blocked person under the name that person knew them by: a host by her host name, never
+  her account name. The rule looked for "any request between the two", and it also counted a
+  request that was never sent. Example: Anna, who is a host, begins to ask Ben for a call and
+  stops at the card step. Ben never sees anything of it. Later Ben blocks Anna from her host
+  page, and his list showed her account name. Now only a request that reached its host counts
+  (the same rule as "may block through this request", `mayBlockThrough`): one that stopped at
+  its card step, or a member's booking that never became a call, counts as none
+  (`blockedBy`, `src/lib/safety/blocks.ts`).
+- **Saved cards stayed at Stripe when staff closed an account.** The payment terms say a card is
+  kept "until you remove it, it expires or your account is closed". For an account its owner
+  deleted, the cards went 29 days later, with the rest. For an account closed by staff they
+  stayed for good. Now the helper's pass over saved cards (`deleteLeftCards`,
+  `src/lib/booking/saved-cards.ts`) first takes the cards of every closed account off the list,
+  and its existing second step deletes each at Stripe once no request or call names it. A card
+  that a call still being paid for names waits until then, as the privacy policy says. Done in
+  the helper, so it also happens for accounts that were closed before this change.
+- **Database errors in the log carried what people typed.** When a query fails, the error's text
+  quotes the query and every value in it: the note of a request, an email address, a card's last
+  four digits. 217 places log the error they caught as it is, and Next logs an error nobody
+  caught the same way. Instead of changing 217 places, the log's own functions are wrapped once
+  at start-up (`src/lib/quiet-log.ts`; `src/instrumentation.ts` for the website, the top of
+  `worker/closer.ts` for the helper). An error from the database, alone or as the cause of
+  another, is written as "Database error", the database's code, the table and the rule that
+  refused, and where in the code it happened. Every other error is written whole, as before.
+  About 26 places put the error's text into a sentence before they log it. The text of every
+  failed query begins with the words "Failed query:", so the wrapper cuts such a sentence there
+  (a test holds those words to the installed Drizzle).
+
+Checked: the tests (sixteen new ones for the log), the type check and the style check. Tried for
+real on a private copy of the test database, with no Stripe: the blocked list with the old code
+(her account name, the bug) and the new (her host name), also for a member's booking without a
+call, a request that was really sent, and a request Ben began himself; a closed account's two
+cards (both leave the list in one round, the free one is deleted, the one a call still names
+waits and is deleted once the call lets go of it) beside an open account that keeps its card;
+and two real refusals by the real database, written whole (the typed note is in them) and
+through the wrapped log (it is not). Tried in the website itself, both as it runs while
+developing and as it is built for the live site, with a throwaway route and page that caused a
+real database error: a caught error, an error nobody caught in a route, and one in a page are
+all logged without the note. Not tried: the helper's own log on a real failure (it uses the
+same wrapper, installed at its top), and a real delete at Stripe for a closed account's card
+(that step is unchanged, and `scripts/saved-cards-check.ts` covers it).
+
+Astra (GPT-6.3 Astra, effort high) then read this change. It found the blocked list, the saved
+cards, and the way the wrapper is started in the website and the helper sound. It found five
+gaps in the wrapper, and all five were taken: a typed line shaped like a place in the code could
+pass into the "where it happened" lines (the error's own text is now cut off whole first); the
+places that put the error's text into a sentence (the cut at "Failed query:" above); an error
+of several, a list or a plain record that carries a database error (now looked through); an
+error the driver gives up on without an answer from Postgres, a timeout say (now told by the
+query it carries); and an error of another kind that happens to carry something called a query
+(now left whole unless it is a query's text with a list of values).
+
