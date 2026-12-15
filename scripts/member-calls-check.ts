@@ -753,7 +753,10 @@ async function main() {
     await closeMonth(m.monthId, end);
     const [shown] = await db.select({ name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
     const [line] = await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.sourceKey, `monthend:${m.monthId}`));
-    check("at the month's end the $15.00 goes back to the card, and the line says she cancelled the booking", line?.amountCents === 1500 && line.reason === `Refunded because ${shown.name} cancelled the booking.`, line?.reason);
+    check("at the month's end the $15.00 goes back to the card, and the line says the host cancelled the booking, without her name", line?.amountCents === 1500 && line.reason === "The host cancelled the booking.", line?.reason);
+    await helper(new Date(end.getTime() + HOUR));
+    const mail = await emailText(m.member.email, "paid back to your card");
+    check("once it is paid back, the member's email says so with her name", mail.includes(`$15.00 of your membership with ${shown.name} has been paid back to your card. ${shown.name} cancelled the booking.`), mail.slice(0, 300));
   });
 
   // ========================================================================

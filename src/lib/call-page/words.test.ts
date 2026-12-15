@@ -65,7 +65,7 @@ describe("what cancelling would mean, said before it", () => {
 describe("what a host is told before she cancels a member's call (plans/127)", () => {
   it("while the member can still book from the month: the time is his again, and what is left at the month's end goes to his card", () => {
     expect(hostCancelMemberWords({ name: "Sam", amount: "$15.00", monthEnds: "Wednesday, January 14" })).toBe(
-      "Sam gets this time back. If Sam has time left when the month ends on Wednesday, January 14, up to $15.00 goes back to Sam's card, and you are not paid for it.",
+      "Sam gets this time back. If Sam has time left when the month ends on Wednesday, January 14, up to $15.00 can go back to Sam's card, and you are not paid for that part.",
     );
   });
 
@@ -75,7 +75,7 @@ describe("what a host is told before she cancels a member's call (plans/127)", (
 
   it("a member whose name is not known is still a whole sentence", () => {
     expect(hostCancelMemberWords({ name: null, amount: "$15.00", monthEnds: "Wednesday, January 14" })).toBe(
-      "The member gets this time back. If the member has time left when the month ends on Wednesday, January 14, up to $15.00 goes back to the member's card, and you are not paid for it.",
+      "The member gets this time back. If the member has time left when the month ends on Wednesday, January 14, up to $15.00 can go back to the member's card, and you are not paid for that part.",
     );
   });
 

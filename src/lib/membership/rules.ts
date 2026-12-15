@@ -257,13 +257,29 @@ export function onlyHostCancels(payments: Array<{ status: string; bookedCents: n
 }
 
 /**
- * What the member reads on the amount that goes back to the card at a month's end. The founder, 15 December 2026:
- * "refunded because Maya canceled the booking"; said when that is the whole of it (`onlyHostCancels`).
+ * The reason written on a month-end pay-back that came only from calls the host cancelled herself. It is stored
+ * without her name: the name is put in when the member reads it (`payBackReasonFor`), so a host whose account is
+ * later wiped does not stay named in a stored sentence.
  */
-export function monthEndReason(input: { hostName: string; hostPaused: boolean; onlyCancelled: boolean }): string {
+export const HOST_CANCELLED_REASON = "The host cancelled the booking.";
+
+/**
+ * The reason written on the amount that goes back to the card at a month's end. The founder, 15 December 2026:
+ * "refunded because Maya canceled the booking"; written when that is the whole of it (`onlyHostCancels`).
+ */
+export function monthEndReason(input: { hostPaused: boolean; onlyCancelled: boolean }): string {
   if (input.hostPaused) return "The host was not taking calls for part of this month, so the time that was not used by its end goes back.";
-  if (input.onlyCancelled) return `Refunded because ${input.hostName} cancelled the booking.`;
+  if (input.onlyCancelled) return HOST_CANCELLED_REASON;
   return "Time the host cancelled or was not there for, and that was not used again by the end of the month.";
+}
+
+/**
+ * A pay-back's reason as its member reads it: "Maya cancelled the booking." in place of "The host cancelled the
+ * booking.", every other reason as it is. It stands after "$15.00 paid back to your card.", "is being paid back" or
+ * "could not be sent yet", so it says why and not that the money has arrived.
+ */
+export function payBackReasonFor(reason: string, hostName: string): string {
+  return reason === HOST_CANCELLED_REASON ? `${hostName.charAt(0).toUpperCase()}${hostName.slice(1)} cancelled the booking.` : reason;
 }
 
 /** A month whose bank dispute is open or lost is frozen: nothing of it is booked, used, given back, paid back or collected. A dispute that was won does not freeze. */

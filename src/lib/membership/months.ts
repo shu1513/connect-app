@@ -206,25 +206,18 @@ export async function payBackUndone(tx: Tx, refundId: string, stripeRefundId: st
 }
 
 /**
- * The words on the amount that goes back to the card at a month's end
+ * The reason on the amount that goes back to the card at a month's end
  * (plans/127-host-warned-before-cancelling-a-members-call.md): when all of it came from calls the host cancelled
- * herself, that is said, with her name as the member knows it.
+ * herself, that is what it says.
  */
 async function endReason(tx: Tx, month: MembershipMonth): Promise<string> {
-  if (month.hostCallsPausedAt) return monthEndReason({ hostName: "", hostPaused: true, onlyCancelled: false });
+  if (month.hostCallsPausedAt) return monthEndReason({ hostPaused: true, onlyCancelled: false });
   const calls = await tx
     .select({ status: schema.payments.status, bookedCents: schema.payments.bookedCents, chargedCents: schema.payments.chargedCents, refundedCents: schema.payments.refundedCents, cancelledBy: schema.calls.cancelledBy })
     .from(schema.payments)
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .where(and(eq(schema.payments.monthId, month.id), eq(schema.payments.kind, "member_call")));
-  if (!onlyHostCancels(calls)) return monthEndReason({ hostName: "", hostPaused: false, onlyCancelled: false });
-  const [host] = await tx
-    .select({ shown: schema.hostProfiles.displayName, name: schema.user.name })
-    .from(schema.memberships)
-    .innerJoin(schema.user, eq(schema.user.id, schema.memberships.hostId))
-    .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.memberships.hostId))
-    .where(eq(schema.memberships.id, month.membershipId));
-  return monthEndReason({ hostName: host?.shown ?? host?.name ?? "the host", hostPaused: false, onlyCancelled: true });
+  return monthEndReason({ hostPaused: false, onlyCancelled: onlyHostCancels(calls) });
 }
 
 /**

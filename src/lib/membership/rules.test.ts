@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, monthEnd, monthEndReason, monthTotalCents, nextTryAt, offerProblem, onlyHostCancels, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
+import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -225,10 +225,17 @@ describe("the words on what goes back at a month's end (plans/127)", () => {
     expect(onlyHostCancels([cancelledByHost, { ...usedInFull, status: "awaiting_payment", chargedCents: null }])).toBe(false);
   });
 
-  it("the three sentences", () => {
-    expect(monthEndReason({ hostName: "Maya", hostPaused: false, onlyCancelled: true })).toBe("Refunded because Maya cancelled the booking.");
-    expect(monthEndReason({ hostName: "Maya", hostPaused: false, onlyCancelled: false })).toBe("Time the host cancelled or was not there for, and that was not used again by the end of the month.");
+  it("the three reasons as they are written down, without the host's name", () => {
+    expect(monthEndReason({ hostPaused: false, onlyCancelled: true })).toBe("The host cancelled the booking.");
+    expect(monthEndReason({ hostPaused: false, onlyCancelled: false })).toBe("Time the host cancelled or was not there for, and that was not used again by the end of the month.");
     // A host who was not taking calls for part of the month: everything unused goes back, whatever she cancelled.
-    expect(monthEndReason({ hostName: "Maya", hostPaused: true, onlyCancelled: true })).toBe("The host was not taking calls for part of this month, so the time that was not used by its end goes back.");
+    expect(monthEndReason({ hostPaused: true, onlyCancelled: true })).toBe("The host was not taking calls for part of this month, so the time that was not used by its end goes back.");
+  });
+
+  it("the member reads her name, as he knows her on the day he reads it; every other reason is left as it is", () => {
+    expect(payBackReasonFor(HOST_CANCELLED_REASON, "Maya")).toBe("Maya cancelled the booking.");
+    // A host whose account is gone has no name left to show.
+    expect(payBackReasonFor(HOST_CANCELLED_REASON, "your host")).toBe("Your host cancelled the booking.");
+    expect(payBackReasonFor("Your membership ended, so the time you had not used is paid back.", "Maya")).toBe("Your membership ended, so the time you had not used is paid back.");
   });
 });

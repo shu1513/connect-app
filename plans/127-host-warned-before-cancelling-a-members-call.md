@@ -14,13 +14,14 @@ paid for that time. On the website one press cancelled the call.
 1. **Maya is told first.** When she presses "Cancel this call", a box comes up over the page:
 
    > Sam gets this time back. If Sam has time left when the month ends on Wednesday, January 14,
-   > up to $15.00 goes back to Sam's card, and you are not paid for it.
+   > up to $15.00 can go back to Sam's card, and you are not paid for that part.
 
    with two buttons, "Cancel the call" and "Keep it". Nothing is cancelled until she presses
    "Cancel the call". In the phone apps the same sentence stands above the button and in the
    question the app already asks.
 2. **Sam's refund says why.** When the month ends and the $15.00 goes back to Sam's card, his
-   page and his email now say: "Refunded because Maya cancelled the booking."
+   page and his email now say: "$15.00 paid back to your card on January 14. Maya cancelled the
+   booking."
 
 Nothing about the money changes. Only what the two of them are told.
 
@@ -46,6 +47,10 @@ That is why the sentence says "if Sam has time left" and "up to $15.00", and not
 not book again": Sam can book the 30 minutes again and still get $15.00 back, if he leaves 30
 other minutes unused.
 
+And it says "can", because of one rare case: Sam has booked everything, books again with this
+$15.00, and then cancels another call himself in time. The time he has left is then ordinary
+time, which expires and is paid to Maya.
+
 Stripe asks nothing extra for sending a refund, but keeps the card fee it took when Sam paid
 (about 2.9%, so about 44 cents on $15.00). Connect carries that, as the rulebook (plan 19)
 already says.
@@ -66,7 +71,14 @@ Mine:
   call is still there for a moment), the money goes straight to his card, and the sentence is
   "$15.00 goes back to Sam's card, and you are not paid for it."
 - A month frozen by a bank dispute keeps its own sentence, as before.
-- "Refunded because Maya cancelled the booking." is said only when the app is sure: every
+- The refund's words are "Maya cancelled the booking.", without "Refunded because" in front.
+  They always stand after one of three beginnings: "$15.00 paid back to your card on …", "is
+  being paid back to your card" or "is to be paid back to your card, and could not be sent
+  yet". "Refunded" would be untrue after the last two.
+- Her name is not written into the stored reason ("The host cancelled the booking."). It is put
+  in when Sam reads his page or gets his email, as he knows her that day. So a host whose
+  account is later wiped does not stay named in an old sentence.
+- "Maya cancelled the booking." is said only when the app is sure: every
   amount that came back because of Maya in that month came from a call she cancelled herself.
   If anything else is part of it (she was not in the room for all of a call, she gave time back
   afterwards, Connect cancelled a call), the older sentence stays: "Time the host cancelled or
@@ -91,5 +103,26 @@ Mine:
   ends while he can still book from it).
 - `src/app/calls/[id]/cancel-button.tsx`: the button and its box.
 - `src/lib/app-door/calls.ts`: the same sentence for the phone apps.
-- `src/lib/membership/rules.ts` (`onlyHostCancels`, `monthEndReason`) and `months.ts`
-  (`closeAtEnd`): the refund's words at the month's end.
+- `src/lib/membership/rules.ts` (`onlyHostCancels`, `monthEndReason`, `payBackReasonFor`) and
+  `months.ts` (`closeAtEnd`): the refund's reason at the month's end; `member-page.ts` and
+  `emails.ts` put her name in.
+
+## What Astra found (GPT-6.3 Astra, one round, 15 December 2026)
+
+Five points, none about how much money moves. Taken:
+
+1. "Refunded because …" also stood after "could not be sent yet". Now "Maya cancelled the
+   booking.", which is true in every state.
+2. Her name was stored in the reason and in the money record, where wiping an account does not
+   reach. Now stored without her name.
+3. "Up to $15.00 goes back" promised something in the rare case described above. Now "can go
+   back".
+
+Not taken, and why:
+
+4. A member's call in a month frozen by a bank dispute is still cancelled with one press, under
+   its own sentence. Nothing of a frozen month moves, so there is nothing about her pay to warn
+   of, and the app cancels such calls by itself shortly after.
+5. A request for more time that the host declined in another call makes the app unsure, so the
+   older sentence is used although the plain one would be true. The older sentence is still
+   true; telling the two apart needs more than this is worth.
