@@ -375,7 +375,7 @@ async function main() {
       // Outside each condition: no stars are offered, and the step refuses in the rule's sentence.
       // (`state`: what the answer says in the rating's place. A call that can no longer, or never, be rated keeps its
       // own state and sentence, plans/61; one that was never to be rated, ended with the earlier button, has none.)
-      const saysWhy = { not_yet: RESULTS_WORDS.rateNotYet(true), too_late: RESULTS_WORDS.rateTooLate, never: RESULTS_WORDS.rateNever };
+      const saysWhy = { not_yet: RESULTS_WORDS.rateNotYet("running"), too_late: RESULTS_WORDS.rateTooLate, never: RESULTS_WORDS.rateNever };
       const cannot = async (label: string, call: CallRow, state: "not_yet" | "too_late" | "never" | null, why: string) => {
         const read = await results(call.id, cust.jar);
         const tried = await rate(call.id, cust.jar, 5);
@@ -384,7 +384,10 @@ async function main() {
       await cannot("a call that ended 8 days ago: too late", await pastCall(host, cust, { endedMinutesAgo: 8 * 24 * 60 }), "too_late", "The 7 days to rate this call are over.");
       await cannot("the two were together for under 2 minutes: never", await pastCall(host, cust, { host: [0, 60], customer: [0, 60] }), "never", "This call cannot be rated.");
       await cannot("the customer never came: never", await pastCall(host, cust, { customer: null }), "never", "This call cannot be rated.");
-      await cannot("its room is not written down as closed yet: not yet, and the answer says when", await pastCall(host, cust, { open: true }), "not_yet", "This call can be rated a few minutes after its booked end, once its record is final.");
+      // (Since plans/125 the stars come the moment a call is over: only a call that is still running is "not yet".)
+      await cannot("a call whose booked end is 10 minutes away: not yet, and the answer says when", await pastCall(host, cust, { open: true, endedMinutesAgo: -10 }), "not_yet", "This call can be rated as soon as it is over.");
+      const justOver = await pastCall(host, cust, { open: true, endedMinutesAgo: 0 });
+      check("a call that is just over, its room not written down as closed yet: the stars are there at once", (await results(justOver.id, cust.jar)).body?.rating?.state === "open");
       await cannot("a call from the admin test page: never", await pastCall(host, cust, { source: "admin" }), "never", "This call cannot be rated.");
       const old = await pastCall(host, cust, { oldStop: true });
       await cannot('a call ended with the earlier button, "End call and report": never', old, null, "This call cannot be rated.");
