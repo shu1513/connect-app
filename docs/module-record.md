@@ -18944,3 +18944,68 @@ this heading brought up to date, all pass. Real pictures of a made-up host with 
 phone and computer width, shown to the founder. Not tried: the apps on a phone. No Astra and no
 CodeRabbit: the founder left it to the builder, and this is a change of layout on one page with
 no rule, money or access in it; the builder read the whole change.
+
+## Her name first on cards, link previews and booking pages; the search list leads with what was typed (15 December 2026)
+
+The founder (15 December 2026), after her own page got her name first (#413): "yes name first for
+host cards and shared-link preview. for search results though I think if someone types in the
+handle, then maybe lead with handle? with the picture of the host also in the search list
+results? so if someone searches '@mayacooks', the search result would list maya's little photo
+(in small version that fits the drop down bar of the search) as well as '@mayacooks' next to it."
+No plan of its own. This changes decision 28 of `plans/62-stand-in-hosts.md` (the account as the
+big line) and choice A of `plans/71-link-preview.md`; both plans carry a note.
+
+**What was built, website and phone apps.**
+
+- **One helper, turned round.** `hostHeading` (`src/lib/profiles/heading.ts`) now gives her typed
+  name as the big line and the account she proved first below it: "Maya", then
+  "YouTube @mayacooks". Everything that used it follows: the cards of "Hosts to explore", of the
+  search's results and of "Suggested hosts", and the phone apps' cards, which draw whatever the
+  server sends.
+- **The shared link.** The picture shows her name large and the account under it. The title of
+  the card, and of the browser tab, reads "Maya (YouTube @mayacooks)". The description is as it
+  was ("Book a video call with Maya. $20.00 per 15 minutes."). The short code in the picture's
+  address changed for every host, so no chat app keeps showing a picture in the old order.
+- **The list under the search box.** A new rule, `leadingAccount` (`search-rules.ts`), decides
+  what leads each row; `typedHeading` writes the two lines. Sam types "@mayacooks": the row reads
+  "YouTube @mayacooks", with "Maya" small under it. Sam types "Maya": the row reads "Maya", with
+  "YouTube @mayacooks" small under it. The small photo stays on every row. In the phone apps the
+  same two lines travel in a new part of the answer, `matched`, beside the old `heading`.
+- **The platform is always there.** An account is written "YouTube @mayacooks" in every place
+  and never "@mayacooks" alone, so that someone who copied a name and a photo cannot pass for the
+  account. Her Connect handle is still never written as "@handle".
+
+**Choices that are Claude's** (the founder said to decide these and say so).
+
+- *When a handle leads in the list.* An account leads when the typed words found it and either
+  began with "@", or fit the account better than her name. "mayaco" is the start of "mayacooks"
+  and no part of "Maya", so the account leads. "may" is the start of both, so her name leads, as
+  it does everywhere else. Of several accounts that fit, the best fit leads; that can be an
+  account that is not her first one. Found only by her Connect handle, her name leads.
+- *The browser tab* says the same as the card's title: "Maya (YouTube @mayacooks) — Creator
+  Blvd". The account stays in the title, and is not moved down into the description, because some
+  chat apps show the title alone, and a typed name alone could be anyone's.
+- *The pages where a customer calls now, books a kept time or books as a member.* Their title
+  already says her name ("Call Maya now"). Name first there would have written "Maya" twice, one
+  line above the other. So the account alone stands small right under the title, and the name is
+  not repeated (the founder, 13 December 2026: nobody should have to read extra text). Before, the
+  two lines stood above the title. The same in the phone apps. On "This time starts too soon",
+  which names nobody and books nothing, the account line is left out.
+- *On a card the account line sits close under her name* (8 pixels closer than the name's own
+  44-pixel press area would leave it), as the founder asked for her own page.
+- *A name the link picture's font cannot draw* (Korean, an emoji) is left out of the picture as
+  before; her account then moves up into the big line.
+- The mark in the page for the small line is now `data-host-account` (it was
+  `data-host-typed-name`).
+
+**Apps that are already installed** keep working: no part of an answer was renamed or removed.
+They show her name first on cards without an update, because they draw the two lines as sent.
+Three things wait for the next app update: the rows while typing lead with the name until then
+(the old app does not read `matched`); the booking screens show her name and her account above
+the title until then; and a host's own page in an app from before #413 still shows the account
+as its big line, on purpose, because that old screen makes the big line a link to the account
+(`accountFirstHeading`, used only there).
+
+**Not changed.** The full card on the search's results page still lists all her accounts lower
+down ("YouTube: @mayacooks · Instagram: @maya.at.home"), so her first account is on that card
+twice, as it was before. Which hosts a search finds, and their order, are untouched.

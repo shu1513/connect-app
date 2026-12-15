@@ -1,18 +1,46 @@
 /**
- * The heading of a host wherever a customer chooses or books (plans/62-stand-in-hosts.md, decision 28): the
- * network and the name of the account she proved first as the big line ("YouTube @miacooks"), and the name she
- * typed below it ("Mia"). Nobody compares the typed name with anything, so it is never the line a customer
- * goes by. Two hosts who typed the same name are told apart by this line.
+ * The heading of a host wherever a customer chooses or books: the name she typed as the big line ("Mia"), and
+ * below it the network and the name of the account she proved first ("YouTube @miacooks"). (The founder, 15
+ * December 2026: "name first for host cards and shared-link preview". Until then the account was the big line:
+ * plans/62-stand-in-hosts.md, decision 28.) Nobody compares the typed name with anything, so the account always
+ * stands with it, and always with its network: two hosts who typed the same name are told apart by that line.
  *
  * `first`: the account proven first, or nothing when no account may be shown: a page that is hidden from the
  * public, opened by a member or an invited person, shows none of her accounts (host-page.ts). The typed name
  * then stands alone.
  */
 import { APP_NAME } from "@/lib/home/app-name";
+import { leadingAccount } from "./search-rules";
 
 export type HostHeading = { main: string; below: string | null };
-export function hostHeading(displayName: string, first: { label: string; name: string } | null | undefined): HostHeading {
-  return first ? { main: `${first.label} @${first.name}`, below: displayName } : { main: displayName, below: null };
+type Account = { label: string; name: string };
+
+/** An account as it is always written: with its network, never "@miacooks" alone, so that a copied name cannot pass for the account. */
+export const accountWords = (account: Account) => `${account.label} @${account.name}`;
+
+export function hostHeading(displayName: string, first: Account | null | undefined): HostHeading {
+  return { main: displayName, below: first ? accountWords(first) : null };
+}
+
+/**
+ * The account as the big line and the typed name below it: the heading as it was until 15 December 2026. Only
+ * for the one answer in which an app installed before then makes the big line a link to that account (a host's
+ * page, app-door/host-page.ts): there her name must not become the link.
+ */
+export function accountFirstHeading(displayName: string, first: Account | null | undefined): HostHeading {
+  return first ? { main: accountWords(first), below: displayName } : { main: displayName, below: null };
+}
+
+/**
+ * A host's two lines in the list under the search box, while someone types (the founder, 15 December 2026: "if
+ * someone types in the handle, then maybe lead with handle"). What the typed words found leads: one of her
+ * accounts ("YouTube @miacooks", also when it is not the one she proved first) with her name below it, or her name
+ * with her first account below it. Which of the two is decided by `leadingAccount` (search-rules.ts).
+ * `socials`: her confirmed accounts, the first one at the front.
+ */
+export function typedHeading(displayName: string, socials: Account[], typed: string): HostHeading {
+  const at = leadingAccount({ displayName, socials: socials.map((social) => social.name) }, typed);
+  return at === null ? hostHeading(displayName, socials[0]) : { main: accountWords(socials[at]), below: displayName };
 }
 
 /**
@@ -30,7 +58,7 @@ export function headingChoice(accounts: Array<{ id: string; confirmedAt: Date | 
   return { current: counting[0].id, others: counting.slice(1).map((one) => one.id) };
 }
 
-/** The heading in one line, for a page's title and for a screen reader: "YouTube @miacooks (Mia)". */
+/** The heading in one line, for a page's title and for a screen reader: "Mia (YouTube @miacooks)". */
 export function headingInOneLine(heading: HostHeading): string {
   return heading.below ? `${heading.main} (${heading.below})` : heading.main;
 }

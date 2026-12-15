@@ -171,10 +171,10 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   return (
     <Page>
       {unsure ? null : <BackLink onBack={back} />}
-      <BookingHeading heading={shown.heading} />
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {shown.title}
       </Text>
+      <BookingHeading heading={shown.heading} />
       {problem ? <Notice>{problem}</Notice> : null}
       {unsure ? (
         <Notice>

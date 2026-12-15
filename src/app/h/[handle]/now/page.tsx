@@ -75,8 +75,8 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
           ← Back
         </Link>
       </p>
-      <BookingHeading heading={hostHeading(profile.displayName, profile.socials[0])} />
       <h1 className="mt-4 text-2xl font-semibold">{NOW_WORDS.callTitle(profile.displayName)}</h1>
+      <BookingHeading heading={hostHeading(profile.displayName, profile.socials[0])} />
 
       {problem && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">

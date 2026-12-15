@@ -53,7 +53,7 @@ describe("the server's answer for the home page", () => {
         memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true }],
         toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z" }] },
         followed: { total: 1, hosts: [{ name: "Maya", handle: null, available: false, photoId: null }] },
-        suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", languages: ["English"], seen: false, rating: { average: 4.8, count: 21 }, photoId: null, availableNow: false, nextOpen: null }] },
+        suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Maya", below: "Instagram @mayamakes" }, price: "Free calls", languages: ["English"], seen: false, rating: { average: 4.8, count: 21 }, photoId: null, availableNow: false, nextOpen: null }] },
       }),
     ).toBe(true);
   });
@@ -95,7 +95,7 @@ describe("the server's answer for the home page", () => {
       { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] } },
       { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null, callsBefore: 0, lastCallAt: "2026-11-01T20:00:00.000Z" }] } },
       { ...home, followed: { total: 1, hosts: [{ name: "Maya" }] } },
-      { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
+      { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Maya", below: "Instagram @mayamakes" }, price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
       { ...home, hosting: { page: 7 } },
       { ...home, hosting: { page: "ada", shareUrl: 7 } },
       { ...home, hosting: { page: "ada", shareUrl: null, visits: "42 visits" } },

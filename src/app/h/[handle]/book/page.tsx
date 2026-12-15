@@ -53,7 +53,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // Only a message this site made for this page is shown; words put in a link by someone else are not.
   const problem = readNotice(`/h/${profile.handle}/book`, query);
   const now = new Date();
-  // Her confirmed account as the big line, at the top of the page where the customer says yes (plans/62-stand-in-hosts.md,
+  // Her confirmed account under the title of the page where the customer says yes (plans/62-stand-in-hosts.md,
   // decision 28). A page hidden from the public, opened by a member, has none to show.
   const heading = hostHeading(profile.displayName, "socials" in profile ? profile.socials[0] : null);
   if (asMember) return <MemberBook profile={profile} heading={heading} person={person} minutes={Number(length)} startsAt={new Date(String(start))} now={now} problem={problem} here={here} />;
@@ -76,8 +76,9 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           ← Other times
         </Link>
       </p>
-      <BookingHeading heading={heading} />
       <h1 className="mt-4 text-2xl font-semibold">{page.kind === "too_soon" ? BOOK_WORDS.tooSoonTitle : BOOK_WORDS.keptTitle(profile.displayName)}</h1>
+      {/* Under a title that names her. ("This time starts too soon" names nobody, and nothing is booked there.) */}
+      {page.kind !== "too_soon" && <BookingHeading heading={heading} />}
 
       {problem && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3">
@@ -141,8 +142,8 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
           ← Other times
         </Link>
       </p>
-      <BookingHeading heading={props.heading} />
       <h1 className="mt-4 text-2xl font-semibold">{MEMBER_BOOK_WORDS.title(profile.displayName)}</h1>
+      <BookingHeading heading={props.heading} />
 
       {problem && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3">

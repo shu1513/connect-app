@@ -5,7 +5,7 @@ const found: AppSearch = {
   typed: "maya",
   searched: true,
   hint: null,
-  hosts: [{ handle: "maya", name: "Maya Makes", heading: { main: "Instagram @mayamakes", below: "Maya Makes" }, about: "I make things.", price: "$25.00 per 15 minutes", languages: ["English"], socials: [{ label: "Instagram", name: "mayamakes" }], rating: { average: 4.8, count: 21 }, photoId: null }],
+  hosts: [{ handle: "maya", name: "Maya Makes", heading: { main: "Maya Makes", below: "Instagram @mayamakes" }, about: "I make things.", price: "$25.00 per 15 minutes", languages: ["English"], socials: [{ label: "Instagram", name: "mayamakes" }], rating: { average: 4.8, count: 21 }, photoId: null }],
   more: null,
 };
 
@@ -43,7 +43,7 @@ describe("the server's answers for search and a host's page", () => {
     expect(isSearch(found)).toBe(true);
     expect(isSearch({ ...found, hosts: [], hint: "Nobody found." })).toBe(true);
     // "Hosts to explore" (plans/75, part 7): there, null, or not sent at all by a server from before it.
-    const explore = { title: "Hosts to explore", available: "Available now", hosts: [{ handle: "maya", name: "Maya", heading: { main: "Instagram @maya", below: "Maya" }, price: "Free calls", rating: null, photoId: null, availableNow: true }] };
+    const explore = { title: "Hosts to explore", available: "Available now", hosts: [{ handle: "maya", name: "Maya", heading: { main: "Maya", below: "Instagram @maya" }, price: "Free calls", rating: null, photoId: null, availableNow: true }] };
     expect(isSearch({ ...found, hosts: [], explore })).toBe(true);
     expect(isSearch({ ...found, explore: null })).toBe(true);
     for (const broken of [{}, "hosts", { ...explore, title: 3 }, { ...explore, available: undefined }, { ...explore, hosts: [{ ...explore.hosts[0], availableNow: "yes" }] }, { ...explore, hosts: [{ ...explore.hosts[0], heading: undefined }] }]) expect(isSearch({ ...found, explore: broken })).toBe(false);
@@ -117,20 +117,25 @@ describe("open times, by the phone's own days", () => {
   });
 });
 
-describe("a host's heading (plans/62-stand-in-hosts.md, decision 28)", () => {
+describe("a host's heading", () => {
   it("whether to send the signal for a visit: yes or no; a server from before it sends none and its page is still taken", () => {
     expect(isHostPage({ ...page, tellVisit: false })).toBe(true);
     expect(isHostPage({ ...page, tellVisit: undefined })).toBe(true);
     expect(isHostPage({ ...page, tellVisit: "yes" })).toBe(false);
   });
 
-  it("is the confirmed account with the typed name below it, or the typed name alone", () => {
-    expect(isHeading({ main: "YouTube @miacooks", below: "Mia" })).toBe(true);
+  it("is the typed name with the confirmed account below it, or the typed name alone", () => {
+    expect(isHeading({ main: "Mia", below: "YouTube @miacooks" })).toBe(true);
     // A page hidden from the public, opened by a member: none of her accounts is shown.
     expect(isHeading({ main: "Mia", below: null })).toBe(true);
     expect(isHeading({ main: "", below: null })).toBe(false);
     expect(isHeading({ below: "Mia" })).toBe(false);
     expect(isHeading(null)).toBe(false);
+  });
+  it("the two lines of a row while someone types: there or not sent (a server from before 15 December 2026), never broken", () => {
+    expect(isSearch({ ...found, hosts: [{ ...found.hosts[0], matched: { main: "Instagram @mayamakes", below: "Maya Makes" } }] })).toBe(true);
+    expect(isSearch({ ...found, hosts: [{ ...found.hosts[0], matched: undefined }] })).toBe(true);
+    for (const broken of [null, "Instagram @mayamakes", { main: "" }, { below: "Maya Makes" }]) expect(isSearch({ ...found, hosts: [{ ...found.hosts[0], matched: broken }] })).toBe(false);
   });
   it("an answer without it is not taken, for search and for a host's page", () => {
     expect(isSearch({ ...found, hosts: [{ ...found.hosts[0], heading: undefined }] })).toBe(false);

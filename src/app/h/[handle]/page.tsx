@@ -84,7 +84,7 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
   const profile = await loadProfile(handle);
   // The same title for every page that cannot be shown, so nothing is given away.
   if (!profile) return { title: "Not found" };
-  // The confirmed account first, the typed name after it; never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28).
+  // Her name first, her confirmed account after it ("Maya (YouTube @mayacooks)"); never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28).
   const title = previewTitle(profile);
   // The card a chat app makes from her link (plans/71-link-preview.md) is only for a page that is open to everyone:
   // a hidden page a member or an invited person can open carries none.

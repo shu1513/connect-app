@@ -5,7 +5,7 @@ const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const summary = {
   kind: "ok",
   kept: null,
-  heading: { main: "Instagram @mayamakes", below: "Maya" },
+  heading: { main: "Maya", below: "Instagram @mayamakes" },
   title: "Ask Maya for a call",
   startsAt: "2026-11-21T17:00:00.000Z",
   minutes: 30,
@@ -39,7 +39,7 @@ const booking = {
   minutes: 30,
   price: { label: "Price", words: "$40.00" },
   hearBy: null,
-  card: { title: "Your card", words: "Nothing is charged now.", button: "Save card and send request", publishableKey: "pk_test_x", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Instagram @mayamakes", below: "Maya" } },
+  card: { title: "Your card", words: "Nothing is charged now.", button: "Save card and send request", publishableKey: "pk_test_x", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Maya", below: "Instagram @mayamakes" } },
   countdown: null,
   waitingWords: null,
   takeBack: null,
@@ -52,7 +52,7 @@ const booking = {
 /** What a customer reads before asking for a call right now: no time, no note, no cancelling rule to hand back. */
 const nowSummary = {
   kind: "now",
-  heading: { main: "Instagram @mayamakes", below: "Maya" },
+  heading: { main: "Maya", below: "Instagram @mayamakes" },
   title: "Call Maya now",
   minutes: 15,
   price: "$20.00 for 15 minutes",

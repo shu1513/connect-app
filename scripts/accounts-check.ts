@@ -407,7 +407,7 @@ async function main() {
       check("a new display name changes nothing: the page stays approved and public", renamed.status === 200 && afterRename.status === "approved", `${renamed.status} ${afterRename.status}`);
       check(
         "its heading is the new name, with the confirmed account right below it as a link, and the Connect handle is nowhere shown as \"@handle\"",
-        /data-host-heading[^>]*>A Famous Person</.test(renamed.text) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && renamed.text.includes(`<title>YouTube @chk-yt-${RUN} (A Famous Person)`) && !renamed.text.includes(`@${handle}`),
+        /data-host-heading[^>]*>A Famous Person</.test(renamed.text) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && renamed.text.includes(`<title>A Famous Person (YouTube @chk-yt-${RUN})`) && !renamed.text.includes(`@${handle}`),
       );
       const stale = profiles.decideProfile({ userId: host.id, decision: "approved", by: host.id, seen: { displayName: "Check Host", about: "A new about text." } });
       check("an approval that names the old name (an admin page left open) is still refused", await refused(stale));

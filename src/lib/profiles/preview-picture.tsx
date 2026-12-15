@@ -1,6 +1,6 @@
 /**
  * The picture of a host's card (plans/71-link-preview.md, choices D to I): her round photo or her letter, her
- * confirmed account, her typed name, her price and "Book a video call with Maya.", centred on the site's
+ * typed name, her confirmed account, her price and "Book a video call with Maya.", centred on the site's
  * cream, with a small "Connect" in the corner. Drawn afresh each time; nothing here keeps a copy.
  *
  * Only ever hand it lines from `previewLines`. For a character its one built-in font lacks, the drawing tool
