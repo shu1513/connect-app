@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageText, countedUpTo, rateState, ratingDeadline, shownAverage, validStars, type CountedRating } from "./rules";
+import { averageText, callIsOver, countedUpTo, rateState, ratingDeadline, shownAverage, validStars, type CountedRating } from "./rules";
 
 const endsAt = new Date("2026-11-10T20:00:00Z");
 const after = (minutes: number) => new Date(endsAt.getTime() + minutes * 60_000);
@@ -13,6 +13,24 @@ describe("which calls can be rated, and when", () => {
   it("not before the room is confirmed closed and the record is final", () => {
     expect(rateState({ ...good, roomClosed: false })).toBe("not_yet");
     expect(rateState({ ...good, record: "in_progress", togetherSeconds: null })).toBe("not_yet");
+  });
+  it("at once when the call is over and both have disconnected, without waiting for the final record (plans/125)", () => {
+    const justOver = { ...good, roomClosed: false, record: "in_progress" as const, now: after(0), over: true };
+    expect(rateState(justOver)).toBe("open");
+    expect(rateState({ ...justOver, roomClosed: true })).toBe("open");
+    // Someone is still connected: how long the two were together is not known yet.
+    expect(rateState({ ...justOver, togetherSeconds: null })).toBe("not_yet");
+    // Too short so far is not opened, and not refused before the final record.
+    expect(rateState({ ...justOver, togetherSeconds: 119 })).toBe("not_yet");
+    // A call that is not over is not rated, however long the two have been in it.
+    expect(rateState({ ...justOver, over: false })).toBe("not_yet");
+    expect(rateState({ ...justOver, record: "needs_review" as const, togetherSeconds: null })).toBe("never");
+    expect(rateState({ ...justOver, cancelled: true })).toBe("never");
+  });
+  it("a call is over once it was ended for both, or its booked end has passed", () => {
+    expect(callIsOver({ safetyEndedAt: null, endsAt }, after(-1))).toBe(false);
+    expect(callIsOver({ safetyEndedAt: null, endsAt }, after(0))).toBe(true);
+    expect(callIsOver({ safetyEndedAt: after(-10), endsAt }, after(-9))).toBe(true);
   });
   it("for 7 days after the booked end, and not a moment longer", () => {
     expect(rateState({ ...good, now: new Date(ratingDeadline(endsAt).getTime() - 1) })).toBe("open");

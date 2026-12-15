@@ -445,6 +445,16 @@ export function CallRoom(props: Props) {
   useEffect(() => {
     if (over && isPayAfter) router.refresh();
   }, [over, isPayAfter, router]);
+  // A call whose time has run out: on to the call's page by itself, where the stars are (plans/125-stars-at-once.md;
+  // the founder, 14 December 2026: "as the call ends ... the rating box thing comes out automatically"). Only for
+  // someone who was in the call on this screen, and once; the link stays as a way on. (A call ended with "End call
+  // now" goes to its own screen, above; a call paid for afterwards stays here, where the step to pay it comes.)
+  const sentToResults = useRef(false);
+  useEffect(() => {
+    if (!over || endedForBoth || live?.cancelled || isPayAfter || ending !== "no" || !entered.current || sentToResults.current) return;
+    sentToResults.current = true;
+    router.push(`/calls/${props.callId}/results`);
+  }, [over, endedForBoth, live?.cancelled, isPayAfter, ending, props.callId, router]);
 
   if (now === null) return <p className="mt-10 opacity-70">Loading…</p>;
 

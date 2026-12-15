@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { blockAction } from "@/app/report/actions";
+import { RateBox } from "@/components/rate-box";
 import { SitePage } from "@/components/site-page";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { END_WORDS } from "@/lib/call-page/end-words";
@@ -34,6 +35,13 @@ export default async function EndedPage(props: PageProps<"/calls/[id]/ended">) {
         ))}
       </div>
 
+      {/* The stars come the moment a call ends (plans/125): here, before the three choices. Nobody has to rate. */}
+      {screen.stars && (
+        <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-ended-stars={screen.stars}>
+          <RateBox callId={screen.callId} otherName={screen.otherName} soon={screen.stars === "soon"} />
+        </section>
+      )}
+
       <h2 className="mt-8 text-lg font-semibold">{screen.what}</h2>
       <div className="mt-3 space-y-4 text-sm">
         <section className={choice} data-choice="report">
@@ -63,7 +71,7 @@ export default async function EndedPage(props: PageProps<"/calls/[id]/ended">) {
           <p className="mt-2 opacity-80">{screen.neither.what}</p>
         </section>
       </div>
-      {screen.rate && (
+      {screen.rate && !screen.stars && (
         <p className="mt-6 text-sm" data-ended-rate>
           {screen.rate}
         </p>

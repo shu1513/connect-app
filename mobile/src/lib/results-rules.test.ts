@@ -63,7 +63,10 @@ describe("the results of a call", () => {
     expect(isResults(results)).toBe(true);
     expect(isResults({ ...results, rating: open, follow, bookAgain: { label: "Book another call with Maya", handle: "maya" } })).toBe(true);
     expect(isResults({ ...results, rating: { state: "given", words: "You gave Maya 5 stars." } })).toBe(true);
-    expect(isResults({ ...results, rating: { state: "not_yet", words: "You can rate this call a few minutes after its booked end." } })).toBe(true);
+    expect(isResults({ ...results, rating: { state: "not_yet", words: "You can rate this call as soon as it is over." } })).toBe(true);
+    // The stars are seconds away (plans/125): said with a yes or no, and nothing else.
+    expect(isResults({ ...results, rating: { state: "not_yet", words: "One moment. The stars are on their way.", soon: true } })).toBe(true);
+    expect(isResults({ ...results, rating: { state: "not_yet", words: "One moment. The stars are on their way.", soon: "yes" } })).toBe(false);
     // A call that can no longer, or never, be rated keeps its own state and says so (plans/61).
     expect(isResults({ ...results, rating: { state: "too_late", words: "The time to rate this call is over." } })).toBe(true);
     expect(isResults({ ...results, rating: { state: "never", words: "This call cannot be rated." } })).toBe(true);
