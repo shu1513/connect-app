@@ -1,4 +1,4 @@
-import { router, useFocusEffect, usePreventRemove } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
@@ -52,6 +52,9 @@ function Chooser({ label, choices, value, open, onToggle, onPick, disabled }: { 
  */
 export default function HostCalendarScreen() {
   const { refresh: askOpening } = useOpening();
+  /** She came by "Add hours just for members" on her Membership screen (plans/123): what she adds on the calendar is for members only, until she saves. */
+  const { members: cameForMembers } = useLocalSearchParams<{ members?: string }>();
+  const [openForMembers, setOpenForMembers] = useState(cameForMembers === "1");
   const [page, setPage] = useState<AppCalendar | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -306,7 +309,7 @@ export default function HostCalendarScreen() {
 
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {hours.none ? <Words>{hours.none}</Words> : null}
-      <HoursGrid grid={page.grid} saved={savedHours} draft={draft} onDraft={paint} tick={tick} saving={busy === "set"} disabled={off_} onSave={() => void saveSet(setOf(savedHours, draft))} onHold={setHolding} />
+      <HoursGrid grid={page.grid} saved={savedHours} draft={draft} onDraft={paint} tick={tick} startMembers={openForMembers} saving={busy === "set"} disabled={off_} onSave={() => { setOpenForMembers(false); void saveSet(setOf(savedHours, draft)); }} onHold={setHolding} />
 
       {page.own ? (
         <Card>

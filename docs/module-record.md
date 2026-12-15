@@ -18096,6 +18096,49 @@ docs/for-the-lawyer.md, section 76, "What was built" and questions 8 to 14.
 hand in the browser on a private copy of the test database: a first call with a typed card, a
 second with "Visa ending 4242 · Change" and nothing typed, "Remove" on "Your cards".
 
+## Hours for members in blue, a button to add them, and the month's total (plan 123, 14 December 2026)
+
+The founder asked for four things about a host's membership (plans/123-members-hours-and-month-total.md),
+and all four are on the website and in the phone apps.
+
+- **Blue.** On "Available hours", hours for members only are light blue with dark blue words;
+  hours for everyone stay green. The word "Members" stays on the block, and the colour key under
+  the calendar says "Members only" for a host who may keep such hours. A block follows its box
+  while the box is open, so it turns blue as soon as "Members only" is chosen.
+- **Radio buttons.** The box for hours asks "Who can book": "Everyone" or "Members only". It was
+  a tick box. The sentence that explains "Members only" is shown once it is chosen. In the apps
+  the two choices under "Repeat" are round too (`Tick` has a `radio` look).
+- **"Add hours just for members".** A button in the Membership box on Hosting, under "Time
+  included each month", for a host who may keep such hours. It opens the calendar itself
+  (`/host/calendar?members=1`; in the apps the calendar screen with `members=1`), with a blue line
+  over it: "Hours you add now are for your members only, shown in blue." What she drags or clicks
+  on the calendar then starts as "Members only", until she saves. The first version opened the box
+  with "Day", "From" and "To"; the founder reminded the builder that hours are set on the calendar
+  itself, by dragging and clicking (plan 94), and it was changed before merging. Beside the button:
+  "You have 1 hour a week just for members.", counted from her usual week and left out at zero.
+- **The month's total while she types.** "Members pay $160.00 a month. Your regular price for 2
+  hours is $200.00." under the two fields, from one function for both
+  (`src/lib/home/membership-total.ts`). It is only shown; the page that confirms works the amount
+  out again on the server.
+
+Nothing in the database changed, nor what is saved or who may book what. An app installed before
+this keeps working with its tick box and green blocks. Which points are the builder's own choices
+is listed in the plan.
+
+Checked: the tests, the type check and the style check of the website and of the app. Walked in a
+browser on a private copy at a phone's width: the total while typing, the button, the calendar it
+opens (the blue line, and no box), then at a desktop's width a click on an empty time (one hour,
+"Members only" chosen, drawn in blue), Save, and the line that counts the hours. The app's screens
+were not looked at on a phone or a simulator.
+
+Astra (GPT-6.3 Astra) read the change and named four points. Three were taken: the total says
+nothing while "Offer a membership" is not ticked (switching off keeps her price and time, whatever
+the fields hold); the total reads the fields once when the page is drawn (the browser may have put
+back what she typed); and the address loses its "members=1" once the page is drawn, so loading
+the page again starts as always. Not taken: that a price typed and not yet confirmed is gone
+when she presses "Add hours just for members" and comes back by a link. Nothing was saved at that
+point, and the browser's own Back keeps it.
+
 ## Saved cards with no tick box, and asking right on the host's calendar: the phone apps (plans 121 and 122, 14 December 2026)
 
 The second half of the founder's "Yes, build both". In the apps, a touch on a time on a host's

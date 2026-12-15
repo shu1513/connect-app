@@ -186,8 +186,16 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
 }
 
 /** A box to tick, with its words beside it. The whole row can be touched. */
-export function Tick({ label, checked, onChange, children }: { label: string; checked: boolean; onChange: (checked: boolean) => void; children?: ReactNode }) {
+export function Tick({ label, checked, onChange, children, radio = false }: { label: string; checked: boolean; onChange: (checked: boolean) => void; children?: ReactNode; /** One choice of several, of which exactly one is chosen: drawn round with a dot, and said as a radio button. Pressing the chosen one leaves it chosen. */ radio?: boolean }) {
   const colors = useColors();
+  if (radio) {
+    return (
+      <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked }} onPress={() => onChange(true)} style={styles.tick}>
+        <View style={[styles.tickBox, styles.radioBox, { borderColor: checked ? colors.accent : colors.edge, backgroundColor: colors.surface }]}>{checked ? <View style={[styles.radioDot, { backgroundColor: colors.accent }]} /> : null}</View>
+        <Text style={[styles.words, styles.tickWords, { color: colors.text }]}>{children ?? label}</Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} onPress={() => onChange(!checked)} style={styles.tick}>
       <View style={[styles.tickBox, { borderColor: checked ? colors.accent : colors.edge, backgroundColor: checked ? colors.accent : colors.surface }]}>
@@ -291,6 +299,8 @@ const styles = StyleSheet.create({
   tick: { flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: shape.touch, paddingVertical: 6 },
   tickBox: { width: 28, height: 28, borderWidth: 2, borderRadius: 8, alignItems: "center", justifyContent: "center", marginTop: 2 },
   tickMark: { fontSize: 18, fontWeight: "800", lineHeight: 22 },
+  radioBox: { borderRadius: 14 },
+  radioDot: { width: 14, height: 14, borderRadius: 7 },
   tickWords: { flex: 1 },
   link: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start" },
   back: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start", marginBottom: -8 },

@@ -62,6 +62,12 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
     expect(HOST_WORDS.formSmall).toBe("Nothing is saved yet: the next page shows what the change does, with numbers, and asks you to confirm.");
   });
 
+  it("the way to hours for members only, under the two fields (plans/123)", () => {
+    expect(HOST_WORDS.memberHoursAdd).toBe("Add hours just for members");
+    expect(HOST_WORDS.memberHoursNow(120)).toBe("You have 2 hours a week just for members.");
+    expect(HOST_WORDS.memberHoursNow(90)).toBe("You have 1 hour 30 minutes a week just for members.");
+  });
+
   it("her open invitations, counted", () => {
     expect(HOST_WORDS.invitations(1)).toBe("1 open invitation.");
     expect(HOST_WORDS.invitations(2)).toBe("2 open invitations.");

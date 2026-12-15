@@ -32,7 +32,7 @@ function member(over: Partial<HostMember> = {}, row: Partial<Membership> = {}): 
 const offer = { hostId: MAYAS_ACCOUNT, on: true, pricePer15Cents: 750, includedMinutes: 120, version: 1 } as unknown as MembershipOffer;
 
 function page(members: HostMember[], over: Partial<Extract<HostMembershipPage, { closed: false }>> = {}): HostMembershipPage {
-  return { closed: false, open: true, offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, idNeeded: null, form: { on: true, price: "7.50", minutes: 120 }, invitations: 2, members, ...over };
+  return { closed: false, open: true, offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, idNeeded: null, form: { on: true, price: "7.50", minutes: 120 }, memberHours: { weeklyMinutes: 120 }, invitations: 2, members, ...over };
 }
 
 const answerIn = (position: "on" | "use_only" | "off", from: HostMembershipPage, hostPaused = false) => hostMembershipAnswer(from, { position, hostPaused, regularPricePer15Cents: 1000, notice: null });
@@ -58,9 +58,21 @@ describe("a host's membership for the phone app, in 'on'", () => {
       on: { label: "Offer a membership", value: true },
       price: { label: "Member price per 15 minutes, in US dollars (your regular price is $10.00; it cannot be more)", value: "7.50" },
       time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 90, words: "1 hour 30 minutes" }, { minutes: 120, words: "2 hours" }] },
+      regularPricePer15Cents: 1000,
       button: "See what this changes",
       small: HOST_WORDS.formSmall,
     });
+  });
+
+  it("has the way to hours for members only, with how many her usual week has (plans/123)", () => {
+    expect(answer.memberHours).toEqual({ button: "Add hours just for members", line: "You have 2 hours a week just for members." });
+    expect(answerIn("on", page([busy], { memberHours: { weeklyMinutes: 0 } })).memberHours).toEqual({ button: "Add hours just for members", line: null });
+    // Not for a host who may not keep such hours, nor while the form is greyed out for the identity check.
+    expect(answerIn("on", page([busy], { memberHours: null })).memberHours).toBeNull();
+    expect(answerIn("on", page([busy], { offer: null, idNeeded: "to_do" })).memberHours).toBeNull();
+    // Nor where the apps offer nothing, or her own account is paused: the app's calendar would not offer the choice.
+    for (const position of ["use_only", "off"] as const) expect(answerIn(position, page([busy])).memberHours, position).toBeNull();
+    expect(answerIn("on", page([busy]), true).memberHours).toBeNull();
   });
 
   it("gives a row the website's sentences and every button the row has", () => {

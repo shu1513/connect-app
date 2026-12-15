@@ -72,6 +72,9 @@ export const HOST_WORDS = {
   formOn: "Offer a membership",
   formPrice: (regularPricePer15Cents: number | null) => `Member price per 15 minutes, in US dollars${regularPricePer15Cents ? ` (your regular price is ${formatMoney(regularPricePer15Cents)}; it cannot be more)` : ""}`,
   formTime: "Time included each month",
+  /** Under the two fields: the way to her calendar, where the box for new hours opens with "Members only" chosen (the founder, 14 December 2026). */
+  memberHoursAdd: "Add hours just for members",
+  memberHoursNow: (weeklyMinutes: number) => `You have ${timeWords(weeklyMinutes)} a week just for members.`,
   formButton: "See what this changes",
   formSmall: "Nothing is saved yet: the next page shows what the change does, with numbers, and asks you to confirm.",
 

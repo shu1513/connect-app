@@ -24,6 +24,7 @@ const change = {
   on: { label: "Offer a membership", value: true },
   price: { label: "Member price per 15 minutes, in US dollars", value: "7.50" },
   time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 120, words: "2 hours" }] },
+  regularPricePer15Cents: 1000,
   button: "See what this changes",
   small: "Nothing is saved yet.",
 };
@@ -34,6 +35,7 @@ const page: AppHostMembership = {
   idNeeded: null,
   lines: [{ words: [{ bold: "Your membership is on." }, " Members pay $60.00 a month for 2 hours."] }],
   change,
+  memberHours: { button: "Add hours just for members", line: "You have 2 hours a week just for members." },
   members: { title: "Your members", none: null, rows: [row], small: "What the two buttons do." },
   notKnown: "We could not confirm what happened.",
   lookAgain: "Look again",
@@ -41,7 +43,7 @@ const page: AppHostMembership = {
 };
 
 /** The same host where the apps offer nothing: a short sentence, no form, and only "Pause" and "End membership" on a row. */
-const restricted: AppHostMembership = { ...page, lines: [{ words: ["Your membership is on."] }], change: null, members: { ...page.members!, rows: [{ ...row, undo: null, offer: null }] } };
+const restricted: AppHostMembership = { ...page, lines: [{ words: ["Your membership is on."] }], change: null, memberHours: null, members: { ...page.members!, rows: [{ ...row, undo: null, offer: null }] } };
 
 const ok: AppHostOfferChange = {
   kind: "ok",
@@ -67,6 +69,9 @@ describe("the server's answers about a host's membership", () => {
     // A paused member, and a host whose own account is paused: no button at all.
     expect(isHostMembership({ ...page, change: null, members: { ...page.members!, small: null, rows: [{ ...row, paused: "Paused", terms: null, pause: null, undo: null, offer: null, end: null }] } })).toBe(true);
     expect(isHostMembership({ ...page, members: { ...page.members!, rows: [{ ...row, pause: { month: MONTH, effect: "now", offer: null, button: "Pause now", sure: pauseNowSure } }] } })).toBe(true);
+    // The way to hours for members only, and her regular price for the month's line (plans/123): with or without their second part, and from a server that sends neither yet.
+    expect(isHostMembership({ ...page, memberHours: { button: "Add hours just for members", line: null }, change: { ...change, regularPricePer15Cents: null } })).toBe(true);
+    expect(isHostMembership({ ...page, memberHours: undefined, change: { ...change, regularPricePer15Cents: undefined } })).toBe(true);
   });
 
   it("are not taken when a part the screen reads is missing or of the wrong kind", () => {
@@ -82,6 +87,9 @@ describe("the server's answers about a host's membership", () => {
       { ...page, change: { ...change, time: { ...change.time, choices: [] } } },
       { ...page, change: { ...change, on: { label: "Offer a membership", value: "yes" } } },
       { ...page, change: { ...change, price: { label: "Member price", value: 7.5 } } },
+      { ...page, change: { ...change, regularPricePer15Cents: "10.00" } },
+      { ...page, memberHours: { button: "", line: null } },
+      { ...page, memberHours: { button: "Add hours just for members", line: 2 } },
       { ...page, members: { ...page.members!, rows: null } },
       withRow({ ...row, id: "nine" }),
       withRow({ ...row, name: "" }),

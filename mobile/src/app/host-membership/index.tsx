@@ -7,6 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { plainWords } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
+import { monthTotalWords } from "../../../../src/lib/home/membership-total";
 import { afterStep, formKey, isHostMembership, staysAfter, timeBeside, timeChosen, typedFrom, type Typed } from "@/lib/host-membership-rules";
 import { useOpening } from "@/lib/opening";
 import { IdNeeded } from "@/requests/id-needed";
@@ -192,6 +193,9 @@ export default function HostMembershipScreen() {
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { change, members } = page;
   const idle = busy === null;
+  // What a month costs a member, said while she types (plans/123). Shown only: the next screen is the server's own figures.
+  // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
+  const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null }) : null;
   const at = (button: string, row: AppHostMember) => busy === `${button}:${row.id}`;
 
   return (
@@ -231,6 +235,18 @@ export default function HostMembershipScreen() {
             <Button label="Less time" kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, -1) })} />
             <Button label="More time" kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, 1) })} />
           </View>
+          {total ? (
+            <View accessibilityLiveRegion="polite">
+              <Words>{total}</Words>
+            </View>
+          ) : null}
+          {/* The way to hours for members only: her calendar, with the box for new hours open and "Members only" chosen. */}
+          {page.memberHours ? (
+            <>
+              <Button label={page.memberHours.button} kind="plain" disabled={!idle} onPress={() => router.push({ pathname: "/hosting/calendar", params: { members: "1" } })} />
+              {page.memberHours.line ? <Words soft>{page.memberHours.line}</Words> : null}
+            </>
+          ) : null}
           <Button label={change.button} disabled={!idle || page.idNeeded !== null} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) } })} />
           <Words soft>{change.small}</Words>
         </Card>

@@ -55,7 +55,12 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
     if (!isThing(price) || !isLabel(price.label) || !isText(price.value)) return false;
     if (!isThing(time) || !isLabel(time.label) || !isWhole(time.value) || !Array.isArray(time.choices) || time.choices.length === 0) return false;
     if (!time.choices.every((choice) => isThing(choice) && isWhole(choice.minutes) && isLabel(choice.words))) return false;
+    // Her regular price, for the line that says what a month costs (plans/123). A server from before this sends none: the line then leaves it out.
+    if (change.regularPricePer15Cents !== undefined && change.regularPricePer15Cents !== null && !isWhole(change.regularPricePer15Cents)) return false;
   }
+  // The way to hours for members only (plans/123). A server from before this sends none: no button then.
+  const { memberHours } = data;
+  if (memberHours !== undefined && memberHours !== null && !(isThing(memberHours) && isLabel(memberHours.button) && isTextOrNull(memberHours.line))) return false;
   if (members !== null) {
     if (!isThing(members) || !isLabel(members.title) || !isTextOrNull(members.none) || !isTextOrNull(members.small)) return false;
     if (!Array.isArray(members.rows) || !members.rows.every(isMemberRow)) return false;
