@@ -2,11 +2,14 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { readChoices } from "@/lib/app-door/people";
-import type { AppFollowDone } from "@/lib/app-door/types";
+import type { AppBlockDone, AppFollowDone } from "@/lib/app-door/types";
 import { saveChoices } from "@/lib/follows/emails";
 import { follow, FollowError, unfollow } from "@/lib/follows/follows";
 import { FOLLOWING_WORDS } from "@/lib/people/people-words";
 import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
+import { publicProfile } from "@/lib/profiles/profiles";
+import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { block, BlockError } from "@/lib/safety/blocks";
 
 const WRONG = FOLLOWING_WORDS.wentWrong;
 
@@ -26,6 +29,7 @@ async function hostOf(typed: string): Promise<string | null> {
  *   POST /api/app/hosts/[handle]/unfollow   stop following, or say "don't follow" before there is a following
  *   POST /api/app/hosts/[handle]/choices    { tellOnline?: boolean, hours?: { from, to } | null }
  *                                           the email about "available now", and its hours (minutes of the day)
+ *   POST /api/app/hosts/[handle]/block      block her, from her page (plans/120, decision 29); also for a paused person
  *
  * Who follows comes from the sign-in, never from what is sent. **The choice about emails for new
  * diary posts is not among these, and is never touched from here:** the function underneath
@@ -33,7 +37,7 @@ async function hostOf(typed: string): Promise<string | null> {
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/[step]">) {
   const { handle, step } = await ctx.params;
-  if (step !== "follow" && step !== "unfollow" && step !== "choices") {
+  if (step !== "follow" && step !== "unfollow" && step !== "choices" && step !== "block") {
     const anyone = await appRequest(request, "anyone");
     return anyone instanceof Response ? anyone : refuse("not_found");
   }
@@ -55,6 +59,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   }
 
   const hostId = await hostOf(handle);
+  if (step === "block") {
+    try {
+      // Only a host whose page anyone may open, as the page offers it. With no such host, a hidden page, or one's own
+      // page, this is quietly nothing and answered the same: nothing is given away about a handle, and no block is
+      // made that the list of blocked people would then show.
+      let words: string = BLOCK_WORDS.done;
+      const open = await publicProfile(handle);
+      if (open && open.userId !== me.id) {
+        const { callsNotCancelled } = await block({ blockerId: me.id, blockedId: open.userId, now });
+        if (callsNotCancelled > 0) words = BLOCK_WORDS.notCancelled(callsNotCancelled);
+      }
+      const body: AppBlockDone = { words };
+      return answer(body);
+    } catch (error) {
+      if (!(error instanceof BlockError)) console.error("[safety] could not block from a host's page in the app", error);
+      return refuse("not_valid", error instanceof BlockError ? error.message : BLOCK_WORDS.wrong);
+    }
+  }
   if (step === "unfollow") {
     try {
       // With no such host this is quietly nothing, and answered the same: nothing is given away about a handle.

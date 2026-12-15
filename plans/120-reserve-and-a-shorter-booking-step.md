@@ -269,6 +269,31 @@ sight there.
     what happens: cancelling a request that was not accepted yet is free. Not changed: the
     Payment Terms still say "take the request back" (their next draft), and "take back" where
     it means something else (a bank taking money back, a host taking an offer back).
+28. On Sam's page of a request, Maya's picture and name stand under the title "Call request
+    to Maya" and lead to her page (the founder, 14 December: "maybe just Maya's profile is
+    linked there with her icon? (should be on top instead of bottom…)"). The line "Open the
+    host's page" at the bottom of the app's screen is gone. The website's page gets the same
+    line under its title. The picture is shown only while her page is open to everyone;
+    otherwise the first letter of her name. My choice: the name is underlined, as links are.
+29. "Report Maya" and "Block Maya" are no longer on Sam's page of a request that waits (the
+    founder, 14 December: "it is strange to have those on that page. maybe 'Block Maya' on
+    Maya's profile page?"). Maya's page, which already had "Report this page" at its end, now
+    has "Block Maya" beside it, on the website and in the apps, for anyone signed in who is
+    not Maya and has not blocked her yet; the app asks "Maya and you will have no more calls
+    with each other…" first, as before. My choices, not asked: (a) both stay on the request's
+    page once Maya has accepted and there is a call, because a report made from there names
+    that call; (b) both stay there while Maya's page cannot be opened by everyone (she hid
+    it, was paused, or closed her account), because the request is then the only place left
+    to report or block her; (c) Maya's own view of Sam's request keeps both, since Sam has no
+    page; (d) blocking from her page needs no request first (the website already allowed
+    blocking anyone by its form). Not changed: the call's own pages.
+    Astra's points, taken: only a host whose page anyone may open can be blocked from her
+    page (a guessed or hidden name makes no block); someone blocked from her page stands in
+    the list of blocked people under her host name, never her account name; with a block
+    between the two, the request keeps its own "Report" and "Block" and shows no picture;
+    the app forgets the feed it kept. Not taken: an app from before this change shows no
+    "Block" for a waiting request and has none on her page. No app has gone to a store yet,
+    so there is no such app in anyone's hands; the server and the apps go out together.
 
 ## For the lawyer
 

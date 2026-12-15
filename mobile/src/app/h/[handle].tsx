@@ -1,12 +1,13 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { isHostPage, nowPayAfter } from "@/lib/host-rules";
+import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { HostVideos } from "@/posts/host-videos";
@@ -164,12 +165,14 @@ function OneHostPage({ handle }: { handle: string }) {
     setPulling(false);
   }
 
-  /** Follow, or stop following: by the server's own functions, and the page is read again after. */
-  async function setFollow(step: "follow" | "unfollow") {
+  /** Follow, stop following, or block her: by the server's own functions, and the page is read again after. */
+  async function setFollow(step: "follow" | "unfollow" | "block") {
     if (sending.current) return;
     sending.current = true;
     setFollowing(true);
     const answer = await ask<AppFollowDone>(`/api/app/hosts/${handle}/${step}`, { body: {} });
+    // Whatever became of a block: what the phone kept about her (lists, the feed) is not shown again.
+    if (step === "block") blockSent();
     if (answer.ok) setNotice(typeof answer.data.words === "string" ? answer.data.words : null);
     else if (answer.code === "not_valid" || answer.code === "unreachable" || answer.code === "paused") setNotice(answer.message);
     else {
@@ -396,6 +399,19 @@ function OneHostPage({ handle }: { handle: string }) {
         {page.videos ? <HostVideos videos={page.videos} onChanged={load} /> : null}
         {/* Last on the page, one tap as before (plans/75, choice B). */}
         {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { profile: page.handle } })} /> : null}
+        {/* Blocking her, from her own page (plans/120, decision 29, the founder). It is asked once more, in the server's words. */}
+        {page.block ? (
+          <TextLink
+            label={page.block.label}
+            onPress={() => {
+              const sure = page.block!;
+              Alert.alert(sure.label, sure.sure, [
+                { text: sure.no, style: "cancel" },
+                { text: sure.yes, style: "destructive", onPress: () => void setFollow("block") },
+              ]);
+            }}
+          />
+        ) : null}
       </Page>
   );
 }

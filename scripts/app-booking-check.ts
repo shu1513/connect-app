@@ -557,8 +557,8 @@ async function main() {
       const { reply, body } = await requestPage(freeId, cust.jar);
       const made1 = await row(freeId);
       check("the customer reads their request", reply.status === 200 && body?.id === freeId && body.title === `Call request to ${maya.displayName}` && body.stage === "waiting" && body.stageWords === "Sent. Waiting for the host's answer.", reply.text.slice(0, 160));
-      check("it has exactly the parts the app knows", keys(body) === "block,call,card,countdown,finish,hearBy,host,hostHandle,id,minutes,notice,price,reason,refreshSeconds,report,role,stage,stageWords,startsAt,takeBack,takeBackSure,title,waitingWords,write" && body?.role === "customer" && body.host === null, keys(body));
-      check("once the request was sent, the customer can report the host from it", body?.report === `Report ${maya.displayName}`);
+      check("it has exactly the parts the app knows", keys(body) === "block,call,card,countdown,finish,hearBy,host,hostCard,hostHandle,id,minutes,notice,price,reason,refreshSeconds,report,role,stage,stageWords,startsAt,takeBack,takeBackSure,title,waitingWords,write" && body?.role === "customer" && body.host === null, keys(body));
+      check("a customer whose request waits reads neither \"Report\" nor \"Block\" on it: both are on the host's page", body?.report === null && body.block === null, JSON.stringify([body?.report, body?.block]));
       check("with when, the price, and by when the answer comes", body?.startsAt === made1.startsAt.toISOString() && body.minutes === 30 && body.price.label === "Price" && body.price.words === "Free" && body.hearBy?.at === made1.respondBy?.toISOString() && body.hearBy?.label === "You will hear by");
       check("taking it back is asked about once more, in words that promise only what is true", body?.takeBackSure?.words === "The host will no longer be able to accept it. This cannot be undone." && body.takeBackSure.yes === "Cancel request" && body.takeBackSure.no === "Keep it");
       check("it can be taken back, asks again by itself, and has no card step", body?.takeBack === "Cancel request" && body.refreshSeconds === 20 && body.card === null && body.call === null && body.notice === null && body.waitingWords === null);
@@ -868,10 +868,12 @@ async function main() {
       await setPaused(guest.id, true);
       const own = await requestPage(id, guest.jar);
       check(
-        "a customer paused a moment ago still reads their own request, and is offered only what a paused person may do: take it back, report, block",
-        own.body?.stageWords === "Sent. Waiting for the host's answer." && own.body.title === `Call request to ${self.displayName}` && own.body.takeBack !== null && own.body.card === null && own.body.report === `Report ${self.displayName}` && own.body.block?.label === `Block ${self.displayName}`,
+        "a customer paused a moment ago still reads their own request, and is offered only what a paused person may do there: cancel it (\"Report\" and \"Block\" are on the host's page)",
+        own.body?.stageWords === "Sent. Waiting for the host's answer." && own.body.title === `Call request to ${self.displayName}` && own.body.takeBack !== null && own.body.card === null && own.body.report === null && own.body.block === null,
         own.reply.text.slice(0, 200),
       );
+      const herPage = await asApp(`/api/app/hosts/${self.handle}`, { jar: guest.jar });
+      check("and the host's page offers the paused customer to report it and to block her", herPage.status === 200 && (herPage.json as { report?: string | null; block?: { label?: string } | null }).block?.label === `Block ${self.displayName}` && (herPage.json as { report?: string | null }).report === "Report this page", herPage.text.slice(0, 160));
       const hostLooks = await requestPage(id, second.jar);
       check("the host, asking for that request directly, is told it is no longer available: no name in any field, and no step", withheld(hostLooks.reply, [guest.name]) && hostLooks.body?.role === "host", hostLooks.reply.text.slice(0, 240));
       check('"Report" and "Block" are still there for her, under labels that name nobody', hostLooks.body?.report === "Report this person" && hostLooks.body.block?.label === "Block this person" && hostLooks.body.block.sure.startsWith("This person and you will have no more calls with each other"), JSON.stringify([hostLooks.body?.report, hostLooks.body?.block]));

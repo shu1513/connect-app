@@ -3,6 +3,9 @@
  * phone app (plans/45-phone-apps/06-asking-for-a-call.md): the request, which of its two people
  * is looking, and what that person may know about the other.
  */
+import { openPhotosOf } from "@/lib/profiles/photo";
+import { publicProfile } from "@/lib/profiles/profiles";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -44,6 +47,13 @@ export type RequestPage = Found & {
   note: Awaited<ReturnType<typeof hostNoteAbout>> | null;
   /** For the host: the customer's photo, only if this host is handed it. */
   customerPhotoId: string | null;
+  /** For the customer: the picture on the host's page, while her page is open to everyone (plans/120, decision 28). */
+  hostPhotoId: string | null;
+  /**
+   * For the customer: the host's page is open to everyone right now. Her page then offers "Report this page" and
+   * "Block", so a request that has not become a call does not repeat them (plans/120, decision 29).
+   */
+  hostPageOpen: boolean;
   /**
    * For the customer of a request at its card step for a time the host kept (plans/56): the kept time is over
    * (she removed it, or its start has passed), so saving a card would book nothing.
@@ -97,6 +107,9 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
   // The rating, the ID mark and the photo only while the two may still act: the one rule of may-act.ts, as on the lists.
   const mayAct = role === "host" && (await mayStillAct(booking.hostId, booking.customerId));
   const showRating = mayAct && !testCall;
+  // With a block between the two, the customer's page of the request leads nowhere: no picture, and its own
+  // "Report" and "Block" stay (plans/120, decisions 28 and 29).
+  const apart = role === "customer" && (await isBlockedEitherWay(booking.customerId, booking.hostId));
   return {
     booking,
     role,
@@ -113,6 +126,8 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     // learns nothing about it here.
     // (Since plans/98 a host is also handed the photo of someone who follows her; on a test call it stays out all the same.)
     customerPhotoId: showRating ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
+    hostPageOpen: role === "customer" && profile && !apart ? (await publicProfile(profile.handle)) !== null : false,
+    hostPhotoId: role === "customer" && profile && !apart ? ((await openPhotosOf([booking.hostId])).get(booking.hostId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
     cardClock: role === "customer" && booking.stage === "card" ? await cardClockOf(booking, profile?.displayName ?? other?.name ?? "This host", now) : null,
   };
