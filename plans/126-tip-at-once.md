@@ -64,6 +64,17 @@ message that changes the record, the call may cost a little more or less than th
 the tip itself is the amount Sam picked and does not change. And a tip can now be given a few
 minutes before the record is final, as a rating can (plan 125).
 
+## What Astra found (GPT-6.3 Astra)
+
+Two points, about the amounts only; none about money.
+
+1. Taken: after a call that is paid for afterwards (plan 85) the likely cost came out too
+   small, because its last stretch has no hold yet. For such a call no likely cost is worked
+   out: its tip box offers the plain $5, $10 and $20 until the record is final.
+2. Not taken: if the video service's last "left the call" message arrives in the few
+   thousandths of a second between two reads of one page, the box can show the plain amounts
+   once. Opening the page again shows the shares. Nothing is charged wrongly either way.
+
 ## Not built, and why
 
 - **The tip box on the screen "The call has ended".** One press away; that screen already has

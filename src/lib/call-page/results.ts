@@ -112,9 +112,11 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     const answer = request?.request.status === "answered" ? request.answers.find((a) => a.paymentId === held.id) : undefined;
     const cents = record === null || !answer || answer.choice === "full" ? record : answer.choice === "less" ? Math.min(answer.maxCents ?? 0, record) : 0;
     toBeCharged.set(held.id, cents !== null && cents < MIN_CHARGE_CENTS ? 0 : cents);
-    if (owed.is === "not_final") {
+    // (Not for a call that is paid for afterwards: its last stretch has no hold yet, so the holds there are would
+    // give too small a sum. Its tip box offers the plain amounts until the record is final.)
+    if (owed.is === "not_final" && !held.payAfter) {
       const early = await owedFor(call, held, now, db, { early: true });
-      if (early.is === "amount") likely.set(held.id, held.kind === "member_call" || held.payAfter ? Math.min(early.cents, held.bookedCents) : early.cents);
+      if (early.is === "amount") likely.set(held.id, held.kind === "member_call" ? Math.min(early.cents, held.bookedCents) : early.cents);
     }
   }
   // When each payment's money is taken by itself. They share the call's moment, with one exception that settling

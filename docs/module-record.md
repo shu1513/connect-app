@@ -18417,3 +18417,9 @@ browser: a call at $60.00 for 15 minutes, ended by the host after 19 of 30 minut
 customer's "Call results" shows the stars and right under them "Thank Maya with a tip" with
 10% ($7.60), 20% ($15.20), 30% ($22.80); after his 5 stars the box is still there; "Give a tip"
 leads to the summary of $15.20.
+
+Astra (GPT-6.3 Astra) read the change: nothing about money. One point about the amounts was
+taken: after a call that is paid for afterwards (plan 85) no likely cost is worked out, because
+its last stretch has no hold yet, so its tip box offers the plain amounts until the record is
+final. One was not taken and is in the plan. scripts/tip-check.ts was run again afterwards and
+passes.
