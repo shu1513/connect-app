@@ -7,7 +7,6 @@ import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } fro
 import { cardStepOpen } from "@/lib/booking/rules";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { readNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
@@ -36,7 +35,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // What this page shows is gathered in one place, for this page and for the phone app (request-page.ts).
   const found = await gatherRequest(user.id, id, new Date());
   if (!found) notFound();
-  const { booking, role, byMember, paid, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, keptOver } = found;
+  const { booking, role, byMember, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, keptOver } = found;
   const notice = readNotice(`/bookings/${id}`, await props.searchParams);
   const price = requestPrice(booking, role);
   const ended = endedWords(booking, role);
@@ -168,11 +167,10 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
 
       {role === "customer" && booking.stage === "waiting" && (
         <>
+          {/* No paragraph under a request that waits (plans/120, decision 26, the founder): the page before said it. */}
           {booking.source === "now" && booking.respondBy ? (
             <NowWaiting bookingId={booking.id} respondBy={booking.respondBy.toISOString()} hostName={otherName ?? "the host"} />
-          ) : (
-            <p className="mt-6 text-sm opacity-70">{REQUEST_WORDS.waiting(paid && !byMember ? formatMoney(booking.totalCents) : null)}</p>
-          )}
+          ) : null}
           <form action={takeBackAction} className="mt-4">
             <input type="hidden" name="id" value={booking.id} />
             <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">

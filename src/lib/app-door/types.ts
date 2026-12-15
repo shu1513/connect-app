@@ -752,7 +752,7 @@ export type AppBooking = {
    * card sheet was closed and the request is still not sent (closed without a card, a card that was not
    * saved, a card not confirmed yet). Null at every other stage.
    */
-  card: { title: string; words: string; button: string; deadline: AppPart[]; givenUp: string; notSaved: string; notConfirmed: string; checkAgain: string; /** The host's heading, shown above the card's words; null when her page shows no account. */ heading: AppHeading | null } | null;
+  card: { title: string; words: string; button: string; /** Stripe's public key: the app sets Stripe up with it before it shows the card field (plans/120, decision 25). */ publishableKey: string; deadline: AppPart[]; givenUp: string; notSaved: string; notConfirmed: string; checkAgain: string; /** The host's heading, shown above the card's words; null when her page shows no account. */ heading: AppHeading | null } | null;
   /**
    * For the customer of a call asked for "now" that waits for its answer: the countdown. `now` is the server's own
    * clock at the moment of answering and `by` the moment the host's time is up: the app counts from the one to the

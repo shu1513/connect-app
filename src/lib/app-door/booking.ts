@@ -25,7 +25,7 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
-import { formatMoney } from "@/lib/payments/access";
+import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { named } from "./people";
@@ -177,7 +177,7 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
 export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}): Promise<AppBooking | null> {
   const found = await gatherRequest(person.id, bookingId, now);
   if (!found) return null;
-  const { booking, role, paid } = found;
+  const { booking, role } = found;
   const mine = role === "customer";
   // The two may no longer act, and this reader is told nothing about the other person: one sentence, no step, and
   // "Report" and "Block" (for a request that was sent) under labels that name nobody.
@@ -233,6 +233,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           // The app said "Enter your card by 5:10 PM. After that this unsent request ends by itself."; the founder took the
           // line off on 14 December 2026 (plans/120, decision 24). The field stays, empty, for an app built before.
           deadline: [],
+          publishableKey: stripePublishableKey(),
           givenUp: REQUEST_WORDS.cardGivenUp,
           notSaved: REQUEST_WORDS.cardNotSaved,
           notConfirmed: REQUEST_WORDS.cardNotConfirmed,
@@ -246,7 +247,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
       ? { now: now.toISOString(), by: booking.respondBy!.toISOString(), title: NOW_WORDS.asking(found.otherName ?? "the host"), before: NOW_WORDS.theyHaveBefore, after: NOW_WORDS.theyHaveAfter, up: NOW_WORDS.theirTimeUp, words: NOW_WORDS.whileWaiting("app") }
       : null,
     // (A call asked for "now" is not one of several requests for a time: its wait says its own words, above.)
-    waitingWords: mine && waiting && !asking ? REQUEST_WORDS.waiting(paid && !found.byMember ? formatMoney(booking.totalCents) : null) : null,
+    // No paragraph under a request that waits (plans/120, decision 26, the founder): the page before said it. The part stays for apps built before.
+    waitingWords: null,
     takeBack: mine && waiting ? REQUEST_WORDS.takeBack : null,
     takeBackSure: mine && waiting ? { words: REQUEST_WORDS.takeBackSure, yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
     host: mine ? null : withheld ? NOBODY : await hostPart(found, person.paused),

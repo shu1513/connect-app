@@ -188,11 +188,11 @@ export function isBooking(data: unknown): data is AppBooking {
   if (block !== null && !(isThing(block) && isText(block.label) && isText(block.sure) && isText(block.yes) && isText(block.no))) return false;
   const card = data.card;
   if (card === null) return true;
-  return isThing(card) && isText(card.title) && isText(card.words) && isText(card.button) && isSentence(card.deadline) && isText(card.givenUp) && isText(card.notSaved) && isText(card.notConfirmed) && isText(card.checkAgain) && (card.heading === null || isHeading(card.heading));
+  return isThing(card) && isText(card.title) && isText(card.words) && isText(card.button) && isSentence(card.deadline) && isText(card.givenUp) && isText(card.notSaved) && isText(card.notConfirmed) && isText(card.checkAgain) && (card.publishableKey === undefined || isText(card.publishableKey)) && (card.heading === null || isHeading(card.heading));
 }
 
 /**
- * Whether an answer really is what Stripe's card sheet needs: a secret for saving a card (never one
+ * Whether an answer really is what saving a card with Stripe needs: a secret for saving a card (never one
  * for a payment), and one of Stripe's keys that may be shown (never a secret key).
  */
 export function isCardStep(data: unknown): data is AppCardStep {
@@ -224,11 +224,6 @@ export function isStripeCheckPage(address: unknown): address is string {
   } catch {
     return false;
   }
-}
-
-/** The address of the app's own screen for a request: where the card sheet comes back to after a bank's approval. */
-export function requestScreen(scheme: string, bookingId: string): string | null {
-  return isId(bookingId) && /^[a-z][a-z0-9+.-]*$/.test(scheme) ? `${scheme}://bookings/${bookingId}` : null;
 }
 
 /** The id of a time a host keeps for this person, as the summary's address carries it; null when it is no id. */

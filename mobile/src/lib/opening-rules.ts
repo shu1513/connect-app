@@ -59,7 +59,7 @@ export function isStart(data: unknown): data is AppStart {
  */
 export function pausedWords(supportEmail: string): string[] {
   return [
-    "Your account is paused. You can still look at your calls, take a request back, cancel a call, and report or block someone. You cannot book, host or join calls.",
+    "Your account is paused. You can still look at your calls, cancel a request or a call, and report or block someone. You cannot book, host or join calls.",
     `The reason is in the email we sent you when your account was paused, and on the ${APP_NAME} website.`,
     `If you think this is a mistake, write to ${supportEmail}.`,
   ];

@@ -1,4 +1,4 @@
-import { cardFold, chosenTime, foldedPoints, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
+import { cardFold, chosenTime, foldedPoints, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, sameId, tickedFor } from "./book-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -39,7 +39,7 @@ const booking = {
   minutes: 30,
   price: { label: "Price", words: "$40.00" },
   hearBy: null,
-  card: { title: "Your card", words: "Nothing is charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Instagram @mayamakes", below: "Maya" } },
+  card: { title: "Your card", words: "Nothing is charged now.", button: "Save card and send request", publishableKey: "pk_test_x", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Instagram @mayamakes", below: "Maya" } },
   countdown: null,
   waitingWords: null,
   takeBack: null,
@@ -174,7 +174,7 @@ describe("what a customer reads before asking for a call right now", () => {
 
 describe("the wait for a call asked for now, on a request's page", () => {
   it("is taken with its countdown whole, and not with a moment or a sentence missing", () => {
-    const waiting = { ...booking, stage: "waiting", card: null, takeBack: "Take this request back", takeBackSure: { words: "Sure?", yes: "Take it back", no: "Keep it" }, refreshSeconds: 2 };
+    const waiting = { ...booking, stage: "waiting", card: null, takeBack: "Cancel request", takeBackSure: { words: "Sure?", yes: "Cancel request", no: "Keep it" }, refreshSeconds: 2 };
     expect(isBooking({ ...waiting, countdown })).toBe(true);
     expect(isBooking({ ...waiting, countdown: { ...countdown, by: "soon" } })).toBe(false);
     expect(isBooking({ ...waiting, countdown: { ...countdown, up: undefined } })).toBe(false);
@@ -207,11 +207,11 @@ describe("what a tick of the card box was given for", () => {
 describe("a request's page", () => {
   it("takes a page at the card step and one that waits", () => {
     expect(isBooking(booking)).toBe(true);
-    const sure = { words: "The host will no longer be able to accept it.", yes: "Take it back", no: "Keep it" };
-    expect(isBooking({ ...booking, stage: "waiting", card: null, hearBy: { label: "You will hear by", at: "2026-11-21T14:18:00.913Z" }, takeBack: "Take this request back", takeBackSure: sure, refreshSeconds: 20, waitingWords: "…" })).toBe(true);
+    const sure = { words: "The host will no longer be able to accept it.", yes: "Cancel request", no: "Keep it" };
+    expect(isBooking({ ...booking, stage: "waiting", card: null, hearBy: { label: "You will hear by", at: "2026-11-21T14:18:00.913Z" }, takeBack: "Cancel request", takeBackSure: sure, refreshSeconds: 20, waitingWords: "…" })).toBe(true);
     expect(isBooking({ ...booking, stage: "accepted", card: null, call: { id: ID } })).toBe(true);
     // A button to take it back without the question to ask first is not taken.
-    expect(isBooking({ ...booking, stage: "waiting", card: null, takeBack: "Take this request back", takeBackSure: null })).toBe(false);
+    expect(isBooking({ ...booking, stage: "waiting", card: null, takeBack: "Cancel request", takeBackSure: null })).toBe(false);
   });
   it("refuses an answer with a part missing or of the wrong kind", () => {
     expect(isBooking({ ...booking, id: "../start" })).toBe(false);
@@ -377,11 +377,6 @@ describe("addresses the app makes itself", () => {
     expect(isId("157202f9-5fd5-49e8-a4b7-e80af19ab4e8/card")).toBe(false);
     expect(isId("../../start")).toBe(false);
     expect(isId(undefined)).toBe(false);
-  });
-  it("the card sheet comes back to the request's own screen", () => {
-    expect(requestScreen("connect", ID)).toBe(`connect://bookings/${ID}`);
-    expect(requestScreen("connect", "x")).toBeNull();
-    expect(requestScreen("https://example.com/?", ID)).toBeNull();
   });
   it("a chosen time is a moment and a whole length", () => {
     expect(chosenTime("2026-11-21T17:00:00.000Z", "30")).toEqual({ start: "2026-11-21T17:00:00.000Z", length: 30 });

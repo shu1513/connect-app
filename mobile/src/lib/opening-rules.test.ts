@@ -62,7 +62,7 @@ describe("what the app shows when it opens", () => {
   it("tells a paused person where the reason is and where to write, and never a reason itself", () => {
     const words = pausedWords("support@connect.example");
     expect(words[0]).toContain("Your account is paused.");
-    expect(words[0]).toContain("take a request back, cancel a call, and report or block someone");
+    expect(words[0]).toContain("cancel a request or a call, and report or block someone");
     expect(words.join(" ")).toContain(`in the email we sent you when your account was paused, and on the ${APP_NAME} website`);
     expect(words.join(" ")).toContain("write to support@connect.example");
     expect(words.join(" ")).not.toMatch(/Reason:/);

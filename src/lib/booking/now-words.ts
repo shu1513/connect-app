@@ -126,7 +126,7 @@ export function nowPoints(input: { hostName: string; hostToo: boolean; where: Wh
   const points: Part[][] = [
     [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is held or charged."],
     ["When they accept, the call starts ", { bold: "about a minute later" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
-    ["You can take the request back for free until it is accepted, and cancel for free until the call starts."],
+    ["You can cancel the request for free until it is accepted, and the call for free until it starts."],
   ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
   return points;
@@ -155,7 +155,7 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
   const points: Part[][] = [
     [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is charged."],
     ["When they accept, the call starts ", { bold: "about a minute later" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
-    ["You can take the request back for free until it is accepted, and cancel for free until the call starts."],
+    ["You can cancel the request for free until it is accepted, and the call for free until it starts."],
     [
       { bold: "There is no length to choose." },
       ` The call goes on until one of you ends it, for up to ${PAY_AFTER.longestMinutes / 60} hours. If ${hostName} or you have a booked call coming up, this call ends ${PAY_AFTER.gapMinutes} minutes before it, and the call screen says so from the start.`,
