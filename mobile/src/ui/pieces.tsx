@@ -6,8 +6,8 @@
  * Each button and field has a name a screen reader can say, is at least 44 points tall, and its
  * text grows with the phone's text size.
  */
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps, type ViewProps } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps, type ViewProps } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { shape, type, useColors } from "./theme";
 
@@ -19,13 +19,39 @@ import { shape, type, useColors } from "./theme";
 export function Page({ title, children, refreshing, onRefresh, said, place, still }: { title?: string; children: ReactNode; refreshing?: boolean; onRefresh?: () => void; /** The page does not scroll for now: something on it is being dragged. */ still?: boolean; /** What the page has to say at its top about a step just taken: when it changes to something, the page goes to its top, where that is. */ said?: string | null; /** A place further down the page that the screen asks for (a button that leads to a part of the page): how far down it begins. Each new one given brings the page there. */ place?: { y: number } | null }) {
   const colors = useColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Where the page stands, and a place it is asked to keep for a moment (`KeepsPlace` says why): while that
+  // lasts, a jump towards the top that the person's finger did not make is taken back at once. A move further
+  // down ends it: that is the phone bringing a field the person touched above the keyboard.
+  const at = useRef(0);
+  const held = useRef<{ y: number; until: number } | null>(null);
+  // The person's own finger: moving the page now, or lifted with the page still gliding on.
+  const finger = useRef({ down: false, gliding: false });
+  const hold = useCallback(() => {
+    // Only Android jumps. And a page the person is moving themselves is left to them.
+    if (Platform.OS !== "android" || finger.current.down || finger.current.gliding) return;
+    held.current = { y: at.current, until: Date.now() + HOLD_MS };
+  }, []);
+  const scrolled = (y: number) => {
+    const keep = held.current;
+    if (keep && Date.now() < keep.until && y <= keep.y + 2) {
+      if (y < keep.y - 2) scroll.current?.scrollTo({ y: keep.y, animated: false });
+      return;
+    }
+    held.current = null;
+    at.current = y;
+  };
+  // The page's own moves below end a hold: they are meant.
   // A long page whose button is far down: what became of the press is said at the top, so the page goes there.
   useEffect(() => {
-    if (said) scroll.current?.scrollTo({ y: 0, animated: true });
+    if (!said) return;
+    held.current = null;
+    scroll.current?.scrollTo({ y: 0, animated: true });
   }, [said]);
   // A button that leads to a part of the page further down (plans/75-easier-to-use.md, part 1): the page goes there, a little above it.
   useEffect(() => {
-    if (place) scroll.current?.scrollTo({ y: Math.max(place.y - 12, 0), animated: true });
+    if (!place) return;
+    held.current = null;
+    scroll.current?.scrollTo({ y: Math.max(place.y - 12, 0), animated: true });
   }, [place]);
   // Counts up whenever the page has stopped moving, so a piece that needs to know whether it is on the screen can look.
   const [settled, setSettled] = useState(0);
@@ -54,15 +80,33 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
           contentContainerStyle={styles.page}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!still}
-          onScrollEndDrag={moved}
-          onMomentumScrollEnd={moved}
+          onScroll={(event) => scrolled(event.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={32}
+          // The person's own scrolling is never taken back.
+          onScrollBeginDrag={() => {
+            held.current = null;
+            finger.current.down = true;
+          }}
+          onScrollEndDrag={() => {
+            finger.current.down = false;
+            moved();
+          }}
+          onMomentumScrollBegin={() => {
+            finger.current.gliding = true;
+          }}
+          onMomentumScrollEnd={() => {
+            finger.current.gliding = false;
+            moved();
+          }}
           onContentSizeChange={moved}
           // Pulling the page down asks the server again, on a page that has something to ask.
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} /> : undefined}
         >
           <Settled.Provider value={{ settled, top: view.top, bottom: view.bottom }}>
-            {title ? <Title>{title}</Title> : null}
-            {children}
+            <Hold.Provider value={hold}>
+              {title ? <Title>{title}</Title> : null}
+              {children}
+            </Hold.Provider>
           </Settled.Provider>
         </ScrollView>
         </View>
@@ -72,6 +116,22 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
 }
 
 const Settled = createContext({ settled: 0, top: 0, bottom: 0 });
+
+/** How long a page keeps its place after `KeepsPlace` asked it to. */
+const HOLD_MS = 800;
+const Hold = createContext<() => void>(() => undefined);
+/**
+ * Put around a piece that would move the page when it appears: the page then stays where it is for a moment.
+ * Stripe's card field is such a piece. On Android it takes the focus the moment it appears, before it has a
+ * place on the page, and the page jumped to its very top (found on the Android walk of plan 122).
+ */
+export function KeepsPlace({ children }: { children: ReactNode }) {
+  const hold = useContext(Hold);
+  useLayoutEffect(() => {
+    hold();
+  }, [hold]);
+  return <>{children}</>;
+}
 /**
  * For a piece that must know whether it is in sight: `settled` changes each time the page has come
  * to rest after moving or growing (the moment to look), and `top` and `bottom` say where on the

@@ -17,7 +17,7 @@ import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { IdNeeded } from "@/requests/id-needed";
 import { NoteBox } from "@/requests/note-box";
 import { Propose } from "@/requests/propose";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, KeepsPlace, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -475,14 +475,13 @@ function OneRequest({ id }: { id: string }) {
           <Heading>{page.card.title}</Heading>
           {page.card.words ? <Words soft>{page.card.words}</Words> : null}
           {/* The card is typed here, on the request's own screen, as on the website (plans/120, decision 25). The field is Stripe's: the card goes to Stripe, never to the app. */}
-          {focused && field !== null && !fieldStale ? <CardField
-            key={field}
+          {focused && field !== null && !fieldStale ? <KeepsPlace key={field}><CardField
             accessibilityLabel={page.card.title}
             disabled={busy !== null}
             onCardChange={(typed) => setCardWhole(typed.complete)}
             cardStyle={{ backgroundColor: colors.surface, textColor: colors.text, placeholderColor: colors.soft, borderColor: colors.edge, borderWidth: 1, borderRadius: 10, fontSize: 16 }}
             style={styles.cardField}
-          /> : null}
+          /></KeepsPlace> : null}
           {saying ? <Notice>{saying}</Notice> : null}
           {mayCheck ? <Button label={page.card.checkAgain} busy={busy === "check"} disabled={busy !== null} onPress={() => void checkAgain(page.card!)} /> : null}
           <Button label={page.card.button} kind={mayCheck ? "plain" : "main"} busy={busy === "card"} disabled={busy !== null || !cardWhole || field === null || fieldStale} onPress={() => void card(page.card!)} />

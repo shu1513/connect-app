@@ -12,7 +12,7 @@ import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
-import { Button, Field, Heading, Notice, Tick, Words } from "@/ui/pieces";
+import { Button, Field, Heading, KeepsPlace, Notice, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
@@ -377,14 +377,15 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
             <>
               {/* The field is Stripe's: number, expiry date, security code and postal code in one line. The card goes to Stripe, never to the app. */}
               {focused && field !== null && !fieldStale ? (
-                <CardField
-                  key={field}
-                  accessibilityLabel={card.title}
-                  disabled={fixed}
-                  onCardChange={(now) => setCardWhole(now.complete)}
-                  cardStyle={{ backgroundColor: colors.surface, textColor: colors.text, placeholderColor: colors.soft, borderColor: colors.edge, borderWidth: 1, borderRadius: 10, fontSize: 16 }}
-                  style={styles.cardField}
-                />
+                <KeepsPlace key={field}>
+                  <CardField
+                    accessibilityLabel={card.title}
+                    disabled={fixed}
+                    onCardChange={(now) => setCardWhole(now.complete)}
+                    cardStyle={{ backgroundColor: colors.surface, textColor: colors.text, placeholderColor: colors.soft, borderColor: colors.edge, borderWidth: 1, borderRadius: 10, fontSize: 16 }}
+                    style={styles.cardField}
+                  />
+                </KeepsPlace>
               ) : null}
               {fieldFailed ? (
                 <>
