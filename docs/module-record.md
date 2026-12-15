@@ -18803,3 +18803,74 @@ CodeRabbit answered "Review limit reached" (next review in 51 minutes), so by th
 the whole change was read line by line by the builder in its place. One thing found and fixed:
 the new function in `src/lib/app-door/hosting.ts` had been put between another function and
 that function's own comment. Nothing else.
+
+## Fewer words around the photo, the Account page and a new host (15 December 2026)
+
+The founder (15 December 2026), after seeing the pictures of the change above: "maybe we don't say
+that 'your photo passed the check'. we just say when the photo didn't pass and please use another
+photo. the instagram and tiktok and youtube photo don't need the picture check yes? I don't think
+that we should include the text that 'Email:...To change your email address, write to...'. also I
+don't think that we need that huge description under 'Your photo'. neither do we need the grey
+text description 'You photo stays as is...' below 'Upload a photo'. also I don't think we need
+'New on Creator Blvd'". No plan of its own.
+
+**What was built, website and phone apps.**
+
+1. A photo that passed its check is not spoken of. `photoNotice` gives an empty sentence for
+   "shown"; the person lands on the photo part and sees the new photo. A photo that did not pass
+   reads "That photo did not pass the check. Please use another photo." (the same picture again:
+   "… did not pass the check before. Please use another photo."; the rare case where the refused
+   picture is the photo she had: "… It is the photo you had, so it was taken down. Please use
+   another photo."). The words "nudity, violence or self-harm" are no longer said there. The
+   `asCustomer` switch of `photoNotice` and `uploadFromApp` went with the success sentence.
+2. The long paragraph under "Your photo" is gone for a host (website: `host-photo-part.tsx`;
+   apps: `intro: ""`, and the app's photo screen draws the line only when it has words).
+3. The grey paragraph under "Upload a photo" is gone ("Update fetches …", "Your photo stays as
+   it is until …"); apps: `after: null`.
+4. The Account page no longer says "Email: … To change your email address, write to …". The
+   app's Account screen no longer draws it either. The server still sends `details.email`,
+   because an installed app refuses an Account answer without it.
+5. "New on Creator Blvd" is gone: a host nobody has rated has no rating line on her page and
+   only her price on a card (home page, search, suggestions; website and apps).
+
+**The founder's question: do Instagram and TikTok photos need the check?** They are checked
+today exactly like an uploaded picture, and this change keeps that. Not changed without a clear
+yes: a profile picture at Instagram or TikTok can be any picture, Connect shows it on its own
+pages under its own name, and the Privacy Policy says pictures are checked before they are shown.
+There is no YouTube photo.
+
+**Choices that are Claude's, not the founder's.**
+
+- What a step on the photo has to say now stands inside the photo part, right above the photo,
+  and no longer at the top of the page (`photoAddress` and `saidAtPhoto` in
+  `src/lib/profiles/photo-address.ts`, `PhotoSaid`; the address carries `at=photo`). Reason: the
+  page opens at the photo part, so a sentence at the top was out of sight, and with no success
+  sentence a refusal would otherwise look like nothing happened. Astra raised this on the change
+  above; it was left open then.
+- Someone with no host profile keeps one short line under "Your photo": "Hosts you ask for a
+  call see your photo beside your name, and so do hosts you follow." The founder's words were
+  about the host's long paragraph; a customer has no public page that would show who sees the
+  photo. The rest of the customer's paragraph is gone too.
+- The whole email line went, not only the "To change …" half, so the Account page no longer
+  shows the address a person signed up with. (It is in every email we send them.)
+- "Your photo was removed." after "Remove" stays, and so does every sentence about a step that
+  could not be done (too large, not a picture, the limit of tries).
+- The apps' box that asks for a yes before the first upload is unchanged; it says what is done
+  with a picture.
+
+**Not built.** Nothing for installed apps: one installed before this change shows an empty line
+where the paragraph stood, still shows the email line, and still reads "New on Creator Blvd",
+until it is updated. The `Rating` piece keeps its "New" for the places that name the rating
+themselves ("Rating: New" to a host, 8 December).
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; 2,298 unit tests pass; the apps' lint, types and
+438 tests pass. On a private database with the app running: `scripts/photo-check.ts` (295 checks,
+one new: the sentence stands in the photo part and not at the top), `scripts/app-account-check.ts`
+and `scripts/app-hosting-check.ts` all pass. A real try in a hidden browser at phone width, with
+the real checking service: a made-up host uploads a picture on her Account page and lands on
+`/account#photo` with her new photo and no sentence; a file that is no picture gives "That
+picture cannot be used. …" above the photo and nothing at the top; "Remove" says "Your photo was
+removed."; her public page shows no "New on Creator Blvd". Not tried: a picture the service
+really refuses (the check script plays that with a stand-in service), the Instagram and TikTok
+buttons, the apps on a phone, `scripts/suggestions-check.ts` and `scripts/phone-size-check.ts`
+(their one line each about "New on" was changed and reads against the same pages).

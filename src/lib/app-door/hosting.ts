@@ -30,7 +30,7 @@ import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBo
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
-import { PHOTO_WORDS, photoIntro } from "@/lib/profiles/photo-words";
+import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
 import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -217,14 +217,15 @@ async function photoOf(userId: string, socials: SocialAccount[]): Promise<AppHos
   return {
     title: PHOTO_WORDS.title,
     locked: locked ? PHOTO_WORDS.locked : null,
-    intro: photoIntro({ instagram: Boolean(bioSettings().instagram) }),
+    // No words of explanation (the founder, 15 December 2026); the key stays because the apps look for it.
+    intro: "",
     id: locked ? null : (photo?.id ?? null),
     from: !photo ? [PHOTO_WORDS.none] : photo.network === "upload" ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [`From ${label(photo.network)} @${photo.sourceNameKey}, ${PHOTO_WORDS.taken} `, { time: photo.takenAt.toISOString() }, "."],
     consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
     upload: locked ? null : { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera },
     instagram: !locked && fromInstagram ? (photo?.network === "instagram" ? PHOTO_WORDS.update : PHOTO_WORDS.useInstagram) : null,
     remove: !locked && photo ? PHOTO_WORDS.remove : null,
-    after: !locked && photo ? `${photo.network !== "upload" ? PHOTO_WORDS.updateFetches : ""}${PHOTO_WORDS.staysUntil}` : null,
+    after: null,
     elsewhere: !locked && fromTikTok ? [PHOTO_WORDS.tiktokOnWebsite] : [],
   };
 }

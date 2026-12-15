@@ -30,6 +30,7 @@ import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES } from "@/lib/posts/views";
 import { slideWords } from "@/lib/posts/words";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
+import { photoAddress } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
@@ -338,7 +339,7 @@ export async function usePhoto(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(`${withNotice(page, notice)}#photo`);
+  redirect(photoAddress(page, notice));
 }
 
 /** The host removes their photo. Their page shows the letter again. */
@@ -350,7 +351,7 @@ export async function removeOwnPhoto() {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(`${withNotice("/host", notice)}#photo`);
+  redirect(photoAddress("/host", notice));
 }
 
 /**
@@ -386,14 +387,14 @@ export async function useTikTokPhoto(formData: FormData) {
   const page = photoPage(formData);
   const user = await requireActiveUser(page);
   const settings = tiktokSettings();
-  if (!settings) redirect(`${withNotice(page, TIKTOK_OFF)}#photo`);
+  if (!settings) redirect(photoAddress(page, TIKTOK_OFF));
   let login: Awaited<ReturnType<typeof startTikTokPhoto>>;
   try {
     login = await startTikTokPhoto({ userId: user.id, now: new Date(), settings });
   } catch (error) {
-    redirect(`${withNotice(page, problem(error))}#photo`);
+    redirect(photoAddress(page, problem(error)));
   }
-  if ("refused" in login) redirect(`${withNotice(page, photoNotice({ outcome: login.refused }, "tiktok"))}#photo`);
+  if ("refused" in login) redirect(photoAddress(page, photoNotice({ outcome: login.refused }, "tiktok")));
   let noteKept = true;
   try {
     const jar = await cookies();
@@ -411,7 +412,7 @@ export async function useTikTokPhoto(formData: FormData) {
     noteKept = false;
     await giveUpTikTokPhoto({ userId: user.id, tryId: login.tryId, now: new Date() }).catch(() => undefined);
   }
-  if (!noteKept) redirect(`${withNotice(page, photoNotice({ outcome: "failed" }, "tiktok"))}#photo`);
+  if (!noteKept) redirect(photoAddress(page, photoNotice({ outcome: "failed" }, "tiktok")));
   redirect(login.url);
 }
 

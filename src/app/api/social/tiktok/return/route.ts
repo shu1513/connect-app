@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { withNotice } from "@/lib/notice";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
+import { photoAddress } from "@/lib/profiles/photo-address";
 import { finishTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { finishTikTokPhoto, isPhotoReturn } from "@/lib/profiles/tiktok-photo";
 import { requireUser } from "@/lib/session";
@@ -34,6 +35,6 @@ export async function GET(request: NextRequest) {
   const back = { settings, code: query.get("code"), state: query.get("state"), scopes: query.get("scopes"), refused: query.has("error"), note, userId: user.id, now };
   // A sign-in for the host's photo carries its own kind of note, told here by its shape. Each of the two functions
   // checks its own kind of note by itself, so a note of one kind is never accepted as the other.
-  if (isPhotoReturn(note)) redirect(`${withNotice(photoPage, await finishTikTokPhoto(back))}#photo`);
+  if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto(back)));
   redirect(`${withNotice("/host", await finishTikTokLogin(back))}#social`);
 }

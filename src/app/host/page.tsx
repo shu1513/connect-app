@@ -62,6 +62,7 @@ import {
 } from "./actions";
 import { ShareLink } from "@/components/copy-link";
 import { HostPhotoPart } from "@/components/host-photo-part";
+import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
 import { CountryField } from "./country-field";
@@ -73,7 +74,11 @@ export const metadata: Metadata = { title: "Hosting" };
 
 export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
-  const notice = readNotice("/host", await props.searchParams);
+  const query = await props.searchParams;
+  const sentence = readNotice("/host", query);
+  // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
+  const photoSaid = saidAtPhoto(query) ? sentence : null;
+  const notice = photoSaid ? null : sentence;
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
   // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
@@ -615,7 +620,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
         <section id="photo" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">Your photo</h2>
-          <HostPhotoPart userId={user.id} name={profile.displayName} back="host" />
+          <HostPhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} />
         </section>
       )}
 

@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
 import { ownPhotoState } from "@/lib/profiles/photo";
-import { ownPhotoIntro, PHOTO_WORDS } from "@/lib/profiles/photo-words";
+import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { averageFor } from "@/lib/ratings/ratings";
 import { averageText, type ShownAverage } from "@/lib/ratings/rules";
 import { blockedBy } from "@/lib/safety/blocks";
@@ -107,14 +107,14 @@ async function ownPhotoOf(person: { id: string; paused: boolean }): Promise<AppA
   const own: AppHostingPhoto = {
     title: PHOTO_WORDS.title,
     locked: locked ? PHOTO_WORDS.locked : null,
-    intro: ownPhotoIntro(),
+    intro: PHOTO_WORDS.whoSees,
     id: locked ? null : (photo?.id ?? null),
     from: photo ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [PHOTO_WORDS.noneForHosts],
     consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
     upload: may ? { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera } : null,
     instagram: null,
     remove: may && photo ? PHOTO_WORDS.remove : null,
-    after: may && photo ? PHOTO_WORDS.staysUntilCheck : null,
+    after: null,
     elsewhere: [],
   };
   return { title: PHOTO_WORDS.title, onHosting: null, own, open: may ? PHOTO_WORDS.openOwn : null };
