@@ -82,6 +82,9 @@ services:
       - fromGroup: creatorblvd-call-quality
 
   # The helper: closes rooms, does the payment and booking work, sends emails and notices.
+  # PUT THE WEBSITE ONLINE FIRST, THEN THE HELPER. Only the website's step above brings the database
+  # up to date. A helper started before it would run new code on the old database, and work that
+  # needs a new column or a new allowed value would fail until the website has gone online.
   - type: worker
     name: creatorblvd-helper
     runtime: node

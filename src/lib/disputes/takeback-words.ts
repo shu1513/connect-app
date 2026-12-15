@@ -415,13 +415,18 @@ export function refundFellAwayWords(facts: DebtFacts, paidBack: string | null): 
  * For the founder: a refund that Stripe had accepted ("pending") failed before it was ever confirmed. The app never
  * counted it as given, so nothing is undone; but the customer may have been told that it was on its way.
  */
-export function refundNeverArrivedWordsForFounder(input: { what: string; customerName: string; refunded: string; reason: string }): Told {
+/** For a host paid in her own name: the failed refund had taken this out of her own Stripe account, and it is still missing there. */
+const fromOwnAccountWords = (hostName: string, amount: string) =>
+  `\n\n${hostName} is paid in their own name. This refund had taken their part out of their own Stripe account, and Stripe did not put it back when the refund failed: the money is in ${APP_NAME}'s Stripe balance. ${amount} is missing in their account. The app does not send it by itself. This one needs you: send ${amount} to the host in Stripe. It is on the list "Owed by hand".`;
+
+export function refundNeverArrivedWordsForFounder(input: { what: string; customerName: string; refunded: string; reason: string; hostName?: string; fromOwnAccount?: string | null }): Told {
   return {
     subject: `A refund did not go through: ${input.customerName}, ${input.refunded}`,
     text:
       `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was accepted by Stripe and then failed before it was finished. What Stripe says: ${input.reason}\n\n` +
       `The customer did not get the money. The app never counted this refund as given, so nothing else changed: the payment, the host's share and ${APP_NAME}'s fee are as they were. ` +
-      `The customer may have been told by email that the money was on its way back. If they should still get it, refund them again; if their card no longer takes refunds, ask them how they want it.`,
+      `The customer may have been told by email that the money was on its way back. If they should still get it, refund them again; if their card no longer takes refunds, ask them how they want it.` +
+      (input.fromOwnAccount ? fromOwnAccountWords(input.hostName ?? "The host", input.fromOwnAccount) : ""),
   };
 }
 
@@ -436,6 +441,8 @@ export function refundFellAwayWordsForFounder(input: {
   underpaid?: string | null;
   /** A later refund's take-back was worked out a little too high because of this one, and was already paid: what was paid too much. */
   excess?: string | null;
+  /** A host paid in her own name: what this refund took out of her own Stripe account and Stripe did not put back. */
+  fromOwnAccount?: string | null;
 }): Told {
   return {
     subject: `A refund failed after Stripe had confirmed it: ${input.customerName}, ${input.refunded}`,
@@ -448,7 +455,8 @@ export function refundFellAwayWordsForFounder(input: {
           ? `\n\n${input.hostName} had been told that ${input.debt.amount} is owed back for this refund. That is called off, and nothing was taken. The host has been told.`
           : `\n\n${input.hostName} had already paid ${input.debt.paidBack} back for this refund. The app does not give it back by itself. This one needs you: send ${input.debt.paidBack} to the host in Stripe. The host has been told that a person will do that.`) +
       (input.underpaid ? `\n\n${input.hostName} collected this share while the refund had made it smaller, so ${input.underpaid} of their share was never sent to them. The app does not send it by itself. This one needs you: send ${input.underpaid} to the host in Stripe. The host has been told that a person will do that.` : "") +
-      (input.excess ? `\n\nWith this refund gone, a later refund of the same payment takes ${input.excess} less off the host's share than was worked out, and that take-back was already paid: send ${input.excess} more to the host in Stripe.` : ""),
+      (input.excess ? `\n\nWith this refund gone, a later refund of the same payment takes ${input.excess} less off the host's share than was worked out, and that take-back was already paid: send ${input.excess} more to the host in Stripe.` : "") +
+      (input.fromOwnAccount ? fromOwnAccountWords(input.hostName, input.fromOwnAccount) : ""),
   };
 }
 
@@ -558,12 +566,13 @@ export function refundTotalsWordsForFounder(input: { what: string; hostName: str
  * To the founder: a refund of a contribution or a tip failed at Stripe after it had been confirmed, and it had no
  * take-back (it was given before the host collected, or in the old way from Connect's own money).
  */
-export function contributionRefundFailedWordsForFounder(input: { what: string; customerName: string; hostName: string; refunded: string; reason: string; connectsOwn: boolean; underpaid: string | null }): Told {
+export function contributionRefundFailedWordsForFounder(input: { what: string; customerName: string; hostName: string; refunded: string; reason: string; connectsOwn: boolean; underpaid: string | null; fromOwnAccount?: string | null }): Told {
   return {
     subject: "A refund failed at Stripe after it was confirmed",
     text:
       `The refund of ${input.refunded} for ${input.what} did not go through after all. Stripe first confirmed it and then reported that it failed (${input.reason}): the customer's bank sent the money back. ${input.customerName} did not get the money.\n\n` +
       `The app has undone its record of it: the payment counts as refunded by that much less, and ${input.connectsOwn ? `${APP_NAME}'s cost for it is off the books` : `${input.hostName}'s share of the payment is whole again`}. It is not sent again by itself. If the customer should still have the money, refund it again: that is a new refund.` +
-      (input.underpaid ? `\n\n${input.hostName} collected their share while it was smaller: ${input.underpaid} more is theirs now. The app does not send it by itself. Send it to them in Stripe.` : ""),
+      (input.underpaid ? `\n\n${input.hostName} collected their share while it was smaller: ${input.underpaid} more is theirs now. The app does not send it by itself. Send it to them in Stripe.` : "") +
+      (input.fromOwnAccount ? fromOwnAccountWords(input.hostName, input.fromOwnAccount) : ""),
   };
 }

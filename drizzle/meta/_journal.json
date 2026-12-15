@@ -855,6 +855,13 @@
       "when": 1797305172681,
       "tag": "0121_saved_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797359143122,
+      "tag": "0122_owed_taken_from_own_account",
+      "breakpoints": true
     }
   ]
 }

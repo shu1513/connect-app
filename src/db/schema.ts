@@ -3470,7 +3470,9 @@ export const owedByHand = pgTable(
      * collected while a refund that later failed had made it smaller. taken_too_much: too much was taken for a later
      * refund. refund_failed: a customer's refund that failed at Stripe after Connect had counted it as paid.
      * objection_in_time: taken from a host although her objection had arrived before; to look at, and to give back if
-     * she is right (the amount is what was taken, not what is owed).
+     * she is right (the amount is what was taken, not what is owed). taken_from_own_account: a host paid in her own
+     * name: a refund that then failed at the customer's bank had taken her part out of her own Stripe account, and
+     * Stripe did not put it back (pricing.ts, shortInOwnAccountCents).
      */
     reason: text("reason").notNull(),
     /** The amount as the app told it to the founder, to read. Nothing is worked out from it. */
@@ -3491,7 +3493,7 @@ export const owedByHand = pgTable(
     uniqueIndex("owed_by_hand_key_uq").on(t.key),
     // The open lines of one person: what part 19c asks before it removes that person's details.
     index("owed_by_hand_open_idx").on(t.personId).where(sql`${t.closedAt} is null`),
-    check("owed_by_hand_reason", sql`${t.reason} in ('taken_on_top', 'fell_away', 'share_not_sent', 'taken_too_much', 'refund_failed', 'objection_in_time')`),
+    check("owed_by_hand_reason", sql`${t.reason} in ('taken_on_top', 'fell_away', 'share_not_sent', 'taken_too_much', 'refund_failed', 'objection_in_time', 'taken_from_own_account')`),
     check("owed_by_hand_amount", sql`${t.amountCents} >= 0`),
   ],
 );

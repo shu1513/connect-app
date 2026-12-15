@@ -47,7 +47,7 @@ import { currentSplit } from "@/lib/payments/actions";
 import { inOwnMoney, ownMoneyText } from "@/lib/payments/own-money";
 import { inTime } from "@/lib/payments/disputes";
 import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
-import { splitAfterRefunds } from "@/lib/payments/pricing";
+import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { lockForPayment, lockShare } from "@/lib/contributions/locks";
@@ -1720,6 +1720,9 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
     await addLedgerEntry(tx, { contributionPaymentId: seen.parentId, kind: "customer_refund", amountCents: line.amountCents, stripeRef: stripeRefundId, note });
     // What the host was sent while her share was smaller than it now is again. The app does not send it by itself.
     let underpaid = 0;
+    // And, for a host paid in her own name who has not collected: what the refund took out of her own Stripe account
+    // and Stripe did not put back (pricing.ts, shortInOwnAccountCents).
+    let short = 0;
     if (line.connectsOwn) {
       // The old way: her share was never touched, and the whole refund stood in the books as Connect's cost.
       await addLedgerEntry(tx, { contributionPaymentId: seen.parentId, kind: "connect_cost", amountCents: -line.amountCents, stripeRef: stripeRefundId, note });
@@ -1728,22 +1731,25 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
       const refundedCents = Math.max(0, share.refundedCents - line.amountCents);
       const after = splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents, originalHostShareCents: share.originalHostShareCents });
       // A share that this refund had left with nothing is owed again, and waits for its day like any other.
-      await tx.update(schema.payments).set({ refundedCents, transferStatus: share.transferStatus === "not_owed" && after.hostShareCents > 0 ? "not_due" : share.transferStatus, updatedAt: now }).where(eq(schema.payments.id, share.id));
+      // (As for a call's refund, in undoFailedRefund: the mark that says how far her own Stripe account was set right comes down too.)
+      await tx.update(schema.payments).set({ refundedCents, hostSideRefundedCents: share.hostSideRefundedCents === null ? null : Math.min(share.hostSideRefundedCents, refundedCents), transferStatus: share.transferStatus === "not_owed" && after.hostShareCents > 0 ? "not_due" : share.transferStatus, updatedAt: now }).where(eq(schema.payments.id, share.id));
       await addLedgerEntry(tx, { paymentId: share.id, kind: "platform_fee", amountCents: after.feeCents - before.feeCents, stripeRef: stripeRefundId, note });
       await addLedgerEntry(tx, { paymentId: share.id, kind: "host_share", amountCents: after.hostShareCents - before.hostShareCents, stripeRef: stripeRefundId, note });
       if (share.transferStatus === "sent") underpaid = Math.max(0, after.hostShareCents - before.hostShareCents);
+      short = shortInOwnAccountCents({ madeInHostsName: share.sellerCountry !== null, shareSent: share.transferStatus === "sent", refundAfterCollection: line.afterCollection, refundCents: share.refundedCents - refundedCents, chargeCents: share.chargedCents, originalHostShareCents: share.originalHostShareCents, refundedCents, hostSideRefundedCents: share.hostSideRefundedCents ?? 0 });
     }
     const about = await aboutOwner(tx, { kind: "contribution", id: seen.parentId });
     // The two amounts the founder is told to pay by hand below, each once on the list "Owed by hand".
     if (about) {
       await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: line.amountCents, event: `contribution-refund:${line.id}`, paymentId: share?.id });
       await writeOwedByHand(tx, { personId: about.hostId, reason: "share_not_sent", amountCents: underpaid, event: `contribution-refund:${line.id}`, paymentId: share?.id });
+      await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event: `contribution-refund:${line.id}`, paymentId: share?.id });
     }
     const people = about ? await peopleFor(tx, about) : null;
     if (about && people) {
       const names = { host: people.hostName, customer: people.customer.name };
       for (const founder of people.founders) {
-        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid) : null });
+        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid) : null, fromOwnAccount: short > 0 ? formatMoney(short) : null });
         await queueEmail(tx, { to: founder.email, key: `contribution-refund-failed-late:${line.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe projects page (admin login):\n${appUrl()}/admin/projects\n` });
       }
     }
@@ -1765,13 +1771,21 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
  * says that it never arrived. Called in the step that marks the refund's line failed, by whoever learns it first:
  * Stripe's message (below) or the helper that looks at an unfinished refund (payments/jobs.ts).
  */
-export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: string; paymentId: string; amountCents: number }, reason: string): Promise<void> {
+export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: string; paymentId: string; amountCents: number; afterCollection: boolean }, reason: string): Promise<void> {
   const about = await aboutOwner(tx, await ownerOfShare(tx, refund.paymentId));
+  // A host paid in her own name: Stripe took her part out of her own account when it accepted the refund, and did
+  // not put it back (pricing.ts, shortInOwnAccountCents). The books never counted this refund, so no fee came back to her for it.
+  const [payment] = await tx.select().from(schema.payments).where(eq(schema.payments.id, refund.paymentId));
+  const short =
+    payment && payment.chargedCents !== null && payment.originalHostShareCents !== null
+      ? shortInOwnAccountCents({ madeInHostsName: payment.sellerCountry !== null, shareSent: payment.transferStatus === "sent", refundAfterCollection: refund.afterCollection, refundCents: refund.amountCents, chargeCents: payment.chargedCents, originalHostShareCents: payment.originalHostShareCents, refundedCents: payment.refundedCents, hostSideRefundedCents: payment.hostSideRefundedCents ?? 0 })
+      : 0;
+  if (about) await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event: `refund:${refund.id}`, paymentId: refund.paymentId, refundId: refund.id });
   const people = about ? await peopleFor(tx, about) : null;
   if (!about || !people) return;
   const names = { host: people.hostName, customer: people.customer.name };
   for (const founder of people.founders) {
-    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason });
+    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short) : null });
     await queueEmail(tx, { to: founder.email, key: `refund-never-arrived:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe refund page (admin login):\n${appUrl()}/admin/refund\n` });
   }
 }
@@ -1841,6 +1855,9 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     const before = currentSplit(payment);
     const refundedCents = Math.max(0, payment.refundedCents - refund.amountCents);
     const after = split(refundedCents);
+    // A host paid in her own name, who has not collected: this refund took her part out of her own Stripe account,
+    // and Stripe did not put it back when it failed. What is missing there (pricing.ts, shortInOwnAccountCents).
+    const short = shortInOwnAccountCents({ madeInHostsName: payment.sellerCountry !== null, shareSent: payment.transferStatus === "sent", refundAfterCollection: refund.afterCollection, refundCents: payment.refundedCents - refundedCents, chargeCents: payment.chargedCents, originalHostShareCents: payment.originalHostShareCents, refundedCents, hostSideRefundedCents: payment.hostSideRefundedCents ?? 0 });
 
     // A refund given BEFORE she collected had made her share smaller, and that smaller share is what was sent. What
     // was therefore never sent to her is worked out where it happened, at the collection: her share after the OTHER
@@ -1859,7 +1876,9 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     // A share that this refund had left with nothing is owed again, and waits for its day like any other.
     await tx
       .update(schema.payments)
-      .set({ refundedCents, transferStatus: payment.transferStatus === "not_owed" && after.hostShareCents > 0 ? "not_due" : payment.transferStatus, updatedAt: now })
+      // (Her own Stripe account was set right for refunded money that is no longer refunded: that mark comes down with
+      // it. The fee that came back to her for it stays with her, and is counted in what she is short of, above.)
+      .set({ refundedCents, hostSideRefundedCents: payment.hostSideRefundedCents === null ? null : Math.min(payment.hostSideRefundedCents, refundedCents), transferStatus: payment.transferStatus === "not_owed" && after.hostShareCents > 0 ? "not_due" : payment.transferStatus, updatedAt: now })
       .where(eq(schema.payments.id, payment.id));
     const note = `The refund ${refund.id} failed at Stripe after it had been confirmed.`;
     if (parentId && source) {
@@ -1906,6 +1925,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
       await writeOwedByHand(tx, { ...line, personId: about.customerId, reason: "refund_failed", amountCents: refund.amountCents });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "share_not_sent", amountCents: underpaid });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "taken_too_much", amountCents: excess });
+      await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "taken_from_own_account", amountCents: short });
     }
     const people = about ? await peopleFor(tx, about) : null;
     if (about && people) {
@@ -1924,6 +1944,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
           debt: forFounder,
           underpaid: underpaid > 0 ? formatMoney(underpaid) : null,
           excess: excess > 0 ? formatMoney(excess) : null,
+          fromOwnAccount: short > 0 ? formatMoney(short) : null,
         });
         await queueEmail(tx, { to: founder.email, key: `refund-failed-late:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\n${debt ? `The take-back's page (admin login):\n${appUrl()}${debtPath(debt.id)}?as=founder` : parentId ? `The projects page (admin login):\n${appUrl()}/admin/projects` : `The refund page (admin login):\n${appUrl()}/admin/refund`}\n` });
       }
