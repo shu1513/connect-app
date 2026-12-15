@@ -122,6 +122,9 @@ export const APP_OPERATIONS: AppOperation[] = [
   read("contacts", "people-rules:isContacts"),
   change("contacts/[key]/[step]", "app-people-check"),
   read("following", "people-rules:isFollowing"),
+  // "Your cards" (plans/121-saved-cards.md).
+  read("cards", "book-rules:isCards"),
+  change("cards/[id]/[step]", "app-booking-check"),
   change("following/[key]/[step]", "app-people-check"),
   read("hosting/followers", "people-rules:isFollowers"),
   // A host's new videos (plans/103-new-videos-as-posts.md, part 3). The videos themselves come with a host's page and with home.

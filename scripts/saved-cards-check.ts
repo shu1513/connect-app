@@ -216,7 +216,7 @@ async function main() {
     }
     const full = await S.savedCardsOf(sam.id, now);
     check("the newest card is the one used first, and \"Use first\" moves another to the top", full.length === MAX_SAVED_CARDS && full[0].label === "Visa ending 4242" && full[0].first && (await S.putCardFirst(sam.id, full[2].id, new Date())) && (await S.savedCardsOf(sam.id, now))[0].id === full[2].id);
-    // A sixth card (the website does not offer to type one then; the phone app still does until its own part).
+    // A sixth card (the box does not offer to type one then; an app installed before this change still does).
     await db.update(schema.savedCards).set({ fingerprint: `fp_other_${RUN}` }).where(eq(schema.savedCards.stripePaymentMethodId, two.stripePaymentMethodId!));
     const sixth = await typeCard((await ask(sam, maya.id, { startsAt: at(7, 9) })).booking.id, sam);
     check("a sixth card is used for its request and not saved", sixth.stage === "waiting" && (await S.savedCardsOf(sam.id, now)).length === MAX_SAVED_CARDS && !(await rows(sam.id)).some((row) => row.stripePaymentMethodId === sixth.stripePaymentMethodId));

@@ -157,7 +157,7 @@ describe("booking on short notice (plans/101-booking-on-short-notice.md)", () =>
 });
 
 describe("the tick box about the card (plans/120-reserve-and-a-shorter-booking-step.md)", () => {
-  it("the phone app's tick box, until its own part of plan 121: the card is saved for future calls, and the price is named", () => {
+  it("the tick box of a phone app installed before plan 121: the card is saved for future calls, and the price is named", () => {
     expect(cardTermsWords(5000)).toBe(
       `I allow ${APP_NAME} to save this card for my future calls and, if my request is accepted, to charge up to $50.00 after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`,
     );
