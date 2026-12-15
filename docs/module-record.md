@@ -18703,3 +18703,19 @@ changes nothing. Pretended on that same payment, with rows made for it: a refund
 while still on its way (one line, the whole amount, and the email), and one Connect pays alone
 after she collected (no line). Read only, not tried: the tip's and contribution's place.
 
+Astra (GPT-6.3 Astra, effort high) then read this change. It found the rule's sums, who the
+line is for, that it is written once, the lowered mark, the migration and both callers sound. It
+named two orders of events in which the amount on the list is off by the fee on the refund (45
+or 90 cents in its examples). Neither was taken:
+
+- The helper gives the fee back at Stripe and is cut off before it writes that down, and the
+  refund fails before the helper's next round a few minutes later. The list then says $10.00
+  where $9.10 is missing.
+- Two refunds of one payment are at Stripe at the same time; the first fails and the second
+  then goes through to the same card. The fee the first had brought back is used up by the
+  second, and the list says $4.55 where $5.00 is missing.
+
+Both need a rare order of events on top of a rare failure, both are about cents, and being
+exact in them would need a new helper step that asks Stripe after every failed refund. The line
+is read by the founder, who sends the money by hand in Stripe and sees her account there.
+
