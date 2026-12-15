@@ -164,6 +164,19 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
     }
   }
 
+  /**
+   * Another note is another try too: a request begun with the note as it was (its card refused, say) is not gone
+   * on with, or the host would read the old note. The server finds a request by its key and takes nothing new.
+   */
+  function write(next: string) {
+    setNote(next);
+    if (draft.current) {
+      draft.current = null;
+      key.current = null;
+      void load();
+    }
+  }
+
   /** The request's own screen takes over: it says how the request stands, and "back" from it leads here. */
   function open(id: string, still: () => boolean) {
     draft.current = null;
@@ -337,7 +350,7 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
       {detailsOpen ? points.folded.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
       {detailsOpen && summary.seller ? <Words soft>{summary.seller}</Words> : null}
 
-      <Field label={summary.note.label} value={note} onChangeText={setNote} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />
+      <Field label={summary.note.label} value={note} onChangeText={write} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />
 
       {card ? (
         <>

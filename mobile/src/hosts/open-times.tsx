@@ -111,8 +111,8 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   };
   const pick = (iso: string, label: string) => {
     setPicked(iso);
-    // The button appears below what was touched: a screen reader says so, since nothing else would.
-    AccessibilityInfo.announceForAccessibility(`${label} chosen. ${goOn} is under the times.`);
+    // The button, or the request box, appears below what was touched: a screen reader says so, since nothing else would.
+    AccessibilityInfo.announceForAccessibility(under ? `${label} chosen. The request is under the times.` : `${label} chosen. ${goOn} is under the times.`);
   };
 
   return (

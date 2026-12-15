@@ -86,6 +86,14 @@ box does after a card fails. All taken:
   request's own screen takes over and no second card is typed.
 - When Stripe cannot be set up for the card field, the box says so and offers "Try again".
 
+**CodeRabbit's review of round 2 (15 December):** two small points, both taken.
+
+- A note changed after a refused card: the next press used to go on with the request that was
+  begun, and Maya would have read the old note. A changed note now makes a new request, in the
+  apps and on the website.
+- In the apps a screen reader said "undefined is under the times" after a time was touched. It
+  now says "The request is under the times."
+
 **Left for the next rounds, and why:**
 
 - **A call now with a saved card** (decisions 13 and 14). It needs the bank check in the

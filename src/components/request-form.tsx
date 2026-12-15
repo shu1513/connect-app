@@ -57,6 +57,12 @@ export function RequestForm({ asked, paid, cards, full, publishableKey, words }:
     setChoice(next);
     setRequestKey(crypto.randomUUID());
   };
+  // Another note is another try too: a request begun with the note as it was (its card refused, say) is not gone
+  // on with, or the host would read the old note. The server finds a request by its key and takes nothing new.
+  const write = (next: string) => {
+    setNote(next);
+    setRequestKey(crypto.randomUUID());
+  };
   const typed = paid && choice === NEW;
   const chosen = cards.find((card) => card.id === choice) ?? null;
 
@@ -73,7 +79,7 @@ export function RequestForm({ asked, paid, cards, full, publishableKey, words }:
     <>
       <label className="mt-3 block">
         {words.note}
-        <textarea name="note" rows={2} maxLength={words.noteMax} value={note} onChange={(event) => setNote(event.target.value)} className={`${warm.input} mt-1`} />
+        <textarea name="note" rows={2} maxLength={words.noteMax} value={note} onChange={(event) => write(event.target.value)} className={`${warm.input} mt-1`} />
       </label>
       {paid && (
         <fieldset className="mt-4" data-card>
