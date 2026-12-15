@@ -191,6 +191,25 @@ sight there.
     point): a call now begun on the website while such calls are switched off for the apps has
     no card form in the app, so the app says "This request has not been sent yet. It still
     needs your card."
+22. The grey line under "Your card" is gone as well (the founder, 14 December: "I thought we
+    were removing that line?"). It read "Nothing is charged now. Your card is kept by Stripe
+    for this booking only. The request is sent as soon as the card is saved." Nothing is lost:
+    the first two are said on the booking step, in view and in its tick box, and the third is
+    the button "Request to book". The same line of a kept time is gone too (mine); its button
+    says "Save card and book the call". The card page is now: heading, time, price, "Your
+    card", the card field, the button. The apps are sent an empty sentence and draw no line.
+    **Left as it is:** the app's line "Enter your card by 5:10 PM. After that this unsent
+    request ends by itself.", which the website never had: it is a fact said nowhere else.
+23. No "at most" anywhere a person reads (the founder, 14 December: "It shouldn't be '$50.00 at
+    most'… I want to avoid it everywhere in the App"). The price of a request reads "$50.00";
+    a member's reads "30 minutes of membership time ($50.00)". Every other sentence with "at
+    most" was reworded, website, apps and emails (the wording is mine): limits say "up to" ("A
+    note can be up to 5,000 characters", "You can follow up to 300 hosts", "Your price can be
+    up to $1,000.00 per 15 minutes", "for up to 6 hours"); emails about hosts say "no more than
+    one every 20 hours"; a host's answer to a refund request says "Charge less: no more than";
+    a refund that is too large says "Only $6.00 of this payment can still be refunded."
+    **Not changed:** the Host Agreement, which says "at most" three times: a legal text gets
+    new words only in a new draft that every host accepts again.
 
 ## For the lawyer
 

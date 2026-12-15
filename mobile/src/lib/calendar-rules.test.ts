@@ -106,7 +106,7 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       breakMinutes: 5,
       how: "Tap a time on the calendar.",
       keys: { taken: "You are taken", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
-      hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept at most 90 days ahead." },
+      hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept up to 90 days ahead." },
       noCard: "Nothing can be shown about this person right now.",
     };
     expect(isCalendar({ ...calendar, kept: { ...calendar.kept, week } })).toBe(true);
@@ -127,7 +127,7 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       breakMinutes: 5,
       how: "Tap a time on the calendar.",
       keys: { taken: "You are taken", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
-      hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept at most 90 days ahead." },
+      hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept up to 90 days ahead." },
       noCard: "Nothing can be shown about this person right now.",
     };
     const answer = { week, minutes: 30, lengthWords: "30 minutes", askedFor: "2026-12-09T18:00:00.000Z", asked: [{ startsAt: "2026-12-09T18:00:00.000Z", endsAt: "2026-12-09T18:30:00.000Z" }], askedKey: "Asked for, not answered yet" };

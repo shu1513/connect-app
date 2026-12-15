@@ -266,15 +266,15 @@ describe("the price a host may set", () => {
   });
   it("is at most $1,000 for a host without a top price of her own", () => {
     expect(hostPriceProblem(100_000)).toBeNull();
-    expect(hostPriceProblem(100_001)).toBe("Your price can be at most $1,000.00 per 15 minutes.");
-    expect(hostPriceProblem(250_000)).toMatch(/at most \$1,000\.00/);
-    expect(hostPriceProblem(100_001, topPriceOf({ topPricePer15Cents: null }))).toMatch(/at most \$1,000\.00/);
+    expect(hostPriceProblem(100_001)).toBe("Your price can be up to $1,000.00 per 15 minutes.");
+    expect(hostPriceProblem(250_000)).toMatch(/up to \$1,000\.00/);
+    expect(hostPriceProblem(100_001, topPriceOf({ topPricePer15Cents: null }))).toMatch(/up to \$1,000\.00/);
   });
   it("goes up to the top price the founder gave that one host, and no further", () => {
     const top = topPriceOf({ topPricePer15Cents: 200_000 });
     expect(hostPriceProblem(100_001, top)).toBeNull();
     expect(hostPriceProblem(200_000, top)).toBeNull();
-    expect(hostPriceProblem(200_001, top)).toBe("Your price can be at most $2,000.00 per 15 minutes.");
+    expect(hostPriceProblem(200_001, top)).toBe("Your price can be up to $2,000.00 per 15 minutes.");
     expect(hostPriceProblem(99, top)).toMatch(/at least \$1\.00/);
   });
 });

@@ -193,7 +193,7 @@ export function capturePlan(input: CaptureInput): OperationPlan<CaptureParams, {
           .where(and(eq(schema.refundRequestAnswers.paymentId, payment.id), eq(schema.refundRequests.status, "answered")));
         if (answer?.choice === "nothing") throw new MoneyError("The answer to this call's refund request was \"charge nothing\" for this charge. Release the hold instead.");
         if (answer?.choice === "less" && input.amountCents > (answer.maxCents ?? 0)) {
-          throw new MoneyError(`The answer to this call's refund request was "at most ${formatCents(answer.maxCents ?? 0)}" for this charge. Charge that or less.`);
+          throw new MoneyError(`The answer to this call's refund request was "no more than ${formatCents(answer.maxCents ?? 0)}" for this charge. Charge that or less.`);
         }
       } else if (payment.needsReview) {
         // A call waiting for the founder's decision is only ever charged by the founder.

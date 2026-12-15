@@ -78,7 +78,7 @@ export async function refundContribution(input: { paymentId: string; amountCents
       // (A line whose refund failed after Stripe had confirmed it is over: it owes nothing any more.)
       .where(and(eq(lines.contributionPaymentId, payment.id), notInArray(lines.status, ["done", "failed"])));
     const left = (payment.takenCents ?? 0) - payment.refundedCents - owed;
-    if (input.amountCents > left) throw new ContributionError(left > 0 ? `At most ${moneyText(left)} of this payment can still be refunded.` : "All of this payment has been refunded already.");
+    if (input.amountCents > left) throw new ContributionError(left > 0 ? `Only ${moneyText(left)} of this payment can still be refunded.` : "All of this payment has been refunded already.");
     const [line] = await tx
       .insert(lines)
       .values({ contributionPaymentId: payment.id, sourceKey: `refund:${input.requestKey}`, amountCents: input.amountCents, decidedBy: input.by, deciderId: input.deciderId, reason: input.reason.replace(/\s+/g, " ").trim().slice(0, 500) || "Refunded.", afterCollection: sent })

@@ -407,7 +407,7 @@ async function main() {
       const paidSlot = next();
       const [paid] = await db.insert(schema.bookings).values({ hostId: hana.id, customerId: dee.id, startsAt: paidSlot, endsAt: new Date(paidSlot.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 2000, totalCents: 4000, freeCancelMinutes: 0, note: "", stage: "waiting", source: "customer", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + 60 * MINUTE) }).returning();
       const paidPage = (await requestPage(paid.id, hana.jar)).body;
-      check("a paid request asks 'for $40.00?' before it is accepted", paidPage?.host?.answer?.sure[2] === " for $40.00?" && paidPage.price.words === "$40.00 at most");
+      check("a paid request asks 'for $40.00?' before it is accepted", paidPage?.host?.answer?.sure[2] === " for $40.00?" && paidPage.price.words === "$40.00");
       check("without a payout account a paid request cannot be accepted, in the website's own sentence", sentence(await step(paid.id, "accept", hana.jar)) === "Your payout account is not ready, so you cannot accept paid requests yet. Finish the payout setup first." && (await row(paid.id)).stage === "waiting");
       // A call asked for right now is answered where such calls arrive.
       const [instant] = await db.insert(schema.bookings).values({ hostId: hana.id, customerId: eve.id, startsAt: new Date(Date.now() + 3 * MINUTE), endsAt: new Date(Date.now() + 33 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", source: "now", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + 2 * MINUTE) }).returning();
@@ -456,7 +456,7 @@ async function main() {
       const stale = await save(custAsk.id, hana.jar, { text: "Likes evenings.", shown: null });
       check("a save from a screen that is out of date is refused, and nothing is lost", refusal(stale) === "not_valid" && sentence(stale).endsWith("Nothing was saved. What you typed is still in the box.") && (await requestPage(custAsk.id, hana.jar)).body?.host?.note?.text === "Likes mornings.", sentence(stale));
       const long = await save(custAsk.id, hana.jar, { text: "x".repeat(NOTE_MAX + 1), shown: "Likes mornings." });
-      check("a note that is too long is refused in the website's sentence", sentence(long).startsWith("A note can be at most ") && sentence(long).endsWith("Nothing was saved. What you typed is still in the box."));
+      check("a note that is too long is refused in the website's sentence", sentence(long).startsWith("A note can be up to ") && sentence(long).endsWith("Nothing was saved. What you typed is still in the box."));
       const changed = await save(custAsk.id, hana.jar, { text: "Likes evenings.", shown: "Likes mornings." });
       const emptied = await save(custAsk.id, hana.jar, { text: "", shown: "Likes evenings." });
       check("she changes it, and an empty note removes it", (changed.json as AppNoteSaved).text === "Likes evenings." && emptied.status === 200 && (emptied.json as AppNoteSaved).text === null && (await db.select().from(schema.hostNotes).where(eq(schema.hostNotes.hostId, hana.id))).length === 0);

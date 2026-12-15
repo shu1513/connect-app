@@ -518,7 +518,7 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log('\n13. "Reserve", and the booking page on a phone: one line in view, the others under "Full details" (plans/120)');
-    // (Mia's page is open, with her times for 30 minutes: $40.00 at most.)
+    // (Mia's page is open, with her times for 30 minutes: $40.00.)
     check('there is no "Reserve" before a time is pressed', (await count("#ask [data-reserve]")) === 0 && (await count(`${times("ask")}[aria-pressed="true"]`)) === 0);
     await press(times("ask"));
     const reserve = await inPage<{ words: string; href: string; go: string; pressed: number; under: boolean } | null>(`(() => { const link = document.querySelector("#ask [data-reserve]"); const chosen = [...document.querySelectorAll(${JSON.stringify(`${times("ask")}[aria-pressed="true"]`)})]; const all = [...document.querySelectorAll(${JSON.stringify(times("ask"))})]; return link && chosen.length > 0 ? { words: link.innerText.trim(), href: link.getAttribute("href"), go: chosen[0].getAttribute("data-go"), pressed: chosen.length, under: all.every((time) => time.getBoundingClientRect().bottom <= link.getBoundingClientRect().top) } : null; })()`);

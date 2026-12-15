@@ -270,7 +270,7 @@ async function main() {
     const change = { displayName: form.displayName, about: "Gardens, and tomatoes.", price: "25.50", languages: ["en", "fr"], sellerKind: "business" };
     check("without \"business or private\": refused (the app's form always asks it)", said(await step(hana, "profile", { ...change, sellerKind: undefined })) === "refused: Please say whether you offer calls as a business or as a private person.");
     check("a change is saved with the website's sentence; a handle or a country sent along changes neither", said(await step(hana, "profile", { ...change, handle: "somethingelse", country: "FR" })) === HOSTING_WORDS.saved && (await profileOf(hana)).pricePer15Cents === 2550 && (await profileOf(hana)).handle === handle.toLowerCase() && (await profileOf(hana)).country === "US" && (await profileOf(hana)).sellerKind === "business" && (await profileOf(hana)).languages.join(",") === "en,fr");
-    check("a price above the top price: refused with the server's sentence", /^refused: Your price can be at most \$/.test(said(await step(hana, "profile", { ...change, price: "999999" }))));
+    check("a price above the top price: refused with the server's sentence", /^refused: Your price can be up to \$/.test(said(await step(hana, "profile", { ...change, price: "999999" }))));
     await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
     const approved = await read(hana);
     check("approved: her page is named, and the button offers to hide it", approved.profile?.page === `/h/${handle.toLowerCase()}` && approved.profile.words === HOSTING_WORDS.approvedPublic && approved.profile.hide === HOSTING_WORDS.hide);

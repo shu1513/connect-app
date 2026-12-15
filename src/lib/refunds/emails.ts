@@ -133,7 +133,7 @@ export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id:
   if (!found) return;
   const who = input.by === "admin" ? APP_NAME : found.hostName;
   const said = (line: AnswerLine) =>
-    line.choice === "nothing" ? "nothing is charged" : line.choice === "less" ? `at most ${money(line.maxCents ?? 0)} is charged` : "the charge stays as the call's record gives it";
+    line.choice === "nothing" ? "nothing is charged" : line.choice === "less" ? `no more than ${money(line.maxCents ?? 0)} is charged` : "the charge stays as the call's record gives it";
   const lines = input.lines.length === 1 ? `Answer: ${said(input.lines[0])}.` : input.lines.map((line) => `- ${line.label}: ${said(line)}.`).join("\n");
   // For a call paid from a membership: where what is not charged goes, said as it is.
   const how = await paidHow(tx, call.id);

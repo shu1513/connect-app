@@ -158,7 +158,7 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
     ["You can take the request back for free until it is accepted, and cancel for free until the call starts."],
     [
       { bold: "There is no length to choose." },
-      ` The call goes on until one of you ends it, for ${PAY_AFTER.longestMinutes / 60} hours at most. If ${hostName} or you have a booked call coming up, this call ends ${PAY_AFTER.gapMinutes} minutes before it, and the call screen says so from the start.`,
+      ` The call goes on until one of you ends it, for up to ${PAY_AFTER.longestMinutes / 60} hours. If ${hostName} or you have a booked call coming up, this call ends ${PAY_AFTER.gapMinutes} minutes before it, and the call screen says so from the start.`,
     ],
   ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);

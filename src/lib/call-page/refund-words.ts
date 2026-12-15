@@ -29,7 +29,7 @@ type Role = "host" | "customer" | "admin";
 type AnswerChoice = "full" | "less" | "nothing";
 
 /** One charge's answer, as it is read back: what the host chose to charge. */
-const answerLine = (choice: string, maxCents: number | null) => (choice === "nothing" ? "charge nothing" : choice === "less" ? `charge at most ${formatMoney(maxCents ?? 0)}` : "the charge stays as the call's record gives it");
+const answerLine = (choice: string, maxCents: number | null) => (choice === "nothing" ? "charge nothing" : choice === "less" ? `charge no more than ${formatMoney(maxCents ?? 0)}` : "the charge stays as the call's record gives it");
 
 export const REFUND_WORDS = {
   /** The two reasons a customer can give, as they are read back with a request. */
@@ -319,7 +319,7 @@ export function requestWords(input: RequestInput): RequestWords {
               label: charge.label,
               legend: `${charge.label}${charge.recordCents !== null ? `: ${formatMoney(charge.recordCents)} by the call's record` : " (the record is not final yet)"}`,
               full: "Charge in full",
-              less: "Charge less: at most",
+              less: "Charge less: no more than",
               lessField: "The most to charge, in US dollars",
               lessHint: "US dollars (50 cents or more)",
               nothing: "Charge nothing",

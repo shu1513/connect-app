@@ -417,7 +417,7 @@ export async function addTimeOff(userId: string, timeZone: string, input: { from
   if (!startsAt || !endsAt) throw new CalendarError("Enter when your time off starts and ends.");
   if (endsAt <= startsAt) throw new CalendarError("The end must be later than the start.");
   if (endsAt <= now) throw new CalendarError("That time off is already over.");
-  if (endsAt.getTime() - startsAt.getTime() > 366 * 24 * 3_600_000) throw new CalendarError("Time off can be at most a year long.");
+  if (endsAt.getTime() - startsAt.getTime() > 366 * 24 * 3_600_000) throw new CalendarError("Time off can be up to a year long.");
   const existing = await db.select({ id: schema.timeOff.id }).from(schema.timeOff).where(and(eq(schema.timeOff.hostId, userId), gt(schema.timeOff.endsAt, now)));
   if (existing.length >= 50) throw new CalendarError("You have a lot of time off saved. Remove some first.");
   await db.insert(schema.timeOff).values({ hostId: userId, startsAt, endsAt });

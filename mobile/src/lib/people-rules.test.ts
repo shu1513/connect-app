@@ -18,7 +18,7 @@ const person = (over: Partial<AppContact> = {}): AppContact => ({
 const contacts = (over: Partial<AppContacts> = {}): AppContacts => ({ title: "People you have talked to", intro: "Everyone you have had a call with.", none: null, said: null, people: [person()], ...over });
 
 const hours = Array.from({ length: 24 }, (_, hour) => ({ value: hour * 60, words: `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}` }));
-const form = { note: "You can get an availability email from a host at most once in 20 hours.", accountOff: null, online: "When they are available now", between: "only between", and: "and", anyTime: "any time", save: "Save", hours };
+const form = { note: "You can get an availability email from a host no more than once every 20 hours.", accountOff: null, online: "When they are available now", between: "only between", and: "and", anyTime: "any time", save: "Save", hours };
 const host = (over: Partial<AppFollowedHost> = {}): AppFollowedHost => ({ key: "mark-of-ben-and-maya", name: "Maya", handle: "maya", available: false, notTaking: null, nextCall: null, emails: null, ...over });
 const following = (over: Partial<AppFollowing> = {}): AppFollowing => ({
   title: "Hosts you follow",

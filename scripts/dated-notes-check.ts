@@ -220,7 +220,7 @@ async function main() {
     check("a day that is over everywhere in the world is refused", (await refusal(write(maria.id, sam.id, dayIn(-2), "x"))) === "The day of a note must be today or later.");
     check("something that is not a day is refused", (await refusal(write(maria.id, sam.id, "2027-02-31", "x"))) === "Choose the day for this note." && (await refusal(write(maria.id, sam.id, "", "x"))) === "Choose the day for this note.");
     check("a note with no words is refused", (await refusal(write(maria.id, sam.id, D, "  \n "))) === "Write what the note should say.");
-    check(`a note of ${DATED_NOTE.max + 1} characters is refused`, (await refusal(write(maria.id, sam.id, D, "a".repeat(DATED_NOTE.max + 1)))) === `A note with a date can be at most ${DATED_NOTE.max} characters.`);
+    check(`a note of ${DATED_NOTE.max + 1} characters is refused`, (await refusal(write(maria.id, sam.id, D, "a".repeat(DATED_NOTE.max + 1)))) === `A note with a date can be up to ${DATED_NOTE.max} characters.`);
     check("nothing was written by any of these", (await rowsOf(maria.id)).length === 1 && (await rowsOf(sam.id)).length === 0);
     await write(maria.id, sam.id, earliestToday(new Date()), `${"b".repeat(DATED_NOTE.max - 9)} ${RUN}`);
     check(`a note of exactly ${DATED_NOTE.max} characters for today is taken`, (await rowsOf(maria.id)).length === 2);

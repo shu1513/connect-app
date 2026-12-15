@@ -29,7 +29,7 @@ export const ACCOUNT_WORDS = {
   // Your ratings.
   ratingsTitle: "Your ratings",
   ratings:
-    "After a call, each person rates the other. You never see what one particular person gave you, only your averages. A rating starts to count a week after the call. Each person counts once, with their first rating of you. An average appears once five people's ratings count, and then moves three people at a time. It is worked out from the most recent people who rated you, about fifty at most, so it says how your calls are now.",
+    "After a call, each person rates the other. You never see what one particular person gave you, only your averages. A rating starts to count a week after the call. Each person counts once, with their first rating of you. An average appears once five people's ratings count, and then moves three people at a time. It is worked out from the most recent people who rated you, up to about fifty, so it says how your calls are now.",
   asHost: "As a host:",
   asCustomer: "As a customer:",
   notEnough: "not enough ratings yet",

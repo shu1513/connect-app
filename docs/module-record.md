@@ -17965,3 +17965,16 @@ Checked: the whole test suite, the type check and the style check; against a mad
 booking check and the phone-size check; the page looked at in a real browser at a phone's width.
 Not looked at: the app's screen on a phone.
 
+**The card page without its grey line (14 December 2026, the founder).** The sentence under "Your
+card" is removed, on the website and in the apps, also for a kept time (plans/120, decision 22).
+The app door sends `card.words` as an empty text. Checked as the change before it. Not looked at:
+the app's screen on a phone.
+
+**No "at most" (14 December 2026, the founder).** A request's price reads "$50.00", and no
+sentence a person reads says "at most" any more: about 25 sentences on the website, in the apps and
+in emails were reworded (plans/120, decision 23). The Host Agreement's text is left as it is.
+Checked: the whole test suite, types, style; against a made-up database the booking, requests,
+people and phone-size checks; the card page looked at in a real browser. Not run: the other check
+scripts whose expected sentences were changed with them (accounts, hosting, host membership,
+refunds, contributions, tips, dated notes, follow, member calls, top price).
+

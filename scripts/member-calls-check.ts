@@ -1024,7 +1024,7 @@ async function main() {
       await tx.update(schema.refundRequests).set({ status: "answered", decidedBy: host.id, decidedAs: "host", decidedAt: new Date() }).where(eq(schema.refundRequests.id, request.id));
       await tx.update(schema.payments).set({ needsReview: true, reviewReason: "check" }).where(eq(schema.payments.id, cPay.id));
     });
-    check("an answer accepted before the review is the ceiling for the founder", /at most \$7\.00/.test((await refused(decide(cPay.id, 800, c.call))) ?? ""));
+    check("an answer accepted before the review is the ceiling for the founder", /no more than \$7\.00/.test((await refused(decide(cPay.id, 800, c.call))) ?? ""));
     check("past 3 days after the call the founder can no longer decide", /deadline/.test((await refused(decideMemberReview({ paymentId: cPay.id, amountCents: 700, frozen: null, now: new Date(c.call.endsAt.getTime() + 3 * DAY + MIN) }))) ?? ""));
     await decide(cPay.id, 700, c.call);
     check("at the ceiling it is used", (await pay(c.call)).chargedCents === 700);

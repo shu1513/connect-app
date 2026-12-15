@@ -665,7 +665,7 @@ async function main() {
     const twice = await Promise.allSettled([1, 2].map(() => R.refundContribution({ paymentId: m.paymentId, amountCents: 100, by: "host", deciderId: host.id, reason: "The same press, twice", requestKey: twiceKey })));
     check("the same press sent twice at the same moment is one refund, and both get it", twice.every((r) => r.status === "fulfilled") && new Set(twice.map((r) => (r.status === "fulfilled" ? r.value.id : ""))).size === 1 && (await refundsOf(m.paymentId)).length === 2, twice.map((r) => r.status));
     check("while it is owed, her share cannot be collected", (await unsentEarnings(new Date(m.at.getTime() + 8 * DAY), host.id))[0]?.heldBack === "refund");
-    check("what is owed already counts against what can still be refunded", /At most \$74\.00/.test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 7401, by: "host", deciderId: host.id, reason: "", requestKey: randomUUID() }))) ?? ""));
+    check("what is owed already counts against what can still be refunded", /Only \$74\.00/.test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 7401, by: "host", deciderId: host.id, reason: "", requestKey: randomUUID() }))) ?? ""));
     await R.runRefunds(new Date());
     let s = await shareOf(m.paymentId);
     // $26.00 back of $100.00: her share shrinks in the same proportion, to $70.15 (74% of $94.80, rounded), and our fee to $3.85.
@@ -729,7 +729,7 @@ async function main() {
       const whole = await shareOf(pre.paymentId);
       check("a refund in full given before she collected that fails after all: her share, which it had left with nothing, is whole again and waits for its day; the books are as before the refund", sentBack.status === "done" && emptied.transferStatus === "not_owed" && restored && whole.refundedCents === 0 && whole.transferStatus === "not_due" && (await ledger({ paymentId: whole.id }, "host_share")).total === preShare.originalHostShareCents && (await PM(pre.paymentId)).refundedCents === 0 && (await ledger({ contributionPaymentId: pre.paymentId }, "customer_refund")).total === 0 && (await refundsOf(pre.paymentId)).find((r) => r.id === given.id)?.status === "failed" && (await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, whole.id))).length === 0, { emptied: emptied.transferStatus, whole: whole.transferStatus });
     }
-    check("never more than was taken", /At most \$61\.00/.test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 6101, by: "founder", deciderId: admin.id, reason: "", requestKey: randomUUID() }))) ?? ""));
+    check("never more than was taken", /Only \$61\.00/.test((await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 6101, by: "founder", deciderId: admin.id, reason: "", requestKey: randomUUID() }))) ?? ""));
 
     const full = await taken(host, { amountCents: 2500 });
     await R.refundContribution({ paymentId: full.paymentId, amountCents: 2500, by: "host", deciderId: host.id, reason: "All of it", requestKey: randomUUID() });
@@ -2179,7 +2179,7 @@ async function main() {
             const triesOfSecond = await db.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(like(schema.moneyOperations.label, `contributionrefund:${second.id}:%`));
             check("it is not sent again by itself (no second request to Stripe is even written down), and a late answer about the old refund changes nothing", triesOfSecond.length === 1 && (await lineOf(second.id)).status === "failed" && (await PM(m.paymentId)).refundedCents === 1900 && (await shareOf(m.paymentId)).refundedCents === 1800 && (await db.select().from(schema.refunds).where(eq(schema.refunds.contributionRefundId, second.id))).length === 1, triesOfSecond.length);
             const room = await refusal(R.refundContribution({ paymentId: m.paymentId, amountCents: 601, by: "founder", deciderId: boss.id, reason: "Too much", requestKey: randomUUID(), shownSent: true }));
-            check("what the failed refund had taken up can be refunded again by a new press: $6.00 is left", /At most \$6\.00/.test(room ?? ""), room);
+            check("what the failed refund had taken up can be refunded again by a new press: $6.00 is left", /Only \$6\.00/.test(room ?? ""), room);
             check("and the first take-back, already taken, stands as it was", (await debtOf(own.id)).status === "taken" && (await debtOf(own.id)).amountCents === 1878 - shareAfter);
 
             // Stripe really paid that second refund (only this script said it failed). So Stripe's total of refunds is now
