@@ -18225,6 +18225,67 @@ can be taken back only some minutes later (the plan says why that list was left 
 was run again after these changes, with one more step: no box while the customer is connected to
 a call, and the box by itself 11 seconds after he left.
 
+## The stars come the moment a call ends (plan 125, 14 December 2026)
+
+The founder (14 December 2026): "it is just like after an uber ride, right away you get the rating
+box", "as the call ends, like when the room is finished, then the rating box thing comes out
+automatically", and that stars which only open two minutes after the booked end are "a terrible
+idea". The plan is plans/125-stars-at-once.md, which says which points are the founder's and
+which are mine.
+
+**Before:** the stars opened only with the call's final record, about two minutes after its
+BOOKED end, and only on "Call results", where nobody was taken.
+
+**The rule** (`rateState`, src/lib/ratings/rules.ts). Before the record is final, a call can be
+rated once it is over (`callIsOver`: ended with "End call now", or its booked end has passed) and
+every connection has ended, if the two were in it together for at least 2 minutes. Everything
+else is as it was: never a cancelled call, a test call, one ended with the earlier button or one
+whose record contradicts itself; 7 days; a rating cannot be changed. `ratingViewOf`
+(ratings.ts) gives the state and `soon`: the call is over and the stars only wait for the video
+service to say that both have left. **A tip still goes by the final record** (`finalOnly`): its
+choices are shares of what the call cost.
+
+**Where the stars are.** After "End call now": on the screen "The call has ended", above
+"Report", "Block" and "Neither" (plan 51's screen, otherwise unchanged). After a call whose time
+ran out: the call screen goes on to "Call results" by itself, for someone who was in the call on
+that screen (not for a call that is paid for afterwards, which stays for its step to pay). While
+the stars are `soon`, the page says "One moment. The stars are on their way." and reads itself
+again every 2 seconds, a minute at most. Sending the stars leads to "Call results", where a host
+then has "Invite Sam to your membership" (plan 124). The website's stars are one component,
+`RateBox`; the apps' are `Stars` (mobile/src/results/stars.tsx), on the results screen and on
+the screen after "End call now", for which the server now sends `stars`.
+
+**A known limit:** a rating can be saved a few minutes before the record is final, and is not
+checked against it again. The two can differ only if the video service sends a late message
+that contradicts an earlier one; a person cannot cause that (its messages are signed).
+
+**Not built:** stars at once for two people who both only stepped out early (that call is not
+over until its booked end); the tip box right after the stars.
+
+**Checked:** unit tests for the rule and for the apps' reading of both answers; the website's
+tests, types and lint; the apps' tests, lint and types; scripts/ratings-check.ts, changed for the
+new rule, run against a private copy of the database (all pass). Walked in a hidden browser on
+that copy: a 30-minute call ended by the host after 20 minutes; her screen says "One moment…"
+while the customer is not yet reported as out, and shows the stars by itself one second after;
+the customer's screen and his "Call results" show them too, and no tip box; her 5 stars lead to
+"Call results" with "Your rating was saved" and the invite button; the customer, who skipped,
+still has the stars when he comes back; a call that is still running says "You can rate this
+call as soon as it is over." **Not walked:** the call screen going on by itself when the time
+runs out (it needs a real video call), and the apps on a phone or a simulator.
+
+Astra (GPT-6.3 Astra) read the change and named five points, all taken: in the app, "Report" and
+"Block" wait while the stars are being sent; the call screen does not go on by itself while a
+press of "End call now" is on its way or has failed (the website's call screen got the same
+guard), nor when it no longer knows whether the call is paid for afterwards; the looks for the
+stars go by the clock, so one that does not get through does not end them; and
+scripts/app-room-check.ts names the new field `stars`. The walk was run again after these
+changes, with the same result.
+
+The project's two check scripts for these screens were then run against the private copy, with
+Stripe's test key: scripts/app-room-check.ts passes; scripts/app-results-check.ts first failed
+in seven places, all for one reason, which was plan 124's and not this plan's: its list of the
+parts an after-call answer has did not yet name `invite`. With that part named it passes.
+
 ## Four everyday bugs found by a read of the whole code with Astra 6.3 (14 December 2026)
 
 The founder asked for the whole code to be read by the newest Astra model (GPT-6.3 Astra, effort

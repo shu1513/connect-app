@@ -50,7 +50,17 @@ export const RESULTS_WORDS = {
   stars: (stars: number) => `${stars} ${stars === 1 ? "star" : "stars"}`,
   rateSend: "Send rating",
   /** `inApp`: the phone app has no refresh button, so it names what its screens have: pulling the page down (plans/61-walk-findings.md). */
-  rateNotYet: (inApp = false) => `You can rate this call a few minutes after its booked end, once its record is final. ${inApp ? "Pull this page down then." : "Refresh this page then."}`,
+  /**
+   * Why the stars are not there (plans/125-stars-at-once.md). "soon": the call is over and the stars only wait for
+   * the video service to say that both have left, a matter of seconds; the page asks again by itself. "running":
+   * the call is not over. "record": over, and so far the two were not in it together for long enough.
+   */
+  rateNotYet: (why: "soon" | "running" | "record") =>
+    why === "soon"
+      ? "One moment. The stars are on their way."
+      : why === "running"
+        ? "You can rate this call as soon as it is over."
+        : "This call can be rated if the two of you were in it together for at least 2 minutes. That is known for certain a few minutes after its booked end.",
   /** The phone app asks once more before it sends a rating, because a rating is final. */
   rateSure: (name: string, stars: number) => `Give ${name} ${stars} ${stars === 1 ? "star" : "stars"}? A rating cannot be changed afterwards.`,
   rateNo: "Not yet",

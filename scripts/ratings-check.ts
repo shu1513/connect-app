@@ -154,8 +154,11 @@ async function main() {
         check("a call the host ended with End call now, after 5 minutes together: can be rated", (await R.ratingStateOf(endedByHost, now)) === "open");
         check("a call the customer ended with End call now: can be rated", (await state({ ...both, endedNow: "customer", host: [0, 300], customer: [0, 300] })) === "open");
         check("ended after 90 seconds, though both stayed connected for 10 minutes: never (time after the press is not time together)", (await state({ ...both, endedNow: "customer", pressedAt: 90 })) === "never");
-        check("ended with End call now, record not final yet: not yet", (await state({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], endedMinutesAgo: 1 })) === "not_yet");
-        check("ended early and its room closed at the press, the booked end still 10 minutes away: not yet (the record is final after the booked end)", (await state({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], closedAtPress: true, endedMinutesAgo: -10 })) === "not_yet");
+        // (Since plans/125 the stars come the moment a call is over: they do not wait for the final record.)
+        check("ended with End call now, record not final yet: can be rated at once", (await state({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], endedMinutesAgo: 1 })) === "open");
+        const early = await call({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], closedAtPress: true, endedMinutesAgo: -10 });
+        check("ended early and its room closed at the press, the booked end still 10 minutes away: can be rated at once", (await R.ratingStateOf(early, now)) === "open");
+        check("the same call by the rule a tip goes by (the final record only): not yet", (await R.ratingStateOf(early, now, undefined, { finalOnly: true })) === "not_yet");
         await R.rateCall({ callId: endedByHost.id, raterId: pat.id, stars: 5, now });
         await R.rateCall({ callId: endedByHost.id, raterId: eve.id, stars: 2, now });
         check("both of its people rated it", (await db.select().from(schema.ratings).where(eq(schema.ratings.callId, endedByHost.id))).length === 2);
@@ -173,8 +176,9 @@ async function main() {
         await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `rate-${randomUUID()}`, callId: c.id, type: "participant_joined", participantIdentity: bob.id, participantSessionId: `PA_${randomUUID().slice(0, 12)}`, providerTime: new Date(c.startsAt.getTime() + 700_000), payload: "{}" });
         return (await R.ratingStateOf(c, now)) === "never";
       })());
-      check("a call whose room is not confirmed closed yet: not yet", (await state({ hostId: hana.id, customerId: bob.id, closed: false })) === "not_yet");
-      check("a call that ended a minute ago (its record is not final yet): not yet", (await state({ hostId: hana.id, customerId: bob.id, endedMinutesAgo: 1 })) === "not_yet");
+      check("a call that is over, its room not confirmed closed yet: can be rated at once", (await state({ hostId: hana.id, customerId: bob.id, closed: false })) === "open");
+      check("a call that ended a minute ago (its record is not final yet): can be rated at once", (await state({ hostId: hana.id, customerId: bob.id, endedMinutesAgo: 1 })) === "open");
+      check("a call whose booked end is 10 minutes away, both out of it for now: not yet", (await state({ hostId: hana.id, customerId: bob.id, host: [0, 300], customer: [0, 300], closed: false, endedMinutesAgo: -10 })) === "not_yet");
       const old = await call({ hostId: hana.id, customerId: bob.id });
       const deadline = new Date(old.endsAt.getTime() + 7 * DAY);
       check("a moment before the 7 days are over: still open", (await R.ratingStateOf(old, new Date(deadline.getTime() - 1000))) === "open");

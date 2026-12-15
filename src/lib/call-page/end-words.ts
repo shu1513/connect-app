@@ -144,7 +144,7 @@ export const END_WORDS = {
   rate: (name: string, open: boolean) =>
     open
       ? `You can also rate ${name} on the call's page. ${name} never sees what you gave.`
-      : `A few minutes after the booked end of the call you can also rate ${name} on the call's page, if the two of you were in the call together for at least 2 minutes of its booked time. ${name} never sees what you gave.`,
+      : `You can also rate ${name} on the call's page, if the two of you were in the call together for at least 2 minutes of its booked time. That is known for certain a few minutes after its booked end. ${name} never sees what you gave.`,
 
   /**
    * What the call's page says about the money. A host is never told that she was reported: for her a lowered charge
