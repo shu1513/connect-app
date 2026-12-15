@@ -130,6 +130,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </section>
       )}
 
+      {/* The tip, right under the stars and with them the moment a call ends, as after an Uber ride (the founder,
+          14 December 2026; plans/126-tip-at-once.md). Never beside the project's box (plans/44, decision 3): asked of
+          the box this page really drew, should the project end between the two reads. */}
+      {tips.ask && !ask && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
+
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {invite && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
@@ -204,8 +209,6 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </section>
       )}
 
-      {/* Never beside the project's box (decision 3): asked of the box this page really drew, should the project end between the two reads. */}
-      {tips.ask && !ask && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
       {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} />}
 
       {call.safetyEndedAt && endedBy && (

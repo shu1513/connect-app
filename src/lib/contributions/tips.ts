@@ -83,9 +83,11 @@ export async function tipFacts(reader: Reader, viewerId: string, call: Call, now
   const attendance = await loadAttendance(call, now, undefined, reader);
   return {
     role,
-    // A call ended with the call's button is never asked about money, though it can be rated (plans/51, decisions 20 and 27).
-    // (With the final record only, as before the stars came at once, plans/125: what the call cost is not known earlier.)
-    rating: call.safetyEndedAt ? "never" : await ratingStateOf(call, now, reader, { finalOnly: true }),
+    // The tip comes with the stars, right after the call (the founder, 14 December 2026; plans/126-tip-at-once.md): also
+    // after "End call now", which is how most calls end since plans/116. (Until then a call ended with the button was
+    // never asked for a tip, and the others only with the final record. A call ended with the earlier button is never
+    // rated, and so never tipped.)
+    rating: await ratingStateOf(call, now, reader),
     reported: Boolean(report),
     blocked: await isBlockedEitherWay(call.customerId, call.hostId, reader),
     refundAsked: Boolean(refund),

@@ -18365,3 +18365,35 @@ Now nothing is shown and nothing is said for that moment, on the website and in 
 no words, and the stars appear. The app's answer for the screen after "End call now" is
 `stars: { state: "soon" }` without words; the after-call answer keeps `soon: true` and the app
 shows nothing while it is set.
+
+## The tip comes right after the call, with the stars (plan 126, 14 December 2026)
+
+The founder (14 December 2026): "it makes no sense to have tip to open a few minutes after the
+booked call ends ... so do the tip too like how Uber does it. right after the call. can be after
+the stars ratings". The plan is plans/126-tip-at-once.md, which says which points are mine.
+
+**The rule.** A call that can be rated can be tipped, as before; a call can be rated the moment
+it is over (plan 125), and `tipFacts` (src/lib/contributions/tips.ts) now goes by that answer
+and no longer by the final record. It also no longer refuses a call ended with "End call now"
+(plan 51, decision 20, is turned round for tips: the button is the ordinary way to end a call
+since plan 116). A report, a block, a refund request and 3 stars or fewer still switch the tip
+off. `ratingStateOf`'s option `finalOnly`, which plan 125 added for tips, is gone again.
+
+**The amounts.** The box offers shares of what the call cost (plan 118). Before the record is
+final there is no such sum, so `owedFor` (src/lib/payments/owed.ts) got an option `early`: the
+charge's own sum, answered once the call is over and every connection has ended. `gatherResults`
+asks it for each charge still on hold and gives the answer as `likelyCents` on the receipt, and
+`cardPaidCents` falls back on it. Nothing else reads it: no page shows it as money owed, and no
+money step passes `early`.
+
+**The page.** On "Call results" the tip box moved up, right under the stars. Website only: the
+apps show nothing about tips.
+
+**Checked:** unit tests (the tip amounts with a likely cost); scripts/tip-check.ts against a
+private copy of the database with Stripe's test key, with three new cases (the box right after
+a call before its record is final; right after "End call now"; 10%, 20% and 30% of a likely
+$80.00 while the money is only held), all pass; scripts/ratings-check.ts. Walked in a hidden
+browser: a call at $60.00 for 15 minutes, ended by the host after 19 of 30 minutes; the
+customer's "Call results" shows the stars and right under them "Thank Maya with a tip" with
+10% ($7.60), 20% ($15.20), 30% ($22.80); after his 5 stars the box is still there; "Give a tip"
+leads to the summary of $15.20.

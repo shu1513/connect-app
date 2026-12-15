@@ -49,6 +49,12 @@ export type ResultsReceipt = {
   addedMinutes: number | null;
   /** For a charge still on hold: what the record gives now (null until it is final), when the money is taken, and whether a refund request was made and decided. */
   waiting: { cents: number | null; takeAt: Date | null; decided: boolean; askedFor: boolean } | null;
+  /**
+   * For the tip box alone: what a charge still on hold will most likely come to, while the record is not final yet
+   * and so `waiting` has no sum (plans/126-tip-at-once.md). Null once the record is final, and for every other
+   * payment. No page shows it as money owed.
+   */
+  likelyCents: number | null;
 };
 
 /**
@@ -92,6 +98,9 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   const plan = payments.length > 0 ? await moneyPlan(call) : null;
   const request = payments.length > 0 ? await requestViewOf(call) : null;
   const toBeCharged = new Map<string, number | null>();
+  // What a charge still on hold will most likely come to, asked before the record is final: for the tip box alone,
+  // which comes right after the call and offers shares of what the call cost (plans/126-tip-at-once.md).
+  const likely = new Map<string, number>();
   for (const held of plan?.held ?? []) {
     // The same rule the money step asks (owed.ts): also "the whole booking" after the customer ended the call himself.
     const owed = await owedFor(call, held, now);
@@ -103,6 +112,10 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     const answer = request?.request.status === "answered" ? request.answers.find((a) => a.paymentId === held.id) : undefined;
     const cents = record === null || !answer || answer.choice === "full" ? record : answer.choice === "less" ? Math.min(answer.maxCents ?? 0, record) : 0;
     toBeCharged.set(held.id, cents !== null && cents < MIN_CHARGE_CENTS ? 0 : cents);
+    if (owed.is === "not_final") {
+      const early = await owedFor(call, held, now, db, { early: true });
+      if (early.is === "amount") likely.set(held.id, held.kind === "member_call" || held.payAfter ? Math.min(early.cents, held.bookedCents) : early.cents);
+    }
   }
   // When each payment's money is taken by itself. They share the call's moment, with one exception that settling
   // makes too: time added by card to a call booked with a membership follows its own hold, which can end sooner.
@@ -120,6 +133,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     monthCollected: Boolean(p.monthId && collectedMonths.has(p.monthId)),
     addedMinutes: p.extensionId ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
     waiting: toBeCharged.has(p.id) ? { cents: toBeCharged.get(p.id) ?? null, takeAt: takeAtOf(p), decided: isDecided(plan?.request), askedFor: Boolean(plan?.request) } : null,
+    likelyCents: likely.get(p.id) ?? null,
   }));
 
   const nameOf = new Map(people.map((p) => [p.id, p.name]));

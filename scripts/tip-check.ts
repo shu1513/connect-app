@@ -231,8 +231,9 @@ async function main() {
    * room for 20 minutes, and the room is confirmed closed. With `what` it is a call that did not
    * go like that.
    */
-  async function hadCall(host: Person, customer: Person, what: "ordinary" | "cancelled" | "ended_with_report" | "just_over" | "short" | "old" = "ordinary"): Promise<string> {
-    const startsAt = new Date(Date.now() - (what === "just_over" ? 31 * MIN : what === "old" ? 9 * DAY : 2 * DAY));
+  async function hadCall(host: Person, customer: Person, what: "ordinary" | "cancelled" | "ended_with_report" | "ended_now" | "just_over" | "short" | "old" = "ordinary"): Promise<string> {
+    // ("ended_now": the customer pressed "End call now" a minute ago, 21 minutes into a call booked for 30.)
+    const startsAt = new Date(Date.now() - (what === "just_over" ? 31 * MIN : what === "ended_now" ? 21 * MIN : what === "old" ? 9 * DAY : 2 * DAY));
     const endsAt = new Date(startsAt.getTime() + 30 * MIN);
     const [call] = await db
       .insert(schema.calls)
@@ -243,7 +244,8 @@ async function main() {
         endsAt,
         roomName: `tipcheck-${randomUUID()}`,
         pricePer15Cents: 0,
-        ...(what === "just_over" ? {} : { closedAt: new Date(endsAt.getTime() + MIN) }),
+        ...(what === "just_over" || what === "ended_now" ? {} : { closedAt: new Date(endsAt.getTime() + MIN) }),
+        ...(what === "ended_now" ? { safetyEndedAt: new Date(startsAt.getTime() + 20 * MIN), safetyEndedBy: customer.id, endedNowBy: "customer" } : {}),
         ...(what === "cancelled" ? { cancelledAt: new Date(startsAt.getTime() - 60 * MIN), cancelledBy: "customer" } : {}),
         ...(what === "ended_with_report" ? { safetyEndedAt: new Date(startsAt.getTime() + 10 * MIN), safetyEndedBy: "customer" } : {}),
       })
@@ -432,13 +434,16 @@ async function main() {
     const cancelledCall = await hadCall(host, cara, "cancelled");
     const reportedCall = await hadCall(host, cara, "ended_with_report");
     const freshCall = await hadCall(host, cara, "just_over");
+    const endedNowCall = await hadCall(host, cara, "ended_now");
     const shortCall = await hadCall(host, cara, "short");
     const oldCall = await hadCall(host, cara, "old");
     const refundCall = await hadCall(host, cara);
     await db.insert(schema.refundRequests).values({ callId: refundCall, customerId: cara.id, reason: "other", note: "", askedAt: new Date(), status: "declined" });
     check("there is no box for a call that was cancelled", noBox(await results(cancelledCall, cara)));
     check("none for a call ended with \"End call and report\"", noBox(await results(reportedCall, cara)));
-    check("none while a call's record is not final yet", noBox(await results(freshCall, cara)));
+    // The tip comes with the stars, right after the call (plans/126): it does not wait for the final record.
+    check("the box is there right after a call, a minute after its booked end, before its record is final", boxShown(await results(freshCall, cara)));
+    check("and right after a call the customer ended with \"End call now\", its booked end still to come", boxShown(await results(endedNowCall, cara)));
     check("none when the two were in the room together for under 2 minutes", noBox(await results(shortCall, cara)));
     check("none later than 7 days after the call", noBox(await results(oldCall, cara)));
     check("none for a call she asked a refund of, also when the request was declined", noBox(await results(refundCall, cara)));
@@ -480,6 +485,24 @@ async function main() {
       "after a call the card paid $120.00 for, the box offers 10% ($12.00), 20% ($24.00) and 30% ($36.00), and not the plain amounts",
       boxShown(dearAsked) && ["10% ($12.00)", "20% ($24.00)", "30% ($36.00)"].every((choice) => dearAsked.words.includes(choice)) && !dearAsked.words.includes("$5.00"),
       dearAsked.words.match(/Thank .{0,260}/)?.[0],
+    );
+    // Plans/126: right after a call the money is still only held and the record is not final, and the box is there
+    // already. It goes by what the call will most likely cost: both were in it for 20 of its 30 minutes, at $60.00
+    // for 15 minutes, so $80.00. Pretended: the hold, written in our record only.
+    const lena = await signUp("Lena");
+    const heldCall = await hadCall(vera, lena, "just_over");
+    {
+      const [row] = await db.select().from(schema.calls).where(eq(schema.calls.id, heldCall));
+      const { createPaymentForCall } = await import("../src/lib/payments/hold");
+      await db.transaction((tx) => createPaymentForCall(tx, { id: row.id, startsAt: row.startsAt, endsAt: row.endsAt, pricePer15Cents: 6000 }));
+      await db.update(schema.payments).set({ status: "held", heldAt: row.startsAt }).where(eq(schema.payments.callId, heldCall));
+      await db.update(schema.calls).set({ pricePer15Cents: 6000 }).where(eq(schema.calls.id, heldCall));
+    }
+    const heldAsked = await results(heldCall, lena);
+    check(
+      "right after a call that will cost $80.00 (20 of 30 minutes at $60.00 for 15), still only held: the box offers 10% ($8.00), 20% ($16.00) and 30% ($24.00)",
+      boxShown(heldAsked) && ["10% ($8.00)", "20% ($16.00)", "30% ($24.00)"].every((choice) => heldAsked.words.includes(choice)),
+      heldAsked.words.match(/Thank .{0,260}/)?.[0],
     );
     const dearTo = leadsTo(dearAsked.text, "Give a tip") ?? "";
     const dearSummary = await page(dearTo, ned);

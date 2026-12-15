@@ -18,6 +18,7 @@ import { roomOpensAt } from "@/lib/calls";
 import { chargedSeconds, customerLeftFree, hostThereAt, lowers, restIsCharged, type EndedNow } from "./ended";
 import { attendanceChargeCents, countedSeconds } from "./pricing";
 import { cancellationOutcome } from "./rules";
+import { callIsOver } from "@/lib/ratings/rules";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -69,13 +70,24 @@ export async function endedNowOf(call: Call, now: Date, reader: Reader = db): Pr
   return facts;
 }
 
-/** What this payment of this call is owed by the record as it stands now. */
-export async function owedFor(call: Call, payment: Pick<Payment, "coversFrom" | "coversUntil" | "pricePer15Cents">, now: Date, reader: Reader = db): Promise<Owed> {
+/**
+ * What this payment of this call is owed by the record as it stands now.
+ *
+ * `early` is for the tip box alone, never for the money (plans/126-tip-at-once.md): what the call will most likely
+ * cost, asked right after it, before its record is final. It answers once the call is over and every connection
+ * has ended, by the very sum below; until then, and for a record that contradicts itself, "not final". No money
+ * step passes it: money is taken by the final record only.
+ */
+export async function owedFor(call: Call, payment: Pick<Payment, "coversFrom" | "coversUntil" | "pricePer15Cents">, now: Date, reader: Reader = db, options: { early?: boolean } = {}): Promise<Owed> {
   const stretch = { from: payment.coversFrom, until: payment.coversUntil };
   const attendance = await loadAttendance(call, now, stretch, reader);
-  if (!attendance.final || !call.closedAt) return { is: "not_final" };
   const totals = attendance.result.totals;
-  if (attendance.result.status !== "complete" || !totals) return { is: "review", reason: attendance.result.reasons.join(" ") || "The call's record is incomplete." };
+  if (options.early) {
+    if (!callIsOver(call, now) || attendance.result.status === "needs_review" || !totals) return { is: "not_final" };
+  } else {
+    if (!attendance.final || !call.closedAt) return { is: "not_final" };
+    if (attendance.result.status !== "complete" || !totals) return { is: "review", reason: attendance.result.reasons.join(" ") || "The call's record is incomplete." };
+  }
 
   const counted = countedSeconds(call, totals);
   const ended = await endedNowOf(call, now, reader);
