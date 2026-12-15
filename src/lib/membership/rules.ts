@@ -46,7 +46,7 @@ export const MEMBERSHIP = {
 } as const;
 
 /** What is wrong with a member price and a time included, in words for the host, or null. */
-export function offerProblem(input: { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number }): string | null {
+export function offerProblem(input: { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number; /** The shortest call she offers, when the time included is being set or changed. */ shortestCallMinutes?: number | null }): string | null {
   const { pricePer15Cents, includedMinutes, regularPricePer15Cents } = input;
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < MEMBERSHIP.minPricePer15Cents) {
     return `The member price must be at least ${moneyText(MEMBERSHIP.minPricePer15Cents)} per 15 minutes.`;
@@ -59,6 +59,11 @@ export function offerProblem(input: { pricePer15Cents: number; includedMinutes: 
   // Only a host with a top price of her own can get here: at $1,000 or less, 100 hours cost at most this.
   if ((pricePer15Cents * includedMinutes) / 15 > MEMBERSHIP.maxMonthCents) {
     return `A month can cost up to ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time, or a lower member price.`;
+  }
+  // A member books whole calls from the time included: with less of it than her shortest call, a member would pay
+  // every month and could book nothing.
+  if (input.shortestCallMinutes && includedMinutes < input.shortestCallMinutes) {
+    return `Your shortest call is ${input.shortestCallMinutes} minutes, so a membership needs at least ${input.shortestCallMinutes} minutes included.`;
   }
   return null;
 }

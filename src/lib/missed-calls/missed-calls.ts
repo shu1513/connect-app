@@ -170,6 +170,13 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
     // It is written last, after her memberships and their months: the order a member call's settling uses.
     const [call]: Call[] = await tx.select().from(calls).where(and(eq(calls.id, callId), isNull(calls.missCheckedAt), isNotNull(calls.closedAt)));
     if (!call) return "done" as const;
+    // A cancelled call says nothing about her, whatever its record gives (`judgeCall`): written down at once. Its
+    // record is only final after the end it was booked with, and waiting for that held back the judging of her
+    // later calls, for a long call by hours.
+    if (call.cancelledAt) {
+      await tx.update(calls).set({ missCheckedAt: at, hostMissed: null }).where(eq(calls.id, call.id));
+      return "done" as const;
+    }
     // The record the charge uses, read inside this step.
     const attendance = await loadAttendance(call, now, undefined, tx);
     if (!attendance.final) return "later" as const;

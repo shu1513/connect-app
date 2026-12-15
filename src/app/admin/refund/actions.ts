@@ -50,13 +50,23 @@ export async function refundAsFounderAction(formData: FormData) {
     const reason = refundReason(ground as Parameters<typeof refundReason>[0], sentence);
     // What kind of payment it is decides the way, never the form: a member's call is paid from a membership's month,
     // and what is given back is its time (plans/50-part-2-member-time-owed-back.md).
-    const [found] = await db.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, paymentId));
+    const [found] = await db.select({ kind: schema.payments.kind, transferStatus: schema.payments.transferStatus }).from(schema.payments).where(eq(schema.payments.id, paymentId));
+    // The form says whether the host had collected when it was drawn: a press never has an outcome its form did not show.
+    const shown = formData.get("collected");
+    if (shown !== "yes" && shown !== "no") throw new MoneyError("That form is no longer valid. Reload the page and try again.");
     if (found?.kind === "member_call") {
-      // The form says whether the host had collected when it was drawn: a press never has an outcome its form did not show.
-      const shown = formData.get("collected");
-      if (shown !== "yes" && shown !== "no") throw new MoneyError("That form is no longer valid. Reload the page and try again.");
       await giveTimeBack({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, requestId, afterCollection: true, shownCollected: shown === "yes" });
     } else {
+      // A call paid by card: the same, as the page works it out (founder-refund.ts). A form drawn before she collected
+      // said "nobody owes anything"; once she has collected, the refund is paid from the platform's money and she owes.
+      const collected = found?.transferStatus === "sent";
+      if (found && collected !== (shown === "yes")) {
+        throw new MoneyError(
+          collected
+            ? `The host has collected their share of this call since this page was drawn. Nothing was refunded. Look at the form again: a refund now is paid from ${APP_NAME}'s money, and the host owes what their share shrinks by.`
+            : "This form is no longer up to date. Nothing was refunded. Look at it again before you refund.",
+        );
+      }
       await refundPayment({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, afterCollection: true, requestId });
     }
   } catch (error) {

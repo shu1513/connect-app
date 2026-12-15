@@ -43,8 +43,10 @@ export type CallFacts = {
   endsAt: Date;
   pricePer15Cents: number;
   bookedCents: number;
-  /** The stretch of the call this payment is for is time added during the call. */
+  /** The stretch of the call this payment is for is time the customer asked to add during the call. */
   addedTime: boolean;
+  /** The stretch is a later part of a call that is paid for afterwards: the call went on by itself, and nobody asked for more time. */
+  laterPart: boolean;
   /** What is paid for: the host's time in the room ("host") or the time both were in it ("together"). */
   billing: string;
   /** attendance, customer_ended, late_cancel or admin. */
@@ -223,7 +225,8 @@ function callSentences(facts: ProofFacts, call: CallFacts): { what: string; serv
       call.chargeReason === "late_cancel"
       ? undefined
       : "The customer made no refund request in the app for this call.";
-  return { what: booked + (call.addedTime ? ". This payment is for time the customer asked to add during the call" : ""), service, cancel, refund };
+  const stretch = call.addedTime ? ". This payment is for time the customer asked to add during the call" : call.laterPart ? ". This payment is for a later part of the same call: the call went on, and each part of it has a payment of its own" : "";
+  return { what: booked + stretch, service, cancel, refund };
 }
 
 function monthSentences(facts: ProofFacts, month: MonthFacts): { what: string; service: string; cancel: { rule: string; rebuttal?: string } } {

@@ -13,6 +13,9 @@ describe("what a host can offer", () => {
     expect(offerProblem(ok)).toBeNull();
     expect(offerProblem({ ...ok, pricePer15Cents: 1000 })).toBeNull();
     expect(offerProblem({ ...ok, includedMinutes: 30 })).toBeNull();
+    // Less time than her shortest call: a member could book nothing.
+    expect(offerProblem({ ...ok, includedMinutes: 30, shortestCallMinutes: 60 })).toMatch(/Your shortest call is 60 minutes/);
+    expect(offerProblem({ ...ok, includedMinutes: 60, shortestCallMinutes: 60 })).toBeNull();
     expect(offerProblem({ ...ok, includedMinutes: 100 * 60 })).toBeNull();
   });
   it("refuses a member price above the regular price, or under the app's minimum", () => {

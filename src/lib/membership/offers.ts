@@ -12,6 +12,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { MembershipOffer } from "@/db/schema";
+import { readLengths } from "@/lib/booking/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { identityState } from "@/lib/safety/identity";
@@ -80,7 +81,12 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   if (!profile) problem = "You do not have a host page yet.";
   else if (!input.on && !current) problem = "There is no membership to switch off.";
   else if (input.on) {
-    problem = offerProblem({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents });
+    // (Her shortest call is asked about when the time included is set or changed, never for a membership that is
+    // only kept as it is or made cheaper.)
+    const settingTime = switchingOn || !current || minutes !== current.includedMinutes;
+    const [calendar] = settingTime ? await reader.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)) : [];
+    const offered = readLengths(calendar?.lengths ?? "");
+    problem = offerProblem({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null });
     if (!problem && (!settings?.payoutsReady || !stripeConfigured())) problem = "Your payout account must be ready before you can offer a membership.";
     // Switching a membership on is for a host whose page is approved. (One that is already on can still be looked after while her page waits: a lower price, or switching it off.)
     if (!problem && (switchingOn || !current) && profile.status !== "approved") problem = "Your host page must be approved before you can offer a membership.";

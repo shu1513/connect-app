@@ -31,8 +31,12 @@ async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: st
   // The host is paused for missed calls (plans/99-host-misses-calls.md): no new month is charged while she is. After
   // the reasons above: a member who stopped, or who did not take an offer of less time, does not come back with the
   // time they had because of this.
-  const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
   if (hostPage?.callsPausedAt) return { pause: HOST_CALLS_PAUSE };
+  // Nor while her page is not approved (staff took her last confirmed account off it, say): a member cannot book her
+  // then (access.ts, `canBook`), so no month is charged for time that cannot be used. Said to the member in the same
+  // words: she is not taking calls at the moment.
+  if (hostPage && hostPage.status !== "approved") return { pause: HOST_CALLS_PAUSE };
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
   if (!offer || !offer.on || !membership.ownPricePer15Cents || !membership.ownMinutes || !membership.agreementId) return { pause: "offer_off" };
   if (!(await membershipsOnFor(membership.hostId, tx))) return { pause: "switch" };
