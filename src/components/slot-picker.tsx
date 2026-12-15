@@ -84,8 +84,10 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   const pickedNow = picked ?? asked;
   const chosenTime = pickedNow !== null && times.includes(pickedNow) ? pickedNow : null;
   // The time the box was drawn for is not among the open times (taken meanwhile, say), and it is the one chosen
-  // last (the one in the address, or the one pressed): the server's box says why. Not for an older choice.
-  const leftOver = box && box.start !== null && chosenTime === null && (picked ?? box.start) === box.start;
+  // last (the one in the address, or the one pressed): the server's box says why. Not for an older choice, and
+  // never for a time that is open on ANOTHER day than the one shown: its request box under this day's times
+  // would ask for that other day.
+  const leftOver = box && box.start !== null && !starts.includes(box.start) && chosenTime === null && (picked ?? box.start) === box.start;
   const pick = (iso: string) => {
     setPicked(iso);
     // The page stays where it is: only the box under the times is drawn anew, for this time.

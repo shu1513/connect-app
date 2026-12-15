@@ -337,7 +337,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               <LanguagePicker chosen={[]} />
               <label className="block text-sm">
                 {HOSTING_WORDS.priceLabel}
-                <input name="price" type="number" min={5} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
+                <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
                 {/* The fee in its two parts, worked out for the price the form starts with (plans/78, part 1). */}
                 <span className="mt-1 block opacity-70" data-fee-example>
                   {feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true })}

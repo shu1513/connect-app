@@ -41,13 +41,16 @@ export type SignedIn = CurrentUser & {
  * The website's pages reach it through getSignedIn(); an address for the phone app is handed the
  * request and calls it directly (plans/45-phone-apps/01-the-door.md).
  *
- * `renew: false` reads the login without extending it. The app's own addresses read this way:
- * when the login tool extends a login it hands back a renewed cookie, and only the phone's direct
- * request to the login tool can receive that. An extension made here would never reach the phone,
- * and would then not be offered again.
+ * The login is read without extending it, always. When the login tool extends a login it hands
+ * back a renewed cookie, and only a request made straight to the login tool can receive that: the
+ * phone's own (mobile/src/lib/auth.ts, `renewSignIn`) and the browser's own
+ * (src/components/keep-signed-in.tsx). An extension made here would never reach the phone or the
+ * browser, and would then not be offered again for a day: someone who used the website every day
+ * was still logged out 30 days after logging in, not 30 days after their last visit
+ * (plans/03-accounts.md, "Sessions").
  */
-export async function signedInFrom(requestHeaders: Headers, options: { renew?: boolean } = {}): Promise<SignedIn | null> {
-  const session = await auth.api.getSession({ headers: requestHeaders, ...(options.renew === false ? { query: { disableRefresh: true } } : {}) });
+export async function signedInFrom(requestHeaders: Headers): Promise<SignedIn | null> {
+  const session = await auth.api.getSession({ headers: requestHeaders, query: { disableRefresh: true } });
   if (!session) return null;
   // Read our own fields straight from the database, so they can never come from the browser.
   // One question: the person's own line and, with it, whether she is a host who owes a new Host Agreement.
