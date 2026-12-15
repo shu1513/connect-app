@@ -165,6 +165,7 @@ export async function removeCard(userId: string, savedCardId: string, now: Date)
 /**
  * The helper's pass over the saved cards themselves (a booking's clean-up only finds a card through a booking):
  *
+ * 0. A card of an account that is closed leaves the list (plans/121-saved-cards.md, decision 10).
  * 1. A card that has expired, and that the bank has not renewed (Stripe is asked, and must answer), leaves the list by itself (decision 9).
  * 2. A card that left the list (removed, expired, or replaced by a newer copy) is deleted at Stripe once no
  *    request or call names it. Looked at under the card's lock, as the last thing before the delete, which
@@ -177,6 +178,14 @@ export async function deleteLeftCards(now: Date, /** For the check scripts: only
   // minutes): when Stripe is slow, this pass stops and goes on in the next round.
   const began = Date.now();
   const inTime = () => Date.now() - began < SWEEP_MS;
+  // The cards of an account that is closed, by its owner or by staff, leave the list: none is used for anything
+  // new, and each is deleted at Stripe below once no request or call names it (a call that is still being paid
+  // for keeps its card until then). Done here, by the helper, so that it also happens for an account that was
+  // closed before this was written, and is repeated if a round fails.
+  await db
+    .update(schema.savedCards)
+    .set({ removedAt: now })
+    .where(and(whose, isNull(schema.savedCards.removedAt), sql`exists (select 1 from ${schema.user} where ${schema.user.id} = ${schema.savedCards.userId} and ${schema.user.closedAt} is not null)`));
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth() + 1;
   const expired = await db

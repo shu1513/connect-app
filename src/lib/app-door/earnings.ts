@@ -21,6 +21,7 @@ import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
+import { isDatabaseError, withoutValues } from "@/lib/quiet-log";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT } from "@/lib/payments/uncollected-words";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
@@ -147,7 +148,8 @@ export async function collectFor(userId: string, collectionId: unknown): Promise
     return { said: W.acceptedApp };
   } catch (error) {
     if (error instanceof MoneyError) return { refused: error.message === NOT_VALID ? null : `${refusalForApp(error.message)}${W.nothingSent}` };
-    console.error("[payments] collecting earnings failed for the app", error instanceof Error ? `${error.name}: ${error.message}` : "error");
+    // The text of an error from the database quotes the query and its values: that one is written without them.
+    console.error("[payments] collecting earnings failed for the app", isDatabaseError(error) ? withoutValues(error) : error instanceof Error ? `${error.name}: ${error.message}` : "error");
     return { said: W.notConfirmedApp };
   }
 }

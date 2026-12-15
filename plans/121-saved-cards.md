@@ -283,7 +283,11 @@ used. Its own rulebook was not read.
 - **A request made before this change keeps its promise.** Its card was saved under the words
   "the card is removed once the call is over", and it is removed then, as today. It does not
   appear in "Your cards".
-- When an account is closed, every card of it is deleted at Stripe (this exists today).
+- When an account is closed, every card of it is deleted at Stripe. (When this plan was written
+  that was true only for an account its owner deleted, 29 days later. Since 15 December 2026 the
+  helper's pass over saved cards does it for every closed account, also one closed by staff: the
+  cards leave the list at its next round, and each is deleted at Stripe once no request or call
+  names it.)
 
 ## What can go wrong, said plainly
 

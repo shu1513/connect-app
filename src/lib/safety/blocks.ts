@@ -95,6 +95,8 @@ export async function unblock(blockerId: string, blockedId: string): Promise<voi
  * them by: someone they asked for a call, or whose host page they reported, by their host display
  * name (never the host's account name); so is someone they never had a request or a conversation
  * with, since such a person can only have been blocked from her host page (plans/120, decision 29).
+ * A request that never reached its host counts as none: a host who began to ask this person for a
+ * call and stopped at the card step is still known to them only by her page.
  * Anyone else by their own name.
  */
 export async function blockedBy(blockerId: string) {
@@ -102,7 +104,14 @@ export async function blockedBy(blockerId: string) {
     exists (select 1 from ${schema.bookings} b where b.host_id = ${schema.blocks.blockedId} and b.customer_id = ${blockerId})
     or exists (select 1 from ${schema.reports} r where r.reporter_id = ${blockerId} and r.reported_id = ${schema.blocks.blockedId} and r.context = 'profile')
     or (
-      not exists (select 1 from ${schema.bookings} b where (b.host_id = ${blockerId} and b.customer_id = ${schema.blocks.blockedId}) or (b.host_id = ${schema.blocks.blockedId} and b.customer_id = ${blockerId}))
+      not exists (
+        select 1 from ${schema.bookings} b
+        where ((b.host_id = ${blockerId} and b.customer_id = ${schema.blocks.blockedId}) or (b.host_id = ${schema.blocks.blockedId} and b.customer_id = ${blockerId}))
+          -- Only a request that reached its host (the rule of mayBlockThrough, app-door/booking.ts). One that stopped at
+          -- its card step, or a member's booking that never became a call, showed neither of the two anything.
+          and b.stage <> 'card'
+          and (b.call_id is not null or (b.source <> 'member' and b.requested_at is not null))
+      )
       and not exists (select 1 from ${schema.conversations} c where (c.host_id = ${blockerId} and c.customer_id = ${schema.blocks.blockedId}) or (c.host_id = ${schema.blocks.blockedId} and c.customer_id = ${blockerId}))
     )
   )`;
