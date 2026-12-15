@@ -178,7 +178,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
         <Words>{photo.locked}</Words>
       ) : (
         <>
-          <Words soft>{photo.intro}</Words>
+          {photo.intro ? <Words soft>{photo.intro}</Words> : null}
           <Card>
             <Photo photoId={photo.id} name={page.name || me?.name || ""} />
             <Sentence parts={photo.from} />

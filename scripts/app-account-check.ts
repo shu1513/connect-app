@@ -145,7 +145,7 @@ async function main() {
   await db.delete(schema.rateLimit);
   const { ACCOUNT_WORDS, emailWords } = await import("../src/lib/account/account-words");
   const { SUPPORT_EMAIL } = await import("../src/lib/terms");
-  const { ownPhotoIntro, PHOTO_WORDS, photoNotice } = await import("../src/lib/profiles/photo-words");
+  const { PHOTO_WORDS, photoNotice } = await import("../src/lib/profiles/photo-words");
   const { supportedBy } = await import("../src/lib/contributions/views");
   const { tipsBy } = await import("../src/lib/contributions/tips");
   const P = await import("../src/lib/notifications/phone-notices");
@@ -331,7 +331,7 @@ async function main() {
     // What is played is everything before that, and what the answer says. The checking itself is photo-check's, and
     // so is "a customer's photo is not shown to a host they never asked".)
     const shown = first.photo;
-    check("someone with no host profile: her own photo part, in a customer's words, with the yes that is asked first and the way to its screen", keys(shown) === "onHosting,open,own,title" && shown.onHosting === null && shown.open === PHOTO_WORDS.openOwn && shown.own !== null && shown.own.intro === ownPhotoIntro() && shown.own.intro.includes("Hosts you ask for a call see it beside your name, and so do hosts you follow.") && shown.own.id === null && shown.own.locked === null && shown.own.from.length === 1 && shown.own.from[0] === "You have no photo yet. Hosts see the first letter of your name." && shown.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.own.remove === null && shown.own.after === null && shown.own.consent.words === PHOTO_WORDS.consent);
+    check("someone with no host profile: her own photo part, in a customer's words, with the yes that is asked first and the way to its screen", keys(shown) === "onHosting,open,own,title" && shown.onHosting === null && shown.open === PHOTO_WORDS.openOwn && shown.own !== null && shown.own.intro === PHOTO_WORDS.whoSees && shown.own.intro === "Hosts you ask for a call see your photo beside your name, and so do hosts you follow." && shown.own.id === null && shown.own.locked === null && shown.own.from.length === 1 && shown.own.from[0] === "You have no photo yet. Hosts see the first letter of your name." && shown.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.own.remove === null && shown.own.after === null && shown.own.consent.words === PHOTO_WORDS.consent);
     check("never a button for a social media account, and no line about one", shown.own?.instagram === null && shown.own.elsewhere.length === 0);
     check("what is no file form is refused before anything is read, and no try is counted", said(await upload(hana, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && (await triesOf(hana)).length === 0);
     check("a form that says it is larger than a picture may be is refused, and no try is counted", said(await upload(hana, { raw: form("picture", Buffer.alloc(10 * 1024 * 1024 + 70 * 1024)) })) === `refused: ${PHOTO_WORDS.tooLarge}` && (await triesOf(hana)).length === 0);
@@ -339,20 +339,20 @@ async function main() {
     // A photo, written straight into the database as one that passed the check.
     const [own] = await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `own-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 }).returning({ id: schema.hostPhotos.id, takenAt: schema.hostPhotos.takenAt });
     const withPhoto = (await read(hana)).photo.own;
-    check("with a photo: its id, \"Uploaded\" with its time, \"Remove\", \"Upload another picture\", and that it stays until a new one has passed", withPhoto?.id === own.id && JSON.stringify(withPhoto.from) === JSON.stringify(["Uploaded ", { time: own.takenAt.toISOString() }, "."]) && withPhoto.remove === "Remove" && withPhoto.upload?.label === "Upload another picture (JPEG, PNG or WebP, up to 10 MB)" && withPhoto.after === "Your photo stays as it is until a new one has passed the check.");
+    check("with a photo: its id, \"Uploaded\" with its time, \"Remove\", \"Upload another picture\", and no sentence under them", withPhoto?.id === own.id && JSON.stringify(withPhoto.from) === JSON.stringify(["Uploaded ", { time: own.takenAt.toISOString() }, "."]) && withPhoto.remove === "Remove" && withPhoto.upload?.label === "Upload another picture (JPEG, PNG or WebP, up to 10 MB)" && withPhoto.after === null);
     check("\"Remove\": the website's sentence, and the photo is gone", said(await post(hana, "photo/remove")) === "Your photo was removed." && (await photosOf(hana)).length === 0 && (await read(hana)).photo.own?.id === null);
     // A photo Connect removed and locked: said as that, with no button at all.
     await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `locked-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, lockedAt: new Date() });
     const locked = (await read(hana)).photo;
     check("a locked photo: its sentence, no picture, no button, and no way to the photo's screen", locked.own?.locked === PHOTO_WORDS.locked && locked.own.id === null && locked.own.upload === null && locked.own.remove === null && locked.own.after === null && locked.open === null);
     const lockedTry = said(await upload(hana, { raw: form("picture") }));
-    check("an upload is then answered with \"removed by Connect\", and \"Remove\" takes nothing away", lockedTry === photoNotice({ outcome: "locked" }, "upload", true) && said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await photosOf(hana)).length === 1, lockedTry);
+    check("an upload is then answered with \"removed by Connect\", and \"Remove\" takes nothing away", lockedTry === photoNotice({ outcome: "locked" }, "upload") && said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await photosOf(hana)).length === 1, lockedTry);
     await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));
     await db.delete(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, hana.id));
-    // A host's photo is on the Hosting screens.
+    // A host has here what her Hosting screens have (the founder, 15 December 2026).
     const hosts = (await read(maya)).photo;
-    check("a host gets only the sentence that her photo is on her Hosting page", hosts.onHosting === "Your photo is on your Hosting page." && hosts.own === null && hosts.open === null);
-    check("and both of the Account screen's photo addresses refuse her with that sentence", said(await upload(maya, { raw: form("picture") })) === `refused: ${PHOTO_WORDS.onHosting}` && said(await post(maya, "photo/remove")) === `refused: ${PHOTO_WORDS.onHosting}` && (await triesOf(maya)).length === 0);
+    check("a host gets the photo part of her Hosting screens, with no words of explanation, and the way to its screen", keys(hosts) === "onHosting,open,own,title" && hosts.onHosting === null && hosts.open === PHOTO_WORDS.openOwn && hosts.own !== null && hosts.own.intro === "" && hosts.own.from.length === 1 && hosts.own.from[0] === PHOTO_WORDS.none && hosts.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && hosts.own.remove === null, JSON.stringify(hosts));
+    check("and both of the Account screen's photo addresses take her steps as anyone's", said(await upload(maya, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && said(await post(maya, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await triesOf(maya)).length === 0);
 
     // ----------------------------------------------------------------------
     console.log("\n7. Her ratings and her ID");

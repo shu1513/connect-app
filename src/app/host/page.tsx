@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
@@ -18,10 +17,7 @@ import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/li
 import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { bioSettings } from "@/lib/profiles/bio-check";
-import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
-import { PHOTO } from "@/lib/profiles/photo-rules";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
@@ -55,7 +51,6 @@ import {
   connectTikTok,
   connectYouTube,
   createProfile,
-  removeOwnPhoto,
   removeSocial,
   pickHeading,
   saveCancelRule,
@@ -64,29 +59,32 @@ import {
   setHidden,
   setVideos,
   startPayoutSetup,
-  usePhoto,
-  useTikTokPhoto,
 } from "./actions";
 import { ShareLink } from "@/components/copy-link";
-import { HostPhoto } from "@/components/host-photo";
+import { HostPhotoPart } from "@/components/host-photo-part";
+import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
 import { CountryField } from "./country-field";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
-import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Hosting" };
 
 
 export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
-  const notice = readNotice("/host", await props.searchParams);
+  const query = await props.searchParams;
+  const sentence = readNotice("/host", query);
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
   // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
   if ((await settleMove(user.id)) === "switched") redirect(withNotice("/host", (await switchedWordsOf(user.id)) ?? moveSwitched(hostCountryName((await profileCountry(user.id)) ?? ""))));
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
+  // (Someone with no profile has no photo part here, so for them it stays at the top.)
+  const photoSaid = profile && saidAtPhoto(query) ? sentence : null;
+  const notice = photoSaid ? null : sentence;
   // The Host Agreement in effect, as the forms below show and send it (plans/46, part 1).
   const hostAgreements = agreementsToAccept("hosting", new Date());
   const sellerKind = profile ? sellerKindOf(profile) : null;
@@ -141,7 +139,6 @@ export default async function HostPage(props: PageProps<"/host">) {
     : [];
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
   const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
-  const primaryButton = "rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white";
   const now = new Date();
 
   let settings = await getHostSettings(user.id);
@@ -179,7 +176,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   const proven = socials.some(countsForLive);
   // With two or more such accounts she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   const heading = headingChoice(socials);
-  const checkSettings = bioSettings();
   // Her new videos as posts (plans/103-new-videos-as-posts.md): the networks the founder switched on, her slides, and a source that could not be read for days.
   const postsOn = (await switches()).postsNetworks;
   const videoSlides = postsOn.length > 0 ? await slidesOf(user.id) : new Map<string, { on: boolean }>();
@@ -190,11 +186,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   const youtubeOn = youtubeSignInOn();
   // Only a confirmed account is listed. (No other kind is made any more; one left from the days of a code in the bio is not shown.)
   const connected = socials.filter((social) => social.confirmedAt);
-  // The host's photo (plans/29, plans/33): taken from a confirmed Instagram account, with Connect's own key for Instagram,
-  // or from a confirmed TikTok account, at a sign-in there (Connect keeps no key from TikTok).
-  const photoState = profile ? await ownPhotoState(user.id) : { photo: null, locked: false };
-  const photoFromInstagram = Boolean(checkSettings.instagram) && socials.some((social) => social.network === "instagram" && social.confirmedAt);
-  const photoFromTikTok = tiktokOn && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
   // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
   const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }).map((step) => ({
@@ -630,81 +621,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
         <section id="photo" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">Your photo</h2>
-          {photoState.locked ? (
-            <p className="mt-2 text-sm">{`Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`}</p>
-          ) : (
-            <>
-              <p className="mt-2 text-sm opacity-70">
-                Your page and the search results can show a photo in place of the first letter of your name. You can upload a picture
-                {checkSettings.instagram || tiktokOn ? `, or use the profile picture of your confirmed ${checkSettings.instagram ? "Instagram" : "TikTok"}${checkSettings.instagram && tiktokOn ? " or TikTok" : ""} account` : ""}
-                . We make our own copy and have it checked automatically before anyone sees it. For the check, our copy is sent to a
-                checking service, without your name. We keep our copy until you remove it (the privacy page says when we must keep one
-                longer). You have one photo at a time, and {PHOTO.triesPerDay} tries in 24 hours. Of a picture you upload, the middle is
-                shown, in a circle. When you ask another host for a call, they see this photo beside your name.
-                {Boolean(checkSettings.instagram) && " On Instagram it works for Creator and Business accounts."}
-                {tiktokOn && " For TikTok you sign in at TikTok once more: that is how we get the picture. Your account on this page is not changed by it."}
-              </p>
-              <div className="mt-3 flex items-center gap-4">
-                <HostPhoto photoId={photoState.photo?.id ?? null} name={profile.displayName} />
-                <p className="text-sm">
-                  {photoState.photo?.network === "upload" ? (
-                    <>
-                      Uploaded <LocalTime iso={photoState.photo.takenAt.toISOString()} />.
-                    </>
-                  ) : photoState.photo ? (
-                    <>
-                      From {isNetwork(photoState.photo.network) ? NETWORKS[photoState.photo.network].label : photoState.photo.network} @{photoState.photo.sourceNameKey}, taken{" "}
-                      <LocalTime iso={photoState.photo.takenAt.toISOString()} />.
-                    </>
-                  ) : (
-                    "You have no photo yet. Your page shows this letter."
-                  )}
-                </p>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-4">
-                {/* One button for each confirmed account that can give a photo. The one the photo came from reads "Update". */}
-                {photoFromInstagram && (
-                  <form action={usePhoto}>
-                    <input type="hidden" name="network" value="instagram" />
-                    <button type="submit" className={photoState.photo ? smallButton : primaryButton}>
-                      {photoState.photo?.network === "instagram" ? "Update" : "Use my Instagram photo"}
-                    </button>
-                  </form>
-                )}
-                {photoFromTikTok && (
-                  <form action={useTikTokPhoto}>
-                    <button type="submit" className={photoState.photo ? smallButton : primaryButton}>
-                      {photoState.photo?.network === "tiktok" ? "Update" : "Use my TikTok photo"}
-                    </button>
-                  </form>
-                )}
-                {photoState.photo && (
-                  <form action={removeOwnPhoto}>
-                    <button type="submit" className="text-sm underline underline-offset-2">
-                      Remove
-                    </button>
-                  </form>
-                )}
-              </div>
-              {/* A plain form to an address of its own: a picture does not fit into the app's ordinary forms (plans/35). */}
-              <form method="post" action="/photo" encType="multipart/form-data" className="mt-4 text-sm" data-photo-upload>
-                <label className="block">
-                  {photoState.photo ? "Upload another picture" : "Upload a picture"} (JPEG, PNG or WebP, up to 10 MB)
-                  <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full" />
-                </label>
-                <button type="submit" className={`mt-2 ${!photoState.photo && !photoFromInstagram && !photoFromTikTok ? primaryButton : smallButton}`}>
-                  Upload a photo
-                </button>
-              </form>
-              {photoState.photo && (
-                <p className="mt-2 text-sm opacity-70">
-                  {photoState.photo.network !== "upload" && <>&quot;Update&quot; fetches your profile picture again, for when you have changed it. </>}
-                  Your photo stays as it is until a new one has passed the check. (One exception: if the check refuses the very picture you already have,
-                  that photo is taken down.)
-                </p>
-              )}
-            </>
-          )}
+          <HostPhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} />
         </section>
       )}
 

@@ -48,7 +48,9 @@ describe("the account page, as the website and the app both say it", () => {
     const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
     expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
     for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
-    expect(page).toContain("emailWords(user.email, SUPPORT_EMAIL)");
+    // The website no longer says the line about the email address (the founder, 15 December 2026). The app's answer still
+    // carries it, because installed apps look for it; the app does not show it either.
+    expect(page).not.toContain("emailWords(");
     expect(page).toContain("minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax}");
     // The password form runs in the browser, and reads its words and limits from the same file.
     const form = source("src/components/auth-forms.tsx");

@@ -18,8 +18,7 @@ import { readOnePicture, REQUEST_MAX } from "@/lib/projects/upload-body";
 import { answer, refuse } from "./gate";
 import type { AppHostingDone } from "./types";
 
-/** `asCustomer`: the person has no host profile, so the sentence says who sees their photo ("Hosts you ask for a call see it beside your name."). */
-export async function uploadFromApp(request: Request, userId: string, asCustomer: boolean): Promise<Response> {
+export async function uploadFromApp(request: Request, userId: string): Promise<Response> {
   const kind = request.headers.get("content-type") ?? "";
   if (!kind.toLowerCase().startsWith("multipart/form-data")) return refuse("not_valid", PHOTO_WORDS.choosePicture);
   const said = Number(request.headers.get("content-length") ?? "0");
@@ -35,8 +34,8 @@ export async function uploadFromApp(request: Request, userId: string, asCustomer
         return file;
       },
     });
-    // Whatever became of the try, the answer is its sentence: the app then reads how things stand.
-    return answer({ said: photoNotice(result, "upload", asCustomer) } satisfies AppHostingDone);
+    // Whatever became of the try, the answer is its sentence (none for a photo that passed): the app then reads how things stand.
+    return answer({ said: photoNotice(result, "upload") } satisfies AppHostingDone);
   } catch (error) {
     console.error("[app photo] an upload failed", error instanceof Error ? error.name : "error");
     return refuse("not_valid", PHOTO_WORDS.wentWrong);

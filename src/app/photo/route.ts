@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { withNotice } from "@/lib/notice";
 import { uploadPhoto } from "@/lib/profiles/photo";
+import { photoAddress } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { ProjectError } from "@/lib/projects/rules";
 import { readOnePicture, REQUEST_MAX } from "@/lib/projects/upload-body";
@@ -10,9 +10,9 @@ import { getUser } from "@/lib/session";
 
 const TOO_LARGE = "A picture can be up to 10 MB.";
 
-/** Sends the browser on with a sentence. The address is one of our own, written without a host, so nothing a request says about itself is used. */
-function goTo(path: string, text?: string): Response {
-  return new Response(null, { status: 303, headers: { location: text ? `${withNotice(path, text)}#photo` : path, "cache-control": "no-store" } });
+/** Sends the browser on. The address is one of our own, written without a host, so nothing a request says about itself is used. */
+function goTo(path: string): Response {
+  return new Response(null, { status: 303, headers: { location: path, "cache-control": "no-store" } });
 }
 
 /**
@@ -30,16 +30,17 @@ export async function POST(request: Request) {
   const user = await getUser();
   if (!user) return goTo(`/login?next=${encodeURIComponent("/account")}`);
   if (user.paused) return goTo("/paused");
-  // Where the person is sent back to: a host's photo is on the Hosting page, anyone else's on the Account page.
-  // Decided here, from the login: never from anything the request says.
+  // Where the person is sent back to: someone with no host profile to the Account page, always. A host's photo
+  // stands on the Hosting page and on the Account page, and she comes back to the one she pressed the button on:
+  // the Account page's form says so in its address. Only ever one of these two pages of our own.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  const page = hostProfile ? "/host" : "/account";
+  const page = hostProfile && new URL(request.url).searchParams.get("from") !== "account" ? "/host" : "/account";
 
   // 3. A file form, and not one that says it is too large.
   const kind = request.headers.get("content-type") ?? "";
-  if (!kind.toLowerCase().startsWith("multipart/form-data")) return goTo(page, "Please choose a picture.");
+  if (!kind.toLowerCase().startsWith("multipart/form-data")) return goTo(photoAddress(page, "Please choose a picture."));
   const said = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(said) && said > REQUEST_MAX) return goTo(page, TOO_LARGE);
+  if (Number.isFinite(said) && said > REQUEST_MAX) return goTo(photoAddress(page, TOO_LARGE));
 
   // 4. The whole press. The file is read inside it, after the start, while the one place for pictures is held.
   try {
@@ -53,9 +54,9 @@ export async function POST(request: Request) {
         return file;
       },
     });
-    return goTo(page, photoNotice(result, "upload", !hostProfile));
+    return goTo(photoAddress(page, photoNotice(result, "upload")));
   } catch (error) {
     console.error("[host-photo] an upload failed", error instanceof Error ? error.name : "error");
-    return goTo(page, "Something went wrong. Your photo was not changed. Please try again.");
+    return goTo(photoAddress(page, "Something went wrong. Your photo was not changed. Please try again."));
   }
 }

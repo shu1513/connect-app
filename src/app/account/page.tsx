@@ -22,9 +22,11 @@ import { timeZones } from "@/lib/time-zones";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followEmailsOn } from "@/lib/follows/rules";
 import { ownPhotoState } from "@/lib/profiles/photo";
-import { ownPhotoIntro, PHOTO_WORDS } from "@/lib/profiles/photo-words";
-import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
+import { saidAtPhoto } from "@/lib/profiles/photo-address";
+import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
+import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { HostPhoto } from "@/components/host-photo";
+import { HostPhotoPart, PhotoSaid } from "@/components/host-photo-part";
 import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
@@ -82,7 +84,10 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const user = await requireUser("/account");
   const query = await props.searchParams;
   const { notice } = query;
-  const signed = readNotice("/account", query);
+  const sentence = readNotice("/account", query);
+  // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
+  const photoSaid = saidAtPhoto(query) ? sentence : null;
+  const signed = photoSaid ? null : sentence;
   // How this account signs in: with a password, with Google, with Facebook (plans/107-continue-with-facebook.md).
   const ways = await signInWaysOf(user.id);
   const password = ways.includes("credential");
@@ -107,8 +112,8 @@ export default async function AccountPage(props: PageProps<"/account">) {
       ? (await db.select({ id: schema.hostProfiles.userId, name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, memberships.map((membership) => membership.hostId)))).map((row) => [row.id, row.name])
       : [],
   );
-  // "Your photo" (plans/35). A host's photo is on the Hosting page; anyone else's is here.
-  const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  // "Your photo" (plans/35). A host has here what her Hosting page has, to the letter (the founder, 15 December 2026).
+  const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   const photoState = await ownPhotoState(user.id);
   const deletion = (await switches()).accountDeletion;
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -125,9 +130,6 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.detailsTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">
-          <WithSupportLink words={emailWords(user.email, SUPPORT_EMAIL)} />
-        </p>
         <form action={saveAccount} className="mt-3 max-w-sm space-y-3">
           <label className="block text-sm">
             {ACCOUNT_WORDS.name}
@@ -146,18 +148,16 @@ export default async function AccountPage(props: PageProps<"/account">) {
       <section id="photo" className="mt-10 scroll-mt-4" data-account-photo>
         <h2 className="text-lg font-semibold">Your photo</h2>
         {hostProfile ? (
-          <p className="mt-2 text-sm">
-            Your photo is on your{" "}
-            <Link href="/host#photo" className="underline underline-offset-2">
-              Hosting page
-            </Link>
-            .
-          </p>
+          <HostPhotoPart userId={user.id} name={hostProfile.displayName} back="account" said={photoSaid} />
         ) : photoState.locked ? (
-          <p className="mt-2 text-sm">{PHOTO_WORDS.locked}</p>
+          <>
+            <PhotoSaid said={photoSaid} />
+            <p className="mt-2 text-sm">{PHOTO_WORDS.locked}</p>
+          </>
         ) : (
           <>
-            <p className="mt-2 text-sm opacity-70">{ownPhotoIntro()}</p>
+            <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.whoSees}</p>
+            <PhotoSaid said={photoSaid} />
             <div className="mt-3 flex items-center gap-4">
               <HostPhoto photoId={photoState.photo?.id ?? null} name={user.name} />
               <p className="text-sm">
@@ -187,7 +187,6 @@ export default async function AccountPage(props: PageProps<"/account">) {
                 Upload a photo
               </button>
             </form>
-            {photoState.photo && <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.staysUntilCheck}</p>}
           </>
         )}
       </section>

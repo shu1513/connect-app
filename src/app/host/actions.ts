@@ -3,6 +3,7 @@
 import { signInOnFor } from "@/lib/profiles/sign-ins";
 import { and, eq } from "drizzle-orm";
 import { readShown } from "@/legal/accept";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -30,11 +31,12 @@ import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES } from "@/lib/posts/views";
 import { slideWords } from "@/lib/posts/words";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
+import { photoAddress } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { INSTAGRAM_OFF, startInstagramLogin } from "@/lib/profiles/instagram-login";
-import { TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
+import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { startTikTokLogin, TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
 import { startYouTubeLogin, YOUTUBE_OFF } from "@/lib/profiles/youtube-login";
@@ -319,11 +321,18 @@ export async function pickHeading(formData: FormData) {
 }
 
 /**
+ * A host's photo stands on the Hosting page and on the Account page (src/components/host-photo-part.tsx). The form
+ * says which of the two it was pressed on, and she comes back there. Only ever one of these two pages of our own.
+ */
+const photoPage = (formData: FormData) => (formData.get("back") === "account" ? "/account" : "/host");
+
+/**
  * "Use my Instagram photo" and "Update" (plans/29). The host is the logged-in person, never taken
  * from the form; the network's name is checked here. Everything else is decided in takePhoto.
  */
 export async function usePhoto(formData: FormData) {
-  const user = await requireActiveUser();
+  const page = photoPage(formData);
+  const user = await requireActiveUser(page);
   let notice: string;
   try {
     if (formData.get("network") !== "instagram") throw new ProfileError("Choose one of your confirmed accounts.");
@@ -331,7 +340,10 @@ export async function usePhoto(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(`${withNotice("/host", notice)}#photo`);
+  // A photo that passed has no sentence, so the address she is sent to can be the one she is on already (only
+  // "#photo" is new). Next then keeps what it has drawn, old photo and all, unless it is told the page changed.
+  if (!notice) revalidatePath(page);
+  redirect(photoAddress(page, notice));
 }
 
 /** The host removes their photo. Their page shows the letter again. */
@@ -343,7 +355,7 @@ export async function removeOwnPhoto() {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(`${withNotice("/host", notice)}#photo`);
+  redirect(photoAddress("/host", notice));
 }
 
 /**
@@ -375,27 +387,28 @@ export async function connectInstagram() {
  * try is written down first, and every refusal a press can meet is told here, before the host is
  * sent anywhere. The host is the logged-in person, never taken from the form.
  */
-export async function useTikTokPhoto() {
-  const user = await requireActiveUser();
+export async function useTikTokPhoto(formData: FormData) {
+  const page = photoPage(formData);
+  const user = await requireActiveUser(page);
   const settings = tiktokSettings();
-  if (!settings) redirect(`${withNotice("/host", TIKTOK_OFF)}#photo`);
+  if (!settings) redirect(photoAddress(page, TIKTOK_OFF));
   let login: Awaited<ReturnType<typeof startTikTokPhoto>>;
   try {
     login = await startTikTokPhoto({ userId: user.id, now: new Date(), settings });
   } catch (error) {
-    redirect(`${withNotice("/host", problem(error))}#photo`);
+    redirect(photoAddress(page, problem(error)));
   }
-  if ("refused" in login) redirect(`${withNotice("/host", photoNotice({ outcome: login.refused }, "tiktok"))}#photo`);
+  if ("refused" in login) redirect(photoAddress(page, photoNotice({ outcome: login.refused }, "tiktok")));
   let noteKept = true;
   try {
-    (await cookies()).set(TIKTOK_COOKIE, login.note, {
-      httpOnly: true,
-      secure: true,
-      // "lax" is what lets the cookie come back when TikTok returns the host to us.
-      sameSite: "lax",
-      path: TIKTOK_COOKIE_PATH,
-      maxAge: login.maxAgeSeconds,
-    });
+    const jar = await cookies();
+    // "lax" is what lets a cookie come back when TikTok returns the host to us.
+    const kept = { httpOnly: true, secure: true, sameSite: "lax", path: TIKTOK_COOKIE_PATH, maxAge: login.maxAgeSeconds } as const;
+    jar.set(TIKTOK_COOKIE, login.note, kept);
+    // Which page she pressed the button on, for the return address: set for the Account page, and taken away for
+    // the Hosting page, so that one left over from an unfinished sign-in is not read.
+    if (page === "/account") jar.set(TIKTOK_BACK_COOKIE, "account", kept);
+    else jar.delete({ name: TIKTOK_BACK_COOKIE, path: TIKTOK_COOKIE_PATH });
   } catch (error) {
     // The try is written, but the host cannot be sent to TikTok with its note: the try is ended again, so that a
     // second press is not told to "finish at TikTok".
@@ -403,7 +416,7 @@ export async function useTikTokPhoto() {
     noteKept = false;
     await giveUpTikTokPhoto({ userId: user.id, tryId: login.tryId, now: new Date() }).catch(() => undefined);
   }
-  if (!noteKept) redirect(`${withNotice("/host", photoNotice({ outcome: "failed" }, "tiktok"))}#photo`);
+  if (!noteKept) redirect(photoAddress(page, photoNotice({ outcome: "failed" }, "tiktok")));
   redirect(login.url);
 }
 

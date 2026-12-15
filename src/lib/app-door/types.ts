@@ -2494,10 +2494,11 @@ export type AppKeepCard = {
  * for emails about hosts a person follows (it also rules emails about a diary, so it stays on the
  * website).
  *
- * `photo`: someone with a host profile gets only `onHosting`, the sentence that their photo is on
- * the Hosting screens. Anyone else gets `own`, in the very shape of a host's photo part (so one
- * screen serves both; `instagram` is never there), and `open`, the words of the way to that screen
- * while there is anything to do on it.
+ * `photo`: `own` is the person's photo, in the very shape of a host's photo part (so one screen
+ * serves both), and `open` the words of the way to that screen while there is anything to do on it.
+ * A host gets the photo part of her Hosting screens here, to the letter (the founder, 15 December
+ * 2026); for anyone else `instagram` is never there. `onHosting` was the sentence a host got in
+ * place of all this until then; it is always null now, and stays because the apps look for it.
  *
  * `identity`: what Connect has saved, never a fresh question to Stripe. `button` only while the ID
  * is not confirmed; it leads to the app's own ID screen.

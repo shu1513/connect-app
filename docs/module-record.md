@@ -18733,6 +18733,173 @@ database change, not only this one. `render.yaml` and step 4 of
 After the merge with main and these edits, the real try against Stripe's test mode was run once
 more, with the same result.
 
+
+## A host's photo on her Account page too (15 December 2026)
+
+The founder (15 December 2026), after asking where a profile picture is uploaded: "I think hosts
+should be able to also upload their pictures from their account page right? since most hosts are
+users and we should give them that flexibility", then "Yes, build it". Until now a host's Account
+page said only "Your photo is on your Hosting page." with a link. No plan of its own: a small
+change on top of plans 29, 33 and 35.
+
+**The website.** The photo part of the Hosting page (her photo, "Use my Instagram photo", "Use my
+TikTok photo", "Remove", the upload form and its sentences) is now one piece,
+`src/components/host-photo-part.tsx`, and both pages show it: the Hosting page as before, and the
+Account page for anyone with a host profile. Someone with no host profile sees on the Account
+page what they saw before. Every button brings her back to the page she pressed it on: the forms
+carry `back`, the upload form of the Account page posts to `/photo?from=account`, and for TikTok
+a small cookie beside the sign-in's note says "account" (`TIKTOK_BACK_COOKIE`). Each of these only
+ever chooses between two pages of our own, `/host` and `/account`; someone with no host profile
+is sent to `/account` whatever the address says. Nothing about the upload itself changed: the
+same function, the same limit of tries, the same automatic check before anyone sees a picture.
+
+**The phone apps.** The app's Account screen said the same sentence to a host, as a link to her
+Hosting photo screen. The Account answer now gives a host the photo part of her Hosting screens
+(`hostPhotoOf` in `src/lib/app-door/account.ts`), so the Account screen shows her photo and the
+button "Add, change or remove your photo", and the two Account addresses
+(`/api/app/account/photo` and `.../remove`) take a host's steps too. This is the server's doing,
+so an app that is already installed has it without a new build. One line in the app itself: the
+Account's photo screen now sends "Use my Instagram photo" to the host's own address, so a newly
+built app shows that button there as well. `onHosting` stays in the answer, always null, because
+installed apps look for it.
+
+**My choices (the founder asked only for the upload on the Account page).** The whole part and
+not the upload alone, so that the two pages cannot differ; she comes back to the page she pressed
+on; the Hosting page keeps its part; the sentence about TikTok names "your Hosting page" when it
+stands on the Account page.
+
+**Checked:** unit tests (2,298) and the apps' own (438); `scripts/photo-check.ts` (294 checks, two
+new: a host's Account page has the part with a form that brings her back there; a person with no
+host profile is never sent to the Hosting page) and `scripts/app-account-check.ts` (a host gets
+her photo part, and both addresses take her steps), on a private database. Tried for real in a
+hidden browser at a phone's width: a made-up host uploaded a picture on her Account page, it was
+checked by OpenAI's service, came back to "Your photo" on the Account page with "Your photo
+passed the check and is saved", was shown on her Hosting page and her public page, "Remove" on
+the Account page took it away, and an upload on the Hosting page still comes back to the Hosting
+page.
+
+**Not built, not tried.** The sentence that says what became of a step stands at the top of the
+Account page, as it always has for someone with no host profile, while the page opens at "Your
+photo" further down; it was left there. The Instagram and TikTok buttons were not pressed for
+real (no such account on the private database; the TikTok sign-in is not open yet). The apps were
+not walked on a phone.
+
+Astra (GPT-6.3 Astra, high effort) read the commit. It found no way to be sent anywhere but the
+two pages, no way to another person's photo, no way round the check, the limit or the lock,
+nothing broken on the Hosting page, and no installed app breaking on the new answer. It named two
+points, and neither was taken:
+
+- The sentence after a step stands at the top of the Account page, out of sight once the page
+  has opened at "Your photo", so a refused picture can look like nothing happened. True, and it
+  is the point under "Not built" above. It is the same on the Hosting page since plan 29 and for
+  someone with no host profile since plan 35, so it is not this change's; it is put to the
+  founder as a change of its own for both pages.
+- An installed app shows a host whose photo came from Instagram the sentence that explains
+  "Update" on the Account's photo screen, without that button (only a newly built app has it
+  there). Only test builds of the apps exist, and each try is made with a fresh build, so nobody
+  meets it.
+
+CodeRabbit answered "Review limit reached" (next review in 51 minutes), so by the standing rule
+the whole change was read line by line by the builder in its place. One thing found and fixed:
+the new function in `src/lib/app-door/hosting.ts` had been put between another function and
+that function's own comment. Nothing else.
+
+## Fewer words around the photo, the Account page and a new host (15 December 2026)
+
+The founder (15 December 2026), after seeing the pictures of the change above: "maybe we don't say
+that 'your photo passed the check'. we just say when the photo didn't pass and please use another
+photo. the instagram and tiktok and youtube photo don't need the picture check yes? I don't think
+that we should include the text that 'Email:...To change your email address, write to...'. also I
+don't think that we need that huge description under 'Your photo'. neither do we need the grey
+text description 'You photo stays as is...' below 'Upload a photo'. also I don't think we need
+'New on Creator Blvd'". No plan of its own.
+
+**What was built, website and phone apps.**
+
+1. A photo that passed its check is not spoken of. `photoNotice` gives an empty sentence for
+   "shown"; the person lands on the photo part and sees the new photo. A photo that did not pass
+   reads "That photo did not pass the check. Please use another photo." (the same picture again:
+   "… did not pass the check before. Please use another photo."; the rare case where the refused
+   picture is the photo she had: "… It is the photo you had, so it was taken down. Please use
+   another photo."). The words "nudity, violence or self-harm" are no longer said there. The
+   `asCustomer` switch of `photoNotice` and `uploadFromApp` went with the success sentence.
+2. The long paragraph under "Your photo" is gone for a host (website: `host-photo-part.tsx`;
+   apps: `intro: ""`, and the app's photo screen draws the line only when it has words).
+3. The grey paragraph under "Upload a photo" is gone ("Update fetches …", "Your photo stays as
+   it is until …"); apps: `after: null`.
+4. The Account page no longer says "Email: … To change your email address, write to …". The
+   app's Account screen no longer draws it either. The server still sends `details.email`,
+   because an installed app refuses an Account answer without it.
+5. "New on Creator Blvd" is gone: a host nobody has rated has no rating line on her page and
+   only her price on a card (home page, search, suggestions; website and apps).
+
+**The founder's question: do Instagram and TikTok photos need the check?** They are checked
+today exactly like an uploaded picture, and this change keeps that. Not changed without a clear
+yes: a profile picture at Instagram or TikTok can be any picture, Connect shows it on its own
+pages under its own name, and the Privacy Policy says pictures are checked before they are shown.
+There is no YouTube photo.
+
+**Choices that are Claude's, not the founder's.**
+
+- What a step on the photo has to say now stands inside the photo part, right above the photo,
+  and no longer at the top of the page (`photoAddress` and `saidAtPhoto` in
+  `src/lib/profiles/photo-address.ts`, `PhotoSaid`; the address carries `at=photo`). Reason: the
+  page opens at the photo part, so a sentence at the top was out of sight, and with no success
+  sentence a refusal would otherwise look like nothing happened. Astra raised this on the change
+  above; it was left open then.
+- Someone with no host profile keeps one short line under "Your photo": "Hosts you ask for a
+  call see your photo beside your name, and so do hosts you follow." The founder's words were
+  about the host's long paragraph; a customer has no public page that would show who sees the
+  photo. The rest of the customer's paragraph is gone too.
+- The whole email line went, not only the "To change …" half, so the Account page no longer
+  shows the address a person signed up with. (It is in every email we send them.)
+- "Your photo was removed." after "Remove" stays, and so does every sentence about a step that
+  could not be done (too large, not a picture, the limit of tries).
+- The apps' box that asks for a yes before the first upload is unchanged; it says what is done
+  with a picture.
+
+**Not built.** Nothing for installed apps: one installed before this change shows an empty line
+where the paragraph stood, still shows the email line, and still reads "New on Creator Blvd",
+until it is updated. The `Rating` piece keeps its "New" for the places that name the rating
+themselves ("Rating: New" to a host, 8 December).
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; 2,298 unit tests pass; the apps' lint, types and
+438 tests pass. On a private database with the app running: `scripts/photo-check.ts` (295 checks,
+one new: the sentence stands in the photo part and not at the top), `scripts/app-account-check.ts`
+and `scripts/app-hosting-check.ts` all pass. A real try in a hidden browser at phone width, with
+the real checking service: a made-up host uploads a picture on her Account page and lands on
+`/account#photo` with her new photo and no sentence; a file that is no picture gives "That
+picture cannot be used. …" above the photo and nothing at the top; "Remove" says "Your photo was
+removed."; her public page shows no "New on Creator Blvd". Not tried: a picture the service
+really refuses (the check script plays that with a stand-in service), the Instagram and TikTok
+buttons, the apps on a phone, `scripts/suggestions-check.ts` and `scripts/phone-size-check.ts`
+(their one line each about "New on" was changed and reads against the same pages).
+
+**Astra's read (gpt-6.3-astra, effort high, 15 December 2026).** Three points, all taken.
+
+1. After "Use my Instagram photo" passed, the page could keep the old photo in view. With no
+   sentence, the address she is sent to is the one she is on, with only "#photo" new, and Next
+   keeps what it has drawn. Seen in a real try (a button changed for the try to say nothing: the
+   removed photo stayed on the page). Fixed: `usePhoto` calls `revalidatePath` when it has
+   nothing to say; the same try then drew the new state. (An upload and a return from TikTok
+   load the page afresh, so they never had this.)
+2. `at=photo` hid a sentence where no photo part could show it: the Hosting page of someone with
+   no host profile, and a locked photo. Fixed: the Hosting page moves the sentence only when
+   there is a profile, and the locked sentence has the step's sentence above it on both pages.
+3. `scripts/phone-size-check.ts` still looked for the email sentence. Changed to look that it is
+   gone; the script was then run and passes (80 checks).
+
+After these: types, ESLint and the 2,298 tests again; `scripts/photo-check.ts` (295) and the real
+try in the hidden browser again, both as before.
+
+**CodeRabbit** was asked at once and answered that its limit was reached ("Next included review
+available in 40 minutes"). In its place the builder read the whole change line by line: every
+address a photo step can end at (only "Use my Instagram photo" can send her back with no sentence
+through a form action, and that one now tells Next the page changed; an upload and TikTok's return
+load the page afresh); the " · " between a rating and a price on the cards and in the apps; what
+an installed app does with `said: ""`, `intro: ""` and `after: null` (it shows nothing there);
+and that nothing left behind is unused. Nothing further found.
+
 ## A refund that can never be paid (15 December 2026)
 
 Found while fixing the point above, reported to the founder, who said to fix it.
@@ -18907,4 +19074,3 @@ fail on main as well, because the script was not kept up with earlier changes: i
 old lowest price of $5.00, the old words of an invitation, and two lists of files that have
 since grown by the phone apps' addresses and the invitation after a call. They are left for a
 change of their own.
-
