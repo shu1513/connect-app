@@ -53,7 +53,9 @@ export function InvitationPop({ userId }: { userId: string }) {
         .then((reply) => (reply.ok ? (reply.json() as Promise<{ invitation: Invitation | null }>) : null))
         .catch(() => null);
       const invitation = answer?.invitation ?? null;
-      if (over || !invitation || wasShown(invitation.inviteId)) return;
+      // (Looked at again: the tab may have gone out of view while the question was on its way, and a box nobody
+      // saw must not count as shown.)
+      if (over || !invitation || document.visibilityState !== "visible" || wasShown(invitation.inviteId)) return;
       markShown(invitation.inviteId);
       setShown(invitation);
     };

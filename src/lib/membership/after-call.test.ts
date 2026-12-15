@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
+vi.mock("@/lib/attendance/load", () => ({ inTheCallNow: async () => ({ host: false, customer: false, hostCame: false, customerCame: false }) }));
 vi.mock("@/lib/safety/block-check", () => ({ isBlockedEitherWay: async () => false }));
 vi.mock("./access", () => ({ hostForMember: async () => null, invitingFor: async () => ({ canInvite: false, byCustomer: new Map() }) }));
 vi.mock("./offers", () => ({ offerOfHost: async () => null }));

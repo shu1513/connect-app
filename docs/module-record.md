@@ -18187,3 +18187,13 @@ on his home page; "Not now" closes it and it does not come back on the next page
 invitation is still on the host's page; a second invitation made while his page was open brought
 the box by itself after 13 seconds; "See the invitation" opens the invitation's page. The apps'
 screens were not looked at on a phone or a simulator.
+
+Astra (GPT-6.3 Astra) read the change and named four points. Three were taken: the server holds
+an invitation back while the person is connected to a call (a second browser tab could have shown
+the box during a call); an invitation that waited in the app during a call and was taken back
+meanwhile is not shown; a browser tab that went out of view while it was asking does not count
+the invitation as shown. Not taken: "Take back" is on "People you have talked to", which lists a
+person only once the call's booked end has passed, so after a call that ended early an invitation
+can be taken back only some minutes later (the plan says why that list was left alone). The walk
+was run again after these changes, with one more step: no box while the customer is connected to
+a call, and the box by itself 11 seconds after he left.

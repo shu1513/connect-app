@@ -13,8 +13,10 @@
  * Both only read. Inviting itself is `invite` (join.ts), which checks everything again.
  */
 import "server-only";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { inTheCallNow } from "@/lib/attendance/load";
+import { CLOSE_LATE_SECONDS, OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { membershipStanding, type MembershipStanding } from "@/lib/people/people-words";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { hostForMember, invitingFor } from "./access";
@@ -61,9 +63,35 @@ export async function inviteAfterCall(input: { hostId: string; customerId: strin
 export type InvitationToShow = { membershipId: string; inviteId: string; hostName: string; handle: string; monthlyCents: number; minutes: number; until: Date };
 
 /**
+ * Whether this person is in a call right now, as far as the video service has told us. The box never comes up
+ * during a call, in whichever tab or on whichever phone the person is looking: so the server holds the invitation
+ * back until they have left. (Someone who left a call before its booked end is not in it.)
+ */
+async function inACallNow(userId: string, now: Date): Promise<boolean> {
+  const running = await db
+    .select({ id: schema.calls.id, hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
+    .from(schema.calls)
+    .where(
+      and(
+        or(eq(schema.calls.hostId, userId), eq(schema.calls.customerId, userId)),
+        isNull(schema.calls.cancelledAt),
+        isNull(schema.calls.safetyEndedAt),
+        // The time the call's room is open.
+        lt(schema.calls.startsAt, new Date(now.getTime() + OPEN_EARLY_SECONDS * 1000)),
+        gt(schema.calls.endsAt, new Date(now.getTime() - CLOSE_LATE_SECONDS * 1000)),
+      ),
+    );
+  for (const call of running) {
+    const there = await inTheCallNow(call, now);
+    if (call.hostId === userId ? there.host : there.customer) return true;
+  }
+  return false;
+}
+
+/**
  * The newest open invitation of this person, or null. Never one whose host's page they may not
  * open (a closed or paused account), and never across a block: `hostForMember` and the block
- * check say so, as for the invitation's own page.
+ * check say so, as for the invitation's own page. And never while they are in a call.
  */
 export async function invitationToShow(customerId: string, now: Date): Promise<InvitationToShow | null> {
   const [open] = await db
@@ -74,6 +102,6 @@ export async function invitationToShow(customerId: string, now: Date): Promise<I
     .limit(1);
   if (!open?.inviteId || !open.until) return null;
   const [host, offer, blocked] = await Promise.all([hostForMember(customerId, open.hostId, now), offerOfHost(db, open.hostId), isBlockedEitherWay(customerId, open.hostId)]);
-  if (!host || !offer?.on || blocked) return null;
+  if (!host || !offer?.on || blocked || (await inACallNow(customerId, now))) return null;
   return { membershipId: open.id, inviteId: open.inviteId, hostName: host.displayName, handle: host.handle, monthlyCents: monthTotalCents(offer.pricePer15Cents, offer.includedMinutes), minutes: offer.includedMinutes, until: open.until };
 }

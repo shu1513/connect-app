@@ -97,4 +97,18 @@ Mine (not said to the founder before building):
   (a new kind of notification and its wording).
 - **"Shown once" across all of a person's browsers and phones.** It would need a new column in
   the database. See above.
-- **The box during a call.** On purpose.
+- **The box during a call.** On purpose. The server itself holds the invitation back while the
+  person is connected to a call, so it does not come up in a second tab or on a second phone
+  either.
+- **Taking an invitation back in the first minutes after a call that ended early.** "Take back"
+  is on "People you have talked to", and that list only shows a person once the call's booked end
+  has passed. After a 30-minute call that ended after 20 minutes, Maya can invite Sam at once,
+  but can take the invitation back only 10 minutes later. Changing that list would also change
+  the count of calls a host sees beside a booked call, so it was left alone.
+
+## What Astra found (GPT-6.3 Astra)
+
+Four points. Taken: an invitation that waited in the app during a call and was taken back
+meanwhile is no longer shown; the server holds an invitation back while the person is in a call
+(a second tab could have shown it); a browser tab that went out of view while it was asking does
+not count the invitation as shown. Not taken: the "Take back" point above.

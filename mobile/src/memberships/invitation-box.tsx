@@ -53,7 +53,11 @@ export function InvitationBox() {
       const answer = await ask<AppMembershipList>("/api/app/memberships");
       asking = false;
       const invitation = answer.ok ? invitationIn(answer.data) : null;
-      if (!there || !invitation) return;
+      if (!there) return;
+      // The server says "none": an invitation that was waiting here (or is on the screen) was taken back, ran out,
+      // or is held back while a call runs. It is not shown.
+      if (answer.ok && !invitation) setFound(null);
+      if (!invitation) return;
       if ((await shownOnThisPhone()).includes(invitation.inviteId)) return;
       if (there) setFound((was) => (was?.inviteId === invitation.inviteId ? was : invitation));
     };
