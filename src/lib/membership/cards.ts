@@ -116,9 +116,16 @@ export async function keepTypedCardForCall(tx: Tx, callId: string, paymentMethod
  */
 export async function bookingMayRemoveCard(tx: Tx, bookingId: string, paymentMethodId: string, now: Date): Promise<boolean> {
   if (!(await bookingCardSeen(tx, bookingId, paymentMethodId))) return false;
+  // A card the person keeps in their account (plans/121-saved-cards.md) is not a card of one booking: it stays
+  // while it is in their list. (The booking forgets it all the same; a card that left the list is deleted below,
+  // or by the pass over the saved cards themselves, `deleteLeftCards`.)
+  const [kept] = await tx.select({ id: schema.savedCards.id }).from(schema.savedCards).where(and(eq(schema.savedCards.stripePaymentMethodId, paymentMethodId), isNull(schema.savedCards.removedAt)));
+  if (kept) return false;
   const [other] = await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(and(eq(schema.bookings.stripePaymentMethodId, paymentMethodId), ne(schema.bookings.id, bookingId))).limit(1);
   if (other) return false;
   await tx.update(schema.bookingCards).set({ removedAt: now }).where(eq(schema.bookingCards.stripePaymentMethodId, paymentMethodId));
+  // A card that left someone's list and is deleted here is marked as gone there too.
+  await tx.update(schema.savedCards).set({ deletedAt: now }).where(and(eq(schema.savedCards.stripePaymentMethodId, paymentMethodId), isNull(schema.savedCards.deletedAt)));
   return true;
 }
 

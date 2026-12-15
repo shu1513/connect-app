@@ -11,6 +11,7 @@
  *
  * Each job is safe to run again and again, and on two helpers at once.
  */
+import { deleteLeftCards } from "./saved-cards";
 import { queueNotice } from "@/lib/notifications/phone-notices";
 import { and, eq, gt, inArray, isNotNull, isNull, like, lte, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -473,6 +474,7 @@ export async function runBookingJobs(now: Date): Promise<void> {
       ["reminding about cards", () => remindAboutCards(now)],
       ["unpaid at the cut-off", () => cancelUnpaidAtCutoff(now)],
       ["removing saved cards", () => removeSavedCards(now)],
+      ["deleting cards that left an account", () => deleteLeftCards(now)],
     );
   }
   for (const [name, job] of jobs) {

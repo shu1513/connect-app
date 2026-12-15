@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { warm } from "@/components/warm-ui";
@@ -42,7 +43,7 @@ const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLoca
  * exact moments and the browser says which day each falls on. The rules are in `src/lib/home/month.ts`,
  * which the phone apps read too.
  */
-export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel }: { starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string }) {
+export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }: { starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string; /** Asking right here (plans/122-book-on-the-calendar.md): a press on a time puts it into the page's address (`hrefBase` + the start), and the server's box for the time in the address (`node`, for `start`) stands under the times. Without it, a button leads on to `hrefBase` + the start. */ box?: { start: string | null; node: React.ReactNode } }) {
   const zone = useSyncExternalStore(never, browserZone, () => null);
   const today = useSyncExternalStore(
     never,
@@ -54,9 +55,23 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel }: { st
   // The time that was pressed. It counts only while its day is the one shown: another day starts with no time chosen.
   const [picked, setPicked] = useState<string | null>(null);
   const dayHeading = useRef<HTMLHeadingElement>(null);
-  if (!zone) return <p className="mt-4 text-sm opacity-70">Loading the open times…</p>;
+  const router = useRouter();
+  // The time the page was last asked to draw a box for (at first, the one in the address).
+  const going = useRef(box?.start ?? null);
+  // Before the browser has said its time zone no calendar can be drawn. The box for the time in the address is in
+  // the page all the same, as the server sent it: a page opened with a time shows its request at once.
+  if (!zone)
+    return (
+      <>
+        <p className="mt-4 text-sm opacity-70">Loading the open times…</p>
+        {box?.node}
+      </>
+    );
 
-  const shown = whatToShow(open, last);
+  // A page opened with a time in its address (a link from before, or coming back from logging in) opens on that time's day, with the time chosen.
+  const asked = box?.start && starts.includes(box.start) ? box.start : null;
+  const askedDay = asked ? dayOf(new Date(asked), zone) : null;
+  const shown = whatToShow(open, last ?? (askedDay ? { month: askedDay.slice(0, 7), day: askedDay } : null));
   // The page writes its own sentence for a host with no open times, and never draws an empty calendar.
   if (!shown) return null;
 
@@ -66,7 +81,20 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel }: { st
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
-  const chosenTime = picked !== null && times.includes(picked) ? picked : null;
+  const pickedNow = picked ?? asked;
+  const chosenTime = pickedNow !== null && times.includes(pickedNow) ? pickedNow : null;
+  // The time in the address is not among the open times (taken meanwhile, say): the server's box says so, until a time is pressed.
+  const leftOver = box && box.start !== null && asked === null && picked === null;
+  const pick = (iso: string) => {
+    setPicked(iso);
+    // The page stays where it is: only the box under the times is drawn anew, for this time.
+    // (Asked for whenever the time changes from the one asked for last, not from the one drawn: pressing A, B and A
+    // again quickly must end with A's box, not wait for ever under A for the box of B.)
+    if (box && iso !== going.current) {
+      going.current = iso;
+      router.replace(`${hrefBase}&start=${encodeURIComponent(iso)}`, { scroll: false });
+    }
+  };
 
   const earlier = opensEarlier(open, shown.month);
   const later = opensLater(open, shown.month);
@@ -150,7 +178,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel }: { st
                       return (
                         // A press chooses the time (it turns blue); the button under the times goes on with it. Narrow sides, so three fit in a row on a phone.
                         // ("data-go": where that button will lead for this time, for the check scripts to read.)
-                        <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`} className={warm.time} onClick={() => setPicked(iso)}>
+                        <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`} className={warm.time} onClick={() => pick(iso)}>
                           {timeName(iso)}
                           {isMarked.has(iso) && (
                             <span title={markedLabel} className="ml-1" aria-hidden>
@@ -165,9 +193,11 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel }: { st
               ))}
               {/* The one button that goes on, there once a time is chosen (the founder, 14 December 2026). A link, so it also opens in a new tab. */}
               <p className="sr-only" role="status">
-                {chosenTime ? `${timeName(chosenTime)} chosen. ${goOn} is under the times.` : ""}
+                {chosenTime ? `${timeName(chosenTime)} chosen. ${box ? "The request is under the times." : `${goOn} is under the times.`}` : ""}
               </p>
-              {chosenTime && (
+              {box && leftOver && box.node}
+              {box && chosenTime && (chosenTime === box.start ? box.node : <p className="mt-4 text-sm opacity-70">One moment…</p>)}
+              {!box && chosenTime && (
                 <p className="mt-4">
                   <Link href={`${hrefBase}&start=${encodeURIComponent(chosenTime)}`} className={`${warm.button} ${warm.reserve}`} aria-label={`${goOn}: ${chosenName}, ${timeName(chosenTime)}`} data-reserve>
                     {goOn}

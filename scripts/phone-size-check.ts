@@ -7,7 +7,7 @@
  * Part 1, a host's page:
  *   - her own words, her accounts and "Follow" come before her calendar; no price box, no "See open times" (plans/120);
  *   - a member's calendar stands above the ordinary one, also when the length first shown has no time left and a
- *     shorter one has; a host who takes no calls has no calendar; a press on a time chooses it, and "Reserve" goes on;
+ *     shorter one has; a host who takes no calls has no calendar; a press on a time chooses it, and the request's box opens under the times;
  *   - pressing a length button shows that length's times with no second press; a host with more than six lengths
  *     gets a drop-down, and picking from it changes the times;
  *   - "Report this page" is at the bottom for a signed-in visitor on a public page, and is not there for a member
@@ -103,7 +103,7 @@ async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
-  const { bookPoints, cardTermsMore, cardTermsWords } = await import("../src/lib/booking/book-words");
+  const { bookPoints, cardTermsMore } = await import("../src/lib/booking/book-words");
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   const now = new Date();
   const made: string[] = [];
@@ -518,19 +518,19 @@ async function main() {
     check("on a host's page her bar is one line, and the heading is inside the first 667 pixels", oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-host-heading]")) <= PHONE.height, `the heading ends at ${Math.round(await endOf("[data-host-heading]"))}`);
 
     // ----------------------------------------------------------------------
-    console.log('\n13. "Reserve", and the booking page on a phone: one line in view, the others under "Full details" (plans/120)');
+    console.log('\n13. Asking right under the chosen time, on a phone: one line in view, the others under "Full details", no tick box (plans/120, 121, 122)');
     // (Mia's page is open, with her times for 30 minutes: $40.00.)
-    check('there is no "Reserve" before a time is pressed', (await count("#ask [data-reserve]")) === 0 && (await count(`${times("ask")}[aria-pressed="true"]`)) === 0);
+    check("there is no box and no button before a time is pressed", (await count("#ask [data-request-box]")) === 0 && (await count("#ask [data-reserve]")) === 0 && (await count(`${times("ask")}[aria-pressed="true"]`)) === 0);
+    await inPage("window.__samePage = true");
     await press(times("ask"));
-    const reserve = await inPage<{ words: string; href: string; go: string; pressed: number; under: boolean } | null>(`(() => { const link = document.querySelector("#ask [data-reserve]"); const chosen = [...document.querySelectorAll(${JSON.stringify(`${times("ask")}[aria-pressed="true"]`)})]; const all = [...document.querySelectorAll(${JSON.stringify(times("ask"))})]; return link && chosen.length > 0 ? { words: link.innerText.trim(), href: link.getAttribute("href"), go: chosen[0].getAttribute("data-go"), pressed: chosen.length, under: all.every((time) => time.getBoundingClientRect().bottom <= link.getBoundingClientRect().top) } : null; })()`);
-    check('a press on a time chooses that one time, and "Reserve" appears under the times and leads on with it', reserve !== null && reserve.words === "Reserve" && reserve.pressed === 1 && reserve.href === reserve.go && reserve.under && (await notWider()), JSON.stringify(reserve));
-    const bookHref = reserve?.href ?? "";
-    await open(bookHref, "[data-points]");
+    const boxCame = await until(async () => (await count('#ask [data-request-box="ok"]')) > 0);
+    const box = await inPage<{ pressed: number; go: string; here: string; under: boolean; same: boolean } | null>(`(() => { const box = document.querySelector('#ask [data-request-box="ok"]'); const chosen = [...document.querySelectorAll(${JSON.stringify(`${times("ask")}[aria-pressed="true"]`)})]; const all = [...document.querySelectorAll(${JSON.stringify(times("ask"))})]; return box && chosen.length > 0 ? { pressed: chosen.length, go: chosen[0].getAttribute("data-go"), here: location.pathname + location.search, under: all.every((time) => time.getBoundingClientRect().bottom <= box.getBoundingClientRect().top), same: window.__samePage === true } : null; })()`);
+    check("a press on a time chooses that one time, and the request's box opens under the times: no other page, the time in the address, no \"Reserve\"", boxCame && box !== null && box.pressed === 1 && box.here === box.go && box.under && box.same && (await count("#ask [data-reserve]")) === 0 && (await notWider()), JSON.stringify(box));
     /** The points on the page, in the page's order: each with its words, and whether it can be seen as the page stands. */
     const pointsNow = () => inPage<Array<{ words: string; seen: boolean }>>(`[...document.querySelectorAll('[data-points="view"] p, [data-points="folded"] li')].map((li) => ({ words: li.textContent.replace(/\\s+/g, " ").trim(), seen: li.checkVisibility() }))`);
     const seenNow = async () => (await pointsNow()).filter((point) => point.seen).map((point) => point.words);
     const detailsOpen = () => inPage<boolean>(`document.querySelector("[data-full-details]")?.open === true`);
-    const SEND = 'form:has(input[name="requestKey"]) button[type="submit"]';
+    const SEND = "#ask [data-request-send]";
     // Today's points, from the one list the page and the apps are written from. A moment in a sentence is written by
     // the browser in its own time zone, so any words may stand there; everything else must be there letter for letter.
     const letters = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -543,17 +543,18 @@ async function main() {
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);
     check(
       "two lines are in view: the founder's words (nothing is charged now, when the money is held, the charge comes after the call), and her cancelling rule, which costs something",
-      inViewNow.length === 2 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or immediately if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && inViewNow[1] === CANCEL && (await textOf("main h1")) === `Call with ${mia.name}`,
+      inViewNow.length === 2 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or immediately if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && inViewNow[1] === CANCEL && (await textOf('#ask [data-request-box="ok"] h3')) === `Request a call with ${mia.name}`,
       inViewNow.map((words) => words.slice(0, 40)).join(" | "),
     );
     const fold = await inPage<{ words: string; tall: number; seen: boolean } | null>(`(() => { const line = document.querySelector("[data-full-details] > summary"); return line ? { words: line.innerText.trim(), tall: line.getBoundingClientRect().height, seen: line.checkVisibility() } : null; })()`);
     check('"Full details" stands under them, at least 44 pixels tall, and it is closed: the other seven points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 7 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
-    const tick = await inPage<{ seen: boolean; words: string; required: boolean; ticked: boolean } | null>(`(() => { const box = document.querySelector('input[name="cardTerms"]'); return box ? { seen: box.checkVisibility() && box.closest("label").querySelector("span").checkVisibility(), words: box.closest("label").innerText.trim(), required: box.required, ticked: box.checked } : null; })()`);
-    check("the consent paragraph and its tick are in view with nothing opened, word for word, the tick still empty and still needed", tick !== null && tick.seen && tick.words === cardTermsWords(4000) && tick.required && !tick.ticked && !(await detailsOpen()), tick?.words.slice(0, 60));
-    const cardFold = await inPage<{ line: string; open: boolean; words: string; under: boolean } | null>(`(() => { const fold = document.querySelector("[data-card-terms]"); const label = document.querySelector('input[name="cardTerms"]').closest("label"); return fold ? { line: fold.querySelector("summary").innerText.trim(), open: fold.open, words: fold.querySelector("p").textContent.trim(), under: fold.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1 } : null; })()`);
-    check('"Card terms" stands right under the box, closed, with the rest of the wording word for word', cardFold !== null && cardFold.line === "Card terms" && !cardFold.open && cardFold.under && cardFold.words === cardTermsMore(4000), JSON.stringify(cardFold)?.slice(0, 120));
+    // No tick box (plans/121-saved-cards.md): the card's field stands in the box, one grey line under it says it is saved, and
+    // what pressing the button allows is one press away, right above the button.
+    const card = await inPage<{ ticks: number; field: boolean; line: string; button: string } | null>(`(() => { const box = document.querySelector('#ask [data-request-box="ok"]'); return box ? { ticks: box.querySelectorAll('input[type="checkbox"]').length, field: box.querySelector("[data-card-field]") !== null, line: box.querySelector("[data-card-saved-line]")?.innerText.trim() ?? "", button: box.querySelector("[data-request-send]")?.innerText.trim() ?? "" } : null; })()`);
+    check('there is no tick box: the card\'s field is in the box, with "Your card is saved for your next calls." under it and the one button "Request to book"', card !== null && card.ticks === 0 && card.field && card.line === "Your card is saved for your next calls." && card.button === "Request to book" && !(await detailsOpen()), JSON.stringify(card));
+    const cardFold = await inPage<{ line: string; open: boolean; words: string; under: boolean; above: boolean } | null>(`(() => { const fold = document.querySelector("#ask [data-card-terms]"); const line = document.querySelector("#ask [data-card-saved-line]"); const send = document.querySelector("#ask [data-request-send]"); return fold && line && send ? { line: fold.querySelector("summary").innerText.trim(), open: fold.open, words: fold.querySelector("p").textContent.trim(), under: fold.getBoundingClientRect().top >= line.getBoundingClientRect().bottom - 1, above: fold.getBoundingClientRect().bottom <= send.getBoundingClientRect().top + 1 } : null; })()`);
+    check('"Card terms" stands between that line and the button, closed, with the whole wording word for word', cardFold !== null && cardFold.line === "Card terms" && !cardFold.open && cardFold.under && cardFold.above && cardFold.words === cardTermsMore(4000, false, { button: "Request to book", card: "new" }), JSON.stringify(cardFold)?.slice(0, 120));
     const buttonClosed = await placeOf(SEND);
-    await inPage("window.__samePage = true");
     await press("[data-full-details] > summary");
     const opened = await pointsNow();
     const once = today.map((point) => opened.filter((drawn) => point.test(drawn.words)).length);

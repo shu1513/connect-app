@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { RequestForm } from "@/components/request-form";
+import { Sentence } from "@/components/sentence";
+import { warm } from "@/components/warm-ui";
+import { gatherBookPage } from "@/lib/booking/book-page";
+import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, CONFIRM_ID_FIRST, pointsInView } from "@/lib/booking/book-words";
+import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
+import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
+import { savedCardsOf } from "@/lib/booking/saved-cards";
+import { stripePublishableKey } from "@/lib/payments/stripe";
+import { sellerLine } from "@/lib/profiles/profiles";
+import { getSignedIn } from "@/lib/session";
+
+/**
+ * Asking for a call, in one box (plans/122-book-on-the-calendar.md): what the call costs and when, a message to
+ * the host, the card, and the one button that sends the request. It stands right under the time the person chose
+ * on the host's calendar, and on the page of a time the host keeps for them. There is no page of its own for it,
+ * and no tick box (plans/121-saved-cards.md): pressing the button is the agreement, and its words are under "Card terms".
+ *
+ * `asked`: the time, as the address names it (a start and a length, or the id of a kept time). `here`: this page's
+ * address with that time, to come back to after logging in or the identity check.
+ */
+export async function RequestBox({ profile, asked, here, now }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown }; here: string; now: Date }) {
+  const box = `mt-4 rounded-xl border border-neutral-400 p-4`;
+  const person = await getSignedIn();
+  if (!person || person.closed || !person.emailVerified || !person.welcomed) {
+    // Looking needs no account; asking does. The way in leads back to this same time.
+    const signedOut = !person || person.closed || !person.emailVerified;
+    const door = signedOut ? "/login" : "/welcome";
+    return (
+      <div className={box} data-request-box="sign-in">
+        <Link href={`${door}?next=${encodeURIComponent(here)}`} className={`${warm.button} ${warm.reserve}`}>
+          {signedOut ? BOOK_WORDS.signIn : BOOK_WORDS.termsFirst}
+        </Link>
+      </div>
+    );
+  }
+
+  // What the box shows is gathered in one place, for the website and for the phone app (book-page.ts).
+  const page = await gatherBookPage(person, profile, asked.kept !== undefined ? { start: undefined, length: undefined, kept: asked.kept } : { start: asked.start, length: asked.length }, now);
+  if (page.kind !== "ok") {
+    return (
+      <div className={box} data-request-box={page.kind} role="status">
+        {page.kind === "confirm_id" ? (
+          <>
+            <p className="font-semibold">{CONFIRM_ID_FIRST.title}</p>
+            <p className="mt-2 text-sm">{CONFIRM_ID_FIRST.words(page.reason, profile.displayName)}</p>
+            <p className="mt-2 text-sm opacity-70">{CONFIRM_ID_FIRST.small(profile.displayName)}</p>
+            <p className="mt-4">
+              <Link href={`/identity?next=${encodeURIComponent(here)}`} className={`${warm.button} ${warm.reserve}`}>
+                {CONFIRM_ID_FIRST.button}
+              </Link>
+            </p>
+          </>
+        ) : page.kind === "own" ? (
+          <p>{BOOK_WORDS.own}</p>
+        ) : page.kind === "too_soon" ? (
+          // Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason is said.
+          <p>{page.kept ? BOOK_WORDS.tooSoonKeptWhy : BOOK_WORDS.tooSoonWhy(profile.displayName, page.noticeMinutes)}</p>
+        ) : (
+          <p>{BOOK_WORDS.gone}</p>
+        )}
+      </div>
+    );
+  }
+
+  const { offer, startsAt, minutes, totalCents: total, paid } = page;
+  // For a kept time the sentences say what really happens: the call is booked at once, and nobody else can ask for it.
+  const forKept = page.keptTimeId !== null;
+  // A kept time the person cannot book right now, because they are taken then themselves: said plainly, with no promise and no button.
+  if (page.ownTaken) {
+    return (
+      <section className={box} data-request-box="own-taken" data-own-taken>
+        <p>{BOOK_WORDS.keptOwnTaken}</p>
+        <p className="mt-2">
+          <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {BOOK_WORDS.keptOwnTakenLink}
+          </Link>
+        </p>
+      </section>
+    );
+  }
+  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept });
+  // One line is in view (the founder, 14 December 2026; a kept time has two); the others are in the box too, folded under
+  // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words.
+  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });
+  const folded = points.filter((_, at) => !inView.includes(at));
+  // Whether she offers calls as a business or as a private person: under "Full details" too, after the points.
+  const seller = await sellerLine(profile.userId, profile.displayName);
+  const button = forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
+  // The person's cards (plans/121-saved-cards.md): one that has expired is shown, and cannot be chosen.
+  const cards = paid ? await savedCardsOf(person.id, now) : [];
+
+  return (
+    <section className={box} data-request-box="ok">
+      <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>
+      <div className="mt-2 space-y-1" data-points="view">
+        {points
+          .filter((_, at) => inView.includes(at))
+          .map((point, index) => (
+            <p key={index}>
+              <Sentence parts={point} />
+            </p>
+          ))}
+      </div>
+      {/* The browser's own fold: it opens without scripts, and nobody has to open it before pressing the button. */}
+      {(folded.length > 0 || seller) && (
+        <details data-full-details>
+          <summary className="cursor-pointer py-3 underline underline-offset-2">{BOOK_WORDS.fullDetails}</summary>
+          {folded.length > 0 && (
+            <ul className="list-disc space-y-1 pl-5" data-points="folded">
+              {folded.map((point, index) => (
+                <li key={index}>
+                  <Sentence parts={point} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {seller && (
+            <p className="mt-2 text-sm opacity-70" data-seller-kind>
+              {seller}
+            </p>
+          )}
+        </details>
+      )}
+      <RequestForm
+        // Another time is another form: nothing typed for one time is sent for the next.
+        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}`}
+        asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, seenPrice: offer.pricePer15Cents, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
+        paid={paid}
+        cards={cards}
+        full={cards.filter((card) => !card.expired).length >= MAX_SAVED_CARDS}
+        publishableKey={paid ? stripePublishableKey() : null}
+        words={{
+          note: BOOK_WORDS.note(profile.displayName),
+          noteMax: LIMITS.noteMax,
+          button,
+          idLine: page.idConfirmed ? BOOK_WORDS.idLine(profile.displayName) : null,
+          card: CARD_WORDS,
+          termsTitle: BOOK_WORDS.cardTermsTitle,
+          termsNew: cardTermsMore(total, forKept, { button, card: "new" }),
+          termsFor: Object.fromEntries(cards.map((card) => [card.id, cardTermsMore(total, forKept, { button, card: { label: card.label } })])),
+        }}
+      />
+    </section>
+  );
+}

@@ -81,13 +81,21 @@ export const LIMITS = {
 } as const;
 
 /**
- * The wording version a customer agrees to when saving a card. Change it when the wording changes.
- * The wording itself is the tick box where a paid request is made: `cardTermsWords` in
- * book-words.ts (the website's booking page and the phone app's); the version is recorded
- * with the request when that box is sent. Other pages must not restate it in a way that only
- * holds for one version.
+ * The wording version a customer agrees to when asking for a paid call. Change it when the wording changes.
+ * Since "2026-12-h" (plans/121-saved-cards.md) there is no tick box: the wording is the line under a new card
+ * and what stands under "Card terms" right above the button (`cardSavedLine`, `cardTermsMore` in book-words.ts),
+ * and pressing "Request to book" is the agreement. The version is recorded with the request. (The phone app
+ * shows a tick box until its own part of that plan: `cardTermsWords`.) Other pages must not restate the
+ * wording in a way that only holds for one version.
  */
-export const CARD_CONSENT_VERSION = "2026-12-g";
+export const CARD_CONSENT_VERSION = "2026-12-h";
+/**
+ * The wording versions that say the card is saved in the person's account for their next calls
+ * (plans/121-saved-cards.md). Only a card typed under such a wording joins "Your cards". A card typed under an
+ * earlier wording, or for a call now (`PAY_AFTER_CARD_VERSION`), is a card of that one call, as its words said.
+ */
+export const CARD_STAYS_IN_ACCOUNT: readonly string[] = ["2026-12-h"];
+export const cardStaysInAccount = (version: string | null | undefined): boolean => version != null && CARD_STAYS_IN_ACCOUNT.includes(version);
 /**
  * The wording version for a call now that is paid for after the call (plans/85-call-now-pay-after.md): the words
  * beside its card box say that nothing is held beforehand, that the price is by the minute with no length chosen,
@@ -100,7 +108,7 @@ export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-b";
  * made under an earlier wording ("for this booking only", removed as soon as
  * the money is held) is still treated as its customer was told.
  */
-export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g"];
+export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g", "2026-12-h"];
 export const cardKeptForTheCall = (version: string | null | undefined): boolean => version != null && CARD_KEPT_FOR_THE_CALL.includes(version);
 /**
  * The wording versions that say what "End call now" costs a customer (plans/51-end-call-now.md): "If you end
@@ -109,7 +117,7 @@ export const cardKeptForTheCall = (version: string | null | undefined): boolean 
  * not in the call is free, and is charged as it was told: by the host's time, whoever ends the call.
  * (A member's booking has no card step of its own; it carries the version of the words its page showed.)
  */
-export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g"];
+export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g", "2026-12-h"];
 export const wholeBookingSaid = (version: string | null | undefined): boolean => version != null && WHOLE_BOOKING_SAID.includes(version);
 /*
  * "2026-11-c" (20 November 2026, the legal agreements, docs/legal/payment-terms.md, section 12) adds one sentence

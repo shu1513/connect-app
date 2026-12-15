@@ -9,6 +9,7 @@
 import { formatMoney } from "@/lib/payments/access";
 import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, PAY, lengthWords, noticeWords } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { MAX_SAVED_CARDS } from "./saved-card-rules";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
 export type Part = string | { bold: string } | { time: string };
@@ -66,7 +67,13 @@ export const BOOK_WORDS = {
   /** The label of the note that goes with the request (the founder, 14 December 2026: "Message to Maya" and no more). The field itself stops at `LIMITS.noteMax` letters; who may read a note is in the Privacy Policy. */
   note: (hostName: string) => `Message to ${hostName}`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
-  /** The button that sends it says "Request to book": for a free call this one, for a paid call the one of the card step (`cardButton` in request-words.ts). */
+  /** The one button of the box on the host's calendar (plans/122-book-on-the-calendar.md): it sends the request, with the card for a paid call. */
+  send: "Request to book",
+  /** For someone who is not signed in yet: the way in, and back to the same time. */
+  signIn: "Log in or sign up to request this call",
+  /** For someone who is signed in and has new terms to accept first (plans/91): the way to that one screen, and back to the same time. */
+  termsFirst: "Accept the updated terms to request this call",
+  /** The phone app's booking screen, until its own part of plan 122: for a paid call its button leads on to the card. */
   button: (paid: boolean) => (paid ? "Continue to card details" : "Request to book"),
   /** The line that opens the rest of what the tick box about the card stands for (`cardTermsMore`). */
   cardTermsTitle: "Card terms",
@@ -75,6 +82,8 @@ export const BOOK_WORDS = {
   /** For a time the host kept for this person (plans/56-a-time-for-one-person.md): nothing is asked, the call is booked. */
   keptTitle: (hostName: string) => `Book the time ${hostName} kept for you`,
   keptPointsTitle: "What happens when you book this time",
+  /** The website's one button for a kept time; and the phone app's, which leads on to the card for a paid call until its own part of plan 122. */
+  keptSend: "Book this call",
   keptButton: (paid: boolean) => (paid ? "Continue to card details" : "Book this call"),
   /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
   keptOwnTaken: `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it. You can book this time once that one is cancelled.`,
@@ -183,21 +192,52 @@ export function pointsInView(input: { totalCents: number; hostToo: boolean; kept
 }
 
 /**
- * The words beside the box a customer must tick before a paid request is sent. **This is the
- * wording CARD_CONSENT_VERSION (rules.ts) names:** change the version whenever this changes.
+ * The wording about the card, since "2026-12-h" (plans/121-saved-cards.md): there is no tick box. Under a card
+ * that is typed stands one grey line, and the rest is under "Card terms" right above the button; pressing the
+ * button is the agreement. **This is the wording CARD_CONSENT_VERSION (rules.ts) names:** change the version
+ * whenever any of it changes. Whether a press under a short line covers what is folded is asked in
+ * docs/for-the-lawyer.md (section 76).
  */
-export function cardTermsWords(totalCents: number, kept = false): string {
-  // A time the host keeps for the person is booked when the card is saved: nothing waits to be accepted, and the words do not say so.
-  return `I allow ${APP_NAME} to save my card for this booking and${kept ? "" : ", if my request is accepted,"} to charge up to ${formatMoney(totalCents)} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
+export const CARD_WORDS = {
+  /** The heading over the card. */
+  title: "Your card",
+  /** Under a card typed now, in view (decision 3b): pressing the button does not by itself tell a person that the card is kept. */
+  savedLine: "Your card is saved for your next calls.",
+  /** Beside a saved card: the way to the others, and to a new one. */
+  change: "Change",
+  useNew: "Use a new card",
+  expired: "expired",
+  /** With `MAX_SAVED_CARDS` in the list no new card is typed: one is removed first. (So what the page says of a typed card is always true: it is saved.) */
+  full: `You have ${MAX_SAVED_CARDS} saved cards. To use a new one, remove a card first.`,
+  yourCards: "Your cards",
+} as const;
+
+/**
+ * What stands under "Card terms". `how`: the button whose press is the agreement, and the card it is given for:
+ * one typed now (`"new"`), or a saved card by its name ("Visa ending 4242"). Without `how` it is the part for the
+ * phone app's tick box (`cardTermsWords`), which says the first and the last sentence itself.
+ */
+export function cardTermsMore(totalCents: number, kept = false, how: { button: string; card: "new" | { label: string } } | null = null): string {
+  const total = formatMoney(totalCents);
+  const ifAccepted = kept ? "" : ", if your request is accepted,";
+  const held = `${kept ? "Up" : "If your request is accepted, up"} to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way.`;
+  const remove = 'You can remove the card at any time under "Your cards" in your account.';
+  if (!how) return `${held} ${remove}`;
+  const allow =
+    how.card === "new"
+      ? `By pressing "${how.button}" you allow ${APP_NAME} to save this card for your future calls and${ifAccepted} to charge up to ${total} after the call.`
+      : `By pressing "${how.button}" you allow ${APP_NAME}${ifAccepted} to charge your ${how.card.label} up to ${total} after the call.`;
+  return `${allow} ${held} ${remove} Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for the call as booked and know that the right ends once the call has taken place.`;
 }
 
 /**
- * The rest of what that tick stands for, folded under "Card terms" right below the box (the founder, 14 December 2026:
- * the sentence beside the box was too long to read). Part of the wording CARD_CONSENT_VERSION names. Whether a tick
- * beside the short sentence covers what is folded is asked in docs/for-the-lawyer.md.
+ * The words beside the tick box of the phone app's booking screen, until the app has its own part of
+ * plans/121-saved-cards.md: what that screen shows must be true, and a card typed there is saved too.
+ * Part of the wording CARD_CONSENT_VERSION names.
  */
-export function cardTermsMore(totalCents: number, kept = false): string {
-  return `${kept ? "Up" : "If your request is accepted, up"} to ${formatMoney(totalCents)} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. The card is removed once the call is over.`;
+export function cardTermsWords(totalCents: number, kept = false): string {
+  // A time the host keeps for the person is booked when the card is saved: nothing waits to be accepted, and the words do not say so.
+  return `I allow ${APP_NAME} to save this card for my future calls and${kept ? "" : ", if my request is accepted,"} to charge up to ${formatMoney(totalCents)} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
 }
 
 /** Shown in place of the summary when the customer must pass the identity check first. */

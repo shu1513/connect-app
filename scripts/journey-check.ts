@@ -156,7 +156,8 @@ async function main() {
     const reply = await send(path, { jar });
     return { ...reply, words: words(reply.text) };
   };
-  const bookPath = (handle: string, slot: Date, length: number) => `/h/${handle}/book?length=${length}&start=${encodeURIComponent(slot.toISOString())}`;
+  // A time is asked for on the host's own page, in a box under the chosen time (plans/122-book-on-the-calendar.md): the page's address carries the time.
+  const bookPath = (handle: string, slot: Date, length: number) => `/h/${handle}?length=${length}&start=${encodeURIComponent(slot.toISOString())}`;
   const ask = async (customer: { id: string; name: string; email: string }, hostId: string, startsAt: Date, lengthMinutes: number, note: string) => {
     const offer = await B.offerOf(hostId);
     return B.askForCall({ customer, hostId, startsAt, lengthMinutes, note, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: offer?.pricePer15Cents ?? -1, freeCancelMinutes: offer?.freeCancelMinutes ?? -1 }, now: new Date() });
@@ -253,9 +254,10 @@ async function main() {
       const found = await page(`/search?q=${encodeURIComponent(`Jo Journey ${RUN}`)}`);
       check("search finds the new host", found.status === 200 && linksOf(found.text).includes(`/h/${handle}`));
 
-      const stopped = await send(chosen);
-      const login = pathOf(stopped.location);
-      check("picking a time while logged out leads to login, carrying the time", login === `/login?next=${encodeURIComponent(chosen)}`, login);
+      // Looking needs no account: her page opens with the time chosen, and the box under it is the way in.
+      const stopped = await page(chosen);
+      const login = `/login?next=${encodeURIComponent(chosen)}`;
+      check("picking a time while logged out offers logging in, carrying the time", stopped.status === 200 && stopped.words.includes("Log in or sign up to request this call") && linksOf(stopped.text).includes(login), String(stopped.status));
       const loginPage = await page(login);
       check("the login page's \"Create an account\" link carries the time too", linksOf(loginPage.text).includes(`/signup?next=${encodeURIComponent(chosen)}`), linksOf(loginPage.text).filter((l) => l.startsWith("/signup")).join(" "));
       const signupPage = await page(`/signup?next=${encodeURIComponent(chosen)}`);
@@ -349,7 +351,7 @@ async function main() {
         break paid;
       }
       const summary = await page(bookPath(hanaOffer.handle, paidSlot, 15), customer.jar);
-      check("the summary page shows the price before anything is asked", summary.status === 200 && summary.words.includes(dollars), String(summary.status));
+      check("her page, with the time chosen, shows the price before anything is asked", summary.status === 200 && summary.words.includes(dollars) && summary.text.includes('data-request-box="ok"'), String(summary.status));
 
       const { booking, clientSecret } = await ask(customer, hana.id, paidSlot, 15, "A paid call");
       check("a paid request first needs a card", booking.stage === "card" && Boolean(clientSecret));

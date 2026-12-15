@@ -18015,3 +18015,44 @@ that has no call while the host's page is open to everyone; her page offers `blo
 `POST /api/app/hosts/[handle]/block`; website: the existing `BlockButton`). Checks:
 `app-hosts-check`, `app-booking-check`, `app-requests-check`. Looked at on the iPhone
 simulator; not on the Android phone.
+
+## Saved cards with no tick box, and asking right on the host's calendar: the website (plans 121 and 122, 14 December 2026)
+
+The founder's "Yes, build both". For booked calls and kept times, on the website; the phone apps
+follow, and a call now is unchanged.
+
+**Asking on the calendar (plan 122).** `SlotPicker` has a box mode: a press on a time puts the
+time into the page's address (`router.replace`, no scroll, no new page), and the server draws
+`RequestBox` (src/components/request-box.tsx, from `gatherBookPage`) for the time in the address,
+under the times. The box is in the server's HTML too, so a link with a time opens with it. Its
+form (`request-form.tsx`) calls the server action `makeRequest` (book/actions.ts), which answers
+the box and leads nowhere: a refusal is shown in place. `/h/[handle]/book` is left for a kept time
+(the same box under the time and the price) and a member's booking; an old address for an
+ordinary time leads to her page with the time chosen. The member's calendar keeps "Reserve".
+
+**Saved cards (plan 121).** Table `saved_cards` (migration 0121). `CARD_CONSENT_VERSION` is
+"2026-12-h", in `CARD_KEPT_FOR_THE_CALL`, `WHOLE_BOOKING_SAID` and the new
+`CARD_STAYS_IN_ACCOUNT`. A card typed at a request's card step under such a wording joins the
+person's cards (`keepCard`, in `finishCardStep`, under the card's lock). `askForCall` takes
+`savedCardId`: the card is looked at under its lock (`cardToUse`), and the request is sent in the
+same step, a kept time booked. A booking's clean-up leaves a card alone while it is in someone's
+list (`bookingMayRemoveCard`); a card that left the list is deleted at Stripe once no request or
+call names it (`deleteLeftCards`, a new step of the helper). "Your cards" at /account/cards:
+"Use first" and "Remove". The emails stop saying "your card details have been removed" for a
+request under the new wording.
+
+**A card typed in the box.** Stripe's field is drawn before any request exists (`mode: "setup"`),
+with its fields open. At the press: Stripe checks what was typed, `makeRequest` makes the request
+at its card step and answers with the step's secret, the card is saved for it, and the server
+asks Stripe itself before the request is sent (`/api/bookings/[id]/card-saved`, as before).
+A request whose card was not finished keeps its own page with the card field.
+
+**Legal.** New drafts: Payment Terms of 15 December (2.2, 2.2a; that day because the Terms of
+Service's next draft takes effect then, so people accept once), Privacy Policy of 14 December.
+docs/for-the-lawyer.md, section 76, "What was built" and questions 8 to 14.
+
+**Checks.** New: `scripts/saved-cards-check.ts` (against Stripe's test area). Changed:
+`phone-size-check` (section 13), `app-booking-check`, `kept-time-check`, `home-check`,
+`journey-check` (changed by reading; it runs only against the shared test database). Tried by
+hand in the browser on a private copy of the test database: a first call with a typed card, a
+second with "Visa ending 4242 · Change" and nothing typed, "Remove" on "Your cards".

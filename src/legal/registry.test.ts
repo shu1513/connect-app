@@ -276,12 +276,14 @@ describe("which version is in effect", () => {
     expect(generalStamp(at("2026-12-11T00:00:00Z"))).toBe("terms-of-service@2026-12-08|payment-terms@2026-12-11|community-rules@2026-12-03");
     // (And the Terms have one of 14 December 2026: section 22.7, where a host's "business or private person" is shown.)
     expect(generalStamp(at("2026-12-14T00:00:00Z"))).toBe("terms-of-service@2026-12-14|payment-terms@2026-12-11|community-rules@2026-12-03");
-    // (And one of 15 December 2026: plans/120, sections 4.5 and 5.5.)
+    // (And one of 15 December 2026: plans/120, sections 4.5 and 5.5. The Payment Terms have one that day too, so that
+    // people are asked once for both: plans/121-saved-cards.md, a card typed for a call stays in the account.)
+    expect(generalStamp(at("2026-12-14T23:59:59Z"))).toBe("terms-of-service@2026-12-14|payment-terms@2026-12-11|community-rules@2026-12-03");
     const latest = generalStamp(at("2026-12-15T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-11|community-rules@2026-12-03");
+    expect(latest).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-15|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-11|community-rules@2026-12-03");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-15|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -292,9 +294,30 @@ describe("which version is in effect", () => {
     }
   });
 
+  it("the newest Payment Terms and Privacy Policy say that a card typed for a call stays in the account (plans/121)", () => {
+    const flat = (name: "payment-terms" | "privacy-policy", version: string) => textOf(name, version)!.replace(/\s+/g, " ");
+    const terms = flat("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version);
+    expect(terms).toContain("A card you type with a request for a paid call is saved in your account for your later calls.");
+    expect(terms).toContain("pressing the button that sends it is your agreement");
+    expect(terms).toContain('2.2a **Your cards.** The page "Your cards" in your account lists the cards saved there');
+    expect(terms).toContain("An account keeps up to 5 cards.");
+    // A card for a call now, and one put in after a card failed, is still a card of that one call.
+    expect(terms).toContain("The card you type with a request for one is kept for that call only");
+    expect(terms).toContain("that card is kept for that call only");
+    expect(terms).not.toContain("The card is removed from Stripe once the call is over and settled. A card saved for a call is not used for anything else.");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-14");
+    const privacy = flat("privacy-policy", "2026-12-14");
+    expect(privacy).toContain("**Cards saved in your account:**");
+    expect(privacy).toContain("Never the card number.");
+    expect(privacy).toContain("| A card saved in your account | At Stripe: until you remove it, it expires or you close your account");
+    // The drafts before them keep their words: a shown version is never edited.
+    expect(flat("payment-terms", "2026-12-11")).toContain("The card is removed from Stripe once the call is over and settled.");
+    expect(flat("privacy-policy", "2026-12-12")).not.toContain("Cards saved in your account");
+  });
+
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-11");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-15");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
     expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");

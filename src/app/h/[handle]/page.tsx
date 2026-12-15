@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
+import { RequestBox } from "@/components/request-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
 import { LengthChoice } from "@/components/length-choice";
@@ -122,6 +123,9 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const viewer = await getUser();
   const query = await props.searchParams;
   const notice = readNotice(`/h/${profile.handle}`, query);
+  // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
+  const startDate = typeof query.start === "string" ? new Date(query.start) : null;
+  const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer, videos } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
@@ -390,7 +394,16 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
             ) : (
               <div className={warm.slots}>
-                <SlotPicker starts={starts.map((s) => s.toISOString())} hrefBase={`/h/${profile.handle}/book?length=${chosen}`} goOn={RESERVE} />
+                {/* Asking happens right here, under the chosen time (plans/122-book-on-the-calendar.md): no page of its own. */}
+                <SlotPicker
+                  starts={starts.map((s) => s.toISOString())}
+                  hrefBase={`/h/${profile.handle}?length=${chosen}`}
+                  goOn={RESERVE}
+                  box={{
+                    start: askedStart,
+                    node: askedStart ? <RequestBox profile={profile} asked={{ start: askedStart, length: chosen }} here={`/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(askedStart)}`} now={new Date()} /> : null,
+                  }}
+                />
               </div>
             )}
           </>
