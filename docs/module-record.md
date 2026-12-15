@@ -18891,3 +18891,11 @@ buttons, the apps on a phone, `scripts/suggestions-check.ts` and `scripts/phone-
 
 After these: types, ESLint and the 2,298 tests again; `scripts/photo-check.ts` (295) and the real
 try in the hidden browser again, both as before.
+
+**CodeRabbit** was asked at once and answered that its limit was reached ("Next included review
+available in 40 minutes"). In its place the builder read the whole change line by line: every
+address a photo step can end at (only "Use my Instagram photo" can send her back with no sentence
+through a form action, and that one now tells Next the page changed; an upload and TikTok's return
+load the page afresh); the " · " between a rating and a price on the cards and in the apps; what
+an installed app does with `said: ""`, `intro: ""` and `after: null` (it shows nothing there);
+and that nothing left behind is unused. Nothing further found.
