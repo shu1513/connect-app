@@ -1716,8 +1716,8 @@ export type AppMemberBook =
       wordsVersion: string;
       /** Makes a booking sent twice count once. */
       requestKey: string;
-      /** The price and the cancelling rule this summary showed, handed back as they are. */
-      seen: { price: number; freeCancel: number };
+      /** The price, the cancelling rule and the month this summary showed, handed back as they are. */
+      seen: { price: number; freeCancel: number; month: string };
     };
 
 /** The answer of POST /api/app/hosts/[handle]/member-book: the booking, to open its screen, and what to say there. */

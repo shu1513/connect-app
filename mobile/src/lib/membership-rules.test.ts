@@ -256,7 +256,7 @@ describe("what a member reads before booking from their membership", () => {
     button: "Book",
     wordsVersion: "2026-11-27",
     requestKey: ID,
-    seen: { price: 750, freeCancel: 60 },
+    seen: { price: 750, freeCancel: 60, month: ID },
   };
 
   it("is taken with its words, their version and its key", () => {

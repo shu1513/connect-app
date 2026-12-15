@@ -196,7 +196,7 @@ async function mustBeBookable(
  * it, or with another one, is refused, so nobody gets a booking under the earlier words by leaving the field out.
  * Left out only when a saved request is continued: that one keeps what it recorded when it was first written down.
  */
-type Input = { customer: Person; hostId: string; startsAt: Date; lengthMinutes: number; requestKey: string; seen: { pricePer15Cents: number; freeCancelMinutes: number; wordsVersion?: string }; now: Date };
+type Input = { customer: Person; hostId: string; startsAt: Date; lengthMinutes: number; requestKey: string; seen: { pricePer15Cents: number; freeCancelMinutes: number; wordsVersion?: string; /** The month the page showed (sent by every page and app screen made since 14 December 2026). */ monthId?: string }; now: Date };
 
 const WORDS_CHANGED = "The words about this booking have changed since you opened this page. Please read them again.";
 /** The version a new booking records: the one its page showed, which must be the one in force. */
@@ -216,6 +216,7 @@ function resultOf(booking: Booking): MemberBookingResult {
 
 const NOT_IN_TIME = "This booking was not finished in time. Please choose a time again.";
 const WRONG_MONTH = "The month this booking was made from can no longer be booked from. Please choose a time again.";
+const MONTH_MOVED_ON = "Your membership has moved on to another month since you opened this page. Please check the details again.";
 
 /**
  * A request that was written down is only ever continued as it was written down: for the same
@@ -409,6 +410,10 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
     if (booking) return endAs(booking, "Your membership could no longer be booked from.");
     throw new BookingError(NO_MEMBERSHIP);
   }
+  // The month the page showed must be the member's month now: a page left open over a pause, a resume or a new month
+  // names what THAT month holds and costs, and a press on it never books from, or takes the money of, another one.
+  // (A request that was written down is held to its own month just below.)
+  if (!booking && input.seen.monthId && input.seen.monthId !== found.month.id) throw new BookingError(MONTH_MOVED_ON);
   // A request that was written down is continued only as it was written down (see mustBeSameRequest; the steps below check it again under the locks).
   if (booking) {
     try {

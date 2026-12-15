@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
+import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, refundNeverArrivedWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const facts: DebtFacts = {
@@ -273,6 +273,15 @@ describe("a refund that failed after Stripe had confirmed it", () => {
     expect(none).not.toContain("owed back");
     expect(all(refundFellAwayWordsForFounder({ ...base, debt: { amount: "$40.00", paidBack: null } }))).toContain("That is called off, and nothing was taken.");
     expect(all(refundFellAwayWordsForFounder({ ...base, debt: { amount: "$40.00", paidBack: "$40.00" } }))).toContain("send $40.00 to the host in Stripe");
+  });
+
+  it("tells the founder about a refund that failed before it was ever confirmed, and that nothing else changed", () => {
+    const told = all(refundNeverArrivedWordsForFounder({ what: "the call of Ana (host) and Ben (customer) on Monday", customerName: "Ben", refunded: "$50.00", reason: "lost_or_stolen_card" }));
+    expect(told).toContain("A refund did not go through: Ben, $50.00");
+    expect(told).toContain("The customer did not get the money.");
+    expect(told).toContain("What Stripe says: lost_or_stolen_card");
+    expect(told).toContain("refund them again");
+    expect(told).not.toContain("undone");
   });
 });
 

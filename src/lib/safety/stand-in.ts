@@ -78,7 +78,10 @@ export async function holdMoneyForStandIn(tx: Tx, callId: string, reference: num
   for (const { id } of await ordinaryPayments(tx, callId)) {
     const payment = await lockPayment(tx, id);
     if (payment.status === "charged" && (payment.chargedCents ?? 0) > payment.refundedCents) taken = true;
-    if (payment.status !== "held") continue;
+    // A part of a call that is paid for afterwards (plans/85-call-now-pay-after.md) and is not held yet waits too:
+    // the bank is not asked for it, and nothing is written down as owed, until staff have decided (pay-after.ts).
+    const notAskedYet = payment.status === "awaiting_payment" && payment.payAfter;
+    if (payment.status !== "held" && !notAskedYet) continue;
     // (Only money on its way OUT is left alone. A hold whose own recording is not finished yet is a hold all the
     // same, and is marked: more time added in a call can be accepted in that state, extend.ts.)
     const [inFlight] = await tx
@@ -115,6 +118,13 @@ export async function giveCallBack(input: { callId: string; adminId: string; now
       if (!fromMembership) await releasePayment({ paymentId: payment.id, note: STAND_IN_WORDS.letGo });
       // (Past its cut-off the helper is about to give a member's time back by itself; there is nothing left to decide.)
       else if (input.now < memberDecisionDeadline(call)) await decideMemberReview({ paymentId: payment.id, amountCents: null, frozen: null, now: input.now });
+      continue;
+    }
+    // A part that is paid for afterwards and was never held, also one the customer was told he owes: closed, so
+    // that nothing is asked of his bank and nothing is owed. (While the bank's answer to a try is still out, this
+    // throws, and staff press again.)
+    if (payment.status === "awaiting_payment" && payment.payAfter) {
+      await releasePayment({ paymentId: payment.id, note: STAND_IN_WORDS.letGo });
       continue;
     }
     if (payment.status !== "charged") continue;
@@ -159,6 +169,16 @@ export async function chargeAsUsual(callId: string, reference: number): Promise<
     for (const { id } of await ordinaryPayments(tx, callId)) {
       const payment = await lockPayment(tx, id);
       if (payment.status === "charged" && (payment.chargedCents ?? 0) > payment.refundedCents) charged = true;
+      // A part that is paid for afterwards and is not held: its mark comes off, whenever staff decide (nothing of
+      // it is held, so there is no cut-off), and the helper asks the bank as for every such call.
+      if (payment.status === "awaiting_payment" && payment.payAfter) {
+        if (payment.needsReview && payment.reviewReason?.startsWith(mark)) {
+          const own = payment.reviewReason.slice(mark.length).trim();
+          await tx.update(schema.payments).set({ needsReview: own !== "", reviewReason: own || null, updatedAt: new Date() }).where(eq(schema.payments.id, id));
+        }
+        charged = true;
+        continue;
+      }
       if (payment.status !== "held") continue;
       if (!payment.needsReview || !payment.reviewReason?.startsWith(mark)) {
         charged = true;
@@ -208,8 +228,9 @@ export async function standInReporters(hostId: string, reader: Reader = db): Pro
  *   decideBy         while money waits: the cut-off, after which it is let go and nothing is charged
  *   letGoOn          nothing waits and nothing was taken: when the money was let go
  *   takenCents       what was taken and not given back
+ *   notAsked         a part of a call that is paid for afterwards waits, with nothing held at the customer's bank
  */
-export async function standInCard(callId: string, now: Date): Promise<{ togetherSeconds: number; final: boolean; addsUp: boolean; decideBy: Date | null; letGoOn: Date | null; takenCents: number } | null> {
+export async function standInCard(callId: string, now: Date): Promise<{ togetherSeconds: number; final: boolean; addsUp: boolean; decideBy: Date | null; letGoOn: Date | null; takenCents: number; notAsked: boolean } | null> {
   const [call] = UUID.test(callId) ? await db.select().from(schema.calls).where(eq(schema.calls.id, callId)) : [];
   if (!call) return null;
   const attendance = await loadAttendance(call, now);
@@ -226,6 +247,8 @@ export async function standInCard(callId: string, now: Date): Promise<{ together
     decideBy: cutOffs.length > 0 ? new Date(Math.min(...cutOffs)) : null,
     letGoOn: nothingLeft ? new Date(Math.max(...letGo)) : null,
     takenCents,
+    // A part that is paid for afterwards waits for the decision with nothing held: the customer's bank is not asked.
+    notAsked: payments.some((payment) => payment.status === "awaiting_payment" && payment.payAfter && payment.needsReview),
   };
 }
 

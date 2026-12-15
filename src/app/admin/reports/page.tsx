@@ -415,9 +415,10 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                       <>
                         The money was let go on <LocalTime iso={standIn.letGoOn.toISOString()} />. Your decision now only closes the report.
                       </>
-                    ) : standIn.takenCents > 0 ? null : (
+                    ) : standIn.takenCents > 0 || standIn.notAsked ? null : (
                       "No money waits for this call."
                     )}
+                    {standIn.notAsked && " This call is paid for after the call, and part of it is not charged yet: the customer's bank is not asked for it, and nothing is owed, until you decide."}
                     {/* Said whatever else is true: money that was taken has no cut-off, also when another hold of the call still waits. */}
                     {standIn.takenCents > 0 && ` ${formatMoney(standIn.takenCents)} was already taken. It stays taken until you decide: "${STAND_IN_WORDS.buttonConfirmed}" gives all of it back.`}{" "}
                     A report of the host about this customer changes nothing here.

@@ -411,6 +411,20 @@ export function refundFellAwayWords(facts: DebtFacts, paidBack: string | null): 
  * To the founder, always, when a refund fails after Stripe had confirmed it: the customer did not get the money, the
  * app has undone its record of the refund, and what became of the host's take-back.
  */
+/**
+ * For the founder: a refund that Stripe had accepted ("pending") failed before it was ever confirmed. The app never
+ * counted it as given, so nothing is undone; but the customer may have been told that it was on its way.
+ */
+export function refundNeverArrivedWordsForFounder(input: { what: string; customerName: string; refunded: string; reason: string }): Told {
+  return {
+    subject: `A refund did not go through: ${input.customerName}, ${input.refunded}`,
+    text:
+      `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was accepted by Stripe and then failed before it was finished. What Stripe says: ${input.reason}\n\n` +
+      `The customer did not get the money. The app never counted this refund as given, so nothing else changed: the payment, the host's share and ${APP_NAME}'s fee are as they were. ` +
+      `The customer may have been told by email that the money was on its way back. If they should still get it, refund them again; if their card no longer takes refunds, ask them how they want it.`,
+  };
+}
+
 export function refundFellAwayWordsForFounder(input: {
   what: string;
   customerName: string;

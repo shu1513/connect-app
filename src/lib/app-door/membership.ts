@@ -393,6 +393,7 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
     wordsVersion: CARD_CONSENT_VERSION,
     // Made here, as the website's page makes it when it is shown: sent twice with it, a booking counts once.
     requestKey: randomUUID(),
-    seen: { price: view.month.pricePer15Cents, freeCancel: view.offer.freeCancelMinutes },
+    // (`month`: the app sends `seen` back whole when it books, so an installed app sends it too.)
+    seen: { price: view.month.pricePer15Cents, freeCancel: view.offer.freeCancelMinutes, month: view.month.id },
   };
 }

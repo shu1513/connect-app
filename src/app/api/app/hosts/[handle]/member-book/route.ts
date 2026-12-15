@@ -23,7 +23,7 @@ function notKnown(): Response {
  *
  *   GET  /api/app/hosts/[handle]/member-book?start=…&length=30   what the member reads before booking
  *   POST /api/app/hosts/[handle]/member-book                      book it
- *        { start, length, requestKey, wordsVersion, seen: { price, freeCancel } }
+ *        { start, length, requestKey, wordsVersion, seen: { price, freeCancel, month } }
  *
  * For someone who may act. The one rule is asked first (src/lib/app-door/rules.ts, mayInApp): a
  * booking from time that is already paid, where the apps may use memberships; and a booking that
@@ -54,7 +54,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const { handle } = await ctx.params;
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { start?: unknown; length?: unknown; requestKey?: unknown; wordsVersion?: unknown; seen?: unknown };
-  const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown; freeCancel?: unknown };
+  const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown; freeCancel?: unknown; month?: unknown };
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (typeof given.start !== "string" || !whole(given.length) || typeof given.requestKey !== "string" || !whole(seen.price) || !whole(seen.freeCancel)) return refuse("not_valid");
   if (given.wordsVersion !== undefined && typeof given.wordsVersion !== "string") return refuse("not_valid");
@@ -83,7 +83,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       lengthMinutes: given.length,
       requestKey: given.requestKey,
       // The version of the words the summary showed. Left out, or another one than is in force: refused, nothing written.
-      seen: { pricePer15Cents: seen.price, freeCancelMinutes: seen.freeCancel, wordsVersion: typeof given.wordsVersion === "string" ? given.wordsVersion : undefined },
+      seen: { pricePer15Cents: seen.price, freeCancelMinutes: seen.freeCancel, wordsVersion: typeof given.wordsVersion === "string" ? given.wordsVersion : undefined, monthId: typeof seen.month === "string" ? seen.month : undefined },
       now,
     });
     const body: AppMemberBooked = { id: result.booking.id, outcome: result.outcome, notice: result.outcome === "booked" ? MEMBER_BOOK_WORDS.booked : (result.message ?? null) };

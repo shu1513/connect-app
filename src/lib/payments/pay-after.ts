@@ -14,6 +14,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment } from "@/db/schema";
 import { queueOwedEmails } from "@/lib/booking/emails";
+import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { NoLongerUnpaidError, releasePayment } from "./actions";
 import { placeHoldWithSavedCard } from "./hold";
 import { OutcomeUnknownError } from "./operations";
@@ -56,6 +57,8 @@ async function markUnpaid(payment: Payment, call: Call, now: Date, owedCents: nu
           eq(schema.payments.id, payment.id),
           eq(schema.payments.status, "awaiting_payment"),
           isNull(schema.payments.unpaidAt),
+          // (Never for a part that a report has made wait meanwhile: see settleUnheldPayAfter.)
+          eq(schema.payments.needsReview, false),
           payment.stripePaymentIntentId ? eq(schema.payments.stripePaymentIntentId, payment.stripePaymentIntentId) : isNull(schema.payments.stripePaymentIntentId),
         ),
       )
@@ -69,6 +72,10 @@ async function markUnpaid(payment: Payment, call: Call, now: Date, owedCents: nu
 /** For one waiting payment of a finished "paid for afterwards" call. Safe to run again and again. */
 export async function settleUnheldPayAfter(payment: Payment, call: Call, now: Date): Promise<void> {
   if (!payment.payAfter || payment.status !== "awaiting_payment" || payment.unpaidAt) return;
+  // The customer reported that someone else took this call (plans/62-stand-in-hosts.md, part 1, decision 3): the
+  // money waits. His bank is not asked and nothing is written down as owed until staff have decided; then the part
+  // is closed, or its mark comes off and this step goes on as for every call (stand-in.ts).
+  if (payment.needsReview && standInReferenceOf(payment.reviewReason) !== null) return;
   const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold")));
   // A try whose answer is not known yet: the helper's first job finds out, and this payment is looked at again.
   if (tries.some((one) => one.status === "started")) return;
