@@ -8,7 +8,7 @@ import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isBooking, isCardStep, sameId } from "@/lib/book-rules";
 import { isNewestCardField, newCardField, readyForCardField, saveTypedCard, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
-import { clockWords, localTime } from "@/lib/home-rules";
+import { clockWords, localSpan, localTime } from "@/lib/home-rules";
 import { movesToCall, secondsLeft } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
 import { blockSent } from "@/lib/requests-fresh";
@@ -413,11 +413,11 @@ function OneRequest({ id }: { id: string }) {
       <Card>
         {/* A customer sees a date and a price without the words "When" and "Price" (the founder, 14 December 2026; plans/120).
             A screen reader still hears them: each row is read as one piece, with its word first. */}
-        <View accessible={page.role === "customer"} accessibilityLabel={page.role === "customer" ? `When: ${localTime(page.startsAt)} (${typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes} minutes`})` : undefined}>
+        <View accessible={page.role === "customer"} accessibilityLabel={page.role === "customer" ? `When: ${typeof page.noLength === "string" && page.noLength !== "" ? localTime(page.startsAt) : localSpan(page.startsAt, page.minutes)} (${typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes} minutes`})` : undefined}>
           {page.role === "customer" ? null : <Text style={[styles.label, { color: colors.soft }]}>When</Text>}
           <Words>
             {/* A call now that is paid for after the call has no length: the server's words stand in its place (plans/85-call-now-pay-after.md). */}
-            <Text style={styles.bold}>{localTime(page.startsAt)}</Text> ({typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes} minutes`})
+            <Text style={styles.bold}>{typeof page.noLength === "string" && page.noLength !== "" ? localTime(page.startsAt) : localSpan(page.startsAt, page.minutes)}</Text> ({typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : `${page.minutes}\u00a0minutes`})
           </Words>
         </View>
         <View accessible={page.role === "customer"} accessibilityLabel={page.role === "customer" ? `${page.price.label}: ${page.price.words}` : undefined}>

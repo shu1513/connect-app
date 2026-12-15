@@ -23,19 +23,19 @@ type Reader = Pick<typeof db, "select">;
  * Where a call stands for rating right now, worked out from the same record the charge uses.
  * Code inside a database step of its own passes that step as the reader (a tip's start does).
  */
-export async function ratingStateOf(call: Call, now: Date, reader: Reader = db, options: { finalOnly?: boolean } = {}): Promise<RateState> {
-  return (await ratingViewOf(call, now, reader, options)).state;
+export async function ratingStateOf(call: Call, now: Date, reader: Reader = db): Promise<RateState> {
+  return (await ratingViewOf(call, now, reader)).state;
 }
 
 /**
  * Where a call stands for rating, and `soon`: the call is over and the stars only wait for the video service to
  * say that both have disconnected, a matter of seconds. A page that shows this asks again by itself
- * (plans/125-stars-at-once.md). `finalOnly`: the rule as it was before, the final record only (a tip goes by it).
+ * (plans/125-stars-at-once.md).
  */
-export async function ratingViewOf(call: Call, now: Date, reader: Reader = db, options: { finalOnly?: boolean } = {}): Promise<{ state: RateState; soon: boolean }> {
+export async function ratingViewOf(call: Call, now: Date, reader: Reader = db): Promise<{ state: RateState; soon: boolean }> {
   const [booking] = await reader.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
   const attendance = await loadAttendance(call, now, undefined, reader);
-  const over = !options.finalOnly && callIsOver(call, now);
+  const over = callIsOver(call, now);
   const state = rateState({
     source: booking?.source ?? null,
     cancelled: Boolean(call.cancelledAt),

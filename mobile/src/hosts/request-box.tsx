@@ -9,7 +9,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { bookCard, chosenCard, foldedPoints, isBooking, isBookSummary, isCardStep, isId, NEW_CARD } from "@/lib/book-rules";
 import { isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
 import { useWatch } from "@/lib/here";
-import { localTime } from "@/lib/home-rules";
+import { localSpan } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
 import { Button, Field, Heading, KeepsPlace, Notice, Tick, Words } from "@/ui/pieces";
@@ -328,7 +328,7 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
             {summary.title}
           </Text>
           <Words>
-            <Text style={styles.bold}>{localTime(summary.startsAt)}</Text> ({summary.minutes} minutes)
+            <Text style={styles.bold}>{localSpan(summary.startsAt, summary.minutes)}</Text> ({summary.minutes}{"\u00a0"}minutes)
           </Words>
           <Words>
             <Text style={styles.bold}>{summary.price}</Text>

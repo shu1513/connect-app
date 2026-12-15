@@ -116,17 +116,24 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      {rating && (rating.mine !== null || rating.state === "open" || rating.state === "not_yet") && (
+      {/* (The second or two in which the stars only wait for both to have left: no box and no words, they simply appear.) */}
+      {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} soon />}
+      {rating && (rating.mine !== null || rating.state === "open" || (rating.state === "not_yet" && !rating.soon)) && (
         <section className="mt-4 rounded border border-blue-600 p-4 text-sm">
           {rating.mine !== null ? (
             <p>{RESULTS_WORDS.rated(otherName, rating.mine)}</p>
-          ) : rating.state === "open" || rating.soon ? (
-            <RateBox callId={call.id} otherName={otherName} soon={rating.state !== "open"} />
+          ) : rating.state === "open" ? (
+            <RateBox callId={call.id} otherName={otherName} />
           ) : (
-            <p className="opacity-80">{RESULTS_WORDS.rateNotYet(rating.why)}</p>
+            <p className="opacity-80">{RESULTS_WORDS.rateNotYet(rating.why === "running" ? "running" : "record")}</p>
           )}
         </section>
       )}
+
+      {/* The tip, right under the stars and with them the moment a call ends, as after an Uber ride (the founder,
+          14 December 2026; plans/126-tip-at-once.md). Never beside the project's box (plans/44, decision 3): asked of
+          the box this page really drew, should the project end between the two reads. */}
+      {tips.ask && !ask && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {invite && (
@@ -202,8 +209,6 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </section>
       )}
 
-      {/* Never beside the project's box (decision 3): asked of the box this page really drew, should the project end between the two reads. */}
-      {tips.ask && !ask && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
       {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} />}
 
       {call.safetyEndedAt && endedBy && (

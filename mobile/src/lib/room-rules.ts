@@ -115,7 +115,7 @@ export function isEndedScreen(data: unknown): data is AppEndedScreen {
   if (!isThing(neither) || !said(neither.label) || !said(neither.what)) return false;
   // The stars on this screen (plans/125): to be given, or seconds away. A server from before it sends none.
   const { stars } = data;
-  if (!(stars === undefined || stars === null || (isThing(stars) && ((stars.state === "soon" && said(stars.words)) || (stars.state === "open" && isRating(stars)))))) return false;
+  if (!(stars === undefined || stars === null || (isThing(stars) && (stars.state === "soon" || (stars.state === "open" && isRating(stars)))))) return false;
   // That the call can still be rated, when it can; and the words of the way to its results, always.
   return (data.rate === null || said(data.rate)) && said(data.results);
 }

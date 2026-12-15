@@ -7,7 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { BookingHeading } from "@/hosts/heading";
 import { chosenTime } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
-import { localTime } from "@/lib/home-rules";
+import { localSpan } from "@/lib/home-rules";
 import { isMemberBook, isMemberBooked } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
@@ -188,7 +188,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       <Card>
         <View>
           <Words>
-            <Text style={styles.bold}>{localTime(shown.startsAt)}</Text> ({shown.minutes} minutes){shown.membersOnly ? ` · ${shown.membersOnly}` : ""}
+            <Text style={styles.bold}>{localSpan(shown.startsAt, shown.minutes)}</Text> ({shown.minutes}{"\u00a0"}minutes){shown.membersOnly ? ` · ${shown.membersOnly}` : ""}
           </Words>
         </View>
         <View>

@@ -52,7 +52,7 @@ export function rateState(input: {
   /**
    * The call is over for both: ended with "End call now", or its booked end has passed. The stars come the moment
    * a call ends, as after an Uber ride (the founder, 14 December 2026; plans/125-stars-at-once.md). Left out: the
-   * rule as it was, the stars only with the final record. A tip still goes by that one.
+   * rule as it was, the stars only with the final record. (A tip goes by the same answer: plans/126-tip-at-once.md.)
    */
   over?: boolean;
   endsAt: Date;

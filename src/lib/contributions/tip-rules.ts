@@ -86,12 +86,15 @@ export function tipChoices(callCents: number): TipChoice[] {
  * call (the call itself and each added time), what was taken, or, while it is still only held, what the record says
  * will be taken (the number the results page shows for it). Time out of a member's month counts as nothing, and so
  * does a payment that was never held or was closed without a charge.
+ *
+ * Right after a call the record is not final yet, and the tip box is already there (plans/126-tip-at-once.md): then
+ * it goes by what the charge will most likely come to (`likelyCents`), worked out by the same sum.
  */
-export function cardPaidCents(receipts: Array<{ payment: { kind: string; status: string; chargedCents: number | null }; waiting: { cents: number | null } | null }>): number {
+export function cardPaidCents(receipts: Array<{ payment: { kind: string; status: string; chargedCents: number | null }; waiting: { cents: number | null } | null; likelyCents?: number | null }>): number {
   let cents = 0;
-  for (const { payment, waiting } of receipts) {
+  for (const { payment, waiting, likelyCents } of receipts) {
     if (payment.kind !== "card") continue;
-    cents += payment.status === "charged" ? (payment.chargedCents ?? 0) : (waiting?.cents ?? 0);
+    cents += payment.status === "charged" ? (payment.chargedCents ?? 0) : (waiting?.cents ?? likelyCents ?? 0);
   }
   return cents;
 }
@@ -124,7 +127,11 @@ export function readTip(typed: string): number {
 export type TipFacts = {
   /** Who is asking, as the call sees them. */
   role: "host" | "customer" | "admin" | null;
-  /** Where the call stands for rating: a call that can be rated ("open") is a call that can be tipped. */
+  /**
+   * Where the call stands for rating: a call that can be rated ("open") is a call that can be tipped. So the tip box
+   * comes with the stars, right after the call, as after an Uber ride (the founder, 14 December 2026;
+   * plans/126-tip-at-once.md), also after a call ended with "End call now".
+   */
   rating: RateState;
   /** Either has reported the other, whatever about and whatever became of the report. */
   reported: boolean;
@@ -155,7 +162,7 @@ export type TipFacts = {
 /** Why no tip can be given, in one word, or null when it can. The first reason that applies. */
 export function whyNoTip(facts: TipFacts): "not_the_customer" | "call" | "trouble" | "stars" | "tip_there" | "host" | "paused" | "off" | "project" | null {
   if (facts.role !== "customer") return "not_the_customer";
-  // The call took place, its record is final, and its 7 days are not over: the rating's own conditions.
+  // The call took place, it is over, and its 7 days are not: the rating's own conditions.
   if (facts.rating !== "open") return "call";
   if (facts.reported || facts.blocked || facts.refundAsked) return "trouble";
   if (facts.stars !== null && facts.stars <= TIP.lowStars) return "stars";

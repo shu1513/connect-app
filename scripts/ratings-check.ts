@@ -144,7 +144,7 @@ async function main() {
       const state = async (input: Parameters<typeof call>[0], at = now) => R.ratingStateOf(await call(input), at);
       check("a cancelled call: never", (await state({ hostId: hana.id, customerId: bob.id, cancelled: true })) === "never");
       check("a call ended with End call and report: never", (await state({ hostId: hana.id, customerId: bob.id, safetyEnded: true })) === "never");
-      // "End call now" (plans/51, decision 27): rated like any other call, by both; the tip box stays off.
+      // "End call now" (plans/51, decision 27): rated like any other call, by both. (Since plans/126 it can be tipped too.)
       // (Its own host and customer, so that the averages checked further down are not moved.)
       {
         const eve = await host("eve", "Eve Ender", `rt${RUN}eve`);
@@ -158,13 +158,14 @@ async function main() {
         check("ended with End call now, record not final yet: can be rated at once", (await state({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], endedMinutesAgo: 1 })) === "open");
         const early = await call({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], closedAtPress: true, endedMinutesAgo: -10 });
         check("ended early and its room closed at the press, the booked end still 10 minutes away: can be rated at once", (await R.ratingStateOf(early, now)) === "open");
-        check("the same call by the rule a tip goes by (the final record only): not yet", (await R.ratingStateOf(early, now, undefined, { finalOnly: true })) === "not_yet");
         await R.rateCall({ callId: endedByHost.id, raterId: pat.id, stars: 5, now });
         await R.rateCall({ callId: endedByHost.id, raterId: eve.id, stars: 2, now });
         check("both of its people rated it", (await db.select().from(schema.ratings).where(eq(schema.ratings.callId, endedByHost.id))).length === 2);
         const { tipFacts, tipAfterCall } = await import("../src/lib/contributions/tips");
         const { whyNoTip } = await import("../src/lib/contributions/tip-rules");
-        check("but he is never asked for a tip, even after 5 stars: the rule refuses it for the call itself, and the results page shows no box", whyNoTip(await tipFacts(db, pat.id, endedByHost, now)) === "call" && (await tipAfterCall({ viewerId: pat.id, role: "customer", call: endedByHost, now })).ask === false);
+        // (Until plans/126 a call ended with the button was never asked for a tip. Whether the box is drawn also hangs on the founder's switch and Stripe's key, which this script does not set: only the call's own part of the rule is asked.)
+        const tipWhy = whyNoTip(await tipFacts(db, pat.id, endedByHost, now));
+        check("and he can be asked for a tip after it: the rule no longer refuses the call itself", tipWhy !== "call" && tipWhy !== "not_the_customer" && (await tipAfterCall({ viewerId: pat.id, role: "customer", call: endedByHost, now })).ask === (tipWhy === null), String(tipWhy));
         check("a call ended with the old button (End call and report): still never", (await state({ ...both, safetyEnded: true, host: [0, 300], customer: [0, 300] })) === "never");
       }
       check("a call from the admin test page: never", (await state({ hostId: hana.id, customerId: bob.id, source: "admin" })) === "never");

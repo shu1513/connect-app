@@ -18186,6 +18186,34 @@ where the field comes with the box), a typed test card is sent, a declined one k
 tap on the field brings it above the keyboard. The iPhone never jumped and is untouched by this.
 Nothing on the server or the website changed.
 
+## A call's time is written with its end (14 December 2026)
+
+The founder: instead of "Dec 15, 1:55 PM PST (30 minutes)", write the start and the end, so a
+person sees at once when the call is over. It now reads "Dec 15, 1:55 PM – 2:25 PM PST
+(30 minutes)". The time zone stands once, after the end (my choice; the founder was not sure
+where to put it).
+
+Where: a request's own page, the page where a kept time or a member's call is booked, and the
+list of times kept for you on a host's page; the same five places in the phone apps. On a narrow
+phone "(30 minutes)" goes to the next line as one piece. A call now that is paid for afterwards
+has no length, so it keeps its start alone.
+
+Not changed, each my choice: the short card "your next call" on the home page, the rows of the
+call lists and the calendars (they show a start and a length, and were made short on purpose),
+and the emails.
+
+For the apps the server now also sends a kept time's length in minutes (`minutes` beside
+`length`); an app with an older server shows the start alone.
+
+Astra's look gave two points. Taken: on the night the clocks change, the start and the end have
+different zone names ("Nov 1, 1:30 AM PDT – 1:00 AM PST"), so each then carries its own. Not
+taken: the apps do not check that the new `minutes` is a number, because anything that is not a
+number simply shows the start alone.
+
+In passing: the box that shows a membership invitation (plan 124) carried the same key as the
+app's screens beside it, and the test build warned "two children with the same key". It has a
+key of its own now.
+
 ## Invite to a membership right after a call (plan 124, 14 December 2026)
 
 The founder (14 December 2026): "after a call with a customer who is not a member yet, and the host
@@ -18378,6 +18406,51 @@ the app's call page sound, and named two points about the login. Neither was tak
   the fraction of a second in which the browser's question is on its way, the two answers could
   arrive in the wrong order and log them out. The question goes out when a tab opens or comes
   into view, and a password cannot be typed in that time.
+
+**The waiting sentence is gone (14 December 2026).** For the second or two before the stars are
+there, the page said "One moment. The stars are on their way." The founder: "a stupid saying".
+Now nothing is shown and nothing is said for that moment, on the website and in the apps: no box,
+no words, and the stars appear. The app's answer for the screen after "End call now" is
+`stars: { state: "soon" }` without words; the after-call answer keeps `soon: true` and the app
+shows nothing while it is set.
+
+## The tip comes right after the call, with the stars (plan 126, 14 December 2026)
+
+The founder (14 December 2026): "it makes no sense to have tip to open a few minutes after the
+booked call ends ... so do the tip too like how Uber does it. right after the call. can be after
+the stars ratings". The plan is plans/126-tip-at-once.md, which says which points are mine.
+
+**The rule.** A call that can be rated can be tipped, as before; a call can be rated the moment
+it is over (plan 125), and `tipFacts` (src/lib/contributions/tips.ts) now goes by that answer
+and no longer by the final record. It also no longer refuses a call ended with "End call now"
+(plan 51, decision 20, is turned round for tips: the button is the ordinary way to end a call
+since plan 116). A report, a block, a refund request and 3 stars or fewer still switch the tip
+off. `ratingStateOf`'s option `finalOnly`, which plan 125 added for tips, is gone again.
+
+**The amounts.** The box offers shares of what the call cost (plan 118). Before the record is
+final there is no such sum, so `owedFor` (src/lib/payments/owed.ts) got an option `early`: the
+charge's own sum, answered once the call is over and every connection has ended. `gatherResults`
+asks it for each charge still on hold and gives the answer as `likelyCents` on the receipt, and
+`cardPaidCents` falls back on it. Nothing else reads it: no page shows it as money owed, and no
+money step passes `early`.
+
+**The page.** On "Call results" the tip box moved up, right under the stars. Website only: the
+apps show nothing about tips.
+
+**Checked:** unit tests (the tip amounts with a likely cost); scripts/tip-check.ts against a
+private copy of the database with Stripe's test key, with three new cases (the box right after
+a call before its record is final; right after "End call now"; 10%, 20% and 30% of a likely
+$80.00 while the money is only held), all pass; scripts/ratings-check.ts. Walked in a hidden
+browser: a call at $60.00 for 15 minutes, ended by the host after 19 of 30 minutes; the
+customer's "Call results" shows the stars and right under them "Thank Maya with a tip" with
+10% ($7.60), 20% ($15.20), 30% ($22.80); after his 5 stars the box is still there; "Give a tip"
+leads to the summary of $15.20.
+
+Astra (GPT-6.3 Astra) read the change: nothing about money. One point about the amounts was
+taken: after a call that is paid for afterwards (plan 85) no likely cost is worked out, because
+its last stretch has no hold yet, so its tip box offers the plain amounts until the record is
+final. One was not taken and is in the plan. scripts/tip-check.ts was run again afterwards and
+passes.
 
 ## Nine money points found by the read of the whole code with Astra 6.3 (14 December 2026)
 

@@ -248,6 +248,21 @@ export function localTime(iso: string, options: { seconds?: boolean } = {}): str
   const time = moment.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short" });
   return `${day}, ${time}`;
 }
+/**
+ * A call's start and end: "Dec 15, 1:55 PM – 2:25 PM PST" (the founder, 14 December 2026: a person sees at once
+ * when the call is over). The zone stands once, after the end. Without a length, the start alone.
+ */
+export function localSpan(iso: string, minutes: number | null | undefined): string {
+  if (typeof minutes !== "number" || !(minutes > 0)) return localTime(iso);
+  const start = new Date(iso);
+  const end = new Date(start.getTime() + minutes * 60_000);
+  const day = start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  // On the night the clocks change, the start and the end carry different zone names: then each has its own.
+  const zoneOf = (moment: Date) => new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
+  const from = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(zoneOf(start) === zoneOf(end) ? {} : { timeZoneName: "short" as const }) });
+  const to = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  return `${day}, ${from} – ${to}`;
+}
 /** Only the time of day: "5:00 PM PST". */
 export function timeOnly(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });

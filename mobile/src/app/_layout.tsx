@@ -131,7 +131,8 @@ function Opened() {
       {/* Someone asking a host for a call right now: a box over whatever screen is in front (plans/89-available-now-everywhere.md). */}
       <NowBox />
       {/* An invitation to a host's membership comes up once, over whatever screen is in front, for someone who is signed in (plans/124). */}
-      {where === "home" && me ? <InvitationBox key={me.id} /> : null}
+      {/* Its key must differ from the screens' key above: two pieces side by side with one key are mixed up by React. */}
+      {where === "home" && me ? <InvitationBox key={`invitation:${me.id}`} /> : null}
       </NowProvider>
     );
   }
