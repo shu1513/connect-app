@@ -1722,7 +1722,25 @@ export type AppHostMembership = {
    * to GET /api/app/host/membership/change as it is; the app holds no lowest price, no highest and
    * no step. Null where the website shows no form, outside "on", and for a paused host.
    */
-  change: { on: { label: string; value: boolean }; price: { label: string; value: string }; time: { label: string; value: number; choices: Array<{ minutes: number; words: string }> }; button: string; small: string } | null;
+  change: {
+    on: { label: string; value: boolean };
+    price: { label: string; value: string };
+    time: { label: string; value: number; choices: Array<{ minutes: number; words: string }> };
+    /**
+     * Her regular price for 15 minutes, in cents (null: not known), for the line that says what a month costs a
+     * member while she types (plans/123; `monthTotalWords` in src/lib/home/membership-total.ts). An app installed
+     * before this does not read it.
+     */
+    regularPricePer15Cents: number | null;
+    button: string;
+    small: string;
+  } | null;
+  /**
+   * The way to hours for members only (plans/123): the words of the button that opens her calendar with the box for
+   * new hours open and "Members only" chosen, and how many such hours her usual week has (null: none). Null where
+   * she may not keep such hours, or may not change them in the app. An app installed before this does not read it.
+   */
+  memberHours: { button: string; line: string | null } | null;
   /**
    * For a host who has not passed the identity check and whose membership is not on: the form of `change` is
    * drawn greyed out, with this above it. Null otherwise, and wherever `change` is null.

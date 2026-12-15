@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HostIdNeeded } from "@/components/host-id-needed";
+import { MonthTotal } from "@/components/month-total";
 import { LocalTime } from "@/components/local-time";
 import type { Part } from "@/lib/booking/book-words";
 import { gatherHostMembership, MEMBERSHIP_TIMES, type HostMember } from "@/lib/membership/host-page";
@@ -93,6 +94,17 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
                 ))}
               </select>
             </label>
+            {/* What a month costs a member, as she types (plans/123). */}
+            <MonthTotal on={form.on} price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: timeWords(minutes) }))} regularPricePer15Cents={regular} />
+            {/* The way to hours for members only: her calendar, with the box for new hours open and "Members only" chosen. */}
+            {page.memberHours && !page.idNeeded && (
+              <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>
+                <Link href="/host/calendar?members=1" className={`${smallButton} inline-flex min-h-11 items-center`}>
+                  {HOST_WORDS.memberHoursAdd}
+                </Link>
+                {page.memberHours.weeklyMinutes > 0 && <span>{HOST_WORDS.memberHoursNow(page.memberHours.weeklyMinutes)}</span>}
+              </p>
+            )}
             <button type="submit" className={smallButton}>
               {HOST_WORDS.formButton}
             </button>
