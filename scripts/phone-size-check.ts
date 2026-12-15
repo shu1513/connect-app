@@ -287,17 +287,17 @@ async function main() {
     const chosenLength = (section: "ask" | "member") => textOf(`[data-lengths="${section}"] a[aria-current="true"]`);
 
     // ----------------------------------------------------------------------
-    console.log("\n1. A host's page for someone who is not signed in: her own words, her accounts, \"Follow\", then her calendar (plans/120)");
+    console.log("\n1. A host's page for someone who is not signed in: her accounts under her name, her own words, \"Follow\", then her calendar (plans/120)");
     await open(page(mia.handle), times("ask"));
     const about = await placeOf("[data-about]");
     const socials = await placeOf("[data-socials]");
     const follow = await placeOf("[data-follow]");
     const ask = await placeOf("#ask");
     check('the price box and "See open times" are gone, and so are the words "account confirmed"', (await count("[data-price-box]")) === 0 && (await count("[data-see-times]")) === 0 && !(await said("See open times")) && !(await said("account confirmed")));
-    check('her own words come first, then her accounts, then "Follow", then her calendar', Boolean(about && socials && follow && ask) && about!.bottom <= socials!.top && socials!.bottom <= follow!.top && follow!.bottom <= ask!.top, JSON.stringify({ about, socials, follow, ask }));
+    check('her accounts stand under her name, then her own words, then "Follow", then her calendar', Boolean(about && socials && follow && ask) && ((await placeOf("[data-host-heading]"))?.bottom ?? Infinity) <= socials!.top + 1 && socials!.bottom <= about!.top && about!.bottom <= follow!.top && follow!.bottom <= ask!.top, JSON.stringify({ about, socials, follow, ask }));
     const askText = await textOf("#ask");
     check('the calendar is headed with her name, names the time zone in three words, and says nothing about a request or about 10 minutes', (await textOf("#ask h2")) === `${mia.name}'s availability` && /Time zone: \S/.test(askText) && !askText.includes("Times are shown") && !askText.includes("This sends a request") && !askText.includes("You can ask"), askText.replace(/\s+/g, " ").slice(0, 120));
-    check('each link to her accounts, the one in the heading too, is at least 44 pixels tall, and nothing on the page is wider than the screen', (await inPage<boolean>(`(() => { const links = [...document.querySelectorAll("[data-host-heading] a, [data-socials] a")]; return links.length === 3 && links.every((a) => a.getBoundingClientRect().height >= 44); })()`)) && (await notWider()), await inPage<string>(`[...document.querySelectorAll("[data-host-heading] a, [data-socials] a")].map((a) => Math.round(a.getBoundingClientRect().height)).join(", ")`));
+    check('each link to her accounts is at least 28 pixels tall and they stand one under the other, 28 pixels apart (the founder: little space between them), her name is no link, and nothing on the page is wider than the screen', (await inPage<boolean>(`(() => { const links = [...document.querySelectorAll("[data-host-heading] a, [data-socials] a")]; const tops = links.map((a) => a.getBoundingClientRect().top); return links.length === 2 && document.querySelectorAll("[data-host-heading] a").length === 0 && links.every((a) => a.getBoundingClientRect().height >= 28) && Math.abs(tops[1] - tops[0] - 28) <= 1; })()`)) && (await notWider()), await inPage<string>(`[...document.querySelectorAll("[data-host-heading] a, [data-socials] a")].map((a) => Math.round(a.getBoundingClientRect().height)).join(", ")`));
     check('someone who is not signed in has no "Report this page"', (await count("[data-report-page]")) === 0 && !(await said("Report this page")));
 
     // ----------------------------------------------------------------------
