@@ -4501,7 +4501,7 @@ then takes no other refund of that payment. Until this change the app tried agai
 for ever, and no email went out. Now the app stops at once, the founders get one email, and the
 person is put on the founder's list "Owed by hand", so that somebody at Connect asks them how
 they want the money and pays it another way. A member's page then reads: "$10.00 is to be paid
-back to you, and your bank did not take it on your card. Creator Blvd will write to you about
+back to you, and it could not be paid to your card. Creator Blvd will write to you about
 another way to pay it." (A call's refund that fails was already handled like this: section 21.)
 
 Questions:

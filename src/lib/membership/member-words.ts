@@ -259,7 +259,7 @@ export const MEMBER_WORDS = {
    */
   receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents">) =>
     `Used on calls: ${formatMoney(month.usedCents)}. Set aside for booked calls: ${formatMoney(month.setAsideCents)}. Not used yet: ${formatMoney(month.freeCents)}. Expired: ${formatMoney(month.expiredCents)}. Paid back: ${formatMoney(month.paidBackCents)}${
-      month.toPayBackCents > 0 ? `, and ${formatMoney(month.toPayBackCents)} is still to be paid back to your card` : ""
+      month.toPayBackCents > 0 ? `, and ${formatMoney(month.toPayBackCents)} is still to be paid back` : ""
     }.`,
   receiptFrozen: "This month's payment is disputed with your bank, so nothing of it moves until that is settled.",
   /**
@@ -269,7 +269,7 @@ export const MEMBER_WORDS = {
    */
   payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null }, state: PayBackState): Part[] => {
     const amount = formatMoney(line.amountCents);
-    if (state === "waiting" && line.stoppedAt) return [`${amount} is to be paid back to you, and your bank did not take it on your card. ${APP_NAME} will write to you about another way to pay it. ${line.reason}`];
+    if (state === "waiting" && line.stoppedAt) return [`${amount} is to be paid back to you, and it could not be paid to your card. ${APP_NAME} will write to you about another way to pay it. ${line.reason}`];
     if (state === "waiting") return [`${amount} is to be paid back to your card, and could not be sent yet. We keep trying and are looking into it; you do not need to do anything. ${line.reason}`];
     if (state === "paid") return [`${amount} paid back to your card`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. ${line.reason}`];
     return [`${amount} is being paid back to your card. ${line.reason}`];

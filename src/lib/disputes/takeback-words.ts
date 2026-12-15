@@ -446,7 +446,7 @@ export function refundNeverArrivedWordsForFounder(input: { what: string; custome
     text:
       `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was accepted by Stripe and then failed before it was finished. What Stripe says: ${input.reason}\n\n` +
       `The customer did not get the money. The app never counted this refund as given, so nothing else changed: the payment, the host's share and ${APP_NAME}'s fee are as they were. ` +
-      `The customer may have been told by email that the money was on its way back. If they should still get it, refund them again; if their card no longer takes refunds, ask them how they want it.` +
+      `The customer may have been told by email that the money was on its way back. If they should still get it, ask them how they want it and pay it by hand: after a refund has failed, Stripe says to pay the customer another way.` +
       (input.fromOwnAccount ? fromOwnAccountWords(input.hostName ?? "The host", input.fromOwnAccount) : ""),
   };
 }
@@ -469,7 +469,7 @@ export function refundFellAwayWordsForFounder(input: {
     subject: `A refund failed after Stripe had confirmed it: ${input.customerName}, ${input.refunded}`,
     text:
       `The refund of ${input.refunded} to ${input.customerName} for ${input.what} first went through at Stripe and then failed. What Stripe says: ${input.reason}\n\n` +
-      `The customer did not get the money; it is back in ${APP_NAME}'s Stripe balance. The app has undone its record of the refund: that payment counts as refunded by ${input.refunded} less, and the host's share and ${APP_NAME}'s fee are as they were before it. The customer had been told by email that the refund was on its way. If they should still get the money, refund them again; if their card no longer takes refunds, ask them how they want it.` +
+      `The customer did not get the money; it is back in ${APP_NAME}'s Stripe balance. The app has undone its record of the refund: that payment counts as refunded by ${input.refunded} less, and the host's share and ${APP_NAME}'s fee are as they were before it. The customer had been told by email that the refund was on its way. If they should still get the money, ask them how they want it and pay it by hand: after a refund has failed, Stripe says to pay the customer another way.` +
       (input.debt === null
         ? ""
         : input.debt.paidBack === null

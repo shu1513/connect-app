@@ -2322,6 +2322,17 @@ async function main() {
     /** A part of a month's free money is owed back to the card. */
     const part = (monthId: string, amountCents = 500) =>
       db.transaction(async (tx) => (await P.owePayBack(tx, (await L.lockForMonth(tx, monthId)).month, { amountCents, sourceKey: `check:${monthId}:lost:${++owedSoFar}`, reason: "A part back." })).refund);
+    /**
+     * Leaves a line the way a refused repeat with nothing on Stripe's list leaves it: the try "did not happen", and the
+     * line is owed again as a new try. (Until 15 December 2026 the journeys below got there by telling the helper that
+     * the try's refund had failed. A pay-back whose refund failed is now stopped for good, so they are prepared this way.)
+     */
+    const refusedByHand = (monthId: string, operationId: string, line: { id: string; attempt: number }) =>
+      db.transaction(async (tx) => {
+        const locked = await L.lockForMonth(tx, monthId);
+        await tx.update(schema.moneyOperations).set({ status: "failed", error: "Refused (made up by the check script).", finishedAt: new Date() }).where(eq(schema.moneyOperations.id, operationId));
+        await P.applyPayBackOutcome(tx, locked, { refundId: line.id, attempt: line.attempt, stripeRefundId: null, status: "failed" }, new Date());
+      });
     const paid = async (monthId: string) => [(await M(monthId)).paidBackCents, (await M(monthId)).toPayBackCents].join("/");
 
     // 1. The first request went through; the repeat is refused.
@@ -2360,18 +2371,22 @@ async function main() {
     await audit("after a pay-back found on Stripe's list, and one that was really refused", a);
 
     // 3. The repeat answers with the FIRST answer, "succeeded"; the refund has failed since.
+    const c0 = await running(host);
+    const lineC0 = await part(c0.monthId);
+    const tryC0 = await unanswered(lineC0, { first: true, oldMs: 2 * MIN });
+    let askedByNumber = 0;
+    const failedSince = (real: (...args: unknown[]) => unknown, args: unknown[]) => (args[0] === tryC0.first!.id ? (askedByNumber++, Promise.resolve({ ...tryC0.first!, status: "failed", failure_reason: "lost_or_stolen_card" })) : real(...args));
+    await instead("retrieve", failedSince, () => look(tryC0.started.operationId));
+    l = await lineOf(lineC0.id);
+    check("a repeat that comes back with an old \"succeeded\" for a refund that has failed since is not booked as paid: the refund is asked about by its own number, and, as a pay-back whose refund failed is never sent again, the line is owed, stopped for good, and the member is on the list \"Owed by hand\"", tryC0.first!.status === "succeeded" && askedByNumber === 1 && l.status === "owed" && l.attempt === 2 && l.stripeRefundId === null && l.stoppedAt !== null && (await db.select().from(schema.owedByHand).where(and(eq(schema.owedByHand.personId, c0.member.id), eq(schema.owedByHand.reason, "refund_failed")))).length === 1 && (await requestsDuring(() => P.sendPayBack(lineC0.id, new Date(Date.now() + 2 * HOUR)))).length === 0 && (await paid(c0.monthId)) === "0/500" && (await ledger({ monthId: c0.monthId }, "customer_refund")).lines === 0 && (await tryOf(tryC0.started.operationId)).status !== "started", { first: tryC0.first!.status, askedByNumber, status: l.status, attempt: l.attempt });
+
+    // 3b. A line that was moved on to a new try although its earlier try was paid at Stripe. That is how two helpers
+    // at the same moment would leave it: one is refused and finds nothing on the list yet, the other is paid a moment
+    // later. (In a month of its own since 15 December 2026: the line of step 3 is stopped.)
     const c = await running(host);
     const lineC = await part(c.monthId);
     const tryC = await unanswered(lineC, { first: true, oldMs: 2 * MIN });
-    let askedByNumber = 0;
-    const failedSince = (real: (...args: unknown[]) => unknown, args: unknown[]) => (args[0] === tryC.first!.id ? (askedByNumber++, Promise.resolve({ ...tryC.first!, status: "failed", failure_reason: "lost_or_stolen_card" })) : real(...args));
-    await instead("retrieve", failedSince, () => look(tryC.started.operationId));
-    l = await lineOf(lineC.id);
-    check("a repeat that comes back with an old \"succeeded\" for a refund that has failed since is not booked as paid: the refund is asked about by its own number, and the line is owed again", tryC.first!.status === "succeeded" && askedByNumber === 1 && l.status === "owed" && l.attempt === 2 && l.stripeRefundId === null && (await paid(c.monthId)) === "0/500" && (await ledger({ monthId: c.monthId }, "customer_refund")).lines === 0 && (await tryOf(tryC.started.operationId)).status !== "started", { first: tryC.first!.status, askedByNumber, status: l.status, attempt: l.attempt });
-
-    // 3b. A line that was moved on to a new try although its earlier try was paid at Stripe. (Stripe really paid the
-    // refund above; only this script said it failed. That is exactly how two helpers at the same moment would leave
-    // it: one is refused and finds nothing on the list yet, the other is paid a moment later.)
+    await refusedByHand(c.monthId, tryC.started.operationId, lineC);
     const sentInstead = await requestsDuring(() => P.sendPayBack(lineC.id, new Date(Date.now() + 61 * MIN)));
     l = await lineOf(lineC.id);
     const atStripeC = await atStripe(c.monthId);
@@ -2379,7 +2394,7 @@ async function main() {
     // The same when the new try was written down and its writer died: the helper looks at the list before it repeats.
     const lineC2 = await part(c.monthId);
     const tryC2 = await unanswered(lineC2, { first: true, oldMs: 2 * MIN });
-    await instead("retrieve", (real, args) => (args[0] === tryC2.first!.id ? Promise.resolve({ ...tryC2.first!, status: "failed" }) : real(...args)), () => look(tryC2.started.operationId));
+    await refusedByHand(c.monthId, tryC2.started.operationId, lineC2);
     const newTry = await unanswered(await lineOf(lineC2.id), { first: false, oldMs: 2 * MIN, now: new Date(Date.now() + 61 * MIN) });
     const repeated = await requestsDuring(() => look(newTry.started.operationId));
     l = await lineOf(lineC2.id);
@@ -2389,18 +2404,21 @@ async function main() {
     // second try with a refund that names the first, and the helper's asking about it must book it all the same.
     const lineH = await part(c.monthId, 200);
     const tryH = await unanswered(lineH, { first: true, oldMs: 2 * MIN });
-    await instead("retrieve", (real, args) => (args[0] === tryH.first!.id ? Promise.resolve({ ...tryH.first!, status: "failed" }) : real(...args)), () => look(tryH.started.operationId));
+    await refusedByHand(c.monthId, tryH.started.operationId, lineH);
     const notFinished = shownAs(tryH.first!.id, "pending");
     let sentH: Sent[] = [];
     await instead("list", notFinished, async () => void (sentH = await requestsDuring(() => P.sendPayBack(lineH.id, new Date(Date.now() + 61 * MIN)))));
     l = await lineOf(lineH.id);
     const waitingH = sentH.length === 0 && l.status === "at_stripe" && l.attempt === 2 && l.stripeRefundId === tryH.first!.id && tryH.first!.metadata?.attempt === "1" && (await paid(c.monthId)) === "1000/200";
-    // Stripe then says that refund failed: the try the line is on is over, and it is owed again.
+    // Stripe then says that refund failed: the try the line is on is over, it is owed again, and it is stopped for good.
     let askedH = 0;
     await instead("retrieve", (real, args) => (args[0] === tryH.first!.id ? (askedH++, Promise.resolve({ ...tryH.first!, status: "failed" })) : real(...args)), () => P.runPayBacks(new Date()));
     l = await lineOf(lineH.id);
-    check("an earlier try's refund that Stripe has not finished is booked as \"at Stripe\" on the new try; when the helper asks about it by its number and it has failed, the try the line is on is over: owed again, nothing booked as paid", waitingH && askedH === 1 && l.status === "owed" && l.attempt === 3 && l.stripeRefundId === null && (await paid(c.monthId)) === "1000/200" && (await ledger({ monthId: c.monthId }, "customer_refund")).lines === 2, { waitingH, sentH, askedH, status: l.status, attempt: l.attempt, paid: await paid(c.monthId) });
-    // (Stripe really paid that refund; only this script said it failed.) Found again before the third try, still not finished; then Stripe finishes it.
+    check("an earlier try's refund that Stripe has not finished is booked as \"at Stripe\" on the new try; when the helper asks about it by its number and it has failed, the try the line is on is over: owed again and stopped for good, nothing booked as paid", waitingH && askedH === 1 && l.status === "owed" && l.attempt === 3 && l.stripeRefundId === null && l.stoppedAt !== null && (await paid(c.monthId)) === "1000/200" && (await ledger({ monthId: c.monthId }, "customer_refund")).lines === 2, { waitingH, sentH, askedH, status: l.status, attempt: l.attempt, paid: await paid(c.monthId) });
+    // (Stripe really paid that refund; only this script said it failed. So the script takes its stop off again, to go
+    // on with a line as a refused try leaves it.) Found again before the third try, still not finished; then Stripe finishes it.
+    await db.update(schema.membershipRefunds).set({ stoppedAt: null }).where(eq(schema.membershipRefunds.id, lineH.id));
+    await db.delete(schema.owedByHand).where(like(schema.owedByHand.key, `%:pay-back:${lineH.id}:%`));
     let sentH3: Sent[] = [];
     await instead("list", notFinished, async () => void (sentH3 = await requestsDuring(() => P.sendPayBack(lineH.id, new Date(Date.now() + 61 * MIN)))));
     const waitingH3 = sentH3.length === 0 && (await lineOf(lineH.id)).status === "at_stripe" && (await lineOf(lineH.id)).attempt === 3;
@@ -2473,7 +2491,7 @@ async function main() {
     const g = await running(host2);
     const lineK = await part(g.monthId);
     const tryK = await unanswered(lineK, { first: true, oldMs: 2 * MIN });
-    await instead("retrieve", (real, args) => (args[0] === tryK.first!.id ? Promise.resolve({ ...tryK.first!, status: "failed" }) : real(...args)), () => look(tryK.started.operationId));
+    await refusedByHand(g.monthId, tryK.started.operationId, lineK);
     const secondK = await unanswered(await lineOf(lineK.id), { first: false, oldMs: 2 * MIN, now: new Date(Date.now() + 61 * MIN) });
     let repeatsK = 0;
     await instead("list", shownAs(tryK.first!.id, "failed"), async () => void (repeatsK = await lookWithRepeatRefused(secondK.started.operationId)));
@@ -2678,7 +2696,7 @@ async function main() {
     async function secondTry(amountCents: number, sentAlready: boolean) {
       const line = await part(k.monthId, amountCents);
       const one = await unanswered(line, { first: true, oldMs: 2 * MIN });
-      await instead("retrieve", (real, args) => (args[0] === one.first!.id ? Promise.resolve({ ...one.first!, status: "failed" }) : real(...args)), () => look(one.started.operationId));
+      await refusedByHand(k.monthId, one.started.operationId, line);
       const two = await unanswered(await lineOf(line.id), { first: sentAlready, oldMs: 2 * MIN, now: new Date(Date.now() + 61 * MIN) });
       return { line, earlier: one.first!, two };
     }

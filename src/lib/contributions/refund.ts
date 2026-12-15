@@ -35,7 +35,7 @@ import { APP_NAME } from "@/lib/home/app-name";
  * of such a payment, so a new one would only be refused, and would put the same money on the founder's list "Owed
  * by hand" a second time (docs/module-record.md, "A refund that can never be paid").
  */
-export const NO_MORE_REFUNDS = `A refund of this payment failed at the bank before, and Stripe takes no other refund of such a payment. Nothing was refunded now. ${APP_NAME} pays back what is owed another way.`;
+export const NO_MORE_REFUNDS = `A refund of this payment failed before, and Stripe takes no other refund of such a payment. Nothing was refunded now. ${APP_NAME} pays back what is owed another way.`;
 
 /** What a host is told about a tip or a contribution she has collected. */
 export const COLLECTED_FOR_HOST = `This contribution has already been collected, so only ${APP_NAME} can refund it now. If ${APP_NAME} does, you owe your share of it back.`;

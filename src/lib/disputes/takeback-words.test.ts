@@ -302,7 +302,8 @@ describe("a refund that failed after Stripe had confirmed it", () => {
     expect(told).toContain("A refund did not go through: Ben, $50.00");
     expect(told).toContain("The customer did not get the money.");
     expect(told).toContain("What Stripe says: lost_or_stolen_card");
-    expect(told).toContain("refund them again");
+    expect(told).toContain("pay it by hand: after a refund has failed, Stripe says to pay the customer another way.");
+    expect(told).not.toContain("refund them again");
     expect(told).not.toContain("undone");
   });
 });

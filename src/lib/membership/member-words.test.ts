@@ -108,7 +108,7 @@ describe("the sentences of a member's own membership, word for word as the websi
     expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "account_paused", takenCents: null }), null))).toContain("because the membership was paused with one of the two accounts.");
     expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "something new", takenCents: null }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged.");
     expect(plain(MEMBER_WORDS.receipt(month({ problem: "x", takenCents: 100 }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. This month's payment has a problem that we are looking into; $1.00 was taken so far.");
-    expect(MEMBER_WORDS.receiptPlaces(month({}))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00, and $2.50 is still to be paid back to your card.");
+    expect(MEMBER_WORDS.receiptPlaces(month({}))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00, and $2.50 is still to be paid back.");
     expect(MEMBER_WORDS.receiptPlaces(month({ toPayBackCents: 0 }))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00.");
   });
 
@@ -206,7 +206,7 @@ describe("money on its way back to a member's card, line by line", () => {
 
   it("says of a pay-back whose tries ended for good that it is paid another way, and no longer that it is tried again", () => {
     const stopped = plain(MEMBER_WORDS.payBack({ ...line, stoppedAt: at }, "waiting"));
-    expect(stopped.startsWith("$5.00 is to be paid back to you, and your bank did not take it on your card.")).toBe(true);
+    expect(stopped.startsWith("$5.00 is to be paid back to you, and it could not be paid to your card.")).toBe(true);
     expect(stopped).toContain("will write to you about another way to pay it");
     expect(stopped).not.toContain("keep trying");
     // One that only waits (a refusal for another reason, a disputed month) still says that it is tried again.

@@ -468,8 +468,8 @@ async function main() {
         else if (failed10) await db.transaction(async (tx) => applyPayBackOutcome(tx, await L.lockForMonth(tx, fourth.monthId), { refundId: line10.id, attempt: line10.attempt, stripeRefundId: line10.stripeRefundId, status: "failed" }, new Date()));
         const owedAgain = (await linesOf(fourth.monthId))[0];
         check(
-          `${country}: 5b: when that pay-back fails at the bank it is owed again as a new try, and it stays marked as taken from the host's account`,
-          failed10 && owedAgain.status === "owed" && owedAgain.attempt === line10.attempt + 1 && owedAgain.hostSideTaken === true && (await M(fourth.monthId)).toPayBackCents === 1500,
+          `${country}: 5b: when that pay-back fails at the bank it is owed again, stays marked as taken from the host's account, and is stopped for good: the member is on the list "Owed by hand" for the $15.00, and the host is not (unused time is not her earning)`,
+          failed10 && owedAgain.status === "owed" && owedAgain.attempt === line10.attempt + 1 && owedAgain.hostSideTaken === true && owedAgain.stoppedAt !== null && (await M(fourth.monthId)).toPayBackCents === 1500 && (await db.select().from(schema.owedByHand).where(sql`${schema.owedByHand.key} like ${`%:pay-back:${line10.id}:%`}`)).map((one) => `${one.reason}:${one.personId === fourth.member.id}:${one.amountCents}`).join() === "refund_failed:true:1500",
           { failed10, status: owedAgain.status, attempt: owedAgain.attempt, taken: owedAgain.hostSideTaken },
         );
         const triesOf = async () => {
@@ -479,8 +479,8 @@ async function main() {
         const refundsAtStripe = async () => (await stripe().refunds.list({ payment_intent: taken10.stripePaymentIntentId!, limit: 100 })).data.length;
 
         // PRETENDED: the books never learned of that first try (two helpers at the same moment can record a try as
-        // "not made" although it reached Stripe). The line is unmarked, and the month's own payment says nothing is refunded.
-        await db.update(schema.membershipRefunds).set({ hostSideTaken: false }).where(eq(schema.membershipRefunds.id, owedAgain.id));
+        // "not made" although it reached Stripe). The line is unmarked and not stopped, and the month's own payment says nothing is refunded.
+        await db.update(schema.membershipRefunds).set({ hostSideTaken: false, stoppedAt: null }).where(eq(schema.membershipRefunds.id, owedAgain.id));
         await db.update(schema.payments).set({ refundedCents: 0, hostSideRefundedCents: 0 }).where(eq(schema.payments.id, own10.id));
         // The next try, an hour later, would ask for the host's account again. It finds the failed refund that already
         // took the money, is not sent, and writes the taking down.
@@ -496,14 +496,14 @@ async function main() {
           { tries: tries2, refunds: await refundsAtStripe(), line: { status: found.status, attempt: found.attempt, taken: found.hostSideTaken }, refunded: ownFound.refundedCents, net: [own10.hostNetAmount, ownFound.hostNetAmount], atStripe: [stripe10, stripeFound] },
         );
 
-        // The try after that does not ask for the host's account, whatever Stripe answers to it.
+        // That try found a pay-back that failed at the bank, so the line is stopped for good again: nothing is sent after it.
         await sendPayBack(found.id, new Date(Date.now() + 4 * 3_600_000));
         const tries3 = await triesOf();
         const after10 = await atStripeFor(taken10.stripeChargeId!);
         const ownAfter10 = await ownPayment(fourth.monthId);
         check(
-          `${country}: 5b: the try after that does not say "take it from the host's account": nothing more left the host's account, and the month's own payment still says $15.00`,
-          tries3.length === 3 && tries3[0].fromHostsAccount === true && tries3[2].attempt === found.attempt && tries3[2].fromHostsAccount === undefined && after10.reversed === stripe10.reversed && (await inAccount()) === account10 && ownAfter10.refundedCents === 1500 && ownAfter10.hostNetAmount === own10.hostNetAmount,
+          `${country}: 5b: after that the pay-back is not sent again (it is stopped for good): no third try is written, nothing more left the host's account, and the month's own payment still says $15.00`,
+          found.stoppedAt !== null && tries3.length === 2 && tries3[0].fromHostsAccount === true && after10.reversed === stripe10.reversed && (await inAccount()) === account10 && ownAfter10.refundedCents === 1500 && ownAfter10.hostNetAmount === own10.hostNetAmount,
           { tries: tries3, reversedBefore: stripe10.reversed, reversedAfter: after10.reversed, account: [account10, await inAccount()] },
         );
       }

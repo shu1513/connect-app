@@ -18840,7 +18840,7 @@ Two points, both marked major:
   then on the list twice for the same money: $20.00 for one payment of $10.00. Now no new
   refund is written for a payment one of whose refunds has failed for good
   (`NO_MORE_REFUNDS`, `refundContribution`): the host or the founder reads "A refund of this
-  payment failed at the bank before, and Stripe takes no other refund of such a payment.
+  payment failed before, and Stripe takes no other refund of such a payment.
   Nothing was refunded now. Creator Blvd pays back what is owed another way.", and the pages
   no longer offer the refund form for it. The older email for a refund that failed after it
   was confirmed said "refund it again: that is a new refund"; it now says to pay by hand. A
@@ -18858,4 +18858,53 @@ After these edits the real try against Stripe's test mode was run a third time, 
 that the second refund is decided before the first one fails, and with one more check (a new
 refund of that payment is refused with the sentence above, the pages offer none, and the giver
 is on the list for $12.00 in all): all 26 checks passed.
+
+CodeRabbit read the change a second time, after that fix (again once its hourly limit had
+reset). Eight points:
+
+- **Taken: the older check scripts.** Three of the project's own check scripts still played
+  "a refund that failed is owed again and tried an hour later", and would have failed or
+  stopped half way: `contribution-check.ts`, `membership-check.ts` and
+  `host-way-member-check.ts`. They had not been run for this change; only the new try was. Now
+  they say what the app does: a refund that failed ends its line (a pay-back: is stopped for
+  good), with the person on the list. Where a journey only needed "a line on its second try
+  whose first try was paid at Stripe", it is now prepared the way a refused try leaves a line
+  (`refusedByHand`), which is how that happens in real life. In `contribution-check.ts
+  --payouts` the fourth refund is decided before the second one fails.
+- **Taken: three sentences.** The older emails to the founder and the take-back's page said
+  "refund them again" of a customer whose refund had failed. Stripe refuses that, and for a
+  tip or a contribution the app now refuses it too. They say: ask them how they want it and
+  pay it by hand. The member's receipt said "$5.00 is still to be paid back to your card"
+  above a line that says it is paid another way: it says "is still to be paid back", and each
+  line under it says how. And three sentences named "the bank" for every failure, while
+  Stripe's reasons include ones that are not the bank's: the member reads "it could not be
+  paid to your card", the founder "the refund failed at Stripe", and the refusal of a new
+  refund "failed before".
+- Not taken: Stripe's or the app's number of the refund on the list line and in the email.
+  Two failed refunds of the same amount to the same person in the same minute are told apart
+  by what the email says each is for; the list's own column for a refund's number points at a
+  call's refund, and a new column for this is more than the case is worth.
+- Not taken: stopping the old helper before the website goes online. Between the two (minutes)
+  the old helper could send a stopped pay-back once more. Stripe refuses it, no money moves,
+  and the old code writes it down as owed again; the new helper then leaves it alone, because
+  the mark is still there.
+- **Not built, and the most important open point: closing a stopped pay-back.** When the
+  founder has paid a member by hand and closes the line on "Owed by hand", the membership's own
+  books do not learn of it. The pay-back stays owed, the month stays "closed" and never
+  "finished", a host's take-back that waits on it is never taken, the member's account cannot
+  be deleted, and a host paid in her own name can never collect that month
+  (`host-way-member-check.ts`, piece 5c, checks exactly that). None of this is new: before
+  this change the same pay-back was tried for ever and never paid. It needs a step of its own
+  that books a pay-back as paid by hand, with the month locked, and rules for what happens to
+  the host's part; that is a feature to put to the founder, not an edit to squeeze in here.
+
+Run for real after these edits, against Stripe's test mode, each on a private database:
+the new try (26 of 26); `contribution-check.ts` (330 checks) and with `--payouts` on a private
+copy of the test data (360 checks); `host-way-member-check.ts` (78 checks, Australia and
+Japan, with Stripe's card whose refunds fail); `membership-check.ts` on a private copy of the
+test data (564 checks pass, 4 fail). The four that fail have nothing to do with refunds and
+fail on main as well, because the script was not kept up with earlier changes: it expects the
+old lowest price of $5.00, the old words of an invitation, and two lists of files that have
+since grown by the phone apps' addresses and the invitation after a call. They are left for a
+change of their own.
 
