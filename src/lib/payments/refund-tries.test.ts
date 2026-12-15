@@ -28,6 +28,10 @@ describe("a refund that can never be paid", () => {
     expect(failedForGood({ stripeRefundId: null, why: STRIPES_NO })).toBe("refused");
   });
 
+  it("does not end a line whose refund failed because the customer disputed the charge: the dispute decides, and nothing is paid by hand", () => {
+    expect(failedForGood({ stripeRefundId: "re_1", why: "charge_for_pending_refund_disputed" })).toBeNull();
+  });
+
   it("leaves a line owed, to be tried again, after any other 'no' and after a request that was never sent", () => {
     expect(failedForGood({ stripeRefundId: null, why: "Insufficient funds in your Stripe balance to refund this amount." })).toBeNull();
     expect(failedForGood({ stripeRefundId: null, why: "Stripe shows this refund was never made." })).toBeNull();

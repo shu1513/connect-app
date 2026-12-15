@@ -18787,7 +18787,7 @@ sends the refund back.
   is tried again every hour, as before this change. A test holds the words.
 - A call's refund is not touched: it already ended at its first failure.
 
-Checked: the tests (eight new ones: the rule, the founder's email, the member's sentence), the
+Checked: the tests (nine new ones: the rule, the founder's email, the member's sentence), the
 type check and the style check. Tried for real against Stripe's test mode and a private copy of
 the test database, with Stripe's card whose refunds fail: a contribution's refund and a member's
 pay-back are confirmed by Stripe and then fail. A second refund of that contribution is
@@ -18803,4 +18803,36 @@ their way (Stripe really took it), Stripe's answer "failed" was given to the app
 script: the line is over, one line on the list, one email, nothing twice; a refusal for
 another reason leaves the line owed for its next try; and for a share marked by hand as paid in
 the host's own name, the host's line and the sentence in the email.
+
+Astra (GPT-6.3 Astra, effort high) then read this change. It found sound: passing refusals,
+requests never sent and unknown outcomes; that the line and the email are written once, also
+with two helpers or Stripe's message at the same moment; the books of a contribution and of a
+month; the locks; the migration. Its points:
+
+- **Taken.** A refund can fail because the customer disputed the charge at their bank while the
+  refund was on its way (Stripe's reason `charge_for_pending_refund_disputed`). The dispute then
+  decides who gets the money, and Stripe's guide says not to pay the customer another way as
+  well. Such a line is not ended and nobody is told to pay by hand: it stays owed, as before,
+  and waits while the charge is disputed. Stripe's guide was read for this
+  (https://docs.stripe.com/refunds#failed-refunds): for every other failed refund it says "you
+  need to arrange an alternative way to provide your customer with a refund", which is what the
+  founder's email now says, in place of a sentence about the customer's bank that was not true
+  of every reason.
+- **Taken.** The founder's notice after pressing the same refund again said "failed at Stripe
+  after it had been confirmed ... A new refund needs a new press". It now says that it failed,
+  is not tried again and is on the list.
+- Not taken: a tip's refund that, before this change went online, had taken a host's part out
+  of her own account, failed and was owed again, gets Stripe's "no" at its next try and is
+  ended without a line for the host. There are no such lines: no host is paid in her own name
+  on the live site yet.
+- Not taken: a member's pay-back is stopped when a refund of an EARLIER try is found that took
+  the host's money and failed. Astra's case needs that earlier request to reach Stripe more
+  than an hour after it was sent; every request is given up after seconds.
+- Not taken: the month's receipt and the call's page still say "is being paid back to your
+  card" of a stopped pay-back. They said that of every pay-back that is not paid, also one
+  that waited; the line under the month says how it really stands.
+
+After these edits the real try against Stripe's test mode was run once more, with one case
+added (pretended: a refund that failed because of a bank dispute stays owed, nobody is told to
+pay, nothing is on the list): all 25 checks passed.
 

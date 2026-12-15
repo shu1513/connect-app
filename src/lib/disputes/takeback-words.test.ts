@@ -440,9 +440,9 @@ describe("a refund of a tip, a contribution or a member's time that can never be
   it("tells the founder that it failed at the bank, that the app has stopped trying, and to pay it by hand", () => {
     const told = all(refundStoppedWordsForFounder({ ...facts, how: "failed", of: "contribution" }));
     expect(told).toContain("A refund could not be paid: Ben, $10.00");
-    expect(told).toContain("was taken by Stripe and then failed: the customer's bank sent it back. What Stripe says: expired_or_canceled_card");
+    expect(told).toContain("was taken by Stripe and then failed. What Stripe says: expired_or_canceled_card");
     expect(told).toContain("Ben did not get the money.");
-    expect(told).toContain("the app has stopped trying");
+    expect(told).toContain("Stripe says to pay the customer another way, so the app has stopped trying");
     expect(told).toContain("The app never counted this refund as given: the payment and Ana's share are as they were.");
     expect(told).toContain('ask Ben how they want the money, and pay it by hand. It is on the list "Owed by hand".');
     expect(told).not.toContain("is missing in their account");

@@ -429,9 +429,9 @@ export function refundStoppedWordsForFounder(input: { what: string; customerName
     subject: `A refund could not be paid: ${input.customerName}, ${input.refunded}`,
     text:
       (input.how === "failed"
-        ? `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was taken by Stripe and then failed: the customer's bank sent it back. What Stripe says: ${input.reason}`
+        ? `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was taken by Stripe and then failed. What Stripe says: ${input.reason}`
         : `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was refused by Stripe, because an earlier refund of the same payment had failed at the customer's bank. What Stripe says: ${input.reason}`) +
-      `\n\n${input.customerName} did not get the money. Stripe takes no other refund of a payment after one has failed, so the app has stopped trying. ` +
+      `\n\n${input.customerName} did not get the money. After a refund has failed, Stripe says to pay the customer another way, so the app has stopped trying. ` +
       (input.of === "membership"
         ? `It still counts as owed to the member, and their page says that ${APP_NAME} will write to them. `
         : `The app never counted this refund as given: the payment and ${input.hostName}'s share are as they were. `) +

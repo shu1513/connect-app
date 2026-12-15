@@ -29,11 +29,21 @@ import { APP_NAME } from "@/lib/home/app-name";
 export const takesNoMoreRefunds = (message: string | null | undefined): boolean => /previous attempt to refund/i.test(message ?? "");
 
 /**
- * Whether a try that failed ends its line for good: Stripe had taken the refund and then says that it failed (the
- * bank sent it back, or it was cancelled), or Stripe refuses it because an earlier refund of the charge failed.
- * Any other "no" (a refusal for another reason, a request that was never sent) leaves the line owed, for a next try.
+ * Stripe's reason for a refund that failed because the customer disputed the charge at their bank while the refund
+ * was on its way. The dispute then decides who gets the money, and Stripe's guide says not to pay the customer
+ * another way as well (https://docs.stripe.com/refunds#failed-refunds, read on 15 December 2026).
  */
-export const failedForGood = (outcome: { stripeRefundId: string | null; why?: string | null }): "failed" | "refused" | null => (outcome.stripeRefundId ? "failed" : takesNoMoreRefunds(outcome.why) ? "refused" : null);
+export const FAILED_BY_DISPUTE = "charge_for_pending_refund_disputed";
+
+/**
+ * Whether a try that failed ends its line for good: Stripe had taken the refund and then says that it failed or was
+ * cancelled (Stripe's guide: "you need to arrange an alternative way to provide your customer with a refund"), or
+ * Stripe refuses it because an earlier refund of the charge failed. Not when it failed because of a dispute: that
+ * line stays owed, as before, and waits while the charge is disputed. Any other "no" (a refusal for another reason,
+ * a request that was never sent) leaves the line owed too, for a next try.
+ */
+export const failedForGood = (outcome: { stripeRefundId: string | null; why?: string | null }): "failed" | "refused" | null =>
+  outcome.why === FAILED_BY_DISPUTE ? null : outcome.stripeRefundId ? "failed" : takesNoMoreRefunds(outcome.why) ? "refused" : null;
 
 /** One try of one line, and the payment at Stripe it is sent to. */
 export type RefundTry = { intentId: string; refundId: string; attempt: number };
