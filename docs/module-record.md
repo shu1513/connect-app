@@ -18358,3 +18358,89 @@ the app's call page sound, and named two points about the login. Neither was tak
   the fraction of a second in which the browser's question is on its way, the two answers could
   arrive in the wrong order and log them out. The question goes out when a tab opens or comes
   into view, and a password cannot be typed in that time.
+
+## Nine money points found by the read of the whole code with Astra 6.3 (14 December 2026)
+
+The second half of the same read (the entry above says how it was done). These are money points
+in rarer corners. Each was read in the code by the builder before it was counted. Nine are fixed
+here; two are named at the end and are not fixed.
+
+- **"Someone else took my call" on a call that is paid for afterwards.** Ben reports that
+  someone other than the host took his call. For a booked call the money on hold then waits for
+  staff (plan 62, part 1, decision 3). A call now that is paid for after the call (plan 85) often
+  has nothing on hold yet: its parts are asked of the bank afterwards. Those parts did not wait.
+  The helper asked Ben's bank anyway, or wrote down that he owes, and "Someone else took this
+  call" gave nothing back for them. Now such a part waits too: the report marks it, the helper
+  asks no bank and writes no debt while it waits, "Someone else took this call" closes it with
+  nothing charged (also a part Ben was already told he owes), and "The host took this call"
+  takes the mark off, so the bank is asked as for every such call. Nothing is held for such a
+  part, so there is no cut-off for it: it waits until staff decide. Staff's card says so, and the
+  call's page says "Nothing is charged while … looks into it" for that part
+  (`src/lib/safety/stand-in.ts`, `src/lib/payments/pay-after.ts`).
+  Left as it is: a debt written before the report still stops Ben from booking until staff
+  decide. Lifting the stop on a report alone would let anyone who owes lift it by reporting.
+- **A refund that fails on its way told nobody.** Stripe can accept a refund ("pending") and say
+  later that it failed. The record of plan 62 said the founders get an email then. They did not:
+  the email existed only for a refund that failed after it had been confirmed. Now the founders
+  get "A refund did not go through: Ben, $40.00", with Stripe's reason and the refund page, once
+  (`refundFailedAtStripe` in `src/lib/disputes/takeback.ts`). This also covers a report closed
+  as "Someone else took this call" while its refund was still on its way.
+- **A member's booking names the month its page showed.** A booking page left open over a pause
+  and a resume could book from the member's new month, and at a first booking take that month's
+  money, although the page named the old month's amount. The page now sends the month it
+  showed, and a press for another month is refused with "Your membership has moved on to another
+  month since you opened this page." The apps' summary carries the month too, and the app sends
+  the summary's "seen" back whole, so an installed app sends it with no update. A page or screen
+  drawn before this change sends none and is treated as before.
+- **Evidence for a bank never says the customer "asked to add" time he did not ask for.** The
+  later parts of a call that is paid for afterwards are kept as lines among the added times,
+  and the evidence for a disputed payment said "time the customer asked to add during the call".
+  Nobody asks for those parts: the call goes on by itself (plan 85, decision 6). It now says "a
+  later part of the same call: the call went on, and each part of it has a payment of its own".
+- **The founder's refund form is held to what it showed, for a card payment too.** The form says
+  whether the host has collected: before, the refund comes out of her share and nobody owes;
+  after, it is paid from the platform's money and she owes. That was only compared at the press
+  for a call paid from a membership. Now a press for a card payment is refused too when she has
+  collected since the form was drawn, with a sentence that says what a refund means now.
+- **A cancelled long call no longer delays the judging of missed calls.** A cancelled call never
+  counts for or against a host, but it was only written down as looked at after the end it was
+  booked with, and her later calls waited behind it: for a call booked for six hours, six hours.
+  It is written down at once.
+- **No new month is charged while the host's page is not approved.** After staff take a host's
+  last confirmed account off her page, the page goes back to waiting, and her members cannot
+  book. They were still renewed and charged. Now the renewal pauses, as it does while she is
+  paused for missed calls, and the member reads the same words: she is not taking calls at the
+  moment. Not built: the letter "she takes calls again" is sent when a pause for missed calls
+  is lifted, and no letter is sent when such a page is approved again. The member can resume on
+  the membership's page.
+- **A membership includes at least as much time as the host's shortest call.** With 30 minutes
+  included and only 60-minute calls offered, a member would pay every month and could book
+  nothing. Saving such a membership is refused: "Your shortest call is 60 minutes, so a
+  membership needs at least 60 minutes included." Asked only when the time included is set or
+  changed. Not built: nothing stops her from taking her short call length away later.
+- **A refund request with nothing at stake holds nothing.** An unanswered refund request holds
+  the call's money back from collection. One whose call has no money on hold or taken is shown
+  to nobody to answer, so it held for ever, and with a member's call the whole month of a host
+  who is paid in her own name. It now holds only while money of the call is on hold or taken.
+
+Found and not fixed here, both only for a host who is paid in her own name (outside the United
+States), and both only when a refund fails at the customer's bank:
+
+- A refund she gave before collecting that is confirmed and then fails: the app writes the
+  payment back, but her share in her own money stays smaller and no line "owed by hand" is
+  written for it (`undoFailedRefund`, `src/lib/payments/host-side.ts`).
+- A refund of a tip or a contribution that fails and is tried again asks Stripe to take her part
+  back again. Memberships have a guard against that (`earlierTakingAtStripe`); tips and
+  contributions do not.
+
+Both need a test account of that kind at Stripe to be built and tried honestly, and are left
+for a change of their own.
+
+Checked: the tests, the type check and the style check of the website and of the app. Tried on a
+private copy of the test database, with rows made for it and no Stripe: the report on a part
+that is paid for afterwards (it waits, the helper leaves it alone, both of staff's buttons, a
+part already owed); the month check (another month refused, the same month and no month as
+before); the founders' email for a refund that fails on its way (one email, also after a second
+message); and the refund request with and without money at stake. Read only, not tried: the
+refund form's check, the missed-call change, the renewal pause, the evidence words beyond their
+unit test.
