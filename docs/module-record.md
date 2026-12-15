@@ -18280,3 +18280,8 @@ guard), nor when it no longer knows whether the call is paid for afterwards; the
 stars go by the clock, so one that does not get through does not end them; and
 scripts/app-room-check.ts names the new field `stars`. The walk was run again after these
 changes, with the same result.
+
+The project's two check scripts for these screens were then run against the private copy, with
+Stripe's test key: scripts/app-room-check.ts passes; scripts/app-results-check.ts first failed
+in seven places, all for one reason, which was plan 124's and not this plan's: its list of the
+parts an after-call answer has did not yet name `invite`. With that part named it passes.
