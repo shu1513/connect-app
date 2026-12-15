@@ -37,6 +37,8 @@ const HOUR = CALENDAR.hourPixels;
 /** The look of her hours, the same in light and dark, as on the website: light green blocks, dark green words (green since 13 December 2026, the founder: open hours are green). A date's own hours have a dashed edge. */
 const USUAL = { fill: "#bbf7d0", ink: "#14532d" } as const;
 const OWN = { fill: "#dcfce7", ink: "#14532d", line: "#166534" } as const;
+/** Hours for members only are blue (the founder, 14 December 2026), as on the website; a date's own hours keep the dashed edge. */
+const MEMBERS = { fill: "#bfdbfe", ownFill: "#dbeafe", ink: "#1e3a8a", line: "#1e40af" } as const;
 const OFF = { fill: "rgba(120,113,108,0.35)", ink: "#292524" } as const;
 /** The hours drawn when none of hers are earlier or later: 7 in the morning to 10 at night. "Show the whole day" draws all 24. */
 const DAYTIME = { from: 7, to: 22 } as const;
@@ -117,6 +119,8 @@ export function HoursGrid({
   draft,
   onDraft,
   tick,
+  startMembers = false,
+  onStarted,
   saving,
   disabled,
   onSave,
@@ -128,6 +132,9 @@ export function HoursGrid({
   onDraft: (draft: Draft) => void;
   /** The "Members only" tick, where the server offers it. */
   tick: { label: string; hint: string } | null;
+  /** She came to add hours for her members: the box for new hours is open from the start, with "Members only" chosen. `onStarted` says it was opened, so it opens once. */
+  startMembers?: boolean;
+  onStarted?: () => void;
   /** Save is on its way. */
   saving: boolean;
   /** Nothing can be changed now: a paused account, or a step on its way. */
@@ -138,7 +145,16 @@ export function HoursGrid({
 }) {
   const colors = useColors();
   const [shown, setShown] = useState(grid.today);
-  const [box, setBox] = useState<BoxState | null>(null);
+  const [box, setBox] = useState<BoxState | null>(() =>
+    startMembers && tick && !disabled
+      ? { day: grid.today, ref: null, from: clockField(540), to: clockField(600), membersOnly: true, scope: ownOn(saved, draft, grid.today) !== null ? "date" : "usual", weekdays: [weekdayOfDay(grid.today)], pickDay: true, problem: null, locked: false }
+      : null,
+  );
+  useEffect(() => {
+    if (startMembers) onStarted?.();
+    // Once, when the calendar is first drawn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [dayBox, setDayBox] = useState<string | null>(null);
   /** An edge that is being dragged: the block it belongs to, and where its times are now. */
   const [pull, setPull] = useState<{ key: string; startMinute: number; endMinute: number } | null>(null);
@@ -309,19 +325,21 @@ export function HoursGrid({
                   const at = pulled ?? open ?? block;
                   const where = place(at);
                   const fixed = lockedFor(block);
+                  // While its box is open, a block is drawn as the box stands: also who can book it.
+                  const members = open && box ? box.membersOnly : block.membersOnly;
                   return (
                     <View key={key} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${dayLong(one)}, ${blockWords(at)}, ${own ? GRID_WORDS.onlyMark.toLowerCase() : everyWords(weekdayOfDay(one)).toLowerCase()}${block.membersOnly ? `, ${GRID_WORDS.membersOnly.toLowerCase()}` : ""}`}
+                        accessibilityLabel={`${dayLong(one)}, ${blockWords(at)}, ${own ? GRID_WORDS.onlyMark.toLowerCase() : everyWords(weekdayOfDay(one)).toLowerCase()}${members ? `, ${GRID_WORDS.membersOnly.toLowerCase()}` : ""}`}
                         disabled={disabled}
                         onPress={() => openBox(one, block.ref, block)}
-                        style={[styles.block, where, own ? { backgroundColor: OWN.fill, borderWidth: 1, borderStyle: "dashed", borderColor: OWN.line } : { backgroundColor: USUAL.fill }, pulled || open ? styles.lifted : null]}
+                        style={[styles.block, where, own ? { backgroundColor: members ? MEMBERS.ownFill : OWN.fill, borderWidth: 1, borderStyle: "dashed", borderColor: members ? MEMBERS.line : OWN.line } : { backgroundColor: members ? MEMBERS.fill : USUAL.fill }, pulled || open ? styles.lifted : null]}
                       >
-                        <Text allowFontScaling={false} style={[styles.blockWords, { color: USUAL.ink }]}>
+                        <Text allowFontScaling={false} style={[styles.blockWords, { color: members ? MEMBERS.ink : USUAL.ink }]}>
                           {clockWords(at.startMinute)} – {clockWords(at.endMinute)}
                           {own ? `\n${GRID_WORDS.onlyMark}` : ""}
-                          {block.membersOnly ? `\n${GRID_WORDS.membersMark}` : ""}
+                          {members ? `\n${GRID_WORDS.membersMark}` : ""}
                         </Text>
                       </Pressable>
                       {disabled || fixed ? null : (
@@ -335,8 +353,8 @@ export function HoursGrid({
                 })}
                 {/* A block that does not exist yet, waiting in its box. */}
                 {ghost ? (
-                  <View pointerEvents="none" style={[styles.block, styles.ghost, place(ghost), { borderColor: OWN.line }]}>
-                    <Text allowFontScaling={false} style={[styles.blockWords, { color: USUAL.ink }]}>
+                  <View pointerEvents="none" style={[styles.block, styles.ghost, place(ghost), box?.membersOnly ? { borderColor: MEMBERS.line, backgroundColor: "rgba(191,219,254,0.6)" } : { borderColor: OWN.line }]}>
+                    <Text allowFontScaling={false} style={[styles.blockWords, { color: box?.membersOnly ? MEMBERS.ink : USUAL.ink }]}>
                       {clockWords(ghost.startMinute)} – {clockWords(ghost.endMinute)}
                     </Text>
                   </View>
@@ -361,6 +379,7 @@ export function HoursGrid({
       <View style={styles.keys}>
         <Key fill={USUAL.fill} words={GRID_WORDS.keyUsual} />
         <Key fill={OWN.fill} line={OWN.line} words={GRID_WORDS.keyOwn} />
+        {tick || every.some((block) => block.membersOnly) ? <Key fill={MEMBERS.fill} words={GRID_WORDS.membersOnly} /> : null}
         {offParts.length > 0 ? <Key fill={OFF.fill} words={GRID_WORDS.timeOff} /> : null}
       </View>
 
@@ -415,7 +434,7 @@ export function HoursGrid({
             {boxFixed === null ? (
               <>
                 <Words>{GRID_WORDS.repeat}</Words>
-                <Tick label={box.ref ? everyWords(weekdayOfDay(box.day)) : GRID_WORDS.everyWeek} checked={box.scope === "usual"} onChange={() => inBox({ scope: "usual" })} />
+                <Tick radio label={box.ref ? everyWords(weekdayOfDay(box.day)) : GRID_WORDS.everyWeek} checked={box.scope === "usual"} onChange={() => inBox({ scope: "usual" })} />
                 {/* A new block for every week: the same hours on several days in one go, a tick for each day (plans/75-easier-to-use.md, Part 5a). */}
                 {box.ref === null && box.scope === "usual" ? (
                   <View style={styles.weekdays}>
@@ -424,15 +443,18 @@ export function HoursGrid({
                     ))}
                   </View>
                 ) : null}
-                <Tick label={onlyWords(box.day)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} />
+                <Tick radio label={onlyWords(box.day)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} />
               </>
             ) : (
               <Words soft>{boxFixed === "date" ? GRID_WORDS.ownNote : GRID_WORDS.farNote}</Words>
             )}
+            {/* Who can book these hours: one of two (the founder, 14 December 2026). What "Members only" means is said once it is chosen. */}
             {tick ? (
               <>
-                <Tick label={tick.label} checked={box.membersOnly} onChange={(membersOnly) => inBox({ membersOnly })} />
-                <Words soft>{tick.hint}</Words>
+                <Words>{GRID_WORDS.whoTitle}</Words>
+                <Tick radio label={GRID_WORDS.everyone} checked={!box.membersOnly} onChange={() => inBox({ membersOnly: false })} />
+                <Tick radio label={tick.label} checked={box.membersOnly} onChange={() => inBox({ membersOnly: true })} />
+                {box.membersOnly ? <Words soft>{tick.hint}</Words> : null}
               </>
             ) : null}
           </>

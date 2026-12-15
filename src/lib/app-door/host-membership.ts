@@ -24,6 +24,7 @@ import { timeWords } from "@/lib/membership/rules";
 import { CONTACTS_WORDS, shownName } from "@/lib/people/people-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
+import { WHOLE_CENTS } from "../home/membership-total";
 import { mayInApp } from "./rules";
 import type { AppHostMember, AppHostMembership, AppHostOfferChange, AppHostPauseFor, AppMemberships, AppPart, AppSure } from "./types";
 
@@ -115,7 +116,7 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
   const may = { stop: mayInApp(input.position, "host_stop") && !input.hostPaused, sell: sells && !input.hostPaused };
   if (page.closed) {
     // Never opened for her, and nothing of hers to look after. Where the apps offer nothing, said without a word about what is to come.
-    return sells ? { ...base, closed: HOST_WORDS.notOpenYet, lines: [], idNeeded: null, change: null, members: null } : { ...base, closed: null, lines: [{ words: [HOST_APP_WORDS.noOffer] }], idNeeded: null, change: null, members: null };
+    return sells ? { ...base, closed: HOST_WORDS.notOpenYet, lines: [], idNeeded: null, change: null, memberHours: null, members: null } : { ...base, closed: null, lines: [{ words: [HOST_APP_WORDS.noOffer] }], idNeeded: null, change: null, memberHours: null, members: null };
   }
 
   const { open, offer, room, form, members } = page;
@@ -149,9 +150,16 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
             on: { label: HOST_WORDS.formOn, value: form.on },
             price: { label: HOST_WORDS.formPrice(input.regularPricePer15Cents), value: form.price },
             time: { label: HOST_WORDS.formTime, value: form.minutes, choices: MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: timeWords(minutes) })) },
+            regularPricePer15Cents: input.regularPricePer15Cents,
             button: HOST_WORDS.formButton,
             small: HOST_WORDS.formSmall,
           }
+        : null,
+    // As the website's button under the two fields. Only where the app's calendar lets her change hours for members
+    // (the same position, "host_sell", and an account that is not paused): elsewhere the box there would not offer the choice.
+    memberHours:
+      may.sell && form && !page.idNeeded && page.memberHours
+        ? { button: HOST_WORDS.memberHoursAdd, line: page.memberHours.weeklyMinutes > 0 ? HOST_WORDS.memberHoursNow(page.memberHours.weeklyMinutes) : null }
         : null,
     members: members
       ? {
@@ -165,8 +173,6 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
   };
 }
 
-/** A price as a person types it in whole cents: "7", "7.5", "7.50"; and "7,50" from a phone that has no dot key. */
-const WHOLE_CENTS = /^\d+([.,]\d{1,2})?$/;
 
 /**
  * The app's answer about a change, from the website's reading of it. `typedPrice` is the price as

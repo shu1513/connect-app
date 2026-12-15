@@ -92,6 +92,7 @@ export function HoursGrid({
   dates,
   off,
   forMembers,
+  startMembers = false,
   owner,
 }: {
   /** Whose calendar this is. It goes back with Save: a tab left open while someone else signed in in this browser must not save its hours to that other account. */
@@ -106,7 +107,11 @@ export function HoursGrid({
   off: Array<{ startsAt: string; endsAt: string }>;
   /** Whether the "Members only" tick is offered: the rule is the server's (`mayKeepMemberHours`). */
   forMembers: boolean;
+  /** She came by "Add hours just for members" on her Hosting page: the box for new hours is open, with "Members only" chosen. */
+  startMembers?: boolean;
 }) {
+  // Once only: after a save the calendar is drawn anew, and the box must not open a second time.
+  const [openForMembers, setOpenForMembers] = useState(startMembers && forMembers);
   // Her hours as the server sent them. The same hours sent again (the page drawn anew for another reason) are the same thing: what she painted stays.
   const stamp = JSON.stringify([weekly, dates]);
   const saved = useMemo<SavedHours>(() => {
@@ -120,7 +125,8 @@ export function HoursGrid({
   // How far the window of hours is scrolled: kept here, so it is where she left it after a save draws the calendar anew.
   const scrolledTo = useRef<number | null>(null);
 
-  const send = (set: HoursToSave, choices?: Choices) =>
+  const send = (set: HoursToSave, choices?: Choices) => {
+    setOpenForMembers(false);
     startTransition(async () => {
       let answer: HoursAnswer;
       try {
@@ -141,6 +147,7 @@ export function HoursGrid({
         setSaid({ words: answer.refused, bad: true });
       }
     });
+  };
 
   return (
     <div data-hours-grid>
@@ -169,11 +176,20 @@ export function HoursGrid({
       {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
       {/* While a save is on its way nothing here answers: a block painted then was not sent, and would be gone when the saved hours are drawn. */}
       <div hidden={asked !== null} inert={pending}>
-        <Painter key={stamp} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
+        <Painter key={stamp} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
       </div>
     </div>
   );
 }
+
+/**
+ * The look of her hours. Open to everyone: green (the founder, 13 December 2026). For members only: blue (the founder,
+ * 14 December 2026). A date's own hours have a dashed edge in both.
+ */
+const LOOK = {
+  open: { usual: "bg-[#bbf7d0]", own: "border border-dashed border-[#166534] bg-[#dcfce7]", lifted: "opacity-70 ring-2 ring-[#166534]", ink: "text-[#14532d]", grip: "bg-[#166534]/40", fresh: "border border-dashed border-[#166534] bg-[#bbf7d0]/60 text-[#14532d]" },
+  members: { usual: "bg-[#bfdbfe]", own: "border border-dashed border-[#1e40af] bg-[#dbeafe]", lifted: "opacity-70 ring-2 ring-[#1e40af]", ink: "text-[#1e3a8a]", grip: "bg-[#1e40af]/40", fresh: "border border-dashed border-[#1e40af] bg-[#bfdbfe]/60 text-[#1e3a8a]" },
+} as const;
 
 /** What the server answered, said where she is looking: by the buttons. */
 function SaidLine({ said }: { said: Said | null }) {
@@ -202,6 +218,7 @@ function Painter({
   today,
   off,
   forMembers,
+  startMembers,
   shown,
   onShow,
   scrolledRef,
@@ -215,6 +232,7 @@ function Painter({
   today: string;
   off: Array<{ startsAt: string; endsAt: string }>;
   forMembers: boolean;
+  startMembers: boolean;
   shown: string;
   onShow: (day: string) => void;
   /** How far the window of hours is scrolled, kept by the piece above. */
@@ -230,7 +248,12 @@ function Painter({
     () => null,
   );
   const [draft, setDraft] = useState(() => startDraft(saved));
-  const [box, setBox] = useState<BoxState | null>(null);
+  // Open from the start for someone who came to add hours for her members: today, 9 to 10, as "Add hours" opens it, with "Members only" chosen.
+  const [box, setBox] = useState<BoxState | null>(() =>
+    startMembers
+      ? { day: today, ref: null, from: clockField(540), to: clockField(600), membersOnly: true, scope: ownOn(saved, startDraft(saved), today) !== null ? "date" : "usual", weekdays: [weekdayOfDay(today)], pickDay: true, problem: null }
+      : null,
+  );
   const [dayBox, setDayBox] = useState<string | null>(null);
   const [drag, setDrag] = useState<Paint | Pull | null>(null);
   const hoursWindow = useRef<HTMLDivElement>(null);
@@ -540,21 +563,23 @@ function Painter({
                     const pulled = drag && drag.kind !== "paint" && drag.day === one && refKey(drag.ref) === key ? drag : null;
                     const inBox = box && box.ref && box.day === one && refKey(box.ref) === key ? boxTimes : null;
                     const at = pulled ?? inBox ?? block;
-                    const label = `${dayLong(one)}, ${blockWords(at)}, ${own ? GRID_WORDS.onlyMark.toLowerCase() : everyWords(weekdayOfDay(one)).toLowerCase()}${block.membersOnly ? `, ${GRID_WORDS.membersOnly.toLowerCase()}` : ""}`;
-                    // Her open hours are green (the founder, 13 December 2026); they were light orange, the colour the calendar of calls gives a call she hosts.
-                    const look = `${own ? "border border-dashed border-[#166534] bg-[#dcfce7]" : "bg-[#bbf7d0]"} ${pulled || inBox ? "opacity-70 ring-2 ring-[#166534]" : ""} text-[#14532d]`;
+                    // While its box is open, a block is drawn as the box stands: also who can book it.
+                    const members = inBox && box ? box.membersOnly : block.membersOnly;
+                    const label = `${dayLong(one)}, ${blockWords(at)}, ${own ? GRID_WORDS.onlyMark.toLowerCase() : everyWords(weekdayOfDay(one)).toLowerCase()}${members ? `, ${GRID_WORDS.membersOnly.toLowerCase()}` : ""}`;
+                    const tone = members ? LOOK.members : LOOK.open;
+                    const look = `${own ? tone.own : tone.usual} ${pulled || inBox ? tone.lifted : ""} ${tone.ink}`;
                     const inside = (
                       <>
                         {/* Over two lines where the day is narrow: a block is at least a quarter of an hour tall, an hour has room for both. */}
                         <span className="block">
                           {clockWords(at.startMinute)} – {clockWords(at.endMinute)}
                         </span>
-                        {(own || block.membersOnly) && <span className="block overflow-hidden text-[10px] text-ellipsis whitespace-nowrap">{[...(own ? [GRID_WORDS.onlyMark] : []), ...(block.membersOnly ? [GRID_WORDS.membersMark] : [])].join(" · ")}</span>}
+                        {(own || members) && <span className="block overflow-hidden text-[10px] text-ellipsis whitespace-nowrap">{[...(own ? [GRID_WORDS.onlyMark] : []), ...(members ? [GRID_WORDS.membersMark] : [])].join(" · ")}</span>}
                       </>
                     );
                     const frame = "flex h-full w-full flex-col justify-start overflow-hidden rounded-md px-1 text-left text-[11px] leading-[13px]";
                     return (
-                      <div key={key} className="absolute right-px left-px" style={place(at)} data-hours-block={`${at.startMinute}-${at.endMinute}`} data-hours-kind={own ? "date" : "usual"} data-hours-members={block.membersOnly ? "" : undefined}>
+                      <div key={key} className="absolute right-px left-px" style={place(at)} data-hours-block={`${at.startMinute}-${at.endMinute}`} data-hours-kind={own ? "date" : "usual"} data-hours-members={members ? "" : undefined}>
                         {mine ? (
                           <>
                             <button
@@ -571,10 +596,10 @@ function Painter({
                             </button>
                             {/* The two edges: a strip to drag, over the block's edge. Under a finger it does not scroll the page. */}
                             <span aria-hidden className="absolute inset-x-0 -top-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-top-2 [@media(pointer:coarse)]:h-4" data-hours-handle="start" onClick={pressed(one, block.ref, block)} {...pull("start", one, block.ref, block)}>
-                              <span className="mx-auto mt-1.5 block h-0.5 w-5 rounded-full bg-[#166534]/40 [@media(pointer:coarse)]:mt-2.5" />
+                              <span className={`mx-auto mt-1.5 block h-0.5 w-5 rounded-full ${tone.grip} [@media(pointer:coarse)]:mt-2.5`} />
                             </span>
                             <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 cursor-ns-resize touch-none [@media(pointer:coarse)]:-bottom-2 [@media(pointer:coarse)]:h-4" data-hours-handle="end" onClick={pressed(one, block.ref, block)} {...pull("end", one, block.ref, block)}>
-                              <span className="mx-auto mt-0.5 block h-0.5 w-5 rounded-full bg-[#166534]/40 [@media(pointer:coarse)]:mt-1" />
+                              <span className={`mx-auto mt-0.5 block h-0.5 w-5 rounded-full ${tone.grip} [@media(pointer:coarse)]:mt-1`} />
                             </span>
                           </>
                         ) : (
@@ -585,7 +610,7 @@ function Painter({
                   })}
                   {/* A block that does not exist yet: being painted, or waiting in its box. */}
                   {painting && (
-                    <div className="pointer-events-none absolute right-px left-px rounded-md border border-dashed border-[#166534] bg-[#bbf7d0]/60 px-1 text-[11px] leading-[13px] text-[#14532d]" style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`}>
+                    <div className={`pointer-events-none absolute right-px left-px rounded-md px-1 text-[11px] leading-[13px] ${drag?.kind !== "paint" && box?.membersOnly ? LOOK.members.fresh : LOOK.open.fresh}`} style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`} data-hours-members={drag?.kind !== "paint" && box?.membersOnly ? "" : undefined}>
                       {clockWords(painting.startMinute)} – {clockWords(painting.endMinute)}
                     </div>
                   )}
@@ -605,8 +630,9 @@ function Painter({
       </div>
 
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-hours-key>
-        <Key look="bg-[#bbf7d0]" words={GRID_WORDS.keyUsual} />
-        <Key look="border border-dashed border-[#166534] bg-[#dcfce7]" words={GRID_WORDS.keyOwn} />
+        <Key look={LOOK.open.usual} words={GRID_WORDS.keyUsual} />
+        <Key look={LOOK.open.own} words={GRID_WORDS.keyOwn} />
+        {forMembers && <Key look={LOOK.members.usual} words={GRID_WORDS.membersOnly} />}
         {offParts.length > 0 && <Key look="bg-[#d6d3d1]" words={GRID_WORDS.timeOff} />}
       </p>
 
@@ -703,14 +729,20 @@ function Painter({
             ) : (
               <p className="mt-3 opacity-80">{boxFixed === "date" ? GRID_WORDS.ownNote : GRID_WORDS.farNote}</p>
             )}
+            {/* Who can book these hours: one of two, so radio buttons (the founder, 14 December 2026). What "Members only" means is said once it is chosen. */}
             {forMembers && (
-              <>
-                <label className="mt-2 flex min-h-11 items-center gap-2">
-                  <input type="checkbox" name="membersOnly" checked={box.membersOnly} onChange={(event) => setBox({ ...box, membersOnly: event.target.checked, problem: null })} />
+              <fieldset className="mt-3" data-hours-who>
+                <legend className="font-semibold">{GRID_WORDS.whoTitle}</legend>
+                <label className="flex min-h-11 items-center gap-2">
+                  <input type="radio" name="membersOnly" value="0" checked={!box.membersOnly} onChange={() => setBox({ ...box, membersOnly: false, problem: null })} />
+                  {GRID_WORDS.everyone}
+                </label>
+                <label className="flex min-h-11 items-center gap-2">
+                  <input type="radio" name="membersOnly" value="1" checked={box.membersOnly} onChange={() => setBox({ ...box, membersOnly: true, problem: null })} />
                   {GRID_WORDS.membersOnly}
                 </label>
-                <p className="opacity-70">{GRID_WORDS.membersHint}</p>
-              </>
+                {box.membersOnly && <p className="opacity-70">{GRID_WORDS.membersHint}</p>}
+              </fieldset>
             )}
             {box.problem && (
               <p role="alert" className="mt-3 rounded border border-red-600 p-3" data-hours-problem>

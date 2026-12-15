@@ -86,6 +86,9 @@ export const GRID_WORDS = {
   repeat: "Repeat",
   everyWeek: "Every week",
   alsoOn: "On these days",
+  /** Who can book a block: one of two, chosen with radio buttons (the founder, 14 December 2026). The second choice is `membersOnly`. */
+  whoTitle: "Who can book",
+  everyone: "Everyone",
   membersOnly: "Members only",
   membersHint: 'Hours marked "Members only" can be booked by your members with their membership time, and by nobody else. They count toward the room you have for members like any other hours.',
   done: "Done",

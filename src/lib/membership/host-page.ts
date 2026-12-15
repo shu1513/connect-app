@@ -11,9 +11,10 @@
  * is, is the caller's to know: the host's id comes from the login, never from a form.
  */
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipOffer } from "@/db/schema";
+import { mayKeepMemberHours } from "@/lib/booking/calendar";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { commaAsPoint } from "@/lib/refunds/rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
@@ -109,6 +110,11 @@ export type HostMembershipPage =
       idNeeded: Exclude<HostIdStand, "passed"> | null;
       /** The form that asks what a change would do, as it stands: the tick, the price as the field shows it, and the time. Null where there is no form. */
       form: { on: boolean; price: string; minutes: number } | null;
+      /**
+       * Hours for members only (plans/123): how many minutes of her usual week are such hours. Null for a host who may
+       * not keep such hours (the calendar's own rule, `mayKeepMemberHours`): she is shown no way to add them.
+       */
+      memberHours: { weeklyMinutes: number } | null;
       /** Her open invitations, counted. (Seeing them and taking one back is on the Contacts page.) */
       invitations: number;
       /** Her members, invitations left out. Null for a host who has not had a membership yet: she is not shown an empty list. */
@@ -130,7 +136,12 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
       ? (await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, members.map(({ membership }) => membership.customerId)))).map((row) => [row.id, row.name])
       : [],
   );
-  const [hours, promised] = await Promise.all([hostMinutes(db, hostId), promisedMinutes(db, hostId, now)]);
+  const [hours, promised, keepsMemberHours, memberBlocks] = await Promise.all([
+    hostMinutes(db, hostId),
+    promisedMinutes(db, hostId, now),
+    mayKeepMemberHours(hostId),
+    db.select({ startMinute: schema.weeklyHours.startMinute, endMinute: schema.weeklyHours.endMinute }).from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, hostId), eq(schema.weeklyHours.membersOnly, true))),
+  ]);
   const roomFor = offer && offer.includedMinutes > 0 ? Math.max(0, Math.floor((hours - promised) / offer.includedMinutes)) : 0;
   const invitations = members.filter(({ membership }) => membership.status === "invited" && membership.inviteExpiresAt && membership.inviteExpiresAt > now);
   const listed = members.filter(({ membership }) => membership.status !== "invited");
@@ -147,6 +158,7 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     cannotOffer,
     idNeeded: idStand === "passed" ? null : idStand,
     form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: ((offer?.pricePer15Cents ?? regular ?? MEMBERSHIP.minPricePer15Cents) / 100).toFixed(2), minutes: offer?.includedMinutes ?? 120 } : null,
+    memberHours: keepsMemberHours ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.
     members: offer || listed.length > 0 ? listed.map(({ membership, month }) => memberRow({ membership, month, name: names.get(membership.customerId) ?? null, open, now })) : null,

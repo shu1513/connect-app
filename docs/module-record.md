@@ -18055,3 +18055,34 @@ is open until …." and no longer adds "and a place is kept for them until then"
 founder's words. The sentence shown right after inviting ("Invited. They have 24 hours to join,
 and a place is kept for them until then…") was not asked about and is unchanged. Checked: the whole
 test suite, the type check and the style check. Not looked at in a browser or on a phone.
+
+## Hours for members in blue, a button to add them, and the month's total (plan 123, 14 December 2026)
+
+The founder asked for four things about a host's membership (plans/123-members-hours-and-month-total.md),
+and all four are on the website and in the phone apps.
+
+- **Blue.** On "Available hours", hours for members only are light blue with dark blue words;
+  hours for everyone stay green. The word "Members" stays on the block, and the colour key under
+  the calendar says "Members only" for a host who may keep such hours. A block follows its box
+  while the box is open, so it turns blue as soon as "Members only" is chosen.
+- **Radio buttons.** The box for hours asks "Who can book": "Everyone" or "Members only". It was
+  a tick box. The sentence that explains "Members only" is shown once it is chosen. In the apps
+  the two choices under "Repeat" are round too (`Tick` has a `radio` look).
+- **"Add hours just for members".** A button in the Membership box on Hosting, under "Time
+  included each month", for a host who may keep such hours. It opens the calendar with the box for
+  new hours open and "Members only" chosen (`/host/calendar?members=1`; in the apps the calendar
+  screen with `members=1`). The box opens once: not again after a save. Beside the button: "You
+  have 1 hour a week just for members.", counted from her usual week and left out at zero.
+- **The month's total while she types.** "Members pay $160.00 a month. Your regular price for 2
+  hours is $200.00." under the two fields, from one function for both
+  (`src/lib/home/membership-total.ts`). It is only shown; the page that confirms works the amount
+  out again on the server.
+
+Nothing in the database changed, nor what is saved or who may book what. An app installed before
+this keeps working with its tick box and green blocks. Which points are the builder's own choices
+is listed in the plan.
+
+Checked: the tests, the type check and the style check of the website and of the app. Walked in a
+browser on a private copy at a phone's width: the total while typing, the button, the box opened
+by it with "Members only" chosen, a blue block, Save, and the line that counts the hours; and the
+week at a desktop's width. The app's screens were not looked at on a phone or a simulator.

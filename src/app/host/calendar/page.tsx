@@ -25,7 +25,8 @@ export const metadata: Metadata = { title: "Available hours" };
 
 export default async function HostCalendarPage(props: PageProps<"/host/calendar">) {
   const user = await requireUser("/host/calendar");
-  const notice = readNotice("/host/calendar", await props.searchParams);
+  const params = await props.searchParams;
+  const notice = readNotice("/host/calendar", params);
   const calendar = await calendarOf(user.id, user.timeZone);
   const { hours, off } = await hoursAndTimeOff(user.id, new Date());
   // The dates that have their own hours, and today's date: both in her calendar's time zone, as everything on this page is.
@@ -76,6 +77,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         dates={ownDays.filter((date) => date.day >= addDays(today, -7))}
         off={off.map((t) => ({ startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString() }))}
         forMembers={forMembers}
+        // From "Add hours just for members" on her Hosting page: the box for new hours opens with "Members only" chosen.
+        startMembers={params.members === "1"}
       />
 
       {ownBookings.length > 0 && (
