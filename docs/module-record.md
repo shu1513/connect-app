@@ -18430,9 +18430,8 @@ here; two are named at the end and are not fixed.
   confirmed account comes off her page (staff take it off, or she disconnects it herself), the
   page goes back to waiting, and her members cannot book. They were still renewed and charged. Now the renewal pauses, as it does while she is
   paused for missed calls, and the member reads the same words: she is not taking calls at the
-  moment. Not built: the letter "she takes calls again" is sent when a pause for missed calls
-  is lifted, and no letter is sent when such a page is approved again. The member can resume on
-  the membership's page.
+  moment. When her page is approved again, those members get the letter "You can resume your
+  membership" that a lifted pause for missed calls sends (added after CodeRabbit's reading).
 - **A membership includes at least as much time as the host's shortest call.** With 30 minutes
   included and only 60-minute calls offered, a member would pay every month and could book
   nothing. Saving such a membership is refused: "Your shortest call is 60 minutes, so a
@@ -18491,3 +18490,24 @@ the bank that had begun, while the part waits for a report. Either only places a
 keeps the report's mark, and held money already waits for staff's decision.
 
 The three proofs on the private copy were run again after these changes, and pass.
+
+CodeRabbit read the change and left five comments. Three were taken:
+
+- *A month's payment refused because her page is not approved* paused the member with the
+  reason of the general switch, and a member paused that way comes back on today's offer. It now
+  pauses with the reason a renewal is paused for then, which keeps the time and the price the
+  member had.
+- *The choices of less time* no longer show an amount under her shortest call, which saving
+  would refuse.
+- *The promised letter.* A member paused because her page was not approved is written to when
+  the page is approved again (`approveIfReadyIn`), unless she is paused for missed calls: lifting
+  that pause writes it.
+
+Not taken: that the helper can still place a hold for a part in the moment a report arrives
+(the hold keeps the report's mark and waits for staff, as held money does); and that a call
+whose payment was refunded in full still counts as "money at stake" for a refund request. That
+is how the app has always counted it, such a request is shown to be answered, and answering it
+ends the hold: the bug fixed here was the request nobody was shown.
+
+Read only, not tried: these three, the refused month's payment, and the letter at approval.
+The three proofs on the private copy were run once more after them, and pass.

@@ -32,7 +32,7 @@ import { queueJoinedEmail, queuePaymentFailedEmail, queueReceiptEmail } from "./
 import { isCurrent, lockForMonth, monthOwner, type LockedMonth } from "./locks";
 import { openMonth, recordChargeOwedBack, recordOddCharge } from "./months";
 import { hostMinutes, keepsPlace, promisedMinutes } from "./room";
-import { giveUpAt, holdTiming, monthEnd, monthTotalCents, nextTryAt } from "./rules";
+import { giveUpAt, holdTiming, HOST_CALLS_PAUSE, monthEnd, monthTotalCents, nextTryAt } from "./rules";
 import { settleAfterGivenUp } from "./state";
 
 const months = schema.membershipMonths;
@@ -319,7 +319,7 @@ async function recordFailedTry(tx: Tx, locked: LockedMonth, input: { needsAction
 }
 
 /** Why a hold that has arrived cannot be accepted, or null if it can. */
-async function whyNotAccept(tx: Tx, locked: LockedMonth, intent: Stripe.PaymentIntent, authorisedAt: Date, now: Date): Promise<"ending" | "card_step" | "no_room" | "switch" | "offer_off" | "given_up" | null> {
+async function whyNotAccept(tx: Tx, locked: LockedMonth, intent: Stripe.PaymentIntent, authorisedAt: Date, now: Date): Promise<"ending" | "card_step" | "no_room" | "switch" | "offer_off" | "given_up" | "page" | null> {
   const { membership, month } = locked;
   if (intent.amount !== month.totalCents || intent.metadata?.monthId !== month.id) return "card_step";
   if (!isCurrent(locked) || !["joining", "unpaid", "active"].includes(membership.status)) return "ending";
@@ -337,7 +337,7 @@ async function whyNotAccept(tx: Tx, locked: LockedMonth, intent: Stripe.PaymentI
   // Nor while her page is not approved: nobody can book her then, so no month's money is taken, also not by a
   // payment that was still open when the page went back to waiting (close.ts, whyNoRenewal, is the same rule).
   const [page] = await tx.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-  if (page?.status !== "approved") return "switch";
+  if (page?.status !== "approved") return "page";
   if (kind === "renewal") {
     // The same one calculation that allowed the renewal to be written down, so the answer cannot
     // depend on whose renewal came first. (Months of other members that have started go on beside it.)
@@ -463,8 +463,11 @@ export async function recordIntent(seen: MembershipMonth, intent: Stripe.Payment
         }
       }
       if (why) {
-        await tx.update(months).set({ endedHow: why === "switch" || why === "offer_off" ? "no_room" : why, updatedAt: now }).where(eq(months.id, month.id));
-        await settleAfterGivenUp(tx, locked, why, now);
+        // Her page is not approved: the month ends as for a switch, and the member is paused for the reason a
+        // renewal is paused for then (close.ts), which keeps the time and the price they had for when they resume.
+        const how = why === "page" ? "switch" : why;
+        await tx.update(months).set({ endedHow: how === "switch" || how === "offer_off" ? "no_room" : how, updatedAt: now }).where(eq(months.id, month.id));
+        await settleAfterGivenUp(tx, locked, how, now, why === "page" ? HOST_CALLS_PAUSE : undefined);
         release = true;
         return;
       }

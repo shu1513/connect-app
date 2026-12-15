@@ -4,7 +4,9 @@
  */
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { queueHostTakesCallsAgainEmail } from "@/lib/membership/emails";
 import { lockCalendar } from "@/lib/membership/locks";
+import { HOST_CALLS_PAUSE } from "@/lib/membership/rules";
 import { memberPriceFloor } from "@/lib/membership/room";
 import { cleanUpEndedMemberships, endMembershipsOf } from "@/lib/membership/state";
 import { hostPriceProblem, MAX_PRICE_PER_15_CENTS, topPriceOf, topPriceProblem } from "@/lib/payments/pricing";
@@ -372,6 +374,13 @@ export async function approveIfReadyIn(tx: Tx, userId: string): Promise<boolean>
   // Nobody decided: `decidedBy` stays empty, which is how a page that went live by itself is told from one staff approved.
   await tx.update(schema.hostProfiles).set({ status: "approved", decidedBy: null, decidedAt: at, decidedReason: null, updatedAt: at }).where(eq(schema.hostProfiles.userId, userId));
   await queueProfileDecisionEmail(tx, { userId, decision: "approved" });
+  // Members whose renewal was paused while her page was not approved (membership/close.ts) were told "we write to you
+  // when she takes calls again": this is that letter. Not while she is paused for missed calls: lifting that pause writes it.
+  const [page] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+  if (!page?.callsPausedAt) {
+    const waiting = await tx.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, userId), eq(schema.memberships.status, "paused"), eq(schema.memberships.pausedReason, HOST_CALLS_PAUSE)));
+    for (const membership of waiting) await queueHostTakesCallsAgainEmail(tx, membership, null, at);
+  }
   return true;
 }
 
