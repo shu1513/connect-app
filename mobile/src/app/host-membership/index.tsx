@@ -194,7 +194,8 @@ export default function HostMembershipScreen() {
   const { change, members } = page;
   const idle = busy === null;
   // What a month costs a member, said while she types (plans/123). Shown only: the next screen is the server's own figures.
-  const total = change && typed ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null }) : null;
+  // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
+  const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null }) : null;
   const at = (button: string, row: AppHostMember) => busy === `${button}:${row.id}`;
 
   return (

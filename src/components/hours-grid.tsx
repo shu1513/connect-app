@@ -112,6 +112,10 @@ export function HoursGrid({
 }) {
   // Once only: after a save the calendar is drawn anew, and the box must not open a second time.
   const [openForMembers, setOpenForMembers] = useState(startMembers && forMembers);
+  // The address loses its "members=1" as soon as the page is drawn: loading the page again must not open the box again.
+  useEffect(() => {
+    if (startMembers && new URLSearchParams(window.location.search).has("members")) window.history.replaceState(null, "", window.location.pathname);
+  }, [startMembers]);
   // Her hours as the server sent them. The same hours sent again (the page drawn anew for another reason) are the same thing: what she painted stays.
   const stamp = JSON.stringify([weekly, dates]);
   const saved = useMemo<SavedHours>(() => {

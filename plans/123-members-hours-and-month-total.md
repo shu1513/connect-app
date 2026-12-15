@@ -50,6 +50,8 @@ All four are on the website and in the phone apps.
   is left out when the count is zero.
 - **The second sentence of the total is left out when it says nothing new**: when her member
   price is the same as her regular price, or she has no regular price.
+- **The total says nothing while "Offer a membership" is not ticked.** Switching off keeps the
+  price and the time she has, whatever the two fields hold.
 - **The total says nothing for a price that is no amount** ("abc", or more than two places
   after the point). The next page says what is wrong, as before.
 - **The hint under "Members only" shows only once it is chosen.** One sentence less for
@@ -75,5 +77,9 @@ All four are on the website and in the phone apps.
 ## Not built
 
 - Nothing asked for was left out.
+- A price she typed and has not confirmed is not carried along when she presses "Add hours just
+  for members" and later comes back by a link. Nothing was saved at that point; the browser's
+  Back button keeps it. Carrying it along would need the form to remember a draft, which nobody
+  asked for.
 - An app that was installed before this shows the old tick box and green blocks. It keeps
   working: nothing it reads was taken away.

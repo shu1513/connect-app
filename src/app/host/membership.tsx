@@ -95,7 +95,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
               </select>
             </label>
             {/* What a month costs a member, as she types (plans/123). */}
-            <MonthTotal price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: timeWords(minutes) }))} regularPricePer15Cents={regular} />
+            <MonthTotal on={form.on} price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: timeWords(minutes) }))} regularPricePer15Cents={regular} />
             {/* The way to hours for members only: her calendar, with the box for new hours open and "Members only" chosen. */}
             {page.memberHours && !page.idNeeded && (
               <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>

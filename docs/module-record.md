@@ -18086,3 +18086,11 @@ Checked: the tests, the type check and the style check of the website and of the
 browser on a private copy at a phone's width: the total while typing, the button, the box opened
 by it with "Members only" chosen, a blue block, Save, and the line that counts the hours; and the
 week at a desktop's width. The app's screens were not looked at on a phone or a simulator.
+
+Astra (GPT-6.3 Astra) read the change and named four points. Three were taken: the total says
+nothing while "Offer a membership" is not ticked (switching off keeps her price and time, whatever
+the fields hold); the total reads the fields once when the page is drawn (the browser may have put
+back what she typed); and the address loses its "members=1" once the box has opened, so loading
+the page again does not open it again. Not taken: that a price typed and not yet confirmed is gone
+when she presses "Add hours just for members" and comes back by a link. Nothing was saved at that
+point, and the browser's own Back keeps it.
