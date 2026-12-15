@@ -419,6 +419,27 @@ export function refundFellAwayWords(facts: DebtFacts, paidBack: string | null): 
 const fromOwnAccountWords = (hostName: string, amount: string) =>
   `\n\n${hostName} is paid in their own name. This refund had taken their part out of their own Stripe account, and Stripe did not put it back when the refund failed: the money is in ${APP_NAME}'s Stripe balance. ${amount} is missing in their account. The app does not send it by itself. This one needs you: send ${amount} to the host in Stripe. It is on the list "Owed by hand".`;
 
+/**
+ * To the founders, when a refund of a tip, a contribution or a member's time is over and never reached the card: Stripe
+ * had taken it and then said it failed, or Stripe refuses it because an earlier refund of the same payment failed.
+ * The app has stopped trying (docs/module-record.md, "A refund that can never be paid").
+ */
+export function refundStoppedWordsForFounder(input: { what: string; customerName: string; hostName: string; refunded: string; reason: string; how: "failed" | "refused"; of: "contribution" | "membership"; fromOwnAccount?: string | null }): Told {
+  return {
+    subject: `A refund could not be paid: ${input.customerName}, ${input.refunded}`,
+    text:
+      (input.how === "failed"
+        ? `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was taken by Stripe and then failed: the customer's bank sent it back. What Stripe says: ${input.reason}`
+        : `The refund of ${input.refunded} to ${input.customerName} for ${input.what} was refused by Stripe, because an earlier refund of the same payment had failed at the customer's bank. What Stripe says: ${input.reason}`) +
+      `\n\n${input.customerName} did not get the money. Stripe takes no other refund of a payment after one has failed, so the app has stopped trying. ` +
+      (input.of === "membership"
+        ? `It still counts as owed to the member, and their page says that ${APP_NAME} will write to them. `
+        : `The app never counted this refund as given: the payment and ${input.hostName}'s share are as they were. `) +
+      `This one needs you: ask ${input.customerName} how they want the money, and pay it by hand. It is on the list "Owed by hand".` +
+      (input.fromOwnAccount ? fromOwnAccountWords(input.hostName, input.fromOwnAccount) : ""),
+  };
+}
+
 export function refundNeverArrivedWordsForFounder(input: { what: string; customerName: string; refunded: string; reason: string; hostName?: string; fromOwnAccount?: string | null }): Told {
   return {
     subject: `A refund did not go through: ${input.customerName}, ${input.refunded}`,

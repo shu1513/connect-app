@@ -203,6 +203,15 @@ describe("money on its way back to a member's card, line by line", () => {
     expect(waiting.startsWith("$5.00 is to be paid back to your card, and could not be sent yet.")).toBe(true);
     for (const state of ["owed", "on_its_way", "waiting"] as const) expect(plain(MEMBER_WORDS.payBack(line, state)).startsWith("$5.00 paid back")).toBe(false);
   });
+
+  it("says of a pay-back whose tries ended for good that it is paid another way, and no longer that it is tried again", () => {
+    const stopped = plain(MEMBER_WORDS.payBack({ ...line, stoppedAt: at }, "waiting"));
+    expect(stopped.startsWith("$5.00 is to be paid back to you, and your bank did not take it on your card.")).toBe(true);
+    expect(stopped).toContain("will write to you about another way to pay it");
+    expect(stopped).not.toContain("keep trying");
+    // One that only waits (a refusal for another reason, a disputed month) still says that it is tried again.
+    expect(plain(MEMBER_WORDS.payBack({ ...line, stoppedAt: null }, "waiting"))).toContain("We keep trying");
+  });
 });
 
 describe("what a member reads before booking from their membership's time", () => {

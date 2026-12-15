@@ -17,6 +17,7 @@
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
+import { APP_NAME } from "@/lib/home/app-name";
 import { formatMoney } from "@/lib/payments/access";
 import type { OwnFourteenDays } from "./fourteen-days";
 import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, timeWords } from "./rules";
@@ -67,7 +68,8 @@ const NOT_CHARGED: Record<string, string> = {
  * - "paid": the bank says it is paid. Nothing else is ever called paid;
  * - "waiting": it could not be sent: a try failed at the bank, or the month's payment is disputed
  *   with the member's bank, which freezes it. It is tried again by itself, and a person at Connect
- *   is shown it.
+ *   is shown it. Also one whose tries ended for good (`stoppedAt`): that one is paid by hand, and
+ *   its sentence says so (MEMBER_WORDS.payBack).
  */
 export type PayBackState = "owed" | "on_its_way" | "paid" | "waiting";
 export function payBackState(line: Pick<MembershipRefund, "status" | "lastFailedAt">, month: { dispute: string }): PayBackState {
@@ -265,8 +267,9 @@ export const MEMBER_WORDS = {
    * bank has called paid. A line that could not be sent says so (the website's page had no sentence for that before
    * plans/45-phone-apps/13-memberships.md: it read "is being paid back" like any other).
    */
-  payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt">, state: PayBackState): Part[] => {
+  payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null }, state: PayBackState): Part[] => {
     const amount = formatMoney(line.amountCents);
+    if (state === "waiting" && line.stoppedAt) return [`${amount} is to be paid back to you, and your bank did not take it on your card. ${APP_NAME} will write to you about another way to pay it. ${line.reason}`];
     if (state === "waiting") return [`${amount} is to be paid back to your card, and could not be sent yet. We keep trying and are looking into it; you do not need to do anything. ${line.reason}`];
     if (state === "paid") return [`${amount} paid back to your card`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. ${line.reason}`];
     return [`${amount} is being paid back to your card. ${line.reason}`];

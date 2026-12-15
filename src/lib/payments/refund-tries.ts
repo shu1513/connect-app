@@ -19,6 +19,22 @@ import { SEARCH_WITHIN_MS } from "./operations";
 import { lookUp, stripe } from "./stripe";
 import { APP_NAME } from "@/lib/home/app-name";
 
+/**
+ * Stripe's "no" to a refund of a charge one of whose earlier refunds failed at the customer's bank. Stripe then
+ * takes no further refund of that charge, so a line that gets this answer is never tried again
+ * (docs/module-record.md, "A refund that can never be paid"). Asked of Stripe's test mode on 15 December 2026: the refusal carries
+ * no code, only these words ("A previous attempt to refund charge ch_... to card card_... failed"). Should Stripe
+ * ever word it differently, such a line is simply tried again every hour, as every refused line was before.
+ */
+export const takesNoMoreRefunds = (message: string | null | undefined): boolean => /previous attempt to refund/i.test(message ?? "");
+
+/**
+ * Whether a try that failed ends its line for good: Stripe had taken the refund and then says that it failed (the
+ * bank sent it back, or it was cancelled), or Stripe refuses it because an earlier refund of the charge failed.
+ * Any other "no" (a refusal for another reason, a request that was never sent) leaves the line owed, for a next try.
+ */
+export const failedForGood = (outcome: { stripeRefundId: string | null; why?: string | null }): "failed" | "refused" | null => (outcome.stripeRefundId ? "failed" : takesNoMoreRefunds(outcome.why) ? "refused" : null);
+
 /** One try of one line, and the payment at Stripe it is sent to. */
 export type RefundTry = { intentId: string; refundId: string; attempt: number };
 

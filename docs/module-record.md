@@ -18733,3 +18733,74 @@ database change, not only this one. `render.yaml` and step 4 of
 After the merge with main and these edits, the real try against Stripe's test mode was run once
 more, with the same result.
 
+## A refund that can never be paid (15 December 2026)
+
+Found while fixing the point above, reported to the founder, who said to fix it.
+
+**What was wrong.** A refund of a tip or a contribution, and a member's pay-back, are each a line
+that says "owed" and is sent to Stripe in tries. When a try failed, the line was owed again and
+tried an hour later, with no end. That is right for a passing problem. It is wrong when the
+customer's bank has sent a refund back: Stripe then refuses every later refund of that payment
+(asked in test mode on 15 December; its refusal has no code, only the words "A previous attempt
+to refund charge ... to card ... failed"). So the app asked Stripe every hour for ever, the
+customer never got the money, and no email went out. For a membership the health check did turn
+"not healthy" after two hours and the founder's page listed the line with "it is tried again
+every hour"; for a tip or a contribution nothing showed it.
+
+**What is built.** Example: Ben gives Ana a $25.00 tip, Ana gives $5.00 back, and Ben's bank
+sends the refund back.
+
+- A try ends its line for good in two cases (`failedForGood`, `src/lib/payments/refund-tries.ts`):
+  Stripe had taken the refund and then says it failed or was cancelled; or Stripe refuses it
+  with the words above. Any other "no", and a request that was never sent, leave the line owed
+  for a next try, as before.
+- A tip's or contribution's line is then "failed" (`applyRefundOutcome`,
+  `src/lib/contributions/refund.ts`). The books never counted it, so nothing else changes.
+- A member's pay-back stays "owed", because the month still holds the money as "to be paid
+  back", and gets a mark `stopped_at` (migration 0123; `stopForGood`,
+  `src/lib/membership/payback.ts`). A marked line is never sent again. This is also what now
+  happens to a pay-back that Stripe confirmed and that failed later; before, that one was owed
+  again and tried for ever too.
+- In the same step Ben goes onto the founder's list "Owed by hand" and the founders get one
+  email, "A refund could not be paid: Ben, $5.00" (`tellFoundersRefundStopped`,
+  `src/lib/disputes/takeback.ts`). For a host paid in her own name the email and the list also
+  carry what Stripe took out of her own account for it (the rule of the entry above).
+- A stopped pay-back no longer counts as "owed for more than 2 hours" in the health check and
+  is off the founder's short list of pay-backs that wait: it is on "Owed by hand" instead. The
+  member's page says "... your bank did not take it on your card. Creator Blvd will write to you
+  about another way to pay it." in place of "We keep trying".
+- The phone apps need no change: a member's sentence comes from the server, and tips and
+  contributions are not in the apps.
+
+**Not built, and why.**
+
+- No way for the founder to mark a stopped pay-back as paid by hand. So such a month stays
+  "closed" and never becomes "finished", and a host's take-back that waits for that pay-back
+  (a member's time given back after she collected) is never taken. Before this change both
+  were the same, with the hourly tries on top. How a payment by hand enters the month's books
+  is the founder's to decide.
+- A new refund can still be decided on a payment whose refund failed. Stripe refuses it, the
+  line ends at once and the founder is told again; the person is then on the list twice, once
+  for each refund. Refusing the decision itself would need the app to know that a charge takes
+  no more refunds before asking Stripe.
+- The rule knows Stripe's refusal by its words. Should Stripe word it differently, such a line
+  is tried again every hour, as before this change. A test holds the words.
+- A call's refund is not touched: it already ended at its first failure.
+
+Checked: the tests (eight new ones: the rule, the founder's email, the member's sentence), the
+type check and the style check. Tried for real against Stripe's test mode and a private copy of
+the test database, with Stripe's card whose refunds fail: a contribution's refund and a member's
+pay-back are confirmed by Stripe and then fail. A second refund of that contribution is
+refused by Stripe with its own words; its line is over at once, the giver is on the list for
+the $7.00, the founder has one email, and the helper two and four hours later asks Stripe
+nothing more. The member's pay-back is owed again and stopped; the month keeps the $10.00 as to
+be paid back; the member is on the list; one email; Stripe's message a second time and the
+helper three hours later change nothing; the member's sentence and the health check are as
+described; one more pay-back of that month is refused by Stripe and stopped at once; a pay-back
+that simply was not sent is still reported by the health check. Pretended, because Stripe's
+test mode never fails a refund that is still on its way: on a card whose refunds stay on
+their way (Stripe really took it), Stripe's answer "failed" was given to the app by the
+script: the line is over, one line on the list, one email, nothing twice; a refusal for
+another reason leaves the line owed for its next try; and for a share marked by hand as paid in
+the host's own name, the host's line and the sentence in the email.
+

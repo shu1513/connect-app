@@ -862,6 +862,13 @@
       "when": 1797359143122,
       "tag": "0122_owed_taken_from_own_account",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797364531711,
+      "tag": "0123_pay_back_stopped",
+      "breakpoints": true
     }
   ]
 }

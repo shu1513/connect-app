@@ -9,6 +9,10 @@
  * An outcome is applied only to the try it belongs to, so a late answer about an older try can
  * neither undo a newer one nor reopen a pay-back that is done.
  *
+ * The tries end for good when Stripe took one and then says it failed at the member's bank, or refuses
+ * it because an earlier refund of the charge failed: Stripe takes no other refund of that charge. The
+ * line then stays owed, is marked `stoppedAt`, and the founders pay it by hand (`stopForGood`).
+ *
  * A try whose answer never arrived is followed up as a call's refund and a contribution's refund
  * are (recover.ts; plans/20, "The pay-back's follow-up, hardened"), so that a pay-back is never
  * paid to the member twice.
@@ -19,7 +23,7 @@ import { db, schema } from "@/db";
 import type { MembershipRefund } from "@/db/schema";
 import { REFUND_SEND_TIMEOUT_MS, REFUND_SEND_WITHIN_MS } from "@/lib/payments/actions";
 import { lockPayment, MoneyError, NotSentError, OutcomeUnknownError, RETRY_AFTER_REFUSAL_MS, runOwnedOperation, type OwnedPlan, type Tx } from "@/lib/payments/operations";
-import { earlierTryAtStripe, refundOnStripesList } from "@/lib/payments/refund-tries";
+import { earlierTryAtStripe, failedForGood, refundOnStripesList } from "@/lib/payments/refund-tries";
 import { stripe } from "@/lib/payments/stripe";
 import { queuePayBackEmail } from "./emails";
 import { lockForMonth, monthOwner, type LockedMonth } from "./locks";
@@ -39,7 +43,8 @@ const lines = schema.membershipRefunds;
  */
 export type PayBackParams = { intentId: string; amountCents: number; monthId: string; refundId: string; attempt: number; sendByMs?: number; fromHostsAccount?: true };
 /** `tookFromHost`: Stripe has a refund for this line that took its money out of the host's own Stripe account. */
-export type PayBackOutcome = { refundId: string; attempt: number; stripeRefundId: string | null; status: "done" | "on_its_way" | "failed"; tookFromHost?: boolean };
+/** `why`: what Stripe says about a try that failed, where it said anything (a refund's failure reason, or the words of its "no"). */
+export type PayBackOutcome = { refundId: string; attempt: number; stripeRefundId: string | null; status: "done" | "on_its_way" | "failed"; tookFromHost?: boolean; why?: string | null };
 
 /**
  * Whether a refund Stripe has took its money out of the host's own Stripe account: Stripe's own word on the refund,
@@ -60,7 +65,8 @@ export function outcomeStatus(status: string | null): PayBackOutcome["status"] {
  * took its money out of the host's account, whatever became of it. `earlierTryAtStripe` passes over a refund that
  * failed at the member's bank, rightly for the member, who got nothing. But Stripe took the host's money back for
  * it all the same, and a try that had been recorded as "not made" never wrote that down. Such a try is not sent:
- * the taking is written down, and the pay-back stays owed, for a next try that does not ask for the host's account.
+ * the taking is written down, and the pay-back stays owed. (Since 15 December 2026 it is then also stopped for
+ * good, like every pay-back whose refund failed at the bank: `stopForGood`.)
  */
 export async function earlierTakingAtStripe(params: PayBackParams): Promise<Stripe.Refund | undefined> {
   if (!params.fromHostsAccount || params.attempt <= 1) return undefined;
@@ -72,17 +78,33 @@ export async function earlierTakingAtStripe(params: PayBackParams): Promise<Stri
 
 /**
  * Stripe says that a pay-back it had confirmed failed after all (plans/50-part-2-member-time-owed-back.md). With the
- * month locked, and once: it is owed again and the pay-back job sends it as a new try (an hour later at the earliest,
- * as after any refusal). Until it is really paid, a host's take-back that rests on it is not taken
- * (disputes/takeback.ts, refundStands).
+ * month locked, and once: it is owed again. It is not sent again: Stripe takes no other refund of a charge after one
+ * failed, so it is stopped for good and the founders pay it by hand (`stopForGood`). Until it is really paid, a
+ * host's take-back that rests on it is not taken (disputes/takeback.ts, refundStands).
  */
 export async function payBackFailedLate(refundId: string, stripeRefundId: string, reason: string, now: Date = new Date()): Promise<boolean> {
   const [seen] = await db.select({ monthId: lines.monthId }).from(lines).where(eq(lines.id, refundId));
   if (!seen) return false;
   return db.transaction(async (tx) => {
     await lockForMonth(tx, seen.monthId);
-    return payBackUndone(tx, refundId, stripeRefundId, reason, now);
+    if (!(await payBackUndone(tx, refundId, stripeRefundId, reason, now))) return false;
+    const [line] = await tx.select().from(lines).where(eq(lines.id, refundId));
+    await stopForGood(tx, line, "failed", reason, now);
+    return true;
   });
+}
+
+/**
+ * The tries of a pay-back end for good, with the month locked: the line is marked, the member goes onto the founder's
+ * list "Owed by hand", and the founders are told, once (the mark is only ever set here, on a line that has none).
+ * The month keeps the money as "to be paid back": it still is. (That file is fetched at this moment, as it fetches
+ * this one itself, so that the two never import one another in a circle.)
+ */
+async function stopForGood(tx: Tx, line: Pick<MembershipRefund, "id" | "monthId" | "amountCents">, how: "failed" | "refused", reason: string, now: Date): Promise<void> {
+  const marked = await tx.update(lines).set({ stoppedAt: now }).where(and(eq(lines.id, line.id), isNull(lines.stoppedAt))).returning({ id: lines.id });
+  if (marked.length === 0) return;
+  const { tellFoundersRefundStopped } = await import("@/lib/disputes/takeback");
+  await tellFoundersRefundStopped(tx, { owner: { kind: "month", id: line.monthId }, lineId: line.id, amountCents: line.amountCents, how, reason });
 }
 
 /**
@@ -119,6 +141,10 @@ export async function applyPayBackOutcome(tx: Tx, locked: LockedMonth, outcome: 
     // (The hour before that next try is counted from the moment this is written, not from the start of a helper's
     // round that may have begun long before: `now` only counts where it lies ahead, as a check script's does.)
     await tx.update(lines).set({ status: "owed", stripeRefundId: null, attempt: line.attempt + 1, lastFailedAt: new Date(Math.max(now.getTime(), Date.now())) }).where(eq(lines.id, line.id));
+    // Unless there will be no next try: Stripe had taken this one and then says that it failed, or refuses it
+    // because an earlier refund of the charge failed.
+    const forGood = outcome.status === "failed" ? failedForGood(outcome) : null;
+    if (forGood) await stopForGood(tx, line, forGood, outcome.why ?? "Stripe gave no reason.", now);
   }
 }
 
@@ -139,8 +165,8 @@ export async function applyPayBackOutcome(tx: Tx, locked: LockedMonth, outcome: 
  *
  * A try after the first is only sent when Stripe's list shows no refund of an earlier try (earlierTryAtStripe).
  */
-export function payBackTry(line: Pick<MembershipRefund, "id" | "monthId" | "attempt">, now: Date): OwnedPlan<LockedMonth, PayBackParams, { status: string | null; tookFromHost?: boolean }> {
-  const outcome = (params: PayBackParams, stripeRefundId: string | null, status: PayBackOutcome["status"], took = false): PayBackOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status, tookFromHost: took });
+export function payBackTry(line: Pick<MembershipRefund, "id" | "monthId" | "attempt">, now: Date): OwnedPlan<LockedMonth, PayBackParams, { status: string | null; tookFromHost?: boolean; why?: string | null }> {
+  const outcome = (params: PayBackParams, stripeRefundId: string | null, status: PayBackOutcome["status"], took = false, why: string | null = null): PayBackOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status, tookFromHost: took, why });
   return {
     owner: monthOwner(line.monthId),
     kind: "refund",
@@ -148,6 +174,7 @@ export function payBackTry(line: Pick<MembershipRefund, "id" | "monthId" | "atte
     prepare: async ({ month }, tx) => {
       const [fresh] = await tx.select().from(lines).where(eq(lines.id, line.id)).for("update");
       if (!fresh || fresh.status !== "owed" || fresh.attempt !== line.attempt) throw new MoneyError("This pay-back is not waiting to be sent.");
+      if (fresh.stoppedAt) throw new MoneyError("This pay-back is not sent again: Stripe takes no other refund of its charge. It is paid by hand.");
       // Checked here, under the lock, so two helpers at once cannot send a second try right after the first failed.
       if (fresh.lastFailedAt && fresh.lastFailedAt.getTime() > now.getTime() - RETRY_AFTER_REFUSAL_MS) throw new MoneyError("The last try failed less than an hour ago.");
       // A dispute stops new steps. A try that was written down before it is still followed to its answer.
@@ -177,16 +204,16 @@ export function payBackTry(line: Pick<MembershipRefund, "id" | "monthId" | "atte
       const taken = await earlierTakingAtStripe(params);
       if (taken) {
         console.error(`[membership] pay-back ${params.refundId}: try ${params.attempt} was not sent, because refund ${taken.id} of an earlier try already took this money out of the host's own Stripe account and then failed. That is written down, and the next try pays without asking for the host's account.`);
-        return { stripeId: taken.id, result: { status: "failed", tookFromHost: true } };
+        return { stripeId: taken.id, result: { status: "failed", tookFromHost: true, why: taken.failure_reason ?? null } };
       }
       if (params.sendByMs !== undefined && Date.now() > params.sendByMs) throw new NotSentError("The pay-back was not sent to Stripe in time, so this one did not send it.");
       // With a limit of time, and no later repeats: it never goes out again after the helper has begun to look.
       const refund = await refundAtStripe(params, label, { maxNetworkRetries: 0, timeout: REFUND_SEND_TIMEOUT_MS });
-      return { stripeId: refund.id, result: { status: refund.status, tookFromHost: tookFromHost(refund, params) } };
+      return { stripeId: refund.id, result: { status: refund.status, tookFromHost: tookFromHost(refund, params), why: refund.failure_reason ?? null } };
     },
-    apply: (locked, params, result, tx) => applyPayBackOutcome(tx, locked, outcome(params, result.stripeId, outcomeStatus(result.result.status), result.result.tookFromHost === true), now),
+    apply: (locked, params, result, tx) => applyPayBackOutcome(tx, locked, outcome(params, result.stripeId, outcomeStatus(result.result.status), result.result.tookFromHost === true, result.result.why ?? (result.result.status === "canceled" ? "Stripe says: canceled" : null)), now),
     // (Stripe's clear "no" to the first request, or "not sent at all" while the helper cannot have sent it either.)
-    onRefused: (locked, params, _message, tx) => applyPayBackOutcome(tx, locked, outcome(params, null, "failed"), now),
+    onRefused: (locked, params, message, tx) => applyPayBackOutcome(tx, locked, outcome(params, null, "failed", false, message), now),
   };
 }
 
@@ -211,7 +238,7 @@ async function askAboutPayBack(line: MembershipRefund, now: Date): Promise<void>
   // about here too, see earlierTryAtStripe.)
   await db.transaction(async (tx) => {
     const locked = await lockForMonth(tx, line.monthId);
-    await applyPayBackOutcome(tx, locked, { refundId: line.id, attempt: line.attempt, stripeRefundId: refund.id, status: outcomeStatus(refund.status), tookFromHost: tookFromHost(refund) }, now);
+    await applyPayBackOutcome(tx, locked, { refundId: line.id, attempt: line.attempt, stripeRefundId: refund.id, status: outcomeStatus(refund.status), tookFromHost: tookFromHost(refund), why: refund.failure_reason ?? `Stripe says: ${refund.status}` }, now);
   });
 }
 
@@ -233,6 +260,8 @@ export async function runPayBacks(now: Date): Promise<void> {
     .where(
       and(
         eq(lines.status, "owed"),
+        // (Not one whose tries ended for good: that one is paid by hand.)
+        isNull(lines.stoppedAt),
         or(isNull(lines.lastFailedAt), lte(lines.lastFailedAt, new Date(now.getTime() - RETRY_AFTER_REFUSAL_MS))),
         notInArray(schema.membershipMonths.dispute, ["open", "lost"]),
         inArray(schema.membershipMonths.status, ["running", "closed"]),

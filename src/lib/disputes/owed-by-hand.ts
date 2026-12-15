@@ -26,7 +26,7 @@ export const OWED_REASONS: Record<OwedReason, string> = {
   fell_away: "the host paid this back for a take-back that then turned out not to be owed: to give back to the host",
   share_not_sent: "the host collected while a refund that later failed had made her share smaller: never sent to her, to send to the host",
   taken_too_much: "too much was taken from the host for a later refund: to give back to the host",
-  refund_failed: "a refund that failed at Stripe after it had been counted as paid: the customer did not get it",
+  refund_failed: "a refund that failed at Stripe: the customer did not get it",
   objection_in_time: "taken after an objection made in time: to look at, and to give back by hand if she is right",
   taken_from_own_account: "a refund that failed had taken this out of the host's own Stripe account, and Stripe did not put it back: to send to the host",
 };

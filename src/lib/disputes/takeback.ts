@@ -77,6 +77,7 @@ import {
   refundFellAwayWords,
   refundFellAwayWordsForFounder,
   refundNeverArrivedWordsForFounder,
+  refundStoppedWordsForFounder,
   refundOwedWords,
   refundOwedWordsForFounder,
   refundRefusedWords,
@@ -1787,6 +1788,42 @@ export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: strin
   for (const founder of people.founders) {
     const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short) : null });
     await queueEmail(tx, { to: founder.email, key: `refund-never-arrived:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe refund page (admin login):\n${appUrl()}/admin/refund\n` });
+  }
+}
+
+/**
+ * A refund of a tip, a contribution or a member's time that is over and never reached the card: Stripe had taken it
+ * and then said it failed, or refuses it because an earlier refund of the same payment failed
+ * (payments/refund-tries.ts, failedForGood). Called in the step that stops the line, so it happens once: the
+ * customer goes onto the list "Owed by hand", and the founders are told. Nothing else is changed here: the books
+ * never counted this refund.
+ *
+ * `share`, for a tip or a contribution: its share, held by the caller. For a host paid in her own name, a refund
+ * that Stripe had TAKEN took her part out of her own Stripe account, and Stripe did not put it back (pricing.ts,
+ * shortInOwnAccountCents); one that Stripe refused took nothing. A member's pay-back passes none: what it takes
+ * out of the host's account is written down where it happens (membership/months.ts, noteTakenFromHost).
+ */
+export async function tellFoundersRefundStopped(
+  tx: Tx,
+  input: { owner: Owner; lineId: string; amountCents: number; how: "failed" | "refused"; reason: string; share?: typeof schema.payments.$inferSelect | null; afterCollection?: boolean },
+): Promise<void> {
+  const about = await aboutOwner(tx, input.owner);
+  if (!about) return;
+  const of = input.owner.kind === "month" ? ("membership" as const) : ("contribution" as const);
+  const event = `${of === "membership" ? "pay-back" : "contribution-refund"}:${input.lineId}`;
+  const share = input.share ?? null;
+  const short =
+    input.how === "failed" && share && share.chargedCents !== null && share.originalHostShareCents !== null
+      ? shortInOwnAccountCents({ madeInHostsName: share.sellerCountry !== null, shareSent: share.transferStatus === "sent", refundAfterCollection: input.afterCollection === true, refundCents: input.amountCents, chargeCents: share.chargedCents, originalHostShareCents: share.originalHostShareCents, refundedCents: share.refundedCents, hostSideRefundedCents: share.hostSideRefundedCents ?? 0 })
+      : 0;
+  await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: input.amountCents, event, paymentId: share?.id });
+  await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event, paymentId: share?.id });
+  const people = await peopleFor(tx, about);
+  if (!people) return;
+  const names = { host: people.hostName, customer: people.customer.name };
+  for (const founder of people.founders) {
+    const told = refundStoppedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(input.amountCents), reason: input.reason, how: input.how, of, fromOwnAccount: short > 0 ? formatMoney(short) : null });
+    await queueEmail(tx, { to: founder.email, key: `refund-stopped:${event}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe list "Owed by hand" (admin login):\n${appUrl()}/admin/debts\n` });
   }
 }
 

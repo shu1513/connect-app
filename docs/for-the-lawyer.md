@@ -4493,3 +4493,28 @@ saved, and when it was saved and removed.
     Privacy Policy of 14 December 2026 (sections 2, 3 and 7). Both are Claude's words and want
     a lawyer's reading.
 
+## 77. A refund that can never reach the card is paid by hand (new, 15 December 2026; found by the read of the whole code; fixing it approved by the founder; built)
+
+What happens. A refund of a tip, a contribution or a member's unused time goes back to the card
+the person paid with. Sometimes the bank sends it back (the card was closed, for example). Stripe
+then takes no other refund of that payment. Until this change the app tried again every hour,
+for ever, and no email went out. Now the app stops at once, the founders get one email, and the
+person is put on the founder's list "Owed by hand", so that somebody at Connect asks them how
+they want the money and pays it another way. A member's page then reads: "$10.00 is to be paid
+back to you, and your bank did not take it on your card. Creator Blvd will write to you about
+another way to pay it." (A call's refund that fails was already handled like this: section 21.)
+
+Questions:
+1. Within what time must the money reach the person another way, and does it matter which way
+   (bank transfer, another card, a cheque)?
+2. The app does not write to a contributor or a tipper itself: only the founders are told, and
+   they write. A member reads the sentence above on their page. Is that enough, or must the app
+   send its own notice at once?
+3. If the person cannot be reached, how long must Connect keep the money for them, and what
+   happens to it then?
+4. While such a line is open, the person's details are not removed when they delete their
+   account, because Connect still owes them money. Is that right?
+5. When a host decided the refund (she gives a tip back) and it fails, her share of that
+   payment is whole again in the books, and Connect pays the person by hand. Whether Connect may
+   then take that money from the host's share, and what the Host Agreement must say for it.
+

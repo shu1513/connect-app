@@ -282,7 +282,7 @@ function Tile({ label, value }: { label: string; value: number }) {
 function PayBack({ line, label }: { line: MembershipRefund; label: string }) {
   return (
     <li>
-      {label}: {formatMoney(line.amountCents)}, {line.status === "at_stripe" ? "sent to Stripe, not confirmed yet" : line.lastFailedAt ? "refused by Stripe; it is tried again" : "owed, not sent yet"}. {line.reason}
+      {label}: {formatMoney(line.amountCents)}, {line.status === "at_stripe" ? "sent to Stripe, not confirmed yet" : line.stoppedAt ? "it failed at the member's bank and Stripe takes no other refund of this payment; it is not tried again and is on the list \"Owed by hand\"" : line.lastFailedAt ? "refused by Stripe; it is tried again" : "owed, not sent yet"}. {line.reason}
     </li>
   );
 }
